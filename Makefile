@@ -1,8 +1,5 @@
 .PHONY: create-env activate install build start stop migrate restart rebuild logs bash test coverage report report-html
 
-AWS_ACCESS_KEY_ID := $(shell awk -F " = " '/aws_access_key_id/ {print $$2}' $(HOME)/.aws/credentials)
-AWS_SECRET_ACCESS_KEY := $(shell awk -F " = " '/aws_secret_access_key/ {print $$2}' $(HOME)/.aws/credentials)
-
 # Crear entorno virtual
 create-venv:
 	python -m venv venv
@@ -14,39 +11,39 @@ install:
 
 # AWS codeartifact
 codeartifact:
-	aws codeartifact login --tool pip --repository copan-repository --domain copanit --domain-owner 169123383732 --region us-east-1
+	aws codeartifact --profile devops login --tool pip --repository copan-repository --domain dralmey --domain-owner 606212394872 --region us-east-1
 
-build:
-	@docker-compose build --build-arg AWS_ACCESS_KEY_ID=$(AWS_ACCESS_KEY_ID) --build-arg AWS_SECRET_ACCESS_KEY=$(AWS_SECRET_ACCESS_KEY)
+# build:
+# 	@docker-compose build --build-arg AWS_ACCESS_KEY_ID=$(AWS_ACCESS_KEY_ID) --build-arg AWS_SECRET_ACCESS_KEY=$(AWS_SECRET_ACCESS_KEY)
 
 # Iniciar todos los servicios
-start:
-	docker-compose up -d
+# start:
+#	docker-compose up -d
 
 # Detener todos los servicios
-stop:
-	docker-compose down
+# stop:
+# 	docker-compose down
 
 # Reconstruir y reiniciar todos los servicios
-restart: stop start
+# restart: stop start
 
 # Ver el estado de los servicios
-status:
-	docker-compose ps
+# status:
+	# docker-compose ps
 
 # Reconstruir y reiniciar todos los servicios
-rebuild:
-	docker-compose down
-	docker-compose build
-	docker-compose up -d
+# rebuild:
+# 	docker-compose down
+# 	docker-compose build
+# 	docker-compose up -d
 
 # Ver los logs
-logs:
-	docker-compose logs -f
+# logs:
+# 	docker-compose logs -f
 
 # bash
-bash:
-	docker-compose exec -it api bash
+# bash:
+# 	docker-compose exec -it api bash
 
 # Ejecutar tests
 test:
