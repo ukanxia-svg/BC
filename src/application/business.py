@@ -1,11 +1,11 @@
 from domain.repositories.repository_example import RepositoryExample
-from infrastructure.entity_manager import EntityManager
+from infrastructure.session_manager import SessionManager
 from result import Ok, Err, Result
 
 
 def user_get(id: str) -> dict:
 
-    with EntityManager(None) as entity_manager:
+    with SessionManager() as entity_manager:
         repository = RepositoryExample(entity_manager)
         try:
             user = repository.get(id)
@@ -16,7 +16,7 @@ def user_get(id: str) -> dict:
 
 
 def user_create(data: dict) -> Result:
-    with EntityManager(None) as entity_manager:
+    with SessionManager() as entity_manager:
 
         repository = RepositoryExample(entity_manager)
         repository.save(data) 
