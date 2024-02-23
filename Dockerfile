@@ -24,7 +24,7 @@ ENV AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID}
 ENV AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY}
 ENV AWS_SESSION_TOKEN=${AWS_SESSION_TOKEN}
 
-RUN aws codeartifact login --tool pip --repository copan-repository --domain copanit --domain-owner 169123383732 --region us-east-1
+RUN aws codeartifact login --tool pip --repository ds-copan-artifact --domain dralmey --domain-owner 606212394872 --region us-east-1
 
 COPY requirements.txt ./
 
