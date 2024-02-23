@@ -1,7 +1,3 @@
-protobus==1.0.10
-message-handler==1.0.2
-security-validation==1.0.10  
-pytest==7.4.2
-pytest-env==1.1.0
-sqlmodel==0.0.9
-coverage==7.3.2
+ds-protos==1.2.2
+sqlmodel==0.0.9 
+result==0.16.0

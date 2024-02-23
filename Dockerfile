@@ -12,19 +12,17 @@ RUN apt-get update && \
     && rm -rf /var/lib/apt/lists/*
 
 # Instalar AWS CLI
-RUN curl "https://d1vvhvl2y92vvt.cloudfront.net/awscli-exe-linux-x86_64.zip" -o "awscliv2.zip"
-RUN unzip awscliv2.zip
-RUN ./aws/install
-RUN rm -rf awscliv2.zip aws
+RUN curl "https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip" -o "awscliv2.zip" && \
+    unzip -q awscliv2.zip && \
+    ./aws/install && \
+    rm -rf awscliv2.zip aws
 
 ARG AWS_ACCESS_KEY_ID
 ARG AWS_SECRET_ACCESS_KEY
-
-# comentar las lineas siguientes para instancia de ec2 
-# es temporal hasta que se configure un registro de docker privado
-RUN aws configure set aws_access_key_id ${AWS_ACCESS_KEY_ID} > /dev/null 2>&1 && \
-    aws configure set aws_secret_access_key ${AWS_SECRET_ACCESS_KEY} > /dev/null 2>&1 && \
-    aws configure set default.region us-east-1 > /dev/null 2>&1 
+ARG AWS_SESSION_TOKEN
+ENV AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID}
+ENV AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY}
+ENV AWS_SESSION_TOKEN=${AWS_SESSION_TOKEN}
 
 RUN aws codeartifact login --tool pip --repository copan-repository --domain copanit --domain-owner 169123383732 --region us-east-1
 
@@ -36,11 +34,17 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 FROM python:3.11-slim  AS final
  
+ENV PROTOCOL_BUFFERS_PYTHON_IMPLEMENTATION=python
+ARG AWS_ACCESS_KEY_ID
+ARG AWS_SECRET_ACCESS_KEY
+ARG AWS_SESSION_TOKEN
+ENV AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID}
+ENV AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY}
+ENV AWS_SESSION_TOKEN=${AWS_SESSION_TOKEN}
+
 WORKDIR /app 
 
 COPY --from=base /usr/local/lib/python3.11/site-packages/ /usr/local/lib/python3.11/site-packages/
-
-RUN pip install uvicorn
 
 COPY ./src /app
 
