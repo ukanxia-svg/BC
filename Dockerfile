@@ -1,4 +1,4 @@
-FROM python:3.11-slim AS base
+FROM 606212394872.dkr.ecr.us-east-1.amazonaws.com/ds-python:3.11-slim AS base
 
 WORKDIR /app
 
@@ -32,7 +32,7 @@ RUN pip install --upgrade pip
 
 RUN pip install --no-cache-dir -r requirements.txt
 
-FROM python:3.11-slim  AS final
+FROM 606212394872.dkr.ecr.us-east-1.amazonaws.com/ds-python:3.11-slim  AS final
  
 ENV PROTOCOL_BUFFERS_PYTHON_IMPLEMENTATION=python
 ARG AWS_ACCESS_KEY_ID
