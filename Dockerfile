@@ -33,7 +33,7 @@ RUN pip install --upgrade pip
 RUN pip install --no-cache-dir -r requirements.txt
 
 FROM 606212394872.dkr.ecr.us-east-1.amazonaws.com/ds-python:3.11-slim  AS final
- 
+
 ENV PROTOCOL_BUFFERS_PYTHON_IMPLEMENTATION=python
 ARG AWS_ACCESS_KEY_ID
 ARG AWS_SECRET_ACCESS_KEY
@@ -42,7 +42,7 @@ ENV AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID}
 ENV AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY}
 ENV AWS_SESSION_TOKEN=${AWS_SESSION_TOKEN}
 
-WORKDIR /app 
+WORKDIR /app
 
 COPY --from=base /usr/local/lib/python3.11/site-packages/ /usr/local/lib/python3.11/site-packages/
 

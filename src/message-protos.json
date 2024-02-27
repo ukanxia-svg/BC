@@ -1,0 +1,8 @@
+{
+    "get_entity_by_catalogs":"Catalogs",
+    "create_entity_invoice_types": "CatInvoiceTypes",
+    "list_entity_invoice_types": "CatInvoiceTypes",
+    "update_entity_invoice_types": "CatInvoiceTypes",
+    "delete_entity_invoice_types": "CatInvoiceTypes",
+    "billing-collect-get-payment-list":"Payment"
+}
