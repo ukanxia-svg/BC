@@ -4,5 +4,5 @@
     "list_entity_invoice_types": "CatInvoiceTypes",
     "update_entity_invoice_types": "CatInvoiceTypes",
     "delete_entity_invoice_types": "CatInvoiceTypes",
-    "billing-collect-get-payment-list":"Payment"
+    "billing-collect-get-payment-list":"Filter"
 }

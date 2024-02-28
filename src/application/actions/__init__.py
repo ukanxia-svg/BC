@@ -2,14 +2,7 @@ import os
 import importlib.util
 import sys
 from domain.entity_config import MODEL_MAP, REPOSITORY_MAP
-from .high_level_functions import (
-    create_entity,
-    get_entity_by_id,
-    update_entity,
-    delete_entity,
-    list_entities,
-    get_entity_by,
-)
+from .custom_action import ACTION_MAP
 from domain.repositories.base_repository import BaseRepository
 from result import Err
 
@@ -17,15 +10,6 @@ from domain.utils.constants import ErrorCode
 import logging
 
 logger = logging.getLogger(__name__)
-
-ACTION_MAP = {
-    "create_entity": create_entity,
-    "get_entity_by_id": get_entity_by_id,
-    "update_entity": update_entity,
-    "delete_entity": delete_entity,
-    "list_entity": list_entities,
-    "get_entity_by": get_entity_by,
-}
 
 
 def load_actions_from_directory(
@@ -79,7 +63,9 @@ def call(information):
     if operation_name in ACTION_MAP:
         try:
             func = ACTION_MAP[operation_name]
-            response = func(entity_data=data, context=context)
+            entity_data = data
+            context = context
+            response = func(entity_data, context)
             return response
         except Exception as e:
             return Err(f"Error: {e}")

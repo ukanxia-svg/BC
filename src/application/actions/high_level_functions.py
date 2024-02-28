@@ -58,7 +58,6 @@ def update_entity(entity_data, context):
     if "data" not in entity_data or not isinstance(entity_data["data"], dict):
         return Err("Datos de actualización no proporcionados o en formato incorrecto.")
 
-    # entity_id = entity_data['data'][primary_key_name]
     session = context["session"]
     repository = entity_data["repository_class"](entity_data["model_class"], session)
 
@@ -131,7 +130,6 @@ def list_entities(entity_data, context):
         for key, value in entity_dict.items():
             if isinstance(value, uuid.UUID):
                 entity_dict[key] = str(value)
-                print(entity_dict[key], "entity_dict[key]")
 
                 entity_data2 = {"object_status_id": entity_dict[key]}
                 if key == "object_status_id":
