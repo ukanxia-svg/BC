@@ -27,17 +27,23 @@ def load_actions_from_directory(
             sys.modules[module_name] = module
             spec.loader.exec_module(module)
 
-            for attribute_name in dir(module):
-                attribute = getattr(module, attribute_name)
-                if callable(attribute) and attribute_name not in ACTION_MAP:
-                    ACTION_MAP[attribute_name] = attribute
+
+operation_name_cache = {}
 
 
 def adapt_operation_name(operation_name):
+
+    if operation_name in operation_name_cache:
+        return operation_name_cache[operation_name]
+
     for base_operation in ACTION_MAP.keys():
         if operation_name.startswith(base_operation):
+            operation_name_cache[operation_name] = base_operation
             return base_operation
-    return operation_name
+
+    error_result = Err(ErrorCode.UNSUPPORTED_EVENT.value)
+    operation_name_cache[operation_name] = error_result
+    return error_result
 
 
 def call(information):
@@ -47,13 +53,17 @@ def call(information):
 
     needs_model_data = "model_class" in data
 
-    context = {"email": information.context.email, "event": information.context.event}
+    context = {
+        attr: getattr(information.context, attr)
+        for attr in dir(information.context)
+        if not attr.startswith("__")
+        and not callable(getattr(information.context, attr))
+    }
 
     if needs_model_data:
         model_class_key = data["model_class"]
         model_class = MODEL_MAP[model_class_key]
         repository_class = REPOSITORY_MAP.get(model_class_key, BaseRepository)
-
         context.update(
             {"model_class": model_class, "repository_class": repository_class}
         )
@@ -63,9 +73,7 @@ def call(information):
     if operation_name in ACTION_MAP:
         try:
             func = ACTION_MAP[operation_name]
-            entity_data = data
-            context = context
-            response = func(entity_data, context)
+            response = func(data, context)
             return response
         except Exception as e:
             return Err(f"Error: {e}")

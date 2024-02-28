@@ -10,5 +10,5 @@ class ObjectStatus(ModelBase, table=True):
     __table_args__ = {"schema": "billing-collect", "extend_existing": True}
     __primary_key_name__ = "object_status_id"
     object_status_id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
-    object_id: Optional[uuid.UUID] = Field(default=None)
-    status_id: uuid.UUID = Field()
+    cat_object_id: Optional[uuid.UUID] = Field(default=None)
+    cat_status_id: uuid.UUID = Field()

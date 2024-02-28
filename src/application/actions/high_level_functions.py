@@ -17,8 +17,8 @@ def create_entity(entity_data, context):
         session = context["session"]
         entity = entity_data["model_class"](**entity_data["data"])
         email = context.get("email")
-        entity.user_create = email
-        entity.user_update = email
+        entity.created_by = email
+        entity.updated_by = email
 
         if "object_status_id" in entity_data["data"]:
             entity_data2 = {"status_name": entity_data["data"]["object_status_id"]}
@@ -80,8 +80,8 @@ def update_entity(entity_data, context):
 
     try:
         email = context.get("email")
-        entity.user_update = email
-        entity.update_date = datetime.utcnow()
+        entity.updated_by = email
+        entity.updated_at = datetime.utcnow()
 
         repository.update(entity)
         return Ok(f"{entity_data['model_class']} actualizada exitosamente.")
@@ -216,7 +216,7 @@ def get_object_status_by_cat_status(entity_data, context):
         ObjectStatus, context["session"]
     )
     object_statuses = object_status_repository.find_by(
-        status_id=cat_status.cat_status_id
+        cat_status_id=cat_status.cat_status_id
     )
 
     if not object_statuses:
@@ -247,7 +247,9 @@ def get_cat_status_by_object_status_id(entity_data, context):
 
     cat_status_repository = context["repository_class"](CatStatus, context["session"])
 
-    cat_status = cat_status_repository.find_by(cat_status_id=object_status[0].status_id)
+    cat_status = cat_status_repository.find_by(
+        cat_status_id=object_status[0].cat_status_id
+    )
 
     if not cat_status:
         return Err(

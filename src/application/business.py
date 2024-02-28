@@ -13,7 +13,6 @@ def business_logic(data, context) -> dict:
 
     event = context.event
 
-    data_entity = None
     if data:
         data_entity = MessageToDict(data, preserving_proto_field_name=True)
 
@@ -23,8 +22,6 @@ def business_logic(data, context) -> dict:
     except Exception as e:
         logger.error(e)
         action_response = Err(ErrorCode.UNEXPECTED_ERROR.value)
-
-    result = None
 
     match action_response:
         case Ok(value):
