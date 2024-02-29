@@ -1,37 +1,38 @@
-from domain.repositories.repository_example import RepositoryExample
-from infrastructure.session_manager import SessionManager
-from result import Ok, Err, Result
+import logging
+from result import Err, Ok
+from google.protobuf.json_format import MessageToDict
+from domain.utils.constants import ErrorCode, Information
+from application.events_manager import DOMAIN_EVENTS
+from .actions import call
 
 
-def user_get(id: str) -> dict:
-
-    with SessionManager() as entity_manager:
-        repository = RepositoryExample(entity_manager)
-        try:
-            user = repository.get(id)
-        except Exception as e:
-            return Err(e)
-    
-    return Err(user)
+logger = logging.getLogger(__name__)
 
 
-def user_create(data: dict) -> Result:
-    with SessionManager() as entity_manager:
+def business_logic(data, context) -> dict:
 
-        repository = RepositoryExample(entity_manager)
-        repository.save(data) 
-        return Ok({"id": "some_id"})
+    event = context.event
 
+    if data:
+        data_entity = MessageToDict(data, preserving_proto_field_name=True)
 
-uses_cases = {
-    "save": user_create,
-    "get": user_get,
-}
+    try:
+        features = Information(data=data_entity, context=context)
+        action_response = call(features)
+    except Exception as e:
+        logger.error(e)
+        action_response = Err(ErrorCode.UNEXPECTED_ERROR.value)
 
+    match action_response:
+        case Ok(value):
+            logger.info(f"action_response: {action_response}")
+            result = {
+                "response": value,
+                "domain_events": DOMAIN_EVENTS[event],
+                "error": None,
+            }
+        case Err(error):
+            logger.error(f"action_response: {action_response}")
+            result = {"error": error}
 
-def business_logic(message: dict, context: dict) -> dict:
-    if not message["event"] in uses_cases:
-        raise Exception(f"Event {message['event']} not found")
-    use_case = uses_cases[message["event"]]
-    use_case(message["data"])
-
+    return result

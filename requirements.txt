@@ -1,3 +1,7 @@
-ds-protobus==1.2.2
-sqlmodel==0.0.9 
+ds-message_handler==1.0.2
+psycopg2-binary==2.9.9
+pydantic==2.5.3
+python-dateutil==2.8.2
 result==0.16.0
+sqlmodel==0.0.14
+ds_security_validation==1.0.0

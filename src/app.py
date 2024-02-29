@@ -1,24 +1,24 @@
 import os
 import logging
 import json
-
-from security_validation.crypto import Crypto
-from security_validation.utils import Utils
-from message_handler import kafka_connect
+import base64
+from ds_security_validation.crypto_aes import CryptoAES
+from ds_security_validation.utils import Utils
+from ds_message_handler import message_processor
 from application.business import business_logic
+from ds_protobus.utils.protobus_factory import ProtobusFactory
 
-
-APP_NAME = os.getenv("APP_NAME", "worker")
-LOGGIN_LEVEL = os.getenv("LOGGIN_LEVEL", "DEBUG")
-TOPICS = os.environ["TOPICS"].split(",") 
+APP_NAME = os.getenv("APP_NAME", "default")
+LOGGIN_LEVEL = os.getenv("LOGGIN_LEVEL", "INFO")
+TOPICS = os.environ["TOPICS"].split(",")
 BUS_SECRET_NAME = os.environ["BUS_SECRET_NAME"]
 
-
-utils = Utils("secretsmanager","us-east-1")
-secrets = json.loads( utils.get_secret(BUS_SECRET_NAME))
-private = secrets["private"].replace('\\\\n', '\n')
-crypto = Crypto(private)
- 
+utils = Utils("secretsmanager", "us-east-1")
+secret = json.loads(utils.get_secret(BUS_SECRET_NAME))
+key = base64.b64decode(secret["key"])
+iv = base64.b64decode(secret["iv"])
+crypto_aes = CryptoAES(key, iv)
+protobus_factory = ProtobusFactory()
 
 log_format = (
     f"%(asctime)s - [%(levelname)s] - {APP_NAME} - %(name)s - "
@@ -27,10 +27,14 @@ log_format = (
 logging.basicConfig(level=logging.getLevelName(LOGGIN_LEVEL), format=log_format)
 logger = logging.getLogger(__name__)
 
+message_handler = message_processor.MessageProcessor(
+    cipher=crypto_aes, factory=protobus_factory
+)
 
-message_handler = kafka_connect.KafkaConnect()
- 
 
-@message_handler.receive_messages_d(TOPICS, crypto)
+@message_handler.receive_message(TOPICS)
 def handler(data, context):
-    return business_logic(data, context) 
+    logger.info(f"data: {data}")
+    response = business_logic(data, context)
+    logger.info(f"response: {response}")
+    return response

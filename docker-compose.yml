@@ -1,6 +1,6 @@
 version: '3'
 
-services: 
+services:
   template_worker:
     build:
       context: .
@@ -14,8 +14,8 @@ services:
       - POSTGRES_HOST=postgres
     networks:
       - copan_network
-   
-  
+
+
 networks:
   copan_network:
     external: true

@@ -33,7 +33,7 @@ python_template
 - src: carpeta para almacenar el código del servicio
 - app.py: archivo inicial para ejecutar el servicio del worker recibir los mensajes del bus de eventos, configuración de los logs, etc, llama a la función de inicio que manejara el evento solicitado al worker **business_logic(data: dict, context: dict) -> dict**
 - application: carpeta para almacenar la lógica del servicio
-   - business.py: archivo con la lógica del servicio contiene la función **business_logic(data: dict, context: dict) -> dict** 
+   - business.py: archivo con la lógica del servicio contiene la función **business_logic(data: dict, context: dict) -> dict**
 - domain: carpeta para almacenar las clases de datos, entidades, repositorios, etc
    - entities: carpeta para almacenar las clases de datos
       - example.py: archivo con la clase de datos de ejemplo
@@ -64,7 +64,7 @@ python_template
 
 3. Archivo launch.json de vscode de ejemplo para configurar variables de entorno
    ``` json
-      { 
+      {
       "version": "0.2.0",
       "configurations": [
          {
@@ -103,7 +103,7 @@ python_template
    - `-> dict`: la salida de la función debe se un diccionario que se pueda serealizar a json, el handler del mensaje `message_handler` agregara información extra a la petición y sera publicada en el bus de eventos
 
 5. Levantar las dependencias ver repositorio [databases](https://github.com/copan-it/databases)
-   
+
 6. Levantar el API ver repositorio [python-api](https://github.com/copan-it/python-template)
 
 7. comandos para: crear y activar entorno de python y instalar dependencias
@@ -117,7 +117,7 @@ python_template
 
    # desactivar entorno de python
    deactivate
-   
+
    # instalar dependencias
    make install
    ```
@@ -139,7 +139,7 @@ python_template
 
 9. Comandos de Makefile para: compilar, iniciar, parar, reiniciar, status, reconstruir, logs, y bash
 
-   ```bash 
+   ```bash
    # compila la imagen
    make build
 
