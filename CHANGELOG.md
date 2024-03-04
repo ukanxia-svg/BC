@@ -1,3 +1,9 @@
+## 0.1.3 (2024-02-27)
+
+### Fix
+
+- se eliminan credenciales de aws temporales
+
 ## 0.1.2 (2024-02-26)
 
 ### Fix

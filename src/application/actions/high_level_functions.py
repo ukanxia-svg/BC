@@ -7,7 +7,7 @@ from infrastructure.session_transaction import session_transaction
 from domain.entities.catalogs.object_status import ObjectStatus
 from domain.entities.catalogs.cat_status import CatStatus
 
-
+import pendulum
 from datetime import datetime
 
 
@@ -81,7 +81,8 @@ def update_entity(entity_data, context):
     try:
         email = context.get("email")
         entity.updated_by = email
-        entity.updated_at = datetime.utcnow()
+        timezone = "America/Mexico_City"
+        entity.updated_at = pendulum.now(timezone)
 
         repository.update(entity)
         return Ok(f"{entity_data['model_class']} actualizada exitosamente.")
