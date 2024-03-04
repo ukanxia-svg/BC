@@ -262,3 +262,30 @@ def get_cat_status_by_object_status_id(entity_data, context):
             "cat_status_name": cat_status[0].name,
         }
     )
+
+
+@session_transaction
+def search_entities(entity_data, context):
+    session = context["session"]
+    repository = entity_data["repository_class"](entity_data["model_class"], session)
+
+    search_query = entity_data.get("search_query")
+    search_columns = entity_data.get("search_columns")
+
+    if not search_query or not search_columns:
+        return Err(
+            "Los criterios de búsqueda 'search_query' y 'search_columns' son necesarios."
+        )
+
+    try:
+        results = repository.advanced_search(search_query, search_columns)
+        if results:
+            entities_data = []
+            for entity in results:
+                entity_dict = entity.model_dump()
+                entities_data.append(entity_dict)
+            return Ok(entities_data)
+        else:
+            return Err("No se encontraron resultados para la búsqueda proporcionada.")
+    except Exception as e:
+        return Err(f"Error al realizar la búsqueda avanzada: {str(e)}")

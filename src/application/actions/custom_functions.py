@@ -5,8 +5,3 @@ from application.actions.custom_action import register_action
 def function1(data, context):
     print(data, context)
     pass
-
-
-def function2(data, context):
-    print(data, context)
-    pass

@@ -5,6 +5,7 @@ from application.actions.high_level_functions import (
     delete_entity,
     list_entities,
     get_entity_by,
+    search_entities,
 )
 
 ACTION_MAP = {
@@ -14,6 +15,7 @@ ACTION_MAP = {
     "delete_entity": delete_entity,
     "list_entity": list_entities,
     "get_entity_by": get_entity_by,
+    "search_entity": search_entities,
 }
 
 

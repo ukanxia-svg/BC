@@ -4,5 +4,12 @@
     "list_entity_invoice_types": "CatInvoiceTypes",
     "update_entity_invoice_types": "CatInvoiceTypes",
     "delete_entity_invoice_types": "CatInvoiceTypes",
+    "search_entity_invoice_types": "CatInvoiceTypes",
+    "create_entity_invoice_sub_types": "CatInvoiceSubTypes",
+    "list_entity_invoice_sub_types":"CatInvoiceSubTypes",
+    "update_entity_invoice_sub_types": "CatInvoiceSubTypes",
+    "delete_entity_invoice_sub_types": "CatInvoiceSubTypes",
+    "search_entity_invoice_sub_types": "CatInvoiceSubTypes",
     "billing-collect-get-payment-list":"Filter"
+
 }

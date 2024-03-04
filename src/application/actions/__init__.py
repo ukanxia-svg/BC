@@ -1,6 +1,7 @@
 import os
 import importlib.util
 import sys
+from pathlib import Path
 from domain.entity_config import MODEL_MAP, REPOSITORY_MAP
 from .custom_action import ACTION_MAP
 from domain.repositories.base_repository import BaseRepository
@@ -15,14 +16,15 @@ logger = logging.getLogger(__name__)
 def load_actions_from_directory(
     directory="actions", exclude_files=["__init__.py", "high_level_functions.py"]
 ):
-    src_directory = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
-    directory = os.path.join(src_directory, directory)
 
-    for filename in os.listdir(directory):
-        if filename.endswith(".py") and filename not in exclude_files:
-            filepath = os.path.join(directory, filename)
+    src_directory = Path(os.path.dirname(os.path.dirname(os.path.realpath(__file__))))
+    action_directory = src_directory / directory
+
+    for filepath in action_directory.rglob("*.py"):
+        filename = filepath.name
+        if filename not in exclude_files:
             module_name = filename[:-3]
-            spec = importlib.util.spec_from_file_location(module_name, filepath)
+            spec = importlib.util.spec_from_file_location(module_name, str(filepath))
             module = importlib.util.module_from_spec(spec)
             sys.modules[module_name] = module
             spec.loader.exec_module(module)
@@ -48,8 +50,13 @@ def adapt_operation_name(operation_name):
 
 def call(information):
     event = information.context.event
-    operation_name = adapt_operation_name(event)
     data = information.data
+
+    func = ACTION_MAP.get(event)
+
+    if not func:
+        adapted_operation_name = adapt_operation_name(event)
+        func = ACTION_MAP.get(adapted_operation_name)
 
     needs_model_data = "model_class" in data
 
@@ -62,7 +69,7 @@ def call(information):
 
     if needs_model_data:
         model_class_key = data["model_class"]
-        model_class = MODEL_MAP[model_class_key]
+        model_class = MODEL_MAP.get(model_class_key)
         repository_class = REPOSITORY_MAP.get(model_class_key, BaseRepository)
         context.update(
             {"model_class": model_class, "repository_class": repository_class}
@@ -70,14 +77,15 @@ def call(information):
         data["model_class"] = model_class
         data["repository_class"] = repository_class
 
-    if operation_name in ACTION_MAP:
+    if func:
         try:
-            func = ACTION_MAP[operation_name]
             response = func(data, context)
             return response
         except Exception as e:
+            logger.error(f"Error executing action {event}: {e}", exc_info=True)
             return Err(f"Error: {e}")
     else:
+        logger.warn(f"Unsupported event: {event}")
         return Err(ErrorCode.UNSUPPORTED_EVENT.value)
 
 

@@ -1,3 +1,8 @@
+from sqlalchemy import func, or_
+from sqlalchemy.sql.expression import cast
+from sqlalchemy.dialects.postgresql import TSVECTOR
+
+
 class BaseRepository:
     def __init__(self, model, session):
         self.session = session
@@ -44,3 +49,24 @@ class BaseRepository:
         return self.session.query(
             self.session.query(self.model).filter_by(**kwargs).exists()
         ).scalar()
+
+    def advanced_search(self, search_query, search_columns, rank_order=True):
+        query = self.session.query(self.model)
+
+        search_vectors = []
+        for column_name in search_columns:
+            column = getattr(self.model, column_name, None)
+            if column is not None:
+                search_vector = func.to_tsvector("english", cast(column, TSVECTOR))
+                search_vectors.append(search_vector)
+
+        combined_search_vector = func.concat(*search_vectors)
+
+        search_query_ts = func.plainto_tsquery("english", search_query)
+        query = query.filter(combined_search_vector.op("@@")(search_query_ts))
+
+        if rank_order:
+            rank = func.ts_rank(combined_search_vector, search_query_ts)
+            query = query.order_by(rank.desc())
+
+        return query.all()
