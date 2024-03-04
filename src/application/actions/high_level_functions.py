@@ -9,6 +9,9 @@ from domain.entities.catalogs.cat_status import CatStatus
 
 import pendulum
 from datetime import datetime
+import logging
+
+logger = logging.getLogger(__name__)
 
 
 @session_transaction
@@ -32,10 +35,10 @@ def create_entity(entity_data, context):
                     entity_data["data"]["object_status_id"] = first_object_status_id_str
                     entity = entity_data["model_class"](**entity_data["data"])
                 else:
-                    print("No se encontraron object statuses.")
+                    logger.error("No se encontraron object statuses.")
             else:
                 error_message = result.value
-                print("Error:", error_message)
+                logger.error("Error:", error_message)
 
         repository = entity_data["repository_class"](
             entity_data["model_class"], session
@@ -73,10 +76,10 @@ def update_entity(entity_data, context):
             if object_statuses:
                 entity.object_status_id = object_statuses[0]
             else:
-                print("No se encontraron object statuses.")
+                logger.error("No se encontraron object statuses.")
         else:
             error_message = result.value
-            print("Error:", error_message)
+            logger.error("Error:", error_message)
 
     try:
         email = context.get("email")
@@ -138,13 +141,13 @@ def list_entities(entity_data, context):
 
                     if isinstance(result, Ok):
                         cat_status_info = result.value
-                        print(
+                        logger.error(
                             f"El ObjectStatus con ID {cat_status_info['object_status_id']} está en estado {cat_status_info['cat_status_name']}."
                         )
                         entity_dict[key] = cat_status_info["cat_status_name"]
                     else:
                         error_message = result.value
-                        print(f"Error: {error_message}")
+                        logger.error(f"Error: {error_message}")
 
             elif isinstance(value, datetime):
                 entity_dict[key] = str(value)
