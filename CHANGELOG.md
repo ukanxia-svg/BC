@@ -1,3 +1,14 @@
+## 0.3.0 (2024-03-06)
+
+### Feat
+
+- **Implementacionde-registro-de-pagos**: Implementación de registros y consulta de pagos asi como su asociación con el cliente
+
+### Refactor
+
+- **Se-cambia-el-uuid4-a-la-version-uuid7**: Se cambia la version de uuid por la uuid7
+- **Se-actulizan-los-decoradores-para-los-eventos**: billing-collect-payment-customer-add-in
+
 ## 0.2.0 (2024-03-04)
 
 ## 0.1.3 (2024-02-27)
