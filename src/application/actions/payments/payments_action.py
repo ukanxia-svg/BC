@@ -142,9 +142,9 @@ def associate_payment_in(information):
     return Ok("Payment associated")
 
 
-@register_action("billing-collect-payment-list-in")
-def associate_customer_in(information):
-    filters = UpdateCustomer(**information.data)
+@register_action("billing-collect-payment-customer-add-in")
+def associate_customer_in(information, context):
+    filters = UpdateCustomer(**information)
     with SessionManager() as session_manager:
         payment_repository = PaymentRepository(session_manager)
 
@@ -174,7 +174,6 @@ def associate_customer_in(information):
     return Ok("Payment Associated")
 
 
-@register_action("billing-collect-payment-list-in")
 def get_cat_banking_institution(information):
     institution: CatBankingInstitution
     with SessionManager() as session_manager:
@@ -187,7 +186,7 @@ def get_cat_banking_institution(information):
             return Ok(institution.model_dump())
 
 
-@register_action("billing-collect-payment-list-in")
+@register_action("billing-collect-payment-create-in")
 def payment_create_in(information, context):
     with SessionManager() as session_manager:
         data_payment = Payment(**information)
@@ -198,11 +197,11 @@ def payment_create_in(information, context):
 
 
 @register_action("billing-collect-payment-list-in")
-def get_payment_list(filters, context):
+def get_payment_list(_filtersbilling, context):
 
-    filter = FilterBilling(**filters)
+    filtersbilling = FilterBilling(**_filtersbilling)
     with SessionManager() as session_manager:
-        payments = PaymentRepository(session_manager).get_payment_list(filter)
+        payments = PaymentRepository(session_manager).get_payment_list(filtersbilling)
         if payments == None or len(payments) == 0:
             return Err(ErrorCode.WITHOUT_INFORMATION)
         else:
