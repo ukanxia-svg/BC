@@ -12,3 +12,9 @@ class ErrorCode(Enum):
     UNEXPECTED_ERROR = "unexpected_error"
     DB_COMMON_ERROR = "database_common_error"
     UNSUPPORTED_EVENT = "unsupported_event"
+
+    INVALID_DATA = "invalid_data"
+    EVENT_NOT_FOUND = "event_not_found"
+    NOT_VALID_BANK = "bank_not_found"
+    INTERNAL_ERROR = "internal_error"
+    WITHOUT_INFORMATION = "without_information"

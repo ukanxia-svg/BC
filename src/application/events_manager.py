@@ -9,4 +9,7 @@ DOMAIN_EVENTS = {
     "list_entity_invoice_sub_types": None,
     "update_entity_invoice_sub_types": None,
     "delete_entity_invoice_sub_types": None,
+    "billing-collect-payment-create-in": ["billing-collect-payment-created"],
+    "billing-collect-payment-list-in": ["billing-collect-payment-list-out"],
+    "billing-collect-payment-customer-add": None,
 }

@@ -1,0 +1,23 @@
+from pydantic import BaseModel, Field
+import uuid
+from typing import Optional
+
+
+class FilterBilling(BaseModel):
+    page: Optional[int] = Field(default=None)
+    max_rows: Optional[int] = Field(default=None)
+    field_order: Optional[str] = Field(default=None)
+    payment_id: Optional[uuid.UUID] = Field(default=None)
+    customer_id: Optional[uuid.UUID] = Field(default=None)
+    company_id: Optional[uuid.UUID] = Field(default=None)
+    date_init: Optional[str] = Field(default=None)
+    date_end: Optional[str] = Field(default=None)
+    reference_bankfeed: Optional[str] = Field(default=None)
+
+
+class UpdateCustomer(BaseModel):
+    associate: Optional[bool] = Field(default=0)
+    payment_id: Optional[uuid.UUID] = Field(default=None)
+    customer_id: Optional[uuid.UUID] = Field(default=None)
+    cat_tax_id: Optional[uuid.UUID] = Field(default=None)
+    financial_expense: Optional[int] = Field(default=0)

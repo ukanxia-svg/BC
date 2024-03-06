@@ -10,6 +10,8 @@
     "update_entity_invoice_sub_types": "CatInvoiceSubTypes",
     "delete_entity_invoice_sub_types": "CatInvoiceSubTypes",
     "search_entity_invoice_sub_types": "CatInvoiceSubTypes",
-    "billing-collect-get-payment-list":"Filter"
+    "billing-collect-payment-list-in": "FilterBilling",
+    "billing-collect-payment-create-in": "Payment",
+    "billing-collect-payment-customer-add-in": "UpdateCustomer"
 
 }
