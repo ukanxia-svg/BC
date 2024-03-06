@@ -1,7 +1,7 @@
 from result import Ok, Err
 from domain.utils.constants import ErrorCode
 from collections import namedtuple
-from uuid import uuid4
+from uuid_extensions import uuid7
 from decimal import Decimal
 
 from domain.entities.payments.payments import Payment
@@ -36,7 +36,7 @@ def payment_bank_deposit_create_in(information):
             return Err(ErrorCode.NOT_VALID_BANK)
 
         bank_deposit_data = {
-            "bank_deposit_id": uuid.uuid4(),
+            "bank_deposit_id": uuid7(),
             "bankfeed_payment_id": "adlasdl211231-1231230",
             "cat_banking_institution_id": institution.cat_banking_institution_id,
             "subsidiary_id": "d9a17510-6e58-49f4-a7b4-31a6c7ba15c6",
@@ -59,7 +59,7 @@ def payment_bank_deposit_create_in(information):
         data_bank_deposit = BankDeposit(**bank_deposit_data)
 
         payment_data = {
-            "payment_id": uuid.uuid4(),
+            "payment_id": uuid7(),
             "customer_id": None,
             "subsidiary_id": bank_deposit_data.get("subsidiary_id"),
             "total_amount": bank_deposit_data.get("total_amount"),
@@ -82,7 +82,7 @@ def payment_bank_deposit_create_in(information):
         data_payment = Payment(**payment_data)
 
         payment_bank_deposit_data = {
-            "payment_bank_deposit_id": uuid.uuid4(),
+            "payment_bank_deposit_id": uuid7(),
             "payment_id": payment_data.get("payment_id"),
             "bank_deposit_id": bank_deposit_data.get("bank_deposit_id"),
             "object_status_id": "17e2b120-9cbc-4ba5-ab6c-31b93e556a16",
@@ -106,7 +106,7 @@ def payment_bank_deposit_create_in(information):
 
 
 def payment_bank_payment_create_in(information):
-    information["payment_id"] = uuid4()
+    information["payment_id"] = uuid7()
     information["user_create"] = "DS-BILLING"
     information["create_date"] = datetime.now()
 
@@ -126,7 +126,7 @@ def associate_payment_in(information):
         # 1 - add
         # 0 - delete
         if information["action_id"] == "1":
-            information["payment_bank_deposit_id"] = uuid4()
+            information["payment_bank_deposit_id"] = uuid7()
             information["user_create"] = "DS-BILLING"
             information["create_date"] = datetime.now()
 
