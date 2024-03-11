@@ -6,6 +6,7 @@ from infrastructure.session_transaction import session_transaction
 
 from domain.entities.catalogs.object_status import ObjectStatus
 from domain.entities.catalogs.cat_status import CatStatus
+from domain.utils.replace_to_str import replace_to_str
 
 import pendulum
 from datetime import datetime
@@ -141,7 +142,7 @@ def list_entities(entity_data, context):
 
                     if isinstance(result, Ok):
                         cat_status_info = result.value
-                        logger.error(
+                        logger.info(
                             f"El ObjectStatus con ID {cat_status_info['object_status_id']} está en estado {cat_status_info['cat_status_name']}."
                         )
                         entity_dict[key] = cat_status_info["cat_status_name"]
@@ -273,21 +274,19 @@ def search_entities(entity_data, context):
     session = context["session"]
     repository = entity_data["repository_class"](entity_data["model_class"], session)
 
-    search_query = entity_data.get("search_query")
-    search_columns = entity_data.get("search_columns")
+    search_query = entity_data["data"].get("name")
 
-    if not search_query or not search_columns:
-        return Err(
-            "Los criterios de búsqueda 'search_query' y 'search_columns' son necesarios."
-        )
+    if not search_query:
+        return Err("El criterio de búsqueda 'search_query' es necesario.")
 
     try:
-        results = repository.advanced_search(search_query, search_columns)
+        results = repository.advanced_search(search_query)
         if results:
             entities_data = []
             for entity in results:
                 entity_dict = entity.model_dump()
-                entities_data.append(entity_dict)
+                entity_dict_str = replace_to_str(entity_dict)
+                entities_data.append(entity_dict_str)
             return Ok(entities_data)
         else:
             return Err("No se encontraron resultados para la búsqueda proporcionada.")

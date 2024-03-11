@@ -9,13 +9,13 @@ from application.actions.high_level_functions import (
 )
 
 ACTION_MAP = {
-    "create_entity": create_entity,
+    "create-in": create_entity,
     "get_entity_by_id": get_entity_by_id,
-    "update_entity": update_entity,
-    "delete_entity": delete_entity,
-    "list_entity": list_entities,
-    "get_entity_by": get_entity_by,
-    "search_entity": search_entities,
+    "update-in": update_entity,
+    "delete-in": delete_entity,
+    "list-in": list_entities,
+    "get-by-in": get_entity_by,
+    "search-in": search_entities,
 }
 
 

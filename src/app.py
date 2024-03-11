@@ -6,7 +6,7 @@ from ds_security_validation.crypto_aes import CryptoAES
 from ds_security_validation.utils import Utils
 from ds_message_handler import message_processor
 from application.business import business_logic
-from ds_protobus.utils.protobus_factory import ProtobusFactory
+from ds_protobus.protobus_factory import ProtobusFactory
 
 APP_NAME = os.getenv("APP_NAME", "default")
 LOGGIN_LEVEL = os.getenv("LOGGIN_LEVEL", "INFO")

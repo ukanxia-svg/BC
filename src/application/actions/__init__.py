@@ -34,16 +34,14 @@ operation_name_cache = {}
 
 
 def adapt_operation_name(operation_name):
-
     if operation_name in operation_name_cache:
         return operation_name_cache[operation_name]
 
-    for base_operation in ACTION_MAP.keys():
-        if operation_name.startswith(base_operation):
+    for action_suffix, base_operation in ACTION_MAP.items():
+        if operation_name.endswith(action_suffix):
             operation_name_cache[operation_name] = base_operation
             return base_operation
-
-    error_result = Err(ErrorCode.UNSUPPORTED_EVENT.value)
+    error_result = "Unsupported operation"
     operation_name_cache[operation_name] = error_result
     return error_result
 

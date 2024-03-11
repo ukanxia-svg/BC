@@ -1,6 +1,16 @@
 from sqlalchemy import func, or_
 from sqlalchemy.sql.expression import cast
 from sqlalchemy.dialects.postgresql import TSVECTOR
+from sqlalchemy import String, Text
+from sqlalchemy.inspection import inspect
+
+
+def get_text_columns(model):
+    return [
+        attr.key
+        for attr in inspect(model).mapper.column_attrs
+        if isinstance(attr.columns[0].type, (String, Text))
+    ]
 
 
 class BaseRepository:
@@ -50,23 +60,17 @@ class BaseRepository:
             self.session.query(self.model).filter_by(**kwargs).exists()
         ).scalar()
 
-    def advanced_search(self, search_query, search_columns, rank_order=True):
+    def advanced_search(self, search_query):
         query = self.session.query(self.model)
+        text_columns = get_text_columns(self.model)
 
-        search_vectors = []
-        for column_name in search_columns:
+        conditions = []
+        for column_name in text_columns:
             column = getattr(self.model, column_name, None)
             if column is not None:
-                search_vector = func.to_tsvector("english", cast(column, TSVECTOR))
-                search_vectors.append(search_vector)
+                conditions.append(column.ilike(f"%{search_query}%"))
 
-        combined_search_vector = func.concat(*search_vectors)
-
-        search_query_ts = func.plainto_tsquery("english", search_query)
-        query = query.filter(combined_search_vector.op("@@")(search_query_ts))
-
-        if rank_order:
-            rank = func.ts_rank(combined_search_vector, search_query_ts)
-            query = query.order_by(rank.desc())
+        if conditions:
+            query = query.filter(or_(*conditions))
 
         return query.all()
