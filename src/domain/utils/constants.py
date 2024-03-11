@@ -3,7 +3,9 @@ from enum import Enum
 from collections import namedtuple
 
 Information: namedtuple = namedtuple("Information", ["data", "context"])
-DB_SECRET_NAME = os.environ["DB_SECRET_NAME"]
+# DB_SECRET_NAME = os.environ["DB_SECRET_NAME"]
+SECRET_DB = "postgresql://YOUR_DB_USER:YOUR_DB_PASSWORD@localhost/YOUR_DB"
+
 TZ = os.environ.get("TZ", "America/Mexico_City")
 MAX_ROWS = int(os.environ.get("MAX_ROWS", 50))
 
