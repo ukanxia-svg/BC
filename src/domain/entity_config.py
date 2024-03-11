@@ -1,7 +1,7 @@
 from domain.entities.catalogs.cat_documents_type import CatDocumentsType
 from domain.entities.catalogs.cat_formapago_sat import CatFormaPagoSat
 from domain.entities.catalogs.cat_invoicing_types import CatInvoicingTypes
-from domain.entities.catalogs.cat_banking_institutions import CatBankingInstitutions
+from domain.entities.catalogs.cat_banking_institutions import CatBankingInstitution
 from domain.entities.catalogs.cat_metodopago_sat import CatMetodoPagoSat
 from domain.entities.catalogs.cat_moneda_sat import CatMonedaSat
 from domain.entities.catalogs.catalogs import Catalogs
@@ -28,7 +28,7 @@ from domain.repositories.catalogs.cat_formapago_sat_repository import (
 
 MODEL_MAP = {
     "CatInvoicingTypes": CatInvoicingTypes,
-    "CatBankingInstitutions": CatBankingInstitutions,
+    "CatBankingInstitutions": CatBankingInstitution,
     "Catalogs": Catalogs,
     "ObjectStatus": ObjectStatus,
     "CatInvoiceSubTypes": CatInvoiceSubTypes,

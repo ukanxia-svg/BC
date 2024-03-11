@@ -36,4 +36,7 @@ DOMAIN_EVENTS = {
     "list_entity_cat_formapago_sat": None,
     "delete_entity_cat_formapago_sat": None,
     "search_entity_cat_formapago_sat": None,
+    "billing-collect-payment-create-in": ["billing-collect-payment-created"],
+    "billing-collect-payment-list-in": ["billing-collect-payment-list-out"],
+    "billing-collect-payment-customer-add": None,
 }
