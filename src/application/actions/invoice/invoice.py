@@ -1,3 +1,4 @@
+from decimal import Decimal
 from application.actions.custom_action import register_action
 from domain.repositories.invoice.invoice_repository import InvoiceRepository
 from domain.utils.constants import TZ, Information
@@ -17,15 +18,16 @@ from uuid_extensions import uuid7
 
 @register_action("billing-collect-invoice-create-in")
 # @session_transaction
-def invoice_created(information:Information):
+def invoice_created(information: Information):
 
     with SessionManager() as session_manager:
-        repository = InvoiceRepository(Invoices,session_manager)
+        repository = InvoiceRepository(Invoices, session_manager)
 
         for global_invoice in information.data.get("invoice"):
-            print(global_invoice)
             data_invoice = Invoices(**global_invoice)
-            data_invoice_fixed = InvoiceFixData(**global_invoice.get("invoice_fixed_data"))
+            data_invoice_fixed = InvoiceFixData(
+                **global_invoice.get("invoice_fixed_data")
+            )
             data_general_public = GeneralPublic(**global_invoice.get("general_public"))
             data_invoice_details = global_invoice.get("invoice_details")
             user_actions = "MJTH"
@@ -39,26 +41,30 @@ def invoice_created(information:Information):
                 data_invoice.created_by = user_actions
                 data_invoice.updated_by = user_actions
 
-                subtotal = 0.0
-                total = 0.0
-                iva = 0.0
+                subtotal = Decimal(0.0)
+                total = Decimal(0.0)
+                iva = Decimal(0.0)
                 tasa_iva = global_invoice.get("IVA")
                 tasa_iva = float(tasa_iva)
 
                 if data_invoice_details:
-                    for details in data_invoice_details:
-                        detail_quantity = details.get("quantity")
-                        detail_unit_price = details.get("unit_price")
-                        detail_subtotal = float(detail_quantity) * float(detail_unit_price)
-                        subtotal += detail_subtotal
-
+                    if invoices_details_insert(
+                        data_invoice_details, data_invoice.invoice_id, repository
+                    ):
+                        for details in data_invoice_details:
+                            detail_quantity = details.get("quantity")
+                            detail_unit_price = details.get("unit_price")
+                            detail_subtotal = Decimal(detail_quantity) * Decimal(
+                                detail_unit_price
+                            )
+                            subtotal += detail_subtotal
                 iva = float(subtotal) * tasa_iva
                 total = float(iva) + float(tasa_iva)
                 data_invoice.subtotal = str(float(subtotal))
                 data_invoice.total = str(float(total))
                 data_invoice.iva_amount = str(float(iva))
                 repository.insert(data_invoice)
-                
+
                 ##FIXED DATA
                 data_invoice_fixed.domicilio = "DOMICILIO HARDCODEAD_BO"
                 data_invoice_fixed.created_by = user_actions
@@ -66,42 +72,45 @@ def invoice_created(information:Information):
                 ##GENERAL PUBLIC
                 data_general_public.created_by = user_actions
                 data_general_public.updated_by = user_actions
-                ##INVOICE DETAILS    
+                ##INVOICE DETAILS
                 repository.insert(data_invoice_fixed)
-                # session_manager.session.add(data_invoice_fixed)
-
                 repository.insert(data_general_public)
-
-                if data_invoice_details:
-                    for details in data_invoice_details:
-
-                        quantity = details.get("quantity")
-                        unit_price = details.get("unit_price")
-                        subtotal = float(quantity) * float(unit_price)
-                        iva = float(subtotal)
-                        total = float(subtotal) + float(iva)
-
-                        detail = InvoiceDetails(
-                            created_by=user_actions,
-                            updated_by=user_actions,
-                            invoice_id=data_invoice.invoice_id,
-                            invoice_detail_id=uuid7(),
-                            numero_identificacion=1,
-                            quantity=quantity,
-                            unit_price=unit_price,
-                            subtotal=subtotal,
-                            total=total,
-                            cat_claveunidad_sat_id=details.get("cat_claveunidad_sat_id"),
-                            cat_producto_servicio_id=details.get("cat_producto_servicio_id"),
-                            description=details.get("description"),
-                            cuenta_predial_numero=details.get("cuenta_predial_numero"),
-                            objeto_impuesto=details.get("objeto_impuesto"),
-                        )
-                        repository.insert(detail)
                 return Ok("invoice created successful")
             except Exception as e:
                 return Err(f"Unexpected error: {str(e)}")
 
+
+def invoices_details_insert(data, invoice_id, repository):
+    try:
+        user_actions = "MJTH"
+
+        for details in data:
+            quantity = details.get("quantity")
+            unit_price = details.get("unit_price")
+            subtotal = float(quantity) * float(unit_price)
+            iva = float(subtotal)
+            total = float(subtotal) + float(iva)
+
+            detail = InvoiceDetails(
+                created_by=user_actions,
+                updated_by=user_actions,
+                invoice_id=invoice_id,
+                invoice_detail_id=uuid7(),
+                numero_identificacion=1,
+                quantity=quantity,
+                unit_price=unit_price,
+                subtotal=subtotal,
+                total=total,
+                cat_claveunidad_sat_id=details.get("cat_claveunidad_sat_id"),
+                cat_producto_servicio_id=details.get("cat_producto_servicio_id"),
+                description=details.get("description"),
+                cuenta_predial_numero=details.get("cuenta_predial_numero"),
+                objeto_impuesto=details.get("objeto_impuesto"),
+            )
+            repository.insert(detail)
+        return True
+    except Exception as e:
+        return Err(f"Unexpected error: {str(e)}")
 
 
 @register_action("billing-collect-invoice-list-in")
@@ -114,7 +123,7 @@ def invoices_list(data, context):
 
             formatted_results = [
                 replace_to_str(
-                    {column:getattr(result,column) for column in result._fields}
+                    {column: getattr(result, column) for column in result._fields}
                 )
                 for result in results
             ]
