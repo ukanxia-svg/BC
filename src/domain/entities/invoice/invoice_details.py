@@ -1,0 +1,35 @@
+from typing import TYPE_CHECKING, Optional, List
+from ..base_entity import ModelBase
+from sqlmodel import Field, Relationship
+import uuid
+
+if TYPE_CHECKING:
+    from src.domain.entities.invoice.invoices import Invoices
+
+
+class InvoiceDetails(ModelBase, table=True):
+    __tablename__ = "invoice_details"
+    __table_args__ = {"schema": "billing-collect", "extend_existing": True}
+    invoice_detail_id : uuid.UUID = Field(primary_key=True, default=None)
+    invoice_id : uuid.UUID = Field(default=None, foreign_key="billing-collect.invoices.invoice_id")
+    quantity : str = Field(default=None)
+    unit_price : str = Field(default=None)
+    subtotal : str = Field(default=None)
+    total : str = Field(default=None)
+    description : str = Field(default=None)
+    iva_amount : str = Field(default=None)
+    ieps_amount : str = Field(default=None)
+    iva_amount_withheld : str = Field(default=None)
+    cat_claveunidad_sat_id : uuid.UUID = Field(default=None)
+    cat_producto_servicio_id : uuid.UUID = Field(default=None)
+    ieps_cat_taxes_id : str = Field(default=None)
+    withheld_iva_cat_taxes_id : uuid.UUID = Field(default=None)
+    cuenta_predial_numero : str = Field(default=None)
+    objeto_impuesto : str = Field(default=None)
+    discount : str = Field(default=None)
+    numero_identificacion : str = Field(default=None)
+    object_status_id : uuid.UUID = Field(default=None)
+    created_by: str = Field(default=None)
+    updated_by: str = Field(default=None)
+
+    invoice_data_detail : List["Invoices"] = Relationship(back_populates = "link_invoices_detail")
