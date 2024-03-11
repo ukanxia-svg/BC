@@ -1,6 +1,7 @@
 from result import Ok, Err
 from domain.utils.constants import ErrorCode
 from collections import namedtuple
+
 from uuid_extensions import uuid7
 from decimal import Decimal
 
