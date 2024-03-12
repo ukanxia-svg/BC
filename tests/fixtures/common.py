@@ -1,8 +1,7 @@
-from uuid_extensions import uuid7
-from faker import Faker
 from datetime import datetime
+from faker import Faker
 from ds_protobus.protos.common import communication_pb2
-
+from uuid_extensions import uuid7
 
 def context_create(event):
     fake = Faker()
@@ -88,13 +87,13 @@ def update_customer_payment():
         "financial_expense": 10,
     }
 
-def generar_uuid():
-    # Esta función genera y devuelve un UUID único
+
+def generate_uuid():
     return uuid7()
 
-def generar_invoice_general_public(invoice_id):
-    # Esta función genera y devuelve los datos de invoice_general_public
-    invoice_general_public_id = generar_uuid()
+
+def generate_invoice_general_public(invoice_id):
+    invoice_general_public_id = generate_uuid()
     return {
         "general_public_id": invoice_general_public_id,
         "invoice_id": invoice_id,
@@ -105,8 +104,8 @@ def generar_invoice_general_public(invoice_id):
         "year": 2029,
     }
 
-def generar_invoice_detail():
-    # Esta función genera y devuelve un detalle de factura
+
+def generate_invoice_detail():
     return {
         "objeto_impuesto": "01",
         "description": "DESCRIPCIÓN DUMMY",
@@ -121,9 +120,9 @@ def generar_invoice_detail():
         "discount": "0.0",
     }
 
-def generar_invoice_fixed_data(invoice_id):
-    # Esta función genera y devuelve los datos de invoice_fixed_data
-    invoice_fixed_data_id = generar_uuid()
+
+def generate_invoice_fixed_data(invoice_id):
+    invoice_fixed_data_id = generate_uuid()
     return {
         "invoice_fixed_data_id": invoice_fixed_data_id,
         "invoice_id": invoice_id,
@@ -150,9 +149,9 @@ def generar_invoice_fixed_data(invoice_id):
         "country": "MEX",
     }
 
-def generar_invoice():
-    # Esta función genera y devuelve el objeto de factura completo
-    invoice_id = generar_uuid()
+
+def generate_invoice():
+    invoice_id = generate_uuid()
     invoice = {
         "invoice_id": invoice_id,
         "total": "0",
@@ -169,28 +168,20 @@ def generar_invoice():
         "forma_pago_value": "03",
         "cat_metodopago_sat_id": "b2f871b3-1026-41c9-ab39-a7e9445ffa07",
         "metodo_pago_value": "PUE",
-        "iva_cat_taxes_id" : "66bdf1d6-736e-4877-8375-e9cd06b97825",   
-        "ieps_cat_taxes_id" : "72824437-ba53-44fe-ab06-f37ee4023b04",
-        "withheld_iva_cat_taxes_id" : "08bf2186-7299-4eba-b43b-9a58303a289e",
+        "iva_cat_taxes_id": "66bdf1d6-736e-4877-8375-e9cd06b97825",
+        "ieps_cat_taxes_id": "72824437-ba53-44fe-ab06-f37ee4023b04",
+        "withheld_iva_cat_taxes_id": "08bf2186-7299-4eba-b43b-9a58303a289e",
         "company_id": "03ab1da6-92bf-43c9-8ba4-50e61bd22bd1",
         "regimen_fiscal_emisor_value": "623",
-        "cost_center" : "998272",
+        "cost_center": "998272",
     }
 
-    # Generar datos para invoice_general_public y agregarlo al objeto de factura
-    invoice["general_public"] = generar_invoice_general_public(invoice_id)
-
-    # Generar datos para invoice_fixed_data y agregarlo al objeto de factura
-    invoice["invoice_fixed_data"] = generar_invoice_fixed_data(invoice_id)
-
-    # Generar detalles de factura y agregarlos al objeto de factura
-    invoice["invoice_details"] = [generar_invoice_detail(), generar_invoice_detail()]
-
+    invoice["general_public"] = generate_invoice_general_public(invoice_id)
+    invoice["invoice_fixed_data"] = generate_invoice_fixed_data(invoice_id)
+    invoice["invoice_details"] = [generate_invoice_detail(), generate_invoice_detail()]
     return {"invoice": [invoice]}
-
-# Uso del fixture
 
 
 def invoice_create():
-    fixture = generar_invoice()
+    fixture = generate_invoice()
     return fixture

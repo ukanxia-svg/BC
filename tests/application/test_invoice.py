@@ -1,13 +1,7 @@
-from src.domain.utils import constants
-from src.application.actions import call
-from src.application.actions.invoice import invoice
-from result import Ok, Err
+from result import Ok
 from src.domain.utils.constants import Information
-
-import uuid
-
+from src.application.actions.invoice import invoice
 from tests.fixtures.common import context_create, invoice_create
-
 
 def test_invoice_insert():
     context = context_create("billing-collect-invoice-create-in")
@@ -15,11 +9,10 @@ def test_invoice_insert():
     features = Information(data=data_invoice, context=context)
     response = invoice.invoice_created(features)
 
-    match response:
-        case Ok(result):
-            assert result
-        case Err(e):
-            assert False, e
+    if isinstance(response, Ok):
+        assert response.value
+    else:
+        assert False, response.error
 
 
 def test_invoice_list():
@@ -27,8 +20,7 @@ def test_invoice_list():
     filters = {}
     response = invoice.invoices_list(filters, context)
 
-    match response:
-        case Ok(result):
-            assert result
-        case Err(e):
-            assert False, e
+    if isinstance(response, Ok):
+        assert response.value
+    else:
+        assert False, response.error

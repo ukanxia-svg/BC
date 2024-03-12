@@ -1,23 +1,18 @@
+import pendulum
 from decimal import Decimal
-from application.actions.custom_action import register_action
-from domain.repositories.invoice.invoice_repository import InvoiceRepository
+from uuid_extensions import uuid7
+from result import Ok, Err
 from domain.utils.constants import TZ, Information
+from domain.utils.replace_to_str import replace_to_str
 from infrastructure.session_manager import SessionManager
-from infrastructure.session_transaction import session_transaction
+from domain.repositories.invoice.invoice_repository import InvoiceRepository
 from domain.entities.invoice.invoices import Invoices
 from domain.entities.invoice.invoice_details import InvoiceDetails
 from domain.entities.invoice.invoice_fix_data import InvoiceFixData
 from domain.entities.invoice.general_public import GeneralPublic
-from domain.utils.replace_to_str import replace_to_str
-from result import Ok, Err
-from infrastructure.session_transaction import session_transaction
 from application.actions.custom_action import register_action
-import pendulum
-from uuid_extensions import uuid7
-
 
 @register_action("billing-collect-invoice-create-in")
-# @session_transaction
 def invoice_created(information: Information):
 
     with SessionManager() as session_manager:
@@ -32,7 +27,6 @@ def invoice_created(information: Information):
             data_invoice_details = global_invoice.get("invoice_details")
             user_actions = "MJTH"
             try:
-                ##INVOICE
                 data_invoice.customer_id = data_invoice_fixed.customer_id
                 data_invoice.date_invoice = pendulum.now(tz=TZ)
                 data_invoice.date_create = pendulum.now(tz=TZ)
@@ -64,15 +58,11 @@ def invoice_created(information: Information):
                 data_invoice.total = str(float(total))
                 data_invoice.iva_amount = str(float(iva))
                 repository.insert(data_invoice)
-
-                ##FIXED DATA
                 data_invoice_fixed.domicilio = "DOMICILIO HARDCODEAD_BO"
                 data_invoice_fixed.created_by = user_actions
                 data_invoice_fixed.updated_by = user_actions
-                ##GENERAL PUBLIC
                 data_general_public.created_by = user_actions
                 data_general_public.updated_by = user_actions
-                ##INVOICE DETAILS
                 repository.insert(data_invoice_fixed)
                 repository.insert(data_general_public)
                 return Ok("invoice created successful")
@@ -114,7 +104,6 @@ def invoices_details_insert(data, invoice_id, repository):
 
 
 @register_action("billing-collect-invoice-list-in")
-# @session_transaction
 def invoices_list(data, context):
     try:
         with SessionManager() as session_manager:
