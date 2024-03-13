@@ -1,3 +1,9 @@
+## 0.5.1 (2024-03-13)
+
+### Fix
+
+- **actualizar-librerias**: se actualiza ds-protobus y ds-message-handler
+
 ## 0.5.0 (2024-03-12)
 
 ### Feat
