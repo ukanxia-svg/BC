@@ -1,8 +1,7 @@
-from uuid_extensions import uuid7
-from faker import Faker
 from datetime import datetime
+from faker import Faker
 from ds_protobus.protos.common import communication_pb2
-
+from uuid_extensions import uuid7
 
 def context_create(event):
     fake = Faker()
@@ -87,3 +86,102 @@ def update_customer_payment():
         "cat_tax_id": "e69e6180-7a86-4d5b-b1af-1c05291e2c47",
         "financial_expense": 10,
     }
+
+
+def generate_uuid():
+    return uuid7()
+
+
+def generate_invoice_general_public(invoice_id):
+    invoice_general_public_id = generate_uuid()
+    return {
+        "general_public_id": invoice_general_public_id,
+        "invoice_id": invoice_id,
+        "cat_meses_sat_id": "ddcdf3b5-0bfb-4473-b05a-69773ccb5b29",
+        "meses_value": "08",
+        "cat_periodicidad_sat_id": "2155a950-5811-41a8-bb51-09227ee89911",
+        "perioricidad_value": "SEMANAL",
+        "year": 2029,
+    }
+
+
+def generate_invoice_detail():
+    return {
+        "objeto_impuesto": "01",
+        "description": "DESCRIPCIÓN DUMMY",
+        "cuenta_predial_numero": "2312",
+        "quantity": "1",
+        "unit_price": "232.12",
+        "cat_claveunidad_sat_id": "f0946a9a-4b31-49bc-833e-52f9128a3a52",
+        "clave_unidad_value": "H87",
+        "cat_producto_servicio_id": "cc215165-0e2c-4866-ba75-d0ff7f5a2a10",
+        "producto_servicio_value": "86111602",
+        "producto_servicio_descripcion_value": "SERVICIO",
+        "discount": "0.0",
+    }
+
+
+def generate_invoice_fixed_data(invoice_id):
+    invoice_fixed_data_id = generate_uuid()
+    return {
+        "invoice_fixed_data_id": invoice_fixed_data_id,
+        "invoice_id": invoice_id,
+        "customer_id": "28943744-3d05-472d-a728-86fc580eb281",
+        "customer_name_id": "52c9d8ca-ae06-4d09-9ecd-204d3c983948",
+        "customer_address_id": "b1477afe-87c2-45f4-8e09-6ce593199db3",
+        "cat_usocfdi_sat_id": "07448d22-6ab9-45f1-a56a-c63e8508199c",
+        "usocfdi_sat": "G01",
+        "cat_regimenfiscal_sat_id": "03ab1da6-92bf-43c9-8ba4-50e61bd22bd1",
+        "regimen_fiscal_value": "601",
+        "short_name": "MITH30",
+        "rfc": "TOHM09823T65",
+        "name": "MISAEL J TOVAR SA.CV",
+        "locality": "SAHAGUN",
+        "cie_sap": "231",
+        "borough": "PACHUCA",
+        "state": "HIDALGO",
+        "street": "AV IMAN",
+        "neighborhood": "DOXEY",
+        "domicilio": "AV J MORELOS",
+        "cp": "67887",
+        "outdoor_number": "42",
+        "indoor_number": "66",
+        "country": "MEX",
+    }
+
+
+def generate_invoice():
+    invoice_id = generate_uuid()
+    invoice = {
+        "invoice_id": invoice_id,
+        "total": "0",
+        "subTotal": "0",
+        "exchange_rate": "1",
+        "observations": "obvervación factura dummy",
+        "cat_moneda_sat_id": "55bc3ff3-984c-4274-861d-da2757ab62ac",
+        "moneda_value": "MXN",
+        "IVA": "16.00",
+        "tax_number": "9IDKW9S-234ASC-234ACD-456-98765432",
+        "tax_value": "0.16",
+        "discount": "0.0",
+        "cat_formapago_sat_id": "8a9720c6-d6a9-4739-a832-1e27ddc48e6e",
+        "forma_pago_value": "03",
+        "cat_metodopago_sat_id": "b2f871b3-1026-41c9-ab39-a7e9445ffa07",
+        "metodo_pago_value": "PUE",
+        "iva_cat_taxes_id": "66bdf1d6-736e-4877-8375-e9cd06b97825",
+        "ieps_cat_taxes_id": "72824437-ba53-44fe-ab06-f37ee4023b04",
+        "withheld_iva_cat_taxes_id": "08bf2186-7299-4eba-b43b-9a58303a289e",
+        "company_id": "03ab1da6-92bf-43c9-8ba4-50e61bd22bd1",
+        "regimen_fiscal_emisor_value": "623",
+        "cost_center": "998272",
+    }
+
+    invoice["general_public"] = generate_invoice_general_public(invoice_id)
+    invoice["invoice_fixed_data"] = generate_invoice_fixed_data(invoice_id)
+    invoice["invoice_details"] = [generate_invoice_detail(), generate_invoice_detail()]
+    return {"invoice": [invoice]}
+
+
+def invoice_create():
+    fixture = generate_invoice()
+    return fixture

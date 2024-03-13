@@ -39,5 +39,7 @@ DOMAIN_EVENTS = {
     "billing-collect-payment-create-in": ["billing-collect-payment-created"],
     "billing-collect-payment-list-in": ["billing-collect-payment-list-out"],
     "billing-collect-payment-customer-add": None,
-    "billing-collect-create-credit-note-in":None
+    "billing-collect-create-credit-note-in":None,
+    "billing-collect-invoice-list-in" : None,
+    "billing-collect-invoice-create-in" : None
 }
