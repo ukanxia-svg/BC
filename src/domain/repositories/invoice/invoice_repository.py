@@ -48,7 +48,7 @@ class InvoiceRepository(BaseRepository):
         ).select_from(
             invoices
             .join(invoice_fixed_data, invoices.c.invoice_id == invoice_fixed_data.c.invoice_id)
-            .join(general_public, invoices.c.invoice_id == general_public.c.invoice_id)
+            .outerjoin(general_public, invoices.c.invoice_id == general_public.c.invoice_id)
         )
 
         results = self.session.session.execute(stmt).fetchall()
