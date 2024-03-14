@@ -2,9 +2,10 @@ import pendulum
 from decimal import Decimal
 from uuid_extensions import uuid7
 from result import Ok, Err
-from domain.utils.constants import TZ, Information
+from domain.utils.constants import TZ, ErrorCode
 from domain.utils.business_constants import Business_constants
 from domain.utils.replace_to_str import replace_to_str
+from domain.utils.validation_data import validation_data
 from infrastructure.session_manager import SessionManager
 from domain.repositories.invoice.invoice_repository import InvoiceRepository
 from domain.entities.invoice.invoices import Invoices
@@ -15,7 +16,6 @@ from application.actions.custom_action import register_action
 
 @register_action("billing-collect-invoice-create-in")
 def invoice_created(data, context):
-
     with SessionManager() as session_manager:
         repository = InvoiceRepository(Invoices, session_manager)
 
@@ -25,11 +25,14 @@ def invoice_created(data, context):
                 **global_invoice.get("invoice_fixed_data")
             )
             general_public_info = global_invoice.get("general_public")  
-
+            data_general_public = None
             if data_invoice_fixed.rfc == Business_constants.RFC_GENERAL_PUBLIC and general_public_info: 
+                attribute_list = ["year"]
+                
+                if validation_data(attribute_list, general_public_info) == False:
+                    return Err(f"Missing attribute: {str(attribute_list)}")
+                
                 data_general_public = GeneralPublic(**general_public_info)
-            else:
-                data_general_public = None
 
             data_invoice_details = global_invoice.get("invoice_details")
             user_actions = "MJTH"
