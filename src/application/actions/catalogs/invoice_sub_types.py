@@ -4,7 +4,7 @@ from result import Ok, Err
 from domain.utils.replace_to_str import replace_to_str
 
 
-@register_action("billing-collect-invoice_sub_types-search-in")
+@register_action("billing-collect-invoice-sub-types-search-in")
 @session_transaction
 def get_payment_list_example(data, context):
     try:

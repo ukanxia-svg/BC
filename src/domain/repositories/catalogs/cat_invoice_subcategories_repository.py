@@ -26,7 +26,7 @@ class CatInvoiceSubTypesRepository(BaseRepository):
             CatInvoiceSubTypes.cat_invoice_type_id
             == CatInvoicingTypes.cat_invoice_type_id,
             is_outer=True,
-        )  # Asegúrate de que esta relación sea correcta.
+        )
 
     def add_conditions(self, builder, search_query):
         if search_query:
