@@ -59,8 +59,8 @@ class CreditNoteDetail(SQLModel, table=True):
     ieps_amount: Optional[float] = Field(default=None)
     total: Optional[float] = Field(default=None)
     description: Optional[str] = Field(default=None)
-    cat_clave_unidad_sat_id: Optional[uuid.UUID] = Field(default=None)
-    cat_clave_producto_servicio_id: Optional[uuid.UUID] = Field(default=None)
+    cat_claveunidad_sat_id: Optional[uuid.UUID] = Field(default=None)
+    cat_producto_servicio_id: Optional[uuid.UUID] = Field(default=None)
     iva_taxes_id: Optional[uuid.UUID] = Field(default=None)
     ieps_taxes_id: Optional[uuid.UUID] = Field(default=None)
     tax_amount_withheld: Optional[float] = Field(default=None)
@@ -70,7 +70,7 @@ class CreditNoteDetail(SQLModel, table=True):
     updated_at: Optional[datetime.datetime] = Field(default=None)
 
 class CreditNoteFixedData(SQLModel, table=True):
-    __tablename__ = "credit_note_fixed_data",
+    __tablename__ = "credit_note_fixed_data"
     __table_args__ = {"schema": "billing-collect", "extend_existing": True}
     __primary_key_name__ = "credit_note_fixed_data_id"
     credit_note_fixed_data_id: uuid.UUID = Field(primary_key=True, default=None)
@@ -95,6 +95,19 @@ class CreditNoteFixedData(SQLModel, table=True):
     indoor_number: Optional[str] = Field(default=None)
     country: Optional[str] = Field(default=None)
     cie_sap: Optional[str] = Field(default=None)
+    created_by: Optional[str] = Field(default=None)
+    updated_by: Optional[str] = Field(default=None)
+    created_at: Optional[datetime.datetime] = Field(default=None)
+    updated_at: Optional[datetime.datetime] = Field(default=None)
+
+class CreditNoteInvoice(SQLModel, table=True):
+    __tablename__ = "credit_note_invoice"
+    __table_args__= {"schema": "billing-collect", "extend_existing": True}
+    __primary_key__= "credit_note_invoice_id"
+    credit_note_invoice_id: uuid.UUID = Field(primary_key=True, default=None)
+    credit_note_id: uuid.UUID = Field(default=None)
+    invoice_id: uuid.UUID = Field(default=None)
+    related_amount: float = Field(default=None)
     created_by: Optional[str] = Field(default=None)
     updated_by: Optional[str] = Field(default=None)
     created_at: Optional[datetime.datetime] = Field(default=None)
