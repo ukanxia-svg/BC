@@ -181,6 +181,7 @@ def generate_invoice():
     invoice["invoice_details"] = [generate_invoice_detail(), generate_invoice_detail()]
     return {"invoice": [invoice]}
 
+
 def invoice_create():
     fixture = generate_invoice()
     return fixture

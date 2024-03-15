@@ -7,6 +7,9 @@ class CreditNoteRepository:
     def credit_note_add(self, creditNote: CreditNote):
         self.session_manager.session.add(creditNote)
 
+    def credit_note_search(self, filter):
+        self.session_manager.session.get(filter)
+
 class CreditNoteDetailRepository:
     def __init__(self, session_manager) -> None:
         self.session_manager = session_manager
