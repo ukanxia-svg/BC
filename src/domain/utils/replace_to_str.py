@@ -10,7 +10,13 @@ def replace_to_str(data):
             if isinstance(value, uuid.UUID)
             or isinstance(value, datetime)
             or isinstance(value, Decimal)
-            else value
+            else replace_none(value)
         )
         for key, value in data.items()
     }
+
+def replace_none(data, replace = ""):
+    if data is None:
+        return replace
+    else: 
+        return data

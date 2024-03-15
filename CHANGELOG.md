@@ -1,3 +1,40 @@
+## 0.6.0 (2024-03-14)
+
+### Feat
+
+- Validation required general public data
+- General public information is saved in databases when exist in invoice
+
+### Refactor
+
+- All invoices are seen even if they dont have general public information'
+
+## 0.5.1 (2024-03-13)
+
+### Fix
+
+- **actualizar-librerias**: se actualiza ds-protobus y ds-message-handler
+
+## 0.5.0 (2024-03-12)
+
+### Feat
+
+- **add-modules-invoices**: se agregaron los modulos de buscar e insertar facturas junto con sus test
+
+### Fix
+
+- **invoice,-test_invoice,-common**: se corrgie codigo en base a los comentaios para la aprovación del PR
+- **.cz.toml-CHANGELOG**: se regresan a su estado original
+- **cambios-en-constant**: se habia subido un cambio que era solo para ejecutar en local, se regresa a su estado original
+- **se-suben-archivos-que-marcaban-stash-en-mi-rama-al-traer-esos-cambios**: se agregaron cambios, pero al bajar cambios marcaron varios archivos en stash que pertenecen al pull, no son mios
+- **se-cambian-los-test-y-se-realiza-por-bloques-la-inserción-de-facturas**: se agregan correcciones y modificaciones para insertar factura, se actualiza el test
+
+## 0.4.0 (2024-03-11)
+
+### Feat
+
+- Se suben nuevos catalogos
+
 ## 0.3.0 (2024-03-06)
 
 ### Feat
