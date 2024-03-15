@@ -9,7 +9,7 @@ from domain.repositories.catalogs.cat_invoice_operation_class_repository import 
 )
 
 
-@register_action("search_entity_cat_invoice_operation_class")
+@register_action("billing-collect-cat_invoice_operation_class-search-in")
 @session_transaction
 def search_entity_cat_invoice_operation_class(data, context):
     try:
