@@ -1,3 +1,13 @@
+## 0.7.0 (2024-03-18)
+
+### Feat
+
+- Se Agregan Catalogos
+
+### Fix
+
+- Se corrigen los eventos
+
 ## 0.6.0 (2024-03-14)
 
 ### Feat
