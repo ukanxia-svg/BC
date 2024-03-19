@@ -1,7 +1,7 @@
 from pydantic import BaseModel, Field
 import uuid
 from typing import Optional
-
+import datetime
 
 class FilterBilling(BaseModel):
     page: Optional[int] = Field(default=None)
@@ -21,3 +21,20 @@ class UpdateCustomer(BaseModel):
     customer_id: Optional[uuid.UUID] = Field(default=None)
     cat_tax_id: Optional[uuid.UUID] = Field(default=None)
     financial_expense: Optional[int] = Field(default=0)
+
+class FilterCreditNotes(BaseModel):
+    interinvoice_folio: Optional[str] = Field(default=None)
+    serial: Optional[str] = Field(default=None)
+    credit_note_folio: Optional[str] = Field(default=None)
+    date: Optional[datetime.datetime] = Field(default=None)
+    client: Optional[str] = Field(default=None)
+    id_client: Optional[uuid.UUID] = Field(default=None)
+    status: Optional[uuid.UUID] = Field(default=None)
+    subtotal: Optional[float] = Field(default=None)
+    tax: Optional[uuid.UUID] = Field(default=None)
+    total: Optional[float] = Field(default=None)
+    currency: Optional[uuid.UUID] = Field(default=None)
+    cancellation_request_id: Optional[uuid.UUID] = Field(default=None)
+    cancellation_request_status: Optional[str] = Field(default=None)
+    cancellation_request_date: Optional[datetime.datetime] = Field(default=None)
+

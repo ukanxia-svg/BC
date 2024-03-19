@@ -1,6 +1,7 @@
 from result import Ok, Err
 from infrastructure.session_manager import SessionManager
 from application.actions.custom_action import register_action
+from domain.entities.filter import FilterCreditNotes
 
 from domain.entities.credit.credit import CreditNote, CreditNoteFixedData, CreditNoteDetail, CreditNoteInvoice
 from domain.repositories.credit.credit import CreditNoteRepository, CreditNoteDetailRepository, CreditNoteFixedDataRepository, CreditNoteInvoiceRepository
@@ -48,6 +49,15 @@ def create_credit_note(data, context):
 
 @register_action("billing-collect-filter-credit-note-in")
 def search_credit_note(data, context):
-    print("Filtering...")
+    filter = FilterCreditNotes(**data)
 
-    return Ok("Filter")
+    with SessionManager() as session_manager:
+        credit_note_repository = CreditNoteRepository(session_manager)
+        results = credit_note_repository.credit_note_search(filter)
+
+        if results == None or len(results) == 0:
+            print("No results")
+        else:
+            credit_notes = [item.model_dump() for item in results]
+
+        return credit_notes
