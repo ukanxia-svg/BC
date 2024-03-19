@@ -1,3 +1,24 @@
+## 0.7.0 (2024-03-18)
+
+### Feat
+
+- Se Agregan Catalogos
+
+### Fix
+
+- Se corrigen los eventos
+
+## 0.6.0 (2024-03-14)
+
+### Feat
+
+- Validation required general public data
+- General public information is saved in databases when exist in invoice
+
+### Refactor
+
+- All invoices are seen even if they dont have general public information'
+
 ## 0.5.1 (2024-03-13)
 
 ### Fix

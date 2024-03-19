@@ -19,3 +19,4 @@ class ErrorCode(Enum):
     NOT_VALID_BANK = "bank_not_found"
     INTERNAL_ERROR = "internal_error"
     WITHOUT_INFORMATION = "without_information"
+    ATTRIBUTE_NOT_FOUND = "attribute not found"
