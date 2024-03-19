@@ -51,7 +51,6 @@ test:
 	export PYTHONPATH=./src:$$PYTHONPATH; pytest -v tests/
 # Ejecutar tests por arhcivo en application
 test-only:
-    
 	export PYTHONPATH=./src:$$PYTHONPATH; pytest -v tests/application/$(TEST)
     
 # Ejecutar tests con cobertura de código

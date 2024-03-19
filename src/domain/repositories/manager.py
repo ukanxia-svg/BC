@@ -1,6 +1,6 @@
 import uuid
 from sqlmodel import delete
-from domain.entities.filter import Filter
+from domain.entities.filter import FilterBilling
 
 
 class RepositoryManager:
@@ -29,7 +29,7 @@ class RepositoryManager:
             )
         )
 
-    def list(self, query, filter: Filter):
+    def list(self, query, filter: FilterBilling):
         query_limit = query.offset(filter.page).limit(filter.max_rows)
         response = self.session_manager.session.exec(query_limit)
         return response.all()
