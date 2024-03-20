@@ -238,7 +238,9 @@ def generate_credit_note_invoice(credit_note_id):
         "credit_note_invoice_id": credit_note_invoice_id,
         "credit_note_id": credit_note_id,
         "invoice_id": "c9ecad04-1dcb-4324-8878-3aa108684170",
-        "related_amount": 100
+        "subtotal_related": 136,
+        "tax_related": 21.76,
+        "total_related": 157.76
     }
 
     return credit_note_invoice

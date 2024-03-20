@@ -1,24 +1,33 @@
-from domain.utils.constants import Information
 from tests.fixtures.common import context_create, generate_credit_note
 from application.actions.credit import credit_notes
 from datetime import date
+from result import Ok
 
-""" def test_credit_note_add():
+def test_credit_note_add():
     context = context_create("billing-collect-create-credit-note-in")
     data = generate_credit_note()
 
     response = credit_notes.create_credit_note(data, context)
 
-    assert True """
+    if isinstance(response, Ok):
+        assert response.value
+    else:
+        assert False, response.error
 
 def test_credit_note_search():
     context = context_create("billing-collect-filter-credit-note-in")
     data = {
-        #"credit_note_folio": "12301",
-        #"date": date(2024, 3, 5),
-        "client": "MISAEL J TOVAR"
+        "credit_note_folio": "12301",
+        "date": date(2024, 3, 5),
+        "client_names": "MISAEL J TOVAR,MANUEL ARMORA",
+        "client_short_names": "MISAEL",
+        "currency": "01266597-ba38-48c6-9ec8-0a983f1b3558",
+        "status": "60ddc6da-5c70-46bc-a8d4-8005ec2f70c8"
     }
 
     response = credit_notes.search_credit_note(data, context)
 
-    assert False
+    if isinstance(response, Ok):
+        assert response.value
+    else:
+        assert False, response.error

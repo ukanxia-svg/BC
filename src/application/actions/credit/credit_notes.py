@@ -56,7 +56,7 @@ def search_credit_note(data, context):
         results = credit_note_repository.credit_note_search(filter)
 
         if results == None or len(results) == 0:
-            print("No results")
+            return []
         else:
             credit_notes = [item.model_dump() for item in results]
 
