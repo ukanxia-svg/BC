@@ -166,8 +166,6 @@ def invoices_details_insert(data, invoice_id, repository):
             iva = float(subtotal)
             total = float(subtotal) + float(iva)
             
-            #data_flight_plan = FlightPlan(**details.get("flight_plan"))
-            
             detail = InvoiceDetails(
                 created_by=user_actions,
                 updated_by=user_actions,
@@ -195,19 +193,19 @@ def invoices_details_insert(data, invoice_id, repository):
         return Err("Unexpected error: {str(e)}")
 
 
-# @register_action("billing-collect-invoice-list-in")
-# def invoices_list(data, context):
-#     try:
-#         with SessionManager() as session_manager:
-#             repository = InvoiceRepository(Invoices, session_manager)
-#             results = repository.get_invoices_base_all()
+@register_action("billing-collect-invoice-list-in")
+def invoices_list(data, context):
+    try:
+        with SessionManager() as session_manager:
+            repository = InvoiceRepository(Invoices, session_manager)
+            results = repository.get_invoices_base_all()
 
-#             formatted_results = [
-#                 replace_to_str(
-#                     {column: getattr(result, column) for column in result._fields}
-#                 )
-#                 for result in results
-#             ]
-#         return Ok(formatted_results)
-#     except Exception as e:
-#         return Err(f"Unexpected error: {str(e)}")
+            formatted_results = [
+                replace_to_str(
+                    {column: getattr(result, column) for column in result._fields}
+                )
+                for result in results
+            ]
+        return Ok(formatted_results)
+    except Exception as e:
+        return Err(f"Unexpected error: {str(e)}")

@@ -13,7 +13,6 @@ def test_invoice_insert():
     #     assert response.value
     # else:
     #     assert False, response.error
-    raise
     match response:
         case True:
             assert response.value
