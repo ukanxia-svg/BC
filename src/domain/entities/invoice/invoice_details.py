@@ -5,6 +5,7 @@ import uuid
 
 if TYPE_CHECKING:
     from src.domain.entities.invoice.invoices import Invoices
+    from src.domain.entities.invoice.flight_plan import FlightPlan
 
 
 class InvoiceDetails(ModelBase, table=True):
@@ -33,3 +34,4 @@ class InvoiceDetails(ModelBase, table=True):
     updated_by: str = Field(default=None)
 
     invoice_data_detail : List["Invoices"] = Relationship(back_populates = "link_invoices_detail")
+    link_invoice_detai_flight_plan : List["FlightPlan"] = Relationship(back_populates = "invoice_detail_data_flight_plan")

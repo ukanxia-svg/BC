@@ -1,6 +1,11 @@
 import uuid
 from domain.entities.base_entity import ModelBase
-from sqlmodel import Field
+from sqlmodel import Field, Relationship
+from typing import TYPE_CHECKING, List
+
+if TYPE_CHECKING:
+    from src.domain.entities.invoice.invoices import Invoices
+    from src.domain.entities.invoice.invoice_details import InvoiceDetails
 
 class FlightPlan(ModelBase, table=True):
     __tablename__ = "flight_plan"
@@ -22,3 +27,5 @@ class FlightPlan(ModelBase, table=True):
     cat_sansa_origin_id : uuid.UUID = Field(default=None, foreign_key="billing-collect.cat_sansa_destinities.cat_sansa_destiny_id")
     object_status_id : uuid.UUID = Field(default=None)
   
+    invoice_data_flight_plan: List["Invoices"] = Relationship(back_populates = "link_invoices_flight_plan")
+    invoice_detail_data_flight_plan: List["InvoiceDetails"] = Relationship(back_populates= "link_invoice_detai_flight_plan")

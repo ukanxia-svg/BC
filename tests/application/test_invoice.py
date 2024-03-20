@@ -4,17 +4,22 @@ from src.application.actions.invoice import invoice
 from tests.fixtures.common import context_create, invoice_create
 
 def test_invoice_insert():
-    context = {}
+    context = context_create("billing-collect-invoice-create-in")
     data_invoice = invoice_create()
     features = Information(data=data_invoice, context=context)
-    print("222222222222", features, "11111111111")
-    response = invoice.invoice_created(features)
-    print("4444444444", response, "6666666666")
+    response = invoice.invoice_created(features.data, context)
 
-    if isinstance(response, Ok):
-        assert response.value
-    else:
-        assert False, response.error
+    # if isinstance(response, True):
+    #     assert response.value
+    # else:
+    #     assert False, response.error
+    raise
+    match response:
+        case True:
+            assert response.value
+        case _:
+            False
+
 
 
 # def test_invoice_list():
