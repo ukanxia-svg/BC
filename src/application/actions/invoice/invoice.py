@@ -13,6 +13,7 @@ from domain.entities.invoice.invoice_details import InvoiceDetails
 from domain.entities.invoice.invoice_fix_data import InvoiceFixData
 from domain.entities.invoice.general_public import GeneralPublic
 from application.actions.custom_action import register_action
+from domain.entities.filter import FilterInvoices
 
 @register_action("billing-collect-invoice-create-in")
 def invoice_created(data, context):
@@ -119,14 +120,25 @@ def invoices_list(data, context):
     try:
         with SessionManager() as session_manager:
             repository = InvoiceRepository(Invoices, session_manager)
-            results = repository.get_invoices_base_all()
+            
+            if(data != None and len(data) > 0):
+                filter = FilterInvoices(**data)
 
-            formatted_results = [
-                replace_to_str(
-                    {column: getattr(result, column) for column in result._fields}
-                )
-                for result in results
-            ]
+                results = repository.get_not_related_invoices(filter)
+
+                formatted_results = [item.model.dump() for item in results]
+                print("Final res: ", formatted_results)
+            else:
+                print("Getting all invoices...")
+                results = repository.get_invoices_base_all()
+
+                formatted_results = [
+                    replace_to_str(
+                        {column: getattr(result, column) for column in result._fields}
+                    )
+                    for result in results
+                ]
+
         return Ok(formatted_results)
     except Exception as e:
         return Err(f"Unexpected error: {str(e)}")

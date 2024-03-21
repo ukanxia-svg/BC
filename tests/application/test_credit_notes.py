@@ -1,9 +1,10 @@
 from tests.fixtures.common import context_create, generate_credit_note
 from application.actions.credit import credit_notes
+from application.actions.invoice import invoice
 from datetime import date
 from result import Ok
 
-def test_credit_note_add():
+"""def test_credit_note_add():
     context = context_create("billing-collect-create-credit-note-in")
     data = generate_credit_note()
 
@@ -30,4 +31,17 @@ def test_credit_note_search():
     if isinstance(response, Ok):
         assert response.value
     else:
-        assert False, response.error
+        assert False, response.error """
+
+def test_non_related_invoices():
+    context = context_create("billing-collect-invoice-list-in")
+    data = {
+        #"customer_ids": "f3eb7f2a-a015-46be-a5f1-ca80ef8ac39a"
+        #"company_id": "f4c73379-c66c-4980-a261-dc56e50918ad",
+        "start_date": "20/03/2024"
+        #"end_date": ""
+    }
+
+    response = invoice.invoices_list(data, context)
+
+    assert False

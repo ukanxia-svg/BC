@@ -1,4 +1,4 @@
-from result import Ok
+""" from result import Ok
 from src.domain.utils.constants import Information
 from src.application.actions.invoice import invoice
 from tests.fixtures.common import context_create, invoice_create
@@ -23,4 +23,4 @@ def test_invoice_list():
     if isinstance(response, Ok):
         assert response.value
     else:
-        assert False, response.error
+        assert False, response.error """

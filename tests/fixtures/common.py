@@ -199,8 +199,8 @@ def generate_credit_note_detail(credit_note_id):
         "ieps_amount": 20,
         "total": 118,
         "description": "Descripcion dummy",
-        "cat_claveunidad_sat_id": "73e141af-3ea6-4959-97e2-75f55fec4663",
-        "cat_producto_servicio_id": "58be3442-86e5-4a61-863c-06e09dab5d11",
+        "cat_claveunidad_sat_id": "7705f740-9ce3-446d-b25a-fa320f3f258d",
+        "cat_producto_servicio_id": "384e57d3-1cd5-4cea-ab5e-64274258b769",
         "tax_amount_withheld": 50,
     }
 
@@ -209,12 +209,12 @@ def generate_credit_note_fixed_data(credit_note_id):
     return {
         "credit_note_fixed_data_id": credit_note_fixed_data_id,
         "credit_note_id": credit_note_id,
-        "customer_id": "4b54ed5d-389b-409c-9bcf-e171e3f5452a",
-        "customer_name_id": "411a6b22-49fd-4e2c-990f-6e394d5b249d",
-        "customer_address_id": "6a9cec14-896e-4059-ad2a-0f0c9a230436",
-        "cat_usocfdi_sat_id": "2e8a5941-0e6f-4e4e-a295-ef52d92ffb98",
+        "customer_id": "3e78ed53-8b38-4c43-9f2f-07108ee6ba3b",
+        "customer_name_id": "d525e0a1-7b07-46b0-acdf-06ffc4935dab",
+        "customer_address_id": "95952f4b-57a8-482c-a9d7-284bc5a463f7",
+        "cat_usocfdi_sat_id": "70134375-84df-4c63-86e4-37b8839a87a6",
         "usocfdi_sat": "G01",
-        "cat_regimenfiscal_sat_id": "d693823c-e3ca-4101-a664-90db019b5829",
+        "cat_regimenfiscal_sat_id": "8558786f-ecb5-4b4e-a517-55cc7e218d9b",
         "regimen_fiscal_value": "601",
         "short_name": "MITH30",
         "rfc": "TOHM09823T65",
@@ -237,7 +237,7 @@ def generate_credit_note_invoice(credit_note_id):
     credit_note_invoice = {
         "credit_note_invoice_id": credit_note_invoice_id,
         "credit_note_id": credit_note_id,
-        "invoice_id": "c9ecad04-1dcb-4324-8878-3aa108684170",
+        "invoice_id": "5e4febd5-0b7f-4356-b79c-e3765c92624a",
         "subtotal_related": 136,
         "tax_related": 21.76,
         "total_related": 157.76
@@ -249,15 +249,15 @@ def generate_credit_note():
     credit_note_id = generate_uuid()
     credit_note = {
         "credit_note_id": credit_note_id,
-        "customer_id": "4b54ed5d-389b-409c-9bcf-e171e3f5452a",
-        "company_id": "c7318720-ead1-438b-a17d-1c825eb98f20",
-        "subsidiary_id": "e10f5195-434b-4d08-b320-f2b34c540464",
-        "object_status_id": "60ddc6da-5c70-46bc-a8d4-8005ec2f70c8",
+        "customer_id": "3e78ed53-8b38-4c43-9f2f-07108ee6ba3b",
+        "company_id": "f4c83379-c66c-4980-a261-dc56e50918ad",
+        "subsidiary_id": "a1ad2eee-4ea2-4839-a1e7-fb0ffa5de9c1",
+        "object_status_id": "c6cbfbe2-ca35-4473-bfc2-3d140a0a0987",
         "number": 100,
-        "subtotal": 1230,
-        "tax_amount": 80,
+        "subtotal": 1230,     
+        "tax_amount": 80,    
         "total": 1310,
-        "moneda_sat_id": "01266597-ba38-48c6-9ec8-0a983f1b3558",
+        "moneda_sat_id": "9d846d2e-799d-4c03-a5a6-e9e3993a5529",
         "comments": "Sin comentarios",
         "tax_rate": 0.16,
     }
@@ -265,4 +265,5 @@ def generate_credit_note():
     credit_note["credit_note_details"] = [generate_credit_note_detail(credit_note_id), generate_credit_note_detail(credit_note_id)]
     credit_note["credit_note_invoices"] = [generate_credit_note_invoice(credit_note_id), generate_credit_note_invoice(credit_note_id)]
 
+    print(credit_note)
     return credit_note
