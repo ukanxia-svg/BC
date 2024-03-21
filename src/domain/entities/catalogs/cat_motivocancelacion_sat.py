@@ -1,0 +1,14 @@
+from typing import Optional
+from sqlmodel import Field
+from ..base_entity import ModelBase
+
+import uuid
+
+
+class CatMotivocancelacionSat(ModelBase, table=True):
+    __tablename__ = "cat_motivocancelacion_sat"
+    __table_args__ = {"schema": "billing-collect", "extend_existing": True}
+    cat_motivocancelacion_sat_id: uuid.UUID = Field(primary_key=True, default=None)
+    motivocancelacion_sat: str = Field(default=None)
+    description: str = Field(default=None)
+    object_status_id: Optional[uuid.UUID]

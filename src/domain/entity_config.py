@@ -7,7 +7,11 @@ from domain.entities.catalogs.cat_meses_sat import CatMesesSat
 from domain.entities.catalogs.cat_metodopago_sat import CatMetodoPagoSat
 from domain.entities.catalogs.cat_moneda_sat import CatMonedaSat
 from domain.entities.catalogs.cat_periodicidad_sat import CatPeriodicidadSat
+from domain.entities.catalogs.cat_sansa_airplanes import CatSansaAirplanes
+from domain.entities.catalogs.cat_sansa_destinities import CatSansaDestinities
 from domain.entities.catalogs.cat_sansa_passengers import CatSansaPassengers
+from domain.entities.catalogs.cat_sansa_rates import CatSansaRates
+from domain.entities.catalogs.cat_sansa_tripulations import CatSansaTripulations
 from domain.entities.catalogs.cat_type_tax import CatTypeTax
 from domain.entities.catalogs.cat_usocfdi_sat import CatUsocfdiSat
 from domain.entities.catalogs.catalogs import Catalogs
@@ -19,6 +23,12 @@ from domain.entities.catalogs.cat_invoice_operation_class import (
 
 from domain.repositories.catalogs.cat_invoice_subcategories_repository import (
     CatInvoiceSubTypesRepository,
+)
+from domain.repositories.catalogs.cat_sansa_airplanes_repository import (
+    CatSansaAirplanesRepository,
+)
+from domain.repositories.catalogs.cat_sansa_rates_repository import (
+    CatSansaRatesRepository,
 )
 
 
@@ -39,6 +49,14 @@ MODEL_MAP = {
     "CatUsocfdiSat": CatUsocfdiSat,
     "CatMesesSat": CatMesesSat,
     "CatSansaPassengers": CatSansaPassengers,
+    "CatSansaRates": CatSansaRates,
+    "CatSansaAirplanes": CatSansaAirplanes,
+    "CatSansaDestinities": CatSansaDestinities,
+    "CatSansaTripulations": CatSansaTripulations,
 }
 
-REPOSITORY_MAP = {"CatInvoiceSubTypes": CatInvoiceSubTypesRepository}
+REPOSITORY_MAP = {
+    "CatInvoiceSubTypes": CatInvoiceSubTypesRepository,
+    "CatSansaRates": CatSansaRatesRepository,
+    "CatSansaAirplanes": CatSansaAirplanesRepository,
+}

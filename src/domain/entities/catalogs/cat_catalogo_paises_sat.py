@@ -16,5 +16,4 @@ class CatCatalogoPaisesSat(ModelBase, table=True):
     long_name: Optional[str] = Field(default=None, max_length=252)
     object_status_id: Optional[uuid.UUID]
     formato_codigo_postal: Optional[str] = Field(default=None, max_length=255)
-    validacion_registro_identidad_tributaria: Optional[bool] = Field(default=None)
     agrupaciones: Optional[str] = Field(default=None, max_length=255)
