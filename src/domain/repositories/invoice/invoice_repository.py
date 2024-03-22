@@ -4,7 +4,7 @@ from ..base_repository import BaseRepository
 from domain.entities.invoice.invoices import Invoices
 from domain.entities.invoice.invoice_details import InvoiceDetails
 from domain.repositories.credit.credit import CreditNoteInvoice
-from domain.entities.filter import FilterInvoices
+from domain.entities.filter import FilterBilling
 from datetime import datetime
 
 class InvoiceRepository(BaseRepository):
@@ -56,22 +56,21 @@ class InvoiceRepository(BaseRepository):
         results = self.session.session.execute(stmt).fetchall()
         return results
     
-    def get_not_related_invoices(self, filter: FilterInvoices):
-        query = select(Invoices)
-        """.filter(Invoices.invoice_id.notin_(
-            select(CreditNoteInvoice.invoice_id).subquery()
-        ))"""
+    def get_not_related_invoices(self, filter: FilterBilling):
+        self.session.session.execute(select())
+        query = select(Invoices).filter(Invoices.invoice_id.notin_(
+            select(CreditNoteInvoice.invoice_id)
+        ))
 
-        if(filter.customer_ids != None):
-            query = query.where(Invoices.customer_id.in_(filter.customer_ids.split(",")))
+        if(filter.customer_id != None):
+            query = query.where(Invoices.customer_id.in_(filter.customer_id.split(",")))
         if(filter.company_id != None):
             query = query.where(Invoices.company_id == filter.company_id)
-        if(filter.start_date != None):
-            date_start = datetime.strptime(filter.start_date, "%d/%m/%Y")
-            query = query.where(Invoices.date_invoice >= filter.start_date)
-            print("Query ", query)
-        # if(filter.end_date != None):
-            #date_end = datetime.strptime(filter.end_date, "%d/%m/%Y").date()
-            #query = query.where(Invoices.date_invoice <= date_end)
+        if(filter.date_init != None):
+            date = datetime.strptime(filter.date_init, "%d/%m/%Y").date()
+            query = query.where(Invoices.date_invoice >= date)
+        if(filter.date_end != None):
+            date = datetime.strptime(filter.date_end, "%d/%m/%Y").date()
+            query = query.where(Invoices.date_invoice <= date)
 
-        return self.session_manager.session.exec(query).all()
+        return self.session.session.execute(query).all()

@@ -255,7 +255,7 @@ def generate_credit_note():
         "object_status_id": "c6cbfbe2-ca35-4473-bfc2-3d140a0a0987",
         "number": 100,
         "subtotal": 1230,     
-        "tax_amount": 80,    
+        "tax_amount": 80,
         "total": 1310,
         "moneda_sat_id": "9d846d2e-799d-4c03-a5a6-e9e3993a5529",
         "comments": "Sin comentarios",

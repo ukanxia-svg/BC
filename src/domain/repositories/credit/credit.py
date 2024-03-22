@@ -2,6 +2,7 @@ from domain.entities.credit.credit import CreditNote, CreditNoteDetail, CreditNo
 from domain.entities.filter import FilterCreditNotes
 from sqlmodel import select
 from sqlalchemy import MetaData, Table
+from datetime import datetime
 class CreditNoteRepository:
     def __init__(self, session_manager) -> None:
         self.session_manager = session_manager
@@ -18,7 +19,8 @@ class CreditNoteRepository:
         if filter.credit_note_folio:
             query = query.where(CreditNote.number == filter.credit_note_folio)
         if filter.date:
-            query = query.where(CreditNote.credit_note_date == filter.date)
+            date = datetime.strptime(filter.date, "%d/%m/%Y").date()
+            query = query.where(CreditNote.credit_note_date == date)
         if filter.customer_ids != None:
             query = query.join(Customers, CreditNote.customer_id == Customers.c.customer_id).where(Customers.c.customer_id.in_(filter.customer_ids.split(",")))
         if filter.client_names != None:

@@ -38,10 +38,3 @@ class FilterCreditNotes(BaseModel):
     cancellation_request_id: Optional[uuid.UUID] = Field(default=None)
     cancellation_request_status: Optional[str] = Field(default=None)
     cancellation_request_date: Optional[datetime.datetime] = Field(default=None)
-
-class FilterInvoices(BaseModel):
-    customer_ids: Optional[str] = Field(default=None)
-    company_id: Optional[uuid.UUID] = Field(default=None)
-    start_date: Optional[str] = Field(default=None)
-    end_date: Optional[str] = Field(default=None)
-    operation_type: Optional[str] = Field(default=None)
