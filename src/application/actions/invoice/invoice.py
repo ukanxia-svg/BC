@@ -18,6 +18,8 @@ from domain.entities.invoice.general_public import GeneralPublic
 from domain.entities.invoice.invoice_cuenta_terceros import InvoiceCuentaTerceros
 from application.actions.custom_action import register_action
 
+USER_ACTIONS = "MJTH"
+
 @register_action("billing-collect-invoice-create-in")
 def invoice_created(data, context):
 
@@ -31,7 +33,6 @@ def invoice_created(data, context):
             data_invoice_details = global_invoice.get("invoice_details")
             data_invoice_classification = InvoiceClassification(**global_invoice.get("invoice_classification"))
             data_general_public = None
-            user_actions = "MJTH"
             
             try:
                 data_invoice.customer_id = data_invoice_fixed.customer_id
@@ -39,8 +40,8 @@ def invoice_created(data, context):
                 data_invoice.date_create = pendulum.now(tz=TZ)
                 data_invoice.date_upgrade = pendulum.now(tz=TZ)
                 data_invoice.is_electronic = True
-                data_invoice.created_by = user_actions
-                data_invoice.updated_by = user_actions
+                data_invoice.created_by = USER_ACTIONS
+                data_invoice.updated_by = USER_ACTIONS
 
                 subtotal = Decimal(0.0)
                 total = Decimal(0.0)
@@ -62,8 +63,8 @@ def invoice_created(data, context):
                 data_invoice.iva_amount = str(float(iva))
                 repository.insert(data_invoice)
                 
-                data_invoice_fixed.created_by = user_actions
-                data_invoice_fixed.updated_by = user_actions
+                data_invoice_fixed.created_by = USER_ACTIONS
+                data_invoice_fixed.updated_by = USER_ACTIONS
                 data_invoice_fixed.invoice_fixed_data_id = uuid7()
                 data_invoice_fixed.invoice_id = data_invoice.invoice_id
                 repository.insert(data_invoice_fixed)
@@ -75,8 +76,8 @@ def invoice_created(data, context):
                     data_general_public = GeneralPublic(**general_public_info)
                 if data_general_public:
                     data_general_public.document_id = data_invoice.invoice_id
-                    data_general_public.created_by = user_actions
-                    data_general_public.updated_by = user_actions
+                    data_general_public.created_by = USER_ACTIONS
+                    data_general_public.updated_by = USER_ACTIONS
                     repository.insert(data_general_public)
 
                 if data_invoice_classification:
@@ -88,7 +89,6 @@ def invoice_created(data, context):
 
 def invoices_details_insert(data, invoice_id, repository):
     try:
-        user_actions = "MJTH"
 
         for details in data:
             quantity = details.get("quantity")
@@ -98,8 +98,8 @@ def invoices_details_insert(data, invoice_id, repository):
             total = float(subtotal) + float(iva)
 
             detail = InvoiceDetails(
-                created_by=user_actions,
-                updated_by=user_actions,
+                created_by=USER_ACTIONS,
+                updated_by=USER_ACTIONS,
                 invoice_id=invoice_id,
                 invoice_detail_id=uuid7(),
                 numero_identificacion=1,
@@ -120,20 +120,19 @@ def invoices_details_insert(data, invoice_id, repository):
             if a_cuenta_terceros:
                 invoice_cuenta_terceros(a_cuenta_terceros, invoice_id,detail.invoice_detail_id, repository)
 
-        return True
+        return Ok(True)
     except Exception as e:
         return Err(f"Unexpected error: {str(e)}")
 
 def invoice_classification_insert(data, invoice_id, repository):
     try:
         if validate_invoice_classification(data):
-            user_actions = "MJTH"
             data.invoice_classification_id = uuid7()
             data.invoice_id = invoice_id
-            data.created_by = user_actions
-            data.updated_by = user_actions
+            data.created_by = USER_ACTIONS
+            data.updated_by = USER_ACTIONS
             repository.insert(data)
-        return True
+        return Ok(True)
     except Exception as e:
         return Err(f"Unexpected error: {str(e)}")
 
@@ -142,18 +141,16 @@ def invoice_cuenta_terceros(data, invoice_id, invoice_detail_id, repository):
     try:
         if validate_cuenta_terceros(data):
             cuenta_tercero = InvoiceCuentaTerceros(**data)
-
-            user_actions = "MJTH"
             
             cuenta_tercero.invoice_id= invoice_id
             cuenta_tercero.invoice_detail_id=invoice_detail_id
             cuenta_tercero.invoice_cuenta_terceros_id= uuid7()
-            cuenta_tercero.created_by= user_actions
-            cuenta_tercero.updated_by= user_actions
+            cuenta_tercero.created_by= USER_ACTIONS
+            cuenta_tercero.updated_by= USER_ACTIONS
 
             repository.insert(cuenta_tercero)
 
-        return True
+        return Ok(True)
     except Exception as e:
         return Err(f"Unexpected error: {str(e)}")
 

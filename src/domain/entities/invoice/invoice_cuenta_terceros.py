@@ -19,5 +19,4 @@ class InvoiceCuentaTerceros(ModelBase, table=True):
     cp: str = Field(default=None)
     address: str = Field(default=None)
 
-    # invoice_cuenta_terceros : List["Invoices"] = Relationship(back_populates="link_invoices_cuenta_terceros")
     invoice_cuenta_terceros_detail : List["InvoiceDetails"] = Relationship(back_populates="link_invoices_cuenta_terceos_detail")
