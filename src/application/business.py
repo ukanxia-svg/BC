@@ -29,7 +29,7 @@ def business_logic(data, context) -> dict:
             logger.info(f"action_response: {action_response}")
             result = {
                 "response": value,
-                "domain_events": DOMAIN_EVENTS[event],
+                "domain_events": DOMAIN_EVENTS.get(event),
                 "error": None,
             }
         case Err(error):

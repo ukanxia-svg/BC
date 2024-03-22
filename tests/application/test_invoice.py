@@ -7,8 +7,7 @@ def test_invoice_insert():
     context = context_create("billing-collect-invoice-create-in")
     data_invoice = invoice_create()
     features = Information(data=data_invoice, context=context)
-    response = invoice.invoice_created(features)
-
+    response = invoice.invoice_created(features.data, context)
     if isinstance(response, Ok):
         assert response.value
     else:
