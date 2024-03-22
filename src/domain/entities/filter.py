@@ -13,6 +13,7 @@ class FilterBilling(BaseModel):
     date_init: Optional[str] = Field(default=None)
     date_end: Optional[str] = Field(default=None)
     reference_bankfeed: Optional[str] = Field(default=None)
+    cat_status_id: Optional[str] = Field(default=None)
 
 
 class UpdateCustomer(BaseModel):

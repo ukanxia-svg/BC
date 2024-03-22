@@ -6,6 +6,8 @@ from domain.entities.invoice.invoice_details import InvoiceDetails
 from domain.repositories.credit.credit import CreditNoteInvoice
 from domain.entities.filter import FilterBilling
 from datetime import datetime
+from domain.entities.catalogs.cat_status import CatStatus
+from domain.entities.catalogs.object_status import ObjectStatus
 
 class InvoiceRepository(BaseRepository):
 
@@ -56,11 +58,14 @@ class InvoiceRepository(BaseRepository):
         results = self.session.session.execute(stmt).fetchall()
         return results
     
-    def get_not_related_invoices(self, filter: FilterBilling):
-        self.session.session.execute(select())
-        query = select(Invoices).filter(Invoices.invoice_id.notin_(
-            select(CreditNoteInvoice.invoice_id)
-        ))
+    def get_invoices_by_status(self, filter: FilterBilling):
+        query = select(
+                Invoices.invoice_id
+            ).join(
+                ObjectStatus, Invoices.object_status_id == ObjectStatus.object_status_id
+            ).where(
+                ObjectStatus.cat_status_id == filter.cat_status_id
+            )
 
         if(filter.customer_id != None):
             query = query.where(Invoices.customer_id.in_(filter.customer_id.split(",")))
@@ -73,4 +78,12 @@ class InvoiceRepository(BaseRepository):
             date = datetime.strptime(filter.date_end, "%d/%m/%Y").date()
             query = query.where(Invoices.date_invoice <= date)
 
+        return self.session.session.execute(query).all()
+    
+    def get_object_status_ids(self):
+        query = select(
+            CatStatus.cat_status_id,
+            CatStatus.name
+        )
+        
         return self.session.session.execute(query).all()

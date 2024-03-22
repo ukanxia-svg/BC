@@ -124,7 +124,7 @@ def invoices_list(data, context):
             if(data != None and len(data) > 0):
                 filter = FilterBilling(**data)
 
-                results = repository.get_not_related_invoices(filter)
+                results = repository.get_invoices_by_status(filter)
 
                 formatted_results = [item.model.dump() for item in results]
             else:
@@ -138,5 +138,19 @@ def invoices_list(data, context):
                 ]
 
         return Ok(formatted_results)
+    except Exception as e:
+        return Err(f"Unexpected error: {str(e)}")
+
+@register_action("billing-collect-get-object-status-ids-in")
+def get_object_status_ids(context):
+    try:
+        with SessionManager() as session_manager:
+            repository = InvoiceRepository(Invoices, session_manager)
+
+            results = repository.get_object_status_ids()
+
+            formatted_results = [item.model.dump() for item in results]
+
+            return Ok(formatted_results)
     except Exception as e:
         return Err(f"Unexpected error: {str(e)}")
