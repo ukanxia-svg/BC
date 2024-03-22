@@ -48,7 +48,7 @@ def get_customer_list(_filtersbilling, context):
         else:
             customer_data = [customer.dict() for customer in customers]  
             if not customer_data:
-                return Err(ErrorCode.WITHOUT_INFORMATION.value)
+                return []
 
             return Ok(f'Se encuentra el dato {customer_data}')
         
