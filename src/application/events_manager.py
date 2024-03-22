@@ -40,5 +40,8 @@ DOMAIN_EVENTS = {
     "billing-collect-payment-list-in": ["billing-collect-payment-list-out"],
     "billing-collect-payment-customer-add": None,
     "billing-collect-invoice-list-in" : None,
-    "billing-collect-invoice-create-in" : None
+    "billing-collect-invoice-create-in" : None,
+    "billing-collect-customer-create-in" : None,
+    "billing-collect-customer-list-in":["billing-collect-customer-list-out"],
+    "billing-collect-customer-search-in":["billing-collect-customer-search-out"]
 }
