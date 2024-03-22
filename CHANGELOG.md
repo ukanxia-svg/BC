@@ -1,3 +1,13 @@
+## 0.8.0 (2024-03-22)
+
+### Feat
+
+- **se-agrega-nueva-funcionalidad-para-mostrar-facturas,-insertar-clasificacion,-insertar-cuenta-terceros**: se agrega nueva funcionalidad para mostrar facturas, insertar clasificacion, insertar cuenta terceros
+
+### Fix
+
+- **se-añaden-correcciones**: se realizan correcciones para que se apruebe el PR
+
 ## 0.7.0 (2024-03-18)
 
 ### Feat
