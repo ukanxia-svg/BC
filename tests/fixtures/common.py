@@ -91,12 +91,19 @@ def update_customer_payment():
 def generate_uuid():
     return uuid7()
 
+def generate_invoice_classification():
+    return {
+            "cat_invoice_type_id" : "513aa2ca-f78f-440e-9d3b-eba3b152480b",
+            "cat_invoice_subcategory_id"  : "ea58165a-4ca1-4deb-9150-2e08df930573",
+            "cat_invoice_operation_class_id":"bf1b5425-aa15-422c-b389-bb8b2f3c9d2a",
+            "cat_payment_invoice_id": "777cf836-5b8a-4559-85e4-615c32a6d6cd"
+    }
 
 def generate_invoice_general_public(invoice_id):
     invoice_general_public_id = generate_uuid()
     return {
         "general_public_id": invoice_general_public_id,
-        "invoice_id": invoice_id,
+        "document_id": invoice_id,
         "cat_meses_sat_id": "ddcdf3b5-0bfb-4473-b05a-69773ccb5b29",
         "meses_value": "08",
         "cat_periodicidad_sat_id": "2155a950-5811-41a8-bb51-09227ee89911",
@@ -118,6 +125,13 @@ def generate_invoice_detail():
         "producto_servicio_value": "86111602",
         "producto_servicio_descripcion_value": "SERVICIO",
         "discount": "0.0",
+        "invoice_cuenta_terceros" : {
+            "rfc" :"tohm980830t15",
+            "name": "MISAEL J TOVAR TERCERO",
+            "cp" : "2343",
+            "address" : "av iman 30",
+            "cat_regimenfiscal_sat_id" : "a65b6712-8f85-4a5d-bfa3-f73401cf5d76"
+        }
     }
 
 
@@ -134,7 +148,7 @@ def generate_invoice_fixed_data(invoice_id):
         "cat_regimenfiscal_sat_id": "03ab1da6-92bf-43c9-8ba4-50e61bd22bd1",
         "regimen_fiscal_value": "601",
         "short_name": "MITH30",
-        "rfc": "TOHM09823T65",
+        "rfc": "XAXX010101000",
         "name": "MISAEL J TOVAR SA.CV",
         "locality": "SAHAGUN",
         "cie_sap": "231",
@@ -172,13 +186,30 @@ def generate_invoice():
         "ieps_cat_taxes_id": "72824437-ba53-44fe-ab06-f37ee4023b04",
         "withheld_iva_cat_taxes_id": "08bf2186-7299-4eba-b43b-9a58303a289e",
         "company_id": "03ab1da6-92bf-43c9-8ba4-50e61bd22bd1",
+        "subsidiary_id": "03ab1da6-92bf-43c9-8ba4-50e61bd22bd1",
+        "product_id": "03ab1da6-92bf-43c9-8ba4-50e61bd22bd1",
         "regimen_fiscal_emisor_value": "623",
         "cost_center": "998272",
     }
 
     invoice["general_public"] = generate_invoice_general_public(invoice_id)
     invoice["invoice_fixed_data"] = generate_invoice_fixed_data(invoice_id)
-    invoice["invoice_details"] = [generate_invoice_detail(), generate_invoice_detail()]
+    invoice["invoice_details"] = [
+        generate_invoice_detail(),
+        generate_invoice_detail(), 
+        generate_invoice_detail(), 
+        generate_invoice_detail(), 
+        generate_invoice_detail(), 
+        generate_invoice_detail(), 
+        generate_invoice_detail(), 
+        generate_invoice_detail(), 
+        generate_invoice_detail(), 
+        generate_invoice_detail(), 
+        generate_invoice_detail(), 
+        generate_invoice_detail(), 
+        generate_invoice_detail(), 
+        generate_invoice_detail()]
+    invoice["invoice_classification"] = generate_invoice_classification()
     return {"invoice": [invoice]}
 
 
