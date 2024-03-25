@@ -45,11 +45,17 @@ def test_non_related_invoices():
 
     response = invoice.invoices_list(data, context)
 
-    assert False
+    if isinstance(response, Ok):
+        assert response.value
+    else:
+        assert False, response.error
 
 def test_get_object_ids():
     context = context_create("billing-collect-get-object-status-ids-in")
     
     response = invoice.get_object_status_ids(context)
 
-    assert False
+    if isinstance(response, Ok):
+        assert response.value
+    else:
+        assert False, response.error

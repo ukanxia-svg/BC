@@ -60,7 +60,7 @@ class InvoiceRepository(BaseRepository):
     
     def get_invoices_by_status(self, filter: FilterBilling):
         query = select(
-                Invoices.invoice_id
+                Invoices
             ).join(
                 ObjectStatus, Invoices.object_status_id == ObjectStatus.object_status_id
             ).where(
