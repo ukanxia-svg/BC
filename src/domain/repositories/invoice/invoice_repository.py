@@ -4,7 +4,6 @@ from domain.entities.invoice.invoices import Invoices
 from domain.entities.invoice.invoice_details import InvoiceDetails
 
 
-
 class InvoiceRepository(BaseRepository):
 
     def __init__(self, model, session) -> None:
@@ -14,42 +13,117 @@ class InvoiceRepository(BaseRepository):
 
     def insert(self, data_entity):
         self.session_manager.session.add(data_entity)
-    
+
+    def get_invoice_detail_by_invoice_id(self, invoice_id):
+
+        invoice_detail = InvoiceDetails.__table__
+        stmt = (
+            select(
+                invoice_detail.c.invoice_id,
+                invoice_detail.c.invoice_detail_id,
+                invoice_detail.c.quantity,
+                invoice_detail.c.unit_price,
+                invoice_detail.c.total,
+                invoice_detail.c.description,
+                invoice_detail.c.iva_amount,
+                invoice_detail.c.ieps_amount,
+                invoice_detail.c.iva_amount_withheld,
+                invoice_detail.c.cat_claveunidad_sat_id,
+                invoice_detail.c.cat_producto_servicio_id,
+                invoice_detail.c.ieps_cat_taxes_id,
+                invoice_detail.c.withheld_iva_cat_taxes_id,
+                invoice_detail.c.cuenta_predial_numero,
+                invoice_detail.c.objeto_impuesto,
+                invoice_detail.c.discount,
+                invoice_detail.c.numero_identificacion,
+                invoice_detail.c.object_status_id,
+            )
+            .select_from(invoice_detail)
+            .where(invoice_detail.c.invoice_id == invoice_id)
+        )
+        results = self.session.session.execute(stmt).fetchall()
+        return results
+
     def get_invoices_base_all(self):
         invoices = Invoices.__table__
         invoice_fixed_data = Table(
             "invoice_fixed_data",
             self.metadata,
             autoload_with=self.session.session.bind,
-            schema="billing-collect"
+            schema="billing-collect",
         )
-        
+
         general_public = Table(
             "general_public",
             self.metadata,
             autoload_with=self.session.session.bind,
-            schema="billing-collect"
+            schema="billing-collect",
         )
 
-        stmt = select(
-            invoices.c.invoice_id,
-            invoices.c.folio,
-            invoices.c.customer_id,
-            invoices.c.date_invoice,
-            invoices.c.subtotal,
-            invoices.c.total,
-            invoices.c.iva_amount,
-            invoices.c.observations,
-            invoices.c.cost_center, 
-            invoice_fixed_data.c.rfc.label('rfc'),
-            invoice_fixed_data.c.name.label('name'),
-            invoice_fixed_data.c.short_name.label('short_name'),
-            general_public.c.year.label('year')
-        ).select_from(
-            invoices
-            .join(invoice_fixed_data, invoices.c.invoice_id == invoice_fixed_data.c.invoice_id)
-            .join(general_public, invoices.c.invoice_id == general_public.c.invoice_id)
+        invoice_details = Table(
+            "invoice_details",
+            self.metadata,
+            autoload_with=self.session.session.bind,
+            schema="billing-collect",
         )
 
+        stmt = (
+            select(
+                invoice_details.c.invoice_id,
+                invoices.c.folio,
+                invoices.c.customer_id,
+                invoices.c.date_invoice,
+                invoices.c.subtotal,
+                invoices.c.total,
+                invoices.c.iva_amount,
+                invoices.c.observations,
+                invoices.c.cost_center,
+                invoice_fixed_data.c.rfc,
+                invoice_fixed_data.c.name,
+                invoice_fixed_data.c.short_name,
+                general_public.c.year,
+                func.count(invoice_details.c.invoice_id).label("number_of_details"),
+                func.array_agg(
+                    func.json_build_object(
+                        "quantity", invoice_details.c.quantity,
+                        "unit_price", invoice_details.c.unit_price,
+                        "description", invoice_details.c.description,
+                        "numero_identificacion", invoice_details.c.numero_identificacion,
+                        "discount", invoice_details.c.discount,
+                        "cuenta_predial_numero", invoice_details.c.cuenta_predial_numero,
+                        "objeto_impuesto", invoice_details.c.objeto_impuesto,
+                    )
+                ).label("invoice_details"),
+            )
+            .select_from(
+                invoices.join(
+                    invoice_fixed_data, invoices.c.invoice_id == invoice_fixed_data.c.invoice_id,
+                )
+                .outerjoin(
+                    general_public, invoices.c.invoice_id == general_public.c.document_id
+                )
+                .join(
+                    invoice_details,
+                    invoices.c.invoice_id == invoice_details.c.invoice_id,
+                )
+            )
+            .group_by(
+                invoice_details.c.invoice_id,
+                invoices.c.folio,
+                invoices.c.customer_id,
+                invoices.c.date_invoice,
+                invoices.c.subtotal,
+                invoices.c.total,
+                invoices.c.iva_amount,
+                invoices.c.observations,
+                invoices.c.cost_center,
+                invoice_fixed_data.c.rfc,
+                invoice_fixed_data.c.name,
+                invoice_fixed_data.c.short_name,
+                general_public.c.year,
+            )
+        )
+
+        print(stmt)
         results = self.session.session.execute(stmt).fetchall()
         return results

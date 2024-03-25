@@ -1,4 +1,4 @@
-from sqlalchemy import func, or_
+from sqlalchemy import func, or_, select
 from sqlalchemy.sql.expression import cast
 from sqlalchemy.dialects.postgresql import TSVECTOR
 from sqlalchemy import String, Text
@@ -60,14 +60,22 @@ class BaseRepository:
             self.session.query(self.model).filter_by(**kwargs).exists()
         ).scalar()
 
-    def advanced_search(self, search_query):
-        query = self.session.query(self.model)
-        text_columns = get_text_columns(self.model)
+    def create_base_query(self, join_info):
+        query = select([self.model])
+        for join_model, on_clause in join_info:
+            query = query.join(join_model, on_clause)
+        return query
 
+    def search(self, search_query, search_columns=None):
+        query = self.session.query(self.model)
         conditions = []
-        for column_name in text_columns:
+
+        if search_columns is None:
+            search_columns = get_text_columns(self.model)
+
+        for column_name in search_columns:
             column = getattr(self.model, column_name, None)
-            if column is not None:
+            if column:
                 conditions.append(column.ilike(f"%{search_query}%"))
 
         if conditions:

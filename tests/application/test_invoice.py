@@ -8,16 +8,10 @@ def test_invoice_insert():
     data_invoice = invoice_create()
     features = Information(data=data_invoice, context=context)
     response = invoice.invoice_created(features.data, context)
-
-    # if isinstance(response, True):
-    #     assert response.value
-    # else:
-    #     assert False, response.error
-    match response:
-        case True:
-            assert response.value
-        case _:
-            False
+    if isinstance(response, Ok):
+        assert response.value
+    else:
+        assert False, response.error
 
 
 

@@ -1,0 +1,18 @@
+from typing import Optional
+from sqlmodel import Field
+from ..base_entity import ModelBase
+
+import uuid
+
+
+class CatMesesSat(ModelBase, table=True):
+    __tablename__ = "cat_meses_sat"
+    __table_args__ = {"schema": "billing-collect", "extend_existing": True}
+    __primary_key_name__ = "cat_meses_sat_id"
+    cat_meses_sat_id: uuid.UUID = Field(primary_key=True, default=None)
+    meses_sat: str = Field(default=None)
+    meses_sat: str = Field(default=None)
+    short_name: str = Field(default=None)
+    name: str = Field(default=None)
+    long_name: str = Field(default=None)
+    object_status_id: Optional[uuid.UUID]
