@@ -35,7 +35,13 @@ def test_credit_note_search():
 
 def test_non_related_invoices():
     context = context_create("billing-collect-invoice-list-in")
-    data = None
+    data = {
+         #"customer_ids": "f3eb7f2a-a015-46be-a5f1-ca80ef8ac39a"
+         #"company_id": "f4c73379-c66c-4980-a261-dc56e50918ad",
+         #"start_date": "20/03/2024"
+         #"end_date": ""
+         "cat_status_id": "3570f696-f4f6-4a7d-8293-60d7cc5fd22b"
+    }
 
     response = invoice.invoices_list(data, context)
 
