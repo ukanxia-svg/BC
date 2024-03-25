@@ -87,4 +87,4 @@ def call(information):
         return Err(ErrorCode.UNSUPPORTED_EVENT.value)
 
 
-#load_actions_from_directory(directory="actions")
+load_actions_from_directory(directory="actions")
