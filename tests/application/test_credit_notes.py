@@ -39,8 +39,6 @@ def test_non_related_invoices():
 
     response = invoice.invoices_list(data, context)
 
-    print("Response: ", response)
-
     assert False
 
 def test_get_object_ids():
