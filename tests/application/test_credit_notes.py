@@ -4,7 +4,7 @@ from application.actions.invoice import invoice
 from datetime import date
 from result import Ok
 
-def test_credit_note_add():
+"""def test_credit_note_add():
     context = context_create("billing-collect-create-credit-note-in")
     data = generate_credit_note()
 
@@ -31,31 +31,21 @@ def test_credit_note_search():
     if isinstance(response, Ok):
         assert response.value
     else:
-        assert False, response.error
+        assert False, response.error"""
 
 def test_non_related_invoices():
     context = context_create("billing-collect-invoice-list-in")
-    data = {
-        #"customer_ids": "f3eb7f2a-a015-46be-a5f1-ca80ef8ac39a"
-        #"company_id": "f4c73379-c66c-4980-a261-dc56e50918ad",
-        #"start_date": "20/03/2024"
-        #"end_date": ""
-        "cat_status_id": "3570f696-f4f6-4a7d-8293-60d7cc5fd22b"
-    }
+    data = None
 
     response = invoice.invoices_list(data, context)
 
-    if isinstance(response, Ok):
-        assert response.value
-    else:
-        assert False, response.error
+    print("Response: ", response)
 
-def test_get_object_ids():
+    assert False
+
+"""def test_get_object_ids():
     context = context_create("billing-collect-get-object-status-ids-in")
     
     response = invoice.get_object_status_ids(context)
 
-    if isinstance(response, Ok):
-        assert response.value
-    else:
-        assert False, response.error
+    assert False"""

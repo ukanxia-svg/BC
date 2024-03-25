@@ -201,7 +201,7 @@ def invoice_detail_list_by_invoice_id(data, context):
     except Exception as e:
         return Err(f"Unexpected error: {str(e)}")
 
-@register_action("billing-collect-get-object-status-ids-in")
+@register_action("billing-collect-object-status-get-in")
 def get_object_status_ids(context):
     try:
         with SessionManager() as session_manager:

@@ -6,7 +6,7 @@ from domain.entities.filter import FilterCreditNotes
 from domain.entities.credit.credit import CreditNote, CreditNoteFixedData, CreditNoteDetail, CreditNoteInvoice
 from domain.repositories.credit.credit import CreditNoteRepository, CreditNoteDetailRepository, CreditNoteFixedDataRepository, CreditNoteInvoiceRepository
 
-@register_action("billing-collect-create-credit-note-in")
+@register_action("billing-collect-credit-note-create-in")
 def create_credit_note(data, context):
     with SessionManager() as session_manager:
         subtotals = 0
@@ -47,7 +47,7 @@ def create_credit_note(data, context):
 
     return Ok("Credit note created successfully")
 
-@register_action("billing-collect-filter-credit-note-in")
+@register_action("billing-collect-credit-note-filter-in")
 def search_credit_note(data, context):
     filter = FilterCreditNotes(**data)
 
