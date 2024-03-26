@@ -154,7 +154,7 @@ class InvoiceRepository(BaseRepository):
             date = datetime.strptime(filter.date_end, "%d/%m/%Y").date()
             query = query.where(Invoices.date_invoice <= date)
 
-        return self.session.session.execute(query).all()
+        return self.session.session.execute(query).mappings().all()
     
     def get_object_status_ids(self):
         query = select(
