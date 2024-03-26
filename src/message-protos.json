@@ -35,6 +35,6 @@
     "list_entity_cat_formapago_sat":"CatFormaPagoSat",
     "delete_entity_cat_formapago_sat":"CatFormaPagoSat",
     "search_entity_cat_formapago_sat":"CatFormaPagoSat",
-    "billing-collect-get-payment-list":"Filter"
+    "billing-collect-get-payment-list":"FilterBilling"
 
 }
