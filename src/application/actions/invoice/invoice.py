@@ -24,6 +24,7 @@ from domain.entities.invoice.general_public import GeneralPublic
 from domain.entities.invoice.flight_plan import FlightPlan
 from domain.entities.invoice.invoice_cuenta_terceros import InvoiceCuentaTerceros
 from application.actions.custom_action import register_action
+from domain.entities.filter import FilterBilling
 
 USER_ACTIONS = "MJTH"
 
@@ -239,14 +240,23 @@ def invoices_list(data, context):
     try:
         with SessionManager() as session_manager:
             repository = InvoiceRepository(Invoices, session_manager)
-            results = repository.get_invoices_base_all()
+            
+            if(data != None and len(data) > 0):
+                filter = FilterBilling(**data)
 
-            formatted_results = [
-                replace_to_str(
-                    {column: getattr(result, column) for column in result._fields}
-                )
-                for result in results
-            ]
+                results = repository.get_invoices_by_status(filter)
+
+                formatted_results = [replace_to_str(data) for data in results]
+            else:
+                results = repository.get_invoices_base_all()
+
+                formatted_results = [
+                    replace_to_str(
+                        {column: getattr(result, column) for column in result._fields}
+                    )
+                    for result in results
+                ]
+
         return Ok(formatted_results)
     except Exception as e:
         return Err(f"Unexpected error: {str(e)}")
@@ -271,3 +281,16 @@ def invoice_detail_list_by_invoice_id(data, context):
     except Exception as e:
         return Err(f"Unexpected error: {str(e)}")
 
+@register_action("billing-collect-object-status-get-in")
+def get_object_status_ids(context):
+    try:
+        with SessionManager() as session_manager:
+            repository = InvoiceRepository(Invoices, session_manager)
+
+            results = repository.get_object_status_ids()
+
+            formatted_results = [item.model.dump() for item in results]
+
+            return Ok(formatted_results)
+    except Exception as e:
+        return Err(f"Unexpected error: {str(e)}")

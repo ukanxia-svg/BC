@@ -292,3 +292,84 @@ def generate_invoice():
 def invoice_create():
     fixture = generate_invoice()
     return fixture
+
+def generate_credit_note_detail(credit_note_id):
+    credit_note_detail_id = generate_uuid()
+    return {
+        "credit_note_detail_id": credit_note_detail_id,
+        "credit_note_id": credit_note_id,
+        "quantity": 2,
+        "unit_price": 34,
+        "subtotal": 68,
+        "discount": 0,
+        "tax_amount": 30,
+        "ieps_amount": 20,
+        "total": 118,
+        "description": "Descripcion dummy",
+        "cat_claveunidad_sat_id": "7705f740-9ce3-446d-b25a-fa320f3f258d",
+        "cat_producto_servicio_id": "384e57d3-1cd5-4cea-ab5e-64274258b769",
+        "tax_amount_withheld": 50,
+    }
+
+def generate_credit_note_fixed_data(credit_note_id):
+    credit_note_fixed_data_id = generate_uuid()
+    return {
+        "credit_note_fixed_data_id": credit_note_fixed_data_id,
+        "credit_note_id": credit_note_id,
+        "customer_id": "3e78ed53-8b38-4c43-9f2f-07108ee6ba3b",
+        "customer_name_id": "d525e0a1-7b07-46b0-acdf-06ffc4935dab",
+        "customer_address_id": "95952f4b-57a8-482c-a9d7-284bc5a463f7",
+        "cat_usocfdi_sat_id": "70134375-84df-4c63-86e4-37b8839a87a6",
+        "usocfdi_sat": "G01",
+        "cat_regimenfiscal_sat_id": "8558786f-ecb5-4b4e-a517-55cc7e218d9b",
+        "regimen_fiscal_value": "601",
+        "short_name": "MITH30",
+        "rfc": "TOHM09823T65",
+        "name": "MISAEL J TOVAR SA.CV",
+        "locality": "SAHAGUN",
+        "cie_sap": "231",
+        "borough": "PACHUCA",
+        "state": "HIDALGO",
+        "street": "AV IMAN",
+        "neighborhood": "DOXEY",
+        "domicilio": "AV J MORELOS",
+        "cp": "67887",
+        "outdoor_number": "42",
+        "indoor_number": "66",
+        "country": "MEX",
+    }
+
+def generate_credit_note_invoice(credit_note_id):
+    credit_note_invoice_id = generate_uuid()
+    credit_note_invoice = {
+        "credit_note_invoice_id": credit_note_invoice_id,
+        "credit_note_id": credit_note_id,
+        "invoice_id": "5e4febd5-0b7f-4356-b79c-e3765c92624a",
+        "subtotal_related": 136,
+        "tax_related": 21.76,
+        "total_related": 157.76
+    }
+
+    return credit_note_invoice
+
+def generate_credit_note():
+    credit_note_id = generate_uuid()
+    credit_note = {
+        "credit_note_id": credit_note_id,
+        "customer_id": "3e78ed53-8b38-4c43-9f2f-07108ee6ba3b",
+        "company_id": "f4c83379-c66c-4980-a261-dc56e50918ad",
+        "subsidiary_id": "a1ad2eee-4ea2-4839-a1e7-fb0ffa5de9c1",
+        "object_status_id": "c6cbfbe2-ca35-4473-bfc2-3d140a0a0987",
+        "number": 100,
+        "subtotal": 1230,     
+        "tax_amount": 80,    
+        "total": 1310,
+        "moneda_sat_id": "9d846d2e-799d-4c03-a5a6-e9e3993a5529",
+        "comments": "Sin comentarios",
+        "tax_rate": 0.16,
+    }
+    credit_note["credit_note_fixed_data"] = generate_credit_note_fixed_data(credit_note_id)
+    credit_note["credit_note_details"] = [generate_credit_note_detail(credit_note_id), generate_credit_note_detail(credit_note_id)]
+    credit_note["credit_note_invoices"] = [generate_credit_note_invoice(credit_note_id), generate_credit_note_invoice(credit_note_id)]
+
+    return credit_note

@@ -1,0 +1,116 @@
+import uuid
+import datetime
+from typing import Optional
+from sqlmodel import SQLModel, Field
+
+class CreditNote(SQLModel, table=True):
+    __tablename__ = "credit_note"
+    __table_args__ = {"schema": "billing-collect", "extend_existing": True}
+    __primary_key_name__ = "credit_note_id"
+    credit_note_id: uuid.UUID = Field(primary_key=True, default=None)
+    customer_id: Optional[uuid.UUID] = Field(default=None)
+    company_id: Optional[uuid.UUID] = Field(default=None)
+    subsidiary_id: Optional[uuid.UUID] = Field(default=None)
+    object_status_id: Optional[uuid.UUID] = Field(default=None)
+    number: Optional[int] = Field(default=None)
+    credit_note_date: Optional[datetime.datetime] = Field(default=None)
+    subtotal: Optional[int] = Field(default=None)
+    tax_amount: Optional[int] = Field(default=None)
+    total: Optional[int] = Field(default=None)
+    moneda_sat_id: Optional[uuid.UUID] = Field(default=None)
+    comments: Optional[str] = Field(default=None)
+    iva_tax_id: Optional[uuid.UUID] = Field(default=None)
+    ieps_tax_id: Optional[uuid.UUID] = Field(default=None)
+    tax_amount_withheld: Optional[float] = Field(default=None)
+    tax_id_withheld: Optional[uuid.UUID] = Field(default=None)
+    tax_rate_withheld: Optional[float] = Field(default=None)
+    exchange_rate: Optional[int] = Field(default=None)
+    antiquity_days: Optional[int] = Field(default=None)
+    cat_generation_reason_id: Optional[uuid.UUID] = Field(default=None)
+    cancel_date: Optional[datetime.datetime] = Field(default=None)
+    cancel_user: Optional[str] = Field(default=None)
+    cancel_comments: Optional[str] = Field(default=None)
+    cat_document_type_id: Optional[uuid.UUID] = Field(default=None)
+    created_by: Optional[str] = Field(default=None)
+    created_at: Optional[datetime.datetime] = Field(default=None)
+    updated_by: Optional[str] = Field(default=None)
+    updated_at: Optional[datetime.datetime] = Field(default=None)
+
+class CatGenerationReason(SQLModel, table=True):
+    __tablename__= "cat_generation_reason"
+    __table_args__ = {"schema": "billing-collect", "extend_existing": True}
+    __primary_key_name__ = "cat_generation_reason_id"
+    cat_generation_reason_id: uuid.UUID = Field(primary_key=True, default=None)
+    name: Optional[str] = Field(default=None)
+    long_name: Optional[str] = Field(default=None)
+    short_name: Optional[str] = Field(default=None)
+
+class CreditNoteDetail(SQLModel, table=True):
+    __tablename__ = "credit_note_detail"
+    __table_args__ = {"schema": "billing-collect", "extend_existing": True}
+    __primary_key_name__ = "credit_note_detail_id"
+    credit_note_detail_id: uuid.UUID = Field(primary_key=True, default=None)
+    credit_note_id: Optional[uuid.UUID] = Field(default=None)
+    quantity: Optional[int] = Field(default=None)
+    unit_price: Optional[float] = Field(default=None)
+    subtotal: Optional[float] = Field(default=None)
+    discount: Optional[float] = Field(default=None)
+    tax_amount: Optional[float] = Field(default=None)
+    ieps_amount: Optional[float] = Field(default=None)
+    total: Optional[float] = Field(default=None)
+    description: Optional[str] = Field(default=None)
+    cat_claveunidad_sat_id: Optional[uuid.UUID] = Field(default=None)
+    cat_producto_servicio_id: Optional[uuid.UUID] = Field(default=None)
+    iva_taxes_id: Optional[uuid.UUID] = Field(default=None)
+    ieps_taxes_id: Optional[uuid.UUID] = Field(default=None)
+    tax_amount_withheld: Optional[float] = Field(default=None)
+    created_by: Optional[str] = Field(default=None)
+    created_at: Optional[datetime.datetime] = Field(default=None)
+    updated_by: Optional[str] = Field(default=None)
+    updated_at: Optional[datetime.datetime] = Field(default=None)
+
+class CreditNoteFixedData(SQLModel, table=True):
+    __tablename__ = "credit_note_fixed_data"
+    __table_args__ = {"schema": "billing-collect", "extend_existing": True}
+    __primary_key_name__ = "credit_note_fixed_data_id"
+    credit_note_fixed_data_id: uuid.UUID = Field(primary_key=True, default=None)
+    credit_note_id: Optional[uuid.UUID] = Field(default=None)
+    customer_id: Optional[uuid.UUID] = Field(default=None)
+    cat_regimenfiscal_sat_id: Optional[uuid.UUID] = Field(default=None)
+    short_name: Optional[str] = Field(default=None)
+    cat_usocfdi_sat_id: Optional[uuid.UUID] = Field(default=None)
+    customer_name_id: Optional[uuid.UUID] = Field(default=None)
+    customer_address_id: Optional[uuid.UUID] = Field(default=None)
+    rfc: Optional[str] = Field(default=None)
+    name: Optional[str] = Field(default=None)
+    locality: Optional[str] = Field(default=None)
+    borough: Optional[str] = Field(default=None)
+    state: Optional[str] = Field(default=None)
+    street: Optional[str] = Field(default=None)
+    neighborhood: Optional[str] = Field(default=None)
+    usocfdi_sat: Optional[str] = Field(default=None)
+    domicilio: Optional[str] = Field(default=None)
+    zip_code: Optional[str] = Field(default=None)
+    outdoor_number: Optional[str] = Field(default=None)
+    indoor_number: Optional[str] = Field(default=None)
+    country: Optional[str] = Field(default=None)
+    cie_sap: Optional[str] = Field(default=None)
+    created_by: Optional[str] = Field(default=None)
+    updated_by: Optional[str] = Field(default=None)
+    created_at: Optional[datetime.datetime] = Field(default=None)
+    updated_at: Optional[datetime.datetime] = Field(default=None)
+
+class CreditNoteInvoice(SQLModel, table=True):
+    __tablename__ = "credit_note_invoice"
+    __table_args__= {"schema": "billing-collect", "extend_existing": True}
+    __primary_key__= "credit_note_invoice_id"
+    credit_note_invoice_id: uuid.UUID = Field(primary_key=True, default=None)
+    credit_note_id: uuid.UUID = Field(default=None)
+    invoice_id: uuid.UUID = Field(default=None)
+    subtotal_related: float = Field(default=None)
+    tax_related: float = Field(default=None)
+    total_related: float = Field(default=None)
+    created_by: Optional[str] = Field(default=None)
+    updated_by: Optional[str] = Field(default=None)
+    created_at: Optional[datetime.datetime] = Field(default=None)
+    updated_at: Optional[datetime.datetime] = Field(default=None)
