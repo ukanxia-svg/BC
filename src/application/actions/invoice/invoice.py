@@ -167,7 +167,6 @@ def invoices_list(data, context):
                 results = repository.get_invoices_by_status(filter)
 
                 formatted_results = [replace_to_str(data) for data in results]
-                print("Formatted results: ", formatted_results)
             else:
                 results = repository.get_invoices_base_all()
 
