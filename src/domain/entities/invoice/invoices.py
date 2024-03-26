@@ -2,7 +2,6 @@ from typing import TYPE_CHECKING, Optional, List
 from ..base_entity import ModelBase
 from sqlmodel import Field, Relationship
 import uuid
-import datetime
 
 if TYPE_CHECKING:
     from src.domain.entities.invoice.invoice_details import InvoiceDetails
