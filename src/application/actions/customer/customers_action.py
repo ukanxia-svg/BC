@@ -48,7 +48,7 @@ def get_customer_list(_filtersbilling, context):
         else:
             customer_data = [customer.dict() for customer in customers]  
             if not customer_data:
-                return []
+                return Err(ErrorCode.WITHOUT_INFORMATION.value)
 
             return Ok(f'Se encuentra el dato {customer_data}')
         
@@ -61,7 +61,7 @@ def search_customer_action(_filtersbilling, context):
         search_results = customer_repo.search_customers(name=filters.name, rfc=filters.rfc)
         
         if not search_results:
-            return Err(ErrorCode.WITHOUT_INFORMATION.value)
+            return []
         
         formatted_results = [replace_to_str(customer.dict()) for customer in search_results]
         
