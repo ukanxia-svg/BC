@@ -270,25 +270,15 @@ def get_cat_status_by_object_status_id(entity_data, context):
 
 
 @session_transaction
-def search_entities(entity_data, context):
-    session = context["session"]
-    repository = entity_data["repository_class"](entity_data["model_class"], session)
-
-    search_query = entity_data["data"].get("name")
-
-    if not search_query:
-        return Err("El criterio de búsqueda 'search_query' es necesario.")
-
+def search_entities(data, context):
     try:
-        results = repository.advanced_search(search_query)
-        if results:
-            entities_data = []
-            for entity in results:
-                entity_dict = entity.model_dump()
-                entity_dict_str = replace_to_str(entity_dict)
-                entities_data.append(entity_dict_str)
-            return Ok(entities_data)
-        else:
-            return Err("No se encontraron resultados para la búsqueda proporcionada.")
+        session = context["session"]
+        repository = context["repository_class"](context["model_class"], session)
+        search_query = data.get("data", {}).get("name", "")
+        results = repository.perform_search(search_query)
+        formatted_results = [replace_to_str(data) for data in results]
+
+        return Ok(formatted_results)
+
     except Exception as e:
-        return Err(f"Error al realizar la búsqueda avanzada: {str(e)}")
+        return Err(f"Unexpected error: {str(e)}")

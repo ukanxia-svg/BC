@@ -1,7 +1,7 @@
 from pydantic import BaseModel, Field
 import uuid
 from typing import Optional
-
+import datetime
 
 class FilterBilling(BaseModel):
     page: Optional[int] = Field(default=None)
@@ -18,6 +18,8 @@ class FilterBilling(BaseModel):
     rfc: Optional[str] = Field(default=None)
     zip_code: Optional[str] = Field(default=None)   
     sap_reference: Optional[str] = Field(default=None)
+    cat_status_id: Optional[str] = Field(default=None)
+    action_type: Optional[str] = Field(default=None)
 
 
 class UpdateCustomer(BaseModel):
@@ -32,3 +34,20 @@ class UpdateCustomer(BaseModel):
     rfc: Optional[str] = Field(default=None)
     zip_code: Optional[str] = Field(default=None)
     sap_reference: Optional[str] = Field(default=None)
+
+class FilterCreditNotes(BaseModel):
+    interinvoice_folio: Optional[str] = Field(default=None)
+    serial: Optional[str] = Field(default=None)
+    credit_note_folio: Optional[str] = Field(default=None)
+    date: Optional[datetime.datetime] = Field(default=None)
+    client_names: Optional[str] = Field(default=None)
+    client_short_names: Optional[str] = Field(default=None)
+    customer_ids: Optional[str] = Field(default=None)
+    status: Optional[uuid.UUID] = Field(default=None)
+    subtotal: Optional[float] = Field(default=None)
+    tax: Optional[uuid.UUID] = Field(default=None)
+    total: Optional[float] = Field(default=None)
+    currency: Optional[uuid.UUID] = Field(default=None)
+    cancellation_request_id: Optional[uuid.UUID] = Field(default=None)
+    cancellation_request_status: Optional[str] = Field(default=None)
+    cancellation_request_date: Optional[datetime.datetime] = Field(default=None)

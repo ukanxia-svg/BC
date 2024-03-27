@@ -19,3 +19,6 @@ class ErrorCode(Enum):
     NOT_VALID_BANK = "bank_not_found"
     INTERNAL_ERROR = "internal_error"
     WITHOUT_INFORMATION = "without_information"
+    ATTRIBUTE_NOT_FOUND = "attribute not found"
+    NOT_VALID_CUENTA_TERCERO = "node cuenta terceros is not valid"
+    NOT_VALID_INVOICE_CLASSIFICATION = "node invoice classification is not valid"

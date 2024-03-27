@@ -3,8 +3,8 @@ import importlib.util
 import sys
 from pathlib import Path
 from domain.entity_config import MODEL_MAP, REPOSITORY_MAP
+from domain.repositories.SearchableRepository import SearchableRepository
 from .custom_action import ACTION_MAP
-from domain.repositories.base_repository import BaseRepository
 from result import Err
 
 from domain.utils.constants import ErrorCode
@@ -68,7 +68,7 @@ def call(information):
     if needs_model_data:
         model_class_key = data["model_class"]
         model_class = MODEL_MAP.get(model_class_key)
-        repository_class = REPOSITORY_MAP.get(model_class_key, BaseRepository)
+        repository_class = REPOSITORY_MAP.get(model_class_key, SearchableRepository)
         context.update(
             {"model_class": model_class, "repository_class": repository_class}
         )
