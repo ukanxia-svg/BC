@@ -1,0 +1,49 @@
+from domain.entities.catalogs.cat_status import CatStatus
+from domain.entities.catalogs.cat_taxes import CatTaxes
+from domain.entities.catalogs.cat_type_tax import CatTypeTax
+
+from domain.strategies.catalogs.cat_taxes_strategy import CatTaxestrategy
+from domain.utils.query_builder import QueryBuilder
+from ..base_repository import BaseRepository
+
+
+class CatTaxesRepository(BaseRepository):
+    def __init__(self, model, session):
+        super().__init__(model, session)
+
+    def perform_search(self, search_query):
+        builder = QueryBuilder(self.model)
+        builder.reset_query()
+
+        strategy = CatTaxestrategy()
+        strategy.apply(builder, self.model)
+
+        if search_query:
+            condition = (
+                CatTaxes.name.ilike(f"%{search_query}%")
+                | CatTaxes.long_name.ilike(f"%{search_query}%")
+                | CatTaxes.short_name.ilike(f"%{search_query}%")
+                | CatTaxes.name.ilike(f"%{search_query}%")
+                | CatStatus.name.ilike(f"%{search_query}%")
+            )
+            builder.add_condition(condition)
+
+        builder.add_select_columns(
+            CatTaxes.cat_tax_id,
+            CatTaxes.name,
+            CatTaxes.short_name,
+            CatTaxes.long_name,
+            CatTaxes.tax_percentage,
+            CatTaxes.tax_number,
+            CatTaxes.cat_type_tax_id,
+            CatTypeTax.long_name.label("cat_type_tax_name"),
+            CatStatus.name.label("object_status_id"),
+            CatTaxes.created_by,
+            CatTaxes.created_at,
+            CatTaxes.updated_by,
+            CatTaxes.updated_at,
+        )
+        query = builder.build()
+
+        results = self.session.execute(query).mappings().all()
+        return results

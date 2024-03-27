@@ -27,6 +27,7 @@ class CatInvoiceOperationClassRepository(BaseRepository):
                 cio.short_name,
                 cio.long_name,
                 cis.long_name.label("cat_invoice_subcategory_id"),
+                cis.cat_invoice_subcategory_id,
                 cio.created_by,
                 cio.created_at,
                 cio.updated_by,

@@ -1,5 +1,4 @@
 from domain.entities.catalogs.cat_status import CatStatus
-from domain.entities.catalogs.object_status import ObjectStatus
 from domain.entities.catalogs.cat_invoice_subcategories import CatInvoiceSubTypes
 from domain.entities.catalogs.cat_invoicing_types import CatInvoicingTypes
 from domain.strategies.catalogs.cat_invoice_sub_types_strategy import (
@@ -35,7 +34,8 @@ class CatInvoiceSubTypesRepository(BaseRepository):
             CatInvoiceSubTypes.name,
             CatInvoiceSubTypes.short_name,
             CatInvoiceSubTypes.long_name,
-            CatInvoicingTypes.name.label("cat_invoice_type_id"),
+            CatInvoicingTypes.name.label("cat_invoice_type_name"),
+            CatInvoicingTypes.cat_invoice_type_id,
             CatStatus.name.label("object_status_id"),
             CatInvoiceSubTypes.created_by,
             CatInvoiceSubTypes.created_at,
