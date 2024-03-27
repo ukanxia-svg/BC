@@ -90,9 +90,9 @@ class CustomerRepository:
         query = select(Customers)
 
         if name:
-            query = query.where(Customers.name.contains(name))
+            query = query.where(func.upper(Customers.name).contains(name.upper()))
         if rfc:
-            query = query.where(Customers.rfc.contains(rfc))
+            query = query.where(func.upper(Customers.rfc).contains(rfc.upper()))
 
         query = query.order_by(func.random()).limit(10)
         customers = self.session_manager.session.exec(query).all()
