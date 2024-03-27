@@ -87,19 +87,25 @@ class CustomerRepository:
     
         return self.session_manager.session.exec(query).all()
     
-    def search_customers(self, search_query: str):
+    def search_customers(self, search_query: Optional[str] = None):
+        customers = []
+        
         if search_query:
-            condition = or_(
-                Customers.name.ilike(f"%{search_query}%"),
-                Customers.long_name.ilike(f"%{search_query}%"),
-                Customers.short_name.ilike(f"%{search_query}%"),
-                Customers.rfc.ilike(f"%{search_query}%"),
-            )
-            query = select(Customers).where(condition)
-            query = query.order_by(func.random()).limit(10)
-            return self.session_manager.session.exec(query).all()
-        else:
-            return []
+            # Intenta buscar por nombre
+            name_query = select(Customers).where(func.upper(Customers.name).contains(search_query.upper()))
+            customers = self.session_manager.session.exec(name_query).all()
+
+            # Si no encuentra nada, intenta por RFC
+            if not customers:
+                rfc_query = select(Customers).where(func.upper(Customers.rfc).contains(search_query.upper()))
+                customers = self.session_manager.session.exec(rfc_query).all()
+
+            # Si aún no encuentra nada, intenta por short name
+            if not customers:
+                short_name_query = select(Customers).where(func.upper(Customers.short_name).contains(search_query.upper()))
+                customers = self.session_manager.session.exec(short_name_query).all()
+
+        return customers
 
     def get_customer_by_id(self, customer_id: str):
         query = select(Customers).where(Customers.customer_id == customer_id)
