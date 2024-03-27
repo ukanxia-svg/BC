@@ -13,7 +13,7 @@ def business_logic(data, context) -> dict:
 
     event = context.event
 
-    data_entity= {}
+    data_entity = {}
     if data:
         data_entity = MessageToDict(data, preserving_proto_field_name=True)
 
@@ -29,7 +29,7 @@ def business_logic(data, context) -> dict:
             logger.info(f"action_response: {action_response}")
             result = {
                 "response": value,
-                "domain_events": DOMAIN_EVENTS[event],
+                "domain_events": DOMAIN_EVENTS.get(event),
                 "error": None,
             }
         case Err(error):

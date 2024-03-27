@@ -1,0 +1,33 @@
+import uuid
+from domain.entities.base_entity import ModelBase
+from sqlmodel import Field, Relationship
+from typing import TYPE_CHECKING, Optional, List
+
+if TYPE_CHECKING:
+    from src.domain.entities.customers.customers import Customers
+    from src.domain.entities.customers.customer_name_regimenfiscal import (
+        CustomerNameRegimenFiscal,
+    )
+    from src.domain.entities.customers.customer_address import CustomerAddress
+
+
+class CustomerNames(ModelBase, table=True):
+    __tablename__ = "customer_names"
+    __table_args__ = {"schema": "billing-collect", "extend_existing": True}
+    customer_name_id: uuid.UUID = Field(primary_key=True, default=None)
+    customer_name: str = Field(default=None, max_length=100)
+    rfc: str = Field(default=None, max_length=14)
+    customer_id: uuid.UUID = Field(
+        default=None, foreign_key="billing-collect.customers.customer_id"
+    )
+    object_status_id: uuid.UUID = Field(default=None)
+
+    customer_data_customer_name: List["Customers"] = Relationship(
+        back_populates="link_customer_name"
+    )
+    link_customer_name_regimenfiscal: List["CustomerNameRegimenFiscal"] = Relationship(
+        back_populates="customer_name_data_customer_name_regimenfiscal"
+    )
+    link_customer_address: List["CustomerAddress"] = Relationship(
+        back_populates="customer_name_data_customer_address"
+    )

@@ -28,6 +28,13 @@ from domain.entities.catalogs.cat_usocfdi_sat import CatUsocfdiSat
 from domain.entities.catalogs.catalogs import Catalogs
 from domain.entities.catalogs.object_status import ObjectStatus
 from domain.entities.catalogs.cat_invoice_subcategories import CatInvoiceSubTypes
+from domain.entities.catalogs.cat_invoice_subcategories import CatInvoiceSubTypes
+from domain.entities.catalogs.cat_sansa_airplanes import CatSansaAirplanes
+from domain.entities.catalogs.cat_sansa_destinities import CatSansaDestinities
+from domain.entities.catalogs.cat_sansa_passengers import CatSansaPassengers
+from domain.entities.catalogs.cat_sansa_tripulations import CatSansaTripulations
+from domain.entities.catalogs.cat_sansa_rates import CatSansaRates
+from domain.entities.invoice.flight_plan import FlightPlan
 from domain.entities.catalogs.cat_invoice_operation_class import (
     CatInvoiceOperationClass,
 )
@@ -63,6 +70,10 @@ MODEL_MAP = {
     "CatPeriodicidadSat": CatPeriodicidadSat,
     "CatUsocfdiSat": CatUsocfdiSat,
     "CatMesesSat": CatMesesSat,
+    "CatSansaTripulations": CatSansaTripulations,
+    "CatSansaRates": CatSansaRates,
+    "CatSansaAirplanes": CatSansaAirplanes,
+    "CatSansaDestinities": CatSansaDestinities,
     "CatSansaPassengers": CatSansaPassengers,
     "CatSansaRates": CatSansaRates,
     "CatSansaAirplanes": CatSansaAirplanes,
@@ -76,6 +87,7 @@ MODEL_MAP = {
     "CatTaxes": CatTaxes,
     "RegimenfiscalUsocfdiSat": RegimenfiscalUsocfdiSat,
     "CatRegimenfiscalSat": CatRegimenfiscalSat,
+    "FlightPlan": FlightPlan,
 }
 
 REPOSITORY_MAP = {
