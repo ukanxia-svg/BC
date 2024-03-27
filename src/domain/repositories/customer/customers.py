@@ -1,3 +1,4 @@
+from operator import or_
 from fastapi import Query
 from domain.entities.customers.customers import Customers
 from domain.entities.customers.customer_address import CustomerAddress
@@ -86,17 +87,19 @@ class CustomerRepository:
     
         return self.session_manager.session.exec(query).all()
     
-    def search_customers(self, name: Optional[str] = None, rfc: Optional[str] = None):
-        query = select(Customers)
-
-        if name:
-            query = query.where(func.upper(Customers.name).contains(name.upper()))
-        if rfc:
-            query = query.where(func.upper(Customers.rfc).contains(rfc.upper()))
-
-        query = query.order_by(func.random()).limit(10)
-        customers = self.session_manager.session.exec(query).all()
-        return customers
+    def search_customers(self, search_query: str):
+        if search_query:
+            condition = or_(
+                Customers.name.ilike(f"%{search_query}%"),
+                Customers.long_name.ilike(f"%{search_query}%"),
+                Customers.short_name.ilike(f"%{search_query}%"),
+                Customers.rfc.ilike(f"%{search_query}%"),
+            )
+            query = select(Customers).where(condition)
+            query = query.order_by(func.random()).limit(10)
+            return self.session_manager.session.exec(query).all()
+        else:
+            return []
 
     def get_customer_by_id(self, customer_id: str):
         query = select(Customers).where(Customers.customer_id == customer_id)
