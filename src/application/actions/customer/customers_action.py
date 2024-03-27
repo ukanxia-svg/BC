@@ -54,14 +54,11 @@ def get_customer_list(_filtersbilling, context):
         
 @register_action("billing-collect-customer-search-in")
 def search_customer_action(_filtersbilling, context):
-    search_query = FilterBilling(**_filtersbilling.get("search_customer", ""))
+    search_query = FilterBilling(**_filtersbilling)
     
     with SessionManager() as session_manager:
         customer_repo = CustomerRepository(session_manager)
-        search_results = customer_repo.search_customers(search_query=search_query)
-        
-        if not search_results:
-            return []
+        search_results = customer_repo.search_customers(search_query=search_query.name)
         
         formatted_results = [replace_to_str(customer.dict()) for customer in search_results]
         
