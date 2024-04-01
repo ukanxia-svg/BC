@@ -11,16 +11,21 @@ class CreditNoteRepository:
     def credit_note_add(self, creditNote: CreditNote):
         self.session_manager.session.add(creditNote)
 
-    def credit_note_search(self, filter: FilterCreditNotes):
+    def credit_note_search(self, filter: FilterCreditNotes):        
         Customers = Table("customers", self.metadata, autoload_with = self.session_manager.session.bind, schema="billing-collect")
         
         query = select(CreditNote)
 
-        if filter.credit_note_folio:
-            query = query.where(CreditNote.number == filter.credit_note_folio)
-        if filter.date:
-            date = datetime.strptime(filter.date, "%d/%m/%Y").date()
-            query = query.where(CreditNote.credit_note_date == date)
+        if filter.credit_note_folio_start:
+            query = query.where(CreditNote.number >= filter.credit_note_folio_start)
+        if filter.credit_note_folio_end:
+            query = query.where(CreditNote.number <= filter.credit_note_folio_end)
+        if filter.date_init:
+            date = datetime.strptime(filter.date_init, "%d/%m/%Y").date()
+            query = query.where(CreditNote.credit_note_date >= date)
+        if filter.date_end:
+            date = datetime.strptime(filter.date_end, "%d/%m/%Y").date()
+            query = query.where(CreditNote.credit_note_date <= date)
         if filter.customer_ids != None:
             query = query.join(Customers, CreditNote.customer_id == Customers.c.customer_id).where(Customers.c.customer_id.in_(filter.customer_ids.split(",")))
         if filter.client_names != None:
@@ -40,8 +45,10 @@ class CreditNoteRepository:
             ).where(
                 filter.status == ObjectStatus.c.object_status_id
             )
-        if filter.subtotal != None:
-            query = query.where(CreditNote.subtotal == filter.subtotal)
+        if filter.subtotal_start != None:
+            query = query.where(CreditNote.subtotal >= filter.subtotal_start)
+        if filter.subtotal_end != None:
+            query = query.where(CreditNote.subtotal <= filter.subtotal_end)
         if filter.tax != None:
             query = query.where(CreditNote.tax_amount == filter.tax)
         if filter.total != None:

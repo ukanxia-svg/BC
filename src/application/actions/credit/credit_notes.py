@@ -47,7 +47,7 @@ def create_credit_note(data, context):
 
     return Ok("Credit note created successfully")
 
-@register_action("billing-collect-credit-note-filter-in")
+@register_action("billing-collect-filter-credit-note-in")
 def search_credit_note(data, context):
     filter = FilterCreditNotes(**data)
 
@@ -56,8 +56,8 @@ def search_credit_note(data, context):
         results = credit_note_repository.credit_note_search(filter)
 
         if results == None or len(results) == 0:
-            return []
+            return Ok("No results")
         else:
             credit_notes = [item.model_dump() for item in results]
 
-        return credit_notes
+        return Ok(credit_notes)
