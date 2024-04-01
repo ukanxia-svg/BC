@@ -6,7 +6,7 @@ from ..base_entity import ModelBase
 
 class CatTaxes(ModelBase, table=True):
     __tablename__ = "cat_taxes"
-    __table_args__ = {"schema": "billing-collect", "extend_existing": True}
+    __table_args__ = {"schema": "BILLING-COLLECT", "extend_existing": True}
     __primary_key_name__ = "cat_tax_id"
     cat_tax_id: uuid.UUID = Field(default=None, primary_key=True)
     cat_type_tax_id: Optional[uuid.UUID] = Field(default=None)

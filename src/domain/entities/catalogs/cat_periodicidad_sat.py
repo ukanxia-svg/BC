@@ -7,7 +7,7 @@ import uuid
 
 class CatPeriodicidadSat(ModelBase, table=True):
     __tablename__ = "cat_periodicidad_sat"
-    __table_args__ = {"schema": "billing-collect", "extend_existing": True}
+    __table_args__ = {"schema": "BILLING-COLLECT", "extend_existing": True}
     __primary_key_name__ = "cat_periodicidad_sat_id"
     cat_periodicidad_sat_id: uuid.UUID = Field(default=None, primary_key=True)
     periodicidad_sat: str = Field(max_length=252)

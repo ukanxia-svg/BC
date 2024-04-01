@@ -8,7 +8,7 @@ import uuid
 
 class CatProductosServiciosSat(ModelBase, table=True):
     __tablename__ = "cat_productos_servicios_sat"
-    __table_args__ = {"schema": "billing-collect", "extend_existing": True}
+    __table_args__ = {"schema": "BILLING-COLLECT", "extend_existing": True}
     __primary_key_name__ = "cat_producto_servicio_id"
     cat_producto_servicio_id: uuid.UUID = Field(primary_key=True, default=None)
     cat_producto_servicio: str = Field(default=None)

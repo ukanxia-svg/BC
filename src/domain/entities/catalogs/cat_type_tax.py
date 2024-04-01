@@ -7,7 +7,7 @@ import uuid
 
 class CatTypeTax(ModelBase, table=True):
     __tablename__ = "cat_type_tax"
-    __table_args__ = {"schema": "billing-collect", "extend_existing": True}
+    __table_args__ = {"schema": "BILLING-COLLECT", "extend_existing": True}
     __primary_key_name__ = "cat_type_tax_id"
     cat_type_tax_id: uuid.UUID = Field(default=None, primary_key=True)
     name: str = Field(max_length=252)
