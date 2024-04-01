@@ -3,6 +3,7 @@ import uuid
 from typing import Optional
 import datetime
 
+
 class FilterBilling(BaseModel):
     page: Optional[int] = Field(default=None)
     max_rows: Optional[int] = Field(default=None)
@@ -34,6 +35,7 @@ class UpdateCustomer(BaseModel):
     rfc: Optional[str] = Field(default=None)
     zip_code: Optional[str] = Field(default=None)
     sap_reference: Optional[str] = Field(default=None)
+
 
 class FilterCreditNotes(BaseModel):
     interinvoice_folio: Optional[str] = Field(default=None)

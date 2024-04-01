@@ -91,22 +91,31 @@ class InvoiceRepository(BaseRepository):
                 func.count(invoice_details.c.invoice_id).label("number_of_details"),
                 func.array_agg(
                     func.json_build_object(
-                        "quantity", invoice_details.c.quantity,
-                        "unit_price", invoice_details.c.unit_price,
-                        "description", invoice_details.c.description,
-                        "numero_identificacion", invoice_details.c.numero_identificacion,
-                        "discount", invoice_details.c.discount,
-                        "cuenta_predial_numero", invoice_details.c.cuenta_predial_numero,
-                        "objeto_impuesto", invoice_details.c.objeto_impuesto,
+                        "quantity",
+                        invoice_details.c.quantity,
+                        "unit_price",
+                        invoice_details.c.unit_price,
+                        "description",
+                        invoice_details.c.description,
+                        "numero_identificacion",
+                        invoice_details.c.numero_identificacion,
+                        "discount",
+                        invoice_details.c.discount,
+                        "cuenta_predial_numero",
+                        invoice_details.c.cuenta_predial_numero,
+                        "objeto_impuesto",
+                        invoice_details.c.objeto_impuesto,
                     )
                 ).label("invoice_details"),
             )
             .select_from(
                 invoices.join(
-                    invoice_fixed_data, invoices.c.invoice_id == invoice_fixed_data.c.invoice_id,
+                    invoice_fixed_data,
+                    invoices.c.invoice_id == invoice_fixed_data.c.invoice_id,
                 )
                 .outerjoin(
-                    general_public, invoices.c.invoice_id == general_public.c.document_id
+                    general_public,
+                    invoices.c.invoice_id == general_public.c.document_id,
                 )
                 .join(
                     invoice_details,
@@ -133,33 +142,30 @@ class InvoiceRepository(BaseRepository):
         print(stmt)
         results = self.session.session.execute(stmt).fetchall()
         return results
-    
-    def get_invoices_by_status(self, filter: FilterBilling):
-        query = select(
-                Invoices
-            ).join(
-                ObjectStatus, Invoices.object_status_id == ObjectStatus.object_status_id
-            ).where(
-                ObjectStatus.cat_status_id == filter.cat_status_id
-            )
 
-        if(filter.customer_id != None):
+    def get_invoices_by_status(self, filter: FilterBilling):
+        query = (
+            select(Invoices)
+            .join(
+                ObjectStatus, Invoices.object_status_id == ObjectStatus.object_status_id
+            )
+            .where(ObjectStatus.cat_status_id == filter.cat_status_id)
+        )
+
+        if filter.customer_id != None:
             query = query.where(Invoices.customer_id.in_(filter.customer_id.split(",")))
-        if(filter.company_id != None):
+        if filter.company_id != None:
             query = query.where(Invoices.company_id == filter.company_id)
-        if(filter.date_init != None):
+        if filter.date_init != None:
             date = datetime.strptime(filter.date_init, "%d/%m/%Y").date()
             query = query.where(Invoices.date_invoice >= date)
-        if(filter.date_end != None):
+        if filter.date_end != None:
             date = datetime.strptime(filter.date_end, "%d/%m/%Y").date()
             query = query.where(Invoices.date_invoice <= date)
 
         return self.session.session.execute(query).mappings().all()
-    
+
     def get_object_status_ids(self):
-        query = select(
-            CatStatus.cat_status_id,
-            CatStatus.name
-        )
-        
+        query = select(CatStatus.cat_status_id, CatStatus.name)
+
         return self.session.session.execute(query).all()

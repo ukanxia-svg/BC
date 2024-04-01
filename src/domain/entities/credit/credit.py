@@ -3,6 +3,7 @@ import datetime
 from typing import Optional
 from sqlmodel import SQLModel, Field
 
+
 class CreditNote(SQLModel, table=True):
     __tablename__ = "credit_note"
     __table_args__ = {"schema": "billing-collect", "extend_existing": True}
@@ -36,14 +37,16 @@ class CreditNote(SQLModel, table=True):
     updated_by: Optional[str] = Field(default=None)
     updated_at: Optional[datetime.datetime] = Field(default=None)
 
+
 class CatGenerationReason(SQLModel, table=True):
-    __tablename__= "cat_generation_reason"
+    __tablename__ = "cat_generation_reason"
     __table_args__ = {"schema": "billing-collect", "extend_existing": True}
     __primary_key_name__ = "cat_generation_reason_id"
     cat_generation_reason_id: uuid.UUID = Field(primary_key=True, default=None)
     name: Optional[str] = Field(default=None)
     long_name: Optional[str] = Field(default=None)
     short_name: Optional[str] = Field(default=None)
+
 
 class CreditNoteDetail(SQLModel, table=True):
     __tablename__ = "credit_note_detail"
@@ -68,6 +71,7 @@ class CreditNoteDetail(SQLModel, table=True):
     created_at: Optional[datetime.datetime] = Field(default=None)
     updated_by: Optional[str] = Field(default=None)
     updated_at: Optional[datetime.datetime] = Field(default=None)
+
 
 class CreditNoteFixedData(SQLModel, table=True):
     __tablename__ = "credit_note_fixed_data"
@@ -100,10 +104,11 @@ class CreditNoteFixedData(SQLModel, table=True):
     created_at: Optional[datetime.datetime] = Field(default=None)
     updated_at: Optional[datetime.datetime] = Field(default=None)
 
+
 class CreditNoteInvoice(SQLModel, table=True):
     __tablename__ = "credit_note_invoice"
-    __table_args__= {"schema": "billing-collect", "extend_existing": True}
-    __primary_key__= "credit_note_invoice_id"
+    __table_args__ = {"schema": "billing-collect", "extend_existing": True}
+    __primary_key__ = "credit_note_invoice_id"
     credit_note_invoice_id: uuid.UUID = Field(primary_key=True, default=None)
     credit_note_id: uuid.UUID = Field(default=None)
     invoice_id: uuid.UUID = Field(default=None)

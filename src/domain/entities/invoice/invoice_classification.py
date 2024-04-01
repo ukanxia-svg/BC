@@ -6,11 +6,14 @@ import uuid
 if TYPE_CHECKING:
     from src.domain.entities.invoice.invoices import Invoices
 
+
 class InvoiceClassification(ModelBase, table=True):
     __tablename__ = "invoice_classification"
     __table_args__ = {"schema": "billing-collect", "extend_existing": True}
     invoice_classification_id: uuid.UUID = Field(primary_key=True, default=None)
-    invoice_id: uuid.UUID = Field(default=None, foreign_key="billing-collect.invoices.invoice_id")
+    invoice_id: uuid.UUID = Field(
+        default=None, foreign_key="billing-collect.invoices.invoice_id"
+    )
     cat_invoice_type_id: uuid.UUID = Field(default=None)
     cat_invoice_subcategory_id: uuid.UUID = Field(default=None)
     cat_invoice_operation_class_id: uuid.UUID = Field(default=None)
@@ -19,4 +22,6 @@ class InvoiceClassification(ModelBase, table=True):
     created_by: str = Field(default=None)
     updated_by: str = Field(default=None)
 
-    invoice_classification : List["Invoices"] = Relationship(back_populates="link_invoices_clasification")
+    invoice_classification: List["Invoices"] = Relationship(
+        back_populates="link_invoices_clasification"
+    )

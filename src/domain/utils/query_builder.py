@@ -1,5 +1,4 @@
 from sqlalchemy import select
-from sqlalchemy.orm import InstrumentedAttribute
 
 
 class QueryBuilder:
@@ -15,9 +14,11 @@ class QueryBuilder:
         self.selected_columns = []
         self.has_joined = False
         self.conditions = []
+        return self
 
     def add_select_columns(self, *columns):
         self.selected_columns.extend(columns)
+        return self
 
     def add_join(self, join_model, condition, is_outer=False):
         self.has_joined = True
@@ -25,15 +26,15 @@ class QueryBuilder:
             self.query = self.query.outerjoin(join_model, condition)
         else:
             self.query = self.query.join(join_model, condition)
+        return self
 
     def add_condition(self, condition):
         self.conditions.append(condition)
+        return self
 
     def build(self):
         for condition in self.conditions:
             self.query = self.query.where(condition)
-
         if self.selected_columns:
             self.query = self.query.with_only_columns(*self.selected_columns)
-
         return self.query

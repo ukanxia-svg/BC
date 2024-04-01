@@ -3,8 +3,19 @@ from infrastructure.session_manager import SessionManager
 from application.actions.custom_action import register_action
 from domain.entities.filter import FilterCreditNotes
 
-from domain.entities.credit.credit import CreditNote, CreditNoteFixedData, CreditNoteDetail, CreditNoteInvoice
-from domain.repositories.credit.credit import CreditNoteRepository, CreditNoteDetailRepository, CreditNoteFixedDataRepository, CreditNoteInvoiceRepository
+from domain.entities.credit.credit import (
+    CreditNote,
+    CreditNoteFixedData,
+    CreditNoteDetail,
+    CreditNoteInvoice,
+)
+from domain.repositories.credit.credit import (
+    CreditNoteRepository,
+    CreditNoteDetailRepository,
+    CreditNoteFixedDataRepository,
+    CreditNoteInvoiceRepository,
+)
+
 
 @register_action("billing-collect-credit-note-create-in")
 def create_credit_note(data, context):
@@ -40,12 +51,15 @@ def create_credit_note(data, context):
         credit_note_repository = CreditNoteRepository(session_manager)
         credit_note_repository.credit_note_add(credit_note)
 
-        credit_note_fixed_data_repository = CreditNoteFixedDataRepository(session_manager)
+        credit_note_fixed_data_repository = CreditNoteFixedDataRepository(
+            session_manager
+        )
         credit_note_fixed_data_repository.credit_note_fixed_data_add(
             CreditNoteFixedData(**data.get("credit_note_fixed_data"))
         )
 
     return Ok("Credit note created successfully")
+
 
 @register_action("billing-collect-credit-note-filter-in")
 def search_credit_note(data, context):

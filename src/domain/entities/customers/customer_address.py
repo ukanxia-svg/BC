@@ -6,11 +6,14 @@ from typing import TYPE_CHECKING, List
 if TYPE_CHECKING:
     from src.domain.entities.customers.customer_names import CustomerNames
 
+
 class CustomerAddress(ModelBase, table=True):
     __tablename__ = "customers_address"
     __table_args__ = {"schema": "billing-collect", "extend_existing": True}
     customer_address_id: uuid.UUID = Field(primary_key=True, default=None)
-    customer_name_id: uuid.UUID = Field(default=None, foreign_key="billing-collect.customer_names.customer_name_id")
+    customer_name_id: uuid.UUID = Field(
+        default=None, foreign_key="billing-collect.customer_names.customer_name_id"
+    )
     street: str = Field(default=None, max_length=252)
     outdoor_number: str = Field(default=None, max_length=10)
     indoor_number: str = Field(default=None, max_length=10)
@@ -20,4 +23,6 @@ class CustomerAddress(ModelBase, table=True):
     country: str = Field(default=None, max_length=30)
     object_status_id: uuid.UUID = Field(default=None)
 
-    customer_name_data_customer_address : List["CustomerNames"] = Relationship(back_populates = "link_customer_address") 
+    customer_name_data_customer_address: List["CustomerNames"] = Relationship(
+        back_populates="link_customer_address"
+    )

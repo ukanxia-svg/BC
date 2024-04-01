@@ -16,8 +16,9 @@ def replace_to_str(data):
         for key, value in data.items()
     }
 
-def replace_none(data, replace = ""):
+
+def replace_none(data, replace=""):
     if data is None:
         return replace
-    else: 
+    else:
         return data

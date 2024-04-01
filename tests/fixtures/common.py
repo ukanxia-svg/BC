@@ -3,6 +3,7 @@ from faker import Faker
 from ds_protobus.protos.common import communication_pb2
 from uuid_extensions import uuid7
 
+
 def context_create(event):
     fake = Faker()
 
@@ -91,13 +92,24 @@ def update_customer_payment():
 def generate_uuid():
     return uuid7()
 
+
 def generate_invoice_classification():
     return {
-            "cat_invoice_type_id" : "513aa2ca-f78f-440e-9d3b-eba3b152480b",
-            "cat_invoice_subcategory_id"  : "ea58165a-4ca1-4deb-9150-2e08df930573",
-            "cat_invoice_operation_class_id":"bf1b5425-aa15-422c-b389-bb8b2f3c9d2a",
-            "cat_payment_invoice_id": "777cf836-5b8a-4559-85e4-615c32a6d6cd"
+        "cat_invoice_type_id": "513aa2ca-f78f-440e-9d3b-eba3b152480b",
+        "cat_invoice_subcategory_id": "ea58165a-4ca1-4deb-9150-2e08df930573",
+        "cat_invoice_operation_class_id": "bf1b5425-aa15-422c-b389-bb8b2f3c9d2a",
+        "cat_payment_invoice_id": "777cf836-5b8a-4559-85e4-615c32a6d6cd",
     }
+
+
+def generate_invoice_classification():
+    return {
+        "cat_invoice_type_id": "513aa2ca-f78f-440e-9d3b-eba3b152480b",
+        "cat_invoice_subcategory_id": "ea58165a-4ca1-4deb-9150-2e08df930573",
+        "cat_invoice_operation_class_id": "bf1b5425-aa15-422c-b389-bb8b2f3c9d2a",
+        "cat_payment_invoice_id": "777cf836-5b8a-4559-85e4-615c32a6d6cd",
+    }
+
 
 def generate_invoice_general_public(invoice_id):
     invoice_general_public_id = generate_uuid()
@@ -125,15 +137,16 @@ def generate_invoice_detail():
         "producto_servicio_value": "86111602",
         "producto_servicio_descripcion_value": "SERVICIO",
         "discount": "0.0",
-        "invoice_cuenta_terceros" : {
-            "rfc" :"tohm980830t15",
+        "invoice_cuenta_terceros": {
+            "rfc": "tohm980830t15",
             "name": "MISAEL J TOVAR TERCERO",
-            "cp" : "2343",
-            "address" : "av iman 30",
-            "cat_regimenfiscal_sat_id" : "a65b6712-8f85-4a5d-bfa3-f73401cf5d76"
-        }
+            "cp": "2343",
+            "address": "av iman 30",
+            "cat_regimenfiscal_sat_id": "a65b6712-8f85-4a5d-bfa3-f73401cf5d76",
+        },
     }
     return invoice_detail
+
 
 def generate_invoice_detail_with_flight_plan(invoice_id):
     flight_plan_id = generate_uuid()
@@ -153,6 +166,7 @@ def generate_invoice_detail_with_flight_plan(invoice_id):
         "discount": "0.0",
     }
     return invoice_detail
+
 
 def generate_invoice_detail_with_flight_plan(invoice_id):
     flight_plan_id = generate_uuid()
@@ -172,37 +186,37 @@ def generate_invoice_detail_with_flight_plan(invoice_id):
         "discount": "0.0",
         "flight_plan": {
             "flight_plan_id": flight_plan_id,
-            "invoice_id" : invoice_id,
-            "flight_date" : "2024-04-12",
-            "checkin_hour" : "22:07",
-            "arrival_hour" : "15:00",
-            "await_time" : "01:00",
-            "baggage_pieces" : "3",
-            "baggage_kg" : "3",
-            "overnight" : "2",
-            "cat_sansa_passenger_id" : "b27191c5-682b-4967-8a06-24f18841bbbc",
+            "invoice_id": invoice_id,
+            "flight_date": "2024-04-12",
+            "checkin_hour": "22:07",
+            "arrival_hour": "15:00",
+            "await_time": "01:00",
+            "baggage_pieces": "3",
+            "baggage_kg": "3",
+            "overnight": "2",
+            "cat_sansa_passenger_id": "b27191c5-682b-4967-8a06-24f18841bbbc",
             "cat_sansa_airplanes": {
-                    "cat_sansa_airplane_id" : cat_sansa_airplane_id,
-                    "name": "GRUMAN",
-                    "register": "XA-TVA1",
-                    "fitted_maximum": "12",
-                    "cost_center" : "0",
-                    "cat_sansa_tripulation_id": "3df205cf-a872-43f9-ab7e-dc203c209693",
-                    "cat_sansa_rates": {
-                        "cat_sansa_rate_id": cat_sansa_rate_id,
-                        "name": "AGUSTA A 109 E TARIFA NACIONAL",
-                        "flight_hour":"4080",
-                        "hour_delay": "0",
-                        "discount": "0",
-                        "luggage": "0",
-                        "weight": "0",
-                        "overnight": "0",
-                        "cat_moneda_sat_id": "61267781-ca72-483a-85a3-7639298bf9cc",
-                    }
+                "cat_sansa_airplane_id": cat_sansa_airplane_id,
+                "name": "GRUMAN",
+                "register": "XA-TVA1",
+                "fitted_maximum": "12",
+                "cost_center": "0",
+                "cat_sansa_tripulation_id": "3df205cf-a872-43f9-ab7e-dc203c209693",
+                "cat_sansa_rates": {
+                    "cat_sansa_rate_id": cat_sansa_rate_id,
+                    "name": "AGUSTA A 109 E TARIFA NACIONAL",
+                    "flight_hour": "4080",
+                    "hour_delay": "0",
+                    "discount": "0",
+                    "luggage": "0",
+                    "weight": "0",
+                    "overnight": "0",
+                    "cat_moneda_sat_id": "61267781-ca72-483a-85a3-7639298bf9cc",
                 },
-                "cat_sansa_destiny_id" : "1284b276-a61e-4453-b08e-61646a574ae0",
-                "cat_sansa_origin_id" : "89fc1065-761b-468d-b92b-ce3a56d3cf19",
-        }
+            },
+            "cat_sansa_destiny_id": "1284b276-a61e-4453-b08e-61646a574ae0",
+            "cat_sansa_origin_id": "89fc1065-761b-468d-b92b-ce3a56d3cf19",
+        },
     }
     return invoice_detail
 
@@ -272,19 +286,20 @@ def generate_invoice():
     invoice["invoice_fixed_data"] = generate_invoice_fixed_data(invoice_id)
     invoice["invoice_details"] = [
         generate_invoice_detail(),
-        generate_invoice_detail(), 
-        generate_invoice_detail(), 
-        generate_invoice_detail(), 
-        generate_invoice_detail(), 
-        generate_invoice_detail(), 
-        generate_invoice_detail(), 
-        generate_invoice_detail(), 
-        generate_invoice_detail(), 
-        generate_invoice_detail(), 
-        generate_invoice_detail(), 
-        generate_invoice_detail(), 
-        generate_invoice_detail(), 
-        generate_invoice_detail()]
+        generate_invoice_detail(),
+        generate_invoice_detail(),
+        generate_invoice_detail(),
+        generate_invoice_detail(),
+        generate_invoice_detail(),
+        generate_invoice_detail(),
+        generate_invoice_detail(),
+        generate_invoice_detail(),
+        generate_invoice_detail(),
+        generate_invoice_detail(),
+        generate_invoice_detail(),
+        generate_invoice_detail(),
+        generate_invoice_detail(),
+    ]
     invoice["invoice_classification"] = generate_invoice_classification()
     return {"invoice": [invoice]}
 
@@ -292,6 +307,7 @@ def generate_invoice():
 def invoice_create():
     fixture = generate_invoice()
     return fixture
+
 
 def generate_credit_note_detail(credit_note_id):
     credit_note_detail_id = generate_uuid()
@@ -310,6 +326,7 @@ def generate_credit_note_detail(credit_note_id):
         "cat_producto_servicio_id": "384e57d3-1cd5-4cea-ab5e-64274258b769",
         "tax_amount_withheld": 50,
     }
+
 
 def generate_credit_note_fixed_data(credit_note_id):
     credit_note_fixed_data_id = generate_uuid()
@@ -339,6 +356,7 @@ def generate_credit_note_fixed_data(credit_note_id):
         "country": "MEX",
     }
 
+
 def generate_credit_note_invoice(credit_note_id):
     credit_note_invoice_id = generate_uuid()
     credit_note_invoice = {
@@ -347,10 +365,11 @@ def generate_credit_note_invoice(credit_note_id):
         "invoice_id": "5e4febd5-0b7f-4356-b79c-e3765c92624a",
         "subtotal_related": 136,
         "tax_related": 21.76,
-        "total_related": 157.76
+        "total_related": 157.76,
     }
 
     return credit_note_invoice
+
 
 def generate_credit_note():
     credit_note_id = generate_uuid()
@@ -361,15 +380,23 @@ def generate_credit_note():
         "subsidiary_id": "a1ad2eee-4ea2-4839-a1e7-fb0ffa5de9c1",
         "object_status_id": "c6cbfbe2-ca35-4473-bfc2-3d140a0a0987",
         "number": 100,
-        "subtotal": 1230,     
-        "tax_amount": 80,    
+        "subtotal": 1230,
+        "tax_amount": 80,
         "total": 1310,
         "moneda_sat_id": "9d846d2e-799d-4c03-a5a6-e9e3993a5529",
         "comments": "Sin comentarios",
         "tax_rate": 0.16,
     }
-    credit_note["credit_note_fixed_data"] = generate_credit_note_fixed_data(credit_note_id)
-    credit_note["credit_note_details"] = [generate_credit_note_detail(credit_note_id), generate_credit_note_detail(credit_note_id)]
-    credit_note["credit_note_invoices"] = [generate_credit_note_invoice(credit_note_id), generate_credit_note_invoice(credit_note_id)]
+    credit_note["credit_note_fixed_data"] = generate_credit_note_fixed_data(
+        credit_note_id
+    )
+    credit_note["credit_note_details"] = [
+        generate_credit_note_detail(credit_note_id),
+        generate_credit_note_detail(credit_note_id),
+    ]
+    credit_note["credit_note_invoices"] = [
+        generate_credit_note_invoice(credit_note_id),
+        generate_credit_note_invoice(credit_note_id),
+    ]
 
     return credit_note
