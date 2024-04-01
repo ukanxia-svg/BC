@@ -1,3 +1,10 @@
+## 0.9.0 (2024-04-01)
+
+### Feat
+
+- Se agregan catalogos
+- Se agregan catalogos
+
 ## 0.8.0 (2024-03-22)
 
 ### Feat
