@@ -58,6 +58,6 @@ def search_credit_note(data, context):
         if results == None or len(results) == 0:
             return Ok("No results")
         else:
-            credit_notes = [item.model_dump() for item in results]
+            credit_notes = [str(item.model_dump()) for item in results]
 
         return Ok(credit_notes)
