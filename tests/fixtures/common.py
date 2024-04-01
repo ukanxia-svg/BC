@@ -102,6 +102,15 @@ def generate_invoice_classification():
     }
 
 
+def generate_invoice_classification():
+    return {
+        "cat_invoice_type_id": "513aa2ca-f78f-440e-9d3b-eba3b152480b",
+        "cat_invoice_subcategory_id": "ea58165a-4ca1-4deb-9150-2e08df930573",
+        "cat_invoice_operation_class_id": "bf1b5425-aa15-422c-b389-bb8b2f3c9d2a",
+        "cat_payment_invoice_id": "777cf836-5b8a-4559-85e4-615c32a6d6cd",
+    }
+
+
 def generate_invoice_general_public(invoice_id):
     invoice_general_public_id = generate_uuid()
     return {

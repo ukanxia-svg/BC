@@ -1,3 +1,4 @@
+# from fastapi import Query
 from domain.entities.customers.customers import Customers
 from domain.entities.customers.customer_address import CustomerAddress
 from domain.entities.customers.customer_names import CustomerNames

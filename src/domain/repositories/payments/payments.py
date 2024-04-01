@@ -1,3 +1,4 @@
+# from fastapi import Query
 from domain.entities.payments.payments import Payment, BankfeedPayment
 from domain.entities.payments.bank_deposit import BankDeposit
 from domain.entities.catalogs.cat_banking_institutions import CatBankingInstitution

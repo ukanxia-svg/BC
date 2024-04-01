@@ -41,7 +41,7 @@ class CatSansaAirplanesRepository(BaseRepository):
             CatSansaTripulations.name.label("cat_sansa_tripulation_id"),
             CatSansaTripulations.cat_sansa_tripulation_id,
             CatSansaRates.name.label("cat_sansa_rate_name"),
-            CatSansaRates.name.cat_sansa_rate_id,
+            CatSansaRates.cat_sansa_rate_id,
             CatStatus.name.label("object_status_id"),
             CatSansaAirplanes.created_by,
             CatSansaAirplanes.created_at,

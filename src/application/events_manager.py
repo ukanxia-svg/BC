@@ -138,7 +138,5 @@ DOMAIN_EVENTS = {
     "billing-collect-customer-search-in": ["billing-collect-customer-search-out"],
     "billing-collect-credit-note-create-in": None,
     "billing-collect-credit-note-filter-in": None,
-    "billing-collect-invoice-list-in": None,
-    "billing-collect-invoice-create-in": None,
     "billing-collect-object-status-get-in": None,
 }
