@@ -41,11 +41,11 @@ def create_credit_note(data, context):
             credit_note_invoice_repository = CreditNoteInvoiceRepository(session_manager)
 
             if(len(data.get("credit_note_details")) > 0 and validate_not_null_values([
-                detail.get("unit_price"),
-                detail.get("quantity"),
-                detail.get("subtotal"),
-                detail.get("tax_rate"),
-                detail.get("tax_amount")
+                data.get("unit_price"),
+                data.get("quantity"),
+                data.get("subtotal"),
+                data.get("tax_rate"),
+                data.get("tax_amount")
                 ])):
                 for detail in data.get("credit_note_details"):
                     detail["subtotal"] = detail.get("unit_price") * detail.get("quantity")
