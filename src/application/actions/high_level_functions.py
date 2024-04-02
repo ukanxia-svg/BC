@@ -62,6 +62,8 @@ def update_entity(entity_data, context):
     if "data" not in entity_data or not isinstance(entity_data["data"], dict):
         return Err("Datos de actualización no proporcionados o en formato incorrecto.")
 
+    # entity_data["data"]["fecha_vigencia_inicio"] = pendulum.now(tz=TZ)
+    # entity_data["data"]["fecha_vigencia_fin"] = pendulum.now(tz=TZ)
     session = context["session"]
     repository = entity_data["repository_class"](entity_data["model_class"], session)
 

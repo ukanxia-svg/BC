@@ -2,7 +2,6 @@ from domain.entities.catalogs.cat_status import CatStatus
 from domain.entities.catalogs.object_status import ObjectStatus
 from domain.repositories.base_repository import BaseRepository
 from domain.utils.query_builder import QueryBuilder
-from sqlalchemy.dialects import postgresql
 from sqlalchemy.inspection import inspect
 from sqlalchemy import or_
 from typing import get_origin
@@ -73,11 +72,6 @@ class SearchableRepository(BaseRepository):
             )
 
         query = builder.build()
-
-        compiled_query = query.compile(
-            dialect=postgresql.dialect(), compile_kwargs={"literal_binds": True}
-        )
-        print(compiled_query)
 
         results = self.session.execute(query).mappings().all()
         return results

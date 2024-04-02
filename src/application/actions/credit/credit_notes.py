@@ -6,8 +6,19 @@ from application.actions.custom_action import register_action
 from domain.entities.filter import FilterCreditNotes
 from domain.utils.constants import ErrorCode
 
-from domain.entities.credit.credit import CreditNote, CreditNoteFixedData, CreditNoteDetail, CreditNoteInvoice
-from domain.repositories.credit.credit import CreditNoteRepository, CreditNoteDetailRepository, CreditNoteFixedDataRepository, CreditNoteInvoiceRepository
+from domain.entities.credit.credit import (
+    CreditNote,
+    CreditNoteFixedData,
+    CreditNoteDetail,
+    CreditNoteInvoice,
+)
+from domain.repositories.credit.credit import (
+    CreditNoteRepository,
+    CreditNoteDetailRepository,
+    CreditNoteFixedDataRepository,
+    CreditNoteInvoiceRepository,
+)
+
 
 logger = logging.getLogger(__name__)
 
@@ -79,7 +90,7 @@ def search_credit_note(data, context):
 
         with SessionManager() as session_manager:
             credit_note_repository = CreditNoteRepository(session_manager)
-            results = credit_note_repository.credit_note_search(filter)
+            results = credit_note_repository.credit_note_search(filter, (len(data) > 0 or data != None))
 
             if results == None or len(results) == 0:
                 return Ok("No results")

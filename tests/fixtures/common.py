@@ -3,6 +3,7 @@ from faker import Faker
 from ds_protobus.protos.common import communication_pb2
 from uuid_extensions import uuid7
 
+
 def context_create(event):
     fake = Faker()
 
@@ -41,21 +42,21 @@ def bank_deposit_create():
 def payment_create():
     return {
         "payment_id": uuid7(),
-        "customer_id": "b794c6df-ed38-4301-b4da-21560807bef6",
-        "subsidiary_id": "62d6a340-8326-4cbd-bdc1-1be3f156fec0",
+        "customer_id": "59fcec33-4351-4af2-a441-3a115ead7a35",
+        "subsidiary_id": "a74758dd-88a0-42a5-bfc9-582b3a551638",
         "total_amount": 116,
         "subtotal_amount": 100,
-        "cat_tax_id": "4c94bc49-cc78-463d-8afc-e30acacc68eb",
+        "cat_tax_id": "9799bd2e-1857-4cdc-8009-9f0dd8cf94cf",
         "tax_amount": 16,
         "financial_expense": 10,
         "bank_account": "123456789",
         "bank_link": "10101010155",
-        "cat_formapago_sat_id": "9d5ab09b-254f-46fc-82f3-af510d39f9ea",
-        "cat_banking_institutions_id": "0a7d7ff1-95b7-4b6a-9c2d-770b9e3a25ab",
-        "cat_moneda_sat_id": "3e8d80cd-5526-4378-815b-b3dd7eaff918",
+        "cat_formapago_sat_id": "ed606f4e-3d65-4df3-8e65-7350adcd237f",
+        "cat_banking_institutions_id": "454ee84f-8aae-412a-adca-966bd7705f99",
+        "cat_moneda_sat_id": "61267781-ca72-483a-85a3-7639298bf9cc",
         "customers_reference_key": "369852147",
         "reference_bankfeed": "00000084",
-        "object_status_id": "5a0f5f2b-0157-4853-8bda-35c947a56eb9",
+        "object_status_id": "0a8e3249-a057-4812-bf91-a9accb5f79a7",
         "created_by": "SAMP",
         "serial_number": "11111",
         "description": "Se inserta el pago de prueba",
@@ -70,7 +71,7 @@ def list_payment():
         "page": None,
         "max_rows": None,
         "field_order": None,
-        "customer_id": "b794c6df-ed38-4301-b4da-21560807bef6",
+        "customer_id": "59fcec33-4351-4af2-a441-3a115ead7a35",
         "company_id": None,
         "date_init": "01/02/2024",
         "date_end": "05/03/2024",
@@ -81,9 +82,9 @@ def list_payment():
 def update_customer_payment():
     return {
         "associate": 1,
-        "payment_id": "ae5741ce-17ac-46c9-8744-270976568191",
-        "customer_id": "f0e4aaea-d0e5-440a-a2fc-e6d161ffa76a",
-        "cat_tax_id": "e69e6180-7a86-4d5b-b1af-1c05291e2c47",
+        "payment_id": "3405581d-087a-4f2a-a934-5e43d51fea0c",
+        "customer_id": "59fcec33-4351-4af2-a441-3a115ead7a35",
+        "cat_tax_id": "9799bd2e-1857-4cdc-8009-9f0dd8cf94cf",
         "financial_expense": 10,
     }
 
@@ -91,13 +92,24 @@ def update_customer_payment():
 def generate_uuid():
     return uuid7()
 
+
 def generate_invoice_classification():
     return {
-            "cat_invoice_type_id" : "513aa2ca-f78f-440e-9d3b-eba3b152480b",
-            "cat_invoice_subcategory_id"  : "ea58165a-4ca1-4deb-9150-2e08df930573",
-            "cat_invoice_operation_class_id":"bf1b5425-aa15-422c-b389-bb8b2f3c9d2a",
-            "cat_payment_invoice_id": "777cf836-5b8a-4559-85e4-615c32a6d6cd"
+        "cat_invoice_type_id": "513aa2ca-f78f-440e-9d3b-eba3b152480b",
+        "cat_invoice_subcategory_id": "ea58165a-4ca1-4deb-9150-2e08df930573",
+        "cat_invoice_operation_class_id": "bf1b5425-aa15-422c-b389-bb8b2f3c9d2a",
+        "cat_payment_invoice_id": "777cf836-5b8a-4559-85e4-615c32a6d6cd",
     }
+
+
+def generate_invoice_classification():
+    return {
+        "cat_invoice_type_id": "513aa2ca-f78f-440e-9d3b-eba3b152480b",
+        "cat_invoice_subcategory_id": "ea58165a-4ca1-4deb-9150-2e08df930573",
+        "cat_invoice_operation_class_id": "bf1b5425-aa15-422c-b389-bb8b2f3c9d2a",
+        "cat_payment_invoice_id": "777cf836-5b8a-4559-85e4-615c32a6d6cd",
+    }
+
 
 def generate_invoice_general_public(invoice_id):
     invoice_general_public_id = generate_uuid()
@@ -106,33 +118,107 @@ def generate_invoice_general_public(invoice_id):
         "document_id": invoice_id,
         "cat_meses_sat_id": "ddcdf3b5-0bfb-4473-b05a-69773ccb5b29",
         "meses_value": "08",
-        "cat_periodicidad_sat_id": "2155a950-5811-41a8-bb51-09227ee89911",
+        "cat_periodicidad_sat_id": "f1dc56cc-f88e-4631-981d-96fa486de235",
         "perioricidad_value": "SEMANAL",
         "year": 2029,
     }
 
 
 def generate_invoice_detail():
-    return {
+    invoice_detail = {
         "objeto_impuesto": "01",
         "description": "DESCRIPCIÓN DUMMY",
         "cuenta_predial_numero": "2312",
         "quantity": "1",
         "unit_price": "232.12",
-        "cat_claveunidad_sat_id": "f0946a9a-4b31-49bc-833e-52f9128a3a52",
+        "cat_claveunidad_sat_id": "3c9983e8-01bc-4342-b561-4a59e3273099",
         "clave_unidad_value": "H87",
-        "cat_producto_servicio_id": "cc215165-0e2c-4866-ba75-d0ff7f5a2a10",
+        "cat_producto_servicio_id": "4c48be51-50b4-4d24-9a67-aa94a9662b30",
         "producto_servicio_value": "86111602",
         "producto_servicio_descripcion_value": "SERVICIO",
         "discount": "0.0",
-        "invoice_cuenta_terceros" : {
-            "rfc" :"tohm980830t15",
+        "invoice_cuenta_terceros": {
+            "rfc": "tohm980830t15",
             "name": "MISAEL J TOVAR TERCERO",
-            "cp" : "2343",
-            "address" : "av iman 30",
-            "cat_regimenfiscal_sat_id" : "a65b6712-8f85-4a5d-bfa3-f73401cf5d76"
-        }
+            "cp": "2343",
+            "address": "av iman 30",
+            "cat_regimenfiscal_sat_id": "a65b6712-8f85-4a5d-bfa3-f73401cf5d76",
+        },
     }
+    return invoice_detail
+
+
+def generate_invoice_detail_with_flight_plan(invoice_id):
+    flight_plan_id = generate_uuid()
+    cat_sansa_airplane_id = generate_uuid()
+    cat_sansa_rate_id = generate_uuid()
+    invoice_detail = {
+        "objeto_impuesto": "02",
+        "description": "DESCRIPCIÓN DUMMY",
+        "cuenta_predial_numero": "2312",
+        "quantity": "2",
+        "unit_price": "245.72",
+        "cat_claveunidad_sat_id": "3c9983e8-01bc-4342-b561-4a59e3273099",
+        "clave_unidad_value": "H87",
+        "cat_producto_servicio_id": "4c48be51-50b4-4d24-9a67-aa94a9662b30",
+        "producto_servicio_value": "86111602",
+        "producto_servicio_descripcion_value": "SERVICIO",
+        "discount": "0.0",
+    }
+    return invoice_detail
+
+
+def generate_invoice_detail_with_flight_plan(invoice_id):
+    flight_plan_id = generate_uuid()
+    cat_sansa_airplane_id = generate_uuid()
+    cat_sansa_rate_id = generate_uuid()
+    invoice_detail = {
+        "objeto_impuesto": "02",
+        "description": "DESCRIPCIÓN DUMMY",
+        "cuenta_predial_numero": "2312",
+        "quantity": "2",
+        "unit_price": "245.72",
+        "cat_claveunidad_sat_id": "3c9983e8-01bc-4342-b561-4a59e3273099",
+        "clave_unidad_value": "H87",
+        "cat_producto_servicio_id": "4c48be51-50b4-4d24-9a67-aa94a9662b30",
+        "producto_servicio_value": "86111602",
+        "producto_servicio_descripcion_value": "SERVICIO",
+        "discount": "0.0",
+        "flight_plan": {
+            "flight_plan_id": flight_plan_id,
+            "invoice_id": invoice_id,
+            "flight_date": "2024-04-12",
+            "checkin_hour": "22:07",
+            "arrival_hour": "15:00",
+            "await_time": "01:00",
+            "baggage_pieces": "3",
+            "baggage_kg": "3",
+            "overnight": "2",
+            "cat_sansa_passenger_id": "b27191c5-682b-4967-8a06-24f18841bbbc",
+            "cat_sansa_airplanes": {
+                "cat_sansa_airplane_id": cat_sansa_airplane_id,
+                "name": "GRUMAN",
+                "register": "XA-TVA1",
+                "fitted_maximum": "12",
+                "cost_center": "0",
+                "cat_sansa_tripulation_id": "3df205cf-a872-43f9-ab7e-dc203c209693",
+                "cat_sansa_rates": {
+                    "cat_sansa_rate_id": cat_sansa_rate_id,
+                    "name": "AGUSTA A 109 E TARIFA NACIONAL",
+                    "flight_hour": "4080",
+                    "hour_delay": "0",
+                    "discount": "0",
+                    "luggage": "0",
+                    "weight": "0",
+                    "overnight": "0",
+                    "cat_moneda_sat_id": "61267781-ca72-483a-85a3-7639298bf9cc",
+                },
+            },
+            "cat_sansa_destiny_id": "1284b276-a61e-4453-b08e-61646a574ae0",
+            "cat_sansa_origin_id": "89fc1065-761b-468d-b92b-ce3a56d3cf19",
+        },
+    }
+    return invoice_detail
 
 
 def generate_invoice_fixed_data(invoice_id):
@@ -140,12 +226,12 @@ def generate_invoice_fixed_data(invoice_id):
     return {
         "invoice_fixed_data_id": invoice_fixed_data_id,
         "invoice_id": invoice_id,
-        "customer_id": "28943744-3d05-472d-a728-86fc580eb281",
-        "customer_name_id": "52c9d8ca-ae06-4d09-9ecd-204d3c983948",
-        "customer_address_id": "b1477afe-87c2-45f4-8e09-6ce593199db3",
-        "cat_usocfdi_sat_id": "07448d22-6ab9-45f1-a56a-c63e8508199c",
+        "customer_id": "59fcec33-4351-4af2-a441-3a115ead7a35",
+        "customer_name_id": "e159f4e8-e3a0-45c6-bd91-40d5aab96693",
+        "customer_address_id": "f5171f33-308d-4f5a-b860-1bc8b9580d0a",
+        "cat_usocfdi_sat_id": "3d1542a8-e5dd-4b78-9ca0-84a4745aba1e",
         "usocfdi_sat": "G01",
-        "cat_regimenfiscal_sat_id": "03ab1da6-92bf-43c9-8ba4-50e61bd22bd1",
+        "cat_regimenfiscal_sat_id": "8c2b1f8f-0b5a-4d62-a37d-36742a263701",
         "regimen_fiscal_value": "601",
         "short_name": "MITH30",
         "rfc": "XAXX010101000",
@@ -172,15 +258,15 @@ def generate_invoice():
         "subTotal": "0",
         "exchange_rate": "1",
         "observations": "obvervación factura dummy",
-        "cat_moneda_sat_id": "55bc3ff3-984c-4274-861d-da2757ab62ac",
+        "cat_moneda_sat_id": "61267781-ca72-483a-85a3-7639298bf9cc",
         "moneda_value": "MXN",
         "IVA": "16.00",
-        "tax_number": "9IDKW9S-234ASC-234ACD-456-98765432",
+        "tax_number": "c9ed36d9-23ba-40ea-bbab-55693acaf831",
         "tax_value": "0.16",
         "discount": "0.0",
-        "cat_formapago_sat_id": "8a9720c6-d6a9-4739-a832-1e27ddc48e6e",
+        "cat_formapago_sat_id": "ed606f4e-3d65-4df3-8e65-7350adcd237f",
         "forma_pago_value": "03",
-        "cat_metodopago_sat_id": "b2f871b3-1026-41c9-ab39-a7e9445ffa07",
+        "cat_metodopago_sat_id": "54f0c832-b4c6-4f54-a44f-1257eb9d7cfe",
         "metodo_pago_value": "PUE",
         "iva_cat_taxes_id": "66bdf1d6-736e-4877-8375-e9cd06b97825",
         "ieps_cat_taxes_id": "72824437-ba53-44fe-ab06-f37ee4023b04",
@@ -188,6 +274,10 @@ def generate_invoice():
         "company_id": "03ab1da6-92bf-43c9-8ba4-50e61bd22bd1",
         "subsidiary_id": "03ab1da6-92bf-43c9-8ba4-50e61bd22bd1",
         "product_id": "03ab1da6-92bf-43c9-8ba4-50e61bd22bd1",
+        "iva_cat_taxes_id": "9799bd2e-1857-4cdc-8009-9f0dd8cf94cf",
+        "ieps_cat_taxes_id": "c9ed36d9-23ba-40ea-bbab-55693acaf831",
+        "withheld_iva_cat_taxes_id": "c9ed36d9-23ba-40ea-bbab-55693acaf831",
+        "company_id": "ad2157f2-3f56-414b-90ac-ae4126021155",
         "regimen_fiscal_emisor_value": "623",
         "cost_center": "998272",
     }
@@ -196,19 +286,20 @@ def generate_invoice():
     invoice["invoice_fixed_data"] = generate_invoice_fixed_data(invoice_id)
     invoice["invoice_details"] = [
         generate_invoice_detail(),
-        generate_invoice_detail(), 
-        generate_invoice_detail(), 
-        generate_invoice_detail(), 
-        generate_invoice_detail(), 
-        generate_invoice_detail(), 
-        generate_invoice_detail(), 
-        generate_invoice_detail(), 
-        generate_invoice_detail(), 
-        generate_invoice_detail(), 
-        generate_invoice_detail(), 
-        generate_invoice_detail(), 
-        generate_invoice_detail(), 
-        generate_invoice_detail()]
+        generate_invoice_detail(),
+        generate_invoice_detail(),
+        generate_invoice_detail(),
+        generate_invoice_detail(),
+        generate_invoice_detail(),
+        generate_invoice_detail(),
+        generate_invoice_detail(),
+        generate_invoice_detail(),
+        generate_invoice_detail(),
+        generate_invoice_detail(),
+        generate_invoice_detail(),
+        generate_invoice_detail(),
+        generate_invoice_detail(),
+    ]
     invoice["invoice_classification"] = generate_invoice_classification()
     return {"invoice": [invoice]}
 
@@ -216,6 +307,7 @@ def generate_invoice():
 def invoice_create():
     fixture = generate_invoice()
     return fixture
+
 
 def generate_credit_note_detail(credit_note_id):
     credit_note_detail_id = generate_uuid()
@@ -234,6 +326,7 @@ def generate_credit_note_detail(credit_note_id):
         "cat_producto_servicio_id": "384e57d3-1cd5-4cea-ab5e-64274258b769",
         "tax_amount_withheld": 50,
     }
+
 
 def generate_credit_note_fixed_data(credit_note_id):
     credit_note_fixed_data_id = generate_uuid()
@@ -263,6 +356,7 @@ def generate_credit_note_fixed_data(credit_note_id):
         "country": "MEX",
     }
 
+
 def generate_credit_note_invoice(credit_note_id):
     credit_note_invoice_id = generate_uuid()
     credit_note_invoice = {
@@ -271,10 +365,11 @@ def generate_credit_note_invoice(credit_note_id):
         "invoice_id": "5e4febd5-0b7f-4356-b79c-e3765c92624a",
         "subtotal_related": 136,
         "tax_related": 21.76,
-        "total_related": 157.76
+        "total_related": 157.76,
     }
 
     return credit_note_invoice
+
 
 def generate_credit_note():
     credit_note_id = generate_uuid()
@@ -285,15 +380,23 @@ def generate_credit_note():
         "subsidiary_id": "a1ad2eee-4ea2-4839-a1e7-fb0ffa5de9c1",
         "object_status_id": "c6cbfbe2-ca35-4473-bfc2-3d140a0a0987",
         "number": 100,
-        "subtotal": 1230,     
-        "tax_amount": 80,    
+        "subtotal": 1230,
+        "tax_amount": 80,
         "total": 1310,
         "moneda_sat_id": "9d846d2e-799d-4c03-a5a6-e9e3993a5529",
         "comments": "Sin comentarios",
         "tax_rate": 0.16,
     }
-    credit_note["credit_note_fixed_data"] = generate_credit_note_fixed_data(credit_note_id)
-    credit_note["credit_note_details"] = [generate_credit_note_detail(credit_note_id), generate_credit_note_detail(credit_note_id)]
-    credit_note["credit_note_invoices"] = [generate_credit_note_invoice(credit_note_id), generate_credit_note_invoice(credit_note_id)]
+    credit_note["credit_note_fixed_data"] = generate_credit_note_fixed_data(
+        credit_note_id
+    )
+    credit_note["credit_note_details"] = [
+        generate_credit_note_detail(credit_note_id),
+        generate_credit_note_detail(credit_note_id),
+    ]
+    credit_note["credit_note_invoices"] = [
+        generate_credit_note_invoice(credit_note_id),
+        generate_credit_note_invoice(credit_note_id),
+    ]
 
     return credit_note

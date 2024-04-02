@@ -1,3 +1,22 @@
+## 0.9.2 (2024-04-01)
+
+### Fix
+
+- version protobus 1.5.6
+
+## 0.9.1 (2024-04-01)
+
+### Fix
+
+- se elimina archivo json
+
+## 0.9.0 (2024-04-01)
+
+### Feat
+
+- Se agregan catalogos
+- Se agregan catalogos
+
 ## 0.8.0 (2024-03-22)
 
 ### Feat

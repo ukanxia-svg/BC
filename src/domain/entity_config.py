@@ -6,13 +6,35 @@ from domain.entities.catalogs.cat_banking_institutions import CatBankingInstitut
 from domain.entities.catalogs.cat_meses_sat import CatMesesSat
 from domain.entities.catalogs.cat_metodopago_sat import CatMetodoPagoSat
 from domain.entities.catalogs.cat_moneda_sat import CatMonedaSat
+from domain.entities.catalogs.cat_motivocancelacion_sat import CatMotivocancelacionSat
+from domain.entities.catalogs.cat_payment_invoice import CatPaymentInvoice
 from domain.entities.catalogs.cat_periodicidad_sat import CatPeriodicidadSat
+from domain.entities.catalogs.cat_productos_servicios_sat import (
+    CatProductosServiciosSat,
+)
+from domain.entities.catalogs.cat_regimenfiscal_sat import CatRegimenfiscalSat
+from domain.entities.catalogs.cat_regimenfiscal_usocfdi_sat import (
+    RegimenfiscalUsocfdiSat,
+)
+from domain.entities.catalogs.cat_sansa_airplanes import CatSansaAirplanes
+from domain.entities.catalogs.cat_sansa_destinities import CatSansaDestinities
 from domain.entities.catalogs.cat_sansa_passengers import CatSansaPassengers
+from domain.entities.catalogs.cat_sansa_rates import CatSansaRates
+from domain.entities.catalogs.cat_sansa_tripulations import CatSansaTripulations
+from domain.entities.catalogs.cat_taxes import CatTaxes
+from domain.entities.catalogs.cat_tiporelacion_sat import CatTiporelacionSat
 from domain.entities.catalogs.cat_type_tax import CatTypeTax
 from domain.entities.catalogs.cat_usocfdi_sat import CatUsocfdiSat
 from domain.entities.catalogs.catalogs import Catalogs
 from domain.entities.catalogs.object_status import ObjectStatus
 from domain.entities.catalogs.cat_invoice_subcategories import CatInvoiceSubTypes
+from domain.entities.catalogs.cat_invoice_subcategories import CatInvoiceSubTypes
+from domain.entities.catalogs.cat_sansa_airplanes import CatSansaAirplanes
+from domain.entities.catalogs.cat_sansa_destinities import CatSansaDestinities
+from domain.entities.catalogs.cat_sansa_passengers import CatSansaPassengers
+from domain.entities.catalogs.cat_sansa_tripulations import CatSansaTripulations
+from domain.entities.catalogs.cat_sansa_rates import CatSansaRates
+from domain.entities.invoice.flight_plan import FlightPlan
 from domain.entities.catalogs.cat_invoice_operation_class import (
     CatInvoiceOperationClass,
 )
@@ -20,6 +42,16 @@ from domain.entities.catalogs.cat_invoice_operation_class import (
 from domain.repositories.catalogs.cat_invoice_subcategories_repository import (
     CatInvoiceSubTypesRepository,
 )
+from domain.repositories.catalogs.cat_regimenfiscal_sat_repository import (
+    CatRegimenFiscalSatRepository,
+)
+from domain.repositories.catalogs.cat_sansa_airplanes_repository import (
+    CatSansaAirplanesRepository,
+)
+from domain.repositories.catalogs.cat_sansa_rates_repository import (
+    CatSansaRatesRepository,
+)
+from domain.repositories.catalogs.cat_tax_repository import CatTaxesRepository
 
 
 MODEL_MAP = {
@@ -38,7 +70,30 @@ MODEL_MAP = {
     "CatPeriodicidadSat": CatPeriodicidadSat,
     "CatUsocfdiSat": CatUsocfdiSat,
     "CatMesesSat": CatMesesSat,
+    "CatSansaTripulations": CatSansaTripulations,
+    "CatSansaRates": CatSansaRates,
+    "CatSansaAirplanes": CatSansaAirplanes,
+    "CatSansaDestinities": CatSansaDestinities,
     "CatSansaPassengers": CatSansaPassengers,
+    "CatSansaRates": CatSansaRates,
+    "CatSansaAirplanes": CatSansaAirplanes,
+    "CatSansaDestinities": CatSansaDestinities,
+    "CatSansaTripulations": CatSansaTripulations,
+    "CatTiporelacionSat": CatTiporelacionSat,
+    "RegimenfiscalUsocfdiSat": RegimenfiscalUsocfdiSat,
+    "CatProductosServiciosSat": CatProductosServiciosSat,
+    "CatMotivocancelacionSat": CatMotivocancelacionSat,
+    "CatPaymentInvoice": CatPaymentInvoice,
+    "CatTaxes": CatTaxes,
+    "RegimenfiscalUsocfdiSat": RegimenfiscalUsocfdiSat,
+    "CatRegimenfiscalSat": CatRegimenfiscalSat,
+    "FlightPlan": FlightPlan,
 }
 
-REPOSITORY_MAP = {"CatInvoiceSubTypes": CatInvoiceSubTypesRepository}
+REPOSITORY_MAP = {
+    "CatInvoiceSubTypes": CatInvoiceSubTypesRepository,
+    "CatSansaRates": CatSansaRatesRepository,
+    "CatSansaAirplanes": CatSansaAirplanesRepository,
+    "RegimenfiscalUsocfdiSat": CatRegimenFiscalSatRepository,
+    "CatTaxes": CatTaxesRepository,
+}

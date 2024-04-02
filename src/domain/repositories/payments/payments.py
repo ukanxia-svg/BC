@@ -1,3 +1,4 @@
+# from fastapi import Query
 from domain.entities.payments.payments import Payment, BankfeedPayment
 from domain.entities.payments.bank_deposit import BankDeposit
 from domain.entities.catalogs.cat_banking_institutions import CatBankingInstitution
@@ -123,4 +124,4 @@ class CatTaxesRepository:
         self.session_manager = session_manager
 
     def get_cat_taxes(self, id: str):
-        return self.session_manager.session.exec(query).one()
+        return self.session_manager.session.exec(Query).one()

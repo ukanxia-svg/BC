@@ -3,6 +3,7 @@ import uuid
 from typing import Optional
 import datetime
 
+
 class FilterBilling(BaseModel):
     page: Optional[int] = Field(default=None)
     max_rows: Optional[int] = Field(default=None)
@@ -13,6 +14,11 @@ class FilterBilling(BaseModel):
     date_init: Optional[str] = Field(default=None)
     date_end: Optional[str] = Field(default=None)
     reference_bankfeed: Optional[str] = Field(default=None)
+    short_name: Optional[str] = Field(default=None)
+    name: Optional[str] = Field(default=None)
+    rfc: Optional[str] = Field(default=None)
+    zip_code: Optional[str] = Field(default=None)
+    sap_reference: Optional[str] = Field(default=None)
     cat_status_id: Optional[str] = Field(default=None)
     action_type: Optional[str] = Field(default=None)
 
@@ -22,7 +28,14 @@ class UpdateCustomer(BaseModel):
     payment_id: Optional[uuid.UUID] = Field(default=None)
     customer_id: Optional[uuid.UUID] = Field(default=None)
     cat_tax_id: Optional[uuid.UUID] = Field(default=None)
+    customer_name_id: Optional[uuid.UUID] = Field(default=None)
     financial_expense: Optional[int] = Field(default=0)
+    short_name: Optional[str] = Field(default=None)
+    name: Optional[str] = Field(default=None)
+    rfc: Optional[str] = Field(default=None)
+    zip_code: Optional[str] = Field(default=None)
+    sap_reference: Optional[str] = Field(default=None)
+
 
 class FilterCreditNotes(BaseModel):
     interinvoice_folio_start: Optional[int] = Field(default=None)

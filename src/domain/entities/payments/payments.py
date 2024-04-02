@@ -2,11 +2,11 @@ import uuid
 import datetime
 from typing import Optional
 from sqlmodel import SQLModel, Field
-
+from domain.utils.constants import SCHEMA_BILLING
 
 class BankfeedPayment(SQLModel, table=True):
     __tablename__ = "bankfeed_payment"
-    __table_args__ = {"schema": "billing-collect", "extend_existing": True}
+    __table_args__ = {"schema": SCHEMA_BILLING, "extend_existing": True}
     __primary_key_name__ = "bankfeed_payment_id"
     bankfeed_payment_id: uuid.UUID = Field(primary_key=True, default=None)
     bank_institution: Optional[str] = Field(default=None)
@@ -37,7 +37,7 @@ class BankfeedPayment(SQLModel, table=True):
 
 class Payment(SQLModel, table=True):
     __tablename__ = "payment"
-    __table_args__ = {"schema": "billing-collect", "extend_existing": True}
+    __table_args__ = {"schema": SCHEMA_BILLING, "extend_existing": True}
     __primary_key__ = "payment_id"
     payment_id: uuid.UUID = Field(primary_key=True, default=None)
     customer_id: Optional[uuid.UUID] = Field(default=None)

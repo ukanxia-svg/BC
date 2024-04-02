@@ -2,10 +2,11 @@ import uuid
 import datetime
 from typing import Optional
 from sqlmodel import SQLModel, Field
+from domain.utils.constants import SCHEMA_BILLING
 
 class CreditNote(SQLModel, table=True):
     __tablename__ = "credit_note"
-    __table_args__ = {"schema": "BILLING-COLLECT", "extend_existing": True}
+    __table_args__ = {"schema": SCHEMA_BILLING, "extend_existing": True}
     __primary_key_name__ = "credit_note_id"
     credit_note_id: uuid.UUID = Field(primary_key=True, default=None)
     customer_id: Optional[uuid.UUID] = Field(default=None)
@@ -36,18 +37,20 @@ class CreditNote(SQLModel, table=True):
     updated_by: Optional[str] = Field(default=None)
     updated_at: Optional[datetime.datetime] = Field(default=None)
 
+
 class CatGenerationReason(SQLModel, table=True):
     __tablename__= "cat_generation_reason"
-    __table_args__ = {"schema": "BILLING-COLLECT", "extend_existing": True}
+    __table_args__ = {"schema": SCHEMA_BILLING, "extend_existing": True}
     __primary_key_name__ = "cat_generation_reason_id"
     cat_generation_reason_id: uuid.UUID = Field(primary_key=True, default=None)
     name: Optional[str] = Field(default=None)
     long_name: Optional[str] = Field(default=None)
     short_name: Optional[str] = Field(default=None)
 
+
 class CreditNoteDetail(SQLModel, table=True):
     __tablename__ = "credit_note_detail"
-    __table_args__ = {"schema": "BILLING-COLLECT", "extend_existing": True}
+    __table_args__ = {"schema": SCHEMA_BILLING, "extend_existing": True}
     __primary_key_name__ = "credit_note_detail_id"
     credit_note_detail_id: uuid.UUID = Field(primary_key=True, default=None)
     credit_note_id: Optional[uuid.UUID] = Field(default=None)
@@ -69,9 +72,10 @@ class CreditNoteDetail(SQLModel, table=True):
     updated_by: Optional[str] = Field(default=None)
     updated_at: Optional[datetime.datetime] = Field(default=None)
 
+
 class CreditNoteFixedData(SQLModel, table=True):
     __tablename__ = "credit_note_fixed_data"
-    __table_args__ = {"schema": "BILLING-COLLECT", "extend_existing": True}
+    __table_args__ = {"schema": SCHEMA_BILLING, "extend_existing": True}
     __primary_key_name__ = "credit_note_fixed_data_id"
     credit_note_fixed_data_id: uuid.UUID = Field(primary_key=True, default=None)
     credit_note_id: Optional[uuid.UUID] = Field(default=None)
@@ -100,9 +104,10 @@ class CreditNoteFixedData(SQLModel, table=True):
     created_at: Optional[datetime.datetime] = Field(default=None)
     updated_at: Optional[datetime.datetime] = Field(default=None)
 
+
 class CreditNoteInvoice(SQLModel, table=True):
     __tablename__ = "credit_note_invoice"
-    __table_args__= {"schema": "BILLING-COLLECT", "extend_existing": True}
+    __table_args__= {"schema": SCHEMA_BILLING, "extend_existing": True}
     __primary_key__= "credit_note_invoice_id"
     credit_note_invoice_id: uuid.UUID = Field(primary_key=True, default=None)
     credit_note_id: uuid.UUID = Field(default=None)
