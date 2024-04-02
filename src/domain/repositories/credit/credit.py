@@ -57,8 +57,8 @@ class CreditNoteRepository:
             Currency = Table("cat_moneda_sat", self.metadata, autoload_with = self.session_manager.session.bind, schema="billing-collect")
             query = select(CreditNote, Currency.c.c_moneda)
             query=query.join(Currency, CreditNote.moneda_sat_id == Currency.c.cat_moneda_sat_id).where(filter.currency == Currency.c.cat_moneda_sat_id)
-
-        return self.session_manager.session.exec(query).all()
+        
+        return self.session_manager.session.execute(query).mappings().all()
 
 class CreditNoteDetailRepository:
     def __init__(self, session_manager) -> None:

@@ -1,22 +1,18 @@
+from datetime import datetime, date, time
 import uuid
-from datetime import datetime
 from decimal import Decimal
-
 
 def replace_to_str(data):
     return {
         key: (
             str(value)
-            if isinstance(value, uuid.UUID)
-            or isinstance(value, datetime)
-            or isinstance(value, Decimal)
+            if isinstance(value, (uuid.UUID, datetime, date, time, Decimal))
             else replace_none(value)
         )
         for key, value in data.items()
     }
 
-def replace_none(data, replace = ""):
+def replace_none(data, replace=""):
     if data is None:
         return replace
-    else: 
-        return data
+    return data

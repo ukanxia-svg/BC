@@ -164,22 +164,19 @@ def invoices_list(data, context):
             if(data != None and len(data) > 0):
                 filter = FilterBilling(**data)
 
-                results = repository.get_invoices_by_status(filter)
-
-                formatted_results = [replace_to_str(data) for data in results]
+                results = repository.get_invoices_by_status(filter)                
             else:
                 results = repository.get_invoices_base_all()
 
-                formatted_results = [
-                    replace_to_str(
-                        {column: getattr(result, column) for column in result._fields}
-                    )
-                    for result in results
-                ]
+            format_result = []
+            
+            for result in results:
+                dict = {attr: getattr(result['Invoices'], attr) for attr in result['Invoices'].__dict__ if not attr.startswith('_')}
+                format_result.append(replace_to_str(dict))
 
-        return Ok(formatted_results)
+            return Ok(format_result)
     except Exception as e:
-        return Err(f"Unexpected error: {str(e)}")
+        return Err(f"Unexpected error: {str(e)}")    
 
 @register_action("billing-collect-invoice-detail-list-in")
 def invoice_detail_list_by_invoice_id(data, context):
