@@ -8,6 +8,8 @@ DB_SECRET_NAME = os.environ["DB_SECRET_NAME"]
 TZ = os.environ.get("TZ", "America/Mexico_City")
 MAX_ROWS = int(os.environ.get("MAX_ROWS", 50))
 
+SCHEMA_BILLING = "BILLING-COLLECT"
+
 class ErrorCode(Enum):
     UNEXPECTED_ERROR = "unexpected_error"
     DB_COMMON_ERROR = "database_common_error"

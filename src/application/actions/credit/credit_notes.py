@@ -68,7 +68,7 @@ def create_credit_note(data, context):
             )
     except Exception as e:
         logger.error(e)
-        return ErrorCode.UNEXPECTED_ERROR.value
+        return Err(ErrorCode.UNEXPECTED_ERROR.value)
 
     return Ok("Credit note created successfully")
 
@@ -92,4 +92,4 @@ def search_credit_note(data, context):
             return Ok(credit_notes)
     except Exception as e:
         logger.error(e)
-        return ErrorCode.UNEXPECTED_ERROR.value
+        return Err(ErrorCode.UNEXPECTED_ERROR.value)
