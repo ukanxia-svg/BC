@@ -56,13 +56,13 @@ def create_credit_note(data, context):
                             detail["total"] = detail.get("subtotal") + detail.get("tax_amount")
                             totals += detail["total"]
 
-                            credit_note_detail_repository.credit_note_detail_add(
-                                CreditNoteDetail(**detail)
-                            )
-
                             data["subtotal"] = subtotals
                             data["tax_amount"] = tax_amounts
                             data["total"] = totals
+                    
+                    credit_note_detail_repository.credit_note_detail_add(
+                        CreditNoteDetail(**detail)
+                    )
 
             if(len(data.get("credit_note_invoices")) > 0):
                 for invoice in data.get("credit_note_invoices"):
