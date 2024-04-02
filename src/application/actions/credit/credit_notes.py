@@ -77,11 +77,11 @@ def create_credit_note(data, context):
             credit_note_fixed_data_repository.credit_note_fixed_data_add(
                 CreditNoteFixedData(**data.get("credit_note_fixed_data"))
             )
+
+            return Ok("Credit note created successfully")
     except Exception as e:
         logger.error(e)
         return Err(ErrorCode.UNEXPECTED_ERROR.value)
-
-    return Ok("Credit note created successfully")
 
 @register_action("billing-collect-filter-credit-note-in")
 def search_credit_note(data, context):
