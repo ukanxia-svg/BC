@@ -6,7 +6,7 @@ from ..base_entity import ModelBase
 
 class CatSeries(ModelBase, table=True):
     __tablename__ = "cat_series"
-    __table_args__ = {"schema": "billing-collect", "extend_existing": True}
+    __table_args__ = {"schema": "BILLING-COLLECT", "extend_existing": True}
     __primary_key_name__ = "cat_serie_id"
     cat_serie_id: uuid.UUID = Field(primary_key=True, default=None)
     name: str = Field(default=None)

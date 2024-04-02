@@ -7,7 +7,7 @@ import uuid
 
 class CatMotivocancelacionSat(ModelBase, table=True):
     __tablename__ = "cat_motivocancelacion_sat"
-    __table_args__ = {"schema": "billing-collect", "extend_existing": True}
+    __table_args__ = {"schema": "BILLING-COLLECT", "extend_existing": True}
     cat_motivocancelacion_sat_id: uuid.UUID = Field(primary_key=True, default=None)
     motivocancelacion_sat: str = Field(default=None)
     description: str = Field(default=None)

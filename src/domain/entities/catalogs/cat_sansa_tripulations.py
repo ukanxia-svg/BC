@@ -7,7 +7,7 @@ import uuid
 
 class CatSansaTripulations(ModelBase, table=True):
     __tablename__ = "cat_sansa_tripulations"
-    __table_args__ = {"schema": "billing-collect", "extend_existing": True}
+    __table_args__ = {"schema": "BILLING-COLLECT", "extend_existing": True}
     __primary_key_name__ = "cat_sansa_tripulation_id"
     cat_sansa_tripulation_id: uuid.UUID = Field(primary_key=True, default=None)
     name: str = Field(default=None)

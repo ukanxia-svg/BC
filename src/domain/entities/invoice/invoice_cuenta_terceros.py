@@ -10,13 +10,13 @@ if TYPE_CHECKING:
 
 class InvoiceCuentaTerceros(ModelBase, table=True):
     __tablename__ = "invoice_cuenta_terceros"
-    __table_args__ = {"schema": "billing-collect", "extend_existing": True}
+    __table_args__ = {"schema": "BILLING-COLLECT", "extend_existing": True}
     invoice_cuenta_terceros_id: uuid.UUID = Field(primary_key=True, default=None)
     invoice_id: uuid.UUID = Field(
-        default=None, foreign_key="billing-collect.invoices.invoice_id"
+        default=None, foreign_key="BILLING-COLLECT.invoices.invoice_id"
     )
     invoice_detail_id: uuid.UUID = Field(
-        default=None, foreign_key="billing-collect.invoice_details.invoice_detail_id"
+        default=None, foreign_key="BILLING-COLLECT.invoice_details.invoice_detail_id"
     )
     cat_regimenfiscal_sat_id: uuid.UUID = Field(default=None)
     rfc: str = Field(default=None)

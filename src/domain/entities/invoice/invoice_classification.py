@@ -9,10 +9,10 @@ if TYPE_CHECKING:
 
 class InvoiceClassification(ModelBase, table=True):
     __tablename__ = "invoice_classification"
-    __table_args__ = {"schema": "billing-collect", "extend_existing": True}
+    __table_args__ = {"schema": "BILLING-COLLECT", "extend_existing": True}
     invoice_classification_id: uuid.UUID = Field(primary_key=True, default=None)
     invoice_id: uuid.UUID = Field(
-        default=None, foreign_key="billing-collect.invoices.invoice_id"
+        default=None, foreign_key="BILLING-COLLECT.invoices.invoice_id"
     )
     cat_invoice_type_id: uuid.UUID = Field(default=None)
     cat_invoice_subcategory_id: uuid.UUID = Field(default=None)

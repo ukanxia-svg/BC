@@ -7,7 +7,7 @@ import uuid
 
 class CatTiporelacionSat(ModelBase, table=True):
     __tablename__ = "cat_tiporelacion_sat"
-    __table_args__ = {"schema": "billing-collect", "extend_existing": True}
+    __table_args__ = {"schema": "BILLING-COLLECT", "extend_existing": True}
     cat_tiporelacion_sat_id: uuid.UUID = Field(primary_key=True, default=None)
     tiporelacion_sat: str = Field(default=None)
     description: str = Field(default=None)

@@ -7,7 +7,7 @@ import uuid
 
 class CatMetodoPagoSat(ModelBase, table=True):
     __tablename__ = "cat_metodopago_sat"
-    __table_args__ = {"schema": "billing-collect", "extend_existing": True}
+    __table_args__ = {"schema": "BILLING-COLLECT", "extend_existing": True}
     __primary_key_name__ = "cat_metodopago_sat_id"
     cat_metodopago_sat_id: uuid.UUID = Field(default=None, primary_key=True)
     metodopago_sat: str = Field(max_length=252)

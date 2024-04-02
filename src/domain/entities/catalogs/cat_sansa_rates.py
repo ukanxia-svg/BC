@@ -7,7 +7,7 @@ import uuid
 
 class CatSansaRates(ModelBase, table=True):
     __tablename__ = "cat_sansa_rates"
-    __table_args__ = {"schema": "billing-collect", "extend_existing": True}
+    __table_args__ = {"schema": "BILLING-COLLECT", "extend_existing": True}
     __primary_key_name__ = "cat_sansa_rate_id"
     cat_sansa_rate_id: uuid.UUID = Field(primary_key=True, default=None)
     name: str = Field(default=None)
@@ -16,6 +16,6 @@ class CatSansaRates(ModelBase, table=True):
     discount: int = Field(default=None)
     luggage: int = Field(default=None)
     weight: int = Field(default=None)
-    pernocta: int = Field(default=None)
+    overnight: int = Field(default=None)
     cat_moneda_sat_id: Optional[uuid.UUID]
     object_status_id: Optional[uuid.UUID]

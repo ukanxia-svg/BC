@@ -16,7 +16,7 @@ if TYPE_CHECKING:
 
 class Invoices(ModelBase, table=True):
     __tablename__ = "invoices"
-    __table_args__ = {"schema": "billing-collect", "extend_existing": True}
+    __table_args__ = {"schema": "BILLING-COLLECT", "extend_existing": True}
     invoice_id: uuid.UUID = Field(primary_key=True, default=None)
     folio: str = Field(default=None)
     customer_id: uuid.UUID = Field(default=None)
