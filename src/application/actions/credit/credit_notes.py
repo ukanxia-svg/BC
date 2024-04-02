@@ -40,28 +40,29 @@ def create_credit_note(data, context):
             credit_note_detail_repository = CreditNoteDetailRepository(session_manager)
             credit_note_invoice_repository = CreditNoteInvoiceRepository(session_manager)
 
-            if(len(data.get("credit_note_details")) > 0 and validate_not_null_values([
-                data.get("unit_price"),
-                data.get("quantity"),
-                data.get("subtotal"),
-                data.get("tax_rate"),
-                data.get("tax_amount")
-                ])):
+            if(len(data.get("credit_note_details")) > 0):
                 for detail in data.get("credit_note_details"):
-                    detail["subtotal"] = detail.get("unit_price") * detail.get("quantity")
-                    subtotals += detail["subtotal"]
-                    detail["tax_amount"] = detail.get("subtotal") * data.get("tax_rate")
-                    tax_amounts += detail["tax_amount"]
-                    detail["total"] = detail.get("subtotal") + detail.get("tax_amount")
-                    totals += detail["total"]
+                    if validate_not_null_values([
+                        detail.get("unit_price"),
+                        detail.get("quantity"),
+                        detail.get("subtotal"),
+                        detail.get("tax_rate"),
+                        detail.get("tax_amount")
+                        ]):
+                            detail["subtotal"] = detail.get("unit_price") * detail.get("quantity")
+                            subtotals += detail["subtotal"]
+                            detail["tax_amount"] = detail.get("subtotal") * data.get("tax_rate")
+                            tax_amounts += detail["tax_amount"]
+                            detail["total"] = detail.get("subtotal") + detail.get("tax_amount")
+                            totals += detail["total"]
 
-                    credit_note_detail_repository.credit_note_detail_add(
-                        CreditNoteDetail(**detail)
-                    )
+                            credit_note_detail_repository.credit_note_detail_add(
+                                CreditNoteDetail(**detail)
+                            )
 
-                    data["subtotal"] = subtotals
-                    data["tax_amount"] = tax_amounts
-                    data["total"] = totals
+                            data["subtotal"] = subtotals
+                            data["tax_amount"] = tax_amounts
+                            data["total"] = totals
 
             if(len(data.get("credit_note_invoices")) > 0):
                 for invoice in data.get("credit_note_invoices"):
