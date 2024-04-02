@@ -1,4 +1,6 @@
 from result import Ok, Err
+import pendulum
+from domain.utils.constants import TZ
 from domain.utils.constants import ErrorCode
 from domain.entities.customers.customers import Customers
 from domain.entities.customers.customer_address import CustomerAddress
@@ -20,6 +22,7 @@ from domain.entities.filter import FilterBilling, UpdateCustomer
 from domain.utils.replace_to_str import replace_to_str
 from application.actions.custom_action import register_action
 
+USER_ACTIONS  = "JESS"
 
 @register_action("billing-collect-customer-create-in")
 def customer_create_in(information, context):
@@ -33,16 +36,32 @@ def customer_create_in(information, context):
             **information.get("customer_names").get("customers_address")
         )
         customer_repository = CustomerRepository(session_manager)
+        data_customer.updated_by = USER_ACTIONS
+        data_customer.created_by = USER_ACTIONS
+        data_customer.created_at = pendulum.now(tz=TZ)
+        data_customer.updated_at = pendulum.now(tz=TZ)
         customer_repository.customer_add(data_customer)
         customer_name_repository = CustomerNameRepository(session_manager)
+        data_customer_name.updated_by = USER_ACTIONS
+        data_customer_name.created_by = USER_ACTIONS
+        data_customer_name.created_at = pendulum.now(tz=TZ)
+        data_customer_name.updated_at = pendulum.now(tz=TZ)
         customer_name_repository.customer_name_add(data_customer_name)
         customer_name_regimen_repository = CustomerNameRegimenRepository(
             session_manager
         )
+        data_customer_regimenfiscal.updated_by = USER_ACTIONS
+        data_customer_regimenfiscal.created_by = USER_ACTIONS
+        data_customer_regimenfiscal.created_at = pendulum.now(tz=TZ)
+        data_customer_regimenfiscal.updated_at = pendulum.now(tz=TZ)
         customer_name_regimen_repository.customer_regimen_add(
             data_customer_regimenfiscal
         )
         customer_address_repository = CustomerAddressRepository(session_manager)
+        data_customer_addresss.updated_by = USER_ACTIONS
+        data_customer_addresss.created_by = USER_ACTIONS
+        data_customer_addresss.created_at = pendulum.now(tz=TZ)
+        data_customer_addresss.updated_at = pendulum.now(tz=TZ)
         customer_address_repository.customer_address_add(data_customer_addresss)
 
         return Ok("Customer created")

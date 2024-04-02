@@ -9,7 +9,7 @@ if TYPE_CHECKING:
 
 class Customers(ModelBase, table=True):
     __tablename__ = "customers"
-    __table_args__ = {"schema": "billing-collect", "extend_existing": True}
+    __table_args__ = {"schema": "BILLING-COLLECT", "extend_existing": True}
     customer_id: uuid.UUID = Field(primary_key=True, default=None)
     short_name: str = Field(default=None)
     name: str = Field(default=None, max_length=252)
