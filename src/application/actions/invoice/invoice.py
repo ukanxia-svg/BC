@@ -5,9 +5,9 @@ from datetime import datetime, timedelta
 from domain.repositories.manager import RepositoryManager
 from decimal import Decimal
 from uuid_extensions import uuid7
-from domain.utils.constants import ErrorCode
+from domain.utils.constants import ActionTypes, ErrorCode
 from result import Ok, Err
-from domain.utils.constants import TZ, ErrorCode
+from domain.utils.constants import TZ
 from domain.utils.business_constants import Business_constants
 from domain.entities.invoice.invoice_classification import InvoiceClassification
 from domain.utils.constants import TZ, Information
@@ -289,7 +289,7 @@ def invoices_list(data, context):
             format_result = []
             
             for result in results:
-                dict = {attr: getattr(result['Invoices'], attr) for attr in result['Invoices'].__dict__ if not attr.startswith('_')}
+                dict = {attr: getattr(result.get('Invoices'), attr) for attr in result.get('Invoices').__dict__ if not attr.startswith('_')}
                 format_result.append(replace_to_str(dict))
 
             return Ok(format_result)

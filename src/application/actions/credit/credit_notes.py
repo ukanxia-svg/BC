@@ -98,7 +98,7 @@ def search_credit_note(data, context):
             
             credit_notes = []
             for result in results:
-                credit_note_dict = {attr: getattr(result['CreditNote'], attr) for attr in result['CreditNote'].__dict__ if not attr.startswith('_')}
+                credit_note_dict = {attr: getattr(result.get('CreditNote'), attr) for attr in result.get('CreditNote').__dict__ if not attr.startswith('_')}
                 credit_notes.append(replace_to_str(credit_note_dict))
 
             return Ok(credit_notes)
