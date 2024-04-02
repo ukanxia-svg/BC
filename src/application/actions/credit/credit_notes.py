@@ -96,12 +96,10 @@ def search_credit_note(data, context):
             if results == None or len(results) == 0:
                 return Ok("No results")
             
-            credit_notes = []
-            for result in results:
-                credit_note_dict = {attr: getattr(result.get('CreditNote'), attr) for attr in result.get('CreditNote').__dict__ if not attr.startswith('_')}
-                credit_notes.append(replace_to_str(credit_note_dict))
+            formatted_results = [item.model_dump() for item in results]
+            formatted_results_str = [replace_to_str(item) for item in formatted_results]
 
-            return Ok(credit_notes)
+            return Ok(formatted_results_str)
     except Exception as e:
         logger.error(e)
         return Err(ErrorCode.UNEXPECTED_ERROR.value)

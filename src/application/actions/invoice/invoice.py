@@ -285,14 +285,11 @@ def invoices_list(data, context):
                 results = repository.get_invoices_by_status(filter)                
             else:
                 results = repository.get_invoices_base_all()
-
-            format_result = []
             
-            for result in results:
-                dict = {attr: getattr(result.get('Invoices'), attr) for attr in result.get('Invoices').__dict__ if not attr.startswith('_')}
-                format_result.append(replace_to_str(dict))
+            formatted_results = [item.model_dump() for item in results]
+            formatted_results_str = [replace_to_str(item) for item in formatted_results]
 
-            return Ok(format_result)
+            return Ok(formatted_results_str)
     except Exception as e:
         return Err(f"Unexpected error: {str(e)}")    
 
@@ -313,6 +310,7 @@ def invoice_detail_list_by_invoice_id(data, context):
                 )
                 for result in results
             ]
+
         return Ok(formatted_results)
     except Exception as e:
         return Err(f"Unexpected error: {str(e)}")
