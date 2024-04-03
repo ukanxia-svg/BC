@@ -10,6 +10,10 @@ MAX_ROWS = int(os.environ.get("MAX_ROWS", 50))
 
 SCHEMA_BILLING = "BILLING-COLLECT"
 
+class CatDocumentTypes(Enum):
+    FACTURA = "4548a43c-b672-4f57-aa57-9b61d4ae5451"
+    NOTA_DE_CREDITO = "afaa13d2-48b3-4b1e-8814-4c1e8a5be552"
+
 class ErrorCode(Enum):
     UNEXPECTED_ERROR = "unexpected_error"
     DB_COMMON_ERROR = "database_common_error"

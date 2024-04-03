@@ -8,6 +8,7 @@ from domain.entities.filter import FilterBilling
 from datetime import datetime
 from domain.entities.catalogs.cat_status import CatStatus
 from domain.entities.catalogs.object_status import ObjectStatus
+from domain.entities.invoice.general_public import GeneralPublic
 from domain.utils.constants import SCHEMA_BILLING
 
 class InvoiceRepository(BaseRepository):
@@ -143,7 +144,7 @@ class InvoiceRepository(BaseRepository):
         results = self.session.session.execute(stmt).fetchall()
         return results
 
-    def get_invoices_by_status(self, filter: FilterBilling):
+    def get_invoices_for_credit_notes(self, filter: FilterBilling):
         query = (
             select(Invoices)
             .join(
@@ -169,3 +170,6 @@ class InvoiceRepository(BaseRepository):
         query = select(CatStatus.cat_status_id, CatStatus.name)
 
         return self.session.session.execute(query).all()
+    
+    def insert_general_public_data(self, general_public_data: GeneralPublic):
+        self.session_manager.session.add(general_public_data)

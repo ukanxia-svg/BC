@@ -32,6 +32,7 @@ from domain.entities.filter import FilterBilling
 
 USER_ACTIONS = "MJTH"
 
+logger = logging.getLogger(__name__)
 
 @register_action("billing-collect-invoice-create-in")
 def invoice_created(data, context):
@@ -282,7 +283,7 @@ def invoices_list(data, context):
             if data != None and len(data) > 0:
                 filter = FilterBilling(**data)
 
-                results = repository.get_invoices_by_status(filter)                
+                results = repository.get_invoices_for_credit_notes(filter)                
             else:
                 results = repository.get_invoices_base_all()
             
@@ -329,3 +330,15 @@ def get_object_status_ids(context):
             return Ok(formatted_results)
     except Exception as e:
         return Err(f"Unexpected error: {str(e)}")
+    
+@register_action("billing-collect-general-public-create-in")
+def add_general_public_info(data, context):
+    try:
+        with SessionManager() as session_manager:
+            repository = InvoiceRepository(Invoices, session_manager)
+            repository.insert_general_public_data(GeneralPublic(**data))
+
+            return Ok("General public data inserted")
+    except Exception as e:
+        logger.error(e)
+        return Err(ErrorCode.UNEXPECTED_ERROR.value)

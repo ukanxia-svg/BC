@@ -21,6 +21,7 @@ class GeneralPublic(ModelBase, table=True):
     object_status_id: uuid.UUID = Field(default=None)
     created_by: str = Field(default=None)
     updated_by: str = Field(default=None)
+    cat_document_type_id: uuid.UUID = Field(default=None)
 
     invoice_general_public: List["Invoices"] = Relationship(
         back_populates="link_invoices_general_public"
