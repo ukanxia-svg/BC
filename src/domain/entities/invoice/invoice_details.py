@@ -6,9 +6,7 @@ from domain.utils.constants import SCHEMA_BILLING
 
 if TYPE_CHECKING:
     from src.domain.entities.invoice.invoices import Invoices
-    from src.domain.entities.invoice.invoice_cuenta_terceros import (
-        InvoiceCuentaTerceros,
-    )
+    from src.domain.entities.invoice.invoice_cuenta_terceros import InvoiceCuentaTerceros
     from src.domain.entities.invoice.flight_plan import FlightPlan
 
 

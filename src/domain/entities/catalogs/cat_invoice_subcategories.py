@@ -1,10 +1,11 @@
-from typing import Optional
-from sqlmodel import Field
+from typing import TYPE_CHECKING, List, Optional
+from sqlmodel import Field, Relationship
 from ..base_entity import ModelBase
 from domain.utils.constants import SCHEMA_BILLING
 import uuid
 
-
+if TYPE_CHECKING:
+    from src.domain.entities.invoice.invoice_classification import InvoiceClassification
 class CatInvoiceSubTypes(ModelBase, table=True):
     __tablename__ = "cat_invoice_subcategories"
     __table_args__ = {"schema": SCHEMA_BILLING, "extend_existing": True}
@@ -15,3 +16,5 @@ class CatInvoiceSubTypes(ModelBase, table=True):
     long_name: Optional[str] = Field(default=None, max_length=252)
     cat_invoice_type_id: Optional[uuid.UUID]
     object_status_id: Optional[uuid.UUID]
+
+    link_invoice_subcategories : List["InvoiceClassification"] = Relationship(back_populates="invoice_subcategories")

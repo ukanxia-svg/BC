@@ -1,9 +1,11 @@
-from typing import Optional
-from sqlmodel import Field
+from typing import TYPE_CHECKING, Optional, List
+from sqlmodel import Field, Relationship
 from ..base_entity import ModelBase
 from domain.utils.constants import SCHEMA_BILLING
 import uuid
 
+if TYPE_CHECKING:
+    from src.domain.entities.invoice.invoices import Invoices
 
 class CatMonedaSat(ModelBase, table=True):
     __tablename__ = "cat_moneda_sat"
@@ -15,3 +17,5 @@ class CatMonedaSat(ModelBase, table=True):
     short_name: Optional[str] = Field(default=None, max_length=10)
     long_name: Optional[str] = Field(default=None, max_length=252)
     object_status_id: Optional[uuid.UUID]
+
+    invoice_moneda_sat : List["Invoices"] = Relationship(back_populates="link_moneda_sat")
