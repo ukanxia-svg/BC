@@ -37,7 +37,7 @@ class BankfeedPayment(SQLModel, table=True):
 
 class Payment(SQLModel, table=True):
     __tablename__ = "payment"
-    __table_args__ = {"schema": "billing-collect", "extend_existing": True}
+    __table_args__ = {"schema": SCHEMA_BILLING, "extend_existing": True}
     __primary_key__ = "payment_id"
     payment_id: uuid.UUID = Field(primary_key=True, default=None)
     customer_id: Optional[uuid.UUID] = Field(default=None)
