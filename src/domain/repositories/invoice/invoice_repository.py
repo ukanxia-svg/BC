@@ -74,6 +74,53 @@ class InvoiceRepository(BaseRepository):
             schema=SCHEMA_BILLING,
         )
 
+        cat_moneda_sat = Table(
+                "cat_moneda_sat",
+                self.metadata,
+                autoload_with=self.session.session.bind,
+                schema=SCHEMA_BILLING,
+
+        )
+        cat_formapago_sat = Table(
+                "cat_formapago_sat",
+                self.metadata,
+                autoload_with=self.session.session.bind,
+                schema=SCHEMA_BILLING,
+        )
+        cat_metodopago_sat = Table(
+                "cat_metodopago_sat",
+                self.metadata,
+                autoload_with=self.session.session.bind,
+                schema=SCHEMA_BILLING,
+        )
+
+        cat_usocfdi_sat = Table(
+                "cat_usocfdi_sat",
+                self.metadata,
+                autoload_with=self.session.session.bind,
+                schema=SCHEMA_BILLING,
+        )
+
+        cat_iva = Table(
+                "cat_taxes",
+                self.metadata,
+                autoload_with=self.session.session.bind,
+                schema=SCHEMA_BILLING,
+        )
+
+        cat_ieps = Table(
+                "cat_taxes",
+                self.metadata,
+                autoload_with=self.session.session.bind,
+                schema=SCHEMA_BILLING,
+        )
+        cat_witheld = Table(
+                "cat_taxes",
+                self.metadata,
+                autoload_with=self.session.session.bind,
+                schema=SCHEMA_BILLING,
+        )
+
         stmt = (
             select(
                 invoice_details.c.invoice_id,
@@ -89,38 +136,47 @@ class InvoiceRepository(BaseRepository):
                 invoice_fixed_data.c.name,
                 invoice_fixed_data.c.short_name,
                 general_public.c.year,
+                cat_moneda_sat.c.c_moneda,
+                cat_moneda_sat.c.name.label("moneda_name"),
+                cat_moneda_sat.c.short_name,
+                cat_metodopago_sat.c.metodopago_sat,
+                cat_metodopago_sat.c.name.label("metodo_pago_name"), 
+                cat_formapago_sat.c.formapago_sat,
+                cat_formapago_sat.c.name.label("forma_pago_name"),  
+                cat_usocfdi_sat.c.usocfdi_sat,
+                cat_usocfdi_sat.c.name.label("uso_cfdi_name"),
+                cat_iva.c.name.label("cat_iva_name"), 
                 func.count(invoice_details.c.invoice_id).label("number_of_details"),
                 func.array_agg(
-                    func.json_build_object(
-                        "quantity",
-                        invoice_details.c.quantity,
-                        "unit_price",
-                        invoice_details.c.unit_price,
-                        "description",
-                        invoice_details.c.description,
-                        "numero_identificacion",
-                        invoice_details.c.numero_identificacion,
-                        "discount",
-                        invoice_details.c.discount,
-                        "cuenta_predial_numero",
-                        invoice_details.c.cuenta_predial_numero,
-                        "objeto_impuesto",
-                        invoice_details.c.objeto_impuesto,
+                    func.json_build_object( 
+                        "quantity", invoice_details.c.quantity,
+                        "unit_price", invoice_details.c.unit_price,
+                        "description", invoice_details.c.description,
+                        "numero_identificacion", invoice_details.c.numero_identificacion,
+                        "discount", invoice_details.c.discount,
+                        "cuenta_predial_numero", invoice_details.c.cuenta_predial_numero,
+                        "objeto_impuesto", invoice_details.c.objeto_impuesto,
                     )
                 ).label("invoice_details"),
             )
             .select_from(
-                invoices.join(
-                    invoice_fixed_data,
-                    invoices.c.invoice_id == invoice_fixed_data.c.invoice_id,
-                )
-                .outerjoin(
-                    general_public,
-                    invoices.c.invoice_id == general_public.c.document_id,
-                )
+                invoices
                 .join(
-                    invoice_details,
-                    invoices.c.invoice_id == invoice_details.c.invoice_id,
+                    invoice_fixed_data, invoices.c.invoice_id == invoice_fixed_data.c.invoice_id,
+                ).outerjoin(
+                    general_public, invoices.c.invoice_id == general_public.c.document_id
+                ).join(
+                    invoice_details, invoices.c.invoice_id == invoice_details.c.invoice_id,
+                ).join(
+                    cat_moneda_sat, cat_moneda_sat.c.cat_moneda_sat_id == invoices.c.cat_moneda_sat_id
+                ).join(
+                    cat_formapago_sat, cat_formapago_sat.c.cat_formapago_sat_id == invoices.c.cat_formapago_sat_id
+                ).join(
+                    cat_metodopago_sat, cat_metodopago_sat.c.cat_metodopago_sat_id == invoices.c.cat_metodopago_sat_id
+                ).join(
+                    cat_usocfdi_sat, cat_usocfdi_sat.c.cat_usocfdi_sat_id == invoice_fixed_data.c.cat_usocfdi_sat_id
+                ).join(
+                    cat_iva, cat_iva.c.cat_tax_id == invoices.c.iva_cat_taxes_id
                 )
             )
             .group_by(
@@ -137,10 +193,19 @@ class InvoiceRepository(BaseRepository):
                 invoice_fixed_data.c.name,
                 invoice_fixed_data.c.short_name,
                 general_public.c.year,
+                cat_moneda_sat.c.c_moneda,
+                cat_moneda_sat.c.name,
+                cat_moneda_sat.c.short_name,
+                cat_metodopago_sat.c.metodopago_sat,
+                cat_metodopago_sat.c.name, 
+                cat_formapago_sat.c.formapago_sat,
+                cat_formapago_sat.c.name,  
+                cat_usocfdi_sat.c.usocfdi_sat,
+                cat_usocfdi_sat.c.name,
+                cat_iva.c.name,
             )
         )
-
-        print(stmt)
+ 
         results = self.session.session.execute(stmt).fetchall()
         return results
 

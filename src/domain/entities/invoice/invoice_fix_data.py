@@ -6,16 +6,18 @@ from domain.utils.constants import SCHEMA_BILLING
 
 if TYPE_CHECKING:
     from src.domain.entities.invoice.invoices import Invoices
+    from src.domain.entities.catalogs.cat_usocfdi_sat import CatUsocfdiSat
+    from src.domain.entities.catalogs.cat_regimenfiscal_sat import CatRegimenfiscalSat
 
 class InvoiceFixData(ModelBase, table=True):
     __tablename__ = "invoice_fixed_data"
     __table_args__ = {"schema": SCHEMA_BILLING, "extend_existing": True}
     invoice_fixed_data_id : uuid.UUID = Field(primary_key=True, default=None)
-    cat_regimenfiscal_sat_id : uuid.UUID = Field(default=None)
+    cat_regimenfiscal_sat_id : uuid.UUID = Field(default=None, foreign_key=f"{SCHEMA_BILLING}.cat_regimenfiscal_sat.cat_regimenfiscal_sat_id")
     short_name : str = Field(default=None)
     invoice_id : uuid.UUID = Field(default=None, foreign_key=f"{SCHEMA_BILLING}.invoices.invoice_id")
     customer_id : uuid.UUID = Field(default=None)
-    cat_usocfdi_sat_id : uuid.UUID = Field(default=None)
+    cat_usocfdi_sat_id : uuid.UUID = Field(default=None, foreign_key=f"{SCHEMA_BILLING}.cat_usocfdi_sat.cat_usocfdi_sat_id")
     rfc : str = Field(default=None)
     name : str = Field(default=None)
     locality : str = Field(default=None)
@@ -37,4 +39,7 @@ class InvoiceFixData(ModelBase, table=True):
     updated_by: str = Field(default=None)
         
     invoice_fix_data : List["Invoices"] = Relationship(back_populates = "link_invoices_fix_data")
+    uso_cfdi : List["CatUsocfdiSat"] = Relationship(back_populates = "link_uso_cfdi")
+    invoice_regimen_fiscal : List["CatRegimenfiscalSat"] = Relationship(back_populates = "link_invoice_regimen_fiscal")
+    
     

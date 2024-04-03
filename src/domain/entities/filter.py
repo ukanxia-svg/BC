@@ -18,7 +18,7 @@ class FilterBilling(BaseModel):
     short_name: Optional[str] = Field(default=None)
     name: Optional[str] = Field(default=None)
     rfc: Optional[str] = Field(default=None)
-    zip_code: Optional[str] = Field(default=None)
+    zip_code: Optional[str] = Field(default=None)   
     sap_reference: Optional[str] = Field(default=None)
     cat_status_id: Optional[str] = Field(default=None)
     action_type: Optional[str] = Field(default=None)

@@ -1,9 +1,11 @@
-from typing import Optional
-from sqlmodel import Field
+from typing import TYPE_CHECKING, List, Optional
+from sqlmodel import Field, Relationship
 from ..base_entity import ModelBase
 from domain.utils.constants import SCHEMA_BILLING
 import uuid
 
+if TYPE_CHECKING:
+    from src.domain.entities.invoice.general_public import GeneralPublic
 
 class CatMesesSat(ModelBase, table=True):
     __tablename__ = "cat_meses_sat"
@@ -16,3 +18,5 @@ class CatMesesSat(ModelBase, table=True):
     name: str = Field(default=None)
     long_name: str = Field(default=None)
     object_status_id: Optional[uuid.UUID]
+
+    general_public_meses : List["GeneralPublic"] = Relationship(back_populates="link_general_public_meses")
