@@ -8,6 +8,7 @@ DB_SECRET_NAME = os.environ["DB_SECRET_NAME"]
 TZ = os.environ.get("TZ", "America/Mexico_City")
 MAX_ROWS = int(os.environ.get("MAX_ROWS", 50))
 
+SCHEMA_BILLING = "BILLING-COLLECT"
 
 class ErrorCode(Enum):
     UNEXPECTED_ERROR = "unexpected_error"
@@ -22,3 +23,6 @@ class ErrorCode(Enum):
     ATTRIBUTE_NOT_FOUND = "attribute not found"
     NOT_VALID_CUENTA_TERCERO = "node cuenta terceros is not valid"
     NOT_VALID_INVOICE_CLASSIFICATION = "node invoice classification is not valid"
+
+class ActionTypes(Enum):
+    CREDIT_NOTES_SEARCH = "credit_notes_search"

@@ -5,9 +5,9 @@ from datetime import datetime, timedelta
 from domain.repositories.manager import RepositoryManager
 from decimal import Decimal
 from uuid_extensions import uuid7
-from domain.utils.constants import ErrorCode
+from domain.utils.constants import ActionTypes, ErrorCode
 from result import Ok, Err
-from domain.utils.constants import TZ, ErrorCode
+from domain.utils.constants import TZ
 from domain.utils.business_constants import Business_constants
 from domain.entities.invoice.invoice_classification import InvoiceClassification
 from domain.utils.constants import TZ, Information
@@ -270,22 +270,16 @@ def invoices_list(data, context):
             if data != None and len(data) > 0:
                 filter = FilterBilling(**data)
 
-                results = repository.get_invoices_by_status(filter)
-
-                formatted_results = [replace_to_str(data) for data in results]
+                results = repository.get_invoices_by_status(filter)                
             else:
                 results = repository.get_invoices_base_all()
+            
+            formatted_results = [item.model_dump() for item in results]
+            formatted_results_str = [replace_to_str(item) for item in formatted_results]
 
-                formatted_results = [
-                    replace_to_str(
-                        {column: getattr(result, column) for column in result._fields}
-                    )
-                    for result in results
-                ]
-
-        return Ok(formatted_results)
+            return Ok(formatted_results_str)
     except Exception as e:
-        return Err(f"Unexpected error: {str(e)}")
+        return Err(f"Unexpected error: {str(e)}")    
 
 
 @register_action("billing-collect-invoice-detail-list-in")
@@ -304,6 +298,7 @@ def invoice_detail_list_by_invoice_id(data, context):
                 )
                 for result in results
             ]
+
         return Ok(formatted_results)
     except Exception as e:
         return Err(f"Unexpected error: {str(e)}")

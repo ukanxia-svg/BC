@@ -8,7 +8,7 @@ from domain.entities.filter import FilterBilling
 from datetime import datetime
 from domain.entities.catalogs.cat_status import CatStatus
 from domain.entities.catalogs.object_status import ObjectStatus
-
+from domain.utils.constants import SCHEMA_BILLING
 
 class InvoiceRepository(BaseRepository):
 
@@ -56,21 +56,21 @@ class InvoiceRepository(BaseRepository):
             "invoice_fixed_data",
             self.metadata,
             autoload_with=self.session.session.bind,
-            schema="billing-collect",
+            schema=SCHEMA_BILLING,
         )
 
         general_public = Table(
             "general_public",
             self.metadata,
             autoload_with=self.session.session.bind,
-            schema="billing-collect",
+            schema=SCHEMA_BILLING,
         )
 
         invoice_details = Table(
             "invoice_details",
             self.metadata,
             autoload_with=self.session.session.bind,
-            schema="billing-collect",
+            schema=SCHEMA_BILLING,
         )
 
         stmt = (

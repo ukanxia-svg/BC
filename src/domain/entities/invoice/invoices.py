@@ -1,4 +1,6 @@
 from typing import TYPE_CHECKING, Optional, List
+
+from domain.utils.constants import SCHEMA_BILLING
 from ..base_entity import ModelBase
 from sqlmodel import Field, Relationship
 import uuid
@@ -16,7 +18,7 @@ if TYPE_CHECKING:
 
 class Invoices(ModelBase, table=True):
     __tablename__ = "invoices"
-    __table_args__ = {"schema": "BILLING-COLLECT", "extend_existing": True}
+    __table_args__ = {"schema": SCHEMA_BILLING, "extend_existing": True}
     invoice_id: uuid.UUID = Field(primary_key=True, default=None)
     folio: str = Field(default=None)
     customer_id: uuid.UUID = Field(default=None)

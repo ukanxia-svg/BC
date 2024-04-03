@@ -2,6 +2,7 @@ import uuid
 from domain.entities.base_entity import ModelBase
 from sqlmodel import Field, Relationship
 from typing import TYPE_CHECKING, Optional, List
+from domain.utils.constants import SCHEMA_BILLING
 
 if TYPE_CHECKING:
     from src.domain.entities.customers.customers import Customers
@@ -13,12 +14,12 @@ if TYPE_CHECKING:
 
 class CustomerNames(ModelBase, table=True):
     __tablename__ = "customer_names"
-    __table_args__ = {"schema": "BILLING-COLLECT", "extend_existing": True}
+    __table_args__ = {"schema": SCHEMA_BILLING, "extend_existing": True}
     customer_name_id: uuid.UUID = Field(primary_key=True, default=None)
     customer_name: str = Field(default=None, max_length=100)
     rfc: str = Field(default=None, max_length=14)
     customer_id: uuid.UUID = Field(
-        default=None, foreign_key="BILLING-COLLECT.customers.customer_id"
+        default=None, foreign_key=f"{SCHEMA_BILLING}.customers.customer_id"
     )
     object_status_id: uuid.UUID = Field(default=None)
 

@@ -2,17 +2,18 @@ from typing import TYPE_CHECKING, Optional, List
 from ..base_entity import ModelBase
 from sqlmodel import Field, Relationship
 import uuid
+from domain.utils.constants import SCHEMA_BILLING
 
 if TYPE_CHECKING:
     from src.domain.entities.invoice.invoices import Invoices
 
 class InvoiceFixData(ModelBase, table=True):
     __tablename__ = "invoice_fixed_data"
-    __table_args__ = {"schema": "BILLING-COLLECT", "extend_existing": True}
+    __table_args__ = {"schema": SCHEMA_BILLING, "extend_existing": True}
     invoice_fixed_data_id : uuid.UUID = Field(primary_key=True, default=None)
     cat_regimenfiscal_sat_id : uuid.UUID = Field(default=None)
     short_name : str = Field(default=None)
-    invoice_id : uuid.UUID = Field(default=None, foreign_key="BILLING-COLLECT.invoices.invoice_id")
+    invoice_id : uuid.UUID = Field(default=None, foreign_key=f"{SCHEMA_BILLING}.invoices.invoice_id")
     customer_id : uuid.UUID = Field(default=None)
     cat_usocfdi_sat_id : uuid.UUID = Field(default=None)
     rfc : str = Field(default=None)

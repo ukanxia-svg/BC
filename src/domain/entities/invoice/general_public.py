@@ -2,6 +2,7 @@ from typing import TYPE_CHECKING, Optional, List
 from ..base_entity import ModelBase
 from sqlmodel import Field, Relationship
 import uuid
+from domain.utils.constants import SCHEMA_BILLING
 
 if TYPE_CHECKING:
     from src.domain.entities.invoice.invoices import Invoices
@@ -9,10 +10,10 @@ if TYPE_CHECKING:
 
 class GeneralPublic(ModelBase, table=True):
     __tablename__ = "general_public"
-    __table_args__ = {"schema": "BILLING-COLLECT", "extend_existing": True}
+    __table_args__ = {"schema": SCHEMA_BILLING, "extend_existing": True}
     general_public_id: uuid.UUID = Field(primary_key=True, default=None)
     document_id: uuid.UUID = Field(
-        default=None, foreign_key="BILLING-COLLECT.invoices.invoice_id"
+        default=None, foreign_key=f"{SCHEMA_BILLING}.invoices.invoice_id"
     )
     cat_meses_sat_id: uuid.UUID = Field(default=None)
     cat_periodicidad_sat_id: uuid.UUID = Field(default=None)

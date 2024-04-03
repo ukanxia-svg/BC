@@ -1,13 +1,13 @@
 from typing import Optional
 from sqlmodel import Field
 from ..base_entity import ModelBase
-
+from domain.utils.constants import SCHEMA_BILLING
 import uuid
 
 
 class CatCatalogoPaisesSat(ModelBase, table=True):
     __tablename__ = "cat_catalogo_paises_sat"
-    __table_args__ = {"schema": "BILLING-COLLECT", "extend_existing": True}
+    __table_args__ = {"schema": SCHEMA_BILLING, "extend_existing": True}
     __primary_key_name__ = "cat_pais_id"
     cat_pais_id: uuid.UUID = Field(default=None, primary_key=True)
     cat_catalogo_paises_sat: str = Field(max_length=252)

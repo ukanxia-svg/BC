@@ -6,7 +6,7 @@ from result import Ok
 
 
 def test_credit_note_add():
-    context = context_create("billing-collect-create-credit-note-in")
+    context = context_create("billing-collect-credit-note-create-in")
     data = generate_credit_note()
 
     response = credit_notes.create_credit_note(data, context)
