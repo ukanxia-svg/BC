@@ -286,10 +286,14 @@ def invoices_list(data, context):
             else:
                 results = repository.get_invoices_base_all()
             
-            formatted_results = [item.model_dump() for item in results]
-            formatted_results_str = [replace_to_str(item) for item in formatted_results]
+            formatted_results = [
+                    replace_to_str(
+                        {column: getattr(result, column) for column in result._fields}
+                    )
+                    for result in results
+                ]
 
-            return Ok(formatted_results_str)
+            return Ok(formatted_results)
     except Exception as e:
         return Err(f"Unexpected error: {str(e)}")    
 

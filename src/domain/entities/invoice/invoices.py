@@ -7,7 +7,6 @@ import uuid
 
 if TYPE_CHECKING:
     from src.domain.entities.invoice.invoice_details import InvoiceDetails
-    from src.domain.entities.invoice.general_public import GeneralPublic
     from src.domain.entities.invoice.invoice_fix_data import InvoiceFixData
     from src.domain.entities.invoice.invoice_classification import InvoiceClassification
     from src.domain.entities.catalogs.cat_moneda_sat import CatMonedaSat
@@ -35,16 +34,12 @@ class Invoices(ModelBase, table=True):
     iva_amount : str = Field(default=None)
     ieps_amount : str = Field(default=None)
     iva_amount_withheld : str = Field(default=None)
-    
-    
-    iva_cat_taxes_id : uuid.UUID = Field(default=None, foreign_key="BILLING-COLLECT.cat_taxes.cat_tax_id")
-    ieps_cat_taxes_id : uuid.UUID = Field(default=None, foreign_key="BILLING-COLLECT.cat_taxes.cat_tax_id")
-    withheld_iva_cat_taxes_id : uuid.UUID = Field(default=None, foreign_key="BILLING-COLLECT.cat_taxes.cat_tax_id")
-
-
-    cat_metodopago_sat_id : uuid.UUID = Field(default=None, foreign_key="BILLING-COLLECT.cat_metodopago_sat.cat_metodopago_sat_id")
-    cat_formapago_sat_id : uuid.UUID = Field(default=None, foreign_key="BILLING-COLLECT.cat_formapago_sat.cat_formapago_sat_id")
-    cat_moneda_sat_id : uuid.UUID = Field(default=None, foreign_key="BILLING-COLLECT.cat_moneda_sat.cat_moneda_sat_id")
+    iva_cat_taxes_id : uuid.UUID = Field(default=None, foreign_key=f"{SCHEMA_BILLING}.cat_taxes.cat_tax_id")
+    ieps_cat_taxes_id : uuid.UUID = Field(default=None, foreign_key=f"{SCHEMA_BILLING}.cat_taxes.cat_tax_id")
+    withheld_iva_cat_taxes_id : uuid.UUID = Field(default=None, foreign_key=f"{SCHEMA_BILLING}.cat_taxes.cat_tax_id")
+    cat_metodopago_sat_id : uuid.UUID = Field(default=None, foreign_key=f"{SCHEMA_BILLING}.cat_metodopago_sat.cat_metodopago_sat_id")
+    cat_formapago_sat_id : uuid.UUID = Field(default=None, foreign_key=f"{SCHEMA_BILLING}.cat_formapago_sat.cat_formapago_sat_id")
+    cat_moneda_sat_id : uuid.UUID = Field(default=None, foreign_key=f"{SCHEMA_BILLING}.cat_moneda_sat.cat_moneda_sat_id")
     business_area : str = Field(default=None)
     observations : str = Field(default=None)
     exchange_rate : str = Field(default=None)
@@ -58,12 +53,9 @@ class Invoices(ModelBase, table=True):
     updated_by : str = Field(default=None)
 
     link_invoices_detail : List["InvoiceDetails"] = Relationship(back_populates="invoice_data_detail")
-    link_invoices_general_public : List["GeneralPublic"] = Relationship(back_populates="invoice_general_public")
     link_invoices_fix_data : List["InvoiceFixData"] = Relationship(back_populates="invoice_fix_data")
     link_invoices_clasification : List["InvoiceClassification"] = Relationship(back_populates="invoice_classification")
-
     link_invoices_flight_plan: List["FlightPlan"] = Relationship(back_populates="invoice_data_flight_plan")
-
     link_moneda_sat : List["CatMonedaSat"] = Relationship(back_populates="invoice_moneda_sat")
     link_forma_pago : List["CatFormaPagoSat"] = Relationship(back_populates="invoice_forma_pago")
     link_metodo_pago : List["CatMetodoPagoSat"] = Relationship(back_populates="invoice_metodo_pago")
