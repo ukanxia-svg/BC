@@ -105,22 +105,22 @@ class CustomerRepository:
 
         return self.session_manager.session.exec(query).all()
 
-    def search_customers(self, search_query: Optional[str] = None):
+    def search_customers(self, name: Optional[str] = None):
         customers = []
         
-        if search_query:
+        if name:
             # Intenta buscar por nombre
-            name_query = select(Customers).where(func.upper(Customers.name).contains(search_query.upper()))
+            name_query = select(Customers).where(func.upper(Customers.name).contains(name.upper()))
             customers = self.session_manager.session.exec(name_query).all()
 
             # Si no encuentra nada, intenta por RFC
             if not customers:
-                rfc_query = select(Customers).where(func.upper(Customers.rfc).contains(search_query.upper()))
+                rfc_query = select(Customers).where(func.upper(Customers.rfc).contains(name.upper()))
                 customers = self.session_manager.session.exec(rfc_query).all()
 
             # Si aún no encuentra nada, intenta por short name
             if not customers:
-                short_name_query = select(Customers).where(func.upper(Customers.short_name).contains(search_query.upper()))
+                short_name_query = select(Customers).where(func.upper(Customers.short_name).contains(name.upper()))
                 customers = self.session_manager.session.exec(short_name_query).all()
 
         return customers

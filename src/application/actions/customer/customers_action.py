@@ -91,7 +91,7 @@ def search_customer_action(_filtersbilling, context):
     with SessionManager() as session_manager:
         customer_repo = CustomerRepository(session_manager)
         search_results = customer_repo.search_customers(
-            name=filters.name, rfc=filters.rfc
+            name=filters.name, rfc=filters.rfc, short_name=filters.short_name
         )
 
         if not search_results:
