@@ -12,8 +12,9 @@ if TYPE_CHECKING:
     from src.domain.entities.catalogs.cat_moneda_sat import CatMonedaSat
     from src.domain.entities.catalogs.cat_formapago_sat import CatFormaPagoSat
     from src.domain.entities.catalogs.cat_metodopago_sat import CatMetodoPagoSat
-    from src.domain.entities.catalogs.cat_taxes import CatTaxes
     from src.domain.entities.invoice.flight_plan import FlightPlan
+    from src.domain.entities.invoice.invoice_cuenta_terceros import InvoiceCuentaTerceros
+
 
 
 class Invoices(ModelBase, table=True):
@@ -59,4 +60,6 @@ class Invoices(ModelBase, table=True):
     link_moneda_sat : List["CatMonedaSat"] = Relationship(back_populates="invoice_moneda_sat")
     link_forma_pago : List["CatFormaPagoSat"] = Relationship(back_populates="invoice_forma_pago")
     link_metodo_pago : List["CatMetodoPagoSat"] = Relationship(back_populates="invoice_metodo_pago")
+    link_invoice: List["InvoiceCuentaTerceros"] = Relationship(back_populates="invoice_cuenta")
+
     

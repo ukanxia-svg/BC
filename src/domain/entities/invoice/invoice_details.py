@@ -8,15 +8,13 @@ if TYPE_CHECKING:
     from src.domain.entities.invoice.invoices import Invoices
     from src.domain.entities.invoice.invoice_cuenta_terceros import InvoiceCuentaTerceros
     from src.domain.entities.invoice.flight_plan import FlightPlan
-
+    from src.domain.entities.catalogs.cat_productos_servicios_sat import CatProductosServiciosSat
 
 class InvoiceDetails(ModelBase, table=True):
     __tablename__ = "invoice_details"
     __table_args__ = {"schema": SCHEMA_BILLING, "extend_existing": True}
     invoice_detail_id: uuid.UUID = Field(primary_key=True, default=None)
-    invoice_id: uuid.UUID = Field(
-        default=None, foreign_key=f"{SCHEMA_BILLING}.invoices.invoice_id"
-    )
+    invoice_id: uuid.UUID = Field(default=None, foreign_key=f"{SCHEMA_BILLING}.invoices.invoice_id")
     quantity: str = Field(default=None)
     unit_price: str = Field(default=None)
     subtotal: str = Field(default=None)
@@ -26,7 +24,7 @@ class InvoiceDetails(ModelBase, table=True):
     ieps_amount: str = Field(default=None)
     iva_amount_withheld: str = Field(default=None)
     cat_claveunidad_sat_id: uuid.UUID = Field(default=None)
-    cat_producto_servicio_id: uuid.UUID = Field(default=None)
+    cat_producto_servicio_id: uuid.UUID = Field(default=None, foreign_key=f"{SCHEMA_BILLING}.cat_productos_servicios_sat.cat_producto_servicio_id")
     ieps_cat_taxes_id: str = Field(default=None)
     withheld_iva_cat_taxes_id: uuid.UUID = Field(default=None)
     cuenta_predial_numero: str = Field(default=None)
@@ -37,13 +35,7 @@ class InvoiceDetails(ModelBase, table=True):
     created_by: str = Field(default=None)
     updated_by: str = Field(default=None)
 
-    invoice_data_detail: List["Invoices"] = Relationship(
-        back_populates="link_invoices_detail"
-    )
-    link_invoices_cuenta_terceos_detail: List["InvoiceCuentaTerceros"] = Relationship(
-        back_populates="invoice_cuenta_terceros_detail"
-    )
-
-    link_invoice_detai_flight_plan: List["FlightPlan"] = Relationship(
-        back_populates="invoice_detail_data_flight_plan"
-    )
+    invoice_data_detail: List["Invoices"] = Relationship(back_populates="link_invoices_detail")
+    link_invoices_cuenta_terceos_detail: List["InvoiceCuentaTerceros"] = Relationship(back_populates="invoice_cuenta_terceros_detail")
+    link_invoice_detai_flight_plan: List["FlightPlan"] = Relationship(back_populates="invoice_detail_data_flight_plan")
+    invoice_detail_producto_servicio: List["CatProductosServiciosSat"] = Relationship(back_populates="link_invoice_detail_producto_servicio")

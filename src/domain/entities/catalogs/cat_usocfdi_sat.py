@@ -7,7 +7,6 @@ import uuid
 if TYPE_CHECKING:
     from src.domain.entities.invoice.invoice_fix_data import InvoiceFixData
 
-
 class CatUsocfdiSat(ModelBase, table=True):
     __tablename__ = "cat_usocfdi_sat"
     __table_args__ = {"schema": SCHEMA_BILLING, "extend_existing": True}
@@ -20,4 +19,3 @@ class CatUsocfdiSat(ModelBase, table=True):
     object_status_id: Optional[uuid.UUID]
 
     link_uso_cfdi : List["InvoiceFixData"] = Relationship(back_populates = "uso_cfdi")
-
