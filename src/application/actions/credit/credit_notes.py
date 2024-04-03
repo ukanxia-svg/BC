@@ -24,7 +24,7 @@ logger = logging.getLogger(__name__)
 
 def validate_not_null_values(values):
     for value in values:
-        if(value == None):
+        if(not value):
             return False
 
     return True
