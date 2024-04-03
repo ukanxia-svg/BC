@@ -11,6 +11,7 @@ class FilterBilling(BaseModel):
     payment_id: Optional[uuid.UUID] = Field(default=None)
     customer_id: Optional[uuid.UUID] = Field(default=None)
     company_id: Optional[uuid.UUID] = Field(default=None)
+    subsidiary_id: Optional[uuid.UUID] = Field(default=None)
     date_init: Optional[str] = Field(default=None)
     date_end: Optional[str] = Field(default=None)
     reference_bankfeed: Optional[str] = Field(default=None)
@@ -21,7 +22,6 @@ class FilterBilling(BaseModel):
     sap_reference: Optional[str] = Field(default=None)
     cat_status_id: Optional[str] = Field(default=None)
     action_type: Optional[str] = Field(default=None)
-
 
 class UpdateCustomer(BaseModel):
     associate: Optional[bool] = Field(default=0)

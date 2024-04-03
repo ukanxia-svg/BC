@@ -4,7 +4,7 @@ from domain.entities.credit.credit import (
     CreditNoteFixedData,
     CreditNoteInvoice,
 )
-from domain.entities.filter import FilterCreditNotes
+from domain.entities.filter import FilterCreditNotes, FilterBilling
 from sqlmodel import select
 from sqlalchemy import MetaData, Table
 from datetime import datetime
@@ -97,6 +97,9 @@ class CreditNoteRepository:
                 ).where(filter.currency == Currency.c.cat_moneda_sat_id)
 
         return self.session_manager.session.exec(query).all()
+    
+    def credit_note_relate_cfdi(self, filter: FilterBilling):
+        return
 
 
 class CreditNoteDetailRepository:
