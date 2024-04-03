@@ -1,4 +1,4 @@
-# from fastapi import Query
+
 from domain.entities.customers.customers import Customers
 from domain.entities.customers.customer_address import CustomerAddress
 from domain.entities.customers.customer_names import CustomerNames
@@ -105,16 +105,24 @@ class CustomerRepository:
 
         return self.session_manager.session.exec(query).all()
 
-    def search_customers(self, name: Optional[str] = None, rfc: Optional[str] = None):
-        query = select(Customers)
-
+    def search_customers(self, name: Optional[str] = None):
+        customers = []
+        
         if name:
-            query = query.where(Customers.name.contains(name))
-        if rfc:
-            query = query.where(Customers.rfc.contains(rfc))
+            # Intenta buscar por nombre
+            name_query = select(Customers).where(func.upper(Customers.name).contains(name.upper()))
+            customers = self.session_manager.session.exec(name_query).all()
 
-        query = query.order_by(func.random()).limit(10)
-        customers = self.session_manager.session.exec(query).all()
+            # Si no encuentra nada, intenta por RFC
+            if not customers:
+                rfc_query = select(Customers).where(func.upper(Customers.rfc).contains(name.upper()))
+                customers = self.session_manager.session.exec(rfc_query).all()
+
+            # Si aún no encuentra nada, intenta por short name
+            if not customers:
+                short_name_query = select(Customers).where(func.upper(Customers.short_name).contains(name.upper()))
+                customers = self.session_manager.session.exec(short_name_query).all()
+
         return customers
 
     def get_customer_by_id(self, customer_id: str):
