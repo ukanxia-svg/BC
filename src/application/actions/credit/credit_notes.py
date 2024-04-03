@@ -24,7 +24,7 @@ logger = logging.getLogger(__name__)
 
 def validate_not_null_values(values):
     for value in values:
-        if(value == None):
+        if(not value):
             return False
 
     return True
@@ -37,10 +37,7 @@ def create_credit_note(data, context):
             tax_amounts = 0
             totals = 0
 
-            credit_note_detail_repository = CreditNoteDetailRepository(session_manager)
-            credit_note_invoice_repository = CreditNoteInvoiceRepository(session_manager)
-
-            if(len(data.get("credit_note_details")) > 0):
+            if(data.get("credit_note_details")):
                 for detail in data.get("credit_note_details"):
                     if validate_not_null_values([
                         detail.get("unit_price"),
@@ -60,12 +57,14 @@ def create_credit_note(data, context):
                             data["tax_amount"] = tax_amounts
                             data["total"] = totals
                     
+                    credit_note_detail_repository = CreditNoteDetailRepository(session_manager)
                     credit_note_detail_repository.credit_note_detail_add(
                         CreditNoteDetail(**detail)
                     )
 
-            if(len(data.get("credit_note_invoices")) > 0):
+            if(data.get("credit_note_invoices")):
                 for invoice in data.get("credit_note_invoices"):
+                    credit_note_invoice_repository = CreditNoteInvoiceRepository(session_manager)
                     credit_note_invoice_repository.add_credit_note_invoince(
                         CreditNoteInvoice(**invoice)
                     )
@@ -74,10 +73,11 @@ def create_credit_note(data, context):
             credit_note_repository = CreditNoteRepository(session_manager)
             credit_note_repository.credit_note_add(credit_note)
 
-            credit_note_fixed_data_repository = CreditNoteFixedDataRepository(session_manager)
-            credit_note_fixed_data_repository.credit_note_fixed_data_add(
-                CreditNoteFixedData(**data.get("credit_note_fixed_data"))
-            )
+            if(data.get("credit_note_fixed_data")):
+                credit_note_fixed_data_repository = CreditNoteFixedDataRepository(session_manager)
+                credit_note_fixed_data_repository.credit_note_fixed_data_add(
+                    CreditNoteFixedData(**data.get("credit_note_fixed_data"))
+                )
 
             return Ok("Credit note created successfully")
     except Exception as e:
