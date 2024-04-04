@@ -18,10 +18,11 @@ class FilterBilling(BaseModel):
     short_name: Optional[str] = Field(default=None)
     name: Optional[str] = Field(default=None)
     rfc: Optional[str] = Field(default=None)
-    zip_code: Optional[str] = Field(default=None)   
+    zip_code: Optional[str] = Field(default=None)
     sap_reference: Optional[str] = Field(default=None)
     cat_status_id: Optional[str] = Field(default=None)
     action_type: Optional[str] = Field(default=None)
+
 
 class UpdateCustomer(BaseModel):
     associate: Optional[bool] = Field(default=0)
@@ -57,3 +58,11 @@ class FilterCreditNotes(BaseModel):
     cancellation_request_id: Optional[uuid.UUID] = Field(default=None)
     cancellation_request_status: Optional[str] = Field(default=None)
     cancellation_request_date: Optional[datetime.datetime] = Field(default=None)
+
+
+class FilterInvoiceForCFDIRelationship(BaseModel):
+    customer_id: Optional[uuid.UUID] = Field(default=None)
+    subsidiary_id: Optional[uuid.UUID] = Field(default=None)
+    company_id: Optional[datetime.datetime] = Field(default=None)
+    date_invoice_init: Optional[datetime.datetime] = Field(default=None)
+    date_invoice_end: Optional[datetime.datetime] = Field(default=None)

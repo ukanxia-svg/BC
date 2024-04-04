@@ -1,16 +1,14 @@
-import json
 import logging
 import pendulum
 from datetime import datetime, timedelta
-from domain.repositories.manager import RepositoryManager
 from decimal import Decimal
 from uuid_extensions import uuid7
-from domain.utils.constants import ActionTypes, ErrorCode
+from domain.utils.constants import ErrorCode
 from result import Ok, Err
 from domain.utils.constants import TZ
 from domain.utils.business_constants import Business_constants
 from domain.entities.invoice.invoice_classification import InvoiceClassification
-from domain.utils.constants import TZ, Information
+from domain.utils.constants import TZ
 from domain.utils.replace_to_str import replace_to_str
 from domain.utils.validation_data import (
     validation_data,
@@ -28,11 +26,12 @@ from domain.entities.invoice.general_public import GeneralPublic
 from domain.entities.invoice.flight_plan import FlightPlan
 from domain.entities.invoice.invoice_cuenta_terceros import InvoiceCuentaTerceros
 from application.actions.custom_action import register_action
-from domain.entities.filter import FilterBilling
+from domain.entities.filter import FilterBilling, FilterInvoiceForCFDIRelationship
 
 USER_ACTIONS = "MJTH"
 
 logger = logging.getLogger(__name__)
+
 
 @register_action("billing-collect-invoice-create-in")
 def invoice_created(data, context):
@@ -119,12 +118,18 @@ def invoice_created(data, context):
 def flight_plane_create(data, invoice_id, detail: InvoiceDetails, iva, repository):
     data_flight_plan = FlightPlan(**data)
     data_cat_sansa_airplane = CatSansaAirplanes(**data.get("cat_sansa_airplanes"))
-    data_cat_sansa_rates = CatSansaRates(**data.get("cat_sansa_airplanes").get("cat_sansa_rates"))
+    data_cat_sansa_rates = CatSansaRates(
+        **data.get("cat_sansa_airplanes").get("cat_sansa_rates")
+    )
 
     # SE OBTIENEN LOS VALORES
     fact_flight_date = data_flight_plan.flight_date
-    fact_arrival_hour = datetime.strptime(fact_flight_date + " " + data_flight_plan.arrival_hour, "%d-%m-%Y %H:%M")
-    fact_checkin_hour = datetime.strptime(fact_flight_date + " " + data_flight_plan.checkin_hour, "%d-%m-%Y %H:%M")
+    fact_arrival_hour = datetime.strptime(
+        fact_flight_date + " " + data_flight_plan.arrival_hour, "%d-%m-%Y %H:%M"
+    )
+    fact_checkin_hour = datetime.strptime(
+        fact_flight_date + " " + data_flight_plan.checkin_hour, "%d-%m-%Y %H:%M"
+    )
     hour_rate = int(data_cat_sansa_rates.flight_hour)
     fact_await_time = datetime.strptime(data_flight_plan.await_time, "%H:%M").time()
 
@@ -153,7 +158,13 @@ def flight_plane_create(data, invoice_id, detail: InvoiceDetails, iva, repositor
     amount_baggage_kg = fact_baggage_kg * fact_weight
     amount_overnight = fact_overnight * fact_rate_overnight
     amount_luggage = fact_baggage_pieces * fact_luggage
-    amount_subtotal = (amount_minuts_flight + amount_await_minutes + amount_baggage_kg + amount_luggage + amount_overnight) - float(fact_discount)
+    amount_subtotal = (
+        amount_minuts_flight
+        + amount_await_minutes
+        + amount_baggage_kg
+        + amount_luggage
+        + amount_overnight
+    ) - float(fact_discount)
     amount_iva = amount_subtotal * 0.16
     amount_total = amount_subtotal + amount_iva
 
@@ -217,7 +228,9 @@ def invoices_details_insert(data, invoice_id, repository):
             )
             repository.insert(detail)
             if details.get("flight_plan"):
-                flight_plane_create(details.get("flight_plan"), invoice_id, detail, iva, repository)
+                flight_plane_create(
+                    details.get("flight_plan"), invoice_id, detail, iva, repository
+                )
 
             a_cuenta_terceros = details.get("invoice_cuenta_terceros")
 
@@ -228,6 +241,13 @@ def invoices_details_insert(data, invoice_id, repository):
         return Ok(True)
     except Exception as e:
         return Err(f"Unexpected error: {str(e)}")
+
+
+def invoice_relationship_search_cfdi(data, invoice_id, context, repository):
+    try:
+        return Ok("Se encuentra CFDI")
+    except:
+        return Err(f"Unexected error: ")
 
 
 def invoice_classification_insert(data, invoice_id, repository):
@@ -271,20 +291,20 @@ def invoices_list(data, context):
             if data != None and len(data) > 0:
                 filter = FilterBilling(**data)
 
-                results = repository.get_invoices_for_credit_notes(filter)                
+                results = repository.get_invoices_for_credit_notes(filter)
             else:
                 results = repository.get_invoices_base_all()
-            
+
             formatted_results = [
-                    replace_to_str(
-                        {column: getattr(result, column) for column in result._fields}
-                    )
-                    for result in results
-                ]
+                replace_to_str(
+                    {column: getattr(result, column) for column in result._fields}
+                )
+                for result in results
+            ]
 
             return Ok(formatted_results)
     except Exception as e:
-        return Err(f"Unexpected error: {str(e)}")    
+        return Err(f"Unexpected error: {str(e)}")
 
 
 @register_action("billing-collect-invoice-detail-list-in")
@@ -322,7 +342,8 @@ def get_object_status_ids(context):
             return Ok(formatted_results)
     except Exception as e:
         return Err(f"Unexpected error: {str(e)}")
-    
+
+
 @register_action("billing-collect-general-public-create-in")
 def add_general_public_info(data, context):
     try:
@@ -334,3 +355,16 @@ def add_general_public_info(data, context):
     except Exception as e:
         logger.error(e)
         return Err(ErrorCode.UNEXPECTED_ERROR.value)
+
+
+@register_action("billing-collect-relatioship-invoice-cfdi-search-in")
+def search_customer_action(_filtersbillingcfdi, context):
+    filters = FilterInvoiceForCFDIRelationship(**_filtersbillingcfdi)
+
+    with SessionManager() as session_manager:
+        invoice_repo = InvoiceRepository(session_manager)
+        search_results = invoice_repo.get_relationship_cfdi_filter(filters)
+
+        formatted_results = [replace_to_str(result) for result in search_results]
+
+        return Ok(formatted_results)
