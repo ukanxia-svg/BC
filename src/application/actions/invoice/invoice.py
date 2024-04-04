@@ -28,7 +28,7 @@ from domain.entities.invoice.general_public import GeneralPublic
 from domain.entities.invoice.flight_plan import FlightPlan
 from domain.entities.invoice.invoice_cuenta_terceros import InvoiceCuentaTerceros
 from application.actions.custom_action import register_action
-from domain.entities.filter import FilterBilling
+from domain.entities.filter import FilterBilling, FilterInvoiceForCFDIRelationship
 
 USER_ACTIONS = "MJTH"
 
@@ -326,3 +326,23 @@ def get_object_status_ids(context):
             return Ok(formatted_results)
     except Exception as e:
         return Err(f"Unexpected error: {str(e)}")
+
+
+@register_action("billing-collect-relatioship-invoice-cfdi-search-in")
+def search_customer_action(_filtersbillingcfdi, context):
+    filters = FilterInvoiceForCFDIRelationship(**_filtersbillingcfdi)
+
+    with SessionManager() as session_manager:
+        invoice_repo = InvoiceRepository(session_manager)
+        search_results = invoice_repo.get_relationship_cfdi_filter(
+            filters
+        )
+
+        if not search_results:
+            return [""]
+
+        formatted_results = [
+            replace_to_str(result) for result in search_results
+        ]
+
+        return Ok(formatted_results)
