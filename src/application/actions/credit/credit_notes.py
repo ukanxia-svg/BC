@@ -111,7 +111,7 @@ def relate_cfdi_credit_note(data, context):
 
         with SessionManager() as session_manager:
             credit_note_repository = CreditNoteRepository(session_manager)
-            results = credit_note_repository.credit_note_relate_cfdi(filter, (len(data) > 0 or data != None))
+            results = credit_note_repository.credit_note_cfdi_search(filter)
 
         if results == None or len(results) == 0:
             return Ok("No results")
