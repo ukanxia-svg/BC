@@ -74,6 +74,9 @@ class SearchableRepository(BaseRepository):
         query = builder.build()
 
         results = self.session.execute(query).mappings().all()
+
+        print(results, "results")
+
         return results
 
     def execute_query(self, query):

@@ -1,3 +1,4 @@
+import json
 from result import Ok, Err
 from domain.utils.constants import ErrorCode
 from collections import namedtuple
@@ -20,9 +21,9 @@ from domain.repositories.payments.payments import (
 )
 from datetime import datetime
 from domain.entities.filter import FilterBilling, UpdateCustomer
-import uuid
-from domain.utils.replace_to_str import replace_to_str
+from domain.utils.replace_to_str import replace
 from application.actions.custom_action import register_action
+from infrastructure.session_transaction import session_transaction
 
 
 def payment_bank_deposit_create_in(information):
@@ -198,19 +199,21 @@ def payment_create_in(information, context):
 
 
 @register_action("billing-collect-payment-list-in")
-def get_payment_list(_filtersbilling, context):
+@session_transaction
+def get_payment_list(filters, context):
+    try:
+        session = context.get("session")
+        filters_billing = FilterBilling(**filters)
 
-    filtersbilling = FilterBilling(**_filtersbilling)
-    with SessionManager() as session_manager:
-        payments = PaymentRepository(session_manager).get_payment_list(filtersbilling)
-        if payments == None or len(payments) == 0:
-            return Err(ErrorCode.WITHOUT_INFORMATION)
-        else:
-            payment_data = [item.model_dump() for item in payments]
+        payments = PaymentRepository(session).get_payment_list(filters_billing)
 
-            payment_data_str = [replace_to_str(item) for item in payment_data]
+        if not payments:
+            return Err(ErrorCode.WITHOUT_INFORMATION.value)
 
-            if len(payment_data_str) == 0:
-                return Err(ErrorCode.WITHOUT_INFORMATION.value)
+        payment_data = [item.model_dump() for item in payments]
 
-            return Ok(payment_data_str)
+        payment_data_str = [replace(item) for item in payment_data]
+
+        return Ok(payment_data_str)
+    except Exception as e:
+        return Err(f"Unexpected error: {str(e)}")

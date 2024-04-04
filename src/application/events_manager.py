@@ -138,4 +138,9 @@ DOMAIN_EVENTS = {
     "billing-collect-credit-note-create-in": None,
     "billing-collect-credit-note-filter-in": None,
     "billing-collect-object-status-get-in": None,
+    "billing-collect-cat-claveunidad-sat-create-in": None,
+    "billing-collect-cat-claveunidad-sat-update-in": None,
+    "billing-collect-cat-claveunidad-sat-list-in": None,
+    "billing-collect-cat-claveunidad-sat-delete-in": None,
+    "billing-collect-cat-claveunidad-sat-search-in": None,
 }

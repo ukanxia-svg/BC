@@ -278,7 +278,9 @@ def search_entities(data, context):
         repository = context["repository_class"](context["model_class"], session)
         search_query = data.get("data", {}).get("name", "")
         results = repository.perform_search(search_query)
-        formatted_results = [replace_to_str(data) for data in results]
+        formatted_results = [replace_to_str(result) for result in results]
+
+        formatted_results = [replace_to_str(result) for result in results]
 
         return Ok(formatted_results)
 

@@ -4,8 +4,7 @@ from domain.entities.payments.bank_deposit import BankDeposit
 from domain.entities.catalogs.cat_banking_institutions import CatBankingInstitution
 from domain.entities.payments.payment_bank_deposit import PaymentBankDeposit
 from domain.entities.filter import FilterBilling, UpdateCustomer
-from domain.entities.catalogs.cat_taxes import CatTaxes
-from sqlmodel import Session, SQLModel, select
+from sqlmodel import select
 from datetime import datetime
 
 
@@ -61,29 +60,28 @@ class PaymentRepository:
         self.session_manager.session.add(payment)
         self.session_manager.session.commit()
 
-    def get_payment_list(self, _filterbilling: FilterBilling):
+    def get_payment_list(self, filter_billing: FilterBilling):
         query = select(Payment)
 
-        if _filterbilling.date_init != None:
-            date_start = datetime.strptime(_filterbilling.date_init, "%d/%m/%Y").date()
-            query = query.where(Payment.created_at >= date_start)
+        date_format = "%d/%m/%Y"
+        filter_conditions = {
+            "date_init": lambda val: (
+                Payment.created_at >= datetime.strptime(val, date_format).date()
+            ),
+            "date_end": lambda val: (
+                Payment.created_at <= datetime.strptime(val, date_format).date()
+            ),
+            "customer_id": lambda val: (Payment.customer_id == val),
+            "reference_bankfeed": lambda val: (Payment.reference_bankfeed == val),
+            "company_id": lambda val: (Payment.company_id == val),
+        }
 
-        if _filterbilling.date_end != None:
-            date_end = datetime.strptime(_filterbilling.date_end, "%d/%m/%Y").date()
-            query = query.where(Payment.created_at <= date_end)
+        for attr, condition in filter_conditions.items():
+            attr_value = getattr(filter_billing, attr, None)
+            if attr_value is not None:
+                query = query.where(condition(attr_value))
 
-        if _filterbilling.customer_id != None:
-            query = query.where(Payment.customer_id == _filterbilling.customer_id)
-
-        if _filterbilling.reference_bankfeed != None:
-            query = query.where(
-                Payment.reference_bankfeed == _filterbilling.reference_bankfeed
-            )
-
-        if _filterbilling.company_id != None:
-            query = query.where(Payment.company_id == _filterbilling.company_id)
-
-        return self.session_manager.session.exec(query).all()
+        return self.session_manager.exec(query).all()
 
     def get_payment_id(self, id: str):
         query = select(Payment).where(Payment.payment_id == id)
