@@ -1,4 +1,5 @@
 from domain.entities.catalogs.cat_catalogo_paises_sat import CatCatalogoPaisesSat
+from domain.entities.catalogs.cat_claveunidad_sat import CatClaveunidadSat
 from domain.entities.catalogs.cat_documents_type import CatDocumentsType
 from domain.entities.catalogs.cat_formapago_sat import CatFormaPagoSat
 from domain.entities.catalogs.cat_invoicing_types import CatInvoicingTypes
@@ -88,6 +89,7 @@ MODEL_MAP = {
     "RegimenfiscalUsocfdiSat": RegimenfiscalUsocfdiSat,
     "CatRegimenfiscalSat": CatRegimenfiscalSat,
     "FlightPlan": FlightPlan,
+    "CatClaveunidadSat": CatClaveunidadSat,
 }
 
 REPOSITORY_MAP = {

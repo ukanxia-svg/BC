@@ -2,7 +2,9 @@ import uuid
 import datetime
 from typing import Optional
 from sqlmodel import SQLModel, Field
+from domain.entities.base_entity import ModelBase
 from domain.utils.constants import SCHEMA_BILLING
+
 
 class BankfeedPayment(SQLModel, table=True):
     __tablename__ = "bankfeed_payment"
@@ -35,7 +37,7 @@ class BankfeedPayment(SQLModel, table=True):
     create_date: Optional[datetime.datetime] = Field(default=None)
 
 
-class Payment(SQLModel, table=True):
+class Payment(ModelBase, table=True):
     __tablename__ = "payment"
     __table_args__ = {"schema": SCHEMA_BILLING, "extend_existing": True}
     __primary_key__ = "payment_id"
@@ -58,7 +60,3 @@ class Payment(SQLModel, table=True):
     customers_reference_key: Optional[str] = Field(default=None)
     reference_bankfeed: Optional[str] = Field(default=None)
     object_status_id: Optional[uuid.UUID] = Field(default=None)
-    created_by: Optional[str] = Field(default=None)
-    created_at: Optional[datetime.datetime] = Field(default=None)
-    updated_by: Optional[str] = Field(default=None)
-    updated_at: Optional[datetime.datetime] = Field(default=None)
