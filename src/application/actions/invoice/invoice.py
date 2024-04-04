@@ -338,9 +338,6 @@ def search_customer_action(_filtersbillingcfdi, context):
             filters
         )
 
-        if not search_results:
-            return [""]
-
         formatted_results = [
             replace_to_str(result) for result in search_results
         ]
