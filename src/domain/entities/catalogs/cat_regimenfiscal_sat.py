@@ -4,10 +4,6 @@ from ..base_entity import ModelBase
 from domain.utils.constants import SCHEMA_BILLING
 import uuid
 
-if TYPE_CHECKING:
-    from src.domain.entities.invoice.invoice_fix_data import InvoiceFixData
-    from src.domain.entities.invoice.invoice_cuenta_terceros import InvoiceCuentaTerceros
-
 class CatRegimenfiscalSat(ModelBase, table=True):
     __tablename__ = "cat_regimenfiscal_sat"
     __table_args__ = {"schema": SCHEMA_BILLING, "extend_existing": True}
@@ -19,4 +15,3 @@ class CatRegimenfiscalSat(ModelBase, table=True):
     long_name: str = Field(default=None)
     object_status_id: Optional[uuid.UUID]
     
-    link_invoice_cuenta_regimen_fiscal : List["InvoiceCuentaTerceros"] = Relationship(back_populates = "invoice_cuenta_regimen_fiscal")

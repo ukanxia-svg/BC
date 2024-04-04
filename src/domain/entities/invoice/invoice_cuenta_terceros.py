@@ -7,7 +7,6 @@ from domain.utils.constants import SCHEMA_BILLING
 if TYPE_CHECKING:
     from src.domain.entities.invoice.invoices import Invoices
     from src.domain.entities.invoice.invoice_details import InvoiceDetails
-    from src.domain.entities.catalogs.cat_regimenfiscal_sat import CatRegimenfiscalSat
 
 class InvoiceCuentaTerceros(ModelBase, table=True):
     __tablename__ = "invoice_cuenta_terceros"
