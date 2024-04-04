@@ -8,6 +8,9 @@ from domain.entities.filter import FilterBilling
 from datetime import datetime
 from domain.entities.catalogs.cat_status import CatStatus
 from domain.entities.catalogs.object_status import ObjectStatus
+from domain.entities.customers.customers import Customers
+from domain.entities.invoice.electronic_postmark import ElectronicPostmark
+from domain.entities.filter import FilterInvoiceForCFDIRelationship
 from domain.utils.constants import SCHEMA_BILLING
 
 class InvoiceRepository(BaseRepository):
@@ -169,3 +172,37 @@ class InvoiceRepository(BaseRepository):
         query = select(CatStatus.cat_status_id, CatStatus.name)
 
         return self.session.session.execute(query).all()
+
+    def get_relationship_cfdi_filter(self, filter: FilterInvoiceForCFDIRelationship):
+        query = (
+            select(
+                Invoices.folio,
+                Invoices.date_invoice,
+                Customers.short_name,
+                Invoices.invoice_id  # Necesitas el invoice_id para buscar en ElectronicPostmark
+            )
+            .join(Customers, Invoices.customer_id == Customers.customer_id)
+            .where(Invoices.date_invoice.between(filter.date_invoice_start, filter.date_invoice_end))
+            .limit(5)
+        )
+        
+        invoice_results = self.session_manager.session.exec(query).all()
+
+        final_results = []
+        for invoice_result in invoice_results:
+            invoice_id = invoice_result.invoice_id
+            electronic_postmark = self.session_manager.session.exec(
+                select(ElectronicPostmark.tracking_folio)
+                .where(ElectronicPostmark.invoice_id == invoice_id)
+            ).first()
+
+            tracking_folio = electronic_postmark.tracking_folio if electronic_postmark else "No encontrado"
+            final_results.append({
+                "folio": invoice_result.folio,
+                "date_invoice": invoice_result.date_invoice,
+                "short_name": invoice_result.short_name,
+                "company_name": invoice_result.company_name,
+                "tracking_folio": tracking_folio,
+            })
+
+        return final_results

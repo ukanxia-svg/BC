@@ -228,6 +228,11 @@ def invoices_details_insert(data, invoice_id, repository):
     except Exception as e:
         return Err(f"Unexpected error: {str(e)}")
 
+def invoice_relationship_search_cfdi(data, invoice_id, context, repository):
+    try:
+        return Ok ('Se encuentra CFDI')
+    except:
+        return Err(f"Unexected error: ")
 
 def invoice_classification_insert(data, invoice_id, repository):
     try:
