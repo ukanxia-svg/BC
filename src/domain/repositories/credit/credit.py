@@ -5,12 +5,21 @@ from domain.entities.credit.credit import (
     CreditNoteInvoice,
 )
 from domain.entities.filter import FilterCreditNotes, FilterBilling
+from domain.entities.invoice.invoices import Invoices
 from sqlmodel import select
 from sqlalchemy import MetaData, Table
 from datetime import datetime
 from domain.utils.constants import SCHEMA_BILLING
 
 class CreditNoteRepository:
+    def create_table(self, tableName):
+        return Table(
+            tableName,
+            self.metadata,
+            autoload_with=self.session_manager.session.bind,
+            schema=SCHEMA_BILLING,
+        )
+
     def __init__(self, session_manager) -> None:
         self.session_manager = session_manager
         self.metadata = MetaData()
@@ -19,21 +28,26 @@ class CreditNoteRepository:
         self.session_manager.session.add(creditNote)
 
     def credit_note_search(self, filter: FilterCreditNotes, isAFilteredSearch):
-        Customers = Table(
-            "customers",
-            self.metadata,
-            autoload_with=self.session_manager.session.bind,
-            schema=SCHEMA_BILLING,
-        )
-
+        Customers = self.create_table("customers")
+        Companies = self.create_table("companies")
         query = select(
-                CreditNote,
-                CreditNoteFixedData,
-                Customers
+                CreditNote.number,
+                CreditNote.credit_note_date,
+                CreditNote.object_status_id,
+                CreditNote.company_id,
+                Companies.c.name,
+                Companies.c.short_name,
+                CreditNoteFixedData.name,
+                CreditNoteFixedData.short_name,
+                Invoices.folio
             ).join(
-                CreditNoteFixedData, CreditNote.credit_note_id == CreditNoteFixedData.credit_note_id
+                Companies, Companies.c.company_id == CreditNote.company_id, isouter=True
             ).join(
-                Customers, CreditNote.customer_id == Customers.c.customer_id
+                CreditNoteFixedData, CreditNote.credit_note_id == CreditNoteFixedData.credit_note_id, isouter=True
+            ).join(
+                CreditNoteInvoice, CreditNote.credit_note_id == CreditNoteInvoice.credit_note_id, isouter=True
+            ).join(
+                Invoices, CreditNoteInvoice.invoice_id == Invoices.invoice_id, isouter=True
             )
         
         if(isAFilteredSearch):
@@ -54,18 +68,9 @@ class CreditNoteRepository:
             if filter.client_short_names != None:
                 query = query.where(Customers.c.short_name.in_(filter.client_short_names.split(",")))
             if filter.status != None:
-                ObjectStatus = Table(
-                    "object_status",
-                    self.metadata,
-                    autoload_with=self.session_manager.session.bind,
-                    schema=SCHEMA_BILLING,
-                )
-                CatStatus = Table(
-                    "cat_status",
-                    self.metadata,
-                    autoload_with=self.session_manager.session.bind,
-                    schema=SCHEMA_BILLING,
-                )
+                ObjectStatus = self.create_table("object_status")
+                CatStatus = self.create_table("cat_status")
+
                 query = select(CreditNote, CatStatus.c.name)
                 query.join(
                     ObjectStatus,

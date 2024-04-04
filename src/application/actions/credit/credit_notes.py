@@ -96,10 +96,14 @@ def search_credit_note(data, context):
             if results == None or len(results) == 0:
                 return Ok("No results")
             
-            formatted_results = [item.model_dump() for item in results]
-            formatted_results_str = [replace_to_str(item) for item in formatted_results]
+            formatted_results = [
+                    replace_to_str(
+                        {column: getattr(result, column) for column in result._fields}
+                    )
+                    for result in results
+                ]
 
-            return Ok(formatted_results_str)
+            return Ok(formatted_results)
     except Exception as e:
         logger.error(e)
         return Err(ErrorCode.UNEXPECTED_ERROR.value)

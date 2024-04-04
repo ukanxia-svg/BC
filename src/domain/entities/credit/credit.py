@@ -4,10 +4,11 @@ from typing import Optional
 from sqlmodel import SQLModel, Field, Relationship
 from domain.utils.constants import SCHEMA_BILLING
 from typing import List
+from ..base_entity import ModelBase
 
 from sqlalchemy import orm
 
-class CreditNoteInvoice(SQLModel, table=True):
+class CreditNoteInvoice(ModelBase, table=True):
     __tablename__ = "credit_note_invoice"
     __table_args__= {"schema": SCHEMA_BILLING, "extend_existing": True}
     __primary_key__= "credit_note_invoice_id"
@@ -24,7 +25,7 @@ class CreditNoteInvoice(SQLModel, table=True):
     updated_by: Optional[str] = Field(default=None)
     created_at: Optional[datetime.datetime] = Field(default=None)
     updated_at: Optional[datetime.datetime] = Field(default=None)
-class CreditNoteFixedData(SQLModel, table=True):
+class CreditNoteFixedData(ModelBase, table=True):
     __tablename__ = "credit_note_fixed_data"
     __table_args__ = {"schema": SCHEMA_BILLING, "extend_existing": True}
     __primary_key_name__ = "credit_note_fixed_data_id"
@@ -55,7 +56,7 @@ class CreditNoteFixedData(SQLModel, table=True):
     created_at: Optional[datetime.datetime] = Field(default=None)
     updated_at: Optional[datetime.datetime] = Field(default=None)
 
-class CreditNoteDetail(SQLModel, table=True):
+class CreditNoteDetail(ModelBase, table=True):
     __tablename__ = "credit_note_detail"
     __table_args__ = {"schema": SCHEMA_BILLING, "extend_existing": True}
     __primary_key_name__ = "credit_note_detail_id"
@@ -81,7 +82,7 @@ class CreditNoteDetail(SQLModel, table=True):
     created_at: Optional[datetime.datetime] = Field(default=None)
     updated_by: Optional[str] = Field(default=None)
     updated_at: Optional[datetime.datetime] = Field(default=None)
-class CreditNote(SQLModel, table=True):
+class CreditNote(ModelBase, table=True):
     __tablename__ = "credit_note"
     __table_args__ = {"schema": SCHEMA_BILLING, "extend_existing": True}
     __primary_key_name__ = "credit_note_id"
@@ -123,8 +124,7 @@ class CreditNote(SQLModel, table=True):
         link_model= CreditNoteInvoice, sa_relationship=["credit_note_id"]
     )
 
-
-class CatGenerationReason(SQLModel, table=True):
+class CatGenerationReason(ModelBase, table=True):
     __tablename__= "cat_generation_reason"
     __table_args__ = {"schema": SCHEMA_BILLING, "extend_existing": True}
     __primary_key_name__ = "cat_generation_reason_id"
