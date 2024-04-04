@@ -16,6 +16,6 @@ class CatSansaRates(ModelBase, table=True):
     discount: int = Field(default=None)
     luggage: int = Field(default=None)
     weight: int = Field(default=None)
-    pernocta: int = Field(default=None)
+    overnight: int = Field(default=None)
     cat_moneda_sat_id: Optional[uuid.UUID]
     object_status_id: Optional[uuid.UUID]

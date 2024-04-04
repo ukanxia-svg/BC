@@ -4,7 +4,7 @@ from domain.entities.credit.credit import (
     CreditNoteFixedData,
     CreditNoteInvoice,
 )
-from domain.entities.filter import FilterCreditNotes
+from domain.entities.filter import FilterCreditNotes, FilterBilling
 from sqlmodel import select
 from sqlalchemy import MetaData, Table
 from datetime import datetime
@@ -26,8 +26,16 @@ class CreditNoteRepository:
             schema=SCHEMA_BILLING,
         )
 
-        query = select(CreditNote)
-
+        query = select(
+                CreditNote,
+                CreditNoteFixedData,
+                Customers
+            ).join(
+                CreditNoteFixedData, CreditNote.credit_note_id == CreditNoteFixedData.credit_note_id
+            ).join(
+                Customers, CreditNote.customer_id == Customers.c.customer_id
+            )
+        
         if(isAFilteredSearch):
             if filter.credit_note_folio_start:
                 query = query.where(CreditNote.number >= filter.credit_note_folio_start)
@@ -40,17 +48,11 @@ class CreditNoteRepository:
                 date = datetime.strptime(filter.date_end, "%d/%m/%Y").date()
                 query = query.where(CreditNote.credit_note_date <= date)
             if filter.customer_ids != None:
-                query = query.join(
-                    Customers, CreditNote.customer_id == Customers.c.customer_id
-                ).where(Customers.c.customer_id.in_(filter.customer_ids.split(",")))
+                query = query.where(Customers.c.customer_id.in_(filter.customer_ids.split(",")))
             if filter.client_names != None:
-                query = query.join(
-                    Customers, CreditNote.customer_id == Customers.c.customer_id
-                ).where(Customers.c.name.in_(filter.client_names.split(",")))
+                query = query.where(Customers.c.name.in_(filter.client_names.split(",")))
             if filter.client_short_names != None:
-                query = query.join(
-                    Customers, CreditNote.customer_id == Customers.c.customer_id
-                ).where(Customers.c.short_name.in_(filter.client_short_names.split(",")))
+                query = query.where(Customers.c.short_name.in_(filter.client_short_names.split(",")))
             if filter.status != None:
                 ObjectStatus = Table(
                     "object_status",
@@ -65,17 +67,13 @@ class CreditNoteRepository:
                     schema=SCHEMA_BILLING,
                 )
                 query = select(CreditNote, CatStatus.c.name)
-                query = (
-                    query.join(
-                        ObjectStatus,
-                        CreditNote.object_status_id == ObjectStatus.c.object_status_id,
-                    )
-                    .join(
-                        CatStatus,
-                        CatStatus.c.cat_status_id == ObjectStatus.c.cat_status_id,
-                    )
-                    .where(filter.status == ObjectStatus.c.object_status_id)
-                )
+                query.join(
+                    ObjectStatus,
+                    CreditNote.object_status_id == ObjectStatus.c.object_status_id,
+                ).join(
+                    CatStatus,
+                    CatStatus.c.cat_status_id == ObjectStatus.c.cat_status_id,
+                ).where(filter.status == ObjectStatus.c.object_status_id)
             if filter.subtotal_start != None:
                 query = query.where(CreditNote.subtotal >= filter.subtotal_start)
             if filter.subtotal_end != None:
@@ -97,8 +95,12 @@ class CreditNoteRepository:
                 ).where(filter.currency == Currency.c.cat_moneda_sat_id)
 
         return self.session_manager.session.exec(query).all()
+    
+    def credit_note_cfdi_search(self, filter: FilterBilling):
+        query = select(CreditNote)
 
-
+        return self.session_manager.session.exec(query).all()
+        
 class CreditNoteDetailRepository:
     def __init__(self, session_manager) -> None:
         self.session_manager = session_manager

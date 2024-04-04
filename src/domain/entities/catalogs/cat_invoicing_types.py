@@ -1,9 +1,11 @@
-from typing import Optional
-from sqlmodel import Field
+from typing import TYPE_CHECKING, List, Optional
+from sqlmodel import Field, Relationship
 from ..base_entity import ModelBase
 from domain.utils.constants import SCHEMA_BILLING
 import uuid
 
+if TYPE_CHECKING:
+    from src.domain.entities.invoice.invoice_classification import InvoiceClassification
 
 class CatInvoicingTypes(ModelBase, table=True):
     __tablename__ = "cat_invoice_types"
@@ -14,3 +16,5 @@ class CatInvoicingTypes(ModelBase, table=True):
     long_name: Optional[str] = Field(default=None, max_length=252)
     short_name: Optional[str] = Field(default=None, max_length=10)
     object_status_id: Optional[uuid.UUID]
+
+    link_invoice_type : List["InvoiceClassification"] = Relationship(back_populates="invoice_type")

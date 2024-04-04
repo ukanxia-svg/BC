@@ -1,3 +1,17 @@
+## 0.10.0 (2024-04-03)
+
+### Feat
+
+- **se-agrega-la-relacion-de-catalogos**: se agrega la relacion de catalogos para la generacion y consulta de facturas
+
+## 0.9.4 (2024-04-03)
+
+## 0.9.3 (2024-04-03)
+
+### Refactor
+
+- Entities refactor
+
 ## 0.9.2 (2024-04-01)
 
 ### Fix

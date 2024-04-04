@@ -32,6 +32,7 @@ from domain.entities.filter import FilterBilling
 
 USER_ACTIONS = "MJTH"
 
+logger = logging.getLogger(__name__)
 
 @register_action("billing-collect-invoice-create-in")
 def invoice_created(data, context):
@@ -118,18 +119,12 @@ def invoice_created(data, context):
 def flight_plane_create(data, invoice_id, detail: InvoiceDetails, iva, repository):
     data_flight_plan = FlightPlan(**data)
     data_cat_sansa_airplane = CatSansaAirplanes(**data.get("cat_sansa_airplanes"))
-    data_cat_sansa_rates = CatSansaRates(
-        **data.get("cat_sansa_airplanes").get("cat_sansa_rates")
-    )
+    data_cat_sansa_rates = CatSansaRates(**data.get("cat_sansa_airplanes").get("cat_sansa_rates"))
 
     # SE OBTIENEN LOS VALORES
     fact_flight_date = data_flight_plan.flight_date
-    fact_arrival_hour = datetime.strptime(
-        fact_flight_date + " " + data_flight_plan.arrival_hour, "%Y-%m-%d %H:%M"
-    )
-    fact_checkin_hour = datetime.strptime(
-        fact_flight_date + " " + data_flight_plan.checkin_hour, "%Y-%m-%d %H:%M"
-    )
+    fact_arrival_hour = datetime.strptime(fact_flight_date + " " + data_flight_plan.arrival_hour, "%d-%m-%Y %H:%M")
+    fact_checkin_hour = datetime.strptime(fact_flight_date + " " + data_flight_plan.checkin_hour, "%d-%m-%Y %H:%M")
     hour_rate = int(data_cat_sansa_rates.flight_hour)
     fact_await_time = datetime.strptime(data_flight_plan.await_time, "%H:%M").time()
 
@@ -158,13 +153,7 @@ def flight_plane_create(data, invoice_id, detail: InvoiceDetails, iva, repositor
     amount_baggage_kg = fact_baggage_kg * fact_weight
     amount_overnight = fact_overnight * fact_rate_overnight
     amount_luggage = fact_baggage_pieces * fact_luggage
-    amount_subtotal = (
-        amount_minuts_flight
-        + amount_await_minutes
-        + amount_baggage_kg
-        + amount_luggage
-        + amount_overnight
-    ) - float(fact_discount)
+    amount_subtotal = (amount_minuts_flight + amount_await_minutes + amount_baggage_kg + amount_luggage + amount_overnight) - float(fact_discount)
     amount_iva = amount_subtotal * 0.16
     amount_total = amount_subtotal + amount_iva
 
@@ -182,11 +171,13 @@ def flight_plane_create(data, invoice_id, detail: InvoiceDetails, iva, repositor
         repository.insert(data_flight_plan)
 
         # CAT SANSA AIRPLANE
+        data_cat_sansa_airplane.cat_sansa_airplane_id = uuid7()
         data_cat_sansa_airplane.created_by = user_actions
         data_cat_sansa_airplane.updated_by = user_actions
         repository.insert(data_cat_sansa_airplane)
 
         # CAT SANSA RATES
+        data_cat_sansa_rates.cat_sansa_rate_id = uuid7()
         data_cat_sansa_rates.created_by = user_actions
         data_cat_sansa_rates.updated_by = user_actions
         repository.insert(data_cat_sansa_rates)
@@ -226,9 +217,7 @@ def invoices_details_insert(data, invoice_id, repository):
             )
             repository.insert(detail)
             if details.get("flight_plan"):
-                flight_plane_create(
-                    details.get("flight_plan"), invoice_id, detail, iva, repository
-                )
+                flight_plane_create(details.get("flight_plan"), invoice_id, detail, iva, repository)
 
             a_cuenta_terceros = details.get("invoice_cuenta_terceros")
 
@@ -282,14 +271,18 @@ def invoices_list(data, context):
             if data != None and len(data) > 0:
                 filter = FilterBilling(**data)
 
-                results = repository.get_invoices_by_status(filter)                
+                results = repository.get_invoices_for_credit_notes(filter)                
             else:
                 results = repository.get_invoices_base_all()
             
-            formatted_results = [item.model_dump() for item in results]
-            formatted_results_str = [replace_to_str(item) for item in formatted_results]
+            formatted_results = [
+                    replace_to_str(
+                        {column: getattr(result, column) for column in result._fields}
+                    )
+                    for result in results
+                ]
 
-            return Ok(formatted_results_str)
+            return Ok(formatted_results)
     except Exception as e:
         return Err(f"Unexpected error: {str(e)}")    
 
@@ -329,3 +322,15 @@ def get_object_status_ids(context):
             return Ok(formatted_results)
     except Exception as e:
         return Err(f"Unexpected error: {str(e)}")
+    
+@register_action("billing-collect-general-public-create-in")
+def add_general_public_info(data, context):
+    try:
+        with SessionManager() as session_manager:
+            repository = InvoiceRepository(Invoices, session_manager)
+            repository.insert_general_public_data(GeneralPublic(**data))
+
+            return Ok("General public data inserted")
+    except Exception as e:
+        logger.error(e)
+        return Err(ErrorCode.UNEXPECTED_ERROR.value)

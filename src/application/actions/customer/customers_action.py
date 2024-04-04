@@ -1,4 +1,6 @@
 from result import Ok, Err
+import pendulum
+from domain.utils.constants import TZ
 from domain.utils.constants import ErrorCode
 from domain.entities.customers.customers import Customers
 from domain.entities.customers.customer_address import CustomerAddress
@@ -24,6 +26,7 @@ from application.actions.custom_action import register_action
 @register_action("billing-collect-customer-create-in")
 def customer_create_in(information, context):
     with SessionManager() as session_manager:
+        usuario = context['email']
         data_customer = Customers(**information)
         data_customer_name = CustomerNames(**information.get("customer_names"))
         data_customer_regimenfiscal = CustomerNameRegimenFiscal(
@@ -33,16 +36,32 @@ def customer_create_in(information, context):
             **information.get("customer_names").get("customers_address")
         )
         customer_repository = CustomerRepository(session_manager)
+        data_customer.updated_by = usuario
+        data_customer.created_by = usuario
+        data_customer.created_at = pendulum.now(tz=TZ)
+        data_customer.updated_at = pendulum.now(tz=TZ)
         customer_repository.customer_add(data_customer)
         customer_name_repository = CustomerNameRepository(session_manager)
+        data_customer_name.updated_by = usuario
+        data_customer_name.created_by = usuario
+        data_customer_name.created_at = pendulum.now(tz=TZ)
+        data_customer_name.updated_at = pendulum.now(tz=TZ)
         customer_name_repository.customer_name_add(data_customer_name)
         customer_name_regimen_repository = CustomerNameRegimenRepository(
             session_manager
         )
+        data_customer_regimenfiscal.updated_by = usuario
+        data_customer_regimenfiscal.created_by = usuario
+        data_customer_regimenfiscal.created_at = pendulum.now(tz=TZ)
+        data_customer_regimenfiscal.updated_at = pendulum.now(tz=TZ)
         customer_name_regimen_repository.customer_regimen_add(
             data_customer_regimenfiscal
         )
         customer_address_repository = CustomerAddressRepository(session_manager)
+        data_customer_addresss.updated_by = usuario
+        data_customer_addresss.created_by = usuario
+        data_customer_addresss.created_at = pendulum.now(tz=TZ)
+        data_customer_addresss.updated_at = pendulum.now(tz=TZ)
         customer_address_repository.customer_address_add(data_customer_addresss)
 
         return Ok("Customer created")
@@ -72,7 +91,7 @@ def search_customer_action(_filtersbilling, context):
     with SessionManager() as session_manager:
         customer_repo = CustomerRepository(session_manager)
         search_results = customer_repo.search_customers(
-            name=filters.name, rfc=filters.rfc
+            name=filters.name, rfc=filters.rfc, short_name=filters.short_name
         )
 
         if not search_results:

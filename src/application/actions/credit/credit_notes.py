@@ -3,7 +3,7 @@ from result import Ok, Err
 from domain.utils.replace_to_str import replace_to_str
 from infrastructure.session_manager import SessionManager
 from application.actions.custom_action import register_action
-from domain.entities.filter import FilterCreditNotes
+from domain.entities.filter import FilterCreditNotes, FilterBilling
 from domain.utils.constants import ErrorCode
 
 from domain.entities.credit.credit import (
@@ -100,6 +100,26 @@ def search_credit_note(data, context):
             formatted_results_str = [replace_to_str(item) for item in formatted_results]
 
             return Ok(formatted_results_str)
+    except Exception as e:
+        logger.error(e)
+        return Err(ErrorCode.UNEXPECTED_ERROR.value)
+    
+@register_action("billing-collect-credit-note-cfdi-relate-in")
+def relate_cfdi_credit_note(data, context):
+    try:
+        filter = FilterBilling(**data)
+
+        with SessionManager() as session_manager:
+            credit_note_repository = CreditNoteRepository(session_manager)
+            results = credit_note_repository.credit_note_cfdi_search(filter)
+
+        if results == None or len(results) == 0:
+            return Ok("No results")
+        
+        formatted_results = [item.model_dump() for item in results]
+        formatted_results_str = [replace_to_str(item) for item in formatted_results]
+
+        return Ok(formatted_results_str)
     except Exception as e:
         logger.error(e)
         return Err(ErrorCode.UNEXPECTED_ERROR.value)
