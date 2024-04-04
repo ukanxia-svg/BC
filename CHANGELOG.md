@@ -1,3 +1,17 @@
+## 0.10.1 (2024-04-04)
+
+### Fix
+
+- eliminacion de links
+- eliminacion enlaces
+- Subo cambios de el archivo cat_regimen_fiscal
+- Subo cambios de el archivo invoice__cuenta_terceros
+- Subo cambios de el archivo cat_regimen_fiscal
+- Se realizan cambios en los catalogos regimenfiscal, peridicidad, meses y publico en general
+- Subo una correccion para devolver un arreglo vacio al front de Customer
+- Subo una correccion para devolver un arreglo vacio al front de Customer
+- Subo una correccion para devolver un arreglo vacio al front de Customer
+
 ## 0.10.0 (2024-04-03)
 
 ### Feat
