@@ -30,10 +30,12 @@ class CreditNoteRepository:
     def credit_note_search(self, filter: FilterCreditNotes, isAFilteredSearch):
         Customers = self.create_table("customers")
         Companies = self.create_table("companies")
+        ObjectStatus = self.create_table("object_status")
+        CatStatus = self.create_table("cat_status")
         query = select(
                 CreditNote.number,
                 CreditNote.credit_note_date,
-                CreditNote.object_status_id,
+                CatStatus.c.name,
                 CreditNote.company_id,
                 Companies.c.name,
                 Companies.c.short_name,
@@ -48,6 +50,10 @@ class CreditNoteRepository:
                 CreditNoteInvoice, CreditNote.credit_note_id == CreditNoteInvoice.credit_note_id, isouter=True
             ).join(
                 Invoices, CreditNoteInvoice.invoice_id == Invoices.invoice_id, isouter=True
+            ).join(
+                ObjectStatus, CreditNote.object_status_id == ObjectStatus.c.object_status_id
+            ).join(
+                CatStatus, ObjectStatus.c.cat_status_id == CatStatus.c.cat_status_id
             )
         
         if(isAFilteredSearch):
@@ -88,12 +94,8 @@ class CreditNoteRepository:
             if filter.total != None:
                 query = query.where(CreditNote.total == filter.total)
             if filter.currency != None:
-                Currency = Table(
-                    "cat_moneda_sat",
-                    self.metadata,
-                    autoload_with=self.session_manager.session.bind,
-                    schema=SCHEMA_BILLING,
-                )
+                Currency = self.create_table("cat_moneda_sat")
+
                 query = select(CreditNote, Currency.c.c_moneda)
                 query = query.join(
                     Currency, CreditNote.moneda_sat_id == Currency.c.cat_moneda_sat_id
