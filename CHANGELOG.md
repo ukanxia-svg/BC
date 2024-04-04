@@ -1,3 +1,19 @@
+## 0.11.0 (2024-04-04)
+
+### Feat
+
+- Create event relate credit note cfdi
+- Added insert to general public table
+
+### Fix
+
+- Changed cat_object_id
+- Return at credit note search
+
+### Refactor
+
+- Changed return
+
 ## 0.10.1 (2024-04-04)
 
 ### Fix
