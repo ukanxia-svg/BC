@@ -10,11 +10,8 @@ if TYPE_CHECKING:
     from src.domain.entities.invoice.invoice_fix_data import InvoiceFixData
     from src.domain.entities.invoice.invoice_classification import InvoiceClassification
     from src.domain.entities.catalogs.cat_moneda_sat import CatMonedaSat
-    from src.domain.entities.catalogs.cat_metodopago_sat import CatMetodoPagoSat
     from src.domain.entities.invoice.flight_plan import FlightPlan
     from src.domain.entities.invoice.invoice_cuenta_terceros import InvoiceCuentaTerceros
-
-
 
 class Invoices(ModelBase, table=True):
     __tablename__ = "invoices"
