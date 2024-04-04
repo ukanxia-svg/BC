@@ -6,10 +6,6 @@ from domain.utils.constants import SCHEMA_BILLING
 
 if TYPE_CHECKING:
     from src.domain.entities.invoice.invoices import Invoices
-    from src.domain.entities.catalogs.cat_invoicing_types import CatInvoicingTypes
-    from src.domain.entities.catalogs.cat_invoice_subcategories import CatInvoiceSubTypes
-    from src.domain.entities.catalogs.cat_invoice_operation_class import CatInvoiceOperationClass
-    from src.domain.entities.catalogs.cat_payment_invoice import CatPaymentInvoice
     
 class InvoiceClassification(ModelBase, table=True):
     __tablename__ = "invoice_classification"
@@ -30,7 +26,3 @@ class InvoiceClassification(ModelBase, table=True):
     updated_by: str = Field(default=None)
 
     invoice_classification : List["Invoices"] = Relationship(back_populates="link_invoices_clasification")
-    invoice_type : List["CatInvoicingTypes"] = Relationship(back_populates="link_invoice_type")
-    invoice_subcategories : List["CatInvoiceSubTypes"] = Relationship(back_populates="link_invoice_subcategories")
-    invoice_operation_class : List["CatInvoiceOperationClass"] = Relationship(back_populates="link_invoice_operation_class")
-    invoice_payment_invoice : List["CatPaymentInvoice"] = Relationship(back_populates="link_invoice_payment_invoice")
