@@ -6,6 +6,7 @@ import uuid
 
 if TYPE_CHECKING:
     from src.domain.entities.invoice.invoice_fix_data import InvoiceFixData
+    from src.domain.entities.invoice.invoice_cuenta_terceros import InvoiceCuentaTerceros
 
 class CatRegimenfiscalSat(ModelBase, table=True):
     __tablename__ = "cat_regimenfiscal_sat"
@@ -19,3 +20,4 @@ class CatRegimenfiscalSat(ModelBase, table=True):
     object_status_id: Optional[uuid.UUID]
     
     link_invoice_regimen_fiscal : List["InvoiceFixData"] = Relationship(back_populates = "invoice_regimen_fiscal")
+    link_invoice_cuenta_regimen_fiscal : List["InvoiceCuentaTerceros"] = Relationship(back_populates = "invoice_cuenta_regimen_fiscal")
