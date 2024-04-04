@@ -94,9 +94,6 @@ def search_customer_action(_filtersbilling, context):
             name=filters.name
         )
 
-        if not search_results:
-            return [""]
-
         formatted_results = [
             replace_to_str(customer.dict()) for customer in search_results
         ]
