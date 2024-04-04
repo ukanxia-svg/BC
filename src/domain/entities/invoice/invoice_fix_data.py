@@ -1,4 +1,4 @@
-from typing import TYPE_CHECKING, Optional, List
+from typing import TYPE_CHECKING, List
 from ..base_entity import ModelBase
 from sqlmodel import Field, Relationship
 import uuid
@@ -39,7 +39,4 @@ class InvoiceFixData(ModelBase, table=True):
     updated_by: str = Field(default=None)
         
     invoice_fix_data : List["Invoices"] = Relationship(back_populates = "link_invoices_fix_data")
-    uso_cfdi : List["CatUsocfdiSat"] = Relationship(back_populates = "link_uso_cfdi")
-    invoice_regimen_fiscal : List["CatRegimenfiscalSat"] = Relationship(back_populates = "link_invoice_regimen_fiscal")
-    
-    
+    uso_cfdi : List["CatUsocfdiSat"] = Relationship(back_populates = "link_uso_cfdi")  
