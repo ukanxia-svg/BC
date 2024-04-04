@@ -244,7 +244,7 @@ class InvoiceRepository(BaseRepository):
                 Invoices.folio,
                 Invoices.date_invoice,
                 Customers.short_name,
-                Invoices.invoice_id  # Necesitas el invoice_id para buscar en ElectronicPostmark
+                Invoices.invoice_id  
             )
             .join(Customers, Invoices.customer_id == Customers.customer_id)
             .where(Invoices.date_invoice.between(filter.date_invoice_start, filter.date_invoice_end))
@@ -266,7 +266,6 @@ class InvoiceRepository(BaseRepository):
                 "folio": invoice_result.folio,
                 "date_invoice": invoice_result.date_invoice,
                 "short_name": invoice_result.short_name,
-                "company_name": invoice_result.company_name,
                 "tracking_folio": tracking_folio,
             })
 
