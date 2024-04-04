@@ -4,9 +4,6 @@ from ..base_entity import ModelBase
 from domain.utils.constants import SCHEMA_BILLING
 import uuid
 
-if TYPE_CHECKING:
-    from src.domain.entities.invoice.invoices import Invoices
-
 class CatMetodoPagoSat(ModelBase, table=True):
     __tablename__ = "cat_metodopago_sat"
     __table_args__ = {"schema": SCHEMA_BILLING, "extend_existing": True}
@@ -18,4 +15,3 @@ class CatMetodoPagoSat(ModelBase, table=True):
     long_name: Optional[str] = Field(default=None, max_length=252)
     object_status_id: Optional[uuid.UUID]
 
-    invoice_metodo_pago : List["Invoices"] = Relationship(back_populates="link_metodo_pago")

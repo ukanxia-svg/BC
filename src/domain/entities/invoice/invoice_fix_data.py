@@ -6,9 +6,6 @@ from domain.utils.constants import SCHEMA_BILLING
 
 if TYPE_CHECKING:
     from src.domain.entities.invoice.invoices import Invoices
-    from src.domain.entities.catalogs.cat_usocfdi_sat import CatUsocfdiSat
-    from src.domain.entities.catalogs.cat_regimenfiscal_sat import CatRegimenfiscalSat
-
 class InvoiceFixData(ModelBase, table=True):
     __tablename__ = "invoice_fixed_data"
     __table_args__ = {"schema": SCHEMA_BILLING, "extend_existing": True}
@@ -39,4 +36,3 @@ class InvoiceFixData(ModelBase, table=True):
     updated_by: str = Field(default=None)
         
     invoice_fix_data : List["Invoices"] = Relationship(back_populates = "link_invoices_fix_data")
-    uso_cfdi : List["CatUsocfdiSat"] = Relationship(back_populates = "link_uso_cfdi")  

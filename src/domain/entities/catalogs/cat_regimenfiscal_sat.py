@@ -19,5 +19,4 @@ class CatRegimenfiscalSat(ModelBase, table=True):
     long_name: str = Field(default=None)
     object_status_id: Optional[uuid.UUID]
     
-    link_invoice_regimen_fiscal : List["InvoiceFixData"] = Relationship(back_populates = "invoice_regimen_fiscal")
     link_invoice_cuenta_regimen_fiscal : List["InvoiceCuentaTerceros"] = Relationship(back_populates = "invoice_cuenta_regimen_fiscal")

@@ -4,9 +4,6 @@ from ..base_entity import ModelBase
 from domain.utils.constants import SCHEMA_BILLING
 import uuid
 
-if TYPE_CHECKING:
-    from src.domain.entities.invoice.invoice_classification import InvoiceClassification
-
 class CatInvoicingTypes(ModelBase, table=True):
     __tablename__ = "cat_invoice_types"
     __table_args__ = {"schema": SCHEMA_BILLING, "extend_existing": True}
@@ -17,4 +14,3 @@ class CatInvoicingTypes(ModelBase, table=True):
     short_name: Optional[str] = Field(default=None, max_length=10)
     object_status_id: Optional[uuid.UUID]
 
-    link_invoice_type : List["InvoiceClassification"] = Relationship(back_populates="invoice_type")
