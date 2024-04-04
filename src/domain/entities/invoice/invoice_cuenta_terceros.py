@@ -23,4 +23,3 @@ class InvoiceCuentaTerceros(ModelBase, table=True):
 
     invoice_cuenta_terceros_detail: List["InvoiceDetails"] = Relationship(back_populates="link_invoices_cuenta_terceos_detail")
     invoice_cuenta: List["Invoices"] = Relationship(back_populates="link_invoice")
-    invoice_cuenta_regimen_fiscal : List["CatRegimenfiscalSat"] = Relationship(back_populates = "link_invoice_cuenta_regimen_fiscal")
