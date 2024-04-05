@@ -1,3 +1,9 @@
+## 0.11.1 (2024-04-05)
+
+### Fix
+
+- versiones protobus y message-handler
+
 ## 0.11.0 (2024-04-04)
 
 ### Feat
