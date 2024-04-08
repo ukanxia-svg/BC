@@ -17,6 +17,7 @@ from domain.utils.validation_data import (
 )
 from infrastructure.session_manager import SessionManager
 from domain.repositories.invoice.invoice_repository import InvoiceRepository
+from domain.repositories.catalogs.cat_sansa_rates_repository import CatSansaRates
 from domain.entities.invoice.invoices import Invoices
 from domain.entities.catalogs.cat_sansa_airplanes import CatSansaAirplanes
 from domain.entities.catalogs.cat_sansa_rates import CatSansaRates
@@ -117,10 +118,11 @@ def invoice_created(data, context):
 
 def flight_plane_create(data, invoice_id, detail: InvoiceDetails, iva, repository):
     data_flight_plan = FlightPlan(**data)
-    data_cat_sansa_airplane = CatSansaAirplanes(**data.get("cat_sansa_airplanes"))
-    data_cat_sansa_rates = CatSansaRates(
-        **data.get("cat_sansa_airplanes").get("cat_sansa_rates")
-    )
+    cat_sansa_rate_id = data.get("cat_sansa_rate_id")
+    
+    with SessionManager() as session_manager:
+        cat_sansa_rates_repository = CatSansaRates(CatSansaRates, session_manager)
+        data_cat_sansa_rates = cat_sansa_rates_repository.get_cat_sansa_rate_by_id(cat_sansa_rate_id)
 
     # SE OBTIENEN LOS VALORES
     fact_flight_date = data_flight_plan.flight_date
@@ -180,18 +182,6 @@ def flight_plane_create(data, invoice_id, detail: InvoiceDetails, iva, repositor
         data_flight_plan.created_by = user_actions
         data_flight_plan.updated_by = user_actions
         repository.insert(data_flight_plan)
-
-        # CAT SANSA AIRPLANE
-        data_cat_sansa_airplane.cat_sansa_airplane_id = uuid7()
-        data_cat_sansa_airplane.created_by = user_actions
-        data_cat_sansa_airplane.updated_by = user_actions
-        repository.insert(data_cat_sansa_airplane)
-
-        # CAT SANSA RATES
-        data_cat_sansa_rates.cat_sansa_rate_id = uuid7()
-        data_cat_sansa_rates.created_by = user_actions
-        data_cat_sansa_rates.updated_by = user_actions
-        repository.insert(data_cat_sansa_rates)
 
         return Ok("Flight Plan created successful")
     except Exception as e:
