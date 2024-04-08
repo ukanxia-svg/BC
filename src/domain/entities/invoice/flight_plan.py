@@ -40,11 +40,11 @@ class FlightPlan(ModelBase, table=True):
     )
     cat_sansa_rate_id: uuid.UUID = Field(
         default=None,
-        foreign_key=f"{SCHEMA_BILLING}.cat_sansa_rates.cat_sansa_destiny_id",
+        foreign_key=f"{SCHEMA_BILLING}.cat_sansa_rates.cat_sansa_rate_id",
     )
     cat_sansa_destiny_id: uuid.UUID = Field(
         default=None,
-        foreign_key=f"{SCHEMA_BILLING}.cat_sansa_destinities.cat_sansa_rate_id",
+        foreign_key=f"{SCHEMA_BILLING}.cat_sansa_destinities.cat_sansa_destiny_id",
     )
     cat_sansa_origin_id: uuid.UUID = Field(
         default=None,
