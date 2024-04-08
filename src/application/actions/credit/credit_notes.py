@@ -97,7 +97,7 @@ def create_credit_note(data, context):
                     CfdisRelationship(**data.get("credit_note_cfdi_relationship"))
                 )
 
-            return Ok("Credit note created successfully")
+            return Ok(ActionTypes.CREDIT_NOTES_SEARCH.value)
     except Exception as e:
         logger.error(e)
         return Err(ErrorCode.UNEXPECTED_ERROR.value)
