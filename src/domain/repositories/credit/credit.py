@@ -52,9 +52,9 @@ class CreditNoteRepository:
             ).join(
                 Invoices, CreditNoteInvoice.invoice_id == Invoices.invoice_id, isouter=True
             ).join(
-                ObjectStatus, CreditNote.object_status_id == ObjectStatus.c.object_status_id
+                ObjectStatus, CreditNote.object_status_id == ObjectStatus.c.object_status_id, isouter=True
             ).join(
-                CatStatus, ObjectStatus.c.cat_status_id == CatStatus.c.cat_status_id
+                CatStatus, ObjectStatus.c.cat_status_id == CatStatus.c.cat_status_id, isouter=True
             )
         
         if(isAFilteredSearch):

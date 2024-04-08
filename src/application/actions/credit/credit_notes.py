@@ -108,26 +108,27 @@ def search_credit_note(data, context):
         with SessionManager() as session_manager:
             credit_note_repository = CreditNoteRepository(session_manager)
             match(data.get("action_type")):
-                case ActionTypes.CREDIT_NOTES_SEARCH:
-                    filter = FilterCreditNotes(**data)
+                case ActionTypes.CREDIT_NOTES_SEARCH.value:
+                    filter = FilterCreditNotes(**data["filter_credit_notes"])
                     results = credit_note_repository.credit_note_search(filter, (len(data) > 0 or data != None))
 
-                case ActionTypes.CFDI_RELATIONSHIP_SEARCH:
-                    filter = FilterBilling(**data)
+                    formatted_results = [
+                        replace_to_str(
+                            {column: getattr(result, column) for column in result._fields}
+                        )
+                        for result in results
+                    ]
+                case ActionTypes.CFDI_RELATIONSHIP_SEARCH.value:
+                    filter = FilterBilling(**data["filter_billing"])
                     results = credit_note_repository.credit_note_cfdi_search(filter, (len(data) > 0 or data != None))
-                
+
+                    formatted_results = [replace_to_str(item.model_dump()) for item in results]
                 case _:
                     return Err(ErrorCode.CASE_NOT_VALID.value)
             
             if results == None or len(results) == 0:
                 return Ok("No results")
             
-            formatted_results = [
-                    replace_to_str(
-                        {column: getattr(result, column) for column in result._fields}
-                    )
-                    for result in results
-                ]
 
             return Ok(formatted_results)
     except Exception as e:
