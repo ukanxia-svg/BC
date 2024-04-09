@@ -6,6 +6,7 @@ from domain.entities.customers.customer_name_regimenfiscal import (
     CustomerNameRegimenFiscal,
 )
 from domain.entities.filter import FilterBilling, UpdateCustomer
+from domain.entities.catalogs.cat_regimenfiscal_sat import CatRegimenfiscalSat
 from sqlmodel import func, select
 from datetime import datetime
 from typing import List, Optional
@@ -106,22 +107,43 @@ class CustomerRepository:
         return self.session_manager.session.exec(query).all()
 
     def search_customers(self, name: Optional[str] = None):
-        customers = []
-        
-        if name:
-            # Intenta buscar por nombre
-            name_query = select(Customers).where(func.upper(Customers.name).contains(name.upper()))
-            customers = self.session_manager.session.exec(name_query).all()
+        if not name:
+            return []
 
-            # Si no encuentra nada, intenta por RFC
-            if not customers:
-                rfc_query = select(Customers).where(func.upper(Customers.rfc).contains(name.upper()))
-                customers = self.session_manager.session.exec(rfc_query).all()
+        query = (
+            select(Customers)
+            .join(CustomerNames)
+            .join(CustomerAddress)
+            .join(CustomerNameRegimenFiscal)
+            .join(CatRegimenfiscalSat)
+            .where(
+                func.upper(Customers.name).contains(name.upper()) |
+                func.upper(Customers.rfc).contains(name.upper()) |
+                func.upper(Customers.short_name).contains(name.upper()) |
+                func.upper(CustomerAddress.street).contains(name.upper()) |
+                func.upper(Customers.zip_code).contains(name.upper()) |
+                func.upper(CustomerAddress.country).contains(name.upper()) |
+                func.upper(CatRegimenfiscalSat.regimenfiscal_sat).contains(name.upper()) |
+                func.upper(CatRegimenfiscalSat.short_name).contains(name.upper()) |
+                func.upper(CatRegimenfiscalSat.name).contains(name.upper()) |
+                func.upper(CatRegimenfiscalSat.long_name).contains(name.upper())
+            )
+        )
 
-            # Si aún no encuentra nada, intenta por short name
-            if not customers:
-                short_name_query = select(Customers).where(func.upper(Customers.short_name).contains(name.upper()))
-                customers = self.session_manager.session.exec(short_name_query).all()
+        customers = self.session_manager.session.exec(query).all()
+
+        for customer in customers:
+            # Concatenar los campos de CustomerAddress para obtener la dirección completa
+            customer.full_address = ", ".join(
+                filter(None, [
+                    customer.customer_address.street,
+                    customer.customer_address.outdoor_number,
+                    customer.customer_address.indoor_number,
+                    customer.customer_address.neighborhood,
+                    customer.customer_address.zip_code,
+                    customer.customer_address.country
+                ])
+            )
 
         return customers
 
