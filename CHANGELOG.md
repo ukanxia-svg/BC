@@ -1,3 +1,14 @@
+## 0.12.0 (2024-04-09)
+
+### Feat
+
+- General public and CFDI relation
+- Insert and Cfdi relationship
+
+### Fix
+
+- Changed return value
+
 ## 0.11.1 (2024-04-05)
 
 ### Fix
