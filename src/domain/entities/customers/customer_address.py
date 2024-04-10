@@ -15,12 +15,15 @@ class CustomerAddress(ModelBase, table=True):
     customer_name_id: uuid.UUID = Field(
         default=None, foreign_key=f"{SCHEMA_BILLING}.customer_names.customer_name_id"
     )
+    locality: str = Field(default=None, max_length=200)
+    borough: str = Field(default=None, max_length=200)
+    state: str = Field(default=None, max_length=200)
     street: str = Field(default=None, max_length=252)
     outdoor_number: str = Field(default=None, max_length=10)
     indoor_number: str = Field(default=None, max_length=10)
     neighborhood: str = Field(default=None, max_length=252)
     zip_code: str = Field(default=None, max_length=20)
-    defaul: str = Field(default=None)
+    defualt_for_customer_name: str = Field(default=None)
     country: str = Field(default=None, max_length=30)
     object_status_id: uuid.UUID = Field(default=None)
 
