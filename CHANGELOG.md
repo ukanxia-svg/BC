@@ -1,3 +1,9 @@
+## 0.12.1 (2024-04-10)
+
+### Fix
+
+- Se arregla el catalogo de moneda
+
 ## 0.12.0 (2024-04-09)
 
 ### Feat
