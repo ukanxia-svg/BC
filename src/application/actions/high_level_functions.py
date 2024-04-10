@@ -280,8 +280,6 @@ def search_entities(data, context):
         results = repository.perform_search(search_query)
         formatted_results = [replace_to_str(result) for result in results]
 
-        formatted_results = [replace_to_str(result) for result in results]
-
         return Ok(formatted_results)
 
     except Exception as e:
