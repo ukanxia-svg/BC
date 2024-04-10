@@ -1,3 +1,11 @@
+## 0.12.2 (2024-04-10)
+
+### Fix
+
+- Se suben cambios de Customer para la busqueda de clientes
+- Se suben cambios en el repositorie de customer para la busqueda de customers
+- Se actualiza la funcion de search_customer para buscar por Regimen Fiscal, y direccion completa
+
 ## 0.12.1 (2024-04-10)
 
 ### Fix
