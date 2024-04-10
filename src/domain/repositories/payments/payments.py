@@ -6,6 +6,10 @@ from domain.entities.payments.payment_bank_deposit import PaymentBankDeposit
 from domain.entities.filter import FilterBilling, UpdateCustomer
 from sqlmodel import select
 from datetime import datetime
+from sqlalchemy import MetaData, Table
+from sqlalchemy.dialects import postgresql
+
+from domain.utils.constants import SCHEMA_BILLING
 
 
 class BankfeedPaymentRepository:
@@ -32,9 +36,17 @@ class BankDepositRepository:
 
 
 class PaymentRepository:
+    def create_table(self, table_name):
+        return Table(
+            table_name,
+            self.metadata,
+            autoload_with=self.session.bind,
+            schema=SCHEMA_BILLING,
+        )
 
-    def __init__(self, session_manager) -> None:
-        self.session_manager = session_manager
+    def __init__(self, session) -> None:
+        self.session = session
+        self.metadata = MetaData()
 
     def payment_add(self, payment: Payment):
         self.session_manager.session.add(payment)
@@ -60,28 +72,99 @@ class PaymentRepository:
         self.session_manager.session.add(payment)
         self.session_manager.session.commit()
 
-    def get_payment_list(self, filter_billing: FilterBilling):
-        query = select(Payment)
+    def get_payment_list(self, filter_billing):
+        payment_table = self.create_table("payment")
+        customers_table = self.create_table("customers")
+        object_status_table = self.create_table("object_status")
+        cat_status_table = self.create_table("cat_status")
+        cat_banking_institution_table = self.create_table("cat_banking_institutions")
+        subsidiaries_table = self.create_table("subsidiaries")
+        companies_table = self.create_table("companies")
 
-        date_format = "%d/%m/%Y"
-        filter_conditions = {
-            "date_init": lambda val: (
-                Payment.created_at >= datetime.strptime(val, date_format).date()
-            ),
-            "date_end": lambda val: (
-                Payment.created_at <= datetime.strptime(val, date_format).date()
-            ),
-            "customer_id": lambda val: (Payment.customer_id == val),
-            "reference_bankfeed": lambda val: (Payment.reference_bankfeed == val),
-            "company_id": lambda val: (Payment.company_id == val),
-        }
+        query = (
+            select(
+                payment_table.c.created_by,
+                payment_table.c.created_at,
+                payment_table.c.updated_by,
+                payment_table.c.updated_at,
+                payment_table.c.payment_id,
+                payment_table.c.customer_id,
+                payment_table.c.subsidiary_id,
+                payment_table.c.company_id,
+                payment_table.c.total_amount,
+                payment_table.c.subtotal_amount,
+                payment_table.c.cat_tax_id,
+                payment_table.c.tax_amount,
+                payment_table.c.financial_expense,
+                payment_table.c.serial_number,
+                payment_table.c.description,
+                payment_table.c.bank_account,
+                payment_table.c.bank_link,
+                payment_table.c.cat_formapago_sat_id,
+                payment_table.c.cat_banking_institution_id,
+                payment_table.c.cat_moneda_sat_id,
+                payment_table.c.customers_reference_key,
+                payment_table.c.reference_bankfeed,
+                payment_table.c.object_status_id,
+                cat_status_table.c.long_name.label("object_status_name"),
+                cat_banking_institution_table.c.name.label("banking_institution_name"),
+                customers_table.c.long_name.label("customer_name"),
+                subsidiaries_table.c.name.label("subsidiary_name"),
+                companies_table.c.name.label("company_name"),
+            )
+            .select_from(payment_table)
+            .outerjoin(
+                customers_table,
+                payment_table.c.customer_id == customers_table.c.customer_id,
+            )
+            .join(
+                object_status_table,
+                payment_table.c.object_status_id
+                == object_status_table.c.object_status_id,
+            )
+            .join(
+                cat_status_table,
+                object_status_table.c.cat_status_id == cat_status_table.c.cat_status_id,
+            )
+            .join(
+                cat_banking_institution_table,
+                payment_table.c.cat_banking_institution_id
+                == cat_banking_institution_table.c.cat_banking_institution_id,
+            )
+            .join(
+                subsidiaries_table,
+                payment_table.c.subsidiary_id == subsidiaries_table.c.subsidiary_id,
+            )
+            .join(
+                companies_table,
+                payment_table.c.company_id == companies_table.c.company_id,
+            )
+        )
 
-        for attr, condition in filter_conditions.items():
-            attr_value = getattr(filter_billing, attr, None)
-            if attr_value is not None:
-                query = query.where(condition(attr_value))
+        if filter_billing.date_init:
+            query = query.where(
+                payment_table.c.created_at
+                >= datetime.strptime(filter_billing.date_init, "%Y-%m-%d")
+            )
+        if filter_billing.date_end:
+            query = query.where(
+                payment_table.c.created_at
+                <= datetime.strptime(filter_billing.date_end, "%Y-%m-%d")
+            )
+        if filter_billing.customer_id:
+            query = query.where(
+                payment_table.c.customer_id == filter_billing.customer_id
+            )
+        if filter_billing.reference_bankfeed:
+            query = query.where(
+                payment_table.c.reference_bankfeed == filter_billing.reference_bankfeed
+            )
+        if filter_billing.company_id:
+            query = query.where(payment_table.c.company_id == filter_billing.company_id)
 
-        return self.session_manager.exec(query).all()
+        results = self.session.execute(query).mappings().all()
+
+        return results
 
     def get_payment_id(self, id: str):
         query = select(Payment).where(Payment.payment_id == id)

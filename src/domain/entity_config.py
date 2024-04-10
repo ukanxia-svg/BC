@@ -57,7 +57,7 @@ from domain.repositories.catalogs.cat_tax_repository import CatTaxesRepository
 
 MODEL_MAP = {
     "CatInvoicingTypes": CatInvoicingTypes,
-    "CatBankingInstitutions": CatBankingInstitution,
+    "CatBankingInstitution": CatBankingInstitution,
     "Catalogs": Catalogs,
     "ObjectStatus": ObjectStatus,
     "CatInvoiceSubTypes": CatInvoiceSubTypes,

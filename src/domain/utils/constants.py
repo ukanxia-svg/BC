@@ -27,6 +27,8 @@ class ErrorCode(Enum):
     ATTRIBUTE_NOT_FOUND = "attribute not found"
     NOT_VALID_CUENTA_TERCERO = "node cuenta terceros is not valid"
     NOT_VALID_INVOICE_CLASSIFICATION = "node invoice classification is not valid"
+    CASE_NOT_VALID = "case is not valid"
 
 class ActionTypes(Enum):
     CREDIT_NOTES_SEARCH = "credit_notes_search"
+    CFDI_RELATIONSHIP_SEARCH = "cfdi_relationship_search"

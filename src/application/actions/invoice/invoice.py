@@ -331,20 +331,6 @@ def get_object_status_ids(context):
     except Exception as e:
         return Err(f"Unexpected error: {str(e)}")
 
-
-@register_action("billing-collect-general-public-create-in")
-def add_general_public_info(data, context):
-    try:
-        with SessionManager() as session_manager:
-            repository = InvoiceRepository(Invoices, session_manager)
-            repository.insert_general_public_data(GeneralPublic(**data))
-
-            return Ok("General public data inserted")
-    except Exception as e:
-        logger.error(e)
-        return Err(ErrorCode.UNEXPECTED_ERROR.value)
-
-
 @register_action("billing-collect-relatioship-invoice-cfdi-search-in")
 def search_customer_action(_filtersbillingcfdi, context):
     filters = FilterInvoiceForCFDIRelationship(**_filtersbillingcfdi)
