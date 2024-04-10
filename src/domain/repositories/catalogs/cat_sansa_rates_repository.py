@@ -38,7 +38,7 @@ class CatSansaRatesRepository(BaseRepository):
             CatSansaRates.discount,
             CatSansaRates.luggage,
             CatSansaRates.weight,
-            CatSansaRates.pernocta,
+            # CatSansaRates.pernocta,
             CatMonedaSat.long_name.label("cat_moneda_sat_name"),
             CatMonedaSat.cat_moneda_sat_id,
             CatStatus.name.label("object_status_id"),
