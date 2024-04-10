@@ -112,24 +112,23 @@ def search_credit_note(data, context):
                     filter = FilterCreditNotes(**data["filter_credit_notes"])
                     results = credit_note_repository.credit_note_search(filter, (len(data) > 0 or data != None))
 
-                    formatted_results = [
-                        replace_to_str(
-                            {column: getattr(result, column) for column in result._fields}
-                        )
-                        for result in results
-                    ]
                 case ActionTypes.CFDI_RELATIONSHIP_SEARCH.value:
                     filter = FilterBilling(**data["filter_billing"])
                     results = credit_note_repository.credit_note_cfdi_search(filter, (len(data) > 0 or data != None))
 
-                    formatted_results = [replace_to_str(item.model_dump()) for item in results]
                 case _:
                     return Err(ErrorCode.CASE_NOT_VALID.value)
             
             if results == None or len(results) == 0:
                 return Ok("No results")
             
-
+            formatted_results = [
+                replace_to_str(
+                    {column: getattr(result, column) for column in result._fields}
+                )
+                for result in results
+            ]
+            
             return Ok(formatted_results)
     except Exception as e:
         logger.error(e)

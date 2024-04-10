@@ -238,13 +238,13 @@ class InvoiceRepository(BaseRepository):
         query = (
             select(Invoices)
             .join(
-                ObjectStatus, Invoices.object_status_id == ObjectStatus.object_status_id
+                ObjectStatus, Invoices.object_status_id == ObjectStatus.object_status_id, isouter=True
             )
             .where(ObjectStatus.cat_status_id == filter.cat_status_id)
         )
 
         if filter.customer_id != None:
-            query = query.where(Invoices.customer_id.in_(filter.customer_id.split(",")))
+            query = query.where(Invoices.customer_id == filter.customer_id)
         if filter.company_id != None:
             query = query.where(Invoices.company_id == filter.company_id)
         if filter.date_init != None:

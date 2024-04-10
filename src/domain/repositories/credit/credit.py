@@ -7,6 +7,7 @@ from domain.entities.credit.credit import (
 )
 from domain.entities.filter import FilterCreditNotes, FilterBilling
 from domain.entities.invoice.invoices import Invoices
+from domain.entities.credit.credit import CreditNoteFixedData, CreditNoteInvoice
 from sqlmodel import select
 from sqlalchemy import MetaData, Table
 from datetime import datetime
@@ -105,7 +106,20 @@ class CreditNoteRepository:
         return self.session_manager.session.exec(query).all()
     
     def credit_note_cfdi_search(self, filter: FilterBilling, isAFilteredSearch):
-        query = select(CreditNote)
+        CatRegimenFiscalSat = self.create_table("cat_regimenfiscal_sat")
+
+        query = select(
+            CreditNote.number,
+            CreditNote.created_at,
+            CreditNoteInvoice.invoice_id,
+            CatRegimenFiscalSat.c.description
+        ).join(
+            CreditNoteInvoice, CreditNote.credit_note_id == CreditNoteInvoice.credit_note_id, isouter=True
+        ).join(
+            CreditNoteFixedData, CreditNote.credit_note_id == CreditNoteFixedData.credit_note_id, isouter= True
+        ).join(
+            CatRegimenFiscalSat, CreditNoteFixedData.cat_regimenfiscal_sat_id == CatRegimenFiscalSat.c.cat_regimenfiscal_sat_id, isouter= True
+        )
 
         if isAFilteredSearch:
             if filter.company_id:
