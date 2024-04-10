@@ -292,15 +292,17 @@ def invoices_list(data, context):
                 filter = FilterBilling(**data)
 
                 results = repository.get_invoices_for_credit_notes(filter)
+
+                formatted_results = [replace_to_str(result) for result in results]
             else:
                 results = repository.get_invoices_base_all()
 
-            formatted_results = [
-                replace_to_str(
-                    {column: getattr(result, column) for column in result._fields}
-                )
-                for result in results
-            ]
+                formatted_results = [
+                    replace_to_str(
+                        {column: getattr(result, column) for column in result._fields}
+                    )
+                    for result in results
+                ]
 
             return Ok(formatted_results)
     except Exception as e:
