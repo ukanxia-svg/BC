@@ -1,3 +1,22 @@
+## 0.12.3 (2024-04-10)
+
+### Fix
+
+- se actualisa la version de ds-protpbus en requirements.txt
+- se resuelven conflictos de merge con dev
+- Se actualiza requirements.txt por la version de protobus
+- Se sube la creacion de flightplan y el codigo para poder probar la relacion que va a estar de invoice con cfdi
+- Se resuelven conflictos de la migracion de dev
+- Se actuasliza el action y se agrega en elnrepositorio de cat_sansa_rates una logica para buscar datos en la base de datos
+
+## 0.12.2 (2024-04-10)
+
+### Fix
+
+- Se suben cambios de Customer para la busqueda de clientes
+- Se suben cambios en el repositorie de customer para la busqueda de customers
+- Se actualiza la funcion de search_customer para buscar por Regimen Fiscal, y direccion completa
+
 ## 0.12.1 (2024-04-10)
 
 ### Fix
