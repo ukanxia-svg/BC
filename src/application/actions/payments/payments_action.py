@@ -21,7 +21,7 @@ from domain.repositories.payments.payments import (
 )
 from datetime import datetime
 from domain.entities.filter import FilterBilling, UpdateCustomer
-from domain.utils.replace_to_str import replace
+from domain.utils.replace_to_str import replace, replace_to_str
 from application.actions.custom_action import register_action
 from infrastructure.session_transaction import session_transaction
 
@@ -210,10 +210,8 @@ def get_payment_list(filters, context):
         if not payments:
             return Err(ErrorCode.WITHOUT_INFORMATION.value)
 
-        payment_data = [item.model_dump() for item in payments]
+        formatted_results = [replace_to_str(result) for result in payments]
 
-        payment_data_str = [replace(item) for item in payment_data]
-
-        return Ok(payment_data_str)
+        return Ok(formatted_results)
     except Exception as e:
         return Err(f"Unexpected error: {str(e)}")

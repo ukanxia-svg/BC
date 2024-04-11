@@ -17,6 +17,7 @@ from domain.utils.validation_data import (
 )
 from infrastructure.session_manager import SessionManager
 from domain.repositories.invoice.invoice_repository import InvoiceRepository
+from domain.repositories.catalogs.cat_sansa_rates_repository import CatSansaRatesRepository
 from domain.entities.invoice.invoices import Invoices
 from domain.entities.catalogs.cat_sansa_airplanes import CatSansaAirplanes
 from domain.entities.catalogs.cat_sansa_rates import CatSansaRates
@@ -38,6 +39,7 @@ def invoice_created(data, context):
 
     with SessionManager() as session_manager:
         repository = InvoiceRepository(Invoices, session_manager)
+        email = context['email']
 
         for global_invoice in data.get("invoice"):
             data_invoice = Invoices(**global_invoice)
@@ -57,8 +59,8 @@ def invoice_created(data, context):
                 data_invoice.date_create = pendulum.now(tz=TZ)
                 data_invoice.date_upgrade = pendulum.now(tz=TZ)
                 data_invoice.is_electronic = True
-                data_invoice.created_by = USER_ACTIONS
-                data_invoice.updated_by = USER_ACTIONS
+                data_invoice.created_by = email
+                data_invoice.updated_by = email
 
                 subtotal = Decimal(0.0)
                 total = Decimal(0.0)
@@ -68,7 +70,7 @@ def invoice_created(data, context):
 
                 if data_invoice_details:
                     if invoices_details_insert(
-                        data_invoice_details, data_invoice.invoice_id, repository
+                        data_invoice_details, email, data_invoice.invoice_id, repository
                     ):
                         for details in data_invoice_details:
                             detail_quantity = details.get("quantity")
@@ -85,8 +87,8 @@ def invoice_created(data, context):
                 data_invoice.iva_amount = str(float(iva))
                 repository.insert(data_invoice)
 
-                data_invoice_fixed.created_by = USER_ACTIONS
-                data_invoice_fixed.updated_by = USER_ACTIONS
+                data_invoice_fixed.created_by = email
+                data_invoice_fixed.updated_by = email
                 data_invoice_fixed.invoice_fixed_data_id = uuid7()
                 data_invoice_fixed.invoice_id = data_invoice.invoice_id
                 repository.insert(data_invoice_fixed)
@@ -101,8 +103,8 @@ def invoice_created(data, context):
                     data_general_public = GeneralPublic(**general_public_info)
                 if data_general_public:
                     data_general_public.document_id = data_invoice.invoice_id
-                    data_general_public.created_by = USER_ACTIONS
-                    data_general_public.updated_by = USER_ACTIONS
+                    data_general_public.created_by = email
+                    data_general_public.updated_by = email
                     repository.insert(data_general_public)
 
                 if data_invoice_classification:
@@ -115,91 +117,77 @@ def invoice_created(data, context):
                 return Err(f"Unexpected error: {str(e)}")
 
 
-def flight_plane_create(data, invoice_id, detail: InvoiceDetails, iva, repository):
+def flight_plane_create(data, email, invoice_id, detail: InvoiceDetails, iva, repository):
     data_flight_plan = FlightPlan(**data)
-    data_cat_sansa_airplane = CatSansaAirplanes(**data.get("cat_sansa_airplanes"))
-    data_cat_sansa_rates = CatSansaRates(
-        **data.get("cat_sansa_airplanes").get("cat_sansa_rates")
-    )
+    cat_sansa_rate_id = data.get("cat_sansa_rate_id")
+    
+    with SessionManager() as session_manager:
+        cat_sansa_rates_repository = CatSansaRatesRepository(CatSansaRates, session_manager)
+        data_cat_sansa_rates = cat_sansa_rates_repository.get_cat_sansa_rate_by_id(cat_sansa_rate_id)
 
-    # SE OBTIENEN LOS VALORES
-    fact_flight_date = data_flight_plan.flight_date
-    fact_arrival_hour = datetime.strptime(
-        fact_flight_date + " " + data_flight_plan.arrival_hour, "%d-%m-%Y %H:%M"
-    )
-    fact_checkin_hour = datetime.strptime(
-        fact_flight_date + " " + data_flight_plan.checkin_hour, "%d-%m-%Y %H:%M"
-    )
-    hour_rate = int(data_cat_sansa_rates.flight_hour)
-    fact_await_time = datetime.strptime(data_flight_plan.await_time, "%H:%M").time()
+        # SE OBTIENEN LOS VALORES
+        fact_flight_date = data_flight_plan.flight_date
+        fact_arrival_hour = datetime.strptime(fact_flight_date + " " + data_flight_plan.arrival_hour, "%d-%m-%Y %H:%M")
+        fact_checkin_hour = datetime.strptime(
+            fact_flight_date + " " + data_flight_plan.checkin_hour, "%d-%m-%Y %H:%M"
+        )
+        hour_rate = int(data_cat_sansa_rates.flight_hour)
+        fact_await_time = datetime.strptime(data_flight_plan.await_time, "%H:%M").time()
 
-    fact_await_time_minuts = fact_await_time.hour * 60 + fact_await_time.minute
+        fact_await_time_minuts = fact_await_time.hour * 60 + fact_await_time.minute
 
-    fact_hour_delay = int(data_cat_sansa_rates.hour_delay)
-    fact_baggage_kg = int(data_flight_plan.baggage_kg)
-    fact_weight = int(data_cat_sansa_rates.weight)
-    fact_baggage_pieces = int(data_flight_plan.baggage_pieces)
-    fact_luggage = int(data_cat_sansa_rates.luggage)
-    fact_overnight = int(data_flight_plan.overnight)
-    fact_rate_overnight = int(data_cat_sansa_rates.overnight)
-    fact_discount = data_cat_sansa_rates.discount
+        fact_hour_delay = int(data_cat_sansa_rates.hour_delay)
+        fact_baggage_kg = int(data_flight_plan.baggage_kg)
+        fact_weight = int(data_cat_sansa_rates.weight)
+        fact_baggage_pieces = int(data_flight_plan.baggage_pieces)
+        fact_luggage = int(data_cat_sansa_rates.luggage)
+        fact_overnight = int(data_flight_plan.overnight)
+        fact_rate_overnight = int(data_cat_sansa_rates.overnight)
+        fact_discount = data_cat_sansa_rates.discount
 
-    # HACIENDO LOS CALCULOS
-    total_minuts = hour_rate / 60
-    if fact_arrival_hour < fact_checkin_hour:
-        fact_arrival_hour += timedelta(days=1)
+        # HACIENDO LOS CALCULOS
+        total_minuts = hour_rate / 60
+        if fact_arrival_hour < fact_checkin_hour:
+            fact_arrival_hour += timedelta(days=1)
 
-    fact_diferencia = fact_arrival_hour - fact_checkin_hour
-    fact_diferencia_minutes = fact_diferencia.total_seconds() / 60
+        fact_diferencia = fact_arrival_hour - fact_checkin_hour
+        fact_diferencia_minutes = fact_diferencia.total_seconds() / 60
 
-    sum_total_minuts = fact_diferencia_minutes + fact_await_time_minuts
-    amount_minuts_flight = fact_diferencia_minutes * total_minuts
-    amount_await_minutes = fact_await_time_minuts * fact_hour_delay
-    amount_baggage_kg = fact_baggage_kg * fact_weight
-    amount_overnight = fact_overnight * fact_rate_overnight
-    amount_luggage = fact_baggage_pieces * fact_luggage
-    amount_subtotal = (
-        amount_minuts_flight
-        + amount_await_minutes
-        + amount_baggage_kg
-        + amount_luggage
-        + amount_overnight
-    ) - float(fact_discount)
-    amount_iva = amount_subtotal * 0.16
-    amount_total = amount_subtotal + amount_iva
+        sum_total_minuts = fact_diferencia_minutes + fact_await_time_minuts
+        amount_minuts_flight = fact_diferencia_minutes * total_minuts
+        amount_await_minutes = fact_await_time_minuts * fact_hour_delay
+        amount_baggage_kg = fact_baggage_kg * fact_weight
+        amount_overnight = fact_overnight * fact_rate_overnight
+        amount_luggage = fact_baggage_pieces * fact_luggage
+        amount_subtotal = (
+            amount_minuts_flight
+            + amount_await_minutes
+            + amount_baggage_kg
+            + amount_luggage
+            + amount_overnight
+        ) - float(fact_discount)
+        amount_iva = amount_subtotal * 0.16
+        amount_total = amount_subtotal + amount_iva
+        
+        try:
+            # FLIGHT PLAN
+            data_flight_plan.flight_plan_id = uuid7()
+            data_flight_plan.invoice_id = invoice_id
+            data_flight_plan.invoice_detail_id = detail.invoice_detail_id
+            detail.subtotal = amount_subtotal
+            detail.total = amount_total
+            amount_iva = iva
+            data_flight_plan.created_by = email
+            data_flight_plan.updated_by = email
+            repository.insert(data_flight_plan)
 
-    user_actions = "JESS"
-    try:
-        # FLIGHT PLAN
-        data_flight_plan.flight_plan_id = uuid7()
-        data_flight_plan.invoice_id = invoice_id
-        data_flight_plan.invoice_detail_id = detail.invoice_detail_id
-        detail.subtotal = amount_subtotal
-        detail.total = amount_total
-        amount_iva = iva
-        data_flight_plan.created_by = user_actions
-        data_flight_plan.updated_by = user_actions
-        repository.insert(data_flight_plan)
-
-        # CAT SANSA AIRPLANE
-        data_cat_sansa_airplane.cat_sansa_airplane_id = uuid7()
-        data_cat_sansa_airplane.created_by = user_actions
-        data_cat_sansa_airplane.updated_by = user_actions
-        repository.insert(data_cat_sansa_airplane)
-
-        # CAT SANSA RATES
-        data_cat_sansa_rates.cat_sansa_rate_id = uuid7()
-        data_cat_sansa_rates.created_by = user_actions
-        data_cat_sansa_rates.updated_by = user_actions
-        repository.insert(data_cat_sansa_rates)
-
-        return Ok("Flight Plan created successful")
-    except Exception as e:
-        print(f"HOALALAL {e}")
-        return Err(ErrorCode.EVENT_NOT_FOUND.value)
+            return Ok("Flight Plan created successful")
+        except Exception as e:
+            print(f"HOALALAL {e}")
+            return Err(ErrorCode.EVENT_NOT_FOUND.value)
 
 
-def invoices_details_insert(data, invoice_id, repository):
+def invoices_details_insert(data, email, invoice_id, repository):
     try:
 
         for details in data:
@@ -211,8 +199,8 @@ def invoices_details_insert(data, invoice_id, repository):
             total = float(subtotal) + float(iva)
 
             detail = InvoiceDetails(
-                created_by=USER_ACTIONS,
-                updated_by=USER_ACTIONS,
+                created_by=email,
+                updated_by=email,
                 invoice_id=invoice_id,
                 invoice_detail_id=uuid7(),
                 numero_identificacion=1,
@@ -229,7 +217,7 @@ def invoices_details_insert(data, invoice_id, repository):
             repository.insert(detail)
             if details.get("flight_plan"):
                 flight_plane_create(
-                    details.get("flight_plan"), invoice_id, detail, iva, repository
+                    details.get("flight_plan"), email, invoice_id, detail, iva, repository
                 )
 
             a_cuenta_terceros = details.get("invoice_cuenta_terceros")
@@ -342,20 +330,6 @@ def get_object_status_ids(context):
             return Ok(formatted_results)
     except Exception as e:
         return Err(f"Unexpected error: {str(e)}")
-
-
-@register_action("billing-collect-general-public-create-in")
-def add_general_public_info(data, context):
-    try:
-        with SessionManager() as session_manager:
-            repository = InvoiceRepository(Invoices, session_manager)
-            repository.insert_general_public_data(GeneralPublic(**data))
-
-            return Ok("General public data inserted")
-    except Exception as e:
-        logger.error(e)
-        return Err(ErrorCode.UNEXPECTED_ERROR.value)
-
 
 @register_action("billing-collect-relatioship-invoice-cfdi-search-in")
 def search_customer_action(_filtersbillingcfdi, context):

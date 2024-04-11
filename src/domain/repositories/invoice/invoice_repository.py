@@ -261,9 +261,6 @@ class InvoiceRepository(BaseRepository):
 
         return self.session.session.execute(query).all()
 
-    def insert_general_public_data(self, general_public_data: GeneralPublic):
-        self.session_manager.session.add(general_public_data)
-
     def get_relationship_cfdi_filter(self, filter: FilterInvoiceForCFDIRelationship):
         query = (
             select(

@@ -8,9 +8,9 @@ def replace_to_str2(value):
     if isinstance(value, (uuid.UUID, datetime, date, time, Decimal)):
         return str(value)
     elif isinstance(value, dict):
-        return {k: replace_to_str(v) for k, v in value.items()}
+        return {k: replace_to_str2(v) for k, v in value.items()}
     elif isinstance(value, list):
-        return [replace_to_str(v) for v in value]
+        return [replace_to_str2(v) for v in value]
     elif value is None:
         return None
     else:

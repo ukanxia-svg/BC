@@ -15,5 +15,4 @@ class CatSansaAirplanes(ModelBase, table=True):
     fitted_maximum: int = Field(default=None)
     cost_center: int = Field(default=None)
     cat_sansa_tripulation_id: Optional[uuid.UUID]
-    cat_sansa_rate_id: Optional[uuid.UUID]
     object_status_id: Optional[uuid.UUID]

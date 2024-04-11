@@ -1,4 +1,5 @@
 from domain.entities.credit.credit import (
+    CfdisRelationship,
     CreditNote,
     CreditNoteDetail,
     CreditNoteFixedData,
@@ -51,9 +52,9 @@ class CreditNoteRepository:
             ).join(
                 Invoices, CreditNoteInvoice.invoice_id == Invoices.invoice_id, isouter=True
             ).join(
-                ObjectStatus, CreditNote.object_status_id == ObjectStatus.c.object_status_id
+                ObjectStatus, CreditNote.object_status_id == ObjectStatus.c.object_status_id, isouter=True
             ).join(
-                CatStatus, ObjectStatus.c.cat_status_id == CatStatus.c.cat_status_id
+                CatStatus, ObjectStatus.c.cat_status_id == CatStatus.c.cat_status_id, isouter=True
             )
         
         if(isAFilteredSearch):
@@ -103,10 +104,27 @@ class CreditNoteRepository:
 
         return self.session_manager.session.exec(query).all()
     
-    def credit_note_cfdi_search(self, filter: FilterBilling):
+    def credit_note_cfdi_search(self, filter: FilterBilling, isAFilteredSearch):
         query = select(CreditNote)
 
+        if isAFilteredSearch:
+            if filter.company_id:
+                query = query.where(CreditNote.company_id == filter.company_id)
+            if filter.subsidiary_id:
+                query = query.where(CreditNote.subsidiary_id == filter.subsidiary_id)
+            if filter.customer_id:
+                query = query.where(CreditNote.customer_id == filter.customer_id)
+            if filter.date_init:
+                date = datetime.strptime(filter.date_init, "%d/%m/%Y").date()
+                query = query.where(CreditNote.credit_note_date >= date)
+            if filter.date_end:
+                date = datetime.strptime(filter.date_end, "%d/%m/%Y").date()
+                query = query.where(CreditNote.credit_note_date <= date)
+
         return self.session_manager.session.exec(query).all()
+    
+    def add_relationship(self, data: CfdisRelationship):
+        self.session_manager.session.add(data)
         
 class CreditNoteDetailRepository:
     def __init__(self, session_manager) -> None:
