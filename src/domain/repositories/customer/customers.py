@@ -136,6 +136,7 @@ class CustomerRepository:
                     func.upper(CatRegimenfiscalSat.name).contains(f"%{name.upper()}%") |
                     func.upper(CatRegimenfiscalSat.long_name).contains(f"%{name.upper()}%")
                 )
+                .limit(5)
             )
             results = session.exec(query).all()
 
