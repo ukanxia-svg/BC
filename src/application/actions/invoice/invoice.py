@@ -1,3 +1,4 @@
+import json
 import logging
 import pendulum
 from datetime import datetime, timedelta
@@ -291,9 +292,14 @@ def invoices_list(data, context):
             if data != None and len(data) > 0:
                 filter = FilterBilling(**data)
 
-                results = repository.get_invoices_for_credit_notes(filter)
-
-                formatted_results = [replace_to_str(result) for result in results]
+                result = repository.get_invoices_for_credit_notes(filter)
+                formatted_results = []
+                for item in result:
+                    dta = dict(item._mapping)
+                    data = dta["Invoices"]
+                    data = replace_to_str(dict(data.model_dump()))
+                    formatted_results.append(data)
+                    
             else:
                 results = repository.get_invoices_base_all()
 

@@ -235,13 +235,9 @@ class InvoiceRepository(BaseRepository):
         return results
 
     def get_invoices_for_credit_notes(self, filter: FilterBilling):
-        query = (
-            select(Invoices)
-            .join(
+        query = select(Invoices).join(
                 ObjectStatus, Invoices.object_status_id == ObjectStatus.object_status_id, isouter=True
-            )
-            .where(ObjectStatus.cat_status_id == filter.cat_status_id)
-        )
+            ).where(ObjectStatus.cat_status_id == filter.cat_status_id)
 
         if filter.customer_id != None:
             query = query.where(Invoices.customer_id == filter.customer_id)
@@ -254,7 +250,7 @@ class InvoiceRepository(BaseRepository):
             date = datetime.strptime(filter.date_end, "%d/%m/%Y").date()
             query = query.where(Invoices.date_invoice <= date)
 
-        return self.session.session.execute(query).mappings().all()
+        return self.session.session.exec(query).all()
 
     def get_object_status_ids(self):
         query = select(CatStatus.cat_status_id, CatStatus.name)
