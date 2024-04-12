@@ -70,18 +70,14 @@ def customer_create_in(information, context):
 @register_action("billing-collect-customer-list-in")
 def get_customer_list(_filtersbilling, context):
 
-    filtersbilling = FilterBilling(**_filtersbilling)
+    filters = FilterBilling(**_filtersbilling)
     with SessionManager() as session_manager:
         customer_repo = CustomerRepository(session_manager=session_manager)
-        customers = customer_repo.apply_customer_filters(filters=filtersbilling)
-        if not customers:
-            return Err(ErrorCode.WITHOUT_INFORMATION)
-        else:
-            customer_data = [customer.dict() for customer in customers]
-            if not customer_data:
-                return []
+        search_term = filters.search_customer if hasattr(filters, 'search_customer') else None
+        customers = customer_repo.apply_customer_filters(search_customer=search_term)
+        formatted_results = [replace_to_str(customer.dict()) for customer in customers]
 
-            return Ok(f"Se encuentra el dato {customer_data}")
+        return Ok(formatted_results)
 
 
 @register_action("billing-collect-customer-search-in")
