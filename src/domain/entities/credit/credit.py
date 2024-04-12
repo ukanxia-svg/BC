@@ -8,6 +8,19 @@ from ..base_entity import ModelBase
 
 from sqlalchemy import orm
 
+class CfdisRelationship(ModelBase, table=True):
+    __tablename__ = "cfdis_relationship"
+    __table_args__ = {"schema": SCHEMA_BILLING, "extend_existing": True}
+    __primary_key_name__ = "cfdi_relationship_id"
+    cfdi_relationship_id: Optional[uuid.UUID] = Field(primary_key=True, default=None)
+    document_id: Optional[uuid.UUID] = Field(default=None)
+    invoice_reference: Optional[uuid.UUID] = Field(default=None)
+    related_document_id: Optional[uuid.UUID] = Field(default=None)
+    related_document_type: Optional[str] = Field(default=None)
+    date: Optional[datetime.datetime] = Field(default=None)
+    cat_tiporelacion_sat_id: Optional[uuid.UUID] = Field(default=None)
+    object_status_id: Optional[uuid.UUID] = Field(default=None)
+
 class CreditNoteInvoice(ModelBase, table=True):
     __tablename__ = "credit_note_invoice"
     __table_args__= {"schema": SCHEMA_BILLING, "extend_existing": True}
@@ -25,6 +38,7 @@ class CreditNoteInvoice(ModelBase, table=True):
     updated_by: Optional[str] = Field(default=None)
     created_at: Optional[datetime.datetime] = Field(default=None)
     updated_at: Optional[datetime.datetime] = Field(default=None)
+
 class CreditNoteFixedData(ModelBase, table=True):
     __tablename__ = "credit_note_fixed_data"
     __table_args__ = {"schema": SCHEMA_BILLING, "extend_existing": True}

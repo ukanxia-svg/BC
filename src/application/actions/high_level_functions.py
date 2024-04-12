@@ -2,6 +2,7 @@ from datetime import datetime
 
 import uuid
 from result import Ok, Err
+from domain.utils.status_proxy import StatusProxy
 from infrastructure.session_transaction import session_transaction
 
 from domain.entities.catalogs.object_status import ObjectStatus
@@ -25,21 +26,12 @@ def create_entity(entity_data, context):
         entity.updated_by = email
 
         if "object_status_id" in entity_data["data"]:
-            entity_data2 = {"status_name": entity_data["data"]["object_status_id"]}
-
-            result = get_object_status_by_cat_status(entity_data2, context)
-
-            if isinstance(result, Ok):
-                object_statuses = result.value
-                if object_statuses:
-                    first_object_status_id_str = object_statuses[0]
-                    entity_data["data"]["object_status_id"] = first_object_status_id_str
-                    entity = entity_data["model_class"](**entity_data["data"])
-                else:
-                    logger.error("No se encontraron object statuses.")
-            else:
-                error_message = result.value
-                logger.error("Error:", error_message)
+            proxy = StatusProxy()
+            type = entity_data["data"].get("object_status_id")
+            entity_data["data"]["object_status_id"] = proxy.buscar_por_nombre(
+                "GENERICO", type
+            )
+            entity = entity_data["model_class"](**entity_data["data"])
 
         repository = entity_data["repository_class"](
             entity_data["model_class"], session
@@ -62,8 +54,6 @@ def update_entity(entity_data, context):
     if "data" not in entity_data or not isinstance(entity_data["data"], dict):
         return Err("Datos de actualización no proporcionados o en formato incorrecto.")
 
-    # entity_data["data"]["fecha_vigencia_inicio"] = pendulum.now(tz=TZ)
-    # entity_data["data"]["fecha_vigencia_fin"] = pendulum.now(tz=TZ)
     session = context["session"]
     repository = entity_data["repository_class"](entity_data["model_class"], session)
 
@@ -123,40 +113,6 @@ def delete_entity(entity_data, context):
         )
     except Exception as e:
         return Err(f"Error al eliminar la entidad: {str(e)}")
-
-
-@session_transaction
-def list_entities(entity_data, context):
-    session = context["session"]
-    repository = entity_data["repository_class"](entity_data["model_class"], session)
-    entities = repository.list_all()
-
-    entities_data = []
-    for entity in entities:
-        entity_dict = entity.model_dump()
-        for key, value in entity_dict.items():
-            if isinstance(value, uuid.UUID):
-                entity_dict[key] = str(value)
-
-                entity_data2 = {"object_status_id": entity_dict[key]}
-                if key == "object_status_id":
-                    result = get_cat_status_by_object_status_id(entity_data2, context)
-
-                    if isinstance(result, Ok):
-                        cat_status_info = result.value
-                        logger.info(
-                            f"El ObjectStatus con ID {cat_status_info['object_status_id']} está en estado {cat_status_info['cat_status_name']}."
-                        )
-                        entity_dict[key] = cat_status_info["cat_status_name"]
-                    else:
-                        error_message = result.value
-                        logger.error(f"Error: {error_message}")
-
-            elif isinstance(value, datetime):
-                entity_dict[key] = str(value)
-        entities_data.append(entity_dict)
-
-    return Ok(entities_data)
 
 
 @session_transaction
@@ -237,49 +193,12 @@ def get_object_status_by_cat_status(entity_data, context):
 
 
 @session_transaction
-def get_cat_status_by_object_status_id(entity_data, context):
-    object_status_id_str = entity_data.get("object_status_id")
-    try:
-        object_status_id = uuid.UUID(object_status_id_str)
-    except ValueError:
-        return Err(f"El ID proporcionado {object_status_id_str} no es un UUID válido.")
-
-    object_status_repository = context["repository_class"](
-        ObjectStatus, context["session"]
-    )
-    object_status = object_status_repository.find_by(object_status_id=object_status_id)
-
-    if not object_status:
-        return Err(f"No se encontró ObjectStatus con el ID {object_status_id_str}")
-
-    cat_status_repository = context["repository_class"](CatStatus, context["session"])
-
-    cat_status = cat_status_repository.find_by(
-        cat_status_id=object_status[0].cat_status_id
-    )
-
-    if not cat_status:
-        return Err(
-            f"No se encontró CatStatus asociado con el ObjectStatus ID {object_status_id_str}"
-        )
-
-    return Ok(
-        {
-            "object_status_id": str(object_status_id),
-            "cat_status_name": cat_status[0].name,
-        }
-    )
-
-
-@session_transaction
 def search_entities(data, context):
     try:
         session = context["session"]
         repository = context["repository_class"](context["model_class"], session)
         search_query = data.get("data", {}).get("name", "")
         results = repository.perform_search(search_query)
-        formatted_results = [replace_to_str(result) for result in results]
-
         formatted_results = [replace_to_str(result) for result in results]
 
         return Ok(formatted_results)

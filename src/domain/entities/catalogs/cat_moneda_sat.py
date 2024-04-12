@@ -7,6 +7,7 @@ import uuid
 if TYPE_CHECKING:
     from src.domain.entities.invoice.invoices import Invoices
 
+
 class CatMonedaSat(ModelBase, table=True):
     __tablename__ = "cat_moneda_sat"
     __table_args__ = {"schema": SCHEMA_BILLING, "extend_existing": True}
@@ -18,4 +19,4 @@ class CatMonedaSat(ModelBase, table=True):
     long_name: Optional[str] = Field(default=None, max_length=252)
     object_status_id: Optional[uuid.UUID]
 
-    invoice_moneda_sat : List["Invoices"] = Relationship(back_populates="link_moneda_sat")
+    # invoice_moneda_sat : List["Invoices"] = Relationship(back_populates="link_moneda_sat")

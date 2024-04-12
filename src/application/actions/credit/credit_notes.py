@@ -1,12 +1,16 @@
 import logging
 from result import Ok, Err
+from domain.entities.invoice.general_public import GeneralPublic
+from domain.entities.invoice.invoices import Invoices
+from domain.repositories.invoice.invoice_repository import InvoiceRepository
 from domain.utils.replace_to_str import replace_to_str
 from infrastructure.session_manager import SessionManager
 from application.actions.custom_action import register_action
 from domain.entities.filter import FilterCreditNotes, FilterBilling
-from domain.utils.constants import ErrorCode
+from domain.utils.constants import ActionTypes, ErrorCode
 
 from domain.entities.credit.credit import (
+    CfdisRelationship,
     CreditNote,
     CreditNoteFixedData,
     CreditNoteDetail,
@@ -69,17 +73,31 @@ def create_credit_note(data, context):
                         CreditNoteInvoice(**invoice)
                     )
 
-            credit_note = CreditNote(**data)
-            credit_note_repository = CreditNoteRepository(session_manager)
-            credit_note_repository.credit_note_add(credit_note)
+            if(data.get("credit_note_general_public")):
+                invoice_repository = InvoiceRepository(Invoices, session_manager)
+                invoice_repository.insert(
+                    GeneralPublic(
+                        **data.get("credit_note_general_public")
+                    )
+                )
 
             if(data.get("credit_note_fixed_data")):
                 credit_note_fixed_data_repository = CreditNoteFixedDataRepository(session_manager)
                 credit_note_fixed_data_repository.credit_note_fixed_data_add(
                     CreditNoteFixedData(**data.get("credit_note_fixed_data"))
                 )
+            
+            credit_note_repository = CreditNoteRepository(session_manager)
+            credit_note_repository.credit_note_add(
+                CreditNote(**data)
+            )
 
-            return Ok("Credit note created successfully")
+            if(data.get("credit_note_cfdi_relationship")):
+                credit_note_repository.add_relationship(
+                    CfdisRelationship(**data.get("credit_note_cfdi_relationship"))
+                )
+
+            return Ok(ActionTypes.CREDIT_NOTES_SEARCH.value)
     except Exception as e:
         logger.error(e)
         return Err(ErrorCode.UNEXPECTED_ERROR.value)
@@ -87,43 +105,32 @@ def create_credit_note(data, context):
 @register_action("billing-collect-filter-credit-note-in")
 def search_credit_note(data, context):
     try:
-        filter = FilterCreditNotes(**data)
-
         with SessionManager() as session_manager:
             credit_note_repository = CreditNoteRepository(session_manager)
-            results = credit_note_repository.credit_note_search(filter, (len(data) > 0 or data != None))
+            match(data.get("action_type")):
+                case ActionTypes.CREDIT_NOTES_SEARCH.value:
+                    filter = FilterCreditNotes(**data["filter_credit_notes"])
+                    results = credit_note_repository.credit_note_search(filter, (len(data) > 0 or data != None))
 
+                    formatted_results = [
+                        replace_to_str(
+                            {column: getattr(result, column) for column in result._fields}
+                        )
+                        for result in results
+                    ]
+                case ActionTypes.CFDI_RELATIONSHIP_SEARCH.value:
+                    filter = FilterBilling(**data["filter_billing"])
+                    results = credit_note_repository.credit_note_cfdi_search(filter, (len(data) > 0 or data != None))
+
+                    formatted_results = [replace_to_str(item.model_dump()) for item in results]
+                case _:
+                    return Err(ErrorCode.CASE_NOT_VALID.value)
+            
             if results == None or len(results) == 0:
                 return Ok("No results")
             
-            formatted_results = [
-                    replace_to_str(
-                        {column: getattr(result, column) for column in result._fields}
-                    )
-                    for result in results
-                ]
 
             return Ok(formatted_results)
-    except Exception as e:
-        logger.error(e)
-        return Err(ErrorCode.UNEXPECTED_ERROR.value)
-    
-@register_action("billing-collect-credit-note-cfdi-relate-in")
-def relate_cfdi_credit_note(data, context):
-    try:
-        filter = FilterBilling(**data)
-
-        with SessionManager() as session_manager:
-            credit_note_repository = CreditNoteRepository(session_manager)
-            results = credit_note_repository.credit_note_cfdi_search(filter)
-
-        if results == None or len(results) == 0:
-            return Ok("No results")
-        
-        formatted_results = [item.model_dump() for item in results]
-        formatted_results_str = [replace_to_str(item) for item in formatted_results]
-
-        return Ok(formatted_results_str)
     except Exception as e:
         logger.error(e)
         return Err(ErrorCode.UNEXPECTED_ERROR.value)

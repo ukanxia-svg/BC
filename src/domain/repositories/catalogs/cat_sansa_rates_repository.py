@@ -5,11 +5,16 @@ from domain.strategies.catalogs.cat_sansa_rates_strategy import CatSansaRatesStr
 from domain.utils.query_builder import QueryBuilder
 from ..base_repository import BaseRepository
 from sqlalchemy import cast, String
+from sqlmodel import func, select
 
 
 class CatSansaRatesRepository(BaseRepository):
     def __init__(self, model, session):
         super().__init__(model, session)
+
+    def get_cat_sansa_rate_by_id(self, cat_sansa_rate_id: str):
+        query = select(CatSansaRates).where(CatSansaRates.cat_sansa_rate_id == cat_sansa_rate_id)
+        return self.session.session.exec(query).one()
 
     def perform_search(self, search_query):
         builder = QueryBuilder(self.model)
@@ -38,7 +43,7 @@ class CatSansaRatesRepository(BaseRepository):
             CatSansaRates.discount,
             CatSansaRates.luggage,
             CatSansaRates.weight,
-            CatSansaRates.pernocta,
+            # CatSansaRates.pernocta,
             CatMonedaSat.long_name.label("cat_moneda_sat_name"),
             CatMonedaSat.cat_moneda_sat_id,
             CatStatus.name.label("object_status_id"),
