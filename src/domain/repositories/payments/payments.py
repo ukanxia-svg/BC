@@ -144,12 +144,12 @@ class PaymentRepository:
         if filter_billing.date_init:
             query = query.where(
                 payment_table.c.created_at
-                >= datetime.strptime(filter_billing.date_init, "%Y-%m-%d")
+                >= datetime.strptime(filter_billing.date_init, "%d/%m/%Y")
             )
         if filter_billing.date_end:
             query = query.where(
                 payment_table.c.created_at
-                <= datetime.strptime(filter_billing.date_end, "%Y-%m-%d")
+                <= datetime.strptime(filter_billing.date_end, "%d/%m/%Y")
             )
         if filter_billing.customer_id:
             query = query.where(
