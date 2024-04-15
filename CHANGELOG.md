@@ -1,3 +1,16 @@
+## 0.13.2 (2024-04-15)
+
+### Fix
+
+- Se corrige el error en mi evento billing-collect-relatioship-invoice-cfdi-search-in dentro del worker
+- actualizo la version de protobus en mi worker
+- Se resuelven conflictos del merge de la rama de dev a mi rama
+- Actualizo la funcion de get_relationship_cfdi_filter agregando un campo mas que se va a mostrar
+- Se resuelven conflictos con el merge de dev
+- Se suben cambios a mi rama de CFDI
+- Se resuelven conflictos de la rama de dev
+- Se actualiza la version de ds-protobus en requirements.txt
+
 ## 0.13.1 (2024-04-15)
 
 ### Fix
