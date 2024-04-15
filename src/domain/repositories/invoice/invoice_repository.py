@@ -231,7 +231,7 @@ class InvoiceRepository(BaseRepository):
                 general_public.c.year,
                 cat_moneda_sat.c.c_moneda,
                 cat_moneda_sat.c.name.label("moneda_name"),
-                cat_moneda_sat.c.short_name,
+                cat_moneda_sat.c.short_name.label("moneda_short_name"),
                 cat_metodopago_sat.c.metodopago_sat,
                 cat_metodopago_sat.c.name.label("metodo_pago_name"),
                 cat_formapago_sat.c.formapago_sat,
