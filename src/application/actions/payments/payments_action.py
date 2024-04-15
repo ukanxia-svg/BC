@@ -192,6 +192,9 @@ def get_cat_banking_institution(information):
 def payment_create_in(information, context):
     with SessionManager() as session_manager:
         data_payment = Payment(**information)
+        tax = CatTaxesRepository(session_manager).get_cat_taxes(data_payment.cat_tax_id)
+        tax_amount = data_payment.total_amount * tax.tax_number
+        data_payment.subtotal_amount = data_payment.total_amount - tax_amount
         payment_repository = PaymentRepository(session_manager)
         payment_repository.payment_add(data_payment)
 

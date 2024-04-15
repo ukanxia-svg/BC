@@ -1,3 +1,21 @@
+## 0.13.1 (2024-04-15)
+
+### Fix
+
+- Fixes for types and insert
+- Fixes for endpoints
+- Return type changed
+- Changed return method
+- Changed return
+- Company id field
+
+## 0.13.0 (2024-04-15)
+
+### Feat
+
+- **Se-actualiza-los-subtotales-en-la-insercion-del-pago**: Se actualiza los subtotales en la insercion del pago
+- **Se-genera-el-nueva-accion-dominio-de-evento-de-accounting**: Se genera el nueva accion dominio de evento de accounting
+
 ## 0.12.4 (2024-04-12)
 
 ### Fix

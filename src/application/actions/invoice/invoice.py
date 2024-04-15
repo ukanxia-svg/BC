@@ -318,16 +318,16 @@ def invoice_detail_list_by_invoice_id(data, context):
 
 
 @register_action("billing-collect-object-status-get-in")
-def get_object_status_ids(context):
+def get_object_status_id(data, context):
     try:
         with SessionManager() as session_manager:
             repository = InvoiceRepository(Invoices, session_manager)
 
             results = repository.get_object_status_ids()
 
-            formatted_results = [item.model.dump() for item in results]
+            results = [replace_to_str(data) for data in results]
 
-            return Ok(formatted_results)
+            return Ok(results)
     except Exception as e:
         return Err(f"Unexpected error: {str(e)}")
     

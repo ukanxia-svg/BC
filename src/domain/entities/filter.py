@@ -46,13 +46,13 @@ class UpdateCustomer(BaseModel):
 
 
 class FilterCreditNotes(BaseModel):
-    interinvoice_folio_start: Optional[int] = Field(default=None)
-    interinvoice_folio_end: Optional[int] = Field(default=None)
+    credit_note_id: Optional[uuid.UUID] = Field(default=None)
+    company_id: Optional[uuid.UUID] = Field(default=None)
     serial: Optional[str] = Field(default=None)
     credit_note_folio_start: Optional[str] = Field(default=None)
     credit_note_folio_end: Optional[str] = Field(default=None)
-    date_init: Optional[datetime.datetime] = Field(default=None)
-    date_end: Optional[datetime.datetime] = Field(default=None)
+    date_init: Optional[str] = Field(default=None)
+    date_end: Optional[str] = Field(default=None)
     client_names: Optional[str] = Field(default=None)
     client_short_names: Optional[str] = Field(default=None)
     customer_ids: Optional[str] = Field(default=None)
@@ -65,6 +65,7 @@ class FilterCreditNotes(BaseModel):
     cancellation_request_id: Optional[uuid.UUID] = Field(default=None)
     cancellation_request_status: Optional[str] = Field(default=None)
     cancellation_request_date: Optional[datetime.datetime] = Field(default=None)
+    uuid_postmark: Optional[uuid.UUID] = Field(default=None)
 
 
 class FilterInvoiceForCFDIRelationship(BaseModel):
