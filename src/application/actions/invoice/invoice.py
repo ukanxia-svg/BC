@@ -335,18 +335,22 @@ def get_object_status_id(data, context):
 @register_action("billing-collect-relatioship-invoice-cfdi-search-in")
 def search_customer_action(_filtersbillingcfdi, context):
     try:
+        event = context["event"]
         _filtersbillingcfdi['date_invoice_init'] = datetime.strptime(_filtersbillingcfdi['date_invoice_init'], "%Y-%m-%d").date()
         _filtersbillingcfdi['date_invoice_end'] = datetime.strptime(_filtersbillingcfdi['date_invoice_end'], "%Y-%m-%d").date()
-    except ValueError as e:
-        return Err(f"Error processing date: {str(e)}")
 
-    filters = FilterInvoiceForCFDIRelationship(**_filtersbillingcfdi)
+        filters = FilterInvoiceForCFDIRelationship(**_filtersbillingcfdi)
 
-    with SessionManager() as session_manager:
-        # Asegúrate de que aquí estás pasando el objeto de sesión correcto
-        invoice_repo = InvoiceRepository(Invoices ,session_manager)
-        search_results = invoice_repo.get_relationship_cfdi_filter(filters)
+        with SessionManager() as session_manager:
+            # Asegúrate de que aquí estás pasando el objeto de sesión correcto
+            invoice_repo = InvoiceRepository(Invoices ,session_manager)
+            search_results = invoice_repo.get_relationship_cfdi_filter(filters)
 
-        formatted_results = [replace_to_str(result) for result in search_results]
+            formatted_results = [replace_to_str(result) for result in search_results]
 
-        return Ok(formatted_results)
+            return Ok(formatted_results)
+    except Exception as e:
+        logger.error(f"Error executing action {event}: {e}", exc_info=True)
+        return Err(ErrorCode.INVALID_DATA)
+
+    
