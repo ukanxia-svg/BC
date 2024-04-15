@@ -352,15 +352,27 @@ def get_object_status_id(data, context):
             return Ok(results)
     except Exception as e:
         return Err(f"Unexpected error: {str(e)}")
+    
 
 @register_action("billing-collect-relatioship-invoice-cfdi-search-in")
 def search_customer_action(_filtersbillingcfdi, context):
-    filters = FilterInvoiceForCFDIRelationship(**_filtersbillingcfdi)
+    try:
+        event = context["event"]
+        _filtersbillingcfdi['date_invoice_init'] = datetime.strptime(_filtersbillingcfdi['date_invoice_init'], "%Y-%m-%d").date()
+        _filtersbillingcfdi['date_invoice_end'] = datetime.strptime(_filtersbillingcfdi['date_invoice_end'], "%Y-%m-%d").date()
 
-    with SessionManager() as session_manager:
-        invoice_repo = InvoiceRepository(session_manager)
-        search_results = invoice_repo.get_relationship_cfdi_filter(filters)
+        filters = FilterInvoiceForCFDIRelationship(**_filtersbillingcfdi)
 
-        formatted_results = [replace_to_str(result) for result in search_results]
+        with SessionManager() as session_manager:
+            # Asegúrate de que aquí estás pasando el objeto de sesión correcto
+            invoice_repo = InvoiceRepository(Invoices ,session_manager)
+            search_results = invoice_repo.get_relationship_cfdi_filter(filters)
 
-        return Ok(formatted_results)
+            formatted_results = [replace_to_str(result) for result in search_results]
+
+            return Ok(formatted_results)
+    except Exception as e:
+        logger.error(f"Error executing action {event}: {e}", exc_info=True)
+        return Err(ErrorCode.INVALID_DATA)
+
+    
