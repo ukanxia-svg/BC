@@ -14,7 +14,7 @@ from domain.entities.customers.customers import Customers
 from domain.entities.invoice.electronic_postmark import ElectronicPostmark
 from domain.entities.filter import FilterInvoiceForCFDIRelationship
 from domain.utils.constants import SCHEMA_BILLING
-
+from datetime import datetime, timedelta, timezone
 
 class InvoiceRepository(BaseRepository):
 
@@ -260,47 +260,29 @@ class InvoiceRepository(BaseRepository):
         query = select(CatStatus.cat_status_id, CatStatus.name)
 
         return self.session.session.execute(query).all()
+    
 
     def get_relationship_cfdi_filter(self, filter: FilterInvoiceForCFDIRelationship):
+        start_date = filter.date_invoice_init
+        end_date = filter.date_invoice_end
+
         query = (
-            select(
-                Invoices.folio,
-                Invoices.date_invoice,
-                Customers.short_name,
-                Invoices.invoice_id,
-            )
+            select(Invoices, Customers.short_name, ElectronicPostmark.tracking_folio)
             .join(Customers, Invoices.customer_id == Customers.customer_id)
-            .where(
-                Invoices.date_invoice.between(
-                    filter.date_invoice_start, filter.date_invoice_end
-                )
-            )
+            .join(ElectronicPostmark, ElectronicPostmark.cfdi_id == Invoices.invoice_id, isouter=True)  
+            .where(Invoices.date_invoice.between(start_date, end_date))
             .limit(5)
         )
 
-        invoice_results = self.session_manager.session.exec(query).all()
+        results = self.session_manager.session.exec(query).all()
 
         final_results = []
-        for invoice_result in invoice_results:
-            invoice_id = invoice_result.invoice_id
-            electronic_postmark = self.session_manager.session.exec(
-                select(ElectronicPostmark.tracking_folio).where(
-                    ElectronicPostmark.invoice_id == invoice_id
-                )
-            ).first()
-
-            tracking_folio = (
-                electronic_postmark.tracking_folio
-                if electronic_postmark
-                else "No encontrado"
-            )
-            final_results.append(
-                {
-                    "folio": invoice_result.folio,
-                    "date_invoice": invoice_result.date_invoice,
-                    "short_name": invoice_result.short_name,
-                    "tracking_folio": tracking_folio,
-                }
-            )
+        for invoice, short_name, tracking_folio in results:
+            final_results.append({
+                "folio": invoice.folio,
+                "date_invoice": invoice.date_invoice.strftime("%Y-%m-%d"),
+                "short_name": short_name,
+                "tracking_folio": tracking_folio if tracking_folio else "No encontrado"
+            })
 
         return final_results

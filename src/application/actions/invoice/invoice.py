@@ -330,13 +330,21 @@ def get_object_status_ids(context):
             return Ok(formatted_results)
     except Exception as e:
         return Err(f"Unexpected error: {str(e)}")
+    
 
 @register_action("billing-collect-relatioship-invoice-cfdi-search-in")
 def search_customer_action(_filtersbillingcfdi, context):
+    try:
+        _filtersbillingcfdi['date_invoice_init'] = datetime.strptime(_filtersbillingcfdi['date_invoice_init'], "%Y-%m-%d").date()
+        _filtersbillingcfdi['date_invoice_end'] = datetime.strptime(_filtersbillingcfdi['date_invoice_end'], "%Y-%m-%d").date()
+    except ValueError as e:
+        return Err(f"Error processing date: {str(e)}")
+
     filters = FilterInvoiceForCFDIRelationship(**_filtersbillingcfdi)
 
     with SessionManager() as session_manager:
-        invoice_repo = InvoiceRepository(session_manager)
+        # Asegúrate de que aquí estás pasando el objeto de sesión correcto
+        invoice_repo = InvoiceRepository(Invoices ,session_manager)
         search_results = invoice_repo.get_relationship_cfdi_filter(filters)
 
         formatted_results = [replace_to_str(result) for result in search_results]
