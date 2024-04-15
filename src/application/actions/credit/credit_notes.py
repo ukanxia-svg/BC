@@ -92,9 +92,9 @@ def create_credit_note(data, context):
                 CreditNote(**data)
             )
 
-            if(data.get("credit_note_cfdi_relationship")):
+            for cfdi_data in data.get("credit_note_cfdi_relationship"):
                 credit_note_repository.add_relationship(
-                    CfdisRelationship(**data.get("credit_note_cfdi_relationship"))
+                    CfdisRelationship(**cfdi_data)
                 )
 
             return Ok(ActionTypes.CREDIT_NOTES_SEARCH.value)
