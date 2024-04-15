@@ -1,5 +1,5 @@
 # from fastapi import Query
-from domain.entities.payments.payments import Payment, BankfeedPayment
+from domain.entities.payments.payments import Payment
 from domain.entities.payments.bank_deposit import BankDeposit
 from domain.entities.catalogs.cat_banking_institutions import CatBankingInstitution
 from domain.entities.payments.payment_bank_deposit import PaymentBankDeposit
@@ -17,7 +17,7 @@ class BankfeedPaymentRepository:
     def __init__(self, session_manager) -> None:
         self.session_manager = session_manager
 
-    def payment_add(self, payment: BankfeedPayment):
+    def payment_add(self, payment):
         self.session_manager.session.add(payment)
 
     def payments_list(self, query, _filterbilling: FilterBilling):

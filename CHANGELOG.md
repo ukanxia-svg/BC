@@ -1,3 +1,10 @@
+## 0.13.0 (2024-04-15)
+
+### Feat
+
+- **Se-actualiza-los-subtotales-en-la-insercion-del-pago**: Se actualiza los subtotales en la insercion del pago
+- **Se-genera-el-nueva-accion-dominio-de-evento-de-accounting**: Se genera el nueva accion dominio de evento de accounting
+
 ## 0.12.4 (2024-04-12)
 
 ### Fix
