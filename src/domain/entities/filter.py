@@ -19,10 +19,17 @@ class FilterBilling(BaseModel):
     name: Optional[str] = Field(default=None)
     rfc: Optional[str] = Field(default=None)
     zip_code: Optional[str] = Field(default=None)
+    street: Optional[str] = Field(default=None)
+    country: Optional[str] = Field(default=None)
     sap_reference: Optional[str] = Field(default=None)
     cat_status_id: Optional[str] = Field(default=None)
     action_type: Optional[str] = Field(default=None)
-
+    regimenfiscal_sat: Optional[str] = Field(default=None)
+    street: Optional[str] = Field(default=None)
+    outdoor_number: Optional[str] = Field(default=None)
+    indoor_number: Optional[str] = Field(default=None)
+    neighborhood: Optional[str] = Field(default=None)
+    search_customer: Optional[str] = Field(default=None)
 
 class UpdateCustomer(BaseModel):
     associate: Optional[bool] = Field(default=0)
