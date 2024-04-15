@@ -10,6 +10,7 @@ from domain.entities.catalogs.cat_status import CatStatus
 from domain.entities.catalogs.object_status import ObjectStatus
 
 from domain.entities.invoice.general_public import GeneralPublic
+from domain.entities.invoice.invoice_fix_data import InvoiceFixData
 from domain.entities.customers.customers import Customers
 from domain.entities.invoice.electronic_postmark import ElectronicPostmark
 from domain.entities.filter import FilterInvoiceForCFDIRelationship
@@ -267,9 +268,10 @@ class InvoiceRepository(BaseRepository):
         end_date = filter.date_invoice_end
 
         query = (
-            select(Invoices, Customers.short_name, ElectronicPostmark.tracking_folio)
+            select(Invoices, Customers.short_name, ElectronicPostmark.tracking_folio, InvoiceFixData.name)
             .join(Customers, Invoices.customer_id == Customers.customer_id)
             .join(ElectronicPostmark, ElectronicPostmark.cfdi_id == Invoices.invoice_id, isouter=True)  
+            .join(InvoiceFixData, InvoiceFixData.invoice_id == Invoices.invoice_id)
             .where(Invoices.date_invoice.between(start_date, end_date))
             .limit(5)
         )
@@ -277,11 +279,12 @@ class InvoiceRepository(BaseRepository):
         results = self.session_manager.session.exec(query).all()
 
         final_results = []
-        for invoice, short_name, tracking_folio in results:
+        for invoice, short_name, tracking_folio, name in results:
             final_results.append({
                 "folio": invoice.folio,
                 "date_invoice": invoice.date_invoice.strftime("%Y-%m-%d"),
                 "short_name": short_name,
+                "name": name,
                 "tracking_folio": tracking_folio if tracking_folio else "No encontrado"
             })
 
