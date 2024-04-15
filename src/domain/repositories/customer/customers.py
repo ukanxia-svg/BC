@@ -7,7 +7,7 @@ from domain.entities.customers.customer_name_regimenfiscal import (
 )
 from domain.entities.filter import FilterBilling, UpdateCustomer
 from domain.entities.catalogs.cat_regimenfiscal_sat import CatRegimenfiscalSat
-from sqlmodel import func, select
+from sqlmodel import func, or_, select
 from datetime import datetime
 from typing import List, Optional
 
@@ -90,92 +90,102 @@ class CustomerRepository:
 
         return result_list
 
-    def apply_customer_filters(self, filters: FilterBilling):
+    def apply_customer_filters(self, search_customer: Optional[str] = None):
         query = select(Customers)
 
-        if filters.short_name:
-            query = query.where(Customers.short_name == filters.short_name)
-        if filters.name:
-            query = query.where(Customers.name == filters.name)
-        if filters.rfc:
-            query = query.where(Customers.rfc == filters.rfc)
-        if filters.zip_code:
-            query = query.where(Customers.zip_code == filters.zip_code)
-        if filters.sap_reference:
-            query = query.where(Customers.sap_reference == filters.sap_reference)
+        # Aplica filtros solo si search_customer tiene un valor significativo
+        if search_customer:
+            search_pattern = f"%{search_customer.upper()}%"
+            query = query.where(
+                or_(
+                    func.upper(Customers.name).like(search_pattern),
+                    func.upper(Customers.rfc).like(search_pattern),
+                    func.upper(Customers.short_name).like(search_pattern),
+                    func.upper(Customers.long_name).like(search_pattern),
+                    func.upper(Customers.zip_code).like(search_pattern),
+                    func.upper(Customers.sap_reference).like(search_pattern),
+                    func.upper(Customers.cie_sap).like(search_pattern),
+                    func.upper(Customers.subsidiary_id).like(search_pattern)
+                )
+            )
 
-        return self.session_manager.session.exec(query).all()
+        customers = self.session_manager.session.exec(query).all()
+        return customers
 
     def search_customers(self, name: Optional[str] = None) -> List[dict]:
         if not name:
             return []
-        with self.session_manager.session as session:
-            query = (
-                select(
-                    Customers, 
-                    CustomerNames, 
-                    CustomerAddress, 
-                    CatRegimenfiscalSat
-                )
-                .join(CustomerNames, Customers.customer_id == CustomerNames.customer_id)
-                .join(CustomerAddress, CustomerNames.customer_name_id == CustomerAddress.customer_name_id)
-                .join(CustomerNameRegimenFiscal, CustomerNames.customer_name_id == CustomerNameRegimenFiscal.customer_name_id)
-                .join(CatRegimenfiscalSat, CustomerNameRegimenFiscal.regimenfiscal_id == CatRegimenfiscalSat.cat_regimenfiscal_sat_id)
-                .where(
-                    func.upper(Customers.name).contains(f"%{name.upper()}%") |
-                    func.upper(Customers.rfc).contains(f"%{name.upper()}%") |
-                    func.upper(Customers.short_name).contains(f"%{name.upper()}%") |
-                    func.upper(CustomerAddress.street).contains(f"%{name.upper()}%") |
-                    func.upper(CustomerAddress.zip_code).contains(f"%{name.upper()}%") |
-                    func.upper(CustomerAddress.locality).contains(f"%{name.upper()}%") |
-                    func.upper(CustomerAddress.borough).contains(f"%{name.upper()}%") |
-                    func.upper(CustomerAddress.state).contains(f"%{name.upper()}%") |
-                    func.upper(CustomerAddress.country).contains(f"%{name.upper()}%") |
-                    func.upper(CatRegimenfiscalSat.regimenfiscal_sat).contains(f"%{name.upper()}%") |
-                    func.upper(CatRegimenfiscalSat.short_name).contains(f"%{name.upper()}%") |
-                    func.upper(CatRegimenfiscalSat.name).contains(f"%{name.upper()}%") |
+        query = (
+            select(
+                Customers, 
+                CustomerNames, 
+                CustomerAddress, 
+                CatRegimenfiscalSat
+            )
+            .join(CustomerNames, Customers.customer_id == CustomerNames.customer_id)
+            .join(CustomerAddress, CustomerNames.customer_name_id == CustomerAddress.customer_name_id)
+            .join(CustomerNameRegimenFiscal, CustomerNames.customer_name_id == CustomerNameRegimenFiscal.customer_name_id)
+            .join(CatRegimenfiscalSat, CustomerNameRegimenFiscal.regimenfiscal_id == CatRegimenfiscalSat.cat_regimenfiscal_sat_id)
+            .where(
+                or_(
+                    func.upper(Customers.name).contains(f"%{name.upper()}%"),
+                    func.upper(Customers.rfc).contains(f"%{name.upper()}%"),
+                    func.upper(Customers.short_name).contains(f"%{name.upper()}%"),
+                    func.upper(CustomerAddress.street).contains(f"%{name.upper()}%"),
+                    func.upper(CustomerAddress.zip_code).contains(f"%{name.upper()}%"),
+                    func.upper(CustomerAddress.locality).contains(f"%{name.upper()}%"),
+                    func.upper(CustomerAddress.borough).contains(f"%{name.upper()}%"),
+                    func.upper(CustomerAddress.state).contains(f"%{name.upper()}%"),
+                    func.upper(CustomerAddress.country).contains(f"%{name.upper()}%"),
+                    func.upper(CatRegimenfiscalSat.regimenfiscal_sat).contains(f"%{name.upper()}%"),
+                    func.upper(CatRegimenfiscalSat.short_name).contains(f"%{name.upper()}%"),
+                    func.upper(CatRegimenfiscalSat.name).contains(f"%{name.upper()}%"),
                     func.upper(CatRegimenfiscalSat.long_name).contains(f"%{name.upper()}%")
                 )
             )
-            results = session.exec(query).all()
+            .order_by(Customers.name)
+            .limit(5)
+        )
+        results = self.session_manager.session.exec(query).all()
 
-            formatted_results = []
-            for customer, customer_name, customer_address, cat_regimenfiscal_sat in results:
-                full_address = ", ".join(filter(None, [
-                    customer_address.street,
-                    customer_address.outdoor_number,
-                    customer_address.indoor_number,
-                    customer_address.neighborhood,
-                    customer_address.zip_code,
-                    customer_address.country,
-                    customer_address.locality,
-                    customer_address.borough,
-                    customer_address.state
-                ]))
-                formatted_results.append({
-                    "customer_id": customer.customer_id,
-                    "name": customer.name,
-                    "customer_name_id": customer_name.customer_name_id,
-                    "customer_name": customer_name.customer_name,
-                    "rfc": customer_name.rfc,
-                    "customer_address_id": customer_address.customer_address_id,
-                    "full_address": full_address,
-                    "street": customer_address.street,
-                    "zip_code": customer_address.zip_code,
-                    "locality": customer_address.locality,
-                    "borough": customer_address.borough,
-                    "outdoor_number": customer_address.outdoor_number,
-                    "indoor_number": customer_address.indoor_number,
-                    "neighborhood": customer_address.neighborhood,
-                    "country": customer_address.country,
-                    "state": customer_address.state,
-                    "cat_regimenfiscal_sat_id": cat_regimenfiscal_sat.cat_regimenfiscal_sat_id,
-                    "regimenfiscal_sat": cat_regimenfiscal_sat.regimenfiscal_sat,
-                    "long_name": cat_regimenfiscal_sat.long_name
-                    # Añade aquí más campos según sea necesario
-                })
+        formatted_results = []
+        for customer, customer_name, customer_address, cat_regimenfiscal_sat in results:
+            full_address = ", ".join(filter(None, [
+                customer_address.street,
+                customer_address.outdoor_number,
+                customer_address.indoor_number,
+                customer_address.neighborhood,
+                customer_address.zip_code,
+                customer_address.country,
+                customer_address.locality,
+                customer_address.borough,
+                customer_address.state
+            ]))
+            formatted_results.append({
+                "customer_id": customer.customer_id,
+                "name": customer.name,
+                "customer_name_id": customer_name.customer_name_id,
+                "customer_name": customer_name.customer_name,
+                "rfc": customer_name.rfc,
+                "customer_address_id": customer_address.customer_address_id,
+                "full_address": full_address,
+                "street": customer_address.street,
+                "zip_code": customer_address.zip_code,
+                "locality": customer_address.locality,
+                "borough": customer_address.borough,
+                "outdoor_number": customer_address.outdoor_number,
+                "indoor_number": customer_address.indoor_number,
+                "neighborhood": customer_address.neighborhood,
+                "country": customer_address.country,
+                "state": customer_address.state,
+                "cat_regimenfiscal_sat_id": cat_regimenfiscal_sat.cat_regimenfiscal_sat_id,
+                "regimenfiscal_sat": cat_regimenfiscal_sat.regimenfiscal_sat,
+                "long_name": cat_regimenfiscal_sat.long_name
+                # Añade aquí más campos según sea necesario
+            })
 
-            return formatted_results
+        return formatted_results
+
 
     def get_customer_by_id(self, customer_id: str):
         query = select(Customers).where(Customers.customer_id == customer_id)

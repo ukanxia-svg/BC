@@ -29,7 +29,7 @@ class FilterBilling(BaseModel):
     outdoor_number: Optional[str] = Field(default=None)
     indoor_number: Optional[str] = Field(default=None)
     neighborhood: Optional[str] = Field(default=None)
-
+    search_customer: Optional[str] = Field(default=None)
 
 class UpdateCustomer(BaseModel):
     associate: Optional[bool] = Field(default=0)
