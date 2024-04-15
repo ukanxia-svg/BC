@@ -1,3 +1,14 @@
+## 0.13.1 (2024-04-15)
+
+### Fix
+
+- Fixes for types and insert
+- Fixes for endpoints
+- Return type changed
+- Changed return method
+- Changed return
+- Company id field
+
 ## 0.13.0 (2024-04-15)
 
 ### Feat
