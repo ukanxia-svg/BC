@@ -1,4 +1,3 @@
-import json
 import logging
 import pendulum
 from datetime import datetime, timedelta
@@ -292,23 +291,16 @@ def invoices_list(data, context):
             if data != None and len(data) > 0:
                 filter = FilterBilling(**data)
 
-                result = repository.get_invoices_for_credit_notes(filter)
-                formatted_results = []
-                for item in result:
-                    dta = dict(item._mapping)
-                    data = dta["Invoices"]
-                    data = replace_to_str(dict(data.model_dump()))
-                    formatted_results.append(data)
-                    
+                results = repository.get_invoices_for_credit_notes(filter)
             else:
                 results = repository.get_invoices_base_all()
 
-                formatted_results = [
-                    replace_to_str(
-                        {column: getattr(result, column) for column in result._fields}
-                    )
-                    for result in results
-                ]
+            formatted_results = [
+                replace_to_str(
+                    {column: getattr(result, column) for column in result._fields}
+                )
+                for result in results
+            ]
 
             return Ok(formatted_results)
     except Exception as e:
@@ -338,16 +330,16 @@ def invoice_detail_list_by_invoice_id(data, context):
 
 
 @register_action("billing-collect-object-status-get-in")
-def get_object_status_ids(context):
+def get_object_status_id(data, context):
     try:
         with SessionManager() as session_manager:
             repository = InvoiceRepository(Invoices, session_manager)
 
             results = repository.get_object_status_ids()
 
-            formatted_results = [item.model.dump() for item in results]
+            results = [replace_to_str(data) for data in results]
 
-            return Ok(formatted_results)
+            return Ok(results)
     except Exception as e:
         return Err(f"Unexpected error: {str(e)}")
 

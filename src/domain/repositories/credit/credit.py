@@ -113,7 +113,7 @@ class CreditNoteRepository:
         query = select(
             CreditNote.number,
             CreditNote.credit_note_date,
-            CreditNoteInvoice.invoice_id,
+            Invoices.folio,
             CatRegimenFiscalSat.c.description
         ).join(
             CreditNoteInvoice, CreditNote.credit_note_id == CreditNoteInvoice.credit_note_id, isouter=True
@@ -121,6 +121,8 @@ class CreditNoteRepository:
             CreditNoteFixedData, CreditNote.credit_note_id == CreditNoteFixedData.credit_note_id, isouter= True
         ).join(
             CatRegimenFiscalSat, CreditNoteFixedData.cat_regimenfiscal_sat_id == CatRegimenFiscalSat.c.cat_regimenfiscal_sat_id, isouter= True
+        ).join(
+            Invoices, Invoices.invoice_id == CreditNoteInvoice.invoice_id, isouter=True
         )
 
         if isAFilteredSearch:

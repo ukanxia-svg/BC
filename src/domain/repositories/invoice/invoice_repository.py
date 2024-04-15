@@ -235,9 +235,51 @@ class InvoiceRepository(BaseRepository):
         return results
 
     def get_invoices_for_credit_notes(self, filter: FilterBilling):
-        query = select(Invoices).join(
-                ObjectStatus, Invoices.object_status_id == ObjectStatus.object_status_id, isouter=True
-            ).where(ObjectStatus.cat_status_id == filter.cat_status_id)
+        cat_moneda_sat = Table(
+            "cat_moneda_sat",
+            self.metadata,
+            autoload_with=self.session.session.bind,
+            schema=SCHEMA_BILLING,
+        )
+        query = select(
+                    Invoices.folio,
+                    Invoices.customer_id,
+                    Invoices.object_status_id,
+                    Invoices.company_id,
+                    Invoices.subsidiary_id,
+                    Invoices.product_id,
+                    Invoices.date_invoice,
+                    Invoices.date_create,
+                    Invoices.date_upgrade, 
+                    Invoices.subtotal, 
+                    Invoices.total, 
+                    Invoices.iva_amount, 
+                    Invoices.ieps_amount, 
+                    Invoices.iva_amount_withheld, 
+                    Invoices.iva_cat_taxes_id, 
+                    Invoices.ieps_cat_taxes_id, 
+                    Invoices.withheld_iva_cat_taxes_id, 
+                    Invoices.cat_metodopago_sat_id, 
+                    Invoices.cat_formapago_sat_id, 
+                    Invoices.cat_moneda_sat_id, 
+                    Invoices.business_area, 
+                    Invoices.observations, 
+                    Invoices.exchange_rate, 
+                    Invoices.payment_condition, 
+                    Invoices.cost_center, 
+                    Invoices.is_electronic, 
+                    Invoices.requesting_user,
+                    Invoices.discount, 
+                    Invoices.cat_invoice_outer_id_id,
+                    Customers.short_name,
+                    cat_moneda_sat.c.c_moneda
+                ).join(
+                    ObjectStatus, Invoices.object_status_id == ObjectStatus.object_status_id, isouter=True
+                ).join(
+                    Customers, Invoices.customer_id == Customers.customer_id, isouter=True
+                ).join(
+                    cat_moneda_sat, Invoices.cat_moneda_sat_id == cat_moneda_sat.c.cat_moneda_sat_id, isouter=True
+                ).where(ObjectStatus.cat_status_id == filter.cat_status_id)
 
         if filter.customer_id != None:
             query = query.where(Invoices.customer_id == filter.customer_id)
@@ -253,9 +295,14 @@ class InvoiceRepository(BaseRepository):
         return self.session.session.exec(query).all()
 
     def get_object_status_ids(self):
-        query = select(CatStatus.cat_status_id, CatStatus.name)
+        query = select(
+            ObjectStatus.object_status_id,
+            CatStatus.name
+        ).join(
+            CatStatus, ObjectStatus.cat_status_id == CatStatus.cat_status_id, isouter=True
+        )
 
-        return self.session.session.execute(query).all()
+        return self.session.session.exec(query).mappings().all()
 
     def get_relationship_cfdi_filter(self, filter: FilterInvoiceForCFDIRelationship):
         query = (
