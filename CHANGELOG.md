@@ -1,3 +1,11 @@
+## 0.12.4 (2024-04-12)
+
+### Fix
+
+- Se actualiza la version de ds-protobus en requirements.txt
+- Se realiza un fliltro solo para devolver Customers
+- Se corrige un error en la repeticion de busqueda de cliente
+
 ## 0.12.3 (2024-04-10)
 
 ### Fix
