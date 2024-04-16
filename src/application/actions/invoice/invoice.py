@@ -62,7 +62,7 @@ def invoice_created(data, context):
                 subtotal = Decimal(0.0)
                 total = Decimal(0.0)
                 iva = Decimal(0.0)
-                tasa_iva = global_invoice.get("IVA")
+                tasa_iva = global_invoice.get("tax_number")
                 tasa_iva = float(tasa_iva)
                 invoice_calculated_iva_witheld = Decimal(0.0)
                 invoice_calculated_iva_ieps = Decimal(0.0)
