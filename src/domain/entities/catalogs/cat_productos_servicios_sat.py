@@ -5,10 +5,6 @@ from datetime import datetime
 from domain.utils.constants import SCHEMA_BILLING
 import uuid
 
-
-if TYPE_CHECKING:
-    from src.domain.entities.invoice.invoice_details import InvoiceDetails
-
 class CatProductosServiciosSat(ModelBase, table=True):
     __tablename__ = "cat_productos_servicios_sat"
     __table_args__ = {"schema": SCHEMA_BILLING, "extend_existing": True}
@@ -20,5 +16,3 @@ class CatProductosServiciosSat(ModelBase, table=True):
     ieps_trasladado: str = Field(default=None) 
     palabras_similares: str = Field(default=None)
     object_status_id: Optional[uuid.UUID]
-
-    link_invoice_detail_producto_servicio: List["InvoiceDetails"] = Relationship(back_populates="invoice_detail_producto_servicio")
