@@ -1,3 +1,9 @@
+## 0.14.0 (2024-04-16)
+
+### Fix
+
+- **se-agregan-columnas-a-eventos-de-busqueda**: se agrega informacion de busqueda
+
 ## 0.13.2 (2024-04-15)
 
 ### Fix
