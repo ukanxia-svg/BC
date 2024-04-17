@@ -7,7 +7,7 @@ from sqlmodel import select
 from typing import List, Optional
 from datetime import datetime
 
-class CompaniRepository:
+class CompanyRepository:
     def __init__(self, session_manager) -> None:
         self.session_manager = session_manager
 
