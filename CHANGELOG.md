@@ -1,3 +1,13 @@
+## 0.14.2 (2024-04-17)
+
+### Fix
+
+- Se sustituye una i por una y en CompanyRepository
+- se actualiza un el modelo de company
+- Se actualiza la version de ds-protobus
+- Subo la tarea de listar los productos cuando mando el id de la compañia y la subsidiaria
+- se sube un cambio en el archivo de status_enums.py
+
 ## 0.14.1 (2024-04-16)
 
 ### Fix
