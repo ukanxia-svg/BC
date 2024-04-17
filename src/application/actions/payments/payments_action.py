@@ -195,6 +195,7 @@ def payment_create_in(information, context):
         tax = CatTaxesRepository(session_manager).get_cat_taxes(data_payment.cat_tax_id)
         tax_amount = data_payment.total_amount * tax.tax_number
         data_payment.subtotal_amount = data_payment.total_amount - tax_amount
+        data_payment.object_status_id = "df459210-c83b-4025-ad1e-0aad16de5fee"
         payment_repository = PaymentRepository(session_manager)
         payment_repository.payment_add(data_payment)
 
