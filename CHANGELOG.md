@@ -1,3 +1,9 @@
+## 0.14.1 (2024-04-16)
+
+### Fix
+
+- **se-cambia-una-variable-de-clientes,-se-cambia-la-lectura-de-iva**: se cambia el valor de entrada de tasa de iva
+
 ## 0.14.0 (2024-04-16)
 
 ### Fix
