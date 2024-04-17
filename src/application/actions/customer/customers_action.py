@@ -87,7 +87,7 @@ def search_customer_action(_filtersbilling, context):
     with SessionManager() as session_manager:
         customer_repo = CustomerRepository(session_manager)
         search_results = customer_repo.search_customers(
-            name=filters.name
+            name=filters.search_customer
         )
 
         formatted_results = [replace_to_str(customer) for customer in search_results]
