@@ -4,9 +4,6 @@ from sqlmodel import Field, Relationship
 from typing import TYPE_CHECKING, Optional, List
 from domain.utils.constants import SCHEMA_BILLING
 
-if TYPE_CHECKING:
-    from src.domain.entities.catalogs.cat_regimenfiscal_sat import CatRegimenfiscalSat
-
 class Company(ModelBase, table=True):
     __tablename__ = "companies"
     __table_args__ = {"schema": SCHEMA_BILLING, "extend_existing": True}
