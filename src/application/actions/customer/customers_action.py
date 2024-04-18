@@ -16,10 +16,8 @@ from domain.repositories.customer.customers import (
     CustomerNameRegimenRepository,
     CustomerAddressRepository,
 )
-from datetime import datetime
 from domain.utils.replace_to_str import replace_to_str
 from domain.entities.filter import FilterBilling, UpdateCustomer
-from domain.utils.replace_to_str import replace_to_str
 from application.actions.custom_action import register_action
 
 

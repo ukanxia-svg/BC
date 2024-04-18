@@ -1,3 +1,27 @@
+## 0.14.3 (2024-04-17)
+
+## 0.14.2 (2024-04-17)
+
+### Fix
+
+- Se sustituye una i por una y en CompanyRepository
+- se actualiza un el modelo de company
+- Se actualiza la version de ds-protobus
+- Subo la tarea de listar los productos cuando mando el id de la compañia y la subsidiaria
+- se sube un cambio en el archivo de status_enums.py
+
+## 0.14.1 (2024-04-16)
+
+### Fix
+
+- **se-cambia-una-variable-de-clientes,-se-cambia-la-lectura-de-iva**: se cambia el valor de entrada de tasa de iva
+
+## 0.14.0 (2024-04-16)
+
+### Fix
+
+- **se-agregan-columnas-a-eventos-de-busqueda**: se agrega informacion de busqueda
+
 ## 0.13.2 (2024-04-15)
 
 ### Fix
