@@ -1,3 +1,10 @@
+## 0.14.4 (2024-04-18)
+
+### Fix
+
+- **se-cambia-creacion-de-uuids**: se cambia creacion de uuids
+- **se-cambia-una-variable-de-clientes,-se-cambia-la-lectura-de-iva**: se cambia el valor de entrada de tasa de iva
+
 ## 0.14.3 (2024-04-17)
 
 ## 0.14.2 (2024-04-17)
