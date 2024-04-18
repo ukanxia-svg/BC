@@ -1,0 +1,75 @@
+import logging
+from application.actions.custom_action import register_action
+from domain.utils.constants import ErrorCode
+from result import Ok, Err
+from infrastructure.session_manager import SessionManager
+
+from domain.repositories.addendas.addendas import (
+    AddendasRepository,
+    ControlsForAddendaRepository,
+    RegisterAddendasRepository
+)
+from domain.entities.addendas.addendas import (
+    Addenda,
+    ControlsForAddenda,
+    RegistersAddendasDetails,
+    RegistersAddendasHeaders
+)
+from domain.utils.replace_to_str import replace_to_str
+
+logger = logging.getLogger(__name__)
+
+@register_action("billing-collect-addendas-get-in")
+def get_addendas(data, context):
+    try:
+        with SessionManager() as session_manager:
+            addenda_repository = AddendasRepository(session_manager)
+
+            results = addenda_repository.addendas_get()
+
+            formatted_results = [replace_to_str(r.dict()) for r in results]
+
+            return Ok(formatted_results)
+    except Exception as e:
+        logger.error(e)
+        return Err(ErrorCode.UNEXPECTED_ERROR.value)
+    
+@register_action("billing-collect-addendas-add-in")
+def create_new_addenda(data, context):
+    try:
+        with SessionManager() as session_manager:        
+            addenda_repository = AddendasRepository(session_manager)
+            controls_repository = ControlsForAddendaRepository(session_manager)
+
+            addenda_repository.addenda_add(Addenda(**data))
+
+            for control in data.get("addenda_controls").get("header"):
+                controlRef = ControlsForAddenda(**control)
+                controlRef.control_position = "header"
+                controls_repository.controls_for_addenda_add(controlRef)
+            for control in data.get("addenda_controls").get("detail"):
+                controlRef = ControlsForAddenda(**control)
+                controlRef.control_position = "detail"
+                controls_repository.controls_for_addenda_add(controlRef)
+        
+        return Ok("Addenda created successfully")
+    except Exception as e:
+        logger.error(e)
+        return Err(ErrorCode.UNEXPECTED_ERROR.value)
+    
+@register_action("billing-collect-addenda-update-status-in")
+def update_addenda_status(data, context):
+    try:
+        with SessionManager() as session_manager:
+            addenda_repository = AddendasRepository(session_manager)
+
+            if(data.get("addenda_id") and data.get("object_status_id")):
+                addenda_repository.update_addenda_status(
+                    data.get("addenda_id"),
+                    data.get("object_status_id")
+                )
+            
+            return Ok("Addenda updated")
+    except Exception as e:
+        logger.error(e)
+        return Err(ErrorCode.UNEXPECTED_ERROR.value)

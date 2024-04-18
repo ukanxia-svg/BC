@@ -242,6 +242,7 @@ class InvoiceRepository(BaseRepository):
             schema=SCHEMA_BILLING,
         )
         query = select(
+                    Invoices.invoice_id,
                     Invoices.folio,
                     Invoices.customer_id,
                     Invoices.object_status_id,

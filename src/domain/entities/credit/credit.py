@@ -1,7 +1,7 @@
 import uuid
 import datetime
 from typing import Optional
-from sqlmodel import SQLModel, Field, Relationship
+from sqlmodel import Field, Relationship
 from domain.utils.constants import SCHEMA_BILLING
 from typing import List
 from ..base_entity import ModelBase
