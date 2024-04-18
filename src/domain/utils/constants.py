@@ -1,12 +1,14 @@
 import os
 from enum import Enum
 from collections import namedtuple
+import pendulum
 
 Information: namedtuple = namedtuple("Information", ["data", "context"])
 DB_SECRET_NAME = os.environ["DB_SECRET_NAME"]
 
 TZ = os.environ.get("TZ", "America/Mexico_City")
 MAX_ROWS = int(os.environ.get("MAX_ROWS", 50))
+
 
 SCHEMA_BILLING = "BILLING-COLLECT"
 
@@ -32,3 +34,10 @@ class ErrorCode(Enum):
 class ActionTypes(Enum):
     CREDIT_NOTES_SEARCH = "credit_notes_search"
     CFDI_RELATIONSHIP_SEARCH = "cfdi_relationship_search"
+    
+""" GAVV
+"""
+DATE_NOW = pendulum.now(TZ)
+REQUIRED_PRIMARY_FIELDS= ["created_by","currency_id","customer_id","company_id","subsidiary_id","reference_bankfeed", "invoices_list","payments_list"]
+REQUIRED_INVOICE_FIELDS= ["invoice_id","amount_relate_invoice","tax_id"]
+REQUIRED_PAYMENT_FIELDS= ["payment_id","payment_date","amount_relate_payment","tax_id"]

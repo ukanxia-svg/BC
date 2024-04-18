@@ -18,12 +18,18 @@ from domain.repositories.payments.payments import (
     CatBankingInstitutionRepository,
     PaymentBankDepositRepository,
     CatTaxesRepository,
+    RelationshipPaymentInvoice
 )
 from datetime import datetime
-from domain.entities.filter import FilterBilling, UpdateCustomer
+from domain.entities.filter import FilterBilling, UpdateCustomer, FilterPaymentInvoice
 from domain.utils.replace_to_str import replace, replace_to_str
 from application.actions.custom_action import register_action
 from infrastructure.session_transaction import session_transaction
+from domain.utils.response_message import ErrorMessage, OkMessage
+from domain.utils import constants
+from domain.utils.responses import ResponseInvoice, ResponsePayment
+from domain.utils.validations_requests import parse_request_payment_invoice
+import pendulum
 
 
 def payment_bank_deposit_create_in(information):
@@ -219,3 +225,250 @@ def get_payment_list(filters, context):
         return Ok(formatted_results)
     except Exception as e:
         return Err(f"Unexpected error: {str(e)}")
+
+@register_action("billing-collect-payment-invoice-list-in")
+def get_payment_invoice_list(_filterspaymentinvoice, context):
+    
+    invoices:list[ResponseInvoice] = []
+    payments:list[ResponsePayment] = []
+    
+    filterspaymentinvoice =  FilterPaymentInvoice(**_filterspaymentinvoice)
+    filterspaymentinvoice.page = 0
+    filterspaymentinvoice.max_rows = 0
+    with SessionManager() as session_manager:
+        payments_result, invoices_result  = RelationshipPaymentInvoice(session_manager).get_payments_invoices_list(filterspaymentinvoice)
+        
+        for item in payments_result:
+            
+            payment_date_timestamp =pendulum.parse(item.payment_date, strict=False)
+
+
+            payments.append(ResponsePayment(payment_date= str(payment_date_timestamp),
+                                            payment_id=item.payment_id,
+                                            company_id=item.company_id,
+                                            amount=item.subtotal_amount,
+                                            amount_related=item.amount_related, 
+                                            amount_to_relate=(item.subtotal_amount - item.amount_related if item.amount_related else None),
+                                            tax_id=item.tax_id,
+                                            tax_percentage=item.tax_percentage,
+                                            financial_expense=item.financial_expense,
+                                            currency=item.c_moneda,
+                                            customer_id=item.customer_id,
+                                            sap_reference=item.reference_bankfeed,
+                                            payment_status=item.payment_status,
+                                            currency_id = item.cat_moneda_sat_id,
+                                            object_status_id= item.object_status_id
+                                            ))
+            
+            
+        payments_response = [item.model_dump() for item in payments]
+        payments_response = [replace_to_str(item) for item in payments_response]
+
+       
+        for item in invoices_result: 
+               
+            invoices.append(ResponseInvoice(invoice_id=item.invoice_id,
+                                            folio=item.folio,
+                                            amount=item.subtotal,
+                                            amount_related=item.amount_related,
+                                            amount_to_relate=(float(item.subtotal) - item.amount_related if item.amount_related else None),
+                                            tax_id=item.tax_id,
+                                            tax_percentage=item.tax_percentage,
+                                            company_id=item.company_id,
+                                            company_name=item.company_name,
+                                            customer_id=item.customer_id,
+                                            currency=item.c_moneda,
+                                            invoice_status=item.invoice_status,
+                                            object_status_id= item.object_status_id
+                                            ))
+
+       
+        
+        invoices_response = [item.model_dump() for item in invoices]
+        invoices_response = [replace_to_str(item) for item in invoices_response]
+        
+
+     
+        
+        
+    return Ok({"payments":payments_response,"invoices":invoices_response})
+
+        
+@register_action("billing-collect-create-relationship-payment-invoice-in")
+def create_relationship_payment_invoice(payload_data, context):
+     
+
+    data =  parse_request_payment_invoice(payload_data)
+    
+    if isinstance(data, Err) : return data
+    
+    with SessionManager() as session_manager:
+        
+
+        
+        relationship_payment_invoice = RelationshipPaymentInvoice(session_manager)
+
+
+
+        if len(data.invoices_list)>=len(data.payments_list):
+            
+            for invoice in data.invoices_list:
+                
+                payment_date_timestamp =pendulum.parse(data.payments_list[0].payment_date, strict=False)
+            
+                invoice_amount_available, amount_to_relate_invoice = relationship_payment_invoice.verify_available_invoice(invoice.invoice_id)
+                payment_amount_available, amount_to_relate_payment =relationship_payment_invoice.verify_available_payment(data.payments_list[0].payment_id)
+               
+                if invoice_amount_available and payment_amount_available:
+
+
+                    amount_incomning_is_superior_invoice, amount_incomning_is_superior_payment = relationship_payment_invoice.verify_incoming_amount(invoice.amount_relate_invoice, str(amount_to_relate_invoice), str(amount_to_relate_payment))
+                    
+                    
+                    if amount_incomning_is_superior_invoice and amount_incomning_is_superior_payment:
+
+
+                        exist_payment_invoice = relationship_payment_invoice.get_relationship_payment_invoice(invoice.invoice_id, data.payments_list[0].payment_id)
+                        
+                            
+                        if exist_payment_invoice is None:
+                        
+
+                            payment_invoice_row = {
+                                "payment_invoice_id":uuid7(),
+                                "payment_id":data.payments_list[0].payment_id,
+                                "invoice_id": invoice.invoice_id,
+                                "company_id":data.company_id,
+                                "customer_id":data.customer_id,
+                                "subsidiary_id":data.subsidiary_id,
+                                "payment_date":payment_date_timestamp.in_tz(constants.TZ),
+                                "amount_related": invoice.amount_relate_invoice,
+                                "conversion_type_id": data.conversion_type_id  if data.exist_exchange_rate==True else None,
+                                "exchange_rate ": invoice.exchange_rate  if data.exist_exchange_rate==True else None,
+                                "reference_bankfeed":  data.reference_bankfeed,
+                                "tax_id":invoice.tax_id,
+                                "cat_moneda_sat_id":data.currency_id,
+                                "created_by":data.created_by,
+                                "updated_by":data.created_by
+                            }
+                            
+                            relationship_payment_invoice.create_relationship_payment_invoice(payment_invoice_row)
+                    
+  
+                            
+                        else:
+                            payment_invoice_model =  exist_payment_invoice
+                            relationship_payment_invoice.update_payment_invoice_amount(payment_invoice_model, invoice.amount_relate_invoice, data.created_by)
+                        
+                        invoice_amount_available, amount_to_relate_invoice = relationship_payment_invoice.verify_available_invoice(invoice.invoice_id)
+                        
+                        relationship_payment_invoice.update_invoice_status(invoice.invoice_id, data.created_by,invoice_amount_available)
+                              
+                                
+                                
+                    elif not amount_incomning_is_superior_invoice:
+                    
+                        return Err(ErrorMessage.INCOM_AMOUNT_EXCEED_INVOICE.name)
+                    
+                    elif not amount_incomning_is_superior_payment:
+                        
+                        return Err(ErrorMessage.INCOM_AMOUNT_EXCEED_PAYMENT.name)
+                        
+                    
+                    
+                    
+                elif not invoice_amount_available:
+                            
+                    return Err(ErrorMessage.INVOICE_FULL_AMOUNT.name)
+                
+                elif not payment_amount_available:
+                    
+                     return Err(ErrorMessage.PAYMENT_FULL_AMOUNT.name) 
+            
+            
+            relationship_payment_invoice.update_only_payment(data)
+        
+        
+            return Ok({"status":OkMessage.SUCCESSFULL_OPERATION.name})
+                        
+        else:
+            
+            for payment in data.payments_list:
+                
+            
+                payment_date_timestamp =pendulum.parse(payment.payment_date, strict=False)
+     
+                invoice_amount_available, amount_to_relate_invoice = relationship_payment_invoice.verify_available_invoice(data.invoices_list[0].invoice_id)
+                payment_amount_available,amount_to_relate_payment =relationship_payment_invoice.verify_available_payment(payment.payment_id)
+               
+                if invoice_amount_available and payment_amount_available:
+                    
+                    
+                    amount_incomning_is_superior_invoice, amount_incomning_is_superior_payment = relationship_payment_invoice.verify_incoming_amount(payment.amount_relate_payment, str(amount_to_relate_invoice), str(amount_to_relate_payment))
+
+                    
+                    if amount_incomning_is_superior_invoice and amount_incomning_is_superior_payment:
+                       
+                        exist_payment_invoice = relationship_payment_invoice.get_relationship_payment_invoice(data.invoices_list[0].invoice_id, payment.payment_id)
+                                
+                                
+                        if exist_payment_invoice is None:
+                            
+                            payment_invoice_row = {
+                                "payment_invoice_id":uuid7(),
+                                "payment_id":payment.payment_id,
+                                "company_id":data.company_id,
+                                "customer_id":data.customer_id,
+                                "subsidiary_id":data.subsidiary_id,
+                                "invoice_id": data.invoices_list[0].invoice_id,
+                                "payment_date":payment_date_timestamp.in_tz(constants.TZ),
+                                "amount_related": payment.amount_relate_payment,
+                                "conversion_type_id ": data.conversion_type_id  if data.exist_exchange_rate==True else None,
+                                "exchange_rate ": data.invoices_list[0].exchange_rate  if data.exist_exchange_rate==True else None,
+                                "reference_bankfeed":  data.reference_bankfeed,
+                                "tax_id":payment.tax_id,
+                                "cat_moneda_sat_id":data.currency_id,
+                                "created_by":data.created_by,
+                                "updated_by":data.created_by
+                            }
+                            
+                            
+                            relationship_payment_invoice.create_relationship_payment_invoice(payment_invoice_row)
+
+
+
+                        else:
+                            payment_invoice_model =  exist_payment_invoice
+                            relationship_payment_invoice.update_payment_invoice_amount(payment_invoice_model, payment.amount_relate_payment,data.created_by)
+                            
+                        
+                        payment_amount_available, amount_to_relate_payment = relationship_payment_invoice.verify_available_payment(payment.payment_id)
+            
+                        relationship_payment_invoice.update_payment_status(payment.payment_id, data.created_by, payment_amount_available)
+                            
+                    
+                    
+                    
+                    elif not amount_incomning_is_superior_invoice:
+                    
+                        return Err(ErrorMessage.INCOM_AMOUNT_EXCEED_INVOICE.name)
+                    
+                    elif not amount_incomning_is_superior_payment:
+                        
+                        return Err(ErrorMessage.PAYMENT_FULL_AMOUNT.name)
+                    
+                    
+                    
+                            
+                elif not invoice_amount_available:
+                            
+                    return Err(ErrorMessage.INVOICE_FULL_AMOUNT.name)
+                
+                elif not payment_amount_available:
+                    
+                     return Err(ErrorMessage.PAYMENT_FULL_AMOUNT.name)
+                
+                      
+            relationship_payment_invoice.update_only_invoice(data)
+        
+        return Ok({"status":OkMessage.SUCCESSFULL_OPERATION.name}) 
