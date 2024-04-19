@@ -2,7 +2,7 @@ from domain.entities.catalogs.cat_status import CatStatus
 from domain.entities.catalogs.cat_taxes import CatTaxes
 from domain.entities.catalogs.cat_type_tax import CatTypeTax
 
-from domain.strategies.catalogs.cat_taxes_strategy import CatTaxestrategy
+from domain.strategies.catalogs.cat_type_taxes_strategy import CatTypeTaxeStrategy
 from domain.utils.query_builder import QueryBuilder
 from ..base_repository import BaseRepository
 
@@ -15,7 +15,7 @@ class CatTaxesRepository(BaseRepository):
         builder = QueryBuilder(self.model)
         builder.reset_query()
 
-        strategy = CatTaxestrategy()
+        strategy = CatTypeTaxeStrategy()
         strategy.apply(builder, self.model)
 
         if search_query:

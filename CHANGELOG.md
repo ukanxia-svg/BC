@@ -1,3 +1,47 @@
+## 0.14.4 (2024-04-18)
+
+### Fix
+
+- **se-cambia-creacion-de-uuids**: se cambia creacion de uuids
+- **se-cambia-una-variable-de-clientes,-se-cambia-la-lectura-de-iva**: se cambia el valor de entrada de tasa de iva
+
+## 0.14.3 (2024-04-17)
+
+## 0.14.2 (2024-04-17)
+
+### Fix
+
+- Se sustituye una i por una y en CompanyRepository
+- se actualiza un el modelo de company
+- Se actualiza la version de ds-protobus
+- Subo la tarea de listar los productos cuando mando el id de la compañia y la subsidiaria
+- se sube un cambio en el archivo de status_enums.py
+
+## 0.14.1 (2024-04-16)
+
+### Fix
+
+- **se-cambia-una-variable-de-clientes,-se-cambia-la-lectura-de-iva**: se cambia el valor de entrada de tasa de iva
+
+## 0.14.0 (2024-04-16)
+
+### Fix
+
+- **se-agregan-columnas-a-eventos-de-busqueda**: se agrega informacion de busqueda
+
+## 0.13.2 (2024-04-15)
+
+### Fix
+
+- Se corrige el error en mi evento billing-collect-relatioship-invoice-cfdi-search-in dentro del worker
+- actualizo la version de protobus en mi worker
+- Se resuelven conflictos del merge de la rama de dev a mi rama
+- Actualizo la funcion de get_relationship_cfdi_filter agregando un campo mas que se va a mostrar
+- Se resuelven conflictos con el merge de dev
+- Se suben cambios a mi rama de CFDI
+- Se resuelven conflictos de la rama de dev
+- Se actualiza la version de ds-protobus en requirements.txt
+
 ## 0.13.1 (2024-04-15)
 
 ### Fix

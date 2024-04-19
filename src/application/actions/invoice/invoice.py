@@ -43,14 +43,10 @@ def invoice_created(data, context):
 
         for global_invoice in data.get("invoice"):
             data_invoice = Invoices(**global_invoice)
-            data_invoice_fixed = InvoiceFixData(
-                **global_invoice.get("invoice_fixed_data")
-            )
+            data_invoice_fixed = InvoiceFixData(**global_invoice.get("invoice_fixed_data"))
             general_public_info = global_invoice.get("general_public")
             data_invoice_details = global_invoice.get("invoice_details")
-            data_invoice_classification = InvoiceClassification(
-                **global_invoice.get("invoice_classification")
-            )
+            data_invoice_classification = InvoiceClassification(**global_invoice.get("invoice_classification"))
             data_general_public = None
 
             try:
@@ -62,34 +58,48 @@ def invoice_created(data, context):
                 data_invoice.created_by = email
                 data_invoice.updated_by = email
 
+                discount = Decimal(0.0)
                 subtotal = Decimal(0.0)
                 total = Decimal(0.0)
                 iva = Decimal(0.0)
-                tasa_iva = global_invoice.get("IVA")
+                tasa_iva = global_invoice.get("tax_number")
                 tasa_iva = float(tasa_iva)
+                invoice_calculated_iva_witheld = Decimal(0.0)
+                invoice_calculated_iva_ieps = Decimal(0.0)
 
                 if data_invoice_details:
                     if invoices_details_insert(
-                        data_invoice_details, email, data_invoice.invoice_id, repository
+                        data_invoice_details, email, data_invoice.invoice_id, tasa_iva, repository
                     ):
                         for details in data_invoice_details:
                             detail_quantity = details.get("quantity")
                             detail_unit_price = details.get("unit_price")
-                            detail_subtotal = Decimal(detail_quantity) * Decimal(
-                                detail_unit_price
-                            )
+                            detail_discount = details.get("discount")
+                            detail_tasa_iva_witheld = details.get("iva_amount_withheld")
+                            detail_tasa_iva_ieps = details.get("ieps_amount")
+
+                            detail_subtotal = Decimal(detail_quantity) * Decimal(detail_unit_price)
+                            detial_calculated_iva_witheld = (Decimal(detail_tasa_iva_witheld) * detail_subtotal)
+                            detail_calculated_iva_ieps = (Decimal(detail_tasa_iva_ieps) * Decimal(detail_subtotal))
+
+                            invoice_calculated_iva_witheld += detial_calculated_iva_witheld
+                            invoice_calculated_iva_ieps += detail_calculated_iva_ieps
                             subtotal += detail_subtotal
+                            discount += Decimal(detail_discount)
+
 
                 iva = float(subtotal) * tasa_iva
-                total = float(iva) + float(tasa_iva)
+                total = (((float(iva) + float(subtotal)) - float(discount)) - float(invoice_calculated_iva_witheld)) + float(invoice_calculated_iva_ieps)
                 data_invoice.subtotal = str(float(subtotal))
                 data_invoice.total = str(float(total))
                 data_invoice.iva_amount = str(float(iva))
+                data_invoice.discount = discount
+                data_invoice.iva_amount_withheld = invoice_calculated_iva_witheld
+                data_invoice.ieps_amount = invoice_calculated_iva_ieps
                 repository.insert(data_invoice)
 
                 data_invoice_fixed.created_by = email
                 data_invoice_fixed.updated_by = email
-                data_invoice_fixed.invoice_fixed_data_id = uuid7()
                 data_invoice_fixed.invoice_id = data_invoice.invoice_id
                 repository.insert(data_invoice_fixed)
 
@@ -187,22 +197,28 @@ def flight_plane_create(data, email, invoice_id, detail: InvoiceDetails, iva, re
             return Err(ErrorCode.EVENT_NOT_FOUND.value)
 
 
-def invoices_details_insert(data, email, invoice_id, repository):
+def invoices_details_insert(data, email,  invoice_id, tasa_iva, repository):
     try:
 
         for details in data:
 
             quantity = details.get("quantity")
             unit_price = details.get("unit_price")
+            discount = float(details.get("discount"))
             subtotal = float(quantity) * float(unit_price)
-            iva = float(subtotal)
-            total = float(subtotal) + float(iva)
+            iva = float(subtotal) * float(tasa_iva)
+            tasa_iva_witheld = details.get("iva_amount_withheld")
+            tasa_iva_ieps = details.get("ieps_amount")
+            iva_ieps = float(subtotal) * float(tasa_iva_ieps)
+            iva_witheld = float(tasa_iva_witheld) * float(subtotal) 
+            total = (((float(subtotal) + float(iva)) - discount) - iva_witheld) + iva_ieps
+            invoice_detail_id = details.get("invoice_detail_id")
 
             detail = InvoiceDetails(
                 created_by=email,
                 updated_by=email,
                 invoice_id=invoice_id,
-                invoice_detail_id=uuid7(),
+                invoice_detail_id=invoice_detail_id,
                 numero_identificacion=1,
                 quantity=quantity,
                 unit_price=unit_price,
@@ -213,6 +229,12 @@ def invoices_details_insert(data, email, invoice_id, repository):
                 description=details.get("description"),
                 cuenta_predial_numero=details.get("cuenta_predial_numero"),
                 objeto_impuesto=details.get("objeto_impuesto"),
+                discount = discount,
+                iva_amount = iva,
+                iva_amount_withheld = iva_witheld,
+                withheld_iva_cat_taxes_id = details.get("withheld_iva_cat_taxes_id"),
+                ieps_amount = iva_ieps,
+                ieps_cat_taxes_id =  details.get("ieps_cat_taxes_id"),
             )
             repository.insert(detail)
             if details.get("flight_plan"):
@@ -233,7 +255,6 @@ def invoices_details_insert(data, email, invoice_id, repository):
 def invoice_classification_insert(data, invoice_id, repository):
     try:
         if validate_invoice_classification(data):
-            data.invoice_classification_id = uuid7()
             data.invoice_id = invoice_id
             data.created_by = USER_ACTIONS
             data.updated_by = USER_ACTIONS
@@ -251,7 +272,6 @@ def invoice_cuenta_terceros(data, invoice_id, invoice_detail_id, repository):
 
             cuenta_tercero.invoice_id = invoice_id
             cuenta_tercero.invoice_detail_id = invoice_detail_id
-            cuenta_tercero.invoice_cuenta_terceros_id = uuid7()
             cuenta_tercero.created_by = USER_ACTIONS
             cuenta_tercero.updated_by = USER_ACTIONS
 
