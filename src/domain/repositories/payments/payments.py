@@ -235,7 +235,7 @@ class CatTaxesRepository:
 
 
 
-class RelationshipPaymentInvoice:
+class RelationshipPaymentInvoiceRepository:
     def __init__(self, session)->None:
         self.session= session
         self.logger = logging.getLogger(__name__)
@@ -446,7 +446,7 @@ class RelationshipPaymentInvoice:
         
         try:
 
-            payment_invoice_model.amount_related = float(payment_invoice_model.amount_related) + float(amount_to_relate)
+            payment_invoice_model.amount_related = amount_to_relate
             payment_invoice_model.updated_by = created_by
             payment_invoice_model.updated_at = DATE_NOW
             
@@ -610,40 +610,10 @@ class RelationshipPaymentInvoice:
         except Exception as e:
             raise Exception(f"{e}")
         
-    def verify_incoming_amount(self, incoming_amount:str, amount_to_relate_invoice:str, amount_to_relate_payment:str ):
         
-        amount_incomning_is_superior_invoice = True if float(incoming_amount) <= float(amount_to_relate_invoice) else False
-        amount_incomning_is_superior_payment = True if float(incoming_amount) <= float(amount_to_relate_payment) else False
-        
-        return amount_incomning_is_superior_invoice, amount_incomning_is_superior_payment
-    
-    def verify_result_invoice(self, subtotal_invoice, amount_total_invoice):
-        subtotal_payment=float(subtotal_invoice)
-        
-        amount_to_relate_invoice = subtotal_payment - amount_total_invoice
-        
-        invoice_amount_available =  False if amount_total_invoice  >=  subtotal_payment else True
-                
-                
-            
-        return invoice_amount_available, amount_to_relate_invoice
-    
-    
-    def verify_result_payment(self, subtotal_payment, amount_total_payment):
-        subtotal_payment=float(subtotal_payment)
-        
-        amount_to_relate_payment = subtotal_payment - amount_total_payment
-        
-        payment_amount_available =  False if amount_total_payment  >=  subtotal_payment else True
-                
-                
-            
-        return payment_amount_available, amount_to_relate_payment
-        
-        
-    
     def store_data(self):
         self.session.commit()
+        
     
     def apply_rollback(self):
         self.session.rollback()

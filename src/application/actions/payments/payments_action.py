@@ -18,7 +18,7 @@ from domain.repositories.payments.payments import (
     CatBankingInstitutionRepository,
     PaymentBankDepositRepository,
     CatTaxesRepository,
-    RelationshipPaymentInvoice
+    RelationshipPaymentInvoiceRepository
 )
 from datetime import datetime
 from domain.entities.filter import FilterBilling, UpdateCustomer, FilterPaymentInvoice
@@ -239,7 +239,7 @@ def get_payment_invoice_list(_filterspaymentinvoice, context):
   
     session = SessionManager().session
     with  session.begin():
-        payments_result, invoices_result  = RelationshipPaymentInvoice(session).get_payments_invoices_list(filterspaymentinvoice)
+        payments_result, invoices_result  = RelationshipPaymentInvoiceRepository(session).get_payments_invoices_list(filterspaymentinvoice)
         
         for item in payments_result:
             
@@ -310,7 +310,7 @@ def create_relationship_payment_invoice(payload_data, context):
         
         try:
             
-            relationship_payment_invoice = RelationshipPaymentInvoice(session)
+            relationship_payment_invoice = RelationshipPaymentInvoiceRepository(session)
 
 
             if len(data.invoices_list)>=len(data.payments_list):
@@ -320,26 +320,26 @@ def create_relationship_payment_invoice(payload_data, context):
                     payment_date_timestamp =pendulum.parse(data.payments_list[0].payment_date, strict=False)
                 
                     subtotal_invoice, amount_total_invoice =relationship_payment_invoice.verify_available_invoice(invoice.invoice_id)
-                    invoice_amount_available, amount_to_relate_invoice = relationship_payment_invoice.verify_result_invoice(subtotal_invoice, amount_total_invoice)
+                    invoice_amount_available, amount_to_relate_invoice = verify_result_invoice(subtotal_invoice, amount_total_invoice)
                     
                     
                     subtotal_payment, amount_total_payment =relationship_payment_invoice.verify_available_payment(data.payments_list[0].payment_id)
-                    payment_amount_available, amount_to_relate_payment=relationship_payment_invoice.verify_result_payment(subtotal_payment, amount_total_payment )
+                    payment_amount_available, amount_to_relate_payment=verify_result_payment(subtotal_payment, amount_total_payment )
                     
                 
                     if invoice_amount_available and payment_amount_available:
 
 
-                        amount_incomning_is_superior_invoice, amount_incomning_is_superior_payment = relationship_payment_invoice.verify_incoming_amount(invoice.amount_relate_invoice, str(amount_to_relate_invoice), str(amount_to_relate_payment))
+                        amount_incomning_is_superior_invoice, amount_incomning_is_superior_payment = verify_incoming_amount(invoice.amount_relate_invoice, str(amount_to_relate_invoice), str(amount_to_relate_payment))
                         
                         
                         if amount_incomning_is_superior_invoice and amount_incomning_is_superior_payment:
 
 
-                            exist_payment_invoice = relationship_payment_invoice.get_relationship_payment_invoice(invoice.invoice_id, data.payments_list[0].payment_id)
+                            payment_invoice_model = relationship_payment_invoice.get_relationship_payment_invoice(invoice.invoice_id, data.payments_list[0].payment_id)
                             
                                 
-                            if exist_payment_invoice is None:
+                            if payment_invoice_model is None:
                             
 
                                 payment_invoice_row = {
@@ -365,8 +365,9 @@ def create_relationship_payment_invoice(payload_data, context):
     
                                 
                             else:
-                                payment_invoice_model =  exist_payment_invoice
-                                relationship_payment_invoice.update_payment_invoice_amount(payment_invoice_model, invoice.amount_relate_invoice, data.created_by)
+                                
+                                amount_related =float(payment_invoice_model.amount_related) + float(invoice.amount_relate_invoice)
+                                relationship_payment_invoice.update_payment_invoice_amount(payment_invoice_model, amount_related, data.created_by)
                             
                             invoice_amount_available, amount_to_relate_invoice = relationship_payment_invoice.verify_available_invoice(invoice.invoice_id)
                             
@@ -408,24 +409,24 @@ def create_relationship_payment_invoice(payload_data, context):
         
                     
                     subtotal_invoice, amount_total_invoice =relationship_payment_invoice.verify_available_invoice(data.invoices_list[0].invoice_id)
-                    invoice_amount_available, amount_to_relate_invoice = relationship_payment_invoice.verify_result_invoice(subtotal_invoice, amount_total_invoice)
+                    invoice_amount_available, amount_to_relate_invoice = verify_result_invoice(subtotal_invoice, amount_total_invoice)
                     
                     
                     subtotal_payment, amount_total_payment =relationship_payment_invoice.verify_available_payment(payment.payment_id)
-                    payment_amount_available, amount_to_relate_payment=relationship_payment_invoice.verify_result_payment(subtotal_payment, amount_total_payment )
+                    payment_amount_available, amount_to_relate_payment=verify_result_payment(subtotal_payment, amount_total_payment )
                 
                     if invoice_amount_available and payment_amount_available:
                         
                         
-                        amount_incomning_is_superior_invoice, amount_incomning_is_superior_payment = relationship_payment_invoice.verify_incoming_amount(payment.amount_relate_payment, str(amount_to_relate_invoice), str(amount_to_relate_payment))
+                        amount_incomning_is_superior_invoice, amount_incomning_is_superior_payment = verify_incoming_amount(payment.amount_relate_payment, str(amount_to_relate_invoice), str(amount_to_relate_payment))
 
                         
                         if amount_incomning_is_superior_invoice and amount_incomning_is_superior_payment:
                         
-                            exist_payment_invoice = relationship_payment_invoice.get_relationship_payment_invoice(data.invoices_list[0].invoice_id, payment.payment_id)
+                            payment_invoice_model = relationship_payment_invoice.get_relationship_payment_invoice(data.invoices_list[0].invoice_id, payment.payment_id)
                                     
                                     
-                            if exist_payment_invoice is None:
+                            if payment_invoice_model is None:
                                 
                                 payment_invoice_row = {
                                     "payment_invoice_id":uuid7(),
@@ -451,8 +452,9 @@ def create_relationship_payment_invoice(payload_data, context):
 
 
                             else:
-                                payment_invoice_model =  exist_payment_invoice
-                                relationship_payment_invoice.update_payment_invoice_amount(payment_invoice_model, payment.amount_relate_payment,data.created_by)
+                                
+                                amount_related =float(payment_invoice_model.amount_related) + float(payment.amount_relate_payment)
+                                relationship_payment_invoice.update_payment_invoice_amount(payment_invoice_model, amount_related,data.created_by)
                                 
                             
                             payment_amount_available, amount_to_relate_payment = relationship_payment_invoice.verify_available_payment(payment.payment_id)
@@ -491,3 +493,35 @@ def create_relationship_payment_invoice(payload_data, context):
             
             relationship_payment_invoice.apply_rollback()
             return Err(f'{e}')
+        
+    
+    
+def verify_incoming_amount(incoming_amount:str, amount_to_relate_invoice:str, amount_to_relate_payment:str ):
+    
+    amount_incomning_is_superior_invoice = True if float(incoming_amount) <= float(amount_to_relate_invoice) else False
+    amount_incomning_is_superior_payment = True if float(incoming_amount) <= float(amount_to_relate_payment) else False
+    
+    return amount_incomning_is_superior_invoice, amount_incomning_is_superior_payment
+
+def verify_result_invoice(subtotal_invoice, amount_total_invoice):
+    subtotal_payment=float(subtotal_invoice)
+    
+    amount_to_relate_invoice = subtotal_payment - amount_total_invoice
+    
+    invoice_amount_available =  False if amount_total_invoice  >=  subtotal_payment else True
+            
+            
+        
+    return invoice_amount_available, amount_to_relate_invoice
+
+
+def verify_result_payment(subtotal_payment, amount_total_payment):
+    subtotal_payment=float(subtotal_payment)
+    
+    amount_to_relate_payment = subtotal_payment - amount_total_payment
+    
+    payment_amount_available =  False if amount_total_payment  >=  subtotal_payment else True
+            
+            
+        
+    return payment_amount_available, amount_to_relate_payment
