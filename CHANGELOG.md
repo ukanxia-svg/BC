@@ -1,3 +1,10 @@
+## 0.14.5 (2024-04-22)
+
+### Fix
+
+- Se modifica el nombre de la funcion para buscar la relacion de factura con cfdi
+- Se modifica el nombre de la funcion para buscar la relacion de factura con cfdi
+
 ## 0.14.4 (2024-04-18)
 
 ### Fix
