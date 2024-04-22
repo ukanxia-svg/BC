@@ -345,7 +345,7 @@ def get_object_status_id(data, context):
     
 
 @register_action("billing-collect-relatioship-invoice-cfdi-search-in")
-def invoice_relationship_search_cfdi(_filtersbillingcfdi, context):
+def get_invoice_relationship_search_cfdi(_filtersbillingcfdi, context):
     try:
         event = context["event"]
         _filtersbillingcfdi['date_invoice_init'] = datetime.strptime(_filtersbillingcfdi['date_invoice_init'], "%Y-%m-%d").date()
