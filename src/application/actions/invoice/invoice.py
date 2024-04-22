@@ -252,14 +252,6 @@ def invoices_details_insert(data, email,  invoice_id, tasa_iva, repository):
     except Exception as e:
         return Err(f"Unexpected error: {str(e)}")
 
-
-def invoice_relationship_search_cfdi(data, invoice_id, context, repository):
-    try:
-        return Ok("Se encuentra CFDI")
-    except:
-        return Err(f"Unexected error: ")
-
-
 def invoice_classification_insert(data, invoice_id, repository):
     try:
         if validate_invoice_classification(data):
@@ -353,7 +345,7 @@ def get_object_status_id(data, context):
     
 
 @register_action("billing-collect-relatioship-invoice-cfdi-search-in")
-def search_customer_action(_filtersbillingcfdi, context):
+def get_invoice_relationship_search_cfdi(_filtersbillingcfdi, context):
     try:
         event = context["event"]
         _filtersbillingcfdi['date_invoice_init'] = datetime.strptime(_filtersbillingcfdi['date_invoice_init'], "%Y-%m-%d").date()
