@@ -33,11 +33,12 @@ class CompanyRepository:
             "updated_at": product.updated_at.isoformat() if product.updated_at else None
         } for product in results]
     
-    def search_companies(self, search_companies: Optional[str] = None) -> List[dict]:
+    def search_companies(self, search_companies: Optional[str] = None, limit: int = 5, order_by: str = 'name') -> List[dict]:
         if not search_companies:
             return []
 
         search_pattern = f"%{search_companies.upper()}%"
+        order_field = getattr(Company, order_by, Company.name)
         query = (
             select(
                 Company.company_id,
@@ -68,8 +69,8 @@ class CompanyRepository:
                     func.upper(CatRegimenfiscalSat.long_name).like(search_pattern)
                 )
             )
-            .order_by(Company.name)
-            .limit(5)
+            .order_by(order_field)
+            .limit(limit)
         )
 
         results = self.session_manager.session.exec(query).all()
