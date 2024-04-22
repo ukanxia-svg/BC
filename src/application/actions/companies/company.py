@@ -20,3 +20,14 @@ def get_product_list(_filtersbilling, context):
         formatted_results = [replace_to_str(company) for company in search_results]
 
         return Ok(formatted_results)
+    
+@register_action("billing-collect-search-company-in")
+def get_search_company(_filtersbilling, context):
+    filters = FilterCompaniSubsidiaryProducts(**_filtersbilling)
+    with SessionManager() as session_manager:
+        company_repo = CompanyRepository(session_manager)
+        search_results = company_repo.search_companies(
+            search_companies = filters.search_companies
+        )
+        formatted_results = [replace_to_str(company) for company in search_results]
+        return Ok(formatted_results)

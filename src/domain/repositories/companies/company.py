@@ -3,7 +3,7 @@ from domain.entities.companies.products import Products
 from domain.entities.companies.company_products import CompanyProducts
 from domain.entities.companies.company_product_subsidiary import CompanyProductSubsidiary
 from domain.entities.catalogs.cat_regimenfiscal_sat import CatRegimenfiscalSat
-from sqlmodel import select
+from sqlmodel import select, or_, func
 from typing import List, Optional
 from datetime import datetime
 
@@ -32,3 +32,67 @@ class CompanyRepository:
             "created_at": product.created_at.isoformat() if product.created_at else None,
             "updated_at": product.updated_at.isoformat() if product.updated_at else None
         } for product in results]
+    
+    def search_companies(self, search_companies: Optional[str] = None) -> List[dict]:
+        if not search_companies:
+            return []
+
+        search_pattern = f"%{search_companies.upper()}%"
+        query = (
+            select(
+                Company.company_id,
+                Company.name,
+                Company.short_name,
+                Company.long_name,
+                Company.object_status_id,
+                Company.created_by,
+                Company.updated_by,
+                Company.society,
+                Company.zip_code,
+                Company.issuing_company_id,
+                Company.ri,
+                Company.cat_regimenfiscal_sat_id,
+                CatRegimenfiscalSat.regimenfiscal_sat.label('regimenfiscal_sat'),
+                CatRegimenfiscalSat.short_name.label('regimenfiscal_short_name'),
+                CatRegimenfiscalSat.name.label('regimenfiscal_name'),
+                CatRegimenfiscalSat.long_name.label('regimenfiscal_long_name')
+            )
+            .join(CatRegimenfiscalSat, Company.cat_regimenfiscal_sat_id == CatRegimenfiscalSat.cat_regimenfiscal_sat_id)
+            .where(
+                or_(
+                    func.upper(Company.name).like(search_pattern),
+                    func.upper(Company.short_name).like(search_pattern),
+                    func.upper(Company.ri).like(search_pattern),
+                    func.upper(CatRegimenfiscalSat.regimenfiscal_sat).like(search_pattern),
+                    func.upper(CatRegimenfiscalSat.name).like(search_pattern),
+                    func.upper(CatRegimenfiscalSat.long_name).like(search_pattern)
+                )
+            )
+            .order_by(Company.name)
+            .limit(5)
+        )
+
+        results = self.session_manager.session.exec(query).all()
+
+        formatted_results = []
+        for company in results:
+            formatted_results.append({
+                "company_id": str(company.company_id),
+                "name": company.name,
+                "short_name": company.short_name,
+                "long_name": company.long_name,
+                "object_status_id": str(company.object_status_id),
+                "created_by": company.created_by,
+                "updated_by": company.updated_by,
+                "society": company.society,
+                "zip_code": company.zip_code,
+                "issuing_company_id": company.issuing_company_id,
+                "ri": company.ri,
+                "cat_regimenfiscal_sat_id": str(company.cat_regimenfiscal_sat_id),
+                "regimenfiscal_sat": company.regimenfiscal_sat,
+                "regimenfiscal_short_name": company.regimenfiscal_short_name,
+                "regimenfiscal_name": company.regimenfiscal_name,
+                "regimenfiscal_long_name": company.regimenfiscal_long_name
+            })
+
+        return formatted_results
