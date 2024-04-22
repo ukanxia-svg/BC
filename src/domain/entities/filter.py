@@ -30,6 +30,7 @@ class FilterBilling(BaseModel):
     indoor_number: Optional[str] = Field(default=None)
     neighborhood: Optional[str] = Field(default=None)
     search_customer: Optional[str] = Field(default=None)
+    invoice_id: Optional[str] = Field(default=None)
 
 class UpdateCustomer(BaseModel):
     associate: Optional[bool] = Field(default=0)
