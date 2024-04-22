@@ -1,3 +1,12 @@
+## 0.14.6 (2024-04-22)
+
+### Fix
+
+- Se actualiza la version para listar y buscar compañias
+- Se actualiza la version para listar y buscar compañias
+- Se actualiza la version para listar y buscar compañias
+- Se agrega el evento para la busqueda de compáñias
+
 ## 0.14.5 (2024-04-22)
 
 ### Fix
