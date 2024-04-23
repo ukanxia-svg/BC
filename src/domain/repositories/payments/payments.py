@@ -1,4 +1,3 @@
-# from fastapi import Query
 from domain.entities.catalogs.cat_formapago_sat import CatFormaPagoSat
 from domain.entities.catalogs.cat_moneda_sat import CatMonedaSat
 from domain.entities.catalogs.cat_status import CatStatus
@@ -12,8 +11,11 @@ from sqlmodel import select
 from datetime import datetime
 from sqlalchemy import MetaData, Table
 
-# from sqlalchemy.dialects import postgresql
+from sqlalchemy.dialects import postgresql
 
+from domain.strategies.catalogs.cat_formapago_sat_strategy import (
+    CatFormaPagoSATStrategy,
+)
 from domain.strategies.catalogs.cat_moneda_sat_strategy import CatMonedaSATStrategy
 from domain.strategies.catalogs.cat_taxes_strategy import CatTaxesStrategy
 from domain.strategies.catalogs.object_status_join_strategy import (
@@ -60,12 +62,12 @@ class PaymentRepository:
         self.metadata = MetaData()
 
     def payment_add(self, payment: Payment):
-        self.session_manager.session.add(payment)
+        self.session.session.add(payment)
 
     def link_customer(self, _filterupdate: UpdateCustomer):
 
         query = select(Payment).where(Payment.payment_id == _filterupdate["payment_id"])
-        payment = self.session_manager.session.exec(query).one()
+        payment = self.session.session.exec(query).one()
 
         payment.customer_id = None
         payment.subtotal_amount = None
@@ -96,7 +98,7 @@ class PaymentRepository:
         CombinedStatusJoinStrategy().apply(query_builder, payment_table)
         CatTaxesStrategy().apply(query_builder, payment_table)
         CatMonedaSATStrategy().apply(query_builder, payment_table)
-
+        CatFormaPagoSATStrategy().apply(query_builder, payment_table)
         query_builder = (
             query_builder.add_join(
                 customers_table,
@@ -107,14 +109,17 @@ class PaymentRepository:
                 cat_banking_institution_table,
                 payment_table.cat_banking_institution_id
                 == cat_banking_institution_table.c.cat_banking_institution_id,
+                is_outer=True,
             )
             .add_join(
                 subsidiaries_table,
                 payment_table.subsidiary_id == subsidiaries_table.c.subsidiary_id,
+                is_outer=True,
             )
             .add_join(
                 companies_table,
                 payment_table.company_id == companies_table.c.company_id,
+                is_outer=True,
             )
         )
 
@@ -172,10 +177,6 @@ class PaymentRepository:
             CatStatus.name.label("object_status_name"),
         )
         query = query_builder.build()
-
-        # compiled_stmt = query.compile(dialect=postgresql.dialect(), compile_kwargs={"literal_binds": True})
-        # print(str(compiled_stmt))
-
         results = self.session.execute(query).mappings().all()
 
         return results
@@ -219,4 +220,5 @@ class CatTaxesRepository:
         self.session_manager = session_manager
 
     def get_cat_taxes(self, id: str):
-        return self.session_manager.session.exec(Query).one()
+        query = select(CatTaxes).where(CatTaxes.cat_tax_id == id)
+        return self.session_manager.session.exec(query).one()
