@@ -100,7 +100,6 @@ def invoice_created(data, context):
 
                 data_invoice_fixed.created_by = email
                 data_invoice_fixed.updated_by = email
-                data_invoice_fixed.invoice_fixed_data_id = uuid7()
                 data_invoice_fixed.invoice_id = data_invoice.invoice_id
                 repository.insert(data_invoice_fixed)
 
@@ -213,12 +212,13 @@ def invoices_details_insert(data, email,  invoice_id, tasa_iva, repository):
             iva_ieps = float(subtotal) * float(tasa_iva_ieps)
             iva_witheld = float(tasa_iva_witheld) * float(subtotal) 
             total = (((float(subtotal) + float(iva)) - discount) - iva_witheld) + iva_ieps
+            invoice_detail_id = details.get("invoice_detail_id")
 
             detail = InvoiceDetails(
                 created_by=email,
                 updated_by=email,
                 invoice_id=invoice_id,
-                invoice_detail_id=uuid7(),
+                invoice_detail_id=invoice_detail_id,
                 numero_identificacion=1,
                 quantity=quantity,
                 unit_price=unit_price,
@@ -252,18 +252,9 @@ def invoices_details_insert(data, email,  invoice_id, tasa_iva, repository):
     except Exception as e:
         return Err(f"Unexpected error: {str(e)}")
 
-
-def invoice_relationship_search_cfdi(data, invoice_id, context, repository):
-    try:
-        return Ok("Se encuentra CFDI")
-    except:
-        return Err(f"Unexected error: ")
-
-
 def invoice_classification_insert(data, invoice_id, repository):
     try:
         if validate_invoice_classification(data):
-            data.invoice_classification_id = uuid7()
             data.invoice_id = invoice_id
             data.created_by = USER_ACTIONS
             data.updated_by = USER_ACTIONS
@@ -281,7 +272,6 @@ def invoice_cuenta_terceros(data, invoice_id, invoice_detail_id, repository):
 
             cuenta_tercero.invoice_id = invoice_id
             cuenta_tercero.invoice_detail_id = invoice_detail_id
-            cuenta_tercero.invoice_cuenta_terceros_id = uuid7()
             cuenta_tercero.created_by = USER_ACTIONS
             cuenta_tercero.updated_by = USER_ACTIONS
 
@@ -355,7 +345,7 @@ def get_object_status_id(data, context):
     
 
 @register_action("billing-collect-relatioship-invoice-cfdi-search-in")
-def search_customer_action(_filtersbillingcfdi, context):
+def get_invoice_relationship_search_cfdi(_filtersbillingcfdi, context):
     try:
         event = context["event"]
         _filtersbillingcfdi['date_invoice_init'] = datetime.strptime(_filtersbillingcfdi['date_invoice_init'], "%Y-%m-%d").date()

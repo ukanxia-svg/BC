@@ -1,3 +1,26 @@
+## 0.14.6 (2024-04-22)
+
+### Fix
+
+- Se actualiza la version para listar y buscar compañias
+- Se actualiza la version para listar y buscar compañias
+- Se actualiza la version para listar y buscar compañias
+- Se agrega el evento para la busqueda de compáñias
+
+## 0.14.5 (2024-04-22)
+
+### Fix
+
+- Se modifica el nombre de la funcion para buscar la relacion de factura con cfdi
+- Se modifica el nombre de la funcion para buscar la relacion de factura con cfdi
+
+## 0.14.4 (2024-04-18)
+
+### Fix
+
+- **se-cambia-creacion-de-uuids**: se cambia creacion de uuids
+- **se-cambia-una-variable-de-clientes,-se-cambia-la-lectura-de-iva**: se cambia el valor de entrada de tasa de iva
+
 ## 0.14.3 (2024-04-17)
 
 ## 0.14.2 (2024-04-17)

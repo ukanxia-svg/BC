@@ -8,7 +8,7 @@ class Company(ModelBase, table=True):
     __tablename__ = "companies"
     __table_args__ = {"schema": SCHEMA_BILLING, "extend_existing": True}
     company_id: uuid.UUID = Field(primary_key=True, default=None)
-    name:Optional[str] = Field(default=None)
+    name: str = Field(default=None)
     short_name: str = Field(default=None)
     long_name: str = Field(default=None)
     object_status_id: uuid.UUID = Field(default=None)
