@@ -78,3 +78,4 @@ class FilterInvoiceForCFDIRelationship(BaseModel):
 class FilterCompaniSubsidiaryProducts(BaseModel):
     company_id: Optional[uuid.UUID] = Field(default=None)
     subsidiary_id: Optional[uuid.UUID] = Field(default=None)
+    search_companies: Optional[str] = Field(default=None)
