@@ -1,4 +1,3 @@
-# from fastapi import Query
 from domain.entities.catalogs.cat_formapago_sat import CatFormaPagoSat
 from domain.entities.catalogs.cat_moneda_sat import CatMonedaSat
 from domain.entities.catalogs.cat_status import CatStatus
@@ -232,4 +231,3 @@ class CatTaxesRepository:
     def get_cat_taxes(self, id: str):
         query = select(CatTaxes).where(CatTaxes.cat_tax_id == id)
         return self.session_manager.session.exec(query).one()
-        pass
