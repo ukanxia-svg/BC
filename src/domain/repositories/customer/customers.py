@@ -60,9 +60,7 @@ class CustomerRepository:
                 "name": customer.name,
                 "created_at": customer.created_at.isoformat() if customer.created_at else None,
                 "updated_at": customer.updated_at.isoformat() if customer.updated_at else None,
-                "customer_names": [],
-                "customers_address": [],
-                "cat_regimenfiscal_sat": []  # Directly include CAT details here
+                "customer_names": []
             }
 
             query_names = select(CustomerNames).where(CustomerNames.customer_id == customer.customer_id)
@@ -71,9 +69,27 @@ class CustomerRepository:
                 name_dict = {
                     "customer_name_id": str(name.customer_name_id),
                     "customer_name": name.customer_name,
-                    "rfc": name.rfc
+                    "rfc": name.rfc,
+                    "customers_address": [],
+                    "cat_regimenfiscal_sat": []
                 }
-                customer_dict["customer_names"].append(name_dict)
+
+                # Join CustomerNameRegimenFiscal with CatRegimenfiscalSat
+                query_regimen = (
+                    select(CustomerNameRegimenFiscal, CatRegimenfiscalSat)
+                    .join(CatRegimenfiscalSat, CustomerNameRegimenFiscal.regimenfiscal_id == CatRegimenfiscalSat.cat_regimenfiscal_sat_id)
+                    .where(CustomerNameRegimenFiscal.customer_name_id == name.customer_name_id)
+                )
+                regimen_results = self.session_manager.session.exec(query_regimen).all()
+                for regimen, cat in regimen_results:
+                    cat_dict = {
+                        "cat_regimenfiscal_sat_id": str(cat.cat_regimenfiscal_sat_id),
+                        "regimenfiscal_sat": cat.regimenfiscal_sat,
+                        "short_name": cat.short_name,
+                        "name": cat.name,
+                        "long_name": cat.long_name
+                    }
+                    name_dict["cat_regimenfiscal_sat"].append(cat_dict)
 
                 query_address = select(CustomerAddress).where(CustomerAddress.customer_name_id == name.customer_name_id)
                 customer_addresses = self.session_manager.session.exec(query_address).all()
@@ -85,20 +101,9 @@ class CustomerRepository:
                         "locality": address.locality,
                         "borough": address.borough
                     }
-                    customer_dict["customers_address"].append(address_dict)
+                    name_dict["customers_address"].append(address_dict)
 
-                query_regimen = select(CustomerNameRegimenFiscal).where(CustomerNameRegimenFiscal.customer_name_id == name.customer_name_id)
-                customer_regimen = self.session_manager.session.exec(query_regimen).all()
-                for regimen in customer_regimen:
-                    query_cat = select(CatRegimenfiscalSat).where(CatRegimenfiscalSat.cat_regimenfiscal_sat_id == regimen.regimenfiscal_id)
-                    cat_details = self.session_manager.session.exec(query_cat).one_or_none()
-                    if cat_details:
-                        cat_dict = {
-                            "cat_regimenfiscal_sat_id": str(cat_details.cat_regimenfiscal_sat_id),
-                            "regimenfiscal_sat": cat_details.regimenfiscal_sat,
-                            "long_name": cat_details.long_name
-                        }
-                        customer_dict["cat_regimenfiscal_sat"].append(cat_dict)
+                customer_dict["customer_names"].append(name_dict)
 
             result_list.append(customer_dict)
 
