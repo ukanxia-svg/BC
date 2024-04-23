@@ -62,9 +62,6 @@ class PaymentRepository:
         self.metadata = MetaData()
 
     def payment_add(self, payment: Payment):
-
-        print(self)
-
         self.session.session.add(payment)
 
     def link_customer(self, _filterupdate: UpdateCustomer):
@@ -180,12 +177,6 @@ class PaymentRepository:
             CatStatus.name.label("object_status_name"),
         )
         query = query_builder.build()
-
-        compiled_stmt = query.compile(
-            dialect=postgresql.dialect(), compile_kwargs={"literal_binds": True}
-        )
-        print(str(compiled_stmt))
-
         results = self.session.execute(query).mappings().all()
 
         return results
