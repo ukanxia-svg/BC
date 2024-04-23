@@ -91,3 +91,13 @@ def search_customer_action(_filtersbilling, context):
         formatted_results = [replace_to_str(customer) for customer in search_results]
 
         return Ok(formatted_results)
+    
+@register_action("billing-collect-customer-list-all-in")
+def get_list_all_customers(data, context):
+    with SessionManager() as session_manager:
+        customer_repo = CustomerRepository(session_manager)
+        search_results = customer_repo.list_all_customers()
+
+        formatted_results = [replace_to_str(customer) for customer in search_results]
+
+        return Ok(formatted_results)
