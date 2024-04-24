@@ -65,6 +65,7 @@ def create_credit_note(data, context):
                     credit_note_detail_repository.credit_note_detail_add(
                         CreditNoteDetail(**detail)
                     )
+                    
 
             if(data.get("credit_note_invoices")):
                 for invoice in data.get("credit_note_invoices"):
