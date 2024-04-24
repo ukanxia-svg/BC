@@ -242,26 +242,26 @@ def get_payment_invoice_list(_filterspaymentinvoice, context):
     with  session.begin():
         payments_result, invoices_result  = RelationshipPaymentInvoiceRepository(session).get_payments_invoices_list(filterspaymentinvoice)
         
-        for item in payments_result:
+        for payment in payments_result:
             
-            payment_date_timestamp =pendulum.parse(item.payment_date, strict=False)
+            payment_date_timestamp =pendulum.parse(payment.payment_date, strict=False)
 
 
             payments.append(ResponsePayment(payment_date= str(payment_date_timestamp),
-                                            payment_id=item.payment_id,
-                                            company_id=item.company_id,
-                                            amount=item.subtotal_amount,
-                                            amount_related=item.amount_related, 
-                                            amount_to_relate=(item.subtotal_amount - item.amount_related if item.amount_related else None),
-                                            tax_id=item.tax_id,
-                                            tax_percentage=item.tax_percentage,
-                                            financial_expense=item.financial_expense,
-                                            currency=item.c_moneda,
-                                            customer_id=item.customer_id,
-                                            sap_reference=item.reference_bankfeed,
-                                            payment_status=item.payment_status,
-                                            currency_id = item.cat_moneda_sat_id,
-                                            object_status_id= item.object_status_id
+                                            payment_id=payment.payment_id,
+                                            company_id=payment.company_id,
+                                            amount=payment.subtotal_amount,
+                                            amount_related=payment.amount_related, 
+                                            amount_to_relate=(payment.subtotal_amount - payment.amount_related if payment.amount_related else None),
+                                            tax_id=payment.tax_id,
+                                            tax_percentage=payment.tax_percentage,
+                                            financial_expense=payment.financial_expense,
+                                            currency=payment.c_moneda,
+                                            customer_id=payment.customer_id,
+                                            sap_reference=payment.reference_bankfeed,
+                                            payment_status=payment.payment_status,
+                                            currency_id = payment.cat_moneda_sat_id,
+                                            object_status_id= payment.object_status_id
                                             ))
             
             
@@ -269,21 +269,21 @@ def get_payment_invoice_list(_filterspaymentinvoice, context):
         payments_response = [replace_to_str(item) for item in payments_response]
 
        
-        for item in invoices_result: 
+        for invoice in invoices_result: 
                
-            invoices.append(ResponseInvoice(invoice_id=item.invoice_id,
-                                            folio=item.folio,
-                                            amount=item.subtotal,
-                                            amount_related=item.amount_related,
-                                            amount_to_relate=(float(item.subtotal) - item.amount_related if item.amount_related else None),
-                                            tax_id=item.tax_id,
-                                            tax_percentage=item.tax_percentage,
-                                            company_id=item.company_id,
-                                            company_name=item.company_name,
-                                            customer_id=item.customer_id,
-                                            currency=item.c_moneda,
-                                            invoice_status=item.invoice_status,
-                                            object_status_id= item.object_status_id
+            invoices.append(ResponseInvoice(invoice_id=invoice.invoice_id,
+                                            folio=invoice.folio,
+                                            amount=invoice.subtotal,
+                                            amount_related=invoice.amount_related,
+                                            amount_to_relate=(float(invoice.subtotal) - invoice.amount_related if invoice.amount_related else None),
+                                            tax_id=invoice.tax_id,
+                                            tax_percentage=invoice.tax_percentage,
+                                            company_id=invoice.company_id,
+                                            company_name=invoice.company_name,
+                                            customer_id=invoice.customer_id,
+                                            currency=invoice.c_moneda,
+                                            invoice_status=invoice.invoice_status,
+                                            object_status_id= invoice.object_status_id
                                             ))
 
        
