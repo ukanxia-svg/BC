@@ -55,36 +55,55 @@ class CustomerRepository:
 
         result_list = []
         for customer in customers:
-            customer_dict = customer.dict()
+            customer_dict = {
+                "customer_id": str(customer.customer_id),
+                "name": customer.name,
+                "created_at": customer.created_at.isoformat() if customer.created_at else None,
+                "updated_at": customer.updated_at.isoformat() if customer.updated_at else None,
+                "customer_names": []
+            }
 
-            # Obtener y añadir CustomerNames
-            query_names = select(CustomerNames).where(
-                CustomerNames.customer_id == customer.customer_id
-            )
+            query_names = select(CustomerNames).where(CustomerNames.customer_id == customer.customer_id)
             customer_names = self.session_manager.session.exec(query_names).all()
-            customer_dict["customer_names"] = [name.dict() for name in customer_names]
-
-            # Para cada nombre de cliente, obtener y añadir CustomerAddress y CustomerNameRegimenFiscal
             for name in customer_names:
-                query_address = select(CustomerAddress).where(
-                    CustomerAddress.customer_name_id == name.customer_name_id
-                )
-                customer_addresses = self.session_manager.session.exec(
-                    query_address
-                ).all()
-                customer_dict.setdefault("customers_address", []).extend(
-                    [address.dict() for address in customer_addresses]
-                )
+                name_dict = {
+                    "customer_name_id": str(name.customer_name_id),
+                    "customer_name": name.customer_name,
+                    "rfc": name.rfc,
+                    "customers_address": [],
+                    "cat_regimenfiscal_sat": []
+                }
 
-                query_regimen = select(CustomerNameRegimenFiscal).where(
-                    CustomerNameRegimenFiscal.customer_name_id == name.customer_name_id
+                # Join CustomerNameRegimenFiscal with CatRegimenfiscalSat
+                query_regimen = (
+                    select(CustomerNameRegimenFiscal, CatRegimenfiscalSat)
+                    .join(CatRegimenfiscalSat, CustomerNameRegimenFiscal.regimenfiscal_id == CatRegimenfiscalSat.cat_regimenfiscal_sat_id)
+                    .where(CustomerNameRegimenFiscal.customer_name_id == name.customer_name_id)
                 )
-                customer_regimen = self.session_manager.session.exec(
-                    query_regimen
-                ).all()
-                customer_dict.setdefault("customer_name_regimenfiscal", []).extend(
-                    [regimen.dict() for regimen in customer_regimen]
-                )
+                regimen_results = self.session_manager.session.exec(query_regimen).all()
+                for regimen, cat in regimen_results:
+                    cat_dict = {
+                        "cat_regimenfiscal_sat_id": str(cat.cat_regimenfiscal_sat_id),
+                        "regimenfiscal_sat": cat.regimenfiscal_sat,
+                        "short_name": cat.short_name,
+                        "name": cat.name,
+                        "long_name": cat.long_name
+                    }
+                    name_dict["cat_regimenfiscal_sat"].append(cat_dict)
+
+                query_address = select(CustomerAddress).where(CustomerAddress.customer_name_id == name.customer_name_id)
+                customer_addresses = self.session_manager.session.exec(query_address).all()
+                for address in customer_addresses:
+                    address_dict = {
+                        "customer_address_id": str(address.customer_address_id),
+                        "street": address.street,
+                        "zip_code": address.zip_code,
+                        "locality": address.locality,
+                        "borough": address.borough
+                    }
+                    name_dict["customers_address"].append(address_dict)
+
+                customer_dict["customer_names"].append(name_dict)
 
             result_list.append(customer_dict)
 
@@ -181,7 +200,6 @@ class CustomerRepository:
                 "cat_regimenfiscal_sat_id": cat_regimenfiscal_sat.cat_regimenfiscal_sat_id,
                 "regimenfiscal_sat": cat_regimenfiscal_sat.regimenfiscal_sat,
                 "long_name": cat_regimenfiscal_sat.long_name
-                # Añade aquí más campos según sea necesario
             })
 
         return formatted_results
