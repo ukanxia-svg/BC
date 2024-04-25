@@ -65,6 +65,7 @@ def create_credit_note(data, context):
                     credit_note_detail_repository.credit_note_detail_add(
                         CreditNoteDetail(**detail)
                     )
+                    
 
             if(data.get("credit_note_invoices")):
                 for invoice in data.get("credit_note_invoices"):
@@ -80,7 +81,6 @@ def create_credit_note(data, context):
                         **data.get("credit_note_general_public")
                     )
                 )
-
             if(data.get("credit_note_fixed_data")):
                 credit_note_fixed_data_repository = CreditNoteFixedDataRepository(session_manager)
                 credit_note_fixed_data_repository.credit_note_fixed_data_add(
@@ -92,10 +92,11 @@ def create_credit_note(data, context):
                 CreditNote(**data)
             )
 
-            for cfdi_data in data.get("credit_note_cfdi_relationship"):
-                credit_note_repository.add_relationship(
-                    CfdisRelationship(**cfdi_data)
-                )
+            if data.get("credit_note_cfdi_relationship"):
+                for cfdi_data in data.get("credit_note_cfdi_relationship"):
+                    credit_note_repository.add_relationship(
+                        CfdisRelationship(**cfdi_data)
+                    )
 
             return Ok(ActionTypes.CREDIT_NOTES_SEARCH.value)
     except Exception as e:

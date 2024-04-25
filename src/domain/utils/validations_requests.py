@@ -1,0 +1,113 @@
+
+from result import Err
+from domain.utils.response_message import ErrorMessage
+from domain.utils.constants import REQUIRED_PRIMARY_FIELDS, REQUIRED_INVOICE_FIELDS, REQUIRED_PAYMENT_FIELDS
+from domain.utils.requests import RequestRPaymentInvoice
+
+
+
+def parse_request_payment_invoice(request:dict) -> RequestRPaymentInvoice | Err:
+    
+
+     
+    if request is None or len(request.keys())==0:
+        return Err(ErrorMessage.EMPTY_DATA.name)
+        
+    else:
+        for key in REQUIRED_PRIMARY_FIELDS:
+            if key not in request.keys() or request[key]=='':
+              return Err(f"{ErrorMessage.KEY_NOT_FOUND_OR_EMPTY.name}: {key}")
+          
+    
+    payments_list =  request["payments_list"]
+    invoices_list = request["invoices_list"] 
+
+    
+
+    exist_exchange_rate = request["exist_exchange_rate"] if request.get("exist_exchange_rate", None) else False
+    
+    if  exist_exchange_rate == True and request.get("conversion_type_id", None)  is None:
+
+        return Err(f"{ErrorMessage.KEY_NOT_FOUND_OR_EMPTY.name}: conversion_type_id")
+        
+
+           
+    for item in invoices_list:
+        
+        for key in REQUIRED_INVOICE_FIELDS:
+            
+            if key not in item.keys():
+   
+                return Err(f"{ErrorMessage.KEY_NOT_FOUND_OR_EMPTY_I.name} : {key}")
+            
+            
+        if exist_exchange_rate == True and  item.get("exchange_rate",None) is None :
+                
+            return Err(f"{ErrorMessage.KEY_NOT_FOUND_OR_EMPTY_I.name} : exchange_rate")
+        
+    
+
+    for item in payments_list:
+        
+        for key in REQUIRED_PAYMENT_FIELDS:
+            
+            if key not in item.keys():
+                
+                return Err(f"{ErrorMessage.KEY_NOT_FOUND_OR_EMPTY_P.name} : {key}")
+            
+ 
+    
+
+
+    if len(invoices_list)>=2 & len(payments_list)>=2:
+        
+        
+        return Err(ErrorMessage.MANY_TO_MANY_NOT_ALLOWED.name)
+    
+    
+    
+
+    
+    exist_iva_diff_in_payments = True if list(filter(lambda x:x["tax_id"] !=payments_list[0]["tax_id"] ,payments_list)) else False
+    
+    if exist_iva_diff_in_payments:
+        return Err(ErrorMessage.TAXES_DIFF_PAYMENTS.name)
+
+    
+    
+    
+
+    
+    exist_iva_diff_in_invoices = True if list(filter(lambda x : x["tax_id"] != invoices_list[0]["tax_id"],invoices_list)) else False
+    
+    if exist_iva_diff_in_invoices:
+        return Err(ErrorMessage.TAXES_DIFF_INVOICES.name)
+        
+        
+        
+        
+    
+    exist_diff_taxes_payments_vs_invoices = True if list(filter(lambda x : x["tax_id"] != payments_list[0]["tax_id"],invoices_list)) else False
+    
+    
+    if  exist_diff_taxes_payments_vs_invoices:
+         return Err(ErrorMessage.TAXES_DIFF_INVOICES_PAYMENTS.name)
+
+    
+    
+    map_payments_list = list(map(lambda x:float(x["amount_relate_payment"]), payments_list))
+    amounts_sum_payments = sum(map_payments_list)
+
+    
+    map_invoices_list =  list(map(lambda x:float(x["amount_relate_invoice"]), invoices_list))
+    amounts_sum_invoices = sum(map_invoices_list)
+
+    
+    if amounts_sum_payments != amounts_sum_invoices:
+        return Err(ErrorMessage.NOT_MATCH_MOUNTS_PAYMENTS_INVOICES.name)
+
+    
+    
+    
+    
+    return RequestRPaymentInvoice(**{ "exist_exchange_rate":exist_exchange_rate ,**request })
