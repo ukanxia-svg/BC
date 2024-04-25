@@ -1,7 +1,7 @@
-from domain.entities.catalogs.cat_status import CatStatus
-from domain.entities.catalogs.cat_moneda_sat import CatMonedaSat
-from domain.entities.catalogs.cat_sansa_rates import CatSansaRates
-from domain.strategies.catalogs.cat_sansa_rates_strategy import CatSansaRatesStrategy
+from domain.entities.catalogs.cat_series import CatSeries
+from domain.strategies.catalogs.object_status_join_strategy import (
+    CombinedStatusJoinStrategy,
+)
 from domain.utils.query_builder import QueryBuilder
 from ..base_repository import BaseRepository
 from sqlalchemy import cast, String
@@ -15,37 +15,27 @@ class CatSeriesRepository(BaseRepository):
         builder = QueryBuilder(self.model)
         builder.reset_query()
 
-        strategy = CatSansaRatesStrategy()
-        strategy.apply(builder, self.model)
+        CombinedStatusJoinStrategy().apply(builder, self.model)
 
         if search_query:
             condition = (
-                CatSansaRates.name.ilike(f"%{search_query}%")
-                | cast(CatSansaRates.flight_hour, String).ilike(f"%{search_query}%")
-                | cast(CatSansaRates.hour_delay, String).ilike(f"%{search_query}%")
-                | cast(CatSansaRates.discount, String).ilike(f"%{search_query}%")
-                | cast(CatSansaRates.luggage, String).ilike(f"%{search_query}%")
-                | cast(CatSansaRates.weight, String).ilike(f"%{search_query}%")
-                | cast(CatSansaRates.pernocta, String).ilike(f"%{search_query}%")
+                CatSeries.name.ilike(f"%{search_query}%") |
+                cast(CatSeries.short_name, String).ilike(f"%{search_query}%") |
+                cast(CatSeries.long_name, String).ilike(f"%{search_query}%")
             )
             builder.add_condition(condition)
 
         builder.add_select_columns(
-            CatSansaRates.cat_sansa_rate_id,
-            CatSansaRates.name,
-            CatSansaRates.flight_hour,
-            CatSansaRates.hour_delay,
-            CatSansaRates.discount,
-            CatSansaRates.luggage,
-            CatSansaRates.weight,
-            CatSansaRates.pernocta,
-            CatMonedaSat.long_name.label("cat_moneda_sat_name"),
-            CatMonedaSat.cat_moneda_sat_id,
-            CatStatus.name.label("object_status_id"),
-            CatSansaRates.created_by,
-            CatSansaRates.created_at,
-            CatSansaRates.updated_by,
-            CatSansaRates.updated_at,
+            CatSeries.cat_serie_id,
+            CatSeries.name,
+            CatSeries.short_name,
+            CatSeries.long_name,
+            CatSeries.sender_address_id,
+            CatSeries.is_electronic,
+            CatSeries.company_id,
+            CatSeries.subsidiary_id,
+            CatSeries.cat_document_type_id,
+            CatSeries.object_status_id.label("status")
         )
         query = builder.build()
 

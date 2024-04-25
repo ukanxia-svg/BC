@@ -39,7 +39,7 @@ from domain.entities.invoice.flight_plan import FlightPlan
 from domain.entities.catalogs.cat_invoice_operation_class import (
     CatInvoiceOperationClass,
 )
-
+from domain.entities.catalogs.cat_series import CatSeries
 from domain.repositories.catalogs.cat_invoice_subcategories_repository import (
     CatInvoiceSubTypesRepository,
 )
@@ -53,7 +53,7 @@ from domain.repositories.catalogs.cat_sansa_rates_repository import (
     CatSansaRatesRepository,
 )
 from domain.repositories.catalogs.cat_tax_repository import CatTaxesRepository
-
+from domain.repositories.catalogs.cat_series_repository import CatSeriesRepository
 
 MODEL_MAP = {
     "CatInvoicingTypes": CatInvoicingTypes,
@@ -90,6 +90,7 @@ MODEL_MAP = {
     "CatRegimenfiscalSat": CatRegimenfiscalSat,
     "FlightPlan": FlightPlan,
     "CatClaveunidadSat": CatClaveunidadSat,
+    "CatSeries": CatSeries,
 }
 
 REPOSITORY_MAP = {
@@ -98,4 +99,5 @@ REPOSITORY_MAP = {
     "CatSansaAirplanes": CatSansaAirplanesRepository,
     "RegimenfiscalUsocfdiSat": CatRegimenFiscalSatRepository,
     "CatTaxes": CatTaxesRepository,
+    "CatSeries": CatSeriesRepository
 }
