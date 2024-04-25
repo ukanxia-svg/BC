@@ -11,6 +11,27 @@ class CompanyRepository:
     def __init__(self, session_manager) -> None:
         self.session_manager = session_manager
 
+    def list_all_companies(self, company_data: Optional[str] = None):
+        query = select(
+            Company.company_id,
+            Company.name,
+            Company.short_name,
+            Company.long_name,
+            Company.object_status_id,
+            Company.society,
+            Company.zip_code,
+            Company.issuing_company_id,
+            Company.ri,
+            Company.cat_regimenfiscal_sat_id,
+            CatRegimenfiscalSat.regimenfiscal_sat,
+            CatRegimenfiscalSat.description.label("regimen_description"),
+            CatRegimenfiscalSat.object_status_id.label("regimen_object_status_id")
+        ).join(CatRegimenfiscalSat, CatRegimenfiscalSat.cat_regimenfiscal_sat_id == Company.cat_regimenfiscal_sat_id)
+        if company_data:
+            statement = statement.where(Company.name.ilike(f"%{company_data}%"))
+        company = self.session_manager.session.exec(query).all()
+        return company
+
     def company_product_subsidiary (self, company_id: Optional[str] = None, subsidiary_id: Optional[str] = None):
         if not company_id or not subsidiary_id:
             return []

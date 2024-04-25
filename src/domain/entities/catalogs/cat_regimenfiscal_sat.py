@@ -10,8 +10,6 @@ class CatRegimenfiscalSat(ModelBase, table=True):
     __primary_key_name__ = "cat_regimenfiscal_sat_id"
     cat_regimenfiscal_sat_id: uuid.UUID = Field(primary_key=True, default=None)
     regimenfiscal_sat: str = Field(default=None)
-    short_name: str = Field(default=None)
-    name: str = Field(default=None)
-    long_name: str = Field(default=None)
+    description: str = Field(default=None)
     object_status_id: Optional[uuid.UUID]
     
