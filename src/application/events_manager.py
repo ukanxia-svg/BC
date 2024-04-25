@@ -143,4 +143,6 @@ DOMAIN_EVENTS = {
     "billing-collect-cat-claveunidad-sat-list-in": None,
     "billing-collect-cat-claveunidad-sat-delete-in": None,
     "billing-collect-cat-claveunidad-sat-search-in": None,
+    "billing-collect-relate-invoices-list-in":None,
+    "billing-collect-relate-payments-list-in":None,
 }

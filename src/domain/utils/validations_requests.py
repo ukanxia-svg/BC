@@ -1,12 +1,63 @@
 
 from result import Err
 from domain.utils.response_message import ErrorMessage
-from domain.utils.constants import REQUIRED_PRIMARY_FIELDS, REQUIRED_INVOICE_FIELDS, REQUIRED_PAYMENT_FIELDS
+from domain.utils.constants import (REQUIRED_PRIMARY_FIELDS,
+                                    REQUIRED_INVOICE_FIELDS,
+                                    REQUIRED_PAYMENT_FIELDS,
+                                    FILTERS_PAYMENT_INVOICE,
+                                    SIZES_PER_PAGE)
 from domain.utils.requests import RequestRPaymentInvoice
+from domain.entities.filter import FilterPaymentInvoice
+import pendulum
 
 
 
-def parse_request_payment_invoice(request:dict) -> RequestRPaymentInvoice | Err:
+def parse_request_payment_invoice_list(request:dict) -> RequestRPaymentInvoice | Err:
+    
+    try:
+    
+        if request is None or len(request.keys())==0:
+            return Err(ErrorMessage.EMPTY_DATA.name)
+        else:
+            for key in FILTERS_PAYMENT_INVOICE:
+                if key not in request.keys():
+                    return Err(f"{ErrorMessage.KEY_NOT_FOUND_OR_EMPTY.name}: {key}")
+        
+        date_init = pendulum.parse(request["date_init"], strict=False)
+        date_end = pendulum.parse(request["date_end"], strict=False)
+        
+        
+        
+        if not ( date_end >= date_init ):
+            return Err(f"{ErrorMessage.DATE_END_MUST_BE_MAJOR_OR_EQUAL_THAN_DATE_INIT.name}")
+    
+        
+        page =  request["page"]
+        per_page =  request["per_page"]
+                    
+        if per_page not in SIZES_PER_PAGE:
+            
+            return Err(f"{ErrorMessage.SIZE_PER_PAGE_NOT_ALLOWED.name}")
+        
+        if page==0:
+            
+            return Err(f"{ErrorMessage.PAGE_ZERO_NOT_ALLOWED}")
+        
+            
+
+        offset =  (page -1) * per_page
+        limit =  offset + per_page
+        
+        return FilterPaymentInvoice(**{"offset":offset, "limit":limit, **request})
+    
+    except Exception as e:
+        return Err(e)
+    
+
+
+
+
+def parse_request_create_payment_invoice(request:dict) -> RequestRPaymentInvoice | Err:
     
 
      
