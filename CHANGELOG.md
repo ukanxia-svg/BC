@@ -1,3 +1,13 @@
+## 0.17.1 (2024-04-25)
+
+### Fix
+
+- Se agregan cambios para el evento de cat_series y se modifica y se agrega la funcion para listar compañias
+- Se agregaron cambios borrados de companies y en el modelo de cat_regimenfiscal_sat se modifico para tener solo descripsion
+- Se agregan cambios para el evento de cat_series
+- Se actualizo la funcion list_all_customers para la darle un mejor formato
+- Se modifico y se agrego un evento en customers
+
 ## 0.17.0 (2024-04-25)
 
 ### Feat
