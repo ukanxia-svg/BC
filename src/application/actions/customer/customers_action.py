@@ -16,10 +16,8 @@ from domain.repositories.customer.customers import (
     CustomerNameRegimenRepository,
     CustomerAddressRepository,
 )
-from datetime import datetime
 from domain.utils.replace_to_str import replace_to_str
 from domain.entities.filter import FilterBilling, UpdateCustomer
-from domain.utils.replace_to_str import replace_to_str
 from application.actions.custom_action import register_action
 
 
@@ -87,7 +85,7 @@ def search_customer_action(_filtersbilling, context):
     with SessionManager() as session_manager:
         customer_repo = CustomerRepository(session_manager)
         search_results = customer_repo.search_customers(
-            name=filters.name
+            name=filters.search_customer
         )
 
         formatted_results = [replace_to_str(customer) for customer in search_results]
