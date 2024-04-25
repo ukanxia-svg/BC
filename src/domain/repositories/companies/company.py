@@ -24,7 +24,9 @@ class CompanyRepository:
             Company.ri,
             Company.cat_regimenfiscal_sat_id,
             CatRegimenfiscalSat.regimenfiscal_sat,
-            CatRegimenfiscalSat.description.label("regimen_description"),
+            CatRegimenfiscalSat.short_name.label("regimen_short_name"),
+            CatRegimenfiscalSat.name.label("regimen_name"),
+            CatRegimenfiscalSat.long_name.label("regimen_long_name"),
             CatRegimenfiscalSat.object_status_id.label("regimen_object_status_id")
         ).join(CatRegimenfiscalSat, CatRegimenfiscalSat.cat_regimenfiscal_sat_id == Company.cat_regimenfiscal_sat_id)
         if company_data:
