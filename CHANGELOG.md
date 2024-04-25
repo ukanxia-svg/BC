@@ -1,3 +1,15 @@
+## 0.17.0 (2024-04-25)
+
+### Feat
+
+- -
+- Addendas functionality and fixes
+
+### Fix
+
+- credit_note_fixed_data Optional
+- Added data to insert and minor fixes
+
 ## 0.16.0 (2024-04-24)
 
 ## 0.15.0 (2024-04-23)
