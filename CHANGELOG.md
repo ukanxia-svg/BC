@@ -1,3 +1,12 @@
+## 0.18.0 (2024-04-25)
+
+### Feat
+
+- Add new event "billing-collect-relate-invoices-list-in" 
+- Add new event "billing-collect-relate-payments-list-in"
+- Remove event "billing-collect-payments-invoices-list-in"
+
+
 ## 0.17.0 (2024-04-25)
 
 ### Feat
