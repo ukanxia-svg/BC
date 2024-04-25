@@ -356,6 +356,7 @@ class InvoiceRepository(BaseRepository):
             schema=SCHEMA_BILLING,
         )
         query = select(
+                    Invoices.invoice_id,
                     Invoices.folio,
                     Invoices.customer_id,
                     Invoices.object_status_id,
@@ -395,6 +396,8 @@ class InvoiceRepository(BaseRepository):
                     cat_moneda_sat, Invoices.cat_moneda_sat_id == cat_moneda_sat.c.cat_moneda_sat_id, isouter=True
                 ).where(ObjectStatus.cat_status_id == filter.cat_status_id)
 
+        if filter.invoice_id != None:
+            query = query.where(Invoices.invoice_id == filter.invoice_id)
         if filter.customer_id != None:
             query = query.where(Invoices.customer_id == filter.customer_id)
         if filter.company_id != None:
