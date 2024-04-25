@@ -3,6 +3,8 @@ import pendulum
 from datetime import datetime, timedelta
 from decimal import Decimal
 from uuid_extensions import uuid7
+from domain.entities.addendas.addendas import RegistersAddendasDetails, RegistersAddendasHeaders
+from domain.repositories.addendas.addendas import RegisterAddendasRepository
 from domain.utils.constants import ErrorCode
 from result import Ok, Err
 from domain.utils.constants import TZ
@@ -39,6 +41,7 @@ def invoice_created(data, context):
 
     with SessionManager() as session_manager:
         repository = InvoiceRepository(Invoices, session_manager)
+        register_addendas_repository = RegisterAddendasRepository(session_manager)
         email = context['email']
 
         for global_invoice in data.get("invoice"):
@@ -53,6 +56,11 @@ def invoice_created(data, context):
             )
             data_general_public = None
 
+            if(global_invoice.get("registers_addendas_headers")):
+                for register_header in global_invoice.get("registers_addendas_headers"):
+                    register_addendas_repository.add_header_register(
+                        RegistersAddendasHeaders(**register_header)
+                    )
             try:
                 data_invoice.customer_id = data_invoice_fixed.customer_id
                 data_invoice.date_invoice = pendulum.now(tz=TZ)
@@ -79,6 +87,13 @@ def invoice_created(data, context):
                                 detail_unit_price
                             )
                             subtotal += detail_subtotal
+
+                            if(details.get("registers_addendas_details")):
+                                for register_detail in details.get("registers_addendas_details"):
+                                    print("Register: ", register_detail)
+                                    register_addendas_repository.add_details_register(
+                                        RegistersAddendasDetails(**register_detail)
+                                    )
 
                 iva = float(subtotal) * tasa_iva
                 total = float(iva) + float(tasa_iva)

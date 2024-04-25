@@ -39,8 +39,14 @@ class RegistersAddendasHeaders(SQLModel, table=True):
     pac_name: Optional[str] = Field(default=None)
     invoice_id: Optional[uuid.UUID] = Field(default=None)
 
-class RegistersAddendasDetails(RegistersAddendasHeaders, table=True):
+class RegistersAddendasDetails(SQLModel, table=True):
     __tablename__ = "registers_addendas_details"
     __table_args__ = {"schema": SCHEMA_BILLING, "extend_existing": True}
     __primary_key_name__ = "registers_addendas_id"
+    registers_addendas_id: uuid.UUID = Field(primary_key=True, default=None)
+    addenda_id: Optional[uuid.UUID] = Field(default=None)
+    control_for_addenda_id: Optional[uuid.UUID] = Field(default=None)
+    addenda_control_value: Optional[str] = Field(default=None)
+    pac_name: Optional[str] = Field(default=None)
+    invoice_id: Optional[uuid.UUID] = Field(default=None)
     invoice_detail_id: Optional[uuid.UUID] = Field(default=None)

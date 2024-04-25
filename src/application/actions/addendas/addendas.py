@@ -43,16 +43,18 @@ def create_new_addenda(data, context):
 
             addenda_repository.addenda_add(Addenda(**data))
 
-            for control in data.get("addenda_controls").get("header"):
-                controlRef = ControlsForAddenda(**control)
-                controlRef.control_position = "header"
-                controls_repository.controls_for_addenda_add(controlRef)
-            for control in data.get("addenda_controls").get("detail"):
-                controlRef = ControlsForAddenda(**control)
-                controlRef.control_position = "detail"
-                controls_repository.controls_for_addenda_add(controlRef)
-        
-        return Ok("Addenda created successfully")
+            if(data.get("addenda_controls").get("header")):
+                for control in data.get("addenda_controls").get("header"):
+                    controlRef = ControlsForAddenda(**control)
+                    controlRef.control_position = "header"
+                    controls_repository.controls_for_addenda_add(controlRef)
+            if(data.get("addenda_controls").get("detail")):
+                for control in data.get("addenda_controls").get("detail"):
+                    controlRef = ControlsForAddenda(**control)
+                    controlRef.control_position = "detail"
+                    controls_repository.controls_for_addenda_add(controlRef)
+            
+            return Ok("Addenda created successfully")
     except Exception as e:
         logger.error(e)
         return Err(ErrorCode.UNEXPECTED_ERROR.value)
