@@ -1,6 +1,6 @@
 import json
 from result import Ok, Err
-from domain.utils.constants import ErrorCode
+from domain.utils.constants import ErrorCode, TZ
 from collections import namedtuple
 
 from uuid_extensions import uuid7
@@ -21,14 +21,13 @@ from domain.repositories.payments.payments import (
     RelationshipPaymentInvoiceRepository
 )
 from datetime import datetime
-from domain.entities.filter import FilterBilling, UpdateCustomer, FilterPaymentInvoice
+from domain.entities.filter import FilterBilling, UpdateCustomer
 from domain.utils.replace_to_str import replace, replace_to_str
 from application.actions.custom_action import register_action
 from infrastructure.session_transaction import session_transaction
 from domain.utils.response_message import ErrorMessage, OkMessage
-from domain.utils import constants
-from domain.utils.responses import ResponseInvoice, ResponsePayment
-from domain.utils.validations_requests import parse_request_payment_invoice
+from domain.utils.responses import ResponseInvoice, ResponsePayment, Pagination
+from domain.utils.validations_requests import parse_request_create_payment_invoice, parse_request_payment_invoice_list
 import pendulum
 
 
@@ -227,27 +226,75 @@ def get_payment_list(filters, context):
     except Exception as e:
         return Err(f"Unexpected error: {str(e)}")
 
-@register_action("billing-collect-payment-invoice-list-in")
-def get_payment_invoice_list(_filterspaymentinvoice, context):
+
+
+@register_action("billing-collect-relate-invoices-list-in")
+def get_invoices_to_relate(_filterspaymentinvoice, context):
+    
+    filters_args =  parse_request_payment_invoice_list(_filterspaymentinvoice)
     
     invoices:list[ResponseInvoice] = []
-    payments:list[ResponsePayment] = []
     
-    filterspaymentinvoice =  FilterPaymentInvoice(**_filterspaymentinvoice)
-    filterspaymentinvoice.page = 0
-    filterspaymentinvoice.max_rows = 0
+    if isinstance(filters_args, Err) : return filters_args
+    
+    session = SessionManager().session
+    with  session.begin():
+        
+        invoices_result = RelationshipPaymentInvoiceRepository(session).get_invoices_list(filters_args)
+        
+        
+        for invoice in invoices_result["invoices"]: 
+            invoice_date = pendulum.parse(str(invoice.invoice_date), strict=False)
+               
+            invoices.append(ResponseInvoice(invoice_id=invoice.invoice_id,
+                                            folio=invoice.folio,
+                                            amount=invoice.subtotal,
+                                            amount_related=invoice.amount_related,
+                                            amount_to_relate=(float(invoice.subtotal) - invoice.amount_related if invoice.amount_related else None),
+                                            tax_id=invoice.tax_id,
+                                            tax_percentage=invoice.tax_percentage,
+                                            company_id=invoice.company_id,
+                                            company_name=invoice.company_name,
+                                            customer_id=invoice.customer_id,
+                                            currency=invoice.c_moneda,
+                                            invoice_status=invoice.invoice_status,
+                                            object_status_id= invoice.object_status_id,
+                                            invoice_date=str(invoice_date.in_tz(TZ))
+                                            ))
+
+       
+        
+        parsed_invoices = [item.model_dump() for item in invoices]
+        parsed_invoices = [replace_to_str(item) for item in parsed_invoices]
+        
+        
+        invoices_pagination = Pagination(total_records=invoices_result["invoices_total_records"], page=filters_args.page, per_page=filters_args.per_page )
+            
+    
+    return Ok( { "invoices": parsed_invoices, "pagination": invoices_pagination.model_dump() } )
+
+@register_action("billing-collect-relate-payments-list-in")
+def get_payments_to_relate(_filterspaymentinvoice, context):
+    
+    filters_args =  parse_request_payment_invoice_list(_filterspaymentinvoice)
+   
+    if isinstance(filters_args, Err) : return filters_args
+    
+    payments:list[ResponsePayment] = []
     
   
     session = SessionManager().session
     with  session.begin():
-        payments_result, invoices_result  = RelationshipPaymentInvoiceRepository(session).get_payments_invoices_list(filterspaymentinvoice)
         
-        for payment in payments_result:
+        payments_result = RelationshipPaymentInvoiceRepository(session).get_payments_list(filters_args)
+        
+        
+        for payment in payments_result["payments"]:
             
-            payment_date_timestamp =pendulum.parse(payment.payment_date, strict=False)
+            payment_date_timestamp =pendulum.parse(str(payment.payment_date), strict=False)
 
 
-            payments.append(ResponsePayment(payment_date= str(payment_date_timestamp),
+            payments.append(ResponsePayment(payment_date= str(payment_date_timestamp.in_tz(TZ)),
                                             payment_id=payment.payment_id,
                                             company_id=payment.company_id,
                                             amount=payment.subtotal_amount,
@@ -265,44 +312,20 @@ def get_payment_invoice_list(_filterspaymentinvoice, context):
                                             ))
             
             
-        payments_response = [item.model_dump() for item in payments]
-        payments_response = [replace_to_str(item) for item in payments_response]
-
-       
-        for invoice in invoices_result: 
-               
-            invoices.append(ResponseInvoice(invoice_id=invoice.invoice_id,
-                                            folio=invoice.folio,
-                                            amount=invoice.subtotal,
-                                            amount_related=invoice.amount_related,
-                                            amount_to_relate=(float(invoice.subtotal) - invoice.amount_related if invoice.amount_related else None),
-                                            tax_id=invoice.tax_id,
-                                            tax_percentage=invoice.tax_percentage,
-                                            company_id=invoice.company_id,
-                                            company_name=invoice.company_name,
-                                            customer_id=invoice.customer_id,
-                                            currency=invoice.c_moneda,
-                                            invoice_status=invoice.invoice_status,
-                                            object_status_id= invoice.object_status_id
-                                            ))
-
-       
+        parsed_payments = [item.model_dump() for item in payments]
+        parsed_payments = [replace_to_str(item) for item in parsed_payments]
         
-        invoices_response = [item.model_dump() for item in invoices]
-        invoices_response = [replace_to_str(item) for item in invoices_response]
-        
-
-     
+                
+        payments_pagination = Pagination(total_records=payments_result["payments_total_records"], page=filters_args.page, per_page=filters_args.per_page )
         
         
-    return Ok({"payments":payments_response,"invoices":invoices_response})
-
-        
+    return Ok( { "payments": parsed_payments, "pagination": payments_pagination.model_dump() } )
+          
 @register_action("billing-collect-create-relationship-payment-invoice-in")
 def create_relationship_payment_invoice(payload_data, context):
      
 
-    data =  parse_request_payment_invoice(payload_data)
+    data =  parse_request_create_payment_invoice(payload_data)
     
     if isinstance(data, Err) : return data
 
@@ -350,7 +373,7 @@ def create_relationship_payment_invoice(payload_data, context):
                                     "company_id":data.company_id,
                                     "customer_id":data.customer_id,
                                     "subsidiary_id":data.subsidiary_id,
-                                    "payment_date":payment_date_timestamp.in_tz(constants.TZ),
+                                    "payment_date":payment_date_timestamp.in_tz(TZ),
                                     "amount_related": invoice.amount_relate_invoice,
                                     "conversion_type_id": data.conversion_type_id  if data.exist_exchange_rate==True else None,
                                     "exchange_rate ": invoice.exchange_rate  if data.exist_exchange_rate==True else None,
@@ -436,7 +459,7 @@ def create_relationship_payment_invoice(payload_data, context):
                                     "customer_id":data.customer_id,
                                     "subsidiary_id":data.subsidiary_id,
                                     "invoice_id": data.invoices_list[0].invoice_id,
-                                    "payment_date":payment_date_timestamp.in_tz(constants.TZ),
+                                    "payment_date":payment_date_timestamp.in_tz(TZ),
                                     "amount_related": payment.amount_relate_payment,
                                     "conversion_type_id ": data.conversion_type_id  if data.exist_exchange_rate==True else None,
                                     "exchange_rate ": data.invoices_list[0].exchange_rate  if data.exist_exchange_rate==True else None,
@@ -494,9 +517,7 @@ def create_relationship_payment_invoice(payload_data, context):
             
             relationship_payment_invoice.apply_rollback()
             return Err(f'{e}')
-        
-    
-    
+            
 def verify_incoming_amount(incoming_amount:str, amount_to_relate_invoice:str, amount_to_relate_payment:str ):
     
     amount_incomning_is_superior_invoice = True if float(incoming_amount) <= float(amount_to_relate_invoice) else False
@@ -514,7 +535,6 @@ def verify_result_invoice(subtotal_invoice, amount_total_invoice):
             
         
     return invoice_amount_available, amount_to_relate_invoice
-
 
 def verify_result_payment(subtotal_payment, amount_total_payment):
     subtotal_payment=float(subtotal_payment)

@@ -1,3 +1,231 @@
+## 0.18.0 (2024-04-26)
+
+## 0.17.1 (2024-04-25)
+
+### Fix
+
+- Se agregan cambios para el evento de cat_series y se modifica y se agrega la funcion para listar compañias
+- Se agregaron cambios borrados de companies y en el modelo de cat_regimenfiscal_sat se modifico para tener solo descripsion
+- Se agregan cambios para el evento de cat_series
+- Se actualizo la funcion list_all_customers para la darle un mejor formato
+- Se modifico y se agrego un evento en customers
+
+## 0.17.0 (2024-04-25)
+
+## 0.16.0 (2024-04-24)
+
+### Feat
+
+- -
+- Addendas functionality and fixes
+
+### Fix
+
+- credit_note_fixed_data Optional
+- Added data to insert and minor fixes
+
+## 0.15.0 (2024-04-23)
+
+## 0.14.6 (2024-04-22)
+
+### Fix
+
+- Se actualiza la version para listar y buscar compañias
+- Se actualiza la version para listar y buscar compañias
+- Se actualiza la version para listar y buscar compañias
+
+## 0.14.5 (2024-04-22)
+
+### Fix
+
+- Se modifica el nombre de la funcion para buscar la relacion de factura con cfdi
+- Se modifica el nombre de la funcion para buscar la relacion de factura con cfdi
+- Se agrega el evento para la busqueda de compáñias
+
+## 0.14.4 (2024-04-18)
+
+### Fix
+
+- **se-cambia-creacion-de-uuids**: se cambia creacion de uuids
+- **se-cambia-una-variable-de-clientes,-se-cambia-la-lectura-de-iva**: se cambia el valor de entrada de tasa de iva
+
+## 0.14.3 (2024-04-17)
+
+## 0.14.2 (2024-04-17)
+
+### Fix
+
+- Se sustituye una i por una y en CompanyRepository
+- se actualiza un el modelo de company
+- Se actualiza la version de ds-protobus
+- Subo la tarea de listar los productos cuando mando el id de la compañia y la subsidiaria
+- se sube un cambio en el archivo de status_enums.py
+
+## 0.14.1 (2024-04-16)
+
+### Fix
+
+- **se-cambia-una-variable-de-clientes,-se-cambia-la-lectura-de-iva**: se cambia el valor de entrada de tasa de iva
+
+## 0.14.0 (2024-04-16)
+
+### Fix
+
+- **se-agregan-columnas-a-eventos-de-busqueda**: se agrega informacion de busqueda
+
+## 0.13.2 (2024-04-15)
+
+### Fix
+
+- Se corrige el error en mi evento billing-collect-relatioship-invoice-cfdi-search-in dentro del worker
+- actualizo la version de protobus en mi worker
+- Se resuelven conflictos del merge de la rama de dev a mi rama
+- Actualizo la funcion de get_relationship_cfdi_filter agregando un campo mas que se va a mostrar
+- Se resuelven conflictos con el merge de dev
+- Se suben cambios a mi rama de CFDI
+- Se resuelven conflictos de la rama de dev
+- Se actualiza la version de ds-protobus en requirements.txt
+
+## 0.13.1 (2024-04-15)
+
+## 0.13.0 (2024-04-15)
+
+### Feat
+
+- **Se-actualiza-los-subtotales-en-la-insercion-del-pago**: Se actualiza los subtotales en la insercion del pago
+- **Se-genera-el-nueva-accion-dominio-de-evento-de-accounting**: Se genera el nueva accion dominio de evento de accounting
+
+### Fix
+
+- Fixes for types and insert
+
+## 0.12.4 (2024-04-12)
+
+### Fix
+
+- Se actualiza la version de ds-protobus en requirements.txt
+- Fixes for endpoints
+- Return type changed
+- Changed return method
+- Changed return
+- Company id field
+- Se realiza un fliltro solo para devolver Customers
+- Se corrige un error en la repeticion de busqueda de cliente
+
+## 0.12.3 (2024-04-10)
+
+### Fix
+
+- se actualisa la version de ds-protpbus en requirements.txt
+- se resuelven conflictos de merge con dev
+
+## 0.12.2 (2024-04-10)
+
+### Fix
+
+- Se suben cambios de Customer para la busqueda de clientes
+- Se suben cambios en el repositorie de customer para la busqueda de customers
+- Se actualiza la funcion de search_customer para buscar por Regimen Fiscal, y direccion completa
+- Se actualiza requirements.txt por la version de protobus
+- Se sube la creacion de flightplan y el codigo para poder probar la relacion que va a estar de invoice con cfdi
+- Se resuelven conflictos de la migracion de dev
+- Se actuasliza el action y se agrega en elnrepositorio de cat_sansa_rates una logica para buscar datos en la base de datos
+
+## 0.12.1 (2024-04-10)
+
+## 0.12.0 (2024-04-09)
+
+### Feat
+
+- General public and CFDI relation
+- Insert and Cfdi relationship
+
+### Fix
+
+- Changed return value
+- Se arregla el catalogo de moneda
+
+## 0.11.1 (2024-04-05)
+
+### Fix
+
+- versiones protobus y message-handler
+
+## 0.11.0 (2024-04-04)
+
+## 0.10.1 (2024-04-04)
+
+### Fix
+
+- eliminacion de links
+- eliminacion enlaces
+- Subo cambios de el archivo cat_regimen_fiscal
+- Subo cambios de el archivo invoice__cuenta_terceros
+- Subo cambios de el archivo cat_regimen_fiscal
+- Se realizan cambios en los catalogos regimenfiscal, peridicidad, meses y publico en general
+- Subo una correccion para devolver un arreglo vacio al front de Customer
+- Subo una correccion para devolver un arreglo vacio al front de Customer
+- Subo una correccion para devolver un arreglo vacio al front de Customer
+- Changed cat_object_id
+- Return at credit note search
+
+### Refactor
+
+- Changed return
+
+## 0.10.0 (2024-04-03)
+
+### Feat
+
+- **se-agrega-la-relacion-de-catalogos**: se agrega la relacion de catalogos para la generacion y consulta de facturas
+
+## 0.9.4 (2024-04-03)
+
+### Feat
+
+- Create event relate credit note cfdi
+- Added insert to general public table
+
+## 0.9.3 (2024-04-03)
+
+### Refactor
+
+- Entities refactor
+
+## 0.9.2 (2024-04-01)
+
+## 0.9.1 (2024-04-01)
+
+### Fix
+
+- version protobus 1.5.6
+- se elimina archivo json
+
+## 0.9.0 (2024-04-01)
+
+### Feat
+
+- Se agregan catalogos
+- Se agregan catalogos
+
+## 0.18.0 (2024-04-25)
+
+### Feat
+
+- Add new event "billing-collect-relate-invoices-list-in" 
+- Add new event "billing-collect-relate-payments-list-in"
+- Remove event "billing-collect-payments-invoices-list-in"
+
+## 0.17.1 (2024-04-25)
+
+### Fix
+
+- Se agregan cambios para el evento de cat_series y se modifica y se agrega la funcion para listar compañias
+- Se agregaron cambios borrados de companies y en el modelo de cat_regimenfiscal_sat se modifico para tener solo descripsion
+- Se agregan cambios para el evento de cat_series
+- Se actualizo la funcion list_all_customers para la darle un mejor formato
+- Se modifico y se agrego un evento en customers
+
 ## 0.17.0 (2024-04-25)
 
 ### Feat

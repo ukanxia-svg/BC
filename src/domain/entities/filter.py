@@ -82,8 +82,10 @@ class FilterCompaniSubsidiaryProducts(BaseModel):
     search_companies: Optional[str] = Field(default=None)
 
 class FilterPaymentInvoice(BaseModel):
-    page: Optional[int] = Field(default=None)
-    max_rows: Optional[int] = Field(default=None)
+    page: Optional[int] = Field(default=0)
+    per_page: Optional[int] = Field(default=0)
+    offset: Optional[int] = Field(default=0)
+    limit: Optional[int] = Field(default=0)
     customer_id: Optional[str] = Field(default=None)
     company_id: Optional[str] =  Field(default=None)
     date_init: Optional[str] =  Field(default=None)

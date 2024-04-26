@@ -1,5 +1,5 @@
 # from fastapi import Query
-from sqlmodel import select, func, text
+from sqlmodel import select, func, text, asc, desc
 from domain.entities.catalogs.cat_formapago_sat import CatFormaPagoSat
 from domain.entities.catalogs.cat_moneda_sat import CatMonedaSat
 from domain.entities.catalogs.cat_status import CatStatus
@@ -19,7 +19,7 @@ from sqlalchemy import MetaData, Table
 from domain.entities.filter import FilterPaymentInvoice
 from domain.utils.requests import RequestRPaymentInvoice
 import logging
-from domain.utils.constants import DATE_NOW
+from domain.utils.constants import TZ
 from sqlalchemy import Boolean
 from domain.utils.status_enums import  Facturas
 from domain.utils.response_message import ErrorMessage
@@ -36,6 +36,7 @@ from domain.strategies.catalogs.object_status_join_strategy import (
 )
 from domain.utils.constants import SCHEMA_BILLING
 from domain.utils.query_builder import QueryBuilder
+import pendulum
 
 
 class BankfeedPaymentRepository:
@@ -242,18 +243,13 @@ class RelationshipPaymentInvoiceRepository:
     def __init__(self, session)->None:
         self.session= session
         self.logger = logging.getLogger(__name__)
-
     
     
-    def get_payments_invoices_list(self, _filterpaymentinvoice: FilterPaymentInvoice):
-        
-
+    def get_invoices_list(self, _filterpaymentinvoice: FilterPaymentInvoice):
         
         UUID_PENDING_PAY_STATUS= Facturas.PENDIENTE_DE_PAGO.value
         
         FILTER_STATUS_PAYMENTS_INVOICES = [UUID_PENDING_PAY_STATUS]
-        
-
         
         stmt_amount_related_invoice = (
             select(
@@ -270,26 +266,59 @@ class RelationshipPaymentInvoiceRepository:
                         Invoice.exchange_rate,
                         Invoice.customer_id,
                         Invoice.object_status_id,
+                        Invoice.date_invoice.label("invoice_date"),
                         CatMonedaSat.c_moneda,
                         Company.company_id,
                         Company.name.label("company_name"),
                         CatTaxes.tax_percentage,
                         CatTaxes.cat_tax_id.label("tax_id"),
                         stmt_amount_related_invoice.c.amount_related,
-                        CatStatus.name.label("invoice_status"),
-                            )\
-                            .select_from(Invoice)\
-                            .join(Company, Invoice.company_id==Company.company_id, isouter=True)\
-                            .join(CatTaxes, Invoice.iva_cat_taxes_id==CatTaxes.cat_tax_id, isouter=True)\
-                            .join(ObjectStatus, Invoice.object_status_id==ObjectStatus.object_status_id, isouter=True)\
-                            .join(CatMonedaSat, Invoice.cat_moneda_sat_id==CatMonedaSat.cat_moneda_sat_id, isouter=True)\
-                            .join(stmt_amount_related_invoice,Invoice.invoice_id == stmt_amount_related_invoice.c.invoice_id, isouter=True)
+                        CatStatus.name.label("invoice_status")
+                            ).select_from(Invoice)\
+                                .join(Company, Invoice.company_id==Company.company_id, isouter=True)\
+                                .join(CatTaxes, Invoice.iva_cat_taxes_id==CatTaxes.cat_tax_id, isouter=True)\
+                                .join(ObjectStatus, Invoice.object_status_id==ObjectStatus.object_status_id, isouter=True)\
+                                .join(CatMonedaSat, Invoice.cat_moneda_sat_id==CatMonedaSat.cat_moneda_sat_id, isouter=True)\
+                                .join(stmt_amount_related_invoice,Invoice.invoice_id == stmt_amount_related_invoice.c.invoice_id, isouter=True)
                             
         
         stmt_invoices = stmt_invoices.join(CatStatus, ObjectStatus.cat_status_id==CatStatus.cat_status_id)   
         stmt_invoices =stmt_invoices.where(Invoice.object_status_id.in_(FILTER_STATUS_PAYMENTS_INVOICES))
+        
+        if _filterpaymentinvoice.company_id != None:
+            
+            stmt_invoices =stmt_invoices.where(Invoice.company_id ==_filterpaymentinvoice.company_id)
 
+            
+        if _filterpaymentinvoice.customer_id != None:
+            
+            stmt_invoices =stmt_invoices.where(Invoice.customer_id ==_filterpaymentinvoice.customer_id)
 
+        
+        if _filterpaymentinvoice.date_init != None and _filterpaymentinvoice.date_end !=None :
+            
+            starting, ending = self.formattedStartEndDate(_filterpaymentinvoice.date_init, _filterpaymentinvoice.date_end)
+            
+            
+            stmt_invoices = stmt_invoices.filter(text("invoices.date_invoice at time zone :time_zone  between :starting  and :ending")).params(time_zone = TZ, starting = starting, ending = ending)
+        
+        invoices_total_records  = self.session.scalar(select(func.count()).select_from(stmt_invoices))
+        
+        stmt_invoices = stmt_invoices.order_by(asc(Invoice.date_invoice)) 
+        stmt_invoices= stmt_invoices.offset(_filterpaymentinvoice.offset).limit(_filterpaymentinvoice.limit)
+        
+        invoices = self.session.execute(stmt_invoices).all()
+        
+    
+        return { "invoices": invoices, "invoices_total_records": invoices_total_records }
+    
+    
+    def get_payments_list(self, _filterpaymentinvoice: FilterPaymentInvoice):
+        
+        UUID_PENDING_PAY_STATUS= Facturas.PENDIENTE_DE_PAGO.value
+        
+        FILTER_STATUS_PAYMENTS_INVOICES = [UUID_PENDING_PAY_STATUS]
+        
         stmt_amount_related_payment = (
             select(
                 PaymentInvoice.payment_id,
@@ -299,24 +328,22 @@ class RelationshipPaymentInvoiceRepository:
         
         
         stmt_payments = select(Payment.payment_id,
-                            Payment.total_amount,
-                            Payment.subtotal_amount,
-                            Payment.financial_expense,
-                            Payment.reference_bankfeed,
-                            Payment.company_id,
-                            Payment.payment_date,
-                            Payment.customer_id,
-                            Payment.object_status_id,
-                            CatStatus.name,
-                            CatMonedaSat.cat_moneda_sat_id,
-                            CatMonedaSat.c_moneda,
-                            CatTaxes.tax_percentage,
-                            CatTaxes.cat_tax_id.label("tax_id"),
-                            stmt_amount_related_payment.c.amount_related,
-                            CatStatus.name.label("payment_status"),
-
-                            )\
-                            .select_from(Payment)\
+                        Payment.total_amount,
+                        Payment.subtotal_amount,
+                        Payment.financial_expense,
+                        Payment.reference_bankfeed,
+                        Payment.company_id,
+                        Payment.payment_date,
+                        Payment.customer_id,
+                        Payment.object_status_id,
+                        CatStatus.name,
+                        CatMonedaSat.cat_moneda_sat_id,
+                        CatMonedaSat.c_moneda,
+                        CatTaxes.tax_percentage,
+                        CatTaxes.cat_tax_id.label("tax_id"),
+                        stmt_amount_related_payment.c.amount_related,
+                        CatStatus.name.label("payment_status")
+                        ).select_from(Payment)\
                             .join(ObjectStatus, Payment.object_status_id==ObjectStatus.object_status_id, isouter=True)\
                             .join(CatMonedaSat, Payment.cat_moneda_sat_id==CatMonedaSat.cat_moneda_sat_id, isouter=True)\
                             .join(CatTaxes, Payment.cat_tax_id==CatTaxes.cat_tax_id, isouter=True)\
@@ -325,42 +352,54 @@ class RelationshipPaymentInvoiceRepository:
                                     
         stmt_payments = stmt_payments.join(CatStatus, ObjectStatus.cat_status_id==CatStatus.cat_status_id)   
         stmt_payments = stmt_payments.where(Payment.object_status_id.in_(FILTER_STATUS_PAYMENTS_INVOICES))
+        
+        if _filterpaymentinvoice.company_id != None:
+
+            stmt_payments =stmt_payments.where(Payment.company_id ==_filterpaymentinvoice.company_id)
+            
+        if _filterpaymentinvoice.customer_id != None:
+
+            stmt_payments =stmt_payments.where(Payment.customer_id ==_filterpaymentinvoice.customer_id)
                     
 
         if _filterpaymentinvoice.date_init != None and _filterpaymentinvoice.date_end !=None :
             
-            oldformat =  "%d/%m/%Y"
-            d_start = datetime.strptime(_filterpaymentinvoice.date_init, oldformat)
-            starting =  d_start.strftime("%Y-%m-%d")
-            starting =f"{starting} 00:00:00"
+
+            starting, ending = self.formattedStartEndDate(_filterpaymentinvoice.date_init, _filterpaymentinvoice.date_end)
             
-            d_end = datetime.strptime(_filterpaymentinvoice.date_end, oldformat)
-            ending =  d_end.strftime("%Y-%m-%d")
-            ending =f"{ending} 23:59:59"
+            stmt_payments = stmt_payments.filter(text("to_timestamp( payment.payment_date, 'YYYY-MM-DD HH24:MI:SS') at time zone 'utc' at time zone :time_zone  between :starting and :ending")).params(time_zone = TZ,starting = starting, ending = ending)
             
-            
-            stmt_invoices =stmt_invoices.filter(text("invoices.created_at at time zone 'utc' at time zone 'Mexico/General'  between :starting and :ending")).params(starting = starting, ending = ending)
-            stmt_payments =stmt_payments.filter(text("payment.created_at at time zone 'utc' at time zone 'Mexico/General'  between :starting and :ending")).params(starting = starting, ending = ending)
         
-        
-        
-        if _filterpaymentinvoice.company_id != None:
-            stmt_invoices =stmt_invoices.where(Invoice.company_id ==_filterpaymentinvoice.company_id)
-            stmt_payments =stmt_payments.where(Payment.company_id ==_filterpaymentinvoice.company_id)
-            
-        if _filterpaymentinvoice.customer_id != None:
-            stmt_invoices =stmt_invoices.where(Invoice.customer_id ==_filterpaymentinvoice.customer_id)
-            stmt_payments =stmt_payments.where(Payment.customer_id ==_filterpaymentinvoice.customer_id)
-            
+        payments_total_records  = self.session.scalar(select(func.count()).select_from(stmt_payments))
 
         
-        invoices = self.session.execute(stmt_invoices).all()
+            
+        stmt_payments = stmt_payments.order_by(asc(Payment.payment_date)) 
+        stmt_payments= stmt_payments.offset(_filterpaymentinvoice.offset).limit(_filterpaymentinvoice.limit)
+        
         payments = self.session.execute(stmt_payments).all()
         
-        
-    
 
-        return payments, invoices
+
+        
+        return { "payments": payments, "payments_total_records": payments_total_records }
+    
+    
+    
+    def formattedStartEndDate(self, start_date:str, end_date:str):
+        
+        oldformat =  "%d/%m/%Y"
+        d_start = datetime.strptime(start_date, oldformat)
+        starting =  d_start.strftime("%Y-%m-%d")
+        starting =f"{starting} 00:00:00"
+        
+        d_end = datetime.strptime(end_date, oldformat)
+        ending =  d_end.strftime("%Y-%m-%d")
+        ending =f"{ending} 23:59:59"
+        
+        return starting, ending
+        
+        
         
     def create_relationship_payment_invoice(self, payment_invoice_row:dict):
   
@@ -387,7 +426,7 @@ class RelationshipPaymentInvoiceRepository:
             invoice_model =result.one()
 
             invoice_model.updated_by = created_by
-            invoice_model.updated_at = DATE_NOW
+            invoice_model.updated_at = pendulum.now(TZ)
             
             if  not invoice_amount_available:
                 
@@ -411,6 +450,8 @@ class RelationshipPaymentInvoiceRepository:
             self.logger.error(e)
             raise  Exception(f"{e}")
             
+            
+            
     def update_payment_status(self, payment_id: str, created_by:str,payment_amount_available:Boolean):
         
         try:
@@ -420,7 +461,7 @@ class RelationshipPaymentInvoiceRepository:
             payment_model =result.one()
 
             payment_model.updated_by = created_by
-            payment_model.updated_at = DATE_NOW
+            payment_model.updated_at = pendulum.now(TZ)
             
             if  not payment_amount_available:
                 
@@ -444,6 +485,7 @@ class RelationshipPaymentInvoiceRepository:
             self.logger.error(e)
             raise  Exception(f"{e}")
         
+               
                  
     def update_payment_invoice_amount(self,payment_invoice_model:PaymentInvoice, amount_to_relate, created_by:str):
         
@@ -451,7 +493,7 @@ class RelationshipPaymentInvoiceRepository:
 
             payment_invoice_model.amount_related = amount_to_relate
             payment_invoice_model.updated_by = created_by
-            payment_invoice_model.updated_at = DATE_NOW
+            payment_invoice_model.updated_at = pendulum.now(TZ)
             
             self.session.add(payment_invoice_model)
             self.session.flush()  
@@ -459,6 +501,8 @@ class RelationshipPaymentInvoiceRepository:
 
             self.logger.error(e)
             raise  Exception(f"{e}")
+             
+             
                 
     def update_only_payment(self, data:RequestRPaymentInvoice):
         
@@ -475,7 +519,7 @@ class RelationshipPaymentInvoiceRepository:
                 
                 payment_model.object_status_id = uuid_pending
                 payment_model.updated_by = data.created_by
-                payment_model.updated_at = DATE_NOW
+                payment_model.updated_at = pendulum.now(TZ)
 
                 
 
@@ -485,7 +529,7 @@ class RelationshipPaymentInvoiceRepository:
 
                 payment_model.object_status_id = uuid_payed
                 payment_model.updated_by = data.created_by
-                payment_model.updated_at = DATE_NOW
+                payment_model.updated_at = pendulum.now(TZ)
 
         
             self.session.add(payment_model)
@@ -496,6 +540,8 @@ class RelationshipPaymentInvoiceRepository:
 
             self.logger.error(e)
             raise  Exception(f"{e}")
+        
+        
 
     def update_only_invoice(self, data:RequestRPaymentInvoice):
         
@@ -508,7 +554,7 @@ class RelationshipPaymentInvoiceRepository:
             invoice_model =result.one()
             
             invoice_model.updated_by = data.created_by
-            invoice_model.updated_at = DATE_NOW
+            invoice_model.updated_at = pendulum.now(TZ)
             
             if invoice_amount_available:
                     
@@ -532,6 +578,8 @@ class RelationshipPaymentInvoiceRepository:
 
             self.logger.error(e)
             raise Exception(f"{e}")
+        
+        
             
     def verify_available_invoice(self,invoice_id:str):
         
@@ -566,6 +614,8 @@ class RelationshipPaymentInvoiceRepository:
         except Exception as e:
             raise Exception(f"{e}")
 
+
+
     def verify_available_payment(self,payment_id:str):
         
         try:
@@ -599,6 +649,8 @@ class RelationshipPaymentInvoiceRepository:
         
         except Exception as e:
            raise Exception(f"{e}")
+
+
 
     def get_relationship_payment_invoice(self,invoice_id:str, payment_id:str ):
         
