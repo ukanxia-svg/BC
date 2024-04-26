@@ -58,5 +58,4 @@ def get_company_list(data, context):
                 } for company in companies]
             return Ok(formatted_results)
     except Exception as e:
-        # Aquí se captura y se registra cualquier error específico
         return Err(f"Unexpected error: {str(e)}")
