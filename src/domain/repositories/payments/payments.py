@@ -9,7 +9,8 @@ from domain.entities.catalogs.cat_status import CatStatus
 from domain.entities.payments.payments import Payment
 from domain.entities.invoice.invoices import Invoices as Invoice
 from domain.entities.companies.company import Company
-from domain.entities.models import   PaymentInvoice
+from domain.entities.companies.subsidiary import Subsidiaries
+from domain.entities.models import PaymentInvoice
 from domain.entities.payments.bank_deposit import BankDeposit
 from domain.entities.catalogs.cat_banking_institutions import CatBankingInstitution
 from domain.entities.payments.payment_bank_deposit import PaymentBankDeposit
@@ -21,7 +22,7 @@ from domain.utils.requests import RequestRPaymentInvoice
 import logging
 from domain.utils.constants import TZ
 from sqlalchemy import Boolean
-from domain.utils.status_enums import  Facturas
+from domain.utils.status_enums import Facturas
 from domain.utils.response_message import ErrorMessage
 
 from sqlalchemy.dialects import postgresql
@@ -238,438 +239,488 @@ class CatTaxesRepository:
         return self.session_manager.session.exec(query).one()
 
 
-
 class RelationshipPaymentInvoiceRepository:
-    def __init__(self, session)->None:
-        self.session= session
+    def __init__(self, session) -> None:
+        self.session = session
         self.logger = logging.getLogger(__name__)
-    
-    
+
     def get_invoices_list(self, _filterpaymentinvoice: FilterPaymentInvoice):
-        
-        UUID_PENDING_PAY_STATUS= Facturas.PENDIENTE_DE_PAGO.value
-        
+
+        UUID_PENDING_PAY_STATUS = Facturas.PENDIENTE_DE_PAGO.value
+
         FILTER_STATUS_PAYMENTS_INVOICES = [UUID_PENDING_PAY_STATUS]
-        
+
         stmt_amount_related_invoice = (
             select(
                 PaymentInvoice.invoice_id,
-            func.sum(PaymentInvoice.amount_related).label("amount_related")
-            ).group_by(PaymentInvoice.invoice_id).subquery()
+                func.sum(PaymentInvoice.amount_related).label("amount_related"),
+            )
+            .group_by(PaymentInvoice.invoice_id)
+            .subquery()
         )
-        
-        stmt_invoices = select(Invoice.invoice_id,
-                        Invoice.folio,
-                        Invoice.subtotal,
-                        Invoice.total,
-                        Invoice.observations,
-                        Invoice.exchange_rate,
-                        Invoice.customer_id,
-                        Invoice.object_status_id,
-                        Invoice.date_invoice.label("invoice_date"),
-                        CatMonedaSat.c_moneda,
-                        Company.company_id,
-                        Company.name.label("company_name"),
-                        CatTaxes.tax_percentage,
-                        CatTaxes.cat_tax_id.label("tax_id"),
-                        stmt_amount_related_invoice.c.amount_related,
-                        CatStatus.name.label("invoice_status")
-                            ).select_from(Invoice)\
-                                .join(Company, Invoice.company_id==Company.company_id, isouter=True)\
-                                .join(CatTaxes, Invoice.iva_cat_taxes_id==CatTaxes.cat_tax_id, isouter=True)\
-                                .join(ObjectStatus, Invoice.object_status_id==ObjectStatus.object_status_id, isouter=True)\
-                                .join(CatMonedaSat, Invoice.cat_moneda_sat_id==CatMonedaSat.cat_moneda_sat_id, isouter=True)\
-                                .join(stmt_amount_related_invoice,Invoice.invoice_id == stmt_amount_related_invoice.c.invoice_id, isouter=True)
-                            
-        
-        stmt_invoices = stmt_invoices.join(CatStatus, ObjectStatus.cat_status_id==CatStatus.cat_status_id)   
-        stmt_invoices =stmt_invoices.where(Invoice.object_status_id.in_(FILTER_STATUS_PAYMENTS_INVOICES))
-        
+
+        stmt_invoices = (
+            select(
+                Invoice.invoice_id,
+                Invoice.folio,
+                Invoice.subtotal,
+                Invoice.total,
+                Invoice.observations,
+                Invoice.exchange_rate,
+                Invoice.customer_id,
+                Invoice.object_status_id,
+                Invoice.date_invoice.label("invoice_date"),
+                CatMonedaSat.c_moneda,
+                Company.company_id,
+                Company.name.label("company_name"),
+                CatTaxes.tax_percentage,
+                CatTaxes.cat_tax_id.label("tax_id"),
+                stmt_amount_related_invoice.c.amount_related,
+                CatStatus.name.label("invoice_status"),
+            )
+            .select_from(Invoice)
+            .join(Company, Invoice.company_id == Company.company_id, isouter=True)
+            .join(
+                CatTaxes, Invoice.iva_cat_taxes_id == CatTaxes.cat_tax_id, isouter=True
+            )
+            .join(
+                ObjectStatus,
+                Invoice.object_status_id == ObjectStatus.object_status_id,
+                isouter=True,
+            )
+            .join(
+                CatMonedaSat,
+                Invoice.cat_moneda_sat_id == CatMonedaSat.cat_moneda_sat_id,
+                isouter=True,
+            )
+            .join(
+                stmt_amount_related_invoice,
+                Invoice.invoice_id == stmt_amount_related_invoice.c.invoice_id,
+                isouter=True,
+            )
+        )
+
+        stmt_invoices = stmt_invoices.join(
+            CatStatus, ObjectStatus.cat_status_id == CatStatus.cat_status_id
+        )
+        stmt_invoices = stmt_invoices.where(
+            Invoice.object_status_id.in_(FILTER_STATUS_PAYMENTS_INVOICES)
+        )
+
         if _filterpaymentinvoice.company_id != None:
-            
-            stmt_invoices =stmt_invoices.where(Invoice.company_id ==_filterpaymentinvoice.company_id)
 
-            
+            stmt_invoices = stmt_invoices.where(
+                Invoice.company_id == _filterpaymentinvoice.company_id
+            )
+
         if _filterpaymentinvoice.customer_id != None:
-            
-            stmt_invoices =stmt_invoices.where(Invoice.customer_id ==_filterpaymentinvoice.customer_id)
 
-        
-        if _filterpaymentinvoice.date_init != None and _filterpaymentinvoice.date_end !=None :
-            
-            starting, ending = self.formattedStartEndDate(_filterpaymentinvoice.date_init, _filterpaymentinvoice.date_end)
-            
-            
-            stmt_invoices = stmt_invoices.filter(text("invoices.date_invoice at time zone :time_zone  between :starting  and :ending")).params(time_zone = TZ, starting = starting, ending = ending)
-        
-        invoices_total_records  = self.session.scalar(select(func.count()).select_from(stmt_invoices))
-        
-        stmt_invoices = stmt_invoices.order_by(asc(Invoice.date_invoice)) 
-        stmt_invoices= stmt_invoices.offset(_filterpaymentinvoice.offset).limit(_filterpaymentinvoice.limit)
-        
+            stmt_invoices = stmt_invoices.where(
+                Invoice.customer_id == _filterpaymentinvoice.customer_id
+            )
+
+        if (
+            _filterpaymentinvoice.date_init != None
+            and _filterpaymentinvoice.date_end != None
+        ):
+
+            starting, ending = self.formattedStartEndDate(
+                _filterpaymentinvoice.date_init, _filterpaymentinvoice.date_end
+            )
+
+            stmt_invoices = stmt_invoices.filter(
+                text(
+                    "invoices.date_invoice at time zone :time_zone  between :starting  and :ending"
+                )
+            ).params(time_zone=TZ, starting=starting, ending=ending)
+
+        invoices_total_records = self.session.scalar(
+            select(func.count()).select_from(stmt_invoices)
+        )
+
+        stmt_invoices = stmt_invoices.order_by(asc(Invoice.date_invoice))
+        stmt_invoices = stmt_invoices.offset(_filterpaymentinvoice.offset).limit(
+            _filterpaymentinvoice.limit
+        )
+
         invoices = self.session.execute(stmt_invoices).all()
-        
-    
-        return { "invoices": invoices, "invoices_total_records": invoices_total_records }
-    
-    
+
+        return {"invoices": invoices, "invoices_total_records": invoices_total_records}
+
     def get_payments_list(self, _filterpaymentinvoice: FilterPaymentInvoice):
-        
-        UUID_PENDING_PAY_STATUS= Facturas.PENDIENTE_DE_PAGO.value
-        
+
+        UUID_PENDING_PAY_STATUS = Facturas.PENDIENTE_DE_PAGO.value
+
         FILTER_STATUS_PAYMENTS_INVOICES = [UUID_PENDING_PAY_STATUS]
-        
+
         stmt_amount_related_payment = (
             select(
                 PaymentInvoice.payment_id,
-            func.sum(PaymentInvoice.amount_related).label("amount_related")
-            ).group_by(PaymentInvoice.payment_id).subquery()
+                func.sum(PaymentInvoice.amount_related).label("amount_related"),
+            )
+            .group_by(PaymentInvoice.payment_id)
+            .subquery()
         )
-        
-        
-        stmt_payments = select(Payment.payment_id,
-                        Payment.total_amount,
-                        Payment.subtotal_amount,
-                        Payment.financial_expense,
-                        Payment.reference_bankfeed,
-                        Payment.company_id,
-                        Payment.payment_date,
-                        Payment.customer_id,
-                        Payment.object_status_id,
-                        CatStatus.name,
-                        CatMonedaSat.cat_moneda_sat_id,
-                        CatMonedaSat.c_moneda,
-                        CatTaxes.tax_percentage,
-                        CatTaxes.cat_tax_id.label("tax_id"),
-                        stmt_amount_related_payment.c.amount_related,
-                        CatStatus.name.label("payment_status")
-                        ).select_from(Payment)\
-                            .join(ObjectStatus, Payment.object_status_id==ObjectStatus.object_status_id, isouter=True)\
-                            .join(CatMonedaSat, Payment.cat_moneda_sat_id==CatMonedaSat.cat_moneda_sat_id, isouter=True)\
-                            .join(CatTaxes, Payment.cat_tax_id==CatTaxes.cat_tax_id, isouter=True)\
-                            .join(stmt_amount_related_payment,Payment.payment_id==stmt_amount_related_payment.c.payment_id, isouter=True)
-                                    
-                                    
-        stmt_payments = stmt_payments.join(CatStatus, ObjectStatus.cat_status_id==CatStatus.cat_status_id)   
-        stmt_payments = stmt_payments.where(Payment.object_status_id.in_(FILTER_STATUS_PAYMENTS_INVOICES))
-        
+
+        stmt_payments = (
+            select(
+                Payment.payment_id,
+                Payment.total_amount,
+                Payment.subtotal_amount,
+                Payment.financial_expense,
+                Payment.reference_bankfeed,
+                Payment.company_id,
+                Payment.payment_date,
+                Payment.customer_id,
+                Payment.object_status_id,
+                CatStatus.name,
+                CatMonedaSat.cat_moneda_sat_id,
+                CatMonedaSat.c_moneda,
+                CatTaxes.tax_percentage,
+                CatTaxes.cat_tax_id.label("tax_id"),
+                stmt_amount_related_payment.c.amount_related,
+                CatStatus.name.label("payment_status"),
+            )
+            .select_from(Payment)
+            .join(
+                ObjectStatus,
+                Payment.object_status_id == ObjectStatus.object_status_id,
+                isouter=True,
+            )
+            .join(
+                CatMonedaSat,
+                Payment.cat_moneda_sat_id == CatMonedaSat.cat_moneda_sat_id,
+                isouter=True,
+            )
+            .join(CatTaxes, Payment.cat_tax_id == CatTaxes.cat_tax_id, isouter=True)
+            .join(
+                stmt_amount_related_payment,
+                Payment.payment_id == stmt_amount_related_payment.c.payment_id,
+                isouter=True,
+            )
+        )
+
+        stmt_payments = stmt_payments.join(
+            CatStatus, ObjectStatus.cat_status_id == CatStatus.cat_status_id
+        )
+        stmt_payments = stmt_payments.where(
+            Payment.object_status_id.in_(FILTER_STATUS_PAYMENTS_INVOICES)
+        )
+
         if _filterpaymentinvoice.company_id != None:
 
-            stmt_payments =stmt_payments.where(Payment.company_id ==_filterpaymentinvoice.company_id)
-            
+            stmt_payments = stmt_payments.where(
+                Payment.company_id == _filterpaymentinvoice.company_id
+            )
+
         if _filterpaymentinvoice.customer_id != None:
 
-            stmt_payments =stmt_payments.where(Payment.customer_id ==_filterpaymentinvoice.customer_id)
-                    
+            stmt_payments = stmt_payments.where(
+                Payment.customer_id == _filterpaymentinvoice.customer_id
+            )
 
-        if _filterpaymentinvoice.date_init != None and _filterpaymentinvoice.date_end !=None :
-            
+        if (
+            _filterpaymentinvoice.date_init != None
+            and _filterpaymentinvoice.date_end != None
+        ):
 
-            starting, ending = self.formattedStartEndDate(_filterpaymentinvoice.date_init, _filterpaymentinvoice.date_end)
-            
-            stmt_payments = stmt_payments.filter(text("to_timestamp( payment.payment_date, 'YYYY-MM-DD HH24:MI:SS') at time zone 'utc' at time zone :time_zone  between :starting and :ending")).params(time_zone = TZ,starting = starting, ending = ending)
-            
-        
-        payments_total_records  = self.session.scalar(select(func.count()).select_from(stmt_payments))
+            starting, ending = self.formattedStartEndDate(
+                _filterpaymentinvoice.date_init, _filterpaymentinvoice.date_end
+            )
 
-        
-            
-        stmt_payments = stmt_payments.order_by(asc(Payment.payment_date)) 
-        stmt_payments= stmt_payments.offset(_filterpaymentinvoice.offset).limit(_filterpaymentinvoice.limit)
-        
+            stmt_payments = stmt_payments.filter(
+                text(
+                    "to_timestamp( payment.payment_date, 'YYYY-MM-DD HH24:MI:SS') at time zone 'utc' at time zone :time_zone  between :starting and :ending"
+                )
+            ).params(time_zone=TZ, starting=starting, ending=ending)
+
+        payments_total_records = self.session.scalar(
+            select(func.count()).select_from(stmt_payments)
+        )
+
+        stmt_payments = stmt_payments.order_by(asc(Payment.payment_date))
+        stmt_payments = stmt_payments.offset(_filterpaymentinvoice.offset).limit(
+            _filterpaymentinvoice.limit
+        )
+
         payments = self.session.execute(stmt_payments).all()
-        
 
+        return {"payments": payments, "payments_total_records": payments_total_records}
 
-        
-        return { "payments": payments, "payments_total_records": payments_total_records }
-    
-    
-    
-    def formattedStartEndDate(self, start_date:str, end_date:str):
-        
-        oldformat =  "%d/%m/%Y"
+    def formattedStartEndDate(self, start_date: str, end_date: str):
+
+        oldformat = "%d/%m/%Y"
         d_start = datetime.strptime(start_date, oldformat)
-        starting =  d_start.strftime("%Y-%m-%d")
-        starting =f"{starting} 00:00:00"
-        
+        starting = d_start.strftime("%Y-%m-%d")
+        starting = f"{starting} 00:00:00"
+
         d_end = datetime.strptime(end_date, oldformat)
-        ending =  d_end.strftime("%Y-%m-%d")
-        ending =f"{ending} 23:59:59"
-        
+        ending = d_end.strftime("%Y-%m-%d")
+        ending = f"{ending} 23:59:59"
+
         return starting, ending
-        
-        
-        
-    def create_relationship_payment_invoice(self, payment_invoice_row:dict):
-  
+
+    def create_relationship_payment_invoice(self, payment_invoice_row: dict):
+
         try:
-    
+
             invoice_row = PaymentInvoice(**payment_invoice_row)
 
             self.session.add(invoice_row)
             self.session.flush()
-            
-        except Exception as e:
-            
-            self.logger.error(e)
-            raise  Exception(f"{e}")
 
-            
-                    
-    def update_invoice_status(self, invoice_id: str, created_by:str,invoice_amount_available:Boolean):
-        
+        except Exception as e:
+
+            self.logger.error(e)
+            raise Exception(f"{e}")
+
+    def update_invoice_status(
+        self, invoice_id: str, created_by: str, invoice_amount_available: Boolean
+    ):
+
         try:
-      
+
             stmt_invoice = select(Invoice).where(Invoice.invoice_id == invoice_id)
-            result =  self.session.exec(stmt_invoice)
-            invoice_model =result.one()
+            result = self.session.exec(stmt_invoice)
+            invoice_model = result.one()
 
             invoice_model.updated_by = created_by
             invoice_model.updated_at = pendulum.now(TZ)
-            
-            if  not invoice_amount_available:
-                
-                
-                uuid_payed = Facturas.PAGADA_TEST.value#PAGADO
+
+            if not invoice_amount_available:
+
+                uuid_payed = Facturas.PAGADA_TEST.value  # PAGADO
 
                 invoice_model.object_status_id = uuid_payed
-                
-                
+
             else:
-                
-                uuid_pending = Facturas.PENDIENTE_DE_PAGO.value #PENDIENTE DE PAGO
+
+                uuid_pending = Facturas.PENDIENTE_DE_PAGO.value  # PENDIENTE DE PAGO
 
                 invoice_model.object_status_id = uuid_pending
-                            
 
             self.session.add(invoice_model)
             self.session.flush()
         except Exception as e:
-            
+
             self.logger.error(e)
-            raise  Exception(f"{e}")
-            
-            
-            
-    def update_payment_status(self, payment_id: str, created_by:str,payment_amount_available:Boolean):
-        
+            raise Exception(f"{e}")
+
+    def update_payment_status(
+        self, payment_id: str, created_by: str, payment_amount_available: Boolean
+    ):
+
         try:
-      
+
             stmt_invoice = select(Payment).where(Payment.payment_id == payment_id)
-            result =  self.session.exec(stmt_invoice)
-            payment_model =result.one()
+            result = self.session.exec(stmt_invoice)
+            payment_model = result.one()
 
             payment_model.updated_by = created_by
             payment_model.updated_at = pendulum.now(TZ)
-            
-            if  not payment_amount_available:
-                
-                
-                uuid_payed = Facturas.PAGADA_TEST.value#PAGADO
+
+            if not payment_amount_available:
+
+                uuid_payed = Facturas.PAGADA_TEST.value  # PAGADO
 
                 payment_model.object_status_id = uuid_payed
-                
-                
-            else:
-                
-                uuid_pending = Facturas.PENDIENTE_DE_PAGO.value #PENDIENTE DE PAGO
 
-                payment_model.object_status_id=uuid_pending
-                            
+            else:
+
+                uuid_pending = Facturas.PENDIENTE_DE_PAGO.value  # PENDIENTE DE PAGO
+
+                payment_model.object_status_id = uuid_pending
 
             self.session.add(payment_model)
             self.session.flush()
         except Exception as e:
 
             self.logger.error(e)
-            raise  Exception(f"{e}")
-        
-               
-                 
-    def update_payment_invoice_amount(self,payment_invoice_model:PaymentInvoice, amount_to_relate, created_by:str):
-        
+            raise Exception(f"{e}")
+
+    def update_payment_invoice_amount(
+        self, payment_invoice_model: PaymentInvoice, amount_to_relate, created_by: str
+    ):
+
         try:
 
             payment_invoice_model.amount_related = amount_to_relate
             payment_invoice_model.updated_by = created_by
             payment_invoice_model.updated_at = pendulum.now(TZ)
-            
+
             self.session.add(payment_invoice_model)
-            self.session.flush()  
+            self.session.flush()
         except Exception as e:
 
             self.logger.error(e)
-            raise  Exception(f"{e}")
-             
-             
-                
-    def update_only_payment(self, data:RequestRPaymentInvoice):
-        
-        payment_amount_available, _=self.verify_available_payment(data.payments_list[0].payment_id)
+            raise Exception(f"{e}")
+
+    def update_only_payment(self, data: RequestRPaymentInvoice):
+
+        payment_amount_available, _ = self.verify_available_payment(
+            data.payments_list[0].payment_id
+        )
         try:
-            
-            stmt_payment = select(Payment).where(Payment.payment_id == data.payments_list[0].payment_id)
+
+            stmt_payment = select(Payment).where(
+                Payment.payment_id == data.payments_list[0].payment_id
+            )
             result = self.session.exec(stmt_payment)
-            payment_model =result.one()
-            
+            payment_model = result.one()
+
             if payment_amount_available:
-                    
-                uuid_pending = Facturas.PENDIENTE_DE_PAGO.value #PENDIENTE DE PAGO
-                
+
+                uuid_pending = Facturas.PENDIENTE_DE_PAGO.value  # PENDIENTE DE PAGO
+
                 payment_model.object_status_id = uuid_pending
                 payment_model.updated_by = data.created_by
                 payment_model.updated_at = pendulum.now(TZ)
 
-                
+            else:
 
-            else :
-
-                uuid_payed = Facturas.PAGADA_TEST.value#PAGADO
+                uuid_payed = Facturas.PAGADA_TEST.value  # PAGADO
 
                 payment_model.object_status_id = uuid_payed
                 payment_model.updated_by = data.created_by
                 payment_model.updated_at = pendulum.now(TZ)
 
-        
             self.session.add(payment_model)
             self.session.flush()
-            
-                
+
         except Exception as e:
 
             self.logger.error(e)
-            raise  Exception(f"{e}")
-        
-        
+            raise Exception(f"{e}")
 
-    def update_only_invoice(self, data:RequestRPaymentInvoice):
-        
-        invoice_amount_available, _ =self.verify_available_invoice(data.invoices_list[0].invoice_id)
+    def update_only_invoice(self, data: RequestRPaymentInvoice):
+
+        invoice_amount_available, _ = self.verify_available_invoice(
+            data.invoices_list[0].invoice_id
+        )
 
         try:
-            
-            stmt_invoice = select(Invoice).where(Invoice.invoice_id == data.invoices_list[0].invoice_id)
+
+            stmt_invoice = select(Invoice).where(
+                Invoice.invoice_id == data.invoices_list[0].invoice_id
+            )
             result = self.session.exec(stmt_invoice)
-            invoice_model =result.one()
-            
+            invoice_model = result.one()
+
             invoice_model.updated_by = data.created_by
             invoice_model.updated_at = pendulum.now(TZ)
-            
+
             if invoice_amount_available:
-                    
-                uuid_pending = Facturas.PENDIENTE_DE_PAGO.value #PENDIENTE DE PAGO
-                
+
+                uuid_pending = Facturas.PENDIENTE_DE_PAGO.value  # PENDIENTE DE PAGO
+
                 invoice_model.object_status_id = uuid_pending
 
-                
-            else :
+            else:
 
-                uuid_payed = Facturas.PAGADA_TEST.value#PAGADO
+                uuid_payed = Facturas.PAGADA_TEST.value  # PAGADO
 
                 invoice_model.object_status_id = uuid_payed
 
-    
             self.session.add(invoice_model)
             self.session.flush()
-            
-                
+
         except Exception as e:
 
             self.logger.error(e)
             raise Exception(f"{e}")
-        
-        
-            
-    def verify_available_invoice(self,invoice_id:str):
-        
+
+    def verify_available_invoice(self, invoice_id: str):
+
         try:
             stmt_amount_related_invoices = (
-            select(
+                select(
                     PaymentInvoice.invoice_id,
-                func.sum(PaymentInvoice.amount_related).label("amount_related")
-                ).group_by(PaymentInvoice.invoice_id).subquery()
+                    func.sum(PaymentInvoice.amount_related).label("amount_related"),
+                )
+                .group_by(PaymentInvoice.invoice_id)
+                .subquery()
             )
-            
-            stmt =  select(Invoice.invoice_id,
-                        func.coalesce( Invoice.subtotal, 0 ),
-                        func.coalesce( stmt_amount_related_invoices.c.amount_related, 0 ))\
-                            .join(stmt_amount_related_invoices,Invoice.invoice_id==stmt_amount_related_invoices.c.invoice_id, isouter=True)
-            
-            stmt = stmt.where(Invoice.invoice_id==invoice_id)
-            
+
+            stmt = select(
+                Invoice.invoice_id,
+                func.coalesce(Invoice.subtotal, 0),
+                func.coalesce(stmt_amount_related_invoices.c.amount_related, 0),
+            ).join(
+                stmt_amount_related_invoices,
+                Invoice.invoice_id == stmt_amount_related_invoices.c.invoice_id,
+                isouter=True,
+            )
+
+            stmt = stmt.where(Invoice.invoice_id == invoice_id)
+
             result = self.session.exec(stmt).first()
-            
+
             if not result:
 
                 raise Exception(f"{ErrorMessage.INVOICE_NO_FOUND.value} {invoice_id}")
-            
-            invoice_id,subtotal_invoice ,amount_total_invoice =result
 
-                
-                
-            
+            invoice_id, subtotal_invoice, amount_total_invoice = result
+
             return subtotal_invoice, amount_total_invoice
-    
+
         except Exception as e:
             raise Exception(f"{e}")
 
+    def verify_available_payment(self, payment_id: str):
 
-
-    def verify_available_payment(self,payment_id:str):
-        
         try:
-    
+
             stmt_amount_related_payments = (
-            select(
+                select(
                     PaymentInvoice.payment_id,
-                func.sum(PaymentInvoice.amount_related).label("amount_related")
-                ).group_by(PaymentInvoice.payment_id).subquery()
+                    func.sum(PaymentInvoice.amount_related).label("amount_related"),
+                )
+                .group_by(PaymentInvoice.payment_id)
+                .subquery()
             )
-            
-            stmt =  select(Payment.payment_id,
-                            func.coalesce( Payment.subtotal_amount, 0 ),
-                            func.coalesce( stmt_amount_related_payments.c.amount_related, 0)
-                            )\
-                .join(stmt_amount_related_payments,Payment.payment_id==stmt_amount_related_payments.c.payment_id, isouter=True)
-                            
-            stmt = stmt.where(Payment.payment_id==payment_id)
-            
-            
+
+            stmt = select(
+                Payment.payment_id,
+                func.coalesce(Payment.subtotal_amount, 0),
+                func.coalesce(stmt_amount_related_payments.c.amount_related, 0),
+            ).join(
+                stmt_amount_related_payments,
+                Payment.payment_id == stmt_amount_related_payments.c.payment_id,
+                isouter=True,
+            )
+
+            stmt = stmt.where(Payment.payment_id == payment_id)
+
             result = self.session.exec(stmt).first()
-            
+
             if not result:
-                
+
                 raise Exception(f"{ErrorMessage.PAYMENT_NO_FOUND.value} {payment_id}")
-            
-            payment_id,subtotal_payment ,amount_total_payment = result
 
-                
+            payment_id, subtotal_payment, amount_total_payment = result
+
             return subtotal_payment, amount_total_payment
-        
+
         except Exception as e:
-           raise Exception(f"{e}")
+            raise Exception(f"{e}")
 
+    def get_relationship_payment_invoice(self, invoice_id: str, payment_id: str):
 
-
-    def get_relationship_payment_invoice(self,invoice_id:str, payment_id:str ):
-        
         try:
-            stmt_verify_exist_relationship = select(PaymentInvoice)\
-                                                .where(PaymentInvoice.invoice_id==invoice_id)\
-                                                .where(PaymentInvoice.payment_id==payment_id)
+            stmt_verify_exist_relationship = (
+                select(PaymentInvoice)
+                .where(PaymentInvoice.invoice_id == invoice_id)
+                .where(PaymentInvoice.payment_id == payment_id)
+            )
 
             result = self.session.exec(stmt_verify_exist_relationship)
-            
+
             return result.first()
         except Exception as e:
             raise Exception(f"{e}")
-        
-        
+
     def store_data(self):
         self.session.commit()
-        
-    
+
     def apply_rollback(self):
         self.session.rollback()
-

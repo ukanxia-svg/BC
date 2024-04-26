@@ -17,6 +17,7 @@ class RequestRPaymentInvoice(BaseModel):
      reference_bankfeed:str
      invoices_list:Optional[List["RelateInvoiceData"]]
      payments_list:Optional[List["RelatePaymentData"]]
+     payment_invoice_relation_date:str
 
 
 class RelatePaymentData(BaseModel):
