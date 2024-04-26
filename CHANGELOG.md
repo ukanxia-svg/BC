@@ -1,3 +1,10 @@
+## 0.18.1 (2024-04-26)
+
+### Fix
+
+- Se agrega el insert para cat_series
+- Se agregan cambios en el action de companies
+
 ## 0.18.0 (2024-04-26)
 
 ## 0.17.1 (2024-04-25)
