@@ -51,9 +51,9 @@ def get_company_list(data, context):
                     "ri": company.ri,
                     "cat_regimenfiscal_sat_id": str(company.cat_regimenfiscal_sat_id),
                     "regimenfiscal_sat": company.regimenfiscal_sat,
-                    "regimenfiscal_short_name": company.regimenfiscal_short_name,
-                    "regimenfiscal_name": company.regimenfiscal_name,
-                    "regimenfiscal_long_name": company.regimenfiscal_long_name,
+                    "regimenfiscal_short_name": company.regimen_short_name,
+                    "regimenfiscal_name": company.regimen_name,
+                    "regimenfiscal_long_name": company.regimen_long_name,
                     "regimen_object_status_id": str(company.regimen_object_status_id)
                 } for company in companies]
             return Ok(formatted_results)
