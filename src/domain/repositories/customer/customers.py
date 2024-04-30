@@ -7,10 +7,12 @@ from domain.entities.customers.customer_name_regimenfiscal import (
 )
 from domain.entities.filter import FilterBilling, UpdateCustomer
 from domain.entities.catalogs.cat_regimenfiscal_sat import CatRegimenfiscalSat
+from domain.entities.customers.customer_address_preference import CustomerAdressPreference
+from domain.entities.customers.customer_names_preference import CustomerNamesPreferences
 from sqlmodel import func, or_, select
 from datetime import datetime
 from typing import List, Optional
-
+from collections import defaultdict
 
 class CustomerRepository:
     def __init__(self, session_manager) -> None:
@@ -74,7 +76,6 @@ class CustomerRepository:
                     "cat_regimenfiscal_sat": []
                 }
 
-                # Join CustomerNameRegimenFiscal with CatRegimenfiscalSat
                 query_regimen = (
                     select(CustomerNameRegimenFiscal, CatRegimenfiscalSat)
                     .join(CatRegimenfiscalSat, CustomerNameRegimenFiscal.regimenfiscal_id == CatRegimenfiscalSat.cat_regimenfiscal_sat_id)
@@ -131,9 +132,11 @@ class CustomerRepository:
         customers = self.session_manager.session.exec(query).all()
         return customers
 
+    
     def search_customers(self, name: Optional[str] = None) -> List[dict]:
         if not name:
             return []
+
         query = (
             select(
                 Customers, 
@@ -141,10 +144,10 @@ class CustomerRepository:
                 CustomerAddress, 
                 CatRegimenfiscalSat
             )
-            .join(CustomerNames, Customers.customer_id == CustomerNames.customer_id)
-            .join(CustomerAddress, CustomerNames.customer_name_id == CustomerAddress.customer_name_id)
-            .join(CustomerNameRegimenFiscal, CustomerNames.customer_name_id == CustomerNameRegimenFiscal.customer_name_id)
-            .join(CatRegimenfiscalSat, CustomerNameRegimenFiscal.regimenfiscal_id == CatRegimenfiscalSat.cat_regimenfiscal_sat_id)
+            .join(CustomerNames, Customers.customer_id == CustomerNames.customer_id, isouter=True)
+            .join(CustomerAddress, CustomerNames.customer_name_id == CustomerAddress.customer_name_id, isouter=True)
+            .join(CustomerNameRegimenFiscal, CustomerNames.customer_name_id == CustomerNameRegimenFiscal.customer_name_id, isouter=True)
+            .join(CatRegimenfiscalSat, CustomerNameRegimenFiscal.regimenfiscal_id == CatRegimenfiscalSat.cat_regimenfiscal_sat_id, isouter=True)
             .where(
                 or_(
                     func.upper(Customers.name).contains(f"%{name.upper()}%"),
@@ -163,43 +166,44 @@ class CustomerRepository:
                 )
             )
             .order_by(Customers.name)
-            .limit(5)
         )
+
         results = self.session_manager.session.exec(query).all()
 
         formatted_results = []
         for customer, customer_name, customer_address, cat_regimenfiscal_sat in results:
             full_address = ", ".join(filter(None, [
-                customer_address.street,
-                customer_address.outdoor_number,
-                customer_address.indoor_number,
-                customer_address.neighborhood,
-                customer_address.zip_code,
-                customer_address.country,
-                customer_address.locality,
-                customer_address.borough,
-                customer_address.state
+                customer_address.street if customer_address else None,
+                customer_address.outdoor_number if customer_address else None,
+                customer_address.indoor_number if customer_address else None,
+                customer_address.neighborhood if customer_address else None,
+                customer_address.zip_code if customer_address else None,
+                customer_address.country if customer_address else None,
+                customer_address.locality if customer_address else None,
+                customer_address.borough if customer_address else None,
+                customer_address.state if customer_address else None
             ]))
+
             formatted_results.append({
-                "customer_id": customer.customer_id,
+                "customer_id": str(customer.customer_id),
                 "name": customer.name,
-                "customer_name_id": customer_name.customer_name_id,
-                "customer_name": customer_name.customer_name,
-                "rfc": customer_name.rfc,
-                "customer_address_id": customer_address.customer_address_id,
-                "full_address": full_address,
-                "street": customer_address.street,
-                "zip_code": customer_address.zip_code,
-                "locality": customer_address.locality,
-                "borough": customer_address.borough,
-                "outdoor_number": customer_address.outdoor_number,
-                "indoor_number": customer_address.indoor_number,
-                "neighborhood": customer_address.neighborhood,
-                "country": customer_address.country,
-                "state": customer_address.state,
-                "cat_regimenfiscal_sat_id": cat_regimenfiscal_sat.cat_regimenfiscal_sat_id,
-                "regimenfiscal_sat": cat_regimenfiscal_sat.regimenfiscal_sat,
-                "long_name": cat_regimenfiscal_sat.long_name
+                "customer_name_id": str(customer_name.customer_name_id) if customer_name else None,
+                "customer_name": customer_name.customer_name if customer_name else None,
+                "rfc": customer_name.rfc if customer_name else None,
+                "customer_address_id": str(customer_address.customer_address_id) if customer_address else None,
+                "full_address": full_address if full_address.strip() else None,
+                "street": customer_address.street if customer_address else None,
+                "zip_code": customer_address.zip_code if customer_address else None,
+                "locality": customer_address.locality if customer_address else None,
+                "borough": customer_address.borough if customer_address else None,
+                "outdoor_number": customer_address.outdoor_number if customer_address else None,
+                "indoor_number": customer_address.indoor_number if customer_address else None,
+                "neighborhood": customer_address.neighborhood if customer_address else None,
+                "country": customer_address.country if customer_address else None,
+                "state": customer_address.state if customer_address else None,
+                "cat_regimenfiscal_sat_id": str(cat_regimenfiscal_sat.cat_regimenfiscal_sat_id) if cat_regimenfiscal_sat else None,
+                "regimenfiscal_sat": cat_regimenfiscal_sat.regimenfiscal_sat if cat_regimenfiscal_sat else None,
+                "long_name": cat_regimenfiscal_sat.long_name if cat_regimenfiscal_sat else None
             })
 
         return formatted_results
@@ -208,7 +212,112 @@ class CustomerRepository:
     def get_customer_by_id(self, customer_id: str):
         query = select(Customers).where(Customers.customer_id == customer_id)
         return self.session_manager.session.exec(query).one()
+    
+    def search_or_list_customers(self, search_customers: Optional[str] = None) -> List[dict]:
+        query = (
+            select(
+                Customers,
+                CustomerNames,
+                CustomerAddress,
+                CatRegimenfiscalSat,
+                CustomerNamesPreferences,
+                CustomerAdressPreference
+            )
+            .join(CustomerNames, Customers.customer_id == CustomerNames.customer_id, isouter=True)
+            .join(CustomerAddress, CustomerNames.customer_name_id == CustomerAddress.customer_name_id, isouter=True)
+            .join(CustomerNameRegimenFiscal, CustomerNames.customer_name_id == CustomerNameRegimenFiscal.customer_name_id, isouter=True)
+            .join(CatRegimenfiscalSat, CustomerNameRegimenFiscal.regimenfiscal_id == CatRegimenfiscalSat.cat_regimenfiscal_sat_id, isouter=True)
+            .join(CustomerNamesPreferences, Customers.customer_id == CustomerNamesPreferences.customer_id, isouter=True)
+            .join(CustomerAdressPreference, CustomerAddress.customer_address_id == CustomerAdressPreference.customer_address_id, isouter=True)
+        )
 
+        if search_customers:
+            query = query.where(
+                or_(
+                    func.upper(Customers.name).contains(f"%{search_customers.upper()}%"),
+                    func.upper(Customers.rfc).contains(f"%{search_customers.upper()}%"),
+                    func.upper(Customers.short_name).contains(f"%{search_customers.upper()}%"),
+                    func.upper(CustomerAddress.street).contains(f"%{search_customers.upper()}%"),
+                    func.upper(CustomerAddress.zip_code).contains(f"%{search_customers.upper()}%"),
+                    func.upper(CustomerAddress.locality).contains(f"%{search_customers.upper()}%"),
+                    func.upper(CustomerAddress.borough).contains(f"%{search_customers.upper()}%"),
+                    func.upper(CustomerAddress.state).contains(f"%{search_customers.upper()}%"),
+                    func.upper(CustomerAddress.country).contains(f"%{search_customers.upper()}%"),
+                    func.upper(CatRegimenfiscalSat.regimenfiscal_sat).contains(f"%{search_customers.upper()}%"),
+                    func.upper(CatRegimenfiscalSat.short_name).contains(f"%{search_customers.upper()}%"),
+                    func.upper(CatRegimenfiscalSat.name).contains(f"%{search_customers.upper()}%"),
+                    func.upper(CatRegimenfiscalSat.long_name).contains(f"%{search_customers.upper()}%")
+                )
+            )
+
+        results = self.session_manager.session.exec(query).all()
+
+        formatted_results = []
+        for result in results:
+            customer, customer_name, customer_address, cat_regimenfiscal_sat, customer_name_pref, customer_address_pref = result
+            
+            customer_dict = next((item for item in formatted_results if item["customer_id"] == str(customer.customer_id)), None)
+            if not customer_dict:
+                customer_dict = {
+                    "customer_id": str(customer.customer_id),
+                    "name": customer.name,
+                    "created_at": customer.created_at.isoformat() if customer.created_at else None,
+                    "updated_at": customer.updated_at.isoformat() if customer.updated_at else None,
+                    "customer_names": [],
+                    "customer_name_preference": [],
+                    "customer_address_preference": []
+                }
+                formatted_results.append(customer_dict)
+
+            if customer_name:
+                customer_name_info = {
+                    "customer_name_id": str(customer_name.customer_name_id) if customer_name else None,
+                    "customer_name": customer_name.customer_name if customer_name else None,
+                    "rfc": customer_name.rfc if customer_name else None,
+                    "customers_address": [],
+                    "cat_regimenfiscal_sat": []
+                }
+
+                if customer_address:
+                    customer_name_info["customers_address"].append({
+                        "customer_address_id": str(customer_address.customer_address_id) if customer_address else None,
+                        "street": customer_address.street if customer_address else None,
+                        "zip_code": customer_address.zip_code if customer_address else None,
+                        "locality": customer_address.locality if customer_address else None,
+                        "borough": customer_address.borough if customer_address else None
+                    })
+
+                if cat_regimenfiscal_sat:
+                    customer_name_info["cat_regimenfiscal_sat"].append({
+                        "cat_regimenfiscal_sat_id": str(cat_regimenfiscal_sat.cat_regimenfiscal_sat_id) if cat_regimenfiscal_sat else None,
+                        "regimenfiscal_sat": cat_regimenfiscal_sat.regimenfiscal_sat if cat_regimenfiscal_sat else None,
+                        "short_name": cat_regimenfiscal_sat.short_name if cat_regimenfiscal_sat else None,
+                        "name": cat_regimenfiscal_sat.name if cat_regimenfiscal_sat else None,
+                        "long_name": cat_regimenfiscal_sat.long_name if cat_regimenfiscal_sat else None
+                    })
+
+                customer_dict["customer_names"].append(customer_name_info)
+
+            if customer_name_pref:
+                customer_dict["customer_name_preference"].append({
+                    "customer_id": str(customer.customer_id),
+                    "name": customer.name,
+                    "customer_name_id": str(customer_name.customer_name_id) if customer_name else None,
+                    "customer_name": customer_name.customer_name if customer_name else None,
+                    "rfc": customer_name.rfc if customer_name else None,
+                })
+
+            if customer_address_pref:
+                customer_dict["customer_address_preference"].append({
+                    "customer_address_id": str(customer_address.customer_address_id) if customer_address else None,
+                    "full_address": customer_address.street + ', ' + customer_address.locality if customer_address else None,
+                    "street": customer_address.street if customer_address else None,
+                    "zip_code": customer_address.zip_code if customer_address else None,
+                    "locality": customer_address.locality if customer_address else None,
+                    "borough": customer_address.borough if customer_address else None,
+                })
+
+        return formatted_results
 
 class CustomerNameRepository:
     def __init__(self, session_manager) -> None:
@@ -232,3 +341,17 @@ class CustomerAddressRepository:
 
     def customer_address_add(self, customer_address: CustomerAddress):
         self.session_manager.session.add(customer_address)
+
+class CustomerNamesPreferencesRepository:
+    def __init__(self, session_manager) -> None:
+        self.session_manager = session_manager
+
+    def customer_name_preference_add(self, customer_name_preferences: CustomerNamesPreferences):
+        self.session_manager.session.add(customer_name_preferences)
+
+class CustomerAddressPreferenceRepository:
+    def __init__(self, session_manager) -> None:
+        self.session_manager = session_manager
+
+    def customer_adress_preference_add(self, customer_address_preference: CustomerAdressPreference):
+        self.session_manager.session.add(customer_address_preference)

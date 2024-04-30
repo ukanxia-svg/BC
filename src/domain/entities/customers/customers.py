@@ -1,7 +1,7 @@
 import uuid
 from domain.entities.base_entity import ModelBase
 from sqlmodel import Field, Relationship
-from typing import TYPE_CHECKING, Optional, List
+from typing import TYPE_CHECKING, List
 from domain.utils.constants import SCHEMA_BILLING
 
 if TYPE_CHECKING:
