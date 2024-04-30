@@ -106,9 +106,10 @@ def get_list_all_customers(data, context):
     
 @register_action("billing-collect-customer-search-and-list-all-in")
 def get_search_or_list_customers(data, context):
+    search_customer = data.get('search_customer', None)
     with SessionManager() as session_manager:
         customer_repo = CustomerRepository(session_manager)
-        search_and_list_customers_results = customer_repo.search_or_list_customers()
+        search_and_list_customers_results = customer_repo.search_or_list_customers(search_customer=search_customer)
 
         formatted_results = [replace_to_str(customer) for customer in search_and_list_customers_results]
 

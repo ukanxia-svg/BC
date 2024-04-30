@@ -213,7 +213,7 @@ class CustomerRepository:
         query = select(Customers).where(Customers.customer_id == customer_id)
         return self.session_manager.session.exec(query).one()
     
-    def search_or_list_customers(self, search_customers: Optional[str] = None) -> List[dict]:
+    def search_or_list_customers(self, search_customer: Optional[str] = None) -> List[dict]:
         query = (
             select(
                 Customers,
@@ -231,22 +231,21 @@ class CustomerRepository:
             .join(CustomerAdressPreference, CustomerAddress.customer_address_id == CustomerAdressPreference.customer_address_id, isouter=True)
         )
 
-        if search_customers:
+        if search_customer:
             query = query.where(
                 or_(
-                    func.upper(Customers.name).contains(f"%{search_customers.upper()}%"),
-                    func.upper(Customers.rfc).contains(f"%{search_customers.upper()}%"),
-                    func.upper(Customers.short_name).contains(f"%{search_customers.upper()}%"),
-                    func.upper(CustomerAddress.street).contains(f"%{search_customers.upper()}%"),
-                    func.upper(CustomerAddress.zip_code).contains(f"%{search_customers.upper()}%"),
-                    func.upper(CustomerAddress.locality).contains(f"%{search_customers.upper()}%"),
-                    func.upper(CustomerAddress.borough).contains(f"%{search_customers.upper()}%"),
-                    func.upper(CustomerAddress.state).contains(f"%{search_customers.upper()}%"),
-                    func.upper(CustomerAddress.country).contains(f"%{search_customers.upper()}%"),
-                    func.upper(CatRegimenfiscalSat.regimenfiscal_sat).contains(f"%{search_customers.upper()}%"),
-                    func.upper(CatRegimenfiscalSat.short_name).contains(f"%{search_customers.upper()}%"),
-                    func.upper(CatRegimenfiscalSat.name).contains(f"%{search_customers.upper()}%"),
-                    func.upper(CatRegimenfiscalSat.long_name).contains(f"%{search_customers.upper()}%")
+                    func.upper(Customers.rfc).contains(f"%{search_customer.upper()}%"),
+                    func.upper(Customers.short_name).contains(f"%{search_customer.upper()}%"),
+                    func.upper(CustomerAddress.street).contains(f"%{search_customer.upper()}%"),
+                    func.upper(CustomerAddress.zip_code).contains(f"%{search_customer.upper()}%"),
+                    func.upper(CustomerAddress.locality).contains(f"%{search_customer.upper()}%"),
+                    func.upper(CustomerAddress.borough).contains(f"%{search_customer.upper()}%"),
+                    func.upper(CustomerAddress.state).contains(f"%{search_customer.upper()}%"),
+                    func.upper(CustomerAddress.country).contains(f"%{search_customer.upper()}%"),
+                    func.upper(CatRegimenfiscalSat.regimenfiscal_sat).contains(f"%{search_customer.upper()}%"),
+                    func.upper(CatRegimenfiscalSat.short_name).contains(f"%{search_customer.upper()}%"),
+                    func.upper(CatRegimenfiscalSat.name).contains(f"%{search_customer.upper()}%"),
+                    func.upper(CatRegimenfiscalSat.long_name).contains(f"%{search_customer.upper()}%")
                 )
             )
 
@@ -261,8 +260,11 @@ class CustomerRepository:
                 customer_dict = {
                     "customer_id": str(customer.customer_id),
                     "name": customer.name,
-                    "created_at": customer.created_at.isoformat() if customer.created_at else None,
-                    "updated_at": customer.updated_at.isoformat() if customer.updated_at else None,
+                    "short_name": customer.short_name,
+                    "long_name": customer.long_name,
+                    "zip_code": customer.zip_code,
+                    "sap_reference": customer.sap_reference,
+                    "cie_sap": customer.cie_sap,
                     "customer_names": [],
                     "customer_name_preference": [],
                     "customer_address_preference": []
