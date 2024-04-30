@@ -203,8 +203,8 @@ def payment_create_in(information, context):
         tax = CatTaxesRepository(session_manager).get_cat_taxes(data_payment.cat_tax_id)
         tax_amount = data_payment.total_amount * tax.tax_number
         data_payment.subtotal_amount = data_payment.total_amount - tax_amount
-        data_payment.object_status_id = "018e7740-3ab0-7aa1-bc44-9dd40d59ff02"
-        data_payment.subsidiary_id = "018e7738-c6c4-7733-88e0-c757473d2380"
+        data_payment.object_status_id = "018ef37c-244c-7c98-9730-cd609b2e57ac"
+        data_payment.subsidiary_id = "a6c95600-4146-431d-afe8-5fa5a6048725"
         payment_repository = PaymentRepository(session_manager)
         payment_repository.payment_add(data_payment)
 

@@ -114,6 +114,7 @@ class PaymentRepository:
         CatTaxesStrategy().apply(query_builder, payment_table)
         CatMonedaSATStrategy().apply(query_builder, payment_table)
         CatFormaPagoSATStrategy().apply(query_builder, payment_table)
+
         query_builder = (
             query_builder.add_join(
                 customers_table,
@@ -160,6 +161,10 @@ class PaymentRepository:
             query_builder = query_builder.add_condition(
                 payment_table.company_id == filter_billing.company_id
             )
+        if filter_billing.sap_reference:
+            query_builder = query_builder.add_condition(
+                payment_table.reference_bankfeed == filter_billing.sap_reference
+            )
 
         query_builder.add_select_columns(
             Payment.payment_id,
@@ -193,6 +198,10 @@ class PaymentRepository:
         )
         query = query_builder.build()
         results = self.session.execute(query).mappings().all()
+        compiled_stmt = query.compile(
+            dialect=postgresql.dialect(), compile_kwargs={"literal_binds": True}
+        )
+        print(str(compiled_stmt))
 
         return results
 
