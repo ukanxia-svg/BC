@@ -5,6 +5,7 @@ from domain.entities.credit.credit import (
     CreditNoteFixedData,
     CreditNoteInvoice,
 )
+from domain.entities.customers.customers import Customers
 from domain.entities.filter import FilterCreditNotes, FilterBilling
 from domain.entities.invoice.invoices import Invoices
 from domain.entities.credit.credit import CreditNoteFixedData, CreditNoteInvoice
@@ -30,10 +31,11 @@ class CreditNoteRepository:
         self.session_manager.session.add(creditNote)
 
     def credit_note_search(self, filter: FilterCreditNotes, isAFilteredSearch):
-        Customers = self.create_table("customers")
         Companies = self.create_table("companies")
         ObjectStatus = self.create_table("object_status")
         CatStatus = self.create_table("cat_status")
+        Currency = self.create_table("cat_moneda_sat")
+
         query = select(
                 CreditNote.number,
                 CreditNote.credit_note_date,
@@ -43,7 +45,8 @@ class CreditNoteRepository:
                 Companies.c.short_name,
                 CreditNoteFixedData.name,
                 CreditNoteFixedData.short_name,
-                Invoices.folio
+                Invoices.folio,
+                Currency.c.c_moneda,
             ).join(
                 Companies, Companies.c.company_id == CreditNote.company_id, isouter=True
             ).join(
@@ -55,7 +58,11 @@ class CreditNoteRepository:
             ).join(
                 ObjectStatus, CreditNote.object_status_id == ObjectStatus.c.object_status_id, isouter=True
             ).join(
-                CatStatus, ObjectStatus.c.cat_status_id == CatStatus.c.cat_status_id, isouter=True
+                CatStatus, ObjectStatus.c.cat_status_id == CatStatus.c.cat_status_id, isouter=True,
+            ).join(
+                Currency, CreditNote.moneda_sat_id == Currency.c.cat_moneda_sat_id, isouter=True
+            ).join(
+                Customers, Customers.customer_id == CreditNote.customer_id
             )
         
         if(isAFilteredSearch):
@@ -72,23 +79,13 @@ class CreditNoteRepository:
                 date = datetime.strptime(filter.date_end, "%d/%m/%Y").date()
                 query = query.where(CreditNote.credit_note_date <= date)
             if filter.customer_ids != None:
-                query = query.where(Customers.c.customer_id.in_(filter.customer_ids.split(",")))
+                query = query.where(CreditNote.customer_id.in_(filter.customer_ids.split(",")))
             if filter.client_names != None:
-                query = query.where(Customers.c.name.in_(filter.client_names.split(",")))
+                query = query.where(Customers.name.in_(filter.client_names.split(",")))
             if filter.client_short_names != None:
-                query = query.where(Customers.c.short_name.in_(filter.client_short_names.split(",")))
+                query = query.where(Customers.short_name.in_(filter.client_short_names.split(",")))
             if filter.status != None:
-                ObjectStatus = self.create_table("object_status")
-                CatStatus = self.create_table("cat_status")
-
-                query = select(CreditNote, CatStatus.c.name)
-                query.join(
-                    ObjectStatus,
-                    CreditNote.object_status_id == ObjectStatus.c.object_status_id,
-                ).join(
-                    CatStatus,
-                    CatStatus.c.cat_status_id == ObjectStatus.c.cat_status_id,
-                ).where(filter.status == ObjectStatus.c.object_status_id)
+                query = query.where(filter.status == ObjectStatus.c.object_status_id)
             if filter.subtotal_start != None:
                 query = query.where(CreditNote.subtotal >= filter.subtotal_start)
             if filter.subtotal_end != None:
@@ -98,12 +95,7 @@ class CreditNoteRepository:
             if filter.total != None:
                 query = query.where(CreditNote.total == filter.total)
             if filter.currency != None:
-                Currency = self.create_table("cat_moneda_sat")
-
-                query = select(CreditNote, Currency.c.c_moneda)
-                query = query.join(
-                    Currency, CreditNote.moneda_sat_id == Currency.c.cat_moneda_sat_id
-                ).where(filter.currency == Currency.c.cat_moneda_sat_id)
+                query = query.where(filter.currency == Currency.c.cat_moneda_sat_id)
 
         return self.session_manager.session.exec(query).all()
     
