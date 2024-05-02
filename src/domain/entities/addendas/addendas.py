@@ -28,6 +28,13 @@ class ControlsForAddenda(SQLModel, table=True):
     label: Optional[str] = Field(default=None)
     control_position: Optional[str] = Field(default=None)
 
+class AddendaControl(SQLModel, table=True):
+    __tablename__ = "addenda_control"
+    __table_args__ = {"schema": SCHEMA_BILLING, "extend_existing": True}
+    __primary_key_name__ = "addenda_control_id"
+    addenda_control_id: uuid.UUID = Field(primary_key=True, default=None)
+    addenda_control_type: str = Field(default=None)
+    
 class RegistersAddendasHeaders(SQLModel, table=True):
     __tablename__ = "registers_addendas_headers"
     __table_args__ = {"schema": SCHEMA_BILLING, "extend_existing": True}

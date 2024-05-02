@@ -3,6 +3,7 @@ from application.actions.custom_action import register_action
 from domain.utils.constants import ErrorCode
 from result import Ok, Err
 from infrastructure.session_manager import SessionManager
+from domain.entities.filter import FilterBilling
 
 from domain.repositories.addendas.addendas import (
     AddendasRepository,
@@ -15,7 +16,7 @@ from domain.entities.addendas.addendas import (
     RegistersAddendasDetails,
     RegistersAddendasHeaders
 )
-from domain.utils.replace_to_str import replace_to_str
+from domain.utils.replace_to_str import replace_to_str, replace_to_str2
 
 logger = logging.getLogger(__name__)
 
@@ -24,15 +25,37 @@ def get_addendas(data, context):
     try:
         with SessionManager() as session_manager:
             addenda_repository = AddendasRepository(session_manager)
+            filter = FilterBilling(**data)
 
-            results = addenda_repository.addendas_get()
+            results = addenda_repository.addendas_get(filter)
 
-            formatted_results = [replace_to_str(r.dict()) for r in results]
+            formatted_results = [
+                replace_to_str(
+                    {column: getattr(result, column) for column in result._fields}
+                )
+                for result in results
+            ]
 
             return Ok(formatted_results)
     except Exception as e:
         logger.error(e)
         return Err(ErrorCode.UNEXPECTED_ERROR.value)
+
+@register_action("billing-collect-control-types-get-in")
+def get_control_types(data, context):
+    try:
+        with SessionManager() as session_manager:
+            controls_repository = ControlsForAddendaRepository(session_manager)
+            results = controls_repository.get_addendas_controls()
+
+            formatted_results = [replace_to_str(result.model_dump()) for result in results]
+
+            return Ok(formatted_results)
+
+    except Exception as e:
+        logger.error(e)
+        return Err(ErrorCode.UNEXPECTED_ERROR.value)
+            
     
 @register_action("billing-collect-addendas-add-in")
 def create_new_addenda(data, context):
