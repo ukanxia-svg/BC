@@ -1,3 +1,18 @@
+## 0.20.0 (2024-05-02)
+
+### Feat
+
+- **Se-actualiza-la-versión-de-los-requirements**: Se actualiza la versión de los requirements
+
+## 0.19.0 (2024-04-29)
+
+## 0.18.1 (2024-04-26)
+
+### Fix
+
+- Se agrega el insert para cat_series
+- Se agregan cambios en el action de companies
+
 ## 0.18.0 (2024-04-26)
 
 ## 0.17.1 (2024-04-25)

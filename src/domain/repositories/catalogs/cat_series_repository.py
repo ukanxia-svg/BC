@@ -1,4 +1,5 @@
 from domain.entities.catalogs.cat_series import CatSeries
+from domain.entities.companies.company import Company
 from domain.strategies.catalogs.object_status_join_strategy import (
     CombinedStatusJoinStrategy,
 )
@@ -32,7 +33,7 @@ class CatSeriesRepository(BaseRepository):
             CatSeries.long_name,
             CatSeries.sender_address_id,
             CatSeries.is_electronic,
-            CatSeries.company_id,
+            Company.name.label("company_name"),
             CatSeries.subsidiary_id,
             CatSeries.cat_document_type_id,
             CatSeries.object_status_id.label("status")
