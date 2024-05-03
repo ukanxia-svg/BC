@@ -1,42 +1,31 @@
 from domain.entities.addendas.addendas import Addenda, ControlsForAddenda, RegistersAddendasHeaders, RegistersAddendasDetails, AddendaControl
 from domain.entities.customers.customers import Customers
+from domain.entities.catalogs.object_status import ObjectStatus
+from domain.entities.catalogs.cat_status import CatStatus
 from sqlmodel import select
-from sqlalchemy import MetaData, Table
 
 from domain.entities.filter import FilterBilling
 
 from domain.utils.constants import SCHEMA_BILLING
 
-class AddendasRepository:
-    def create_table(self, tableName):
-        return Table(
-            tableName,
-            self.metadata,
-            autoload_with=self.session_manager.session.bind,
-            schema=SCHEMA_BILLING,
-        )
-    
+class AddendasRepository:    
     def __init__(self, session_manager) -> None:
         self.session_manager = session_manager
-        self.metadata = MetaData()
     
     def addenda_add(self, addenda: Addenda) -> None:
         self.session_manager.session.add(addenda)
 
     def addendas_get(self, filter: FilterBilling) -> None:
-        ObjectStatus = self.create_table("object_status")
-        CatStatus = self.create_table("cat_status")
-
         query = select(
             Addenda.addenda_name,
             Customers.name,
-            CatStatus.c.name
+            CatStatus.name
         ).join(
             Customers, Addenda.addenda_customer_id == Customers.customer_id
         ).join(
-            ObjectStatus, Addenda.object_status_id == ObjectStatus.c.object_status_id
+            ObjectStatus, Addenda.object_status_id == ObjectStatus.object_status_id
         ).join(
-            CatStatus, ObjectStatus.c.cat_status_id == CatStatus.c.cat_status_id
+            CatStatus, ObjectStatus.cat_status_id == CatStatus.cat_status_id
         )
 
         if(filter.customer_ids):
