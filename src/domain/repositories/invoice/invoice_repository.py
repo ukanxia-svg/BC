@@ -354,6 +354,14 @@ class InvoiceRepository(BaseRepository):
             autoload_with=self.session.session.bind,
             schema=SCHEMA_BILLING,
         )
+
+        cat_iva = Table(
+            "cat_taxes",
+            self.metadata,
+            autoload_with=self.session.session.bind,
+            schema=SCHEMA_BILLING,
+        )
+        
         query = select(
                     Invoices.invoice_id,
                     Invoices.folio,
@@ -386,15 +394,21 @@ class InvoiceRepository(BaseRepository):
                     Invoices.discount, 
                     Invoices.cat_invoice_outer_id_id,
                     Customers.short_name,
-                    cat_moneda_sat.c.c_moneda
+                    cat_moneda_sat.c.c_moneda,
+                    cat_moneda_sat.c.short_name.label('currency'),
+                    cat_iva.c.tax_number,
+                    cat_iva.c.tax_percentage,
                 ).join(
                     ObjectStatus, Invoices.object_status_id == ObjectStatus.object_status_id, isouter=True
                 ).join(
                     Customers, Invoices.customer_id == Customers.customer_id, isouter=True
                 ).join(
                     cat_moneda_sat, Invoices.cat_moneda_sat_id == cat_moneda_sat.c.cat_moneda_sat_id, isouter=True
-                ).where(ObjectStatus.cat_status_id == filter.cat_status_id)
-
+                ).where(ObjectStatus.cat_status_id == filter.cat_status_id
+                ).join(
+                    cat_iva, cat_iva.c.cat_tax_id == Invoices.iva_cat_taxes_id
+                )
+        
         if filter.invoice_id != None:
             query = query.where(Invoices.invoice_id == filter.invoice_id)
         if filter.customer_id != None:

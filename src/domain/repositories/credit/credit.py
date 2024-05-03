@@ -46,7 +46,7 @@ class CreditNoteRepository:
                 Companies.c.short_name,
                 CreditNoteFixedData.name,
                 CreditNoteFixedData.short_name,
-                Invoices.folio, 
+                Invoices.folio,
                 Currency.c.short_name,
                 CreditNote.iva_tax_id,
                 CreditNote.tax_amount,
@@ -63,13 +63,16 @@ class CreditNoteRepository:
             ).join(
                 Invoices, CreditNoteInvoice.invoice_id == Invoices.invoice_id, isouter=True
             ).join(
-                CreditNoteDetail, CreditNoteDetail.credit_note_id == CreditNote.credit_note_id, isouter=True
-            ).join(
                 ObjectStatus, CreditNote.object_status_id == ObjectStatus.c.object_status_id, isouter=True
             ).join(
-                CatStatus, ObjectStatus.c.cat_status_id == CatStatus.c.cat_status_id, isouter=True
+                CatStatus, ObjectStatus.c.cat_status_id == CatStatus.c.cat_status_id, isouter=True,
             ).join(
-                ElectricPostmark, ElectricPostmark.c.cfdi_id == Invoices.invoice_id, isouter=True)  
+                Currency, CreditNote.moneda_sat_id == Currency.c.cat_moneda_sat_id, isouter=True
+            ).join(
+                Customers, Customers.customer_id == CreditNote.customer_id
+            ).join(
+                ElectricPostmark, ElectricPostmark.c.cfdi_id == Invoices.invoice_id, isouter=True
+            )
         
         if(isAFilteredSearch):
             if filter.company_id:
