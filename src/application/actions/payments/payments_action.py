@@ -217,27 +217,37 @@ def partial_payment_create_in(information, context):
     session = context.get("session")
     payments_data = information["payments"]
     payments_dicts = []
+    update = {}
     with SessionManager() as session_manager:
         tax_repository = CatTaxesRepository(session_manager)
 
     for payment_info in payments_data:
-        tax = tax_repository.get_cat_taxes(payment_info.get("cat_tax_id"))
-        tax_amount = payment_info.get("total_amount") * tax.tax_number
-        subtotal_amount = payment_info.get("total_amount") - tax_amount
+        if "payment_id" in payment_info and len(payment_info) == 1:
+            update_data = {"object_status_id": "018ef37d-828a-7207-af1f-0c3aaa54db39"}
+            update = {payment_info["payment_id"]: update_data}
+        else:
+            tax = tax_repository.get_cat_taxes(payment_info.get("cat_tax_id"))
+            tax_amount = payment_info.get("total_amount") * tax.tax_number
+            subtotal_amount = payment_info.get("total_amount") - tax_amount
 
-        payment_dict = payment_info.copy()
-        payment_dict.update(
-            {
-                "subtotal_amount": subtotal_amount,
-                "tax_amount": tax_amount,
-                "subsidiary_id": "a6c95600-4146-431d-afe8-5fa5a6048725",
-                "object_status_id": "018ef37c-244c-7c98-9730-cd609b2e57ac",
-            }
-        )
+            payment_dict = payment_info.copy()
+            payment_dict.update(
+                {
+                    "subtotal_amount": subtotal_amount,
+                    "tax_amount": tax_amount,
+                    "subsidiary_id": "a6c95600-4146-431d-afe8-5fa5a6048725",
+                    "object_status_id": "018ef37c-426d-7221-a76b-45d3cdfcc882",
+                }
+            )
 
-        payments_dicts.append(payment_dict)
+            payments_dicts.append(payment_dict)
+    if len(payments_data) == 1 and len(payment_info) != 1:
+        PaymentRepository(session).update_payment(payments_dicts[0])
+    else:
+        PaymentRepository(session).bulk_insert_partials(payments_dicts)
 
-    PaymentRepository(session).bulk_insert_partials(payments_dicts)
+    PaymentRepository(session).update_payment_object_status(update)
+
     return Ok("Partial created")
 
 
@@ -251,7 +261,7 @@ def get_payment_list(filters, context):
         payments = PaymentRepository(session).get_payment_list(filters_billing)
 
         if not payments:
-            return Err(ErrorCode.WITHOUT_INFORMATION.value)
+            return Ok([])
 
         formatted_results = [replace_to_str(result) for result in payments]
 

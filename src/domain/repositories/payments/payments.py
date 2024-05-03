@@ -103,6 +103,38 @@ class PaymentRepository:
     def bulk_insert_partials(self, data):
         self.session.bulk_insert_mappings(Payment, data)
 
+    def update_payment(self, payment_data):
+        payment_id = payment_data.get("payment_id")
+        if payment_id:
+            query = select(Payment).where(Payment.payment_id == payment_id)
+            payment = self.session.exec(query).one_or_none()
+
+            if payment:
+                for field, value in payment_data.items():
+                    setattr(payment, field, value)
+                payment.updated_at = pendulum.now(TZ)
+                self.session.add(payment)
+                self.session.commit()
+            else:
+                raise Exception(f"Warning: Payment with ID {payment_id} not found.")
+        else:
+            raise Exception("Warning: Payment ID not provided in payment data.")
+
+    def update_payment_object_status(self, updates):
+        for payment_id, update_data in updates.items():
+            query = select(Payment).where(Payment.payment_id == payment_id)
+            payment = self.session.exec(query).one_or_none()
+
+            if payment:
+                for field, value in update_data.items():
+                    setattr(payment, field, value)
+                payment.updated_at = pendulum.now(TZ)
+                self.session.add(payment)
+            else:
+                print(f"Warning: Payment with ID {payment_id} not found.")
+
+        self.session.commit()
+
     def get_payment_list(self, filter_billing):
         payment_table = Payment
 
