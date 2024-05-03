@@ -105,13 +105,14 @@ def get_addenda_controls_by_client(data, context):
         with SessionManager() as session_manager:
             controls_repository = ControlsForAddendaRepository(session_manager)
 
+            formatted_results = []
             if(data.get("customer_id") or data.get("addenda_id")):
                 results = controls_repository.controls_for_addenda_get(
                     data.get("customer_id"),
                     data.get("addenda_id")
                 )
             
-            formatted_results = [replace_to_str(control.model_dump()) for control in results]
+                formatted_results = [replace_to_str(control.model_dump()) for control in results]
             
         return Ok(formatted_results)
             
