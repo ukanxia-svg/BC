@@ -211,6 +211,36 @@ def payment_create_in(information, context):
         return Ok("Payment created")
 
 
+@register_action("billing-collect-partial-payment-create-in")
+@session_transaction
+def partial_payment_create_in(information, context):
+    session = context.get("session")
+    payments_data = information["payments"]
+    payments_dicts = []
+    with SessionManager() as session_manager:
+        tax_repository = CatTaxesRepository(session_manager)
+
+    for payment_info in payments_data:
+        tax = tax_repository.get_cat_taxes(payment_info.get("cat_tax_id"))
+        tax_amount = payment_info.get("total_amount") * tax.tax_number
+        subtotal_amount = payment_info.get("total_amount") - tax_amount
+
+        payment_dict = payment_info.copy()
+        payment_dict.update(
+            {
+                "subtotal_amount": subtotal_amount,
+                "tax_amount": tax_amount,
+                "subsidiary_id": "a6c95600-4146-431d-afe8-5fa5a6048725",
+                "object_status_id": "018ef37c-244c-7c98-9730-cd609b2e57ac",
+            }
+        )
+
+        payments_dicts.append(payment_dict)
+
+    PaymentRepository(session).bulk_insert_partials(payments_dicts)
+    return Ok("Partial created")
+
+
 @register_action("billing-collect-payment-list-in")
 @session_transaction
 def get_payment_list(filters, context):

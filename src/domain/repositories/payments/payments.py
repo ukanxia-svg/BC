@@ -100,6 +100,9 @@ class PaymentRepository:
         self.session_manager.session.add(payment)
         self.session_manager.session.commit()
 
+    def bulk_insert_partials(self, data):
+        self.session.bulk_insert_mappings(Payment, data)
+
     def get_payment_list(self, filter_billing):
         payment_table = Payment
 
