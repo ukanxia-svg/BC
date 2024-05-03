@@ -34,12 +34,14 @@ class AddendasRepository:
         ).join(
             Customers, Addenda.addenda_customer_id == Customers.customer_id
         ).join(
-            ObjectStatus, Addenda.object_status_id == ObjectStatus.c.object_status_id,
+            ObjectStatus, Addenda.object_status_id == ObjectStatus.c.object_status_id
         ).join(
             CatStatus, ObjectStatus.c.cat_status_id == CatStatus.c.cat_status_id
-        ).where(
-            Addenda.addenda_customer_id.in_(filter.customer_ids.split(","))
         )
+
+        if(filter.customer_ids):
+            query = query.where(Addenda.addenda_customer_id.in_(filter.customer_ids.split(",")))
+
         return self.session_manager.session.exec(query).all()
     
     def update_addenda_status(self, addendaId, addendaNewStatus):
@@ -56,8 +58,18 @@ class ControlsForAddendaRepository:
     def controls_for_addenda_add(self, controlsForAddenda: ControlsForAddenda):
         self.session_manager.session.add(controlsForAddenda)
 
-    def controls_for_addenda_get(self):
-        query = select(ControlsForAddenda)
+    def controls_for_addenda_get(self, client_id, addenda_id):
+        
+        query = select(
+            ControlsForAddenda
+        ).join(
+            Addenda, Addenda.addenda_id == ControlsForAddenda.addenda_id
+        )
+        
+        if(client_id):
+            query = query.where(Addenda.addenda_customer_id == client_id)
+        if(addenda_id):
+            query = query.where(Addenda.addenda_id == addenda_id)
 
         return self.session_manager.session.exec(query).all()
     
