@@ -16,7 +16,7 @@ from domain.entities.addendas.addendas import (
     RegistersAddendasDetails,
     RegistersAddendasHeaders
 )
-from domain.utils.replace_to_str import replace_to_str, replace_to_str2
+from domain.utils.replace_to_str import replace_to_str
 
 logger = logging.getLogger(__name__)
 

@@ -1,9 +1,10 @@
 import uuid
 from domain.utils.constants import SCHEMA_BILLING
 from typing import Optional
-from sqlmodel import Field, SQLModel
+from sqlmodel import Field
+from domain.entities.base_entity import ModelBase
 
-class Addenda(SQLModel, table=True):
+class Addenda(ModelBase, table=True):
     __tablename__ = "addenda"
     __table_args__ = {"schema": SCHEMA_BILLING, "extend_existing": True}
     __primary_key_name__ = "addenda_id"
@@ -18,7 +19,7 @@ class Addenda(SQLModel, table=True):
         foreign_key=f"{SCHEMA_BILLING}.object_status.object_status_id"
     )
 
-class ControlsForAddenda(SQLModel, table=True):
+class ControlsForAddenda(ModelBase, table=True):
     __tablename__ = "controls_for_addenda"
     __table_args__ = {"schema": SCHEMA_BILLING, "extend_existing": True}
     __primary_key_name__ = "controls_for_addenda_id"
@@ -42,14 +43,14 @@ class ControlsForAddenda(SQLModel, table=True):
 
 
 
-class AddendaControl(SQLModel, table=True):
+class AddendaControl(ModelBase, table=True):
     __tablename__ = "addenda_control"
     __table_args__ = {"schema": SCHEMA_BILLING, "extend_existing": True}
     __primary_key_name__ = "addenda_control_id"
     addenda_control_id: uuid.UUID = Field(primary_key=True, default=None)
     addenda_control_type: str = Field(default=None)
     
-class RegistersAddendasHeaders(SQLModel, table=True):
+class RegistersAddendasHeaders(ModelBase, table=True):
     __tablename__ = "registers_addendas_headers"
     __table_args__ = {"schema": SCHEMA_BILLING, "extend_existing": True}
     __primary_key_name__ = "registers_addendas_id"
@@ -60,7 +61,7 @@ class RegistersAddendasHeaders(SQLModel, table=True):
     pac_name: Optional[str] = Field(default=None)
     invoice_id: Optional[uuid.UUID] = Field(default=None)
 
-class RegistersAddendasDetails(SQLModel, table=True):
+class RegistersAddendasDetails(ModelBase, table=True):
     __tablename__ = "registers_addendas_details"
     __table_args__ = {"schema": SCHEMA_BILLING, "extend_existing": True}
     __primary_key_name__ = "registers_addendas_id"

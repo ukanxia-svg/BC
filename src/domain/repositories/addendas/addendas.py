@@ -15,6 +15,7 @@ class AddendasRepository:
 
     def addendas_get(self, filter: FilterBilling) -> None:
         query = select(
+            Addenda.addenda_id,
             Addenda.addenda_name,
             Customers.name,
             CatStatus.name
