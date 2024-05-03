@@ -10,6 +10,7 @@ if TYPE_CHECKING:
         CustomerNameRegimenFiscal,
     )
     from src.domain.entities.customers.customer_address import CustomerAddress
+    from src.domain.entities.customers.customer_address_preference import CustomerAdressPreference
 
 
 class CustomerNames(ModelBase, table=True):
@@ -32,3 +33,7 @@ class CustomerNames(ModelBase, table=True):
     link_customer_address: List["CustomerAddress"] = Relationship(
         back_populates="customer_name_data_customer_address"
     )
+
+    # link_customer_address_preference: List["CustomerAdressPreference"] = Relationship(
+    #     back_populates="customer_name_data_customer_address_preference"
+    # )

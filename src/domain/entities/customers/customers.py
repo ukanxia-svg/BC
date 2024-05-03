@@ -25,3 +25,7 @@ class Customers(ModelBase, table=True):
     link_customer_name: List["CustomerNames"] = Relationship(
         back_populates="customer_data_customer_name"
     )
+
+    # link_customer_name_preference: List["Customers"] = Relationship(
+    #     back_populates="customer_data_customer_name_preference"
+    # )

@@ -20,5 +20,3 @@ class Company(ModelBase, table=True):
     ri: str = Field(default=None)
     cat_regimenfiscal_sat_id: uuid.UUID = Field(default=None, foreign_key=f"{SCHEMA_BILLING}.cat_regimenfiscal_sat.cat_regimenfiscal_sat_id")
     object_status_id: uuid.UUID = Field(default=None)
-    created_by: str = Field(default=None)
-    updated_by: str = Field(default=None)

@@ -1,7 +1,11 @@
 import uuid
 from domain.entities.base_entity import ModelBase
-from sqlmodel import Field
+from sqlmodel import Field, Relationship
 from domain.utils.constants import SCHEMA_BILLING
+from typing import TYPE_CHECKING, Optional, List
+
+if TYPE_CHECKING:
+    from src.domain.entities.customers.customers import Customers
 
 class CustomerNamesPreferences(ModelBase, table=True):
     __tablename__ = "customer_names_preference"
@@ -16,3 +20,7 @@ class CustomerNamesPreferences(ModelBase, table=True):
     subsidiary_id: uuid.UUID = Field(
         default=None, foreign_key=f"{SCHEMA_BILLING}.subsidiaries.subsidiary_id"
     )
+
+    # customer_data_customer_name_preference: List["Customers"] = Relationship(
+    #     back_populates="link_customer_name_preference"
+    # )
