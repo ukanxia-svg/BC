@@ -40,6 +40,7 @@ def create_credit_note(data, context):
             subtotals = 0
             tax_amounts = 0
             totals = 0
+            ieps_amount = 0
 
             if(data.get("credit_note_details")):
                 for detail in data.get("credit_note_details"):
@@ -48,17 +49,20 @@ def create_credit_note(data, context):
                         detail.get("quantity"),
                         detail.get("subtotal"),
                         detail.get("tax_rate"),
-                        detail.get("tax_amount")
+                        detail.get("tax_amount"),
+                        detail.get("ieps_amount")
                         ]):
                             detail["subtotal"] = detail.get("unit_price") * detail.get("quantity")
                             subtotals += detail["subtotal"]
                             detail["tax_amount"] = detail.get("subtotal") * data.get("tax_rate")
                             tax_amounts += detail["tax_amount"]
+                            ieps_amount += detail["ieps_amount"]
                             detail["total"] = detail.get("subtotal") + detail.get("tax_amount")
                             totals += detail["total"]
 
                             data["subtotal"] = subtotals
                             data["tax_amount"] = tax_amounts
+                            data["ieps_amount"] = ieps_amount
                             data["total"] = totals
                     
                     credit_note_detail_repository = CreditNoteDetailRepository(session_manager)
