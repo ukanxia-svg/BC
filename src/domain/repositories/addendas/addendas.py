@@ -6,8 +6,6 @@ from sqlmodel import select
 
 from domain.entities.filter import FilterBilling
 
-from domain.utils.constants import SCHEMA_BILLING
-
 class AddendasRepository:    
     def __init__(self, session_manager) -> None:
         self.session_manager = session_manager
