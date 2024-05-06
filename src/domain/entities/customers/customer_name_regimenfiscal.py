@@ -6,6 +6,7 @@ from domain.utils.constants import SCHEMA_BILLING
 
 if TYPE_CHECKING:
     from src.domain.entities.customers.customer_names import CustomerNames
+    from src.domain.entities.catalogs.cat_regimenfiscal_sat import CatRegimenfiscalSat
 
 
 class CustomerNameRegimenFiscal(ModelBase, table=True):
@@ -21,3 +22,5 @@ class CustomerNameRegimenFiscal(ModelBase, table=True):
     customer_name_data_customer_name_regimenfiscal: List["CustomerNames"] = (
         Relationship(back_populates="link_customer_name_regimenfiscal")
     )
+
+    cat_regimenfiscal_sat: "CatRegimenfiscalSat" = Relationship(back_populates="customer_name_regimenfiscals")

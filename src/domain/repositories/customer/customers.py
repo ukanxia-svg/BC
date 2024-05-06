@@ -15,6 +15,7 @@ from datetime import datetime
 from typing import List, Optional
 from collections import defaultdict
 from sqlalchemy.orm import selectinload
+import uuid
 
 class CustomerRepository:
     def __init__(self, session_manager) -> None:
@@ -249,8 +250,8 @@ class CustomerRepository:
             "zip_code": customer.zip_code,
             "sap_reference": customer.sap_reference,
             "cie_sap": customer.cie_sap,
-            "subsidiary_id": customer.subsidiary_id,
-            "object_status_id": customer.object_status_id,
+            "subsidiary_id": str(customer.subsidiary_id),
+            "object_status_id": str(customer.object_status_id),
             "customer_names": [{
                 "customer_name_id": str(name.customer_name_id),
                 "customer_name": name.customer_name,
@@ -261,12 +262,19 @@ class CustomerRepository:
                     "zip_code": address.zip_code,
                     "locality": address.locality,
                     "borough": address.borough
-                } for address in name.link_customer_address]
+                } for address in name.link_customer_address],
+                "regimenfiscales": [{
+                    "cat_regimenfiscal_sat_id": str(regimen.cat_regimenfiscal_sat.cat_regimenfiscal_sat_id),
+                    "regimenfiscal_sat": regimen.cat_regimenfiscal_sat.regimenfiscal_sat,
+                    "short_name": regimen.cat_regimenfiscal_sat.short_name,
+                    "name": regimen.cat_regimenfiscal_sat.name,
+                    "long_name": regimen.cat_regimenfiscal_sat.long_name
+                } for regimen in name.link_customer_name_regimenfiscal]
             } for name in customer.link_customer_name]
         }
         return customer_info
     
-    def get_preferred_customer_data(self, search_customer: Optional[str] = None) -> List[dict]:
+    def get_preferred_customer_data(self, search_customer: Optional[str] = None, subsidiary_id: Optional[uuid.UUID] = None) -> List[dict]:
         query = (
             select(
                 Customers,
@@ -284,9 +292,10 @@ class CustomerRepository:
             .outerjoin(CustomerAddress, CustomerAddress.customer_address_id == CustomerAdressPreference.customer_address_id)
         )
         
+        conditions = []
         if search_customer:
             search_pattern = f"%{search_customer.upper()}%"
-            query = query.where(
+            conditions.append(
                 or_(
                     func.upper(Customers.name).contains(search_pattern),
                     func.upper(Customers.rfc).contains(search_pattern),
@@ -303,9 +312,13 @@ class CustomerRepository:
                     func.upper(CatRegimenfiscalSat.long_name).contains(search_pattern)
                 )
             )
+        if subsidiary_id:
+            conditions.append(CustomerNamesPreferences.subsidiary_id == subsidiary_id)
+
+        if conditions:
+            query = query.where(and_(*conditions))
 
         results = self.session_manager.session.exec(query).all()
-
         return [self.format_preferred_customer_data(preferred_customer) for preferred_customer in results]
 
     def format_preferred_customer_data(self, preferred_customer):

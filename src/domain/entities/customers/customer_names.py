@@ -10,7 +10,6 @@ if TYPE_CHECKING:
         CustomerNameRegimenFiscal,
     )
     from src.domain.entities.customers.customer_address import CustomerAddress
-    from src.domain.entities.customers.customer_address_preference import CustomerAdressPreference
 
 
 class CustomerNames(ModelBase, table=True):
