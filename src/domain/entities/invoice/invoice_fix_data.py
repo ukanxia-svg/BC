@@ -35,4 +35,4 @@ class InvoiceFixData(ModelBase, table=True):
     created_by: str = Field(default=None)
     updated_by: str = Field(default=None)
         
-    invoice_fix_data : List["Invoices"] = Relationship(back_populates = "link_invoices_fix_data")
+    invoice_fix_data : "Invoices" = Relationship(back_populates = "link_invoices_fix_data")

@@ -34,6 +34,7 @@ class InvoiceDetails(ModelBase, table=True):
     created_by: str = Field(default=None)
     updated_by: str = Field(default=None)
 
-    invoice_data_detail: List["Invoices"] = Relationship(back_populates="link_invoices_detail")
+    invoice_data_detail: "Invoices" = Relationship(back_populates="link_invoices_detail")
+    # invoice_data_detail: List["Invoices"] = Relationship(back_populates="link_invoices_detail")
     link_invoices_cuenta_terceos_detail: List["InvoiceCuentaTerceros"] = Relationship(back_populates="invoice_cuenta_terceros_detail")
     link_invoice_detai_flight_plan: List["FlightPlan"] = Relationship(back_populates="invoice_detail_data_flight_plan")

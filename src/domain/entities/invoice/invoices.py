@@ -1,24 +1,65 @@
-from typing import TYPE_CHECKING, Optional, List
+from datetime import datetime
+from typing import TYPE_CHECKING, List
 
 from domain.utils.constants import SCHEMA_BILLING
-from ..base_entity import ModelBase
-from sqlmodel import Field, Relationship
+from ..base_entity import ModelBase, ModelSerialize
+from utils.ModelsResponses.cat_forma_pago import CatFormaPagoOutput
+from domain.entities.catalogs.cat_moneda_sat import CatMonedaSat
+from sqlmodel import Field, Relationship, SQLModel
 import uuid
 
 if TYPE_CHECKING:
-    from src.domain.entities.invoice.invoice_details import InvoiceDetails
-    from src.domain.entities.invoice.invoice_fix_data import InvoiceFixData
-    from src.domain.entities.invoice.invoice_classification import InvoiceClassification
-    from src.domain.entities.invoice.flight_plan import FlightPlan
-    from src.domain.entities.invoice.invoice_cuenta_terceros import (InvoiceCuentaTerceros)
+    from domain.entities.invoice.invoice_details import InvoiceDetails
+    from domain.entities.invoice.invoice_fix_data import InvoiceFixData
+    from domain.entities.invoice.invoice_classification import InvoiceClassification
+    from domain.entities.invoice.flight_plan import FlightPlan
+    from domain.entities.invoice.invoice_cuenta_terceros import (InvoiceCuentaTerceros)
+    from domain.entities.customers.customers import Customers
+    from domain.entities.catalogs.cat_formapago_sat import CatFormaPagoSat
+class InvoiceDetailsOutput(SQLModel):
+    invoice_detail_id: uuid.UUID
+    quantity: float|None
+    unit_price: float|None
+    subtotal: float|None
+    total: float|None
 
+class CustomerOutput(SQLModel):
+    name: str
+    rfc: str
+
+class InvoiceFixedDataOutput(SQLModel):
+    invoice_fixed_data_id: uuid.UUID
+    short_name : str
+    name : str
+    rfc : str
+    cp : str
+
+class InvoicesOutput(ModelSerialize):
+    invoice_id: uuid.UUID
+    folio: float|None
+    customer_id: uuid.UUID
+    company_id: uuid.UUID
+    date_invoice: datetime
+    iva_amount: str|None
+    ieps_amount: str|None
+    cost_center: str|None
+    exchange_rate: str|None
+    payment_condition: str|None
+    cost_center: str|None
+    iva_amount_withheld: str|None
+    observations: str|None
+    link_invoices_detail: list[InvoiceDetailsOutput] = []
+    link_invoices_fix_data: list[InvoiceFixedDataOutput] = []
+    customer: CustomerOutput = {}
+    forma_pago: CatFormaPagoOutput|None = {}
+    cat_moneda_sat: CatMonedaSat|None = {}
 
 class Invoices(ModelBase, table=True):
     __tablename__ = "invoices"
     __table_args__ = {"schema": SCHEMA_BILLING, "extend_existing": True}
     invoice_id: uuid.UUID = Field(primary_key=True, default=None)
     folio: str = Field(default=None)
-    customer_id: uuid.UUID = Field(default=None)
+    customer_id: uuid.UUID = Field(default=None, foreign_key=f"{SCHEMA_BILLING}.customers.customer_id")
     object_status_id: uuid.UUID = Field(default=None)
     company_id: uuid.UUID = Field(default=None)
     subsidiary_id: uuid.UUID = Field(default=None)
@@ -49,8 +90,11 @@ class Invoices(ModelBase, table=True):
     created_by: str = Field(default=None)
     updated_by: str = Field(default=None)
 
-    link_invoices_detail: List["InvoiceDetails"] = Relationship(back_populates="invoice_data_detail")
-    link_invoices_fix_data: List["InvoiceFixData"] = Relationship(back_populates="invoice_fix_data")
+    link_invoices_detail: list["InvoiceDetails"] = Relationship(back_populates="invoice_data_detail")
+    link_invoices_fix_data: list["InvoiceFixData"] = Relationship(back_populates="invoice_fix_data")
+    customer: "Customers" = Relationship(back_populates="link_customers")
+    forma_pago: "CatFormaPagoSat" = Relationship(back_populates="link_forma_de_pagos")
+    cat_moneda_sat: "CatMonedaSat" = Relationship(back_populates="link_moneda_sat")
     link_invoices_clasification: List["InvoiceClassification"] = Relationship(back_populates="invoice_classification")
     link_invoices_flight_plan: List["FlightPlan"] = Relationship(back_populates="invoice_data_flight_plan")
     link_invoice: List["InvoiceCuentaTerceros"] = Relationship(back_populates="invoice_cuenta")
