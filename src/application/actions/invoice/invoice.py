@@ -370,7 +370,6 @@ def get_invoice_relationship_search_cfdi(_filtersbillingcfdi, context):
         filters = FilterInvoiceForCFDIRelationship(**_filtersbillingcfdi)
 
         with SessionManager() as session_manager:
-            # Asegúrate de que aquí estás pasando el objeto de sesión correcto
             invoice_repo = InvoiceRepository(Invoices ,session_manager)
             search_results = invoice_repo.get_relationship_cfdi_filter(filters)
 
