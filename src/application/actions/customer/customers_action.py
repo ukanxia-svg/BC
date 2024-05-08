@@ -67,7 +67,7 @@ def customer_create_in(information, context):
         return Ok("Customer created")
 
 
-@register_action("billing-collect-customer-list-in")
+@register_action("billing-collect.customer.list.in")
 def get_customer_list(_filtersbilling, context):
 
     filters = FilterBilling(**_filtersbilling)
@@ -80,7 +80,7 @@ def get_customer_list(_filtersbilling, context):
         return Ok(formatted_results)
 
 
-@register_action("billing-collect-customer-search-in")
+@register_action("billing-collect.customer.search.in")
 def search_customer_action(_filtersbilling, context):
     filters = FilterBilling(**_filtersbilling)
 
@@ -94,7 +94,7 @@ def search_customer_action(_filtersbilling, context):
 
         return Ok(formatted_results)
     
-@register_action("billing-collect-customer-list-all-in")
+@register_action("billing-collect.customer.list-all.in")
 def get_list_all_customers(data, context):
     with SessionManager() as session_manager:
         customer_repo = CustomerRepository(session_manager)
@@ -104,7 +104,7 @@ def get_list_all_customers(data, context):
 
         return Ok(formatted_results)
     
-@register_action("billing-collect-customer-search-and-list-all-in")
+@register_action("billing-collect.customer.search-and-list-all.in")
 def get_search_or_list_customers(data, context):
     search_customer = data.get('search_customer', None)
     preferential = data.get('preferential', False)

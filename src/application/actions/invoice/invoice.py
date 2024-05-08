@@ -36,7 +36,7 @@ USER_ACTIONS = "MJTH"
 logger = logging.getLogger(__name__)
 
 
-@register_action("billing-collect-invoice-create-in")
+@register_action("billing-collect.invoice.create.in")
 def invoice_created(data, context):
 
     with SessionManager() as session_manager:
@@ -298,7 +298,7 @@ def invoice_cuenta_terceros(data, invoice_id, invoice_detail_id, repository):
         return Err(f"Unexpected error: {str(e)}")
 
 
-@register_action("billing-collect-invoice-list-in")
+@register_action("billing-collect.invoice.list.in")
 def invoices_list(data, context):
     try:
         with SessionManager() as session_manager:

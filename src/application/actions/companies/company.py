@@ -8,7 +8,7 @@ from domain.repositories.companies.company import CompanyRepository
 from domain.utils.replace_to_str import replace_to_str
 from application.actions.custom_action import register_action
 
-@register_action("billing-collect-product-search-in")
+@register_action("billing-collect.product.search.in")
 def get_product_list(_filtersbilling, context):
     filters = FilterCompaniSubsidiaryProducts(**_filtersbilling)
     with SessionManager() as session_manager:
@@ -21,7 +21,7 @@ def get_product_list(_filtersbilling, context):
 
         return Ok(formatted_results)
     
-@register_action("billing-collect-search-company-in")
+@register_action("billing-collect.search-company.in")
 def get_search_company(_filtersbilling, context):
     filters = FilterCompaniSubsidiaryProducts(**_filtersbilling)
     with SessionManager() as session_manager:
@@ -32,7 +32,7 @@ def get_search_company(_filtersbilling, context):
         formatted_results = [replace_to_str(company) for company in search_results]
         return Ok(formatted_results)
     
-@register_action("billing-collect-company-list-in")
+@register_action("billing-collect.company.list.in")
 def get_company_list(data, context):
     try:
         company_data = data.get('companies', None)
