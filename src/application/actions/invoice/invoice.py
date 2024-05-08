@@ -47,6 +47,7 @@ def invoice_created(data, context):
         for global_invoice in data.get("invoice"):
             data_invoice = Invoices(**global_invoice)
             data_invoice_fixed = InvoiceFixData(**global_invoice.get("invoice_fixed_data"))
+            exchange_rate = global_invoice.get("exchange_rate")
             general_public_info = global_invoice.get("general_public")
             data_invoice_details = global_invoice.get("invoice_details")
             data_invoice_classification = InvoiceClassification(**global_invoice.get("invoice_classification"))
@@ -77,7 +78,7 @@ def invoice_created(data, context):
 
                 if data_invoice_details:
                     if invoices_details_insert(
-                        data_invoice_details, email, data_invoice.invoice_id, tasa_iva, repository
+                        data_invoice_details, email, data_invoice.invoice_id, tasa_iva, exchange_rate, repository
                     ):
                         for details in data_invoice_details:
                             detail_quantity = details.get("quantity")
@@ -142,7 +143,7 @@ def invoice_created(data, context):
                 return Err(f"Unexpected error: {str(e)}")
 
 
-def flight_plane_create(data, email, invoice_id, detail: InvoiceDetails, iva, repository):
+def flight_plane_create(data, email, invoice_id, detail: InvoiceDetails, iva, exchange_rate, repository):
     data_flight_plan = FlightPlan(**data)
     cat_sansa_rate_id = data.get("cat_sansa_rate_id")
     
@@ -192,7 +193,7 @@ def flight_plane_create(data, email, invoice_id, detail: InvoiceDetails, iva, re
             + amount_overnight
         ) - float(fact_discount)
         amount_iva = amount_subtotal * 0.16
-        amount_total = amount_subtotal + amount_iva
+        amount_total = (amount_subtotal + amount_iva)*exchange_rate
         
         try:
             # FLIGHT PLAN
@@ -212,7 +213,7 @@ def flight_plane_create(data, email, invoice_id, detail: InvoiceDetails, iva, re
             return Err(ErrorCode.EVENT_NOT_FOUND.value)
 
 
-def invoices_details_insert(data, email,  invoice_id, tasa_iva, repository):
+def invoices_details_insert(data, email,  invoice_id, tasa_iva, exchange_rate, repository):
     try:
 
         for details in data:
@@ -254,7 +255,7 @@ def invoices_details_insert(data, email,  invoice_id, tasa_iva, repository):
             repository.insert(detail)
             if details.get("flight_plan"):
                 flight_plane_create(
-                    details.get("flight_plan"), email, invoice_id, detail, iva, repository
+                    details.get("flight_plan"), email, invoice_id, detail, iva, exchange_rate, repository
                 )
 
             a_cuenta_terceros = details.get("invoice_cuenta_terceros")
