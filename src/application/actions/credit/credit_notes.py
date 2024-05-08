@@ -33,7 +33,7 @@ def validate_not_null_values(values):
 
     return True
 
-@register_action("billing-collect-credit-note-create-in")
+@register_action("billing-collect.credit-note.create.in")
 def create_credit_note(data, context):
     try:
         with SessionManager() as session_manager:
@@ -107,7 +107,7 @@ def create_credit_note(data, context):
         logger.error(e)
         return Err(ErrorCode.UNEXPECTED_ERROR.value)
 
-@register_action("billing-collect-filter-credit-note-in")
+@register_action("billing-collect.filter-credit-note.in")
 def search_credit_note(data, context):
     try:
         with SessionManager() as session_manager:

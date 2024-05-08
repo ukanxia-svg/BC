@@ -297,7 +297,7 @@ def invoice_cuenta_terceros(data, invoice_id, invoice_detail_id, repository):
         return Err(f"Unexpected error: {str(e)}")
 
 
-@register_action("billing-collect-invoice-list-in")
+@register_action("billing-collect.invoice.list.in")
 def invoices_list(data, context):
     try:
         with SessionManager() as session_manager:

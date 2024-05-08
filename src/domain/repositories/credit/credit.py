@@ -36,7 +36,7 @@ class CreditNoteRepository:
         ObjectStatus = self.create_table("object_status")
         CatStatus = self.create_table("cat_status")
         Currency = self.create_table("cat_moneda_sat")
-        ElectricPostmark = self.create_table("electronic_postmark")
+        # ElectricPostmark = self.create_table("electronic_postmark")
         query = select(
                 CreditNote.number,
                 CreditNote.credit_note_date,
@@ -52,8 +52,8 @@ class CreditNoteRepository:
                 CreditNote.tax_amount,
                 CreditNote.ieps_tax_id,
                 CreditNoteDetail.ieps_amount,
-                ElectricPostmark.c.tracking_folio,
-                ElectricPostmark.c.uuid_postmark,
+                ElectronicPostmark.tracking_folio,
+                ElectronicPostmark.uuid_postmark,
             ).join(
                 Companies, Companies.c.company_id == CreditNote.company_id, isouter=True
             ).join(
@@ -71,7 +71,7 @@ class CreditNoteRepository:
             ).join(
                 Customers, Customers.customer_id == CreditNote.customer_id
             ).join(
-                ElectricPostmark, ElectricPostmark.c.cfdi_id == Invoices.invoice_id, isouter=True
+                ElectronicPostmark, ElectronicPostmark.cfdi_id == Invoices.invoice_id, isouter=True
             )
         
         if(isAFilteredSearch):
