@@ -1,4 +1,3 @@
-import json
 from result import Ok, Err
 from domain.utils.constants import ErrorCode, TZ
 from collections import namedtuple
@@ -11,6 +10,7 @@ from domain.entities.payments.bank_deposit import BankDeposit
 from domain.entities.catalogs.cat_banking_institutions import CatBankingInstitution
 from domain.entities.payments.payment_bank_deposit import PaymentBankDeposit
 
+from domain.utils.data_sanitization_utils import deep_type_to_string
 from infrastructure.session_manager import SessionManager
 from domain.repositories.payments.payments import (
     BankDepositRepository,
@@ -20,9 +20,10 @@ from domain.repositories.payments.payments import (
     CatTaxesRepository,
     RelationshipPaymentInvoiceRepository,
 )
+from domain.utils.format import deep_jsonable_encoder
 from datetime import datetime
 from domain.entities.filter import FilterBilling, UpdateCustomer
-from domain.utils.replace_to_str import replace, replace_to_str
+from domain.utils.replace_to_str import replace_to_str
 from application.actions.custom_action import register_action
 from infrastructure.session_transaction import session_transaction
 from domain.utils.response_message import ErrorMessage, OkMessage
@@ -258,14 +259,13 @@ def get_payment_list(filters, context):
         session = context.get("session")
         filters_billing = FilterBilling(**filters)
 
-        payments = PaymentRepository(session).get_payment_list(filters_billing)
+        payments = deep_type_to_string(
+            PaymentRepository(session).get_payment_list(filters_billing)
+        )
 
         if not payments:
             return Ok([])
-
-        formatted_results = [replace_to_str(result) for result in payments]
-
-        return Ok(formatted_results)
+        return Ok(payments)
     except Exception as e:
         return Err(f"Unexpected error: {str(e)}")
 

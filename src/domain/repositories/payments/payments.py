@@ -1,4 +1,5 @@
 # from fastapi import Query
+from math import ceil
 from sqlmodel import select, func, text, asc, desc
 from domain.entities.catalogs.cat_formapago_sat import CatFormaPagoSat
 from domain.entities.catalogs.cat_moneda_sat import CatMonedaSat
@@ -36,7 +37,7 @@ from domain.strategies.catalogs.object_status_join_strategy import (
     CombinedStatusJoinStrategy,
 )
 from domain.utils.constants import SCHEMA_BILLING
-from domain.utils.query_builder import QueryBuilder
+from domain.utils.query_builder import QueryBuilder, configure_query
 import pendulum
 
 
@@ -135,7 +136,7 @@ class PaymentRepository:
 
         self.session.commit()
 
-    def get_payment_list(self, filter_billing):
+    def get_payment_list(self, filter_billing, cursor_id=None, limit=2000000):
         payment_table = Payment
 
         customers_table = self.create_table("customers")
@@ -143,63 +144,51 @@ class PaymentRepository:
         subsidiaries_table = self.create_table("subsidiaries")
         companies_table = self.create_table("companies")
 
-        query_builder = QueryBuilder(payment_table)
+        strategies = [
+            CombinedStatusJoinStrategy(),
+            CatTaxesStrategy(),
+            CatMonedaSATStrategy(),
+            CatFormaPagoSATStrategy(),
+        ]
+        query_builder = configure_query(filter_billing, strategies, payment_table)
 
-        CombinedStatusJoinStrategy().apply(query_builder, payment_table)
-        CatTaxesStrategy().apply(query_builder, payment_table)
-        CatMonedaSATStrategy().apply(query_builder, payment_table)
-        CatFormaPagoSATStrategy().apply(query_builder, payment_table)
-
-        query_builder = (
-            query_builder.add_join(
-                customers_table,
-                payment_table.customer_id == customers_table.c.customer_id,
-                is_outer=True,
-            )
-            .add_join(
-                cat_banking_institution_table,
-                payment_table.cat_banking_institution_id
-                == cat_banking_institution_table.c.cat_banking_institution_id,
-                is_outer=True,
-            )
-            .add_join(
-                subsidiaries_table,
-                payment_table.subsidiary_id == subsidiaries_table.c.subsidiary_id,
-                is_outer=True,
-            )
-            .add_join(
-                companies_table,
-                payment_table.company_id == companies_table.c.company_id,
-                is_outer=True,
-            )
+        query_builder.add_join(
+            customers_table,
+            payment_table.customer_id == customers_table.c.customer_id,
+            is_outer=True,
+        )
+        query_builder.add_join(
+            cat_banking_institution_table,
+            payment_table.cat_banking_institution_id
+            == cat_banking_institution_table.c.cat_banking_institution_id,
+            is_outer=True,
+        )
+        query_builder.add_join(
+            subsidiaries_table,
+            payment_table.subsidiary_id == subsidiaries_table.c.subsidiary_id,
+            is_outer=True,
+        )
+        query_builder.add_join(
+            companies_table,
+            payment_table.company_id == companies_table.c.company_id,
+            is_outer=True,
         )
 
-        if filter_billing.date_init:
-            query_builder = query_builder.add_condition(
-                payment_table.created_at
-                >= datetime.strptime(filter_billing.date_init, "%d/%m/%Y")
+        if filter_billing.date_init or filter_billing.date_end:
+            query_builder.add_date_range_condition(
+                payment_table.created_at,
+                filter_billing.payment_date,
+                filter_billing.payment_date,
             )
-        if filter_billing.date_end:
-            query_builder = query_builder.add_condition(
-                payment_table.created_at
-                <= datetime.strptime(filter_billing.date_end, "%d/%m/%Y")
-            )
-        if filter_billing.customer_id:
-            query_builder = query_builder.add_condition(
-                payment_table.customer_id == filter_billing.customer_id
-            )
-        if filter_billing.reference_bankfeed:
-            query_builder = query_builder.add_condition(
-                payment_table.reference_bankfeed == filter_billing.reference_bankfeed
-            )
-        if filter_billing.company_id:
-            query_builder = query_builder.add_condition(
-                payment_table.company_id == filter_billing.company_id
-            )
-        if filter_billing.sap_reference:
-            query_builder = query_builder.add_condition(
-                payment_table.reference_bankfeed == filter_billing.sap_reference
-            )
+
+        conditions = [
+            (payment_table.customer_id, filter_billing.customer_id),
+            (payment_table.reference_bankfeed, filter_billing.reference_bankfeed),
+            (payment_table.company_id, filter_billing.company_id),
+            (payment_table.reference_bankfeed, filter_billing.sap_reference),
+        ]
+        for column, value in conditions:
+            query_builder.add_condition_if_present(column, value)
 
         query_builder.add_select_columns(
             Payment.payment_id,
@@ -231,14 +220,60 @@ class PaymentRepository:
             Payment.object_status_id,
             CatStatus.name.label("object_status_name"),
         )
+
+        count_query = query_builder.build_count()
+        total_records = self.session.execute(count_query).scalar()
+
+        total_pages = ceil(total_records / limit) if limit else 1
+
+        current_page = (cursor_id // limit) + 1 if cursor_id else 1
+
+        if cursor_id is not None:
+            query_builder.add_condition(payment_table.payment_id > cursor_id)
+
+        query_builder.add_order_by(payment_table.payment_id)
+        query_builder.set_limit(limit)
+
         query = query_builder.build()
         results = self.session.execute(query).mappings().all()
+
         compiled_stmt = query.compile(
             dialect=postgresql.dialect(), compile_kwargs={"literal_binds": True}
         )
         print(str(compiled_stmt))
+        if results:
+            next_cursor = results[-1].payment_id
+        else:
+            next_cursor = None
 
-        return results
+        is_first_page = cursor_id is None or cursor_id == 0
+        is_last_page = len(results) < limit or not next_cursor
+        has_previous = not is_first_page
+        has_next = not is_last_page
+        if results:
+            next_cursor = results[-1].payment_id
+            current_cursor = (
+                cursor_id
+                if cursor_id is not None
+                else (results[0].payment_id if results else None)
+            )
+        else:
+            next_cursor = None
+            current_cursor = cursor_id
+        return {
+            "records": results,
+            "total_records": total_records,
+            "total_pages": total_pages,
+            "current_page": current_page,
+            "limit": limit,
+            "current_cursor": current_cursor,
+            "next_cursor": next_cursor,
+            "is_first_page": is_first_page,
+            "is_last_page": is_last_page,
+            "has_previous": has_previous,
+            "has_next": has_next,
+            "records_in_page": len(results),
+        }
 
     def get_payment_id(self, id: str):
         query = select(Payment).where(Payment.payment_id == id)
