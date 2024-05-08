@@ -20,7 +20,7 @@ from domain.repositories.payments.payments import (
     CatTaxesRepository,
     RelationshipPaymentInvoiceRepository,
 )
-from domain.utils.format import deep_jsonable_encoder
+
 from datetime import datetime
 from domain.entities.filter import FilterBilling, UpdateCustomer
 from domain.utils.replace_to_str import replace_to_str
