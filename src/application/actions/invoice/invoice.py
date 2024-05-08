@@ -323,7 +323,7 @@ def invoices_list(data, context):
         return Err(f"Unexpected error: {str(e)}")
 
 
-@register_action("billing-collect-invoice-detail-list-in")
+@register_action("billing-collect.invoice-detail.list.in")
 def invoice_detail_list_by_invoice_id(data, context):
     invoice_id = 0
     for item in data.get("invoice"):
@@ -360,7 +360,7 @@ def get_object_status_id(data, context):
         return Err(f"Unexpected error: {str(e)}")
     
 
-@register_action("billing-collect-relatioship-invoice-cfdi-search-in")
+@register_action("billing-collect.relatioship-invoice-cfdi.search.in")
 def get_invoice_relationship_search_cfdi(_filtersbillingcfdi, context):
     try:
         event = context["event"]
