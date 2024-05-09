@@ -1,3 +1,11 @@
+## 0.24.0 (2024-05-09)
+
+### Feat
+
+- **Se-agrega-los-cambios-para-el-catalogo-de-series**: Se agrega los cambios para el catalogo de series
+- **Se-agrego-el-cambio-de-series**: se agrego el cambio de series
+- **Se-agrego-funcionalidades-del-catalogo-de-series**: se agrego funcionalidades del catalogo de series
+
 ## 0.23.0 (2024-05-09)
 
 ### Feat
