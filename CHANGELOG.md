@@ -1,3 +1,39 @@
+## 0.22.1 (2024-05-09)
+
+### Fix
+
+- Se agrega las celdas para calcular el impuesto, los nuevos eventos para customer y actualizacion de un evento para company
+- Se agrega las celdas para calcular el impuesto
+- Se agrega las celdas para calcular el impuesto
+- Se resuelven algunos conflictos con el merge de dev
+- Se agregan cambios para los calculos nuevos que se realizaran en invoice
+- Se retiran comentarios en el worker
+- Se actualiza el nombre de los eventos en mi action
+- Se actualiza las versiones en requirements.txt
+- Se actualiza el nombre de los eventos en mi action
+- Se modifica la funcion para agregar los calculos de plan de vuelo en el cual se agrego un calculo para multiplicar el exchange_rate
+- Se recuelven conflictos con el merge de dev
+- Agrego los cambios de requirements.txt
+- Agrego los cambios de customer ademas de la tarea para buscar y listar a la ves customer con los customer defaults
+- Se sube el repositorio para ejecutar la logica de los clientes con los clientes por defecto
+- Agrego cambios en customers y se agrega un nuevo evento para buscar y listar clientes
+- Agrego cambios en customers y se agrega un nuevo evento para buscar y listar clientes
+- CAmbio en el action de companies y se actualiza el cadatlogo administrativo para mostrar series
+- CAmbio en el action de companies y se actualiza el cadatlogo administrativo para mostrar series
+- CAmbio en el action de companies
+
+## 0.22.0 (2024-05-09)
+
+### Fix
+
+- se arregla dependencias
+
+## 0.21.0 (2024-05-09)
+
+### Feat
+
+- **Cambio-eventos**: Se cambia la nomenclatura de los eventos
+
 ## 0.20.0 (2024-05-02)
 
 ### Feat

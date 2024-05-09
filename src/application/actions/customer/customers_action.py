@@ -15,16 +15,18 @@ from domain.repositories.customer.customers import (
     CustomerNameRepository,
     CustomerNameRegimenRepository,
     CustomerAddressRepository,
+    CustomerNamesPreferencesRepository,
+    CustomerAddressPreferenceRepository,
 )
 from domain.utils.replace_to_str import replace_to_str
 from domain.entities.filter import FilterBilling, UpdateCustomer
 from application.actions.custom_action import register_action
 
 
-@register_action("billing-collect-customer-create-in")
+@register_action("billing-collect.customer.create.in")
 def customer_create_in(information, context):
     with SessionManager() as session_manager:
-        usuario = context['email']
+        usuario = context["email"]
         data_customer = Customers(**information)
         data_customer_name = CustomerNames(**information.get("customer_names"))
         data_customer_regimenfiscal = CustomerNameRegimenFiscal(
@@ -71,7 +73,9 @@ def get_customer_list(_filtersbilling, context):
     filters = FilterBilling(**_filtersbilling)
     with SessionManager() as session_manager:
         customer_repo = CustomerRepository(session_manager=session_manager)
-        search_term = filters.search_customer if hasattr(filters, 'search_customer') else None
+        search_term = (
+            filters.search_customer if hasattr(filters, "search_customer") else None
+        )
         customers = customer_repo.apply_customer_filters(search_customer=search_term)
         formatted_results = [replace_to_str(customer.dict()) for customer in customers]
 
@@ -84,15 +88,14 @@ def search_customer_action(_filtersbilling, context):
 
     with SessionManager() as session_manager:
         customer_repo = CustomerRepository(session_manager)
-        search_results = customer_repo.search_customers(
-            name=filters.search_customer
-        )
+        search_results = customer_repo.search_customers(name=filters.search_customer)
 
         formatted_results = [replace_to_str(customer) for customer in search_results]
 
         return Ok(formatted_results)
-    
-@register_action("billing-collect-customer-list-all-in")
+
+
+@register_action("billing-collect.customer.list-all.in")
 def get_list_all_customers(data, context):
     with SessionManager() as session_manager:
         customer_repo = CustomerRepository(session_manager)
@@ -101,3 +104,17 @@ def get_list_all_customers(data, context):
         formatted_results = [replace_to_str(customer) for customer in search_results]
 
         return Ok(formatted_results)
+    
+@register_action("billing-collect.customer.search-and-list-all.in")
+def get_search_or_list_customers(data, context):
+    search_customer = data.get('search_customer', None)
+    preferential = data.get('preferential', False)
+
+    with SessionManager() as session_manager:
+        customer_repo = CustomerRepository(session_manager)
+        search_and_list_customers_results = customer_repo.search_or_list_customers(search_customer=search_customer, preferential=preferential)
+        formatted_results = [replace_to_str(customer) for customer in search_and_list_customers_results]
+
+        return Ok(formatted_results)
+    
+

@@ -9,13 +9,13 @@ from domain.utils.status_proxy import StatusProxy
 from domain.repositories.addendas.addendas import (
     AddendasRepository,
     ControlsForAddendaRepository,
-    RegisterAddendasRepository
+    RegisterAddendasRepository,
 )
 from domain.entities.addendas.addendas import (
     Addenda,
     ControlsForAddenda,
     RegistersAddendasDetails,
-    RegistersAddendasHeaders
+    RegistersAddendasHeaders,
 )
 from domain.utils.replace_to_str import replace_to_str
 
@@ -60,7 +60,7 @@ def get_control_types(data, context):
 @register_action("billing-collect.addendas.add.in")
 def create_new_addenda(data, context):
     try:
-        with SessionManager() as session_manager:        
+        with SessionManager() as session_manager:
             addenda_repository = AddendasRepository(session_manager)
             controls_repository = ControlsForAddendaRepository(session_manager)            
 
@@ -70,7 +70,7 @@ def create_new_addenda(data, context):
             )
             addenda_repository.addenda_add(Addenda(**data))
 
-            if(data.get("addenda_controls").get("header")):
+            if data.get("addenda_controls").get("header"):
                 for control in data.get("addenda_controls").get("header"):
                     control["object_status_id"] = proxy.buscar_por_nombre(
                         "GENERICO", control.get("object_status_id")
@@ -78,7 +78,7 @@ def create_new_addenda(data, context):
                     controlRef = ControlsForAddenda(**control)
                     controlRef.control_position = "header"
                     controls_repository.controls_for_addenda_add(controlRef)
-            if(data.get("addenda_controls").get("detail")):
+            if data.get("addenda_controls").get("detail"):
                 for control in data.get("addenda_controls").get("detail"):
                     control["object_status_id"] = proxy.buscar_por_nombre(
                         "GENERICO", control.get("object_status_id")
@@ -86,7 +86,6 @@ def create_new_addenda(data, context):
                     controlRef = ControlsForAddenda(**control)
                     controlRef.control_position = "detail"
                     controls_repository.controls_for_addenda_add(controlRef)
-            
             return Ok("Addenda created successfully")
     except Exception as e:
         logger.error(e)
@@ -98,12 +97,11 @@ def update_addenda_status(data, context):
         with SessionManager() as session_manager:
             addenda_repository = AddendasRepository(session_manager)
 
-            if(data.get("addenda_id") and data.get("object_status_id")):
+            if data.get("addenda_id") and data.get("object_status_id"):
                 addenda_repository.update_addenda_status(
-                    data.get("addenda_id"),
-                    data.get("object_status_id")
+                    data.get("addenda_id"), data.get("object_status_id")
                 )
-            
+
             return Ok("Addenda updated")
     except Exception as e:
         logger.error(e)
