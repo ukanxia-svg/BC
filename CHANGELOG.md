@@ -1,3 +1,15 @@
+## 0.22.0 (2024-05-09)
+
+### Fix
+
+- se arregla dependencias
+
+## 0.21.0 (2024-05-09)
+
+### Feat
+
+- **Cambio-eventos**: Se cambia la nomenclatura de los eventos
+
 ## 0.20.0 (2024-05-02)
 
 ### Feat
