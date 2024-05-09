@@ -304,11 +304,11 @@ def invoices_list(data, context):
         with SessionManager() as session_manager:
             repository = InvoiceRepository(Invoices, session_manager)
             filter = FilterBilling(**data)
-            if data != None and len(data) > 0:
+            # if data != None and len(data) > 0:
 
-                results = repository.get_invoices_for_credit_notes(filter)
-            else:
-                results = repository.get_invoices_by_filters(filter)
+            #     results = repository.get_invoices_for_credit_notes(filter)
+            # else:
+            results = repository.get_invoices_by_filters(filter)
 
             return Ok(results)
     except Exception as e:

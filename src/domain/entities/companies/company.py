@@ -4,6 +4,8 @@ from sqlmodel import Field, Relationship
 from typing import TYPE_CHECKING, Optional, List
 from domain.utils.constants import SCHEMA_BILLING
 
+if TYPE_CHECKING:
+    from domain.entities.invoice.invoices import Invoices
 class Company(ModelBase, table=True):
     __tablename__ = "companies"
     __table_args__ = {"schema": SCHEMA_BILLING, "extend_existing": True}
@@ -22,3 +24,5 @@ class Company(ModelBase, table=True):
     object_status_id: uuid.UUID = Field(default=None)
     created_by: str = Field(default=None)
     updated_by: str = Field(default=None)
+
+    linkCompany: list["Invoices"] = Relationship(back_populates="company")

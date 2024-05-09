@@ -29,6 +29,6 @@ class ModelSerialize(SQLModel):
         if not isinstance(instances, list):
             # Si solo hay un modelo, llamamos a la función para un solo modelo
             return cls._serialize_model_instance(cls, instances)
-        else:
-            # Si hay una lista de modelos, los serializamos uno por uno
-            return [cls._serialize_model_instance(cls, instance) for instance in instances]
+        
+        # Si hay una lista de modelos, los serializamos uno por uno
+        return [cls._serialize_model_instance(cls, instance) for instance in instances]

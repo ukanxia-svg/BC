@@ -1,7 +1,7 @@
 import logging
-from typing import TYPE_CHECKING
 from result import Ok, Err
-
+from domain.entities.invoice.general_public import GeneralPublic
+from domain.entities.invoice.invoices import Invoices
 from domain.repositories.invoice.invoice_repository import InvoiceRepository
 from domain.utils.replace_to_str import replace_to_str
 from infrastructure.session_manager import SessionManager
@@ -23,10 +23,6 @@ from domain.repositories.credit.credit import (
     CreditNoteInvoiceRepository,
 )
 
-
-if TYPE_CHECKING:
-    from domain.entities.invoice.general_public import GeneralPublic
-    from domain.entities.invoice.invoices import Invoices
 
 logger = logging.getLogger(__name__)
 

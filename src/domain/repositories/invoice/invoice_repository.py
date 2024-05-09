@@ -3,8 +3,11 @@ from sqlalchemy import Table, MetaData, func
 from sqlalchemy.orm import load_only, selectinload
 from sqlmodel import select
 import sqlalchemy as sa
+
+from domain.utils.filtersOperation import apply_filters
+from utils.ModelsResponses.invoice import InvoicesOutput
 from ..base_repository import BaseRepository
-from domain.entities.invoice.invoices import Invoices, InvoicesOutput
+from domain.entities.invoice.invoices import Invoices
 from domain.entities.invoice.invoice_details import InvoiceDetails
 from domain.repositories.credit.credit import CreditNoteInvoice
 from domain.entities.filter import FilterBilling
@@ -19,8 +22,6 @@ from domain.entities.invoice.electronic_postmark import ElectronicPostmark
 from domain.entities.filter import FilterInvoiceForCFDIRelationship
 from domain.utils.constants import SCHEMA_BILLING
 from datetime import datetime
-
-
 
 class InvoiceRepository(BaseRepository):
 
@@ -356,6 +357,15 @@ class InvoiceRepository(BaseRepository):
 
     def get_invoices_by_filters(self, filters: FilterBilling):
         query = select(Invoices)
+        if not filters:
+            query
+        if filters.date_init != None:
+            date = datetime.strptime(filters.date_init, "%d/%m/%Y").date()
+            query = query.where(Invoices.date_invoice >= date)
+        if filters.date_init and filters.date_end:
+            date_init = datetime.strptime(filters.date_init, "%d/%m/%Y").date()
+            date_end = datetime.strptime(filters.date_end, "%d/%m/%Y").date()
+            query = query.where(Invoices.date_invoice.between(date_init, date_end))
         results = self.session.session.exec(query).all()
         return InvoicesOutput.serialize_model_instances(results)
 

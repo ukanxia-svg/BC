@@ -64,7 +64,7 @@ class SearchableRepository(BaseRepository):
         model_columns = [
              getattr(self.model, attr.key)
              for attr in model_attrs
-             if attr.key not in ["object_status_id", "link_forma_de_pagos"]
+             if attr.key not in ["object_status_id", "link_forma_de_pagos", "link_moneda_sat", "link_metodo_de_pagos", "link_productos_servicios", "link_regimen_fiscales", "link_invoices_type"]
              ]
         
         # Agregar la columna adicional solo si "object_status_id" está presente en los atributos

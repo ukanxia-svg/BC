@@ -2,9 +2,7 @@ from datetime import datetime
 from typing import TYPE_CHECKING, List
 
 from domain.utils.constants import SCHEMA_BILLING
-from ..base_entity import ModelBase, ModelSerialize
-from utils.ModelsResponses.cat_forma_pago import CatFormaPagoOutput
-from domain.entities.catalogs.cat_moneda_sat import CatMonedaSat
+from ..base_entity import ModelBase
 from sqlmodel import Field, Relationship, SQLModel
 import uuid
 
@@ -15,44 +13,10 @@ if TYPE_CHECKING:
     from domain.entities.invoice.flight_plan import FlightPlan
     from domain.entities.invoice.invoice_cuenta_terceros import (InvoiceCuentaTerceros)
     from domain.entities.customers.customers import Customers
+    from domain.entities.companies.company import Company
+    from domain.entities.catalogs.cat_moneda_sat import CatMonedaSat
+    from domain.entities.catalogs.cat_metodopago_sat import CatMetodoPagoSat
     from domain.entities.catalogs.cat_formapago_sat import CatFormaPagoSat
-class InvoiceDetailsOutput(SQLModel):
-    invoice_detail_id: uuid.UUID
-    quantity: float|None
-    unit_price: float|None
-    subtotal: float|None
-    total: float|None
-
-class CustomerOutput(SQLModel):
-    name: str
-    rfc: str
-
-class InvoiceFixedDataOutput(SQLModel):
-    invoice_fixed_data_id: uuid.UUID
-    short_name : str
-    name : str
-    rfc : str
-    cp : str
-
-class InvoicesOutput(ModelSerialize):
-    invoice_id: uuid.UUID
-    folio: float|None
-    customer_id: uuid.UUID
-    company_id: uuid.UUID
-    date_invoice: datetime
-    iva_amount: str|None
-    ieps_amount: str|None
-    cost_center: str|None
-    exchange_rate: str|None
-    payment_condition: str|None
-    cost_center: str|None
-    iva_amount_withheld: str|None
-    observations: str|None
-    link_invoices_detail: list[InvoiceDetailsOutput] = []
-    link_invoices_fix_data: list[InvoiceFixedDataOutput] = []
-    customer: CustomerOutput = {}
-    forma_pago: CatFormaPagoOutput|None = {}
-    cat_moneda_sat: CatMonedaSat|None = {}
 
 class Invoices(ModelBase, table=True):
     __tablename__ = "invoices"
@@ -61,7 +25,7 @@ class Invoices(ModelBase, table=True):
     folio: str = Field(default=None)
     customer_id: uuid.UUID = Field(default=None, foreign_key=f"{SCHEMA_BILLING}.customers.customer_id")
     object_status_id: uuid.UUID = Field(default=None)
-    company_id: uuid.UUID = Field(default=None)
+    company_id: uuid.UUID = Field(default=None, foreign_key=f"{SCHEMA_BILLING}.companies.company_id")
     subsidiary_id: uuid.UUID = Field(default=None)
     product_id: uuid.UUID = Field(default=None)
     date_invoice: str = Field(default=None)
@@ -91,10 +55,12 @@ class Invoices(ModelBase, table=True):
     updated_by: str = Field(default=None)
 
     link_invoices_detail: list["InvoiceDetails"] = Relationship(back_populates="invoice_data_detail")
-    link_invoices_fix_data: list["InvoiceFixData"] = Relationship(back_populates="invoice_fix_data")
+    link_invoices_fix_data: "InvoiceFixData" = Relationship(back_populates="invoice_fix_data")
     customer: "Customers" = Relationship(back_populates="link_customers")
     forma_pago: "CatFormaPagoSat" = Relationship(back_populates="link_forma_de_pagos")
+    metodo_pago: "CatMetodoPagoSat" = Relationship(back_populates="link_metodo_de_pagos")
     cat_moneda_sat: "CatMonedaSat" = Relationship(back_populates="link_moneda_sat")
-    link_invoices_clasification: List["InvoiceClassification"] = Relationship(back_populates="invoice_classification")
-    link_invoices_flight_plan: List["FlightPlan"] = Relationship(back_populates="invoice_data_flight_plan")
+    company: "Company" = Relationship(back_populates="linkCompany")
+    link_invoices_clasification: list["InvoiceClassification"] = Relationship(back_populates="invoice_classification")
+    link_invoices_flight_plan: list["FlightPlan"] = Relationship(back_populates="invoice_data_flight_plan")
     link_invoice: List["InvoiceCuentaTerceros"] = Relationship(back_populates="invoice_cuenta")
