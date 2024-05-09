@@ -11,7 +11,7 @@ from uuid_extensions import uuid7
 logger = logging.getLogger(__name__)
 
 
-@register_action("accounting-created-bankfeed-payment-out")
+@register_action("accounting.bankfeed-payment.created.out")
 def create_bank_deposit_payment(data, context):
     try:
         bank_deposit = BankDeposit(**data)
