@@ -9,9 +9,9 @@ class InvoiceFixedDataOutput(SQLModel):
     invoice_id:uuid.UUID
     cat_usocfdi_sat_id:uuid.UUID
     customer_id:uuid.UUID
-    short_name : str
+    short_name : str|None
     domicilio:str|None
     name : str
-    rfc : str
-    cp : str
+    rfc : str|None
+    cp : str|None
     regimen_fiscal: RegimenFiscalOutput
