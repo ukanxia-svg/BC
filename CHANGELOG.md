@@ -1,3 +1,24 @@
+## 0.23.0 (2024-05-09)
+
+### Feat
+
+- Created new endpoints
+- Control rypes implementation
+
+### Fix
+
+- Changed import from SQLModel to ModelBase
+- Added foreign keys in entities
+- Unused import
+- No more tables or metadata
+- Corrected return
+- Fixed advanced filter
+
+### Refactor
+
+- Modified addendas endpoint returns
+- Renamed events
+
 ## 0.22.1 (2024-05-09)
 
 ### Fix
