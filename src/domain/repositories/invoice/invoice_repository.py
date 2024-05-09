@@ -3,7 +3,6 @@ import sqlalchemy as sa
 from ..base_repository import BaseRepository
 from domain.entities.invoice.invoices import Invoices
 from domain.entities.invoice.invoice_details import InvoiceDetails
-from domain.repositories.credit.credit import CreditNoteInvoice
 from domain.entities.filter import FilterBilling
 from datetime import datetime
 from domain.entities.catalogs.cat_status import CatStatus
