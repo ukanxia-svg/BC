@@ -4,6 +4,7 @@ from domain.utils.constants import ErrorCode
 from result import Ok, Err
 from infrastructure.session_manager import SessionManager
 from domain.entities.filter import FilterBilling
+from domain.utils.status_proxy import StatusProxy
 
 from domain.repositories.addendas.addendas import (
     AddendasRepository,
@@ -20,7 +21,7 @@ from domain.utils.replace_to_str import replace_to_str
 
 logger = logging.getLogger(__name__)
 
-@register_action("billing-collect-addendas-get-in")
+@register_action("billing-collect.addendas.get.in")
 def get_addendas(data, context):
     try:
         with SessionManager() as session_manager:
@@ -41,7 +42,7 @@ def get_addendas(data, context):
         logger.error(e)
         return Err(ErrorCode.UNEXPECTED_ERROR.value)
 
-@register_action("billing-collect-control-types-get-in")
+@register_action("billing-collect.control-types.get.in")
 def get_control_types(data, context):
     try:
         with SessionManager() as session_manager:
@@ -56,23 +57,32 @@ def get_control_types(data, context):
         logger.error(e)
         return Err(ErrorCode.UNEXPECTED_ERROR.value)
             
-    
-@register_action("billing-collect-addendas-add-in")
+@register_action("billing-collect.addendas.add.in")
 def create_new_addenda(data, context):
     try:
         with SessionManager() as session_manager:        
             addenda_repository = AddendasRepository(session_manager)
-            controls_repository = ControlsForAddendaRepository(session_manager)
+            controls_repository = ControlsForAddendaRepository(session_manager)            
 
+            proxy = StatusProxy()                
+            data["object_status_id"] = proxy.buscar_por_nombre(
+                "GENERICO", data["object_status_id"]
+            )
             addenda_repository.addenda_add(Addenda(**data))
 
             if(data.get("addenda_controls").get("header")):
                 for control in data.get("addenda_controls").get("header"):
+                    control["object_status_id"] = proxy.buscar_por_nombre(
+                        "GENERICO", control.get("object_status_id")
+                    )
                     controlRef = ControlsForAddenda(**control)
                     controlRef.control_position = "header"
                     controls_repository.controls_for_addenda_add(controlRef)
             if(data.get("addenda_controls").get("detail")):
                 for control in data.get("addenda_controls").get("detail"):
+                    control["object_status_id"] = proxy.buscar_por_nombre(
+                        "GENERICO", control.get("object_status_id")
+                    )
                     controlRef = ControlsForAddenda(**control)
                     controlRef.control_position = "detail"
                     controls_repository.controls_for_addenda_add(controlRef)
@@ -82,7 +92,7 @@ def create_new_addenda(data, context):
         logger.error(e)
         return Err(ErrorCode.UNEXPECTED_ERROR.value)
     
-@register_action("billing-collect-addenda-update-status-in")
+@register_action("billing-collect.addenda.update-status.in")
 def update_addenda_status(data, context):
     try:
         with SessionManager() as session_manager:
@@ -99,7 +109,7 @@ def update_addenda_status(data, context):
         logger.error(e)
         return Err(ErrorCode.UNEXPECTED_ERROR.value)
     
-@register_action("billing-collect-addenda-controls-by-client-get-in")
+@register_action("billing-collect.addenda-controls-by-client.get.in")
 def get_addenda_controls_by_client(data, context):
     try:
         with SessionManager() as session_manager:
@@ -111,8 +121,13 @@ def get_addenda_controls_by_client(data, context):
                     data.get("customer_id"),
                     data.get("addenda_id")
                 )
-            
-                formatted_results = [replace_to_str(control.model_dump()) for control in results]
+
+                formatted_results = [
+                    replace_to_str(
+                        {column: getattr(result, column) for column in result._fields}
+                    )
+                    for result in results
+                ]
             
         return Ok(formatted_results)
             

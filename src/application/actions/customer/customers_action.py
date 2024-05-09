@@ -65,7 +65,7 @@ def customer_create_in(information, context):
         return Ok("Customer created")
 
 
-@register_action("billing-collect-customer-list-in")
+@register_action("billing-collect.customer.list.in")
 def get_customer_list(_filtersbilling, context):
 
     filters = FilterBilling(**_filtersbilling)
@@ -78,7 +78,7 @@ def get_customer_list(_filtersbilling, context):
         return Ok(formatted_results)
 
 
-@register_action("billing-collect-customer-search-in")
+@register_action("billing-collect.customer.search.in")
 def search_customer_action(_filtersbilling, context):
     filters = FilterBilling(**_filtersbilling)
 
