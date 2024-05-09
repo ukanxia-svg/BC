@@ -404,11 +404,12 @@ class InvoiceRepository(BaseRepository):
                     Customers, Invoices.customer_id == Customers.customer_id, isouter=True
                 ).join(
                     cat_moneda_sat, Invoices.cat_moneda_sat_id == cat_moneda_sat.c.cat_moneda_sat_id, isouter=True
-                ).where(ObjectStatus.cat_status_id == filter.cat_status_id
                 ).join(
                     cat_iva, cat_iva.c.cat_tax_id == Invoices.iva_cat_taxes_id
                 )
-        
+            
+        if(filter.cat_status_id):
+            query = query.where(ObjectStatus.cat_status_id == filter.cat_status_id)
         if filter.invoice_id != None:
             query = query.where(Invoices.invoice_id == filter.invoice_id)
         if filter.customer_id != None:
@@ -422,6 +423,7 @@ class InvoiceRepository(BaseRepository):
             date = datetime.strptime(filter.date_end, "%d/%m/%Y").date()
             query = query.where(Invoices.date_invoice <= date)
 
+        print("Query: ", query)
         return self.session.session.exec(query).all()
 
     def get_object_status_ids(self):
