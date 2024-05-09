@@ -55,6 +55,5 @@ class CatSeriesRepository(BaseRepository):
             CatStatus.name.label("object_status_id"),
         )
         query = builder.build()
-
         results = self.session.execute(query).mappings().all()
         return results
