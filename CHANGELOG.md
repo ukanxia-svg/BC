@@ -1,3 +1,15 @@
+## 0.21.0 (2024-05-09)
+
+### Feat
+
+- **Cambio-eventos**: Se cambia la nomenclatura de los eventos
+
+## 0.20.0 (2024-05-02)
+
+### Feat
+
+- **Se-actualiza-la-versión-de-los-requirements**: Se actualiza la versión de los requirements
+
 ## 0.19.0 (2024-04-29)
 
 ## 0.18.1 (2024-04-26)
