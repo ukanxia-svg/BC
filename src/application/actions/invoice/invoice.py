@@ -53,6 +53,9 @@ def invoice_created(data, context):
             data_invoice_classification = InvoiceClassification(**global_invoice.get("invoice_classification"))
             data_general_public = None
 
+            import_retained = global_invoice.get("import_retained")
+            retained_discount = 0
+
             if(global_invoice.get("registers_addendas_headers")):
                 for register_header in global_invoice.get("registers_addendas_headers"):
                     register_addendas_repository.add_header_register(
@@ -69,6 +72,11 @@ def invoice_created(data, context):
 
                 discount = Decimal(0.0)
                 subtotal = Decimal(0.0)
+                if import_retained:
+                    amount_retained = float(import_retained.get("amount_retained", 0))
+                    type_retained = import_retained.get("type_retained", "fixed")
+                    retained_discount = import_retained_calculations(amount_retained, type_retained, subtotal)
+                    subtotal -= Decimal(retained_discount)
                 total = Decimal(0.0)
                 iva = Decimal(0.0)
                 tasa_iva = global_invoice.get("tax_number")
@@ -141,6 +149,13 @@ def invoice_created(data, context):
                 return Ok("invoice created successful")
             except Exception as e:
                 return Err(f"Unexpected error: {str(e)}")
+
+def import_retained_calculations(amount_retained, type_retained, subtotal):
+    if type_retained == "millar":
+        return 1000 * amount_retained
+    elif type_retained == "porcentaje":
+        return (amount_retained / 100) * subtotal
+    return 0
 
 
 def flight_plane_create(data, email, invoice_id, detail: InvoiceDetails, iva, exchange_rate, repository):
