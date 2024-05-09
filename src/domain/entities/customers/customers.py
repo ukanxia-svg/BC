@@ -1,7 +1,7 @@
 import uuid
 from domain.entities.base_entity import ModelBase
 from sqlmodel import Field, Relationship
-from typing import TYPE_CHECKING, Optional, List
+from typing import TYPE_CHECKING, List
 from domain.utils.constants import SCHEMA_BILLING
 
 if TYPE_CHECKING:
@@ -25,3 +25,7 @@ class Customers(ModelBase, table=True):
     link_customer_name: List["CustomerNames"] = Relationship(
         back_populates="customer_data_customer_name"
     )
+
+    # link_customer_name_preference: List["Customers"] = Relationship(
+    #     back_populates="customer_data_customer_name_preference"
+    # )

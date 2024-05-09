@@ -47,6 +47,7 @@ class CatSeriesRepository(BaseRepository):
             CatSeries.long_name,
             CatSeries.sender_address_id,
             CatSeries.is_electronic,
+            CatSeries.company_id,
             Company.name.label("company_name"),
             CatSeries.subsidiary_id,
             CatSeries.cat_document_type_id,
