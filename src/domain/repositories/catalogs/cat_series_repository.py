@@ -1,5 +1,7 @@
 from domain.entities.catalogs.cat_series import CatSeries
+from domain.entities.catalogs.cat_status import CatStatus
 from domain.entities.companies.company import Company
+from domain.entities.catalogs.cat_documents_type import CatDocumentsType
 from domain.strategies.catalogs.object_status_join_strategy import (
     CombinedStatusJoinStrategy,
 )
@@ -26,6 +28,18 @@ class CatSeriesRepository(BaseRepository):
             )
             builder.add_condition(condition)
 
+        builder.add_join(
+            Company,
+            self.model.company_id == Company.company_id,
+            is_outer=True,
+        )
+
+        builder.add_join(
+            CatDocumentsType,
+            self.model.cat_document_type_id == CatDocumentsType.cat_document_type_id,
+            is_outer=True,
+        )
+
         builder.add_select_columns(
             CatSeries.cat_serie_id,
             CatSeries.name,
@@ -36,7 +50,8 @@ class CatSeriesRepository(BaseRepository):
             Company.name.label("company_name"),
             CatSeries.subsidiary_id,
             CatSeries.cat_document_type_id,
-            CatSeries.object_status_id.label("status")
+            CatDocumentsType.name.label("cat_document_type_name"),
+            CatStatus.name.label("object_status_id"),
         )
         query = builder.build()
 
