@@ -197,7 +197,7 @@ def get_cat_banking_institution(information):
             return Ok(institution.model_dump())
 
 
-@register_action("billing-collect.payment-create.in")
+@register_action("billing-collect.payment.create.in")
 def payment_create_in(information, context):
     with SessionManager() as session_manager:
         data_payment = Payment(**information)
