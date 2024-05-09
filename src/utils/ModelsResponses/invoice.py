@@ -12,7 +12,7 @@ from utils.ModelsResponses.invoice_details import InvoiceDetailsOutput
 from utils.ModelsResponses.invoice_fixe_data import InvoiceFixedDataOutput
 
 
-class InvoicesOutput(ModelSerialize, Pagination):
+class InvoicesOutput(ModelSerialize):
     invoice_id: uuid.UUID
     folio: float|None
     customer_id: uuid.UUID

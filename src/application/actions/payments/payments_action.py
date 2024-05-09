@@ -1,4 +1,3 @@
-import json
 from result import Ok, Err
 from domain.utils.constants import ErrorCode, TZ
 from collections import namedtuple
@@ -11,6 +10,7 @@ from domain.entities.payments.bank_deposit import BankDeposit
 from domain.entities.catalogs.cat_banking_institutions import CatBankingInstitution
 from domain.entities.payments.payment_bank_deposit import PaymentBankDeposit
 
+from domain.utils.data_sanitization_utils import deep_type_to_string
 from infrastructure.session_manager import SessionManager
 from domain.repositories.payments.payments import (
     BankDepositRepository,
@@ -20,9 +20,10 @@ from domain.repositories.payments.payments import (
     CatTaxesRepository,
     RelationshipPaymentInvoiceRepository,
 )
+from domain.utils.data_sanitization_utils import deep_type_to_string
 from datetime import datetime
 from domain.entities.filter import FilterBilling, UpdateCustomer
-from domain.utils.replace_to_str import replace, replace_to_str
+from domain.utils.replace_to_str import replace_to_str
 from application.actions.custom_action import register_action
 from infrastructure.session_transaction import session_transaction
 from domain.utils.response_message import ErrorMessage, OkMessage
@@ -203,12 +204,52 @@ def payment_create_in(information, context):
         tax = CatTaxesRepository(session_manager).get_cat_taxes(data_payment.cat_tax_id)
         tax_amount = data_payment.total_amount * tax.tax_number
         data_payment.subtotal_amount = data_payment.total_amount - tax_amount
-        data_payment.object_status_id = "018e7740-3ab0-7aa1-bc44-9dd40d59ff02"
-        data_payment.subsidiary_id = "018e7738-c6c4-7733-88e0-c757473d2380"
+        data_payment.object_status_id = "018ef37c-244c-7c98-9730-cd609b2e57ac"
+        data_payment.subsidiary_id = "a6c95600-4146-431d-afe8-5fa5a6048725"
         payment_repository = PaymentRepository(session_manager)
         payment_repository.payment_add(data_payment)
 
         return Ok("Payment created")
+
+
+@register_action("billing-collect-partial-payment-create-in")
+@session_transaction
+def partial_payment_create_in(information, context):
+    session = context.get("session")
+    payments_data = information["payments"]
+    payments_dicts = []
+    update = {}
+    with SessionManager() as session_manager:
+        tax_repository = CatTaxesRepository(session_manager)
+
+    for payment_info in payments_data:
+        if "payment_id" in payment_info and len(payment_info) == 1:
+            update_data = {"object_status_id": "018ef37d-828a-7207-af1f-0c3aaa54db39"}
+            update = {payment_info["payment_id"]: update_data}
+        else:
+            tax = tax_repository.get_cat_taxes(payment_info.get("cat_tax_id"))
+            tax_amount = payment_info.get("total_amount") * tax.tax_number
+            subtotal_amount = payment_info.get("total_amount") - tax_amount
+
+            payment_dict = payment_info.copy()
+            payment_dict.update(
+                {
+                    "subtotal_amount": subtotal_amount,
+                    "tax_amount": tax_amount,
+                    "subsidiary_id": "a6c95600-4146-431d-afe8-5fa5a6048725",
+                    "object_status_id": "018ef37c-426d-7221-a76b-45d3cdfcc882",
+                }
+            )
+
+            payments_dicts.append(payment_dict)
+    if len(payments_data) == 1 and len(payment_info) != 1:
+        PaymentRepository(session).update_payment(payments_dicts[0])
+    else:
+        PaymentRepository(session).bulk_insert_partials(payments_dicts)
+
+    PaymentRepository(session).update_payment_object_status(update)
+
+    return Ok("Partial created")
 
 
 @register_action("billing-collect-payment-list-in")
@@ -218,14 +259,13 @@ def get_payment_list(filters, context):
         session = context.get("session")
         filters_billing = FilterBilling(**filters)
 
-        payments = PaymentRepository(session).get_payment_list(filters_billing)
+        payments = deep_type_to_string(
+            PaymentRepository(session).get_payment_list(filters_billing)
+        )
 
         if not payments:
-            return Err(ErrorCode.WITHOUT_INFORMATION.value)
-
-        formatted_results = [replace_to_str(result) for result in payments]
-
-        return Ok(formatted_results)
+            return Ok([])
+        return Ok(payments)
     except Exception as e:
         return Err(f"Unexpected error: {str(e)}")
 
