@@ -33,16 +33,17 @@ class ControlsForAddenda(ModelBase, table=True):
         foreign_key=f"{SCHEMA_BILLING}.addenda_control.addenda_control_id"    
     )
     is_control_required: Optional[bool] = Field(default=False)
-    addenda_control_value: Optional[str] = Field(default=None)
     control_index: Optional[int] = Field(default=None)
     max_length: Optional[int] = Field(default=None)
     default_value: Optional[str] = Field(default=None)
     pac_name: Optional[str] = Field(default=None)
     label: Optional[str] = Field(default=None)
     control_position: Optional[str] = Field(default=None)
-
-
-
+    object_status_id: Optional[uuid.UUID] = Field(
+        default=None,
+        foreign_key=f"{SCHEMA_BILLING}.object_status.object_status_id"
+    )
+    
 class AddendaControl(ModelBase, table=True):
     __tablename__ = "addenda_control"
     __table_args__ = {"schema": SCHEMA_BILLING, "extend_existing": True}

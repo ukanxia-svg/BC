@@ -29,6 +29,8 @@ class AddendasRepository:
 
         if(filter.customer_ids):
             query = query.where(Addenda.addenda_customer_id.in_(filter.customer_ids.split(",")))
+        else:
+            return []
 
         return self.session_manager.session.exec(query).all()
     
@@ -46,16 +48,29 @@ class ControlsForAddendaRepository:
     def controls_for_addenda_add(self, controlsForAddenda: ControlsForAddenda):
         self.session_manager.session.add(controlsForAddenda)
 
-    def controls_for_addenda_get(self, client_id, addenda_id):
-        
+    def controls_for_addenda_get(self, customer_id, addenda_id):
         query = select(
-            ControlsForAddenda
+            ControlsForAddenda.pac_name,
+            ControlsForAddenda.control_position,
+            ControlsForAddenda.default_value,
+            ControlsForAddenda.is_control_required,
+            ControlsForAddenda.control_index,
+            ControlsForAddenda.label,
+            ControlsForAddenda.max_length,
+            AddendaControl.addenda_control_type,
+            CatStatus.name
         ).join(
             Addenda, Addenda.addenda_id == ControlsForAddenda.addenda_id
+        ).join(
+            AddendaControl, ControlsForAddenda.addenda_control_id == AddendaControl.addenda_control_id
+        ).join(
+            ObjectStatus, ControlsForAddenda.object_status_id == ObjectStatus.object_status_id
+        ).join(
+            CatStatus, ObjectStatus.cat_status_id == CatStatus.cat_status_id
         )
         
-        if(client_id):
-            query = query.where(Addenda.addenda_customer_id == client_id)
+        if(customer_id):
+            query = query.where(Addenda.addenda_customer_id == customer_id)
         if(addenda_id):
             query = query.where(Addenda.addenda_id == addenda_id)
 
