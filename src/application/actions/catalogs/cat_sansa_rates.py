@@ -5,7 +5,7 @@ from infrastructure.session_transaction import session_transaction
 from result import Ok, Err
 
 
-@register_action("billing-collect-cat-sansa-rates-search-in")
+@register_action("billing-collect.cat-sansa-rates.search.in")
 @session_transaction
 def billing_collect_cat_invoice_operation_class_search_in(data, context):
     try:

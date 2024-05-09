@@ -4,7 +4,7 @@ from infrastructure.session_transaction import session_transaction
 from result import Ok, Err
 
 
-@register_action("billing-collect-invoice-sub-types-search-in")
+@register_action("billing-collect.invoice-sub-types.search.in")
 @session_transaction
 def get_payment_list_example(data, context):
     try:
