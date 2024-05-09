@@ -42,7 +42,6 @@ logger = logging.getLogger(__name__)
 
 
 @register_action("billing-collect.invoice.create.in")
-@register_action("billing-collect.invoice.create.in")
 def invoice_created(data, context):
 
     with SessionManager() as session_manager:
@@ -62,10 +61,12 @@ def invoice_created(data, context):
                 **global_invoice.get("invoice_classification")
             )
             data_general_public = None
-
+            amount_retained = 0
+            type_retained = None
 
             import_retained = global_invoice.get("import_retained")
-            retained_discount = 0
+            retained_discount = Decimal(0.0)
+
 
             if global_invoice.get("registers_addendas_headers"):
                 for register_header in global_invoice.get("registers_addendas_headers"):
@@ -114,7 +115,7 @@ def invoice_created(data, context):
                                 detail_unit_price
                             )
                             detial_calculated_iva_witheld = (
-                                Decimal(detail_tasa_iva_witheld) * detail_subtotal
+                                Decimal(detail_tasa_iva_witheld) * Decimal(detail_subtotal)
                             )
                             detail_calculated_iva_ieps = Decimal(
                                 detail_tasa_iva_ieps
@@ -124,7 +125,7 @@ def invoice_created(data, context):
                                 detial_calculated_iva_witheld
                             )
                             invoice_calculated_iva_ieps += detail_calculated_iva_ieps
-                            subtotal += detail_subtotal
+                            subtotal += Decimal(detail_subtotal)
                             discount += Decimal(detail_discount)
 
                             if details.get("registers_addendas_details"):
@@ -147,6 +148,8 @@ def invoice_created(data, context):
                 data_invoice.discount = discount
                 data_invoice.iva_amount_withheld = invoice_calculated_iva_witheld
                 data_invoice.ieps_amount = invoice_calculated_iva_ieps
+                data_invoice.amount_retained = str(float(amount_retained))
+                data_invoice.type_retained = type_retained
                 repository.insert(data_invoice)
 
                 data_invoice_fixed.created_by = email
@@ -220,6 +223,7 @@ def flight_plane_create(
         fact_overnight = int(data_flight_plan.overnight)
         fact_rate_overnight = int(data_cat_sansa_rates.overnight)
         fact_discount = data_cat_sansa_rates.discount
+        exchange_rate = float(exchange_rate)
 
         # HACIENDO LOS CALCULOS
         total_minuts = hour_rate / 60
