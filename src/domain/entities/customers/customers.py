@@ -6,6 +6,7 @@ from domain.utils.constants import SCHEMA_BILLING
 
 if TYPE_CHECKING:
     from src.domain.entities.customers.customer_names import CustomerNames
+    from domain.entities.invoice.invoices import Invoices
 
 
 class Customers(ModelBase, table=True):
@@ -25,7 +26,6 @@ class Customers(ModelBase, table=True):
     link_customer_name: List["CustomerNames"] = Relationship(
         back_populates="customer_data_customer_name"
     )
-
-    # link_customer_name_preference: List["Customers"] = Relationship(
-    #     back_populates="customer_data_customer_name_preference"
-    # )
+    link_customers: list["Invoices"] = Relationship(
+        back_populates="customer"
+    )

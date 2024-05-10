@@ -1,7 +1,6 @@
-import pendulum
 from result import Ok, Err
 from domain.utils.constants import TZ
-from domain.entities.companies.company import Company
+
 from domain.entities.filter import FilterCompaniSubsidiaryProducts
 from infrastructure.session_manager import SessionManager
 from domain.repositories.companies.company import CompanyRepository
@@ -20,7 +19,8 @@ def get_product_list(_filtersbilling, context):
         formatted_results = [replace_to_str(company) for company in search_results]
 
         return Ok(formatted_results)
-    
+
+
 @register_action("billing-collect.company.search.in")
 def get_search_company(_filtersbilling, context):
     filters = FilterCompaniSubsidiaryProducts(**_filtersbilling)
@@ -31,7 +31,8 @@ def get_search_company(_filtersbilling, context):
         )
         formatted_results = [replace_to_str(company) for company in search_results]
         return Ok(formatted_results)
-    
+
+
 @register_action("billing-collect.company.list.in")
 def get_company_list(data, context):
     try:
@@ -57,8 +58,10 @@ def get_company_list(data, context):
                     "regimenfiscal_short_name": company.regimenfiscal_short_name,
                     "regimenfiscal_name": company.regimenfiscal_name,
                     "regimenfiscal_long_name": company.regimenfiscal_long_name,
-                    "regimen_object_status_id": str(company.regimen_object_status_id)
-                } for company in companies]
+                    "regimen_object_status_id": str(company.regimen_object_status_id),
+                }
+                for company in companies
+            ]
             return Ok(formatted_results)
     except Exception as e:
         return Err(f"Unexpected error: {str(e)}")

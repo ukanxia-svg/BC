@@ -1,3 +1,60 @@
+## 0.25.0 (2024-05-10)
+
+### Feat
+
+- :sparkles: Integracion filtros basicos
+
+### Fix
+
+- se arreglan companias
+- Se corrige Invoice
+- :bug: Correccion de cambio nombre
+- :bug: Correccion tipo de datos
+- :bug:
+
+## 0.24.1 (2024-05-10)
+
+### Fix
+
+- CHanged join object_status
+- Remove ieps_amount from creditNote
+
+### Refactor
+
+- **add-space**: add space to test
+- refact endpoints
+- Attributes are added to FilterCreditNotes and the version is changed
+- Improvements in credit note tables when listing
+
+## 0.24.0 (2024-05-09)
+
+### Feat
+
+- **Se-agrega-los-cambios-para-el-catalogo-de-series**: Se agrega los cambios para el catalogo de series
+- **Se-agrego-el-cambio-de-series**: se agrego el cambio de series
+- **Se-agrego-funcionalidades-del-catalogo-de-series**: se agrego funcionalidades del catalogo de series
+
+## 0.23.0 (2024-05-09)
+
+### Feat
+
+- Created new endpoints
+- Control rypes implementation
+
+### Fix
+
+- Changed import from SQLModel to ModelBase
+- Added foreign keys in entities
+- Unused import
+- No more tables or metadata
+- Corrected return
+- Fixed advanced filter
+
+### Refactor
+
+- Modified addendas endpoint returns
+- Renamed events
+
 ## 0.22.1 (2024-05-09)
 
 ### Fix

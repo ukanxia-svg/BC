@@ -1,4 +1,4 @@
-from typing import TYPE_CHECKING, Optional, List
+from typing import TYPE_CHECKING, Optional
 from sqlmodel import Field, Relationship
 from ..base_entity import ModelBase
 from domain.utils.constants import SCHEMA_BILLING
@@ -19,4 +19,4 @@ class CatMonedaSat(ModelBase, table=True):
     long_name: Optional[str] = Field(default=None, max_length=252)
     object_status_id: Optional[uuid.UUID]
 
-    # invoice_moneda_sat : List["Invoices"] = Relationship(back_populates="link_moneda_sat")
+    link_moneda_sat : list["Invoices"] = Relationship(back_populates="cat_moneda_sat")
