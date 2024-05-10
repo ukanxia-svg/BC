@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING, List
 
 if TYPE_CHECKING:
     from domain.entities.invoice.invoices import Invoices
+
 class Company(ModelBase, table=True):
     __tablename__ = "companies"
     __table_args__ = {"schema": SCHEMA_BILLING, "extend_existing": True}
@@ -28,4 +29,4 @@ class Company(ModelBase, table=True):
     )
     object_status_id: uuid.UUID = Field(default=None)
 
-    regimen_fiscal:  List["CatRegimenfiscalSat"] = Relationship( back_populates="companies")
+    linkCompany: "Invoices" = Relationship(back_populates="company")
