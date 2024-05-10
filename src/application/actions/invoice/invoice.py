@@ -9,7 +9,7 @@ from domain.entities.addendas.addendas import (
     RegistersAddendasHeaders,
 )
 from domain.repositories.addendas.addendas import RegisterAddendasRepository
-from domain.utils.constants import ErrorCode
+from domain.utils.constants import INVOICE_STATUS_CREATED, ErrorCode
 from result import Ok, Err
 from domain.utils.constants import TZ
 from domain.utils.business_constants import Business_constants
@@ -82,7 +82,7 @@ def invoice_created(data, context):
                 data_invoice.is_electronic = True
                 data_invoice.created_by = email
                 data_invoice.updated_by = email
-                data_invoice.object_status_id= "219f527d-e27a-4453-bd06-8bf12fa04e39"
+                data_invoice.object_status_id= INVOICE_STATUS_CREATED
 
                 discount = Decimal(0.0)
                 subtotal = Decimal(0.0)
