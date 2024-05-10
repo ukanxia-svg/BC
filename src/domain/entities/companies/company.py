@@ -1,9 +1,11 @@
+from typing import TYPE_CHECKING
 import uuid
 from domain.entities.base_entity import ModelBase
 from sqlmodel import Field, Relationship
 from domain.utils.constants import SCHEMA_BILLING
 
-
+if TYPE_CHECKING:
+    from domain.entities.invoice.invoices import Invoices
 class Company(ModelBase, table=True):
     __tablename__ = "companies"
     __table_args__ = {"schema": SCHEMA_BILLING, "extend_existing": True}

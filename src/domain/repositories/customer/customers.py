@@ -145,7 +145,7 @@ class CustomerRepository:
             .join(CustomerAddress, CustomerNames.customer_name_id == CustomerAddress.customer_name_id)
             .join(CustomerNameRegimenFiscal, CustomerNames.customer_name_id == CustomerNameRegimenFiscal.customer_name_id)
             .join(CatRegimenfiscalSat, CustomerNameRegimenFiscal.regimenfiscal_id == CatRegimenfiscalSat.cat_regimenfiscal_sat_id)
-        ).order_by(Customers.name).limit(5).distinct()
+        ).order_by(Customers.name).limit(5)
         if not name:
             results= self.session_manager.session.exec(query).all()
             formatted_results = []
