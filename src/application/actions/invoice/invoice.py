@@ -181,9 +181,10 @@ def invoice_created(data, context):
                 return Err(f"Unexpected error: {str(e)}")
 
 def import_retained_calculations(amount_retained, type_retained, subtotal):
-    if type_retained == "millar":
-        return 1000 * amount_retained
-    elif type_retained == "porcentaje":
+    if type_retained == "Millar":
+        percentage_value = amount_retained / 100
+        return 1000 * percentage_value
+    elif type_retained == "Porcentaje":
         return (amount_retained / 100) * subtotal
     return 0
 

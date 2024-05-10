@@ -6,6 +6,7 @@ import uuid
 
 if TYPE_CHECKING:
     from domain.entities.customers.customer_name_regimenfiscal import CustomerNameRegimenFiscal
+    from domain.entities.companies.company import Company
 
 class CatRegimenfiscalSat(ModelBase, table=True):
     __tablename__ = "cat_regimenfiscal_sat"
@@ -19,3 +20,4 @@ class CatRegimenfiscalSat(ModelBase, table=True):
     object_status_id: Optional[uuid.UUID]
     
     customer_name_regimenfiscals: List["CustomerNameRegimenFiscal"] = Relationship(back_populates="cat_regimenfiscal_sat")
+    companies:  List["Company"] = Relationship( back_populates="regimen_fiscal")

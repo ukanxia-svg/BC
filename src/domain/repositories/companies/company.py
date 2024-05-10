@@ -22,13 +22,13 @@ class CompanyRepository:
             Company.zip_code,
             Company.issuing_company_id,
             Company.ri,
-            Company.cat_regimenfiscal_sat_id,
+            Company.regimen_fiscal_id,
             CatRegimenfiscalSat.regimenfiscal_sat,
-            CatRegimenfiscalSat.short_name.label("regimen_short_name"),
-            CatRegimenfiscalSat.name.label("regimen_name"),
-            CatRegimenfiscalSat.long_name.label("regimen_long_name"),
+            CatRegimenfiscalSat.short_name.label("regimenfiscal_short_name"),
+            CatRegimenfiscalSat.name.label("regimenfiscal_name"),
+            CatRegimenfiscalSat.long_name.label("regimenfiscal_long_name"),
             CatRegimenfiscalSat.object_status_id.label("regimen_object_status_id")
-        ).join(CatRegimenfiscalSat, CatRegimenfiscalSat.cat_regimenfiscal_sat_id == Company.cat_regimenfiscal_sat_id)
+        ).join(CatRegimenfiscalSat, CatRegimenfiscalSat.cat_regimenfiscal_sat_id == Company.regimen_fiscal_id)
         if company_data:
             statement = statement.where(Company.name.ilike(f"%{company_data}%"))
         company = self.session_manager.session.exec(query).all()

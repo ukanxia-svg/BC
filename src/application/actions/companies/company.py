@@ -52,7 +52,7 @@ def get_company_list(data, context):
                     "zip_code": company.zip_code,
                     "issuing_company_id": company.issuing_company_id,
                     "ri": company.ri,
-                    "cat_regimenfiscal_sat_id": str(company.cat_regimenfiscal_sat_id),
+                    "regimen_fiscal_id": str(company.regimen_fiscal_id),
                     "regimenfiscal_sat": company.regimenfiscal_sat,
                     "regimenfiscal_short_name": company.regimenfiscal_short_name,
                     "regimenfiscal_name": company.regimenfiscal_name,
