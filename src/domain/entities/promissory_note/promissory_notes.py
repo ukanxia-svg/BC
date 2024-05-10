@@ -1,0 +1,24 @@
+import datetime
+from typing import Optional
+
+from sqlmodel import Field
+from ..base_entity import ModelBase
+from domain.utils.constants import SCHEMA_BILLING
+import uuid
+
+
+class Promissory_note(ModelBase):
+    __tablename__ = "promissory_notes"
+    __table_args__ = {"schema": SCHEMA_BILLING, "extend_existing": True}
+    promissory_note_id: Optional[uuid.UUID] = Field(default=None)
+    contract_id: Optional[uuid.UUID] = Field(default=None)
+    object_status_id: Optional[uuid.UUID] = Field(default=None)
+    promissory_note_type_id: Optional[uuid.UUID] = Field(default=None)
+    tax_id: Optional[uuid.UUID] = Field(default=None)
+    amount: Optional[float] = Field(default=None)
+    tax_amount: Optional[float] = Field(default=None)
+    consecutive: Optional[int] = Field(default=None)
+    reference: Optional[str] = Field(default=None)
+    settled: Optional[int] = Field(default=None)
+    record_date: Optional[datetime.datetime] = Field(default=None)
+    expiration_date: Optional[datetime.datetime] = Field(default=None)
