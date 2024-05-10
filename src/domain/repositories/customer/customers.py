@@ -132,20 +132,56 @@ class CustomerRepository:
         return customers
 
     def search_customers(self, name: Optional[str] = None) -> List[dict]:
-        if not name:
-            return []
-        query = (
-            select(
+        query = (select(
                 Customers, 
                 CustomerNames, 
                 CustomerAddress, 
                 CatRegimenfiscalSat
-            )
-            .join(CustomerNames, Customers.customer_id == CustomerNames.customer_id)
+            ).join(CustomerNames, Customers.customer_id == CustomerNames.customer_id)
             .join(CustomerAddress, CustomerNames.customer_name_id == CustomerAddress.customer_name_id)
             .join(CustomerNameRegimenFiscal, CustomerNames.customer_name_id == CustomerNameRegimenFiscal.customer_name_id)
             .join(CatRegimenfiscalSat, CustomerNameRegimenFiscal.regimenfiscal_id == CatRegimenfiscalSat.cat_regimenfiscal_sat_id)
-            .where(
+        ).order_by(Customers.name).limit(5).distinct()
+        if not name:
+            results= self.session_manager.session.exec(query).all()
+            formatted_results = []
+            for customer, customer_name, customer_address, cat_regimenfiscal_sat in results:
+                full_address = ", ".join(filter(None, [
+                    customer_address.street,
+                    customer_address.outdoor_number,
+                    customer_address.indoor_number,
+                    customer_address.neighborhood,
+                    customer_address.zip_code,
+                    customer_address.country,
+                    customer_address.locality,
+                    customer_address.borough,
+                    customer_address.state
+                ]))
+                formatted_results.append({
+                    "customer_id": customer.customer_id,
+                    "name": customer.name,
+                    "customer_name_id": customer_name.customer_name_id,
+                    "customer_name": customer_name.customer_name,
+                    "rfc": customer_name.rfc,
+                    "customer_address_id": customer_address.customer_address_id,
+                    "full_address": full_address,
+                    "street": customer_address.street,
+                    "zip_code": customer_address.zip_code,
+                    "locality": customer_address.locality,
+                    "borough": customer_address.borough,
+                    "outdoor_number": customer_address.outdoor_number,
+                    "indoor_number": customer_address.indoor_number,
+                    "neighborhood": customer_address.neighborhood,
+                    "country": customer_address.country,
+                    "state": customer_address.state,
+                    "cat_regimenfiscal_sat_id": cat_regimenfiscal_sat.cat_regimenfiscal_sat_id,
+                    "regimenfiscal_sat": cat_regimenfiscal_sat.regimenfiscal_sat,
+                    "long_name": cat_regimenfiscal_sat.long_name
+                })
+
+            return formatted_results
+        
+        query.where(
                 or_(
                     func.upper(Customers.name).contains(f"%{name.upper()}%"),
                     func.upper(Customers.rfc).contains(f"%{name.upper()}%"),
@@ -161,10 +197,7 @@ class CustomerRepository:
                     func.upper(CatRegimenfiscalSat.name).contains(f"%{name.upper()}%"),
                     func.upper(CatRegimenfiscalSat.long_name).contains(f"%{name.upper()}%")
                 )
-            )
-            .order_by(Customers.name)
-            .limit(5)
-        )
+            ).order_by(Customers.name).limit(5)
         results = self.session_manager.session.exec(query).all()
 
         formatted_results = []

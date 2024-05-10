@@ -18,9 +18,9 @@ from utils.ModelsResponses.object_status import ObjectStatusOutput
 class InvoicesOutput(ModelSerialize):
     invoice_id: uuid.UUID
     folio: float|None
-    customer_id: uuid.UUID
-    company_id: uuid.UUID
-    date_invoice: datetime
+    customer_id: uuid.UUID|None
+    company_id: uuid.UUID|None
+    date_invoice: datetime|None
     iva_amount: str|None
     ieps_amount: str|None
     cost_center: str|None

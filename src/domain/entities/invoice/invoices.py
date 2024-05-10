@@ -48,6 +48,7 @@ class Invoices(ModelBase, table=True):
     exchange_rate: str = Field(default=None)
     payment_condition: str = Field(default=None)
     cost_center: str = Field(default=None)
+    status: str = Field(exclude=True)
     is_electronic: str = Field(default=None)
     requesting_user: str = Field(default=None)
     discount: str = Field(default=None)

@@ -1,9 +1,11 @@
 
+from fastapi.encoders import jsonable_encoder
 from sqlalchemy import Table, MetaData, func
 from sqlalchemy.orm import load_only, selectinload
 from sqlmodel import select
 import sqlalchemy as sa
 
+from domain.utils.data_sanitization_utils import deep_type_to_string
 from domain.utils.filtersOperation import apply_filters
 from utils.ModelsResponses.invoice import InvoiceWithStatus, InvoicesOutput
 from ..base_repository import BaseRepository
@@ -367,8 +369,16 @@ class InvoiceRepository(BaseRepository):
             date_end = datetime.strptime(filters.date_end, "%d/%m/%Y").date()
             query = query.where(Invoices.date_invoice.between(date_init, date_end))
         results = self.session.session.exec(query).all()
-        status = [result.status.cat_status.name for result in results]
-        return InvoicesOutput.serialize_model_instances(results)
+        invoices_with_status = []
+        
+        
+        for result in results:
+            output_fields = InvoicesOutput.model_fields.keys()
+            output_dict = {field_name: getattr(result, field_name) for field_name in output_fields}
+            output_dict['status'] = result.status.cat_status.name
+            # serialized_instance = InvoiceWithStatus(**{field_name: getattr(result, field_name) for field_name in output_fields}, status=result.status.cat_status.name)
+            invoices_with_status.append(output_dict)
+        return jsonable_encoder(invoices_with_status)
 
     def get_invoices_for_credit_notes(self, filter: FilterBilling):
         cat_moneda_sat = Table(
