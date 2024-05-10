@@ -1,3 +1,4 @@
+import json
 import logging
 import pendulum
 from datetime import datetime, timedelta
@@ -365,22 +366,13 @@ def invoices_list(data, context):
     try:
         with SessionManager() as session_manager:
             repository = InvoiceRepository(Invoices, session_manager)
+            filter = FilterBilling(**data)
+            # if data != None and len(data) > 0:
 
-            if data != None and len(data) > 0:
-                filter = FilterBilling(**data)
+            #     results = repository.get_invoices_for_credit_notes(filter)
+            # else:
+        return Ok(repository.get_invoices_by_filters(filter))
 
-                results = repository.get_invoices_for_credit_notes(filter)
-            else:
-                results = repository.get_invoices_base_all()
-
-            formatted_results = [
-                replace_to_str(
-                    {column: getattr(result, column) for column in result._fields}
-                )
-                for result in results
-            ]
-
-            return Ok(formatted_results)
     except Exception as e:
         return Err(f"Unexpected error: {str(e)}")
 

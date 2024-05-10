@@ -5,7 +5,7 @@ from domain.utils.constants import SCHEMA_BILLING
 import uuid
 
 if TYPE_CHECKING:
-    from domain.entities.customers.customer_name_regimenfiscal import CustomerNameRegimenFiscal
+    from domain.entities.invoice.invoice_fix_data import InvoiceFixData
 
 class CatRegimenfiscalSat(ModelBase, table=True):
     __tablename__ = "cat_regimenfiscal_sat"
@@ -18,4 +18,5 @@ class CatRegimenfiscalSat(ModelBase, table=True):
     long_name: str = Field(default=None)
     object_status_id: Optional[uuid.UUID]
     
-    customer_name_regimenfiscals: List["CustomerNameRegimenFiscal"] = Relationship(back_populates="cat_regimenfiscal_sat")
+
+    link_regimen_fiscales : list["InvoiceFixData"] = Relationship(back_populates = "regimen_fiscal")

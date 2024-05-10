@@ -1,6 +1,3 @@
-from domain.utils.data_sanitization_utils import deep_type_to_string
-from domain.utils.replace_to_str import replace_to_str
-
 from application.actions.custom_action import register_action
 from infrastructure.session_transaction import session_transaction
 from result import Ok, Err
@@ -27,6 +24,6 @@ def search_entity_cat_invoice_operation_class(data, context):
             }
             formatted_results.append(result_dict)
 
-        return Ok(deep_type_to_string(formatted_results))
+        return Ok(formatted_results)
     except Exception as e:
         return Err(f"Unexpected error: {str(e)}")

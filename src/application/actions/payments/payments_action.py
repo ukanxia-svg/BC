@@ -10,7 +10,7 @@ from domain.entities.payments.bank_deposit import BankDeposit
 from domain.entities.catalogs.cat_banking_institutions import CatBankingInstitution
 from domain.entities.payments.payment_bank_deposit import PaymentBankDeposit
 
-from domain.utils.data_sanitization_utils import deep_type_to_string
+
 from infrastructure.session_manager import SessionManager
 from domain.repositories.payments.payments import (
     BankDepositRepository,
@@ -20,7 +20,6 @@ from domain.repositories.payments.payments import (
     CatTaxesRepository,
     RelationshipPaymentInvoiceRepository,
 )
-
 from datetime import datetime
 from domain.entities.filter import FilterBilling, UpdateCustomer
 from domain.utils.replace_to_str import replace_to_str
@@ -197,7 +196,7 @@ def get_cat_banking_institution(information):
             return Ok(institution.model_dump())
 
 
-@register_action("billing-collect.payment.create.in")
+@register_action("billing-collect-payment-create-in")
 def payment_create_in(information, context):
     with SessionManager() as session_manager:
         data_payment = Payment(**information)
@@ -212,7 +211,7 @@ def payment_create_in(information, context):
         return Ok("Payment created")
 
 
-@register_action("billing-collect.partial-payment.create.in")
+@register_action("billing-collect-partial-payment-create-in")
 @session_transaction
 def partial_payment_create_in(information, context):
     session = context.get("session")
@@ -252,16 +251,14 @@ def partial_payment_create_in(information, context):
     return Ok("Partial created")
 
 
-@register_action("billing-collect.payment.list.in")
+@register_action("billing-collect-payment-list-in")
 @session_transaction
 def get_payment_list(filters, context):
     try:
         session = context.get("session")
         filters_billing = FilterBilling(**filters)
 
-        payments = deep_type_to_string(
-            PaymentRepository(session).get_payment_list(filters_billing)
-        )
+        payments = PaymentRepository(session).get_payment_list(filters_billing)
 
         if not payments:
             return Ok([])
