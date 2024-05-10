@@ -4,6 +4,8 @@ from ..base_entity import ModelBase
 from domain.utils.constants import SCHEMA_BILLING
 import uuid
 
+if TYPE_CHECKING:
+    from domain.entities.invoice.invoices import Invoices
 class CatFormaPagoSat(ModelBase, table=True):
     __tablename__ = "cat_formapago_sat"
     __table_args__ = {"schema": SCHEMA_BILLING, "extend_existing": True}
@@ -14,3 +16,7 @@ class CatFormaPagoSat(ModelBase, table=True):
     short_name: Optional[str] = Field(default=None, max_length=10)
     long_name: Optional[str] = Field(default=None, max_length=252)
     object_status_id: Optional[uuid.UUID]
+
+    link_forma_de_pagos: list["Invoices"] = Relationship(
+        back_populates="forma_pago"
+    )

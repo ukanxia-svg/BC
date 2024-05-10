@@ -8,6 +8,7 @@ from ds_message_handler import message_processor
 from application.business import business_logic
 from ds_protobus.protobus_factory import ProtobusFactory
 
+
 APP_NAME = os.getenv("APP_NAME", "default")
 LOGGIN_LEVEL = os.getenv("LOGGIN_LEVEL", "INFO")
 TOPICS = os.environ["TOPICS"]

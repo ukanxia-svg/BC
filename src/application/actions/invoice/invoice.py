@@ -1,3 +1,4 @@
+import json
 import logging
 import pendulum
 from datetime import datetime, timedelta
@@ -8,7 +9,7 @@ from domain.entities.addendas.addendas import (
     RegistersAddendasHeaders,
 )
 from domain.repositories.addendas.addendas import RegisterAddendasRepository
-from domain.utils.constants import ErrorCode
+from domain.utils.constants import INVOICE_STATUS_CREATED, ErrorCode
 from result import Ok, Err
 from domain.utils.constants import TZ
 from domain.utils.business_constants import Business_constants
@@ -81,6 +82,7 @@ def invoice_created(data, context):
                 data_invoice.is_electronic = True
                 data_invoice.created_by = email
                 data_invoice.updated_by = email
+                data_invoice.object_status_id= INVOICE_STATUS_CREATED
 
                 discount = Decimal(0.0)
                 subtotal = Decimal(0.0)
@@ -365,22 +367,12 @@ def invoices_list(data, context):
     try:
         with SessionManager() as session_manager:
             repository = InvoiceRepository(Invoices, session_manager)
+            filter = FilterBilling(**data)
+            if filter.action_type == "credit_notes_filtered":
+                return Ok(repository.get_invoices_for_credit_notes(filter))
 
-            if data != None and len(data) > 0:
-                filter = FilterBilling(**data)
+        return Ok(repository.get_invoices_by_filters(filter))
 
-                results = repository.get_invoices_for_credit_notes(filter)
-            else:
-                results = repository.get_invoices_base_all()
-
-            formatted_results = [
-                replace_to_str(
-                    {column: getattr(result, column) for column in result._fields}
-                )
-                for result in results
-            ]
-
-            return Ok(formatted_results)
     except Exception as e:
         return Err(f"Unexpected error: {str(e)}")
 

@@ -1,9 +1,13 @@
-from typing import Optional
-from sqlmodel import Field
+from typing import TYPE_CHECKING, Optional
+from sqlmodel import Field, Relationship
 
 from ..base_entity import ModelBase
 from domain.utils.constants import SCHEMA_BILLING
 import uuid
+
+if TYPE_CHECKING:
+    from domain.entities.invoice.invoices import Invoices
+    from domain.entities.catalogs.cat_status import CatStatus
 
 
 class ObjectStatus(ModelBase, table=True):
@@ -12,4 +16,7 @@ class ObjectStatus(ModelBase, table=True):
     __primary_key_name__ = "object_status_id"
     object_status_id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
     cat_object_id: Optional[uuid.UUID] = Field(default=None)
-    cat_status_id: uuid.UUID = Field()
+    cat_status_id: uuid.UUID = Field(default=None, foreign_key=f"{SCHEMA_BILLING}.cat_status.cat_status_id")
+
+    link_object_status: list["Invoices"] = Relationship(back_populates="status")
+    cat_status: "CatStatus" = Relationship(back_populates="link_cat_status")

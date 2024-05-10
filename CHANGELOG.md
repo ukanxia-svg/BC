@@ -1,3 +1,48 @@
+## 0.25.3 (2024-05-10)
+
+### Fix
+
+- :bug: Correccion de status de invoice
+- :bug: Correccion de status
+
+## 0.25.2 (2024-05-10)
+
+### Fix
+
+- :bug: Correccion de flag
+- :bug: Correccion de relaciones
+- :bug: correccion de tipos de datos y customers
+
+## 0.25.1 (2024-05-10)
+
+## 0.25.0 (2024-05-10)
+
+### Feat
+
+- :sparkles: Integracion filtros basicos
+
+### Fix
+
+- se arreglan companias
+- Se corrige Invoice
+- :bug: Correccion de cambio nombre
+- :bug: Correccion tipo de datos
+- :bug:
+
+## 0.24.1 (2024-05-10)
+
+### Fix
+
+- CHanged join object_status
+- Remove ieps_amount from creditNote
+
+### Refactor
+
+- **add-space**: add space to test
+- refact endpoints
+- Attributes are added to FilterCreditNotes and the version is changed
+- Improvements in credit note tables when listing
+
 ## 0.24.0 (2024-05-09)
 
 ### Feat
