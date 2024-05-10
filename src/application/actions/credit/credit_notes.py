@@ -34,6 +34,7 @@ def validate_not_null_values(values):
 
     return True
 
+
 @register_action("billing-collect.credit-note.create.in")
 def create_credit_note(data, context):
     try:
@@ -45,28 +46,38 @@ def create_credit_note(data, context):
 
             if data.get("credit_note_details"):
                 for detail in data.get("credit_note_details"):
-                    if validate_not_null_values([
-                        detail.get("unit_price"),
-                        detail.get("quantity"),
-                        detail.get("subtotal"),
-                        detail.get("tax_rate"),
-                        detail.get("tax_amount"),
-                        detail.get("ieps_amount")
-                        ]):
-                            detail["subtotal"] = detail.get("unit_price") * detail.get("quantity")
-                            subtotals += detail["subtotal"]
-                            detail["tax_amount"] = detail.get("subtotal") * data.get("tax_rate")
-                            tax_amounts += detail["tax_amount"]
-                            ieps_amount += detail["ieps_amount"]
-                            detail["total"] = detail.get("subtotal") + detail.get("tax_amount")
-                            totals += detail["total"]
+                    if validate_not_null_values(
+                        [
+                            detail.get("unit_price"),
+                            detail.get("quantity"),
+                            detail.get("subtotal"),
+                            detail.get("tax_rate"),
+                            detail.get("tax_amount"),
+                            detail.get("ieps_amount"),
+                        ]
+                    ):
+                        detail["subtotal"] = detail.get("unit_price") * detail.get(
+                            "quantity"
+                        )
+                        subtotals += detail["subtotal"]
+                        detail["tax_amount"] = detail.get("subtotal") * data.get(
+                            "tax_rate"
+                        )
+                        tax_amounts += detail["tax_amount"]
+                        ieps_amount += detail["ieps_amount"]
+                        detail["total"] = detail.get("subtotal") + detail.get(
+                            "tax_amount"
+                        )
+                        totals += detail["total"]
 
-                            data["subtotal"] = subtotals
-                            data["tax_amount"] = tax_amounts
-                            data["ieps_amount"] = ieps_amount
-                            data["total"] = totals
-                    
-                    credit_note_detail_repository = CreditNoteDetailRepository(session_manager)
+                        data["subtotal"] = subtotals
+                        data["tax_amount"] = tax_amounts
+                        data["ieps_amount"] = ieps_amount
+                        data["total"] = totals
+
+                    credit_note_detail_repository = CreditNoteDetailRepository(
+                        session_manager
+                    )
                     credit_note_detail_repository.credit_note_detail_add(
                         CreditNoteDetail(**detail)
                     )
@@ -106,6 +117,7 @@ def create_credit_note(data, context):
     except Exception as e:
         logger.error(e)
         return Err(ErrorCode.UNEXPECTED_ERROR.value)
+
 
 @register_action("billing-collect.filter-credit-note.in")
 def search_credit_note(data, context):
