@@ -1,3 +1,10 @@
+## 0.25.3 (2024-05-10)
+
+### Fix
+
+- :bug: Correccion de status de invoice
+- :bug: Correccion de status
+
 ## 0.25.2 (2024-05-10)
 
 ### Fix
