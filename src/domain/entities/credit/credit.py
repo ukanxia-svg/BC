@@ -108,7 +108,6 @@ class CreditNote(ModelBase, table=True):
     number: Optional[int] = Field(default=None)
     credit_note_date: Optional[datetime.datetime] = Field(default=None)
     subtotal: Optional[float] = Field(default=None)
-    tax_amount: Optional[int] = Field(default=None)
     total: Optional[int] = Field(default=None)
     moneda_sat_id: Optional[uuid.UUID] = Field(default=None)
     comments: Optional[str] = Field(default=None)

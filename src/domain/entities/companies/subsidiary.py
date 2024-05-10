@@ -13,7 +13,5 @@ class Subsidiaries(ModelBase, table=True):
     long_name: str = Field(default=None)
     object_status_id: uuid.UUID = Field(default=None)
     subsidiary_type_id: uuid.UUID = Field(default=None, foreign_key=f"{SCHEMA_BILLING}.cat_subsidiaries_type.subsidiary_type_id")
-    created_by: str = Field(default=None)
-    updated_by: str = Field(default=None)
     zip_code: str = Field(default=None)
     const_centre: str = Field(default=None)

@@ -55,12 +55,19 @@ def invoice_created(data, context):
             data_invoice_fixed = InvoiceFixData(
                 **global_invoice.get("invoice_fixed_data")
             )
+            exchange_rate = global_invoice.get("exchange_rate")
             general_public_info = global_invoice.get("general_public")
             data_invoice_details = global_invoice.get("invoice_details")
             data_invoice_classification = InvoiceClassification(
                 **global_invoice.get("invoice_classification")
             )
             data_general_public = None
+            amount_retained = 0
+            type_retained = None
+
+            import_retained = global_invoice.get("import_retained")
+            retained_discount = Decimal(0.0)
+
 
             if global_invoice.get("registers_addendas_headers"):
                 for register_header in global_invoice.get("registers_addendas_headers"):
@@ -78,6 +85,11 @@ def invoice_created(data, context):
 
                 discount = Decimal(0.0)
                 subtotal = Decimal(0.0)
+                if import_retained:
+                    amount_retained = float(import_retained.get("amount_retained", 0))
+                    type_retained = import_retained.get("type_retained", "fixed")
+                    retained_discount = import_retained_calculations(amount_retained, type_retained, subtotal)
+                    subtotal -= Decimal(retained_discount)
                 total = Decimal(0.0)
                 iva = Decimal(0.0)
                 tasa_iva = global_invoice.get("tax_number")
@@ -91,7 +103,7 @@ def invoice_created(data, context):
                         email,
                         data_invoice.invoice_id,
                         tasa_iva,
-                        repository,
+                        exchange_rate, repository,
                     ):
                         for details in data_invoice_details:
                             detail_quantity = details.get("quantity")
@@ -104,7 +116,7 @@ def invoice_created(data, context):
                                 detail_unit_price
                             )
                             detial_calculated_iva_witheld = (
-                                Decimal(detail_tasa_iva_witheld) * detail_subtotal
+                                Decimal(detail_tasa_iva_witheld) * Decimal(detail_subtotal)
                             )
                             detail_calculated_iva_ieps = Decimal(
                                 detail_tasa_iva_ieps
@@ -114,7 +126,7 @@ def invoice_created(data, context):
                                 detial_calculated_iva_witheld
                             )
                             invoice_calculated_iva_ieps += detail_calculated_iva_ieps
-                            subtotal += detail_subtotal
+                            subtotal += Decimal(detail_subtotal)
                             discount += Decimal(detail_discount)
 
                             if details.get("registers_addendas_details"):
@@ -137,6 +149,8 @@ def invoice_created(data, context):
                 data_invoice.discount = discount
                 data_invoice.iva_amount_withheld = invoice_calculated_iva_witheld
                 data_invoice.ieps_amount = invoice_calculated_iva_ieps
+                data_invoice.amount_retained = str(float(amount_retained))
+                data_invoice.type_retained = type_retained
                 repository.insert(data_invoice)
 
                 data_invoice_fixed.created_by = email
@@ -167,9 +181,16 @@ def invoice_created(data, context):
             except Exception as e:
                 return Err(f"Unexpected error: {str(e)}")
 
+def import_retained_calculations(amount_retained, type_retained, subtotal):
+    if type_retained == "millar":
+        return 1000 * amount_retained
+    elif type_retained == "porcentaje":
+        return (amount_retained / 100) * subtotal
+    return 0
+
 
 def flight_plane_create(
-    data, email, invoice_id, detail: InvoiceDetails, iva, repository
+    data, email, invoice_id, detail: InvoiceDetails, iva, exchange_rate, repository
 ):
     data_flight_plan = FlightPlan(**data)
     cat_sansa_rate_id = data.get("cat_sansa_rate_id")
@@ -203,6 +224,7 @@ def flight_plane_create(
         fact_overnight = int(data_flight_plan.overnight)
         fact_rate_overnight = int(data_cat_sansa_rates.overnight)
         fact_discount = data_cat_sansa_rates.discount
+        exchange_rate = float(exchange_rate)
 
         # HACIENDO LOS CALCULOS
         total_minuts = hour_rate / 60
@@ -226,7 +248,7 @@ def flight_plane_create(
             + amount_overnight
         ) - float(fact_discount)
         amount_iva = amount_subtotal * 0.16
-        amount_total = amount_subtotal + amount_iva
+        amount_total = (amount_subtotal + amount_iva)*exchange_rate
 
         try:
             # FLIGHT PLAN
@@ -246,7 +268,7 @@ def flight_plane_create(
             return Err(ErrorCode.EVENT_NOT_FOUND.value)
 
 
-def invoices_details_insert(data, email, invoice_id, tasa_iva, repository):
+def invoices_details_insert(data, email, invoice_id, tasa_iva, exchange_rate, repository):
     try:
 
         for details in data:
@@ -295,7 +317,7 @@ def invoices_details_insert(data, email, invoice_id, tasa_iva, repository):
                     invoice_id,
                     detail,
                     iva,
-                    repository,
+                    exchange_rate, repository,
                 )
 
             a_cuenta_terceros = details.get("invoice_cuenta_terceros")
@@ -349,9 +371,8 @@ def invoices_list(data, context):
 
             #     results = repository.get_invoices_for_credit_notes(filter)
             # else:
-            results = repository.get_invoices_by_filters(filter)
+        return Ok(repository.get_invoices_by_filters(filter))
 
-            return Ok(results)
     except Exception as e:
         return Err(f"Unexpected error: {str(e)}")
 
@@ -407,7 +428,6 @@ def get_invoice_relationship_search_cfdi(_filtersbillingcfdi, context):
         filters = FilterInvoiceForCFDIRelationship(**_filtersbillingcfdi)
 
         with SessionManager() as session_manager:
-            # Asegúrate de que aquí estás pasando el objeto de sesión correcto
             invoice_repo = InvoiceRepository(Invoices, session_manager)
             search_results = invoice_repo.get_relationship_cfdi_filter(filters)
 
