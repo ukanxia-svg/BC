@@ -14,20 +14,20 @@ from utils.ModelsResponses.invoice_fixe_data import InvoiceFixedDataOutput
 
 class InvoicesOutput(ModelBase, BaseModel):
     invoice_id: uuid.UUID
-    folio: float | None
-    customer_id: uuid.UUID
-    company_id: uuid.UUID
-    date_invoice: datetime
-    iva_amount: str | None
-    ieps_amount: str | None
-    cost_center: str | None
-    exchange_rate: str | None
-    total: str | None
-    subtotal: str | None | Decimal
-    payment_condition: str | None
-    cost_center: str | None
-    iva_amount_withheld: str | None | Decimal
-    observations: str | None
+    folio: float|None
+    customer_id: uuid.UUID|None
+    company_id: uuid.UUID|None
+    date_invoice: datetime|None
+    iva_amount: str|None
+    ieps_amount: str|None
+    cost_center: str|None
+    exchange_rate: str|None
+    total: str|None
+    subtotal: str|None|Decimal
+    payment_condition: str|None
+    cost_center: str|None
+    iva_amount_withheld: str|None|Decimal
+    observations: str|None
     link_invoices_detail: list[InvoiceDetailsOutput] = []
     link_invoices_fix_data: InvoiceFixedDataOutput = {}
     customer: CustomerOutput = {}

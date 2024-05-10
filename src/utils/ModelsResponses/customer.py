@@ -1,5 +1,5 @@
 from sqlmodel import SQLModel
 
 class CustomerOutput(SQLModel):
-    name: str
+    name: str|None
     short_name: str|None
