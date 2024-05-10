@@ -5,7 +5,10 @@ from collections.abc import Mapping, Iterable
 
 
 def deep_type_to_string(data):
-    """Recursively convert certain types to strings in a data structure."""
+    """Recursively convert certain types to strings and sanitize nulls in a data structure."""
+    if hasattr(data, "to_dict"):
+        data = data.to_dict()
+
     if isinstance(data, (uuid.UUID, datetime, date, time, Decimal)):
         return str(data)
     elif isinstance(data, Mapping):

@@ -349,9 +349,8 @@ def invoices_list(data, context):
 
             #     results = repository.get_invoices_for_credit_notes(filter)
             # else:
-            results = repository.get_invoices_by_filters(filter)
+        return Ok(repository.get_invoices_by_filters(filter))
 
-            return Ok(results)
     except Exception as e:
         return Err(f"Unexpected error: {str(e)}")
 

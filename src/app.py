@@ -8,6 +8,8 @@ from ds_message_handler import message_processor
 from application.business import business_logic
 from ds_protobus.protobus_factory import ProtobusFactory
 
+from domain.utils.data_sanitization_utils import deep_type_to_string
+
 APP_NAME = os.getenv("APP_NAME", "default")
 LOGGIN_LEVEL = os.getenv("LOGGIN_LEVEL", "INFO")
 TOPICS = os.environ["TOPICS"]
@@ -38,4 +40,4 @@ def handler(data, context):
     logger.info(f"data: {data}")
     response = business_logic(data, context)
     logger.info(f"response: {response}")
-    return response
+    return deep_type_to_string(response)

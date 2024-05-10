@@ -1,7 +1,6 @@
-from typing import Optional, Union
-from fastapi.encoders import jsonable_encoder
-from pydantic import BaseModel
-from sqlmodel import Field, SQLModel, JSON
+from typing import Optional
+
+from sqlmodel import Field, SQLModel
 from datetime import datetime
 import pendulum
 
@@ -17,18 +16,7 @@ class ModelBase(SQLModel):
     updated_by: Optional[str] = Field(default=None, max_length=150)
     updated_at: Optional[datetime] = Field(default_factory=mexico_current_time)
 
-
-class ModelSerialize(SQLModel):
-    def _serialize_model_instance(cls, instance: BaseModel) -> BaseModel:
-        output_fields = cls.model_fields.keys()
-        serialized_instance = cls(**{field_name: getattr(instance, field_name) for field_name in output_fields})
-        return jsonable_encoder(serialized_instance)
-
-    @classmethod
-    def serialize_model_instances(cls, instances: Union[BaseModel, list[BaseModel]]) -> Union[BaseModel, list[BaseModel]]:
-        if not isinstance(instances, list):
-            # Si solo hay un modelo, llamamos a la función para un solo modelo
-            return cls._serialize_model_instance(cls, instances)
-        
-        # Si hay una lista de modelos, los serializamos uno por uno
-        return [cls._serialize_model_instance(cls, instance) for instance in instances]
+    def to_dict(self):
+        return {
+            column.name: getattr(self, column.name) for column in self.__table__.columns
+        }
