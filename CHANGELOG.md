@@ -1,3 +1,17 @@
+## 0.24.1 (2024-05-10)
+
+### Fix
+
+- CHanged join object_status
+- Remove ieps_amount from creditNote
+
+### Refactor
+
+- **add-space**: add space to test
+- refact endpoints
+- Attributes are added to FilterCreditNotes and the version is changed
+- Improvements in credit note tables when listing
+
 ## 0.24.0 (2024-05-09)
 
 ### Feat
