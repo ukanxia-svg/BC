@@ -20,9 +20,8 @@ def get_product_list(_filtersbilling, context):
         formatted_results = [replace_to_str(company) for company in search_results]
 
         return Ok(formatted_results)
-
-
-@register_action("billing-collect.search-company.in")
+    
+@register_action("billing-collect.company.search.in")
 def get_search_company(_filtersbilling, context):
     filters = FilterCompaniSubsidiaryProducts(**_filtersbilling)
     with SessionManager() as session_manager:
@@ -32,8 +31,7 @@ def get_search_company(_filtersbilling, context):
         )
         formatted_results = [replace_to_str(company) for company in search_results]
         return Ok(formatted_results)
-
-
+    
 @register_action("billing-collect.company.list.in")
 def get_company_list(data, context):
     try:
@@ -59,11 +57,8 @@ def get_company_list(data, context):
                     "regimenfiscal_short_name": company.regimenfiscal_short_name,
                     "regimenfiscal_name": company.regimenfiscal_name,
                     "regimenfiscal_long_name": company.regimenfiscal_long_name,
-                    "regimen_object_status_id": str(company.regimen_object_status_id),
-                }
-                for company in companies
-            ]
+                    "regimen_object_status_id": str(company.regimen_object_status_id)
+                } for company in companies]
             return Ok(formatted_results)
     except Exception as e:
-        # Aquí se captura y se registra cualquier error específico
         return Err(f"Unexpected error: {str(e)}")

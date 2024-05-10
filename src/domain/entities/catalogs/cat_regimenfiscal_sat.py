@@ -4,6 +4,9 @@ from ..base_entity import ModelBase
 from domain.utils.constants import SCHEMA_BILLING
 import uuid
 
+if TYPE_CHECKING:
+    from domain.entities.customers.customer_name_regimenfiscal import CustomerNameRegimenFiscal
+
 class CatRegimenfiscalSat(ModelBase, table=True):
     __tablename__ = "cat_regimenfiscal_sat"
     __table_args__ = {"schema": SCHEMA_BILLING, "extend_existing": True}
@@ -15,3 +18,4 @@ class CatRegimenfiscalSat(ModelBase, table=True):
     long_name: str = Field(default=None)
     object_status_id: Optional[uuid.UUID]
     
+    customer_name_regimenfiscals: List["CustomerNameRegimenFiscal"] = Relationship(back_populates="cat_regimenfiscal_sat")
