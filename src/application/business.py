@@ -3,6 +3,7 @@ from result import Err, Ok
 from google.protobuf.json_format import MessageToDict
 from domain.utils.constants import ErrorCode, Information
 from application.events_manager import DOMAIN_EVENTS
+from domain.utils.data_sanitization_utils import deep_type_to_string
 from .actions import call
 
 
@@ -28,7 +29,7 @@ def business_logic(data, context) -> dict:
         case Ok(value):
             logger.info(f"action_response: {action_response}")
             result = {
-                "response": value,
+                "response": deep_type_to_string(value),
                 "domain_events": DOMAIN_EVENTS.get(event),
                 "error": None,
             }
