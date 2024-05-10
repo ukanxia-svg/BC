@@ -3,7 +3,7 @@ from typing import TYPE_CHECKING, List
 
 from domain.utils.constants import SCHEMA_BILLING
 from ..base_entity import ModelBase
-from sqlmodel import Field, Relationship, SQLModel
+from sqlmodel import Field, Relationship
 import uuid
 
 if TYPE_CHECKING:
@@ -17,6 +17,7 @@ if TYPE_CHECKING:
     from domain.entities.catalogs.cat_moneda_sat import CatMonedaSat
     from domain.entities.catalogs.cat_metodopago_sat import CatMetodoPagoSat
     from domain.entities.catalogs.cat_formapago_sat import CatFormaPagoSat
+    from domain.entities.catalogs.object_status import ObjectStatus
 
 class Invoices(ModelBase, table=True):
     __tablename__ = "invoices"
@@ -24,7 +25,7 @@ class Invoices(ModelBase, table=True):
     invoice_id: uuid.UUID = Field(primary_key=True, default=None)
     folio: str = Field(default=None)
     customer_id: uuid.UUID = Field(default=None, foreign_key=f"{SCHEMA_BILLING}.customers.customer_id")
-    object_status_id: uuid.UUID = Field(default=None)
+    object_status_id: uuid.UUID = Field(default=None, foreign_key=f"{SCHEMA_BILLING}.object_status.object_status_id")
     company_id: uuid.UUID = Field(default=None, foreign_key=f"{SCHEMA_BILLING}.companies.company_id")
     subsidiary_id: uuid.UUID = Field(default=None)
     product_id: uuid.UUID = Field(default=None)
@@ -57,6 +58,7 @@ class Invoices(ModelBase, table=True):
     link_invoices_detail: list["InvoiceDetails"] = Relationship(back_populates="invoice_data_detail")
     link_invoices_fix_data: "InvoiceFixData" = Relationship(back_populates="invoice_fix_data")
     customer: "Customers" = Relationship(back_populates="link_customers")
+    status: "ObjectStatus" = Relationship(back_populates="link_object_status")
     forma_pago: "CatFormaPagoSat" = Relationship(back_populates="link_forma_de_pagos")
     metodo_pago: "CatMetodoPagoSat" = Relationship(back_populates="link_metodo_de_pagos")
     cat_moneda_sat: "CatMonedaSat" = Relationship(back_populates="link_moneda_sat")

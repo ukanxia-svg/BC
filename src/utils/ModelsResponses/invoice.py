@@ -1,6 +1,8 @@
 from datetime import datetime
 from decimal import Decimal
+from typing import TYPE_CHECKING
 import uuid
+
 from domain.entities.base_entity import ModelSerialize
 from domain.entities.catalogs.cat_metodopago_sat import CatMetodoPagoSat
 from domain.entities.catalogs.cat_moneda_sat import CatMonedaSat
@@ -10,7 +12,8 @@ from utils.ModelsResponses.cat_forma_pago import CatFormaPagoOutput
 from utils.ModelsResponses.customer import CustomerOutput
 from utils.ModelsResponses.invoice_details import InvoiceDetailsOutput
 from utils.ModelsResponses.invoice_fixe_data import InvoiceFixedDataOutput
-
+from utils.ModelsResponses.object_status import ObjectStatusOutput
+    
 
 class InvoicesOutput(ModelSerialize):
     invoice_id: uuid.UUID
@@ -35,3 +38,7 @@ class InvoicesOutput(ModelSerialize):
     forma_pago: CatFormaPagoOutput|None = None
     cat_moneda_sat: CatMonedaSat|None = None
     metodo_pago: CatMetodoPagoSat|None = None
+
+
+class InvoiceWithStatus(InvoicesOutput):
+    status: str|None

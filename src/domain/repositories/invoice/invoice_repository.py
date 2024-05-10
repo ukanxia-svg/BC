@@ -5,7 +5,7 @@ from sqlmodel import select
 import sqlalchemy as sa
 
 from domain.utils.filtersOperation import apply_filters
-from utils.ModelsResponses.invoice import InvoicesOutput
+from utils.ModelsResponses.invoice import InvoiceWithStatus, InvoicesOutput
 from ..base_repository import BaseRepository
 from domain.entities.invoice.invoices import Invoices
 from domain.entities.invoice.invoice_details import InvoiceDetails
@@ -367,6 +367,7 @@ class InvoiceRepository(BaseRepository):
             date_end = datetime.strptime(filters.date_end, "%d/%m/%Y").date()
             query = query.where(Invoices.date_invoice.between(date_init, date_end))
         results = self.session.session.exec(query).all()
+        status = [result.status.cat_status.name for result in results]
         return InvoicesOutput.serialize_model_instances(results)
 
     def get_invoices_for_credit_notes(self, filter: FilterBilling):
