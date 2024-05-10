@@ -29,4 +29,4 @@ class Company(ModelBase, table=True):
     )
     object_status_id: uuid.UUID = Field(default=None)
 
-    linkCompany: "Invoices" = Relationship(back_populates="company")
+    linkCompany: list["Invoices"] = Relationship(back_populates="company")
