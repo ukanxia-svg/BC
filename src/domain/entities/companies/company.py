@@ -2,6 +2,7 @@ import uuid
 from domain.entities.base_entity import ModelBase
 from sqlmodel import Field, Relationship
 from domain.utils.constants import SCHEMA_BILLING
+from typing import TYPE_CHECKING, List
 
 
 
