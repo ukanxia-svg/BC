@@ -10,7 +10,7 @@ from domain.entities.payments.bank_deposit import BankDeposit
 from domain.entities.catalogs.cat_banking_institutions import CatBankingInstitution
 from domain.entities.payments.payment_bank_deposit import PaymentBankDeposit
 
-from domain.utils.data_sanitization_utils import deep_type_to_string
+
 from infrastructure.session_manager import SessionManager
 from domain.repositories.payments.payments import (
     BankDepositRepository,
@@ -20,7 +20,6 @@ from domain.repositories.payments.payments import (
     CatTaxesRepository,
     RelationshipPaymentInvoiceRepository,
 )
-
 from datetime import datetime
 from domain.entities.filter import FilterBilling, UpdateCustomer
 from domain.utils.replace_to_str import replace_to_str
@@ -259,9 +258,7 @@ def get_payment_list(filters, context):
         session = context.get("session")
         filters_billing = FilterBilling(**filters)
 
-        payments = deep_type_to_string(
-            PaymentRepository(session).get_payment_list(filters_billing)
-        )
+        payments = PaymentRepository(session).get_payment_list(filters_billing)
 
         if not payments:
             return Ok([])

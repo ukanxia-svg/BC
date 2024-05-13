@@ -42,3 +42,5 @@ REQUIRED_INVOICE_FIELDS= ["invoice_id","amount_relate_invoice","tax_id"]
 REQUIRED_PAYMENT_FIELDS= ["payment_id","payment_date","amount_relate_payment","tax_id"]
 SIZES_PER_PAGE =[2, 50, 100, 250]
 FILTERS_PAYMENT_INVOICE =["page","per_page", "date_init", "date_end"]
+
+INVOICE_STATUS_CREATED = "219f527d-e27a-4453-bd06-8bf12fa04e39"

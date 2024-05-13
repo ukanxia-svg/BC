@@ -1,9 +1,14 @@
 from typing import TYPE_CHECKING, List, Optional
 from sqlmodel import Field, Relationship
+
 from ..base_entity import ModelBase, mexico_current_time
 from datetime import datetime
 from domain.utils.constants import SCHEMA_BILLING
 import uuid
+
+
+if TYPE_CHECKING:
+    from domain.entities.invoice.invoice_details import InvoiceDetails
 
 class CatProductosServiciosSat(ModelBase, table=True):
     __tablename__ = "cat_productos_servicios_sat"
@@ -16,3 +21,7 @@ class CatProductosServiciosSat(ModelBase, table=True):
     ieps_trasladado: str = Field(default=None) 
     palabras_similares: str = Field(default=None)
     object_status_id: Optional[uuid.UUID]
+
+    link_productos_servicios: list["InvoiceDetails"] = Relationship(
+        back_populates="productos_servicios"
+    )
