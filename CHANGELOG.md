@@ -1,4 +1,13 @@
-## 0.25.4 (2024-05-13)
+## 0.26.0 (2024-05-13)
+
+### Feat
+
+- **Preba-Version**: Se añade el comebtario para laidar el cambio de versión
+
+### Fix
+
+- **Cambio-Version**: Se cambia la version para arreglar versionamiento
+- **Prueba-Version**: Se añade un cambio pequeño para valdiar el versionado en el changelog
 
 ## 0.25.3 (2024-05-10)
 
