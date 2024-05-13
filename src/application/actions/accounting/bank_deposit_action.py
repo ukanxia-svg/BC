@@ -25,7 +25,6 @@ def create_bank_deposit_payment(data, context):
             logger.info(f"bank_deposit: {bank_deposit}")
             repository.deposit_add(bank_deposit)
 
-            logger.info(f"payment: {payment}")
             repository.deposit_add(payment)
 
         return Ok("payment_created")
