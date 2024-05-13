@@ -1,3 +1,5 @@
+## 0.25.4 (2024-05-13)
+
 ## 0.25.3 (2024-05-10)
 
 ### Fix
@@ -337,7 +339,7 @@
 
 ### Feat
 
-- Add new event "billing-collect-relate-invoices-list-in" 
+- Add new event "billing-collect-relate-invoices-list-in"
 - Add new event "billing-collect-relate-payments-list-in"
 - Remove event "billing-collect-payments-invoices-list-in"
 
