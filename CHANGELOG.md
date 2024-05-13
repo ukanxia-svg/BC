@@ -1,3 +1,16 @@
+## 0.27.1 (2024-05-13)
+
+### Fix
+
+- Se sube intrgracion y creacion de un evento de poliza para la parte de invoices
+- Se sube intrgracion y creacion de un evento de poliza para la parte de invoices
+- Se actualizan cambios de companies
+- Se actualizan cambios de companies
+- Se actualizan cambios de companies
+- Se actualizan cambios de companies
+- Se actualizan cambios de companies
+- Se actualizan cambios de companies
+
 ## 0.27.0 (2024-05-13)
 
 ### Feat
