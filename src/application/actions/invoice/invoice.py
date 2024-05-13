@@ -440,7 +440,7 @@ def get_invoice_relationship_search_cfdi(_filtersbillingcfdi, context):
         logger.error(f"Error executing action {event}: {e}", exc_info=True)
         return Err(ErrorCode.INVALID_DATA)
 
-@register_action("billing-collect.policy.search.in")
+@register_action("billing-collect.policy-by-clasification.search.in")
 def get_policy_name_by_classification(_filterpolicybyclassification, context):
     filters = FilterPolicyByClassification(**_filterpolicybyclassification)
     with SessionManager() as session_manager:
