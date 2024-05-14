@@ -11,15 +11,18 @@ from domain.entities.invoice.invoices import Invoices
 from domain.entities.invoice.invoice_details import InvoiceDetails
 from domain.repositories.credit.credit import CreditNoteInvoice
 from domain.entities.filter import FilterBilling
+from domain.entities.invoice.billing_policy_setup import PolicySetup
 from datetime import datetime
 from domain.entities.catalogs.cat_status import CatStatus
 from domain.entities.catalogs.object_status import ObjectStatus
+from domain.utils.status_enums import Generico
 
 from domain.entities.invoice.general_public import GeneralPublic
 from domain.entities.invoice.invoice_fix_data import InvoiceFixData
 from domain.entities.customers.customers import Customers
 from domain.entities.invoice.electronic_postmark import ElectronicPostmark
 from domain.entities.filter import FilterInvoiceForCFDIRelationship
+from domain.entities.filter import FilterPolicyByClassification
 from domain.utils.constants import SCHEMA_BILLING
 from datetime import datetime
 
@@ -521,3 +524,31 @@ class InvoiceRepository(BaseRepository):
             )
 
         return final_results
+
+    def get_policy_name_by_classification(self, filter: FilterPolicyByClassification):
+        if (not filter.cat_invoice_type_id or not filter.cat_invoice_subcategory_id or 
+            not filter.cat_invoice_operation_class_id or not filter.cat_payment_invoice_id):
+            return []
+
+        active_status_uuid = Generico.ACTIVO.value
+        query = select(PolicySetup).where(PolicySetup.object_status_id == active_status_uuid)
+
+        if filter.cat_invoice_type_id:
+            query = query.where(PolicySetup.cat_invoice_type_id == filter.cat_invoice_type_id)
+        if filter.cat_invoice_subcategory_id:
+            query = query.where(PolicySetup.cat_invoice_subcategory_id == filter.cat_invoice_subcategory_id)
+        if filter.cat_invoice_operation_class_id:
+            query = query.where(PolicySetup.cat_invoice_operation_class_id == filter.cat_invoice_operation_class_id)
+        if filter.cat_payment_invoice_id:
+            query = query.where(PolicySetup.cat_payment_invoice_id == filter.cat_payment_invoice_id)
+        
+        results = self.session_manager.session.exec(query).all()
+
+        return [
+            {
+                "billing_policy_setup_id": policy.billing_policy_setup_id,
+                "name": policy.name,
+                "description": policy.description
+            }
+            for policy in results
+        ]

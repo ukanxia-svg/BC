@@ -34,8 +34,9 @@ from domain.entities.invoice.invoice_fix_data import InvoiceFixData
 from domain.entities.invoice.general_public import GeneralPublic
 from domain.entities.invoice.flight_plan import FlightPlan
 from domain.entities.invoice.invoice_cuenta_terceros import InvoiceCuentaTerceros
+from domain.entities.invoice.billing_policy_setup import PolicySetup
 from application.actions.custom_action import register_action
-from domain.entities.filter import FilterBilling, FilterInvoiceForCFDIRelationship
+from domain.entities.filter import FilterBilling, FilterInvoiceForCFDIRelationship, FilterPolicyByClassification
 
 USER_ACTIONS = "MJTH"
 
@@ -183,9 +184,10 @@ def invoice_created(data, context):
                 return Err(f"Unexpected error: {str(e)}")
 
 def import_retained_calculations(amount_retained, type_retained, subtotal):
-    if type_retained == "millar":
-        return 1000 * amount_retained
-    elif type_retained == "porcentaje":
+    if type_retained == "Millar":
+        percentage_value = amount_retained / 100
+        return 1000 * percentage_value
+    elif type_retained == "Porcentaje":
         return (amount_retained / 100) * subtotal
     return 0
 
@@ -437,3 +439,12 @@ def get_invoice_relationship_search_cfdi(_filtersbillingcfdi, context):
     except Exception as e:
         logger.error(f"Error executing action {event}: {e}", exc_info=True)
         return Err(ErrorCode.INVALID_DATA)
+
+@register_action("billing-collect.policy-by-clasification.search.in")
+def get_policy_name_by_classification(_filterpolicybyclassification, context):
+    filters = FilterPolicyByClassification(**_filterpolicybyclassification)
+    with SessionManager() as session_manager:
+        invoice_repo = InvoiceRepository(PolicySetup, session_manager)
+        filter_results = invoice_repo.get_policy_name_by_classification(filters)
+
+        return Ok(filter_results)
