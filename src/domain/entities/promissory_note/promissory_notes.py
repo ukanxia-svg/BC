@@ -7,7 +7,7 @@ from domain.utils.constants import SCHEMA_BILLING
 import uuid
 
 
-class Promissory_note(ModelBase):
+class PromissoryNote(ModelBase):
     __tablename__ = "promissory_notes"
     __table_args__ = {"schema": SCHEMA_BILLING, "extend_existing": True}
     promissory_note_id: Optional[uuid.UUID] = Field(default=None)
