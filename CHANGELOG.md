@@ -1,3 +1,11 @@
+## 0.28.1 (2024-05-15)
+
+### Fix
+
+- Se sube integracion de subjects
+- Se sube integracion de subjects
+- Se sube integracion de subjects
+
 ## 0.28.0 (2024-05-15)
 
 ### Feat
