@@ -173,7 +173,6 @@ def check_addenda_usage(data, context):
         with SessionManager() as session_manager:
             addendas_repository = AddendasRepository(session_manager)
 
-            print("Result: ", addendas_repository.is_addenda_used(data["addenda_id"]))
             return Ok(addendas_repository.is_addenda_used(data["addenda_id"]))
     except Exception as e:
         logger.error(e)
