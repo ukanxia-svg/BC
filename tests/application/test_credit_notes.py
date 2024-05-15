@@ -6,7 +6,7 @@ from result import Ok
 
 
 def test_credit_note_add():
-    context = context_create("billing-collect-credit-note-create-in")
+    context = context_create("billing-collect.credit-note.create.in")
     data = generate_credit_note()
 
     response = credit_notes.create_credit_note(data, context)
@@ -18,7 +18,7 @@ def test_credit_note_add():
 
 
 def test_credit_note_search():
-    context = context_create("billing-collect-filter-credit-note-in")
+    context = context_create("billing-collect.filter-credit-note.in")
     data = {
         "credit_note_folio": "12301",
         "date": "03/05/2024",
@@ -37,7 +37,7 @@ def test_credit_note_search():
 
 
 def test_non_related_invoices():
-    context = context_create("billing-collect-invoice-list-in")
+    context = context_create("billing-collect.invoice.list.in")
     data = {
         # "customer_ids": "f3eb7f2a-a015-46be-a5f1-ca80ef8ac39a"
         # "company_id": "f4c73379-c66c-4980-a261-dc56e50918ad",

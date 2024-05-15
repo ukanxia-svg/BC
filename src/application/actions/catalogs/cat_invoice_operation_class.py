@@ -1,5 +1,3 @@
-from domain.utils.replace_to_str import replace_to_str
-
 from application.actions.custom_action import register_action
 from infrastructure.session_transaction import session_transaction
 from result import Ok, Err
@@ -9,7 +7,7 @@ from domain.repositories.catalogs.cat_invoice_operation_class_repository import 
 )
 
 
-@register_action("billing-collect-cat-invoice-operation-class-search-in")
+@register_action("billing-collect.cat-invoice-operation-class.search.in")
 @session_transaction
 def search_entity_cat_invoice_operation_class(data, context):
     try:
@@ -24,7 +22,7 @@ def search_entity_cat_invoice_operation_class(data, context):
             result_dict = {
                 column: getattr(result, column, None) for column in result._fields
             }
-            formatted_results.append(replace_to_str(result_dict))
+            formatted_results.append(result_dict)
 
         return Ok(formatted_results)
     except Exception as e:

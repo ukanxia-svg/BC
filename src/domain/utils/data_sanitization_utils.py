@@ -1,0 +1,24 @@
+from datetime import datetime, date, time
+import uuid
+from decimal import Decimal
+from collections.abc import Mapping, Iterable
+
+
+def deep_type_to_string(data):
+    """Recursively convert certain types to strings and sanitize nulls in a data structure."""
+    if hasattr(data, "to_dict"):
+        data = data.to_dict()
+
+    if isinstance(data, (uuid.UUID, datetime, date, time, Decimal)):
+        return str(data)
+    elif isinstance(data, Mapping):
+        return {key: deep_type_to_string(value) for key, value in data.items()}
+    elif isinstance(data, Iterable) and not isinstance(data, (str, bytes)):
+        return type(data)(deep_type_to_string(item) for item in data)
+    else:
+        return sanitize_null_values(data)
+
+
+def sanitize_null_values(data, replace=""):
+    """Replace None values with a specified value, default is an empty string."""
+    return replace if data is None else data

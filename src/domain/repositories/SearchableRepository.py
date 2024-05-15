@@ -57,19 +57,18 @@ class SearchableRepository(BaseRepository):
         builder = QueryBuilder(self.model)
         self.add_joins(builder)
         self.add_conditions(builder, search_query)
-        if "object_status_id" in inspect(self.model).attrs.keys():
-            model_columns = [
-                getattr(self.model, attr.key)
-                for attr in inspect(self.model).attrs
-                if attr.key != "object_status_id"
-            ]
-            builder.add_select_columns(
-                *model_columns, CatStatus.name.label("object_status_id")
-            )
-        else:
-            builder.add_select_columns(
-                *[getattr(self.model, attr.key) for attr in inspect(self.model).attrs]
-            )
+        model_attrs = inspect(self.model).attrs
+        
+        model_columns = [
+             getattr(self.model, attr.key)
+             for attr in model_attrs
+             if attr.key not in ["object_status_id", "link_forma_de_pagos", "link_moneda_sat", "link_metodo_de_pagos", "link_productos_servicios", "link_regimen_fiscales", "link_invoices_type"]
+             ]
+        
+        if "object_status_id" in model_attrs.keys():
+             model_columns.append(CatStatus.name.label("object_status_id"))
+             builder.add_select_columns(*model_columns)
+
 
         query = builder.build()
 

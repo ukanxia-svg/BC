@@ -16,7 +16,7 @@ def test_invoice_insert():
 
 
 # def test_invoice_list():
-#     context = context_create("billing-collect-invoice-list-in")
+#     context = context_create("billing-collect.invoice.list.in")
 #     filters = {}
 #     response = invoice.invoices_list(filters, context)
 
