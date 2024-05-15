@@ -1,3 +1,15 @@
+## 0.28.0 (2024-05-15)
+
+### Feat
+
+- **requirements.txt**: ds_protobus
+
+## 0.27.2 (2024-05-14)
+
+### Fix
+
+- **pre-commit**: Se agrega un hook para la validación de cz commit
+
 ## 0.27.1 (2024-05-13)
 
 ### Fix
