@@ -177,8 +177,8 @@ class PaymentRepository:
         if filter_billing.date_init or filter_billing.date_end:
             query_builder.add_date_range_condition(
                 payment_table.created_at,
-                filter_billing.payment_date,
-                filter_billing.payment_date,
+                filter_billing.date_init,
+                filter_billing.date_end,
             )
 
         conditions = [
