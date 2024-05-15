@@ -267,6 +267,41 @@ def get_payment_list(filters, context):
         return Err(f"Unexpected error: {str(e)}")
 
 
+
+@register_action("billing-collect.payment.debug.in")
+@session_transaction
+def debug_payment(payment_info, context):
+    session = context.get("session")
+    payment_dict = payment_info.copy()
+    payment_dict.update(
+        {
+            "object_status_id": "018ef37c-938e-7ad0-9528-50c28ead6377",
+        }
+    )
+    PaymentRepository(session).update_payment(payment_dict)
+    return Ok("Debug created")
+
+
+@register_action("billing-collect.payment.disassociate.in")
+@session_transaction
+def disassociate_payment(payment_info, context):
+    session = context.get("session")
+    payment_dict = payment_info.copy()
+    payment_dict.update(
+        {
+            "object_status_id": "018ef37c-938e-7ad0-9528-50c28ead6377",
+            "customer_id": None,
+            "total_amount": None,
+            "subtotal_amount": None,
+            "cat_tax_id": None,
+            "tax_amount": None,
+            "object_status_id": "018ef37c-244c-7c98-9730-cd609b2e57ac",
+        }
+    )
+    PaymentRepository(session).update_payment(payment_dict)
+    return Ok("Debug created")
+
+
 @register_action("billing-collect.relate-invoices.list.in")
 def get_invoices_to_relate(_filterspaymentinvoice, context):
 
