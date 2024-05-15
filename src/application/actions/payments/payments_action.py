@@ -230,7 +230,7 @@ def get_payment_list(filters, context):
         return Err(f"Unexpected error: {str(e)}")
 
 
-@register_action("billing-collect-relate-invoices-list-in")
+@register_action("billing-collect.relate-invoices.list.in")
 def get_invoices_to_relate(_filterspaymentinvoice, context):
 
     filters_args = parse_request_payment_invoice_list(_filterspaymentinvoice)
@@ -289,7 +289,7 @@ def get_invoices_to_relate(_filterspaymentinvoice, context):
     )
 
 
-@register_action("billing-collect-relate-payments-list-in")
+@register_action("billing-collect.relate-payments.list.in")
 def get_payments_to_relate(_filterspaymentinvoice, context):
 
     filters_args = parse_request_payment_invoice_list(_filterspaymentinvoice)
@@ -350,7 +350,7 @@ def get_payments_to_relate(_filterspaymentinvoice, context):
     )
 
 
-@register_action("billing-collect-create-relationship-payment-invoice-in")
+@register_action("billing-collect.relationship-payment-invoice.create.in")
 def create_relationship_payment_invoice(payload_data, context):
 
     data = parse_request_create_payment_invoice(payload_data)
