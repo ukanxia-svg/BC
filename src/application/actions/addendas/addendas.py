@@ -91,18 +91,39 @@ def create_new_addenda(data, context):
         logger.error(e)
         return Err(ErrorCode.UNEXPECTED_ERROR.value)
     
-@register_action("billing-collect.addenda.update-status.in")
-def update_addenda_status(data, context):
+@register_action("billing-collect.addenda.update.in")
+def update_addenda(data, context):
     try:
         with SessionManager() as session_manager:
             addenda_repository = AddendasRepository(session_manager)
+            controls_repository = ControlsForAddendaRepository(session_manager)            
 
-            if data.get("addenda_id") and data.get("object_status_id"):
-                addenda_repository.update_addenda_status(
-                    data.get("addenda_id"), data.get("object_status_id")
-                )
+            proxy = StatusProxy()
+            data["object_status_id"] = proxy.buscar_por_nombre(
+                "GENERICO", data["object_status_id"]
+            )
+            addenda_repository.update_addenda(Addenda(**data))
 
-            return Ok("Addenda updated")
+            controls_repository.delete_addenda_controls_by_addenda(data.get("addenda_id"))
+
+            if data.get("addenda_controls").get("header"):
+                for control in data.get("addenda_controls").get("header"):
+                    control["object_status_id"] = proxy.buscar_por_nombre(
+                        "GENERICO", control.get("object_status_id")
+                    )
+                    controlRef = ControlsForAddenda(**control)
+                    controlRef.control_position = "header"
+                    controls_repository.controls_for_addenda_add(ControlsForAddenda(**control))
+            if data.get("addenda_controls").get("detail"):
+                for control in data.get("addenda_controls").get("detail"):
+                    control["object_status_id"] = proxy.buscar_por_nombre(
+                        "GENERICO", control.get("object_status_id")
+                    )
+                    controlRef = ControlsForAddenda(**control)
+                    controlRef.control_position = "detail"
+                    controls_repository.controls_for_addenda_add(ControlsForAddenda(**control))
+            
+            return Ok("Addenda updated successfully")
     except Exception as e:
         logger.error(e)
         return Err(ErrorCode.UNEXPECTED_ERROR.value)
@@ -129,6 +150,31 @@ def get_addenda_controls_by_client(data, context):
             
         return Ok(formatted_results)
             
+    except Exception as e:
+        logger.error(e)
+        return Err(ErrorCode.UNEXPECTED_ERROR.value)
+    
+@register_action("billing-collect.addenda.delete.in")
+def addenda_delete(data, context):
+    try:
+        with SessionManager() as session_manager:
+            addendas_repository = AddendasRepository(session_manager)
+            
+            addendas_repository.delete_addenda(data["addenda_id"])
+
+        return Ok("Deleted addenda successfully")
+    except Exception as e:
+        logger.error(e)
+        return Err(ErrorCode.UNEXPECTED_ERROR.value)
+    
+@register_action("billing-collect.is-addenda-used.in")
+def check_addenda_usage(data, context):
+    try:
+        with SessionManager() as session_manager:
+            addendas_repository = AddendasRepository(session_manager)
+
+            print("Result: ", addendas_repository.is_addenda_used(data["addenda_id"]))
+            return Ok(addendas_repository.is_addenda_used(data["addenda_id"]))
     except Exception as e:
         logger.error(e)
         return Err(ErrorCode.UNEXPECTED_ERROR.value)
