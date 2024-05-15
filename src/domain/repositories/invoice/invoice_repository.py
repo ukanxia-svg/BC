@@ -24,7 +24,6 @@ from domain.entities.invoice.electronic_postmark import ElectronicPostmark
 from domain.entities.filter import FilterInvoiceForCFDIRelationship
 from domain.entities.filter import FilterPolicyByClassification
 from domain.utils.constants import SCHEMA_BILLING
-from datetime import datetime
 
 
 class InvoiceRepository(BaseRepository):
