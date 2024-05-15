@@ -40,5 +40,5 @@ class ActionTypes(Enum):
 REQUIRED_PRIMARY_FIELDS= ["created_by","currency_id","customer_id","company_id","subsidiary_id","reference_bankfeed", "invoices_list","payments_list"]
 REQUIRED_INVOICE_FIELDS= ["invoice_id","amount_relate_invoice","tax_id"]
 REQUIRED_PAYMENT_FIELDS= ["payment_id","payment_date","amount_relate_payment","tax_id"]
-SIZES_PER_PAGE =[2, 50, 100, 250]
-FILTERS_PAYMENT_INVOICE =["page","per_page", "date_init", "date_end"]
+SIZES_PER_PAGE =[5, 50, 100, 250]
+FILTERS_PAYMENT_INVOICE =["page","per_page"]

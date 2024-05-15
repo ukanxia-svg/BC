@@ -253,7 +253,7 @@ def get_invoices_to_relate(_filterspaymentinvoice, context):
             invoices.append(
                 ResponseInvoice(
                     invoice_id=invoice.invoice_id,
-                    folio=invoice.folio,
+                    folio="",
                     amount=invoice.subtotal,
                     amount_related=invoice.amount_related,
                     amount_to_relate=(
@@ -266,10 +266,12 @@ def get_invoices_to_relate(_filterspaymentinvoice, context):
                     company_id=invoice.company_id,
                     company_name=invoice.company_name,
                     customer_id=invoice.customer_id,
-                    currency=invoice.c_moneda,
+                    currency_symbol=invoice.currency_symbol,
+                    currency_name=invoice.currency_name,
+                    currency_id=invoice.currency_id,
                     invoice_status=invoice.invoice_status,
                     object_status_id=invoice.object_status_id,
-                    invoice_date=str(invoice_date.in_tz(TZ)),
+                    invoice_date=str(invoice_date.format('DD/MM/YYYY')),
                 )
             )
 
