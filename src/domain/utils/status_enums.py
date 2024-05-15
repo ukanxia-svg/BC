@@ -8,7 +8,7 @@ class Facturas(Enum):
         "PENDIENTE DE ENTREGA",
     )
     EN_TRANSITO = ("219f527d-e27a-4453-bd06-8bf12fa04e39", "EN TRANSITO")
-    PENDIENTE_DE_PAGO = ("018e7740-1d2f-7d84-966a-212f0501728a", "PENDIENTE DE PAGO")
+    PENDIENTE_DE_PAGO = ("89a35c35-ce32-4743-8783-f4ffd24bcdd2", "PENDIENTE DE PAGO")
     PAGADA = ("4dde4c7a-5779-44f6-a92b-1258c2b28d6d", "PAGADA")
     PAGADA_TEST = ("744deee0-304c-48c7-a21d-d2a9d6623813", "PAGADO")
     CANCELADO = ("d608e606-1a09-4a92-92d9-d31c0c3e6b40", "CANCELADO")
@@ -39,6 +39,10 @@ class Pagos(Enum):
     PAGADO_PARCIAL = ("cec97987-ac1d-42dd-82ed-c9eda74fdd5b", "PAGADO PARCIAL")
     PAGADO_TOTAL = ("3ec334eb-c13e-4fb7-be56-821f6cb98f53", "PAGADO TOTAL")
     DESCUENTOS = ("9ecbe94d-c83c-417b-8823-54c4fa4ac981", "DESCUENTOS")
+    "GAVV"
+    CREATE= ("018ef37c-244c-7c98-9730-cd609b2e57ac", "CREADO")
+    SIN_APLICAR= ("018ef37c-426d-7221-a76b-45d3cdfcc882", "SIN APLICAR")
+    PARCIALMENTE_APLICADO= ("018ef37c-5798-7b8d-aa85-c643deb7bc01", "PARCIALMENTE APLICADO")
 
     def __new__(cls, id, descripcion):
         obj = object.__new__(cls)

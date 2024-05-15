@@ -22,14 +22,22 @@ def parse_request_payment_invoice_list(request:dict) -> RequestRPaymentInvoice |
             for key in FILTERS_PAYMENT_INVOICE:
                 if key not in request.keys():
                     return Err(f"{ErrorMessage.KEY_NOT_FOUND_OR_EMPTY.name}: {key}")
+                
+        if "date_init" not in request and "date_end" not in request:
+            return Err(f"{ErrorMessage.INIT_OR_END_DATE_IS_REQUIRED.name}")
         
-        date_init = pendulum.parse(request["date_init"], strict=False)
-        date_end = pendulum.parse(request["date_end"], strict=False)
+        if "company_id" not in request and "customer_id" not in request:
+            return Err(f"{ErrorMessage.COMPANY_OR_CUSTOMER_IS_REQUIRED.name}")
+            
+        if "date_init"  in request and "date_end"  in request:
         
-        
-        
-        if not ( date_end >= date_init ):
-            return Err(f"{ErrorMessage.DATE_END_MUST_BE_MAJOR_OR_EQUAL_THAN_DATE_INIT.name}")
+            date_init = pendulum.parse(request["date_init"], strict=False)
+            date_end = pendulum.parse(request["date_end"], strict=False)
+            
+            
+            
+            if not ( date_end >= date_init ):
+                return Err(f"{ErrorMessage.DATE_END_MUST_BE_MAJOR_OR_EQUAL_THAN_DATE_INIT.name}")
     
         
         page =  request["page"]
