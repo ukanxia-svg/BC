@@ -37,6 +37,8 @@ class SubjectsRepository:
             statement = statement.where(SubjectsSubsidiaryDocuments.cat_document_type_id == filter.document_type_id)
         if filter.subsidiary_id:
             statement = statement.where(SubjectsSubsidiaryDocuments.subsidiary_id == filter.subsidiary_id)
+        if filter.object_status_id:
+            statement = statement.where(Subjects.object_status_id == filter.object_status_id)
         
         results = self.session_manager.session.exec(statement).all()
 
@@ -46,7 +48,7 @@ class SubjectsRepository:
                 "name": subject.name,
                 "short_name": subject.short_name,
                 "long_name": subject.long_name,
-                "status": str(subject.object_status_id)  # UUID of the status directly shown
+                "status": str(subject.object_status_id)
             }
             for subject in results
         ]
