@@ -1,3 +1,9 @@
+## 0.28.0 (2024-05-15)
+
+### Feat
+
+- **requirements.txt**: ds_protobus
+
 ## 0.27.2 (2024-05-14)
 
 ### Fix
