@@ -290,7 +290,7 @@ def get_invoices_to_relate(_filterspaymentinvoice, context):
             invoices.append(
                 ResponseInvoice(
                     invoice_id=invoice.invoice_id,
-                    folio="",
+                    folio=invoice.folio,
                     amount=invoice.subtotal,
                     amount_related=invoice.amount_related,
                     amount_to_relate=(
@@ -351,7 +351,7 @@ def get_payments_to_relate(_filterspaymentinvoice, context):
 
             payments.append(
                 ResponsePayment(
-                    payment_date=str(payment_date_timestamp.in_tz(TZ)),
+                    payment_date=str(payment_date_timestamp.format('DD/MM/YYYY')),
                     payment_id=payment.payment_id,
                     company_id=payment.company_id,
                     amount=payment.subtotal_amount,
@@ -364,11 +364,13 @@ def get_payments_to_relate(_filterspaymentinvoice, context):
                     tax_id=payment.tax_id,
                     tax_percentage=payment.tax_percentage,
                     financial_expense=payment.financial_expense,
-                    currency=payment.c_moneda,
+                    retention=payment.retention,
+                    currency_symbol=payment.currency_symbol,
+                    currency_name=payment.currency_name,
+                    currency_id=payment.currency_id,
                     customer_id=payment.customer_id,
                     sap_reference=payment.reference_bankfeed,
                     payment_status=payment.payment_status,
-                    currency_id=payment.cat_moneda_sat_id,
                     object_status_id=payment.object_status_id,
                 )
             )

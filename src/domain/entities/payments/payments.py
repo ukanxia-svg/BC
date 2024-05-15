@@ -30,3 +30,4 @@ class Payment(ModelBase, table=True):
     customers_reference_key: Optional[str] = Field(default=None)
     reference_bankfeed: Optional[str] = Field(default=None)
     object_status_id: Optional[uuid.UUID] = Field(default=None)
+    retention: Optional[int] = Field(default=None)

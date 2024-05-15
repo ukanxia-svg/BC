@@ -39,6 +39,10 @@ class Pagos(Enum):
     PAGADO_PARCIAL = ("cec97987-ac1d-42dd-82ed-c9eda74fdd5b", "PAGADO PARCIAL")
     PAGADO_TOTAL = ("3ec334eb-c13e-4fb7-be56-821f6cb98f53", "PAGADO TOTAL")
     DESCUENTOS = ("9ecbe94d-c83c-417b-8823-54c4fa4ac981", "DESCUENTOS")
+    "GAVV"
+    CREATE= ("018ef37c-244c-7c98-9730-cd609b2e57ac", "CREADO")
+    SIN_APLICAR= ("018ef37c-426d-7221-a76b-45d3cdfcc882", "SIN APLICAR")
+    PARCIALMENTE_APLICADO= ("018ef37c-5798-7b8d-aa85-c643deb7bc01", "PARCIALMENTE APLICADO")
 
     def __new__(cls, id, descripcion):
         obj = object.__new__(cls)
