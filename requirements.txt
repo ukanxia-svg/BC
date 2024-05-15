@@ -1,4 +1,4 @@
-ds-protobus==1.9.7
+ds-protobus==1.9.11
 ds-message_handler==1.1.22
 psycopg2-binary==2.9.9
 pydantic==2.5.3
