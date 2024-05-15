@@ -1,3 +1,9 @@
+## 0.28.2 (2024-05-15)
+
+### Refactor
+
+- **changed-column**: the column was changed because the previous one no longer exist
+
 ## 0.28.1 (2024-05-15)
 
 ### Fix
