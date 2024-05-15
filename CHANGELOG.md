@@ -1,3 +1,491 @@
+## 0.28.1 (2024-05-15)
+
+### Fix
+
+- Se sube integracion de subjects
+- Se sube integracion de subjects
+- Se sube integracion de subjects
+
+## 0.28.0 (2024-05-15)
+
+### Feat
+
+- **requirements.txt**: ds_protobus
+
+## 0.27.2 (2024-05-14)
+
+### Fix
+
+- **pre-commit**: Se agrega un hook para la validación de cz commit
+
+## 0.27.1 (2024-05-13)
+
+### Fix
+
+- Se sube intrgracion y creacion de un evento de poliza para la parte de invoices
+- Se sube intrgracion y creacion de un evento de poliza para la parte de invoices
+- Se actualizan cambios de companies
+- Se actualizan cambios de companies
+- Se actualizan cambios de companies
+- Se actualizan cambios de companies
+- Se actualizan cambios de companies
+- Se actualizan cambios de companies
+
+## 0.27.0 (2024-05-13)
+
+### Feat
+
+- **Preba-Version**: Se añade el comebtario para laidar el cambio de versión
+
+### Fix
+
+- **Dockerfile**: Para subir la version del bump
+- **Cambio-Version**: Se cambia la version para arreglar versionamiento
+- **Prueba-Version**: Se añade un cambio pequeño para valdiar el versionado en el changelog
+
+## 0.25.3 (2024-05-10)
+
+### Fix
+
+- :bug: Correccion de status de invoice
+
+## 0.25.2 (2024-05-10)
+
+### Fix
+
+- :bug: Correccion de status
+- :bug: Correccion de flag
+
+## 0.25.1 (2024-05-10)
+
+### Fix
+
+- :bug: Correccion de relaciones
+
+## 0.25.0 (2024-05-10)
+
+### Fix
+
+- se arreglan companias
+- Se corrige Invoice
+
+## 0.24.1 (2024-05-10)
+
+### Fix
+
+- CHanged join object_status
+- Remove ieps_amount from creditNote
+
+### Refactor
+
+- **add-space**: add space to test
+- refact endpoints
+- Attributes are added to FilterCreditNotes and the version is changed
+- Improvements in credit note tables when listing
+
+## 0.24.0 (2024-05-09)
+
+### Feat
+
+- **Se-agrega-los-cambios-para-el-catalogo-de-series**: Se agrega los cambios para el catalogo de series
+
+## 0.23.0 (2024-05-09)
+
+## 0.22.1 (2024-05-09)
+
+### Feat
+
+- Created new endpoints
+- Control rypes implementation
+- **Se-agrego-el-cambio-de-series**: se agrego el cambio de series
+- **Se-agrego-funcionalidades-del-catalogo-de-series**: se agrego funcionalidades del catalogo de series
+
+### Fix
+
+- Changed import from SQLModel to ModelBase
+- Added foreign keys in entities
+- Unused import
+- No more tables or metadata
+- Corrected return
+- Fixed advanced filter
+- Se agrega las celdas para calcular el impuesto, los nuevos eventos para customer y actualizacion de un evento para company
+- Se agrega las celdas para calcular el impuesto
+- Se agrega las celdas para calcular el impuesto
+- Se resuelven algunos conflictos con el merge de dev
+- Se agregan cambios para los calculos nuevos que se realizaran en invoice
+- Se retiran comentarios en el worker
+- Se actualiza el nombre de los eventos en mi action
+- Se actualiza las versiones en requirements.txt
+- Se actualiza el nombre de los eventos en mi action
+- Se modifica la funcion para agregar los calculos de plan de vuelo en el cual se agrego un calculo para multiplicar el exchange_rate
+- Se recuelven conflictos con el merge de dev
+- Agrego los cambios de requirements.txt
+- Agrego los cambios de customer ademas de la tarea para buscar y listar a la ves customer con los customer defaults
+- Se sube el repositorio para ejecutar la logica de los clientes con los clientes por defecto
+- Agrego cambios en customers y se agrega un nuevo evento para buscar y listar clientes
+- Agrego cambios en customers y se agrega un nuevo evento para buscar y listar clientes
+- CAmbio en el action de companies y se actualiza el cadatlogo administrativo para mostrar series
+- CAmbio en el action de companies y se actualiza el cadatlogo administrativo para mostrar series
+- CAmbio en el action de companies
+
+### Refactor
+
+- Modified addendas endpoint returns
+- Renamed events
+
+## 0.22.0 (2024-05-09)
+
+### Fix
+
+- se arregla dependencias
+- :bug: correccion de tipos de datos y customers
+- :bug: Correccion de cambio nombre
+- :bug: Correccion tipo de datos
+
+## 0.21.0 (2024-05-09)
+
+### Feat
+
+- **Cambio-eventos**: Se cambia la nomenclatura de los eventos
+
+## 0.20.0 (2024-05-02)
+
+### Feat
+
+- **Se-actualiza-la-versión-de-los-requirements**: Se actualiza la versión de los requirements
+- :sparkles: Integracion filtros basicos
+
+### Fix
+
+- :bug:
+
+## 0.19.0 (2024-04-29)
+
+## 0.18.1 (2024-04-26)
+
+### Fix
+
+- Se agrega el insert para cat_series
+
+## 0.18.0 (2024-04-26)
+
+### Fix
+
+- Se agregan cambios en el action de companies
+
+## 0.17.1 (2024-04-25)
+
+### Fix
+
+- Se agregan cambios para el evento de cat_series y se modifica y se agrega la funcion para listar compañias
+- Se agregaron cambios borrados de companies y en el modelo de cat_regimenfiscal_sat se modifico para tener solo descripsion
+- Se agregan cambios para el evento de cat_series
+- Se actualizo la funcion list_all_customers para la darle un mejor formato
+- Se modifico y se agrego un evento en customers
+
+## 0.17.0 (2024-04-25)
+
+## 0.16.0 (2024-04-24)
+
+### Feat
+
+- -
+- Addendas functionality and fixes
+
+### Fix
+
+- credit_note_fixed_data Optional
+- Added data to insert and minor fixes
+
+## 0.15.0 (2024-04-23)
+
+## 0.14.6 (2024-04-22)
+
+### Fix
+
+- Se actualiza la version para listar y buscar compañias
+- Se actualiza la version para listar y buscar compañias
+- Se actualiza la version para listar y buscar compañias
+
+## 0.14.5 (2024-04-22)
+
+### Fix
+
+- Se modifica el nombre de la funcion para buscar la relacion de factura con cfdi
+- Se modifica el nombre de la funcion para buscar la relacion de factura con cfdi
+- Se agrega el evento para la busqueda de compáñias
+
+## 0.14.4 (2024-04-18)
+
+### Fix
+
+- **se-cambia-creacion-de-uuids**: se cambia creacion de uuids
+- **se-cambia-una-variable-de-clientes,-se-cambia-la-lectura-de-iva**: se cambia el valor de entrada de tasa de iva
+
+## 0.14.3 (2024-04-17)
+
+## 0.14.2 (2024-04-17)
+
+### Fix
+
+- Se sustituye una i por una y en CompanyRepository
+- se actualiza un el modelo de company
+- Se actualiza la version de ds-protobus
+- Subo la tarea de listar los productos cuando mando el id de la compañia y la subsidiaria
+- se sube un cambio en el archivo de status_enums.py
+
+## 0.14.1 (2024-04-16)
+
+### Fix
+
+- **se-cambia-una-variable-de-clientes,-se-cambia-la-lectura-de-iva**: se cambia el valor de entrada de tasa de iva
+
+## 0.14.0 (2024-04-16)
+
+### Fix
+
+- **se-agregan-columnas-a-eventos-de-busqueda**: se agrega informacion de busqueda
+
+## 0.13.2 (2024-04-15)
+
+### Fix
+
+- Se corrige el error en mi evento billing-collect-relatioship-invoice-cfdi-search-in dentro del worker
+- actualizo la version de protobus en mi worker
+- Se resuelven conflictos del merge de la rama de dev a mi rama
+- Actualizo la funcion de get_relationship_cfdi_filter agregando un campo mas que se va a mostrar
+- Se resuelven conflictos con el merge de dev
+- Se suben cambios a mi rama de CFDI
+- Se resuelven conflictos de la rama de dev
+- Se actualiza la version de ds-protobus en requirements.txt
+
+## 0.13.1 (2024-04-15)
+
+## 0.13.0 (2024-04-15)
+
+### Feat
+
+- **Se-actualiza-los-subtotales-en-la-insercion-del-pago**: Se actualiza los subtotales en la insercion del pago
+- **Se-genera-el-nueva-accion-dominio-de-evento-de-accounting**: Se genera el nueva accion dominio de evento de accounting
+
+### Fix
+
+- Fixes for types and insert
+
+## 0.12.4 (2024-04-12)
+
+### Fix
+
+- Se actualiza la version de ds-protobus en requirements.txt
+- Fixes for endpoints
+- Return type changed
+- Changed return method
+- Changed return
+- Company id field
+- Se realiza un fliltro solo para devolver Customers
+- Se corrige un error en la repeticion de busqueda de cliente
+
+## 0.12.3 (2024-04-10)
+
+### Fix
+
+- se actualisa la version de ds-protpbus en requirements.txt
+- se resuelven conflictos de merge con dev
+
+## 0.12.2 (2024-04-10)
+
+### Fix
+
+- Se suben cambios de Customer para la busqueda de clientes
+- Se suben cambios en el repositorie de customer para la busqueda de customers
+- Se actualiza la funcion de search_customer para buscar por Regimen Fiscal, y direccion completa
+- Se actualiza requirements.txt por la version de protobus
+- Se sube la creacion de flightplan y el codigo para poder probar la relacion que va a estar de invoice con cfdi
+- Se resuelven conflictos de la migracion de dev
+- Se actuasliza el action y se agrega en elnrepositorio de cat_sansa_rates una logica para buscar datos en la base de datos
+
+## 0.12.1 (2024-04-10)
+
+## 0.12.0 (2024-04-09)
+
+### Feat
+
+- General public and CFDI relation
+- Insert and Cfdi relationship
+
+### Fix
+
+- Changed return value
+- Se arregla el catalogo de moneda
+
+## 0.11.1 (2024-04-05)
+
+### Fix
+
+- versiones protobus y message-handler
+
+## 0.11.0 (2024-04-04)
+
+## 0.10.1 (2024-04-04)
+
+### Fix
+
+- eliminacion de links
+- eliminacion enlaces
+- Subo cambios de el archivo cat_regimen_fiscal
+- Subo cambios de el archivo invoice__cuenta_terceros
+- Subo cambios de el archivo cat_regimen_fiscal
+- Se realizan cambios en los catalogos regimenfiscal, peridicidad, meses y publico en general
+- Subo una correccion para devolver un arreglo vacio al front de Customer
+- Subo una correccion para devolver un arreglo vacio al front de Customer
+- Subo una correccion para devolver un arreglo vacio al front de Customer
+- Changed cat_object_id
+- Return at credit note search
+
+### Refactor
+
+- Changed return
+
+## 0.10.0 (2024-04-03)
+
+### Feat
+
+- **se-agrega-la-relacion-de-catalogos**: se agrega la relacion de catalogos para la generacion y consulta de facturas
+
+## 0.9.4 (2024-04-03)
+
+### Feat
+
+- Create event relate credit note cfdi
+- Added insert to general public table
+
+## 0.9.3 (2024-04-03)
+
+### Refactor
+
+- Entities refactor
+
+## 0.9.2 (2024-04-01)
+
+## 0.9.1 (2024-04-01)
+
+### Fix
+
+- version protobus 1.5.6
+- se elimina archivo json
+
+## 0.9.0 (2024-04-01)
+
+### Feat
+
+- Se agregan catalogos
+- Se agregan catalogos
+
+## 0.8.0 (2024-03-22)
+
+### Feat
+
+- **se-agrega-nueva-funcionalidad-para-mostrar-facturas,-insertar-clasificacion,-insertar-cuenta-terceros**: se agrega nueva funcionalidad para mostrar facturas, insertar clasificacion, insertar cuenta terceros
+
+### Fix
+
+- **se-añaden-correcciones**: se realizan correcciones para que se apruebe el PR
+
+## 0.7.0 (2024-03-18)
+
+### Feat
+
+- Se Agregan Catalogos
+
+### Fix
+
+- Se corrigen los eventos
+
+## 0.26.0 (2024-05-13)
+
+### Feat
+
+- **Preba-Version**: Se añade el comebtario para laidar el cambio de versión
+
+### Fix
+
+- **Cambio-Version**: Se cambia la version para arreglar versionamiento
+- **Prueba-Version**: Se añade un cambio pequeño para valdiar el versionado en el changelog
+
+## 0.25.3 (2024-05-10)
+
+### Fix
+
+- :bug: Correccion de status de invoice
+- :bug: Correccion de status
+
+## 0.25.2 (2024-05-10)
+
+### Fix
+
+- :bug: Correccion de flag
+- :bug: Correccion de relaciones
+- :bug: correccion de tipos de datos y customers
+
+## 0.25.1 (2024-05-10)
+
+## 0.25.0 (2024-05-10)
+
+### Feat
+
+- :sparkles: Integracion filtros basicos
+
+### Fix
+
+- se arreglan companias
+- Se corrige Invoice
+- :bug: Correccion de cambio nombre
+- :bug: Correccion tipo de datos
+- :bug:
+
+## 0.24.1 (2024-05-10)
+
+### Fix
+
+- CHanged join object_status
+- Remove ieps_amount from creditNote
+
+### Refactor
+
+- **add-space**: add space to test
+- refact endpoints
+- Attributes are added to FilterCreditNotes and the version is changed
+- Improvements in credit note tables when listing
+
+## 0.24.0 (2024-05-09)
+
+### Feat
+
+- **Se-agrega-los-cambios-para-el-catalogo-de-series**: Se agrega los cambios para el catalogo de series
+- **Se-agrego-el-cambio-de-series**: se agrego el cambio de series
+- **Se-agrego-funcionalidades-del-catalogo-de-series**: se agrego funcionalidades del catalogo de series
+
+## 0.23.0 (2024-05-09)
+
+### Feat
+
+- Created new endpoints
+- Control rypes implementation
+
+### Fix
+
+- Changed import from SQLModel to ModelBase
+- Added foreign keys in entities
+- Unused import
+- No more tables or metadata
+- Corrected return
+- Fixed advanced filter
+
+### Refactor
+
+- Modified addendas endpoint returns
+- Renamed events
+
 ## 0.22.1 (2024-05-09)
 
 ### Fix
@@ -263,7 +751,7 @@
 
 ### Feat
 
-- Add new event "billing-collect-relate-invoices-list-in" 
+- Add new event "billing-collect-relate-invoices-list-in"
 - Add new event "billing-collect-relate-payments-list-in"
 - Remove event "billing-collect-payments-invoices-list-in"
 

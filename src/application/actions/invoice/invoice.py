@@ -1,3 +1,4 @@
+import json
 import logging
 import pendulum
 from datetime import datetime, timedelta
@@ -8,7 +9,7 @@ from domain.entities.addendas.addendas import (
     RegistersAddendasHeaders,
 )
 from domain.repositories.addendas.addendas import RegisterAddendasRepository
-from domain.utils.constants import ErrorCode
+from domain.utils.constants import INVOICE_STATUS_CREATED, ErrorCode
 from result import Ok, Err
 from domain.utils.constants import TZ
 from domain.utils.business_constants import Business_constants
@@ -33,8 +34,9 @@ from domain.entities.invoice.invoice_fix_data import InvoiceFixData
 from domain.entities.invoice.general_public import GeneralPublic
 from domain.entities.invoice.flight_plan import FlightPlan
 from domain.entities.invoice.invoice_cuenta_terceros import InvoiceCuentaTerceros
+from domain.entities.invoice.billing_policy_setup import PolicySetup
 from application.actions.custom_action import register_action
-from domain.entities.filter import FilterBilling, FilterInvoiceForCFDIRelationship
+from domain.entities.filter import FilterBilling, FilterInvoiceForCFDIRelationship, FilterPolicyByClassification
 
 USER_ACTIONS = "MJTH"
 
@@ -81,6 +83,7 @@ def invoice_created(data, context):
                 data_invoice.is_electronic = True
                 data_invoice.created_by = email
                 data_invoice.updated_by = email
+                data_invoice.object_status_id= INVOICE_STATUS_CREATED
 
                 discount = Decimal(0.0)
                 subtotal = Decimal(0.0)
@@ -181,9 +184,10 @@ def invoice_created(data, context):
                 return Err(f"Unexpected error: {str(e)}")
 
 def import_retained_calculations(amount_retained, type_retained, subtotal):
-    if type_retained == "millar":
-        return 1000 * amount_retained
-    elif type_retained == "porcentaje":
+    if type_retained == "Millar":
+        percentage_value = amount_retained / 100
+        return 1000 * percentage_value
+    elif type_retained == "Porcentaje":
         return (amount_retained / 100) * subtotal
     return 0
 
@@ -365,22 +369,12 @@ def invoices_list(data, context):
     try:
         with SessionManager() as session_manager:
             repository = InvoiceRepository(Invoices, session_manager)
+            filter = FilterBilling(**data)
+            if filter.action_type == "credit_notes_filtered":
+                return Ok(repository.get_invoices_for_credit_notes(filter))
 
-            if data != None and len(data) > 0:
-                filter = FilterBilling(**data)
+        return Ok(repository.get_invoices_by_filters(filter))
 
-                results = repository.get_invoices_for_credit_notes(filter)
-            else:
-                results = repository.get_invoices_base_all()
-
-            formatted_results = [
-                replace_to_str(
-                    {column: getattr(result, column) for column in result._fields}
-                )
-                for result in results
-            ]
-
-            return Ok(formatted_results)
     except Exception as e:
         return Err(f"Unexpected error: {str(e)}")
 
@@ -445,3 +439,12 @@ def get_invoice_relationship_search_cfdi(_filtersbillingcfdi, context):
     except Exception as e:
         logger.error(f"Error executing action {event}: {e}", exc_info=True)
         return Err(ErrorCode.INVALID_DATA)
+
+@register_action("billing-collect.policy-by-clasification.search.in")
+def get_policy_name_by_classification(_filterpolicybyclassification, context):
+    filters = FilterPolicyByClassification(**_filterpolicybyclassification)
+    with SessionManager() as session_manager:
+        invoice_repo = InvoiceRepository(PolicySetup, session_manager)
+        filter_results = invoice_repo.get_policy_name_by_classification(filters)
+
+        return Ok(filter_results)

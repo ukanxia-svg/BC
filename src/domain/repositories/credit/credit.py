@@ -7,6 +7,7 @@ from domain.entities.credit.credit import (
 )
 from domain.entities.customers.customers import Customers
 from domain.entities.filter import FilterCreditNotes, FilterBilling
+from domain.entities.invoice.electronic_postmark import ElectronicPostmark
 from domain.entities.invoice.invoices import Invoices
 from domain.entities.credit.credit import CreditNoteFixedData, CreditNoteInvoice
 from sqlmodel import select
@@ -35,7 +36,8 @@ class CreditNoteRepository:
         ObjectStatus = self.create_table("object_status")
         CatStatus = self.create_table("cat_status")
         Currency = self.create_table("cat_moneda_sat")
-
+        ElectricPostmark = self.create_table("electronic_postmark")
+        
         query = select(
                 CreditNote.number,
                 CreditNote.credit_note_date,
@@ -47,6 +49,14 @@ class CreditNoteRepository:
                 CreditNoteFixedData.short_name,
                 Invoices.folio,
                 Currency.c.c_moneda,
+                Currency.c.short_name,
+                CreditNote.iva_tax_id,
+                CreditNote.tax_amount,
+                CreditNote.ieps_tax_id,
+                CreditNoteDetail.ieps_amount,
+                ElectronicPostmark.c.tracking_folio,
+                ElectronicPostmark.c.uuid_postmark,
+                
             ).join(
                 Companies, Companies.c.company_id == CreditNote.company_id, isouter=True
             ).join(
@@ -63,6 +73,8 @@ class CreditNoteRepository:
                 Currency, CreditNote.moneda_sat_id == Currency.c.cat_moneda_sat_id, isouter=True
             ).join(
                 Customers, Customers.customer_id == CreditNote.customer_id
+            ).join(
+                ElectronicPostmark, ElectronicPostmark.c.cfdi_id == Invoices.invoice_id, isouter=True
             )
         
         if(isAFilteredSearch):

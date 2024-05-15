@@ -2,7 +2,7 @@ from datetime import datetime
 
 import uuid
 from result import Ok, Err
-from domain.utils.data_sanitization_utils import deep_type_to_string
+
 from domain.utils.status_proxy import StatusProxy
 from infrastructure.session_transaction import session_transaction
 
@@ -198,7 +198,7 @@ def search_entities(data, context):
         session = context["session"]
         repository = context["repository_class"](context["model_class"], session)
         search_query = data.get("data", {}).get("name", "")
-        return Ok(deep_type_to_string(repository.perform_search(search_query)))
+        return Ok(repository.perform_search(search_query))
 
     except Exception as e:
         return Err(f"Unexpected error: {str(e)}")
