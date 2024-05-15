@@ -23,7 +23,7 @@ def subject_create(information, context):
 
         return Ok("Subject created")
 
-@register_action("billing-collect.subject-subsidiary-documents.create.in")
+@register_action("billing-collect.subjects-by-documents-subsidiary.create.in")
 def subject_subsidiary_documents_create(information, context):
     with SessionManager() as session_manager:
         usuario = context["email"]
@@ -58,7 +58,7 @@ def subjects_update(information, context):
 
         return Ok("Subject updated successfully")
     
-@register_action("billing-collect.subject-subsidiary-documents.update.in")
+@register_action("billing-collect.subjects-by-documents-subsidiary.update.in")
 def subject_subsidiary_documents_update(information, context):
     usuario = context["email"]
     subject_subsidiary_document_id = information.get('subject_subsidiary_document_id')
