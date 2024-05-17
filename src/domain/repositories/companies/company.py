@@ -9,6 +9,8 @@ from sqlmodel import select, or_, func
 from typing import List, Optional
 from datetime import datetime
 
+from domain.utils.constants import Status
+
 
 class CompanyRepository:
     def __init__(self, session_manager) -> None:
@@ -210,5 +212,32 @@ class CompanyRepository:
                     "regimenfiscal_long_name": company.regimenfiscal_long_name,
                 }
             )
+
+        return formatted_results
+
+    def list_company_with_search(self, search_companies: Optional[str] = None) -> list[dict]:
+        query = (
+                    select(
+                        Company.company_id,
+                        Company.name,
+                    )
+                    .where(Company.object_status_id == Status.ACTIVO.value)
+                    .order_by(Company.name.asc())
+                    .limit(5)
+                )
+
+        if search_companies:
+            search_pattern = f"%{search_companies.upper()}%"
+            query = query.where(Company.name.ilike(search_pattern))
+
+        results = self.session_manager.session.exec(query).all()
+
+        formatted_results = [
+            {
+                "company_id": str(company.company_id),
+                "name": company.name,
+            }
+            for company in results
+        ]
 
         return formatted_results

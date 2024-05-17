@@ -26,11 +26,10 @@ def get_search_company(_filtersbilling, context):
     filters = FilterCompaniSubsidiaryProducts(**_filtersbilling)
     with SessionManager() as session_manager:
         company_repo = CompanyRepository(session_manager)
-        search_results = company_repo.search_companies(
+        search_results = company_repo.list_company_with_search(
             search_companies=filters.search_companies
         )
-        formatted_results = [replace_to_str(company) for company in search_results]
-        return Ok(formatted_results)
+        return Ok(search_results)
 
 
 @register_action("billing-collect.company.list.in")

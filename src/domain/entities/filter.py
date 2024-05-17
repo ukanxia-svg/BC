@@ -11,7 +11,7 @@ class FilterBilling(BaseModel):
     payment_id: Optional[uuid.UUID] = Field(default=None)
     customer_id: Optional[uuid.UUID] = Field(default=None)
     customer_ids: Optional[str] = Field(default=None)
-    company_id: Optional[uuid.UUID] = Field(default=None)
+    company_id: Optional[str] = Field(default=None)
     subsidiary_id: Optional[uuid.UUID] = Field(default=None)
     date_init: Optional[str] = Field(default=None)
     date_end: Optional[str] = Field(default=None)
@@ -32,6 +32,13 @@ class FilterBilling(BaseModel):
     neighborhood: Optional[str] = Field(default=None)
     search_customer: Optional[str] = Field(default=None)
     invoice_id: Optional[str] = Field(default=None)
+    folio_interface_init: Optional[str] = Field(default=None)
+    folio_interface_end: Optional[str] = Field(default=None)
+    folio_invoice_init: Optional[str] = Field(default=None)
+    folio_invoice_end: Optional[str] = Field(default=None)
+    amount_init: Optional[int] = Field(default=None)
+    amount_end: Optional[int] = Field(default=None)
+    status: Optional[str] = Field(default=None)
 
 class UpdateCustomer(BaseModel):
     associate: Optional[bool] = Field(default=0)
@@ -92,3 +99,5 @@ class FilterPaymentInvoice(BaseModel):
     date_init: Optional[str] =  Field(default=None)
     date_end: Optional[str]  = Field(default=None)
 
+class FilterStatusByObject(BaseModel):
+    cat_object_id: uuid.UUID

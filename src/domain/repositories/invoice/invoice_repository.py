@@ -2,6 +2,7 @@ from sqlalchemy import Table, MetaData, func
 from sqlalchemy.orm import load_only, selectinload
 from sqlmodel import select
 import sqlalchemy as sa
+from sqlalchemy.sql import func
 
 from domain.utils.data_sanitization_utils import deep_type_to_string
 from domain.utils.filtersOperation import apply_filters
@@ -20,7 +21,7 @@ from domain.entities.invoice.invoice_fix_data import InvoiceFixData
 from domain.entities.customers.customers import Customers
 from domain.entities.invoice.electronic_postmark import ElectronicPostmark
 from domain.entities.filter import FilterInvoiceForCFDIRelationship
-from domain.utils.constants import SCHEMA_BILLING
+from domain.utils.constants import SCHEMA_BILLING, Status
 from datetime import datetime
 
 
@@ -379,26 +380,53 @@ class InvoiceRepository(BaseRepository):
         return results
 
     def get_invoices_by_filters(self, filters: FilterBilling):
+        # Definición de estados pagados y pendientes
+        pagadas_statuses = [Status.PAGADA.value, Status.PAGADA_PARCIALMENTE.value]
+        pendientes_statuses = [Status.PENDIENTE_DE_ENTREGA.value, Status.PENDIENTE_DE_PAGO.value]
+
+        # Consultas para contar facturas por estado
+        pagadas_count_query = select(func.count(Invoices.invoice_id)).where(Invoices.object_status_id.in_(pagadas_statuses))
+        pendientes_count_query = select(func.count(Invoices.invoice_id)).where(Invoices.object_status_id.in_(pendientes_statuses))
+        total_count_query = select(func.count(Invoices.company_id))
+
+        pagadas_count = self.session.session.exec(pagadas_count_query).one()
+        pendientes_count = self.session.session.exec(pendientes_count_query).one()
+        total_count = self.session.session.exec(total_count_query).one()
+
+        # Construcción de la consulta principal con los filtros
         query = select(Invoices)
-        if not filters:
-            query
-        if filters.date_init != None:
-            date = datetime.strptime(filters.date_init, "%d/%m/%Y").date()
-            query = query.where(Invoices.date_invoice >= date)
+        if filters.company_id:
+            query = query.where(Invoices.company_id.in_(filters.company_id.split(",")))
+        if filters.status:
+            query = query.where(Invoices.object_status_id.in_(filters.status.split(",")))
+        if filters.customer_ids:
+            query = query.where(Invoices.customer_id.in_(filters.customer_ids.split(",")))
         if filters.date_init and filters.date_end:
             date_init = datetime.strptime(filters.date_init, "%d/%m/%Y").date()
             date_end = datetime.strptime(filters.date_end, "%d/%m/%Y").date()
             query = query.where(Invoices.date_invoice.between(date_init, date_end))
+        if filters.folio_invoice_init and filters.folio_invoice_end:
+            query = query.where(Invoices.folio.between(filters.folio_invoice_init, filters.folio_invoice_end))
+
         results = self.session.session.exec(query).all()
+
+        # Construcción del resultado final
         invoices_with_status = []
-        
-        
         for result in results:
             output_fields = InvoicesOutput.model_fields.keys()
             output_dict = {field_name: getattr(result, field_name) for field_name in output_fields}
             output_dict['status'] = result.status.cat_status.name
             invoices_with_status.append(output_dict)
-        return invoices_with_status
+        
+        data = {
+            'invoices': invoices_with_status,
+            'pending_invoices': pendientes_count,
+            'paid_invoices': pagadas_count,
+            'all_invoices': total_count,
+            'overdue_invoices': 0
+        }
+
+        return data
 
     def get_invoices_for_credit_notes(self, filter: FilterBilling):
         cat_moneda_sat = Table(

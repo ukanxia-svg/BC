@@ -1,6 +1,5 @@
 from typing import TYPE_CHECKING
 from sqlmodel import Field, Relationship
-
 from ..base_entity import ModelBase
 import uuid
 from domain.utils.constants import SCHEMA_BILLING
