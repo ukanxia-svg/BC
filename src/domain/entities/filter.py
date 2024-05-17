@@ -103,6 +103,12 @@ class FilterPolicyByClassification(BaseModel):
     cat_payment_invoice_id: Optional[uuid.UUID] = Field(default=None)
 
 
+class FilterSubjects(BaseModel):
+    document_type_id: Optional[uuid.UUID] = Field(default=None)
+    subsidiary_id: Optional[uuid.UUID] = Field(default=None)
+    object_status_id: Optional[uuid.UUID] = Field(default=None)
+
+
 class FilterPromissoryNote(BaseModel):
     customer_id: Optional[uuid.UUID] = Field(default=None)
     company_id: Optional[uuid.UUID] = Field(default=None)
