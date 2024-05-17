@@ -1,3 +1,20 @@
+## 0.30.0 (2024-05-15)
+
+### Feat
+
+- Updating/deleting addendas/controls
+
+### Fix
+
+- Deleted print
+
+## 0.29.0 (2024-05-15)
+
+### Fix
+
+- Se corrige la busqueda con fechas
+- Se corrige la busqueda con fechas
+
 ## 0.28.2 (2024-05-15)
 
 ### Refactor

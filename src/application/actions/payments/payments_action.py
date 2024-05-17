@@ -267,7 +267,42 @@ def get_payment_list(filters, context):
         return Err(f"Unexpected error: {str(e)}")
 
 
-@register_action("billing-collect-relate-invoices-list-in")
+
+@register_action("billing-collect.payment.debug.in")
+@session_transaction
+def debug_payment(payment_info, context):
+    session = context.get("session")
+    payment_dict = payment_info.copy()
+    payment_dict.update(
+        {
+            "object_status_id": "018ef37c-938e-7ad0-9528-50c28ead6377",
+        }
+    )
+    PaymentRepository(session).update_payment(payment_dict)
+    return Ok("Debug created")
+
+
+@register_action("billing-collect.payment.disassociate.in")
+@session_transaction
+def disassociate_payment(payment_info, context):
+    session = context.get("session")
+    payment_dict = payment_info.copy()
+    payment_dict.update(
+        {
+            "object_status_id": "018ef37c-938e-7ad0-9528-50c28ead6377",
+            "customer_id": None,
+            "total_amount": None,
+            "subtotal_amount": None,
+            "cat_tax_id": None,
+            "tax_amount": None,
+            "object_status_id": "018ef37c-244c-7c98-9730-cd609b2e57ac",
+        }
+    )
+    PaymentRepository(session).update_payment(payment_dict)
+    return Ok("Debug created")
+
+
+@register_action("billing-collect.relate-invoices.list.in")
 def get_invoices_to_relate(_filterspaymentinvoice, context):
 
     filters_args = parse_request_payment_invoice_list(_filterspaymentinvoice)
@@ -303,10 +338,12 @@ def get_invoices_to_relate(_filterspaymentinvoice, context):
                     company_id=invoice.company_id,
                     company_name=invoice.company_name,
                     customer_id=invoice.customer_id,
-                    currency=invoice.c_moneda,
+                    currency_symbol=invoice.currency_symbol,
+                    currency_name=invoice.currency_name,
+                    currency_id=invoice.currency_id,
                     invoice_status=invoice.invoice_status,
                     object_status_id=invoice.object_status_id,
-                    invoice_date=str(invoice_date.in_tz(TZ)),
+                    invoice_date=str(invoice_date.format('DD/MM/YYYY')),
                 )
             )
 
@@ -324,7 +361,7 @@ def get_invoices_to_relate(_filterspaymentinvoice, context):
     )
 
 
-@register_action("billing-collect-relate-payments-list-in")
+@register_action("billing-collect.relate-payments.list.in")
 def get_payments_to_relate(_filterspaymentinvoice, context):
 
     filters_args = parse_request_payment_invoice_list(_filterspaymentinvoice)
@@ -349,7 +386,7 @@ def get_payments_to_relate(_filterspaymentinvoice, context):
 
             payments.append(
                 ResponsePayment(
-                    payment_date=str(payment_date_timestamp.in_tz(TZ)),
+                    payment_date=str(payment_date_timestamp.format('DD/MM/YYYY')),
                     payment_id=payment.payment_id,
                     company_id=payment.company_id,
                     amount=payment.subtotal_amount,
@@ -362,11 +399,13 @@ def get_payments_to_relate(_filterspaymentinvoice, context):
                     tax_id=payment.tax_id,
                     tax_percentage=payment.tax_percentage,
                     financial_expense=payment.financial_expense,
-                    currency=payment.c_moneda,
+                    retention=payment.retention,
+                    currency_symbol=payment.currency_symbol,
+                    currency_name=payment.currency_name,
+                    currency_id=payment.currency_id,
                     customer_id=payment.customer_id,
                     sap_reference=payment.reference_bankfeed,
                     payment_status=payment.payment_status,
-                    currency_id=payment.cat_moneda_sat_id,
                     object_status_id=payment.object_status_id,
                 )
             )
@@ -385,7 +424,7 @@ def get_payments_to_relate(_filterspaymentinvoice, context):
     )
 
 
-@register_action("billing-collect-create-relationship-payment-invoice-in")
+@register_action("billing-collect.relationship-payment-invoice.create.in")
 def create_relationship_payment_invoice(payload_data, context):
 
     data = parse_request_create_payment_invoice(payload_data)
