@@ -15,7 +15,9 @@ class Contract(ModelBase, table=True):
     short_name: Optional[str] = Field(default=None)
     long_name: Optional[str] = Field(default=None)
     object_status_id: Optional[uuid.UUID] = Field(default=None)
-    customer_id: Optional[uuid.UUID] = Field(default=None)
+    customer_id: Optional[uuid.UUID] = Field(
+        foreign_key=f"{SCHEMA_BILLING}.customers.customer_id", default=None
+    )
     company_id: Optional[uuid.UUID] = Field(default=None)
     product_id: Optional[uuid.UUID] = Field(default=None)
     subsidiary_id: Optional[uuid.UUID] = Field(default=None)

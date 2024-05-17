@@ -1,3 +1,5 @@
+import logging
+from result import Err
 from sqlalchemy import func
 from sqlmodel import select
 
@@ -7,9 +9,15 @@ from domain.entities.promissory_note.invoice_promissory_note import (
     InvoicePromissoryNote,
 )
 from domain.entities.promissory_note.promissory_notes import PromissoryNote
+from domain.strategies.catalogs.companies_stratergy import CompanyStratergy
+from domain.strategies.catalogs.contracts_strategy import ContractStrategy
+from domain.strategies.catalogs.customer_strategy import CustomerStrategy
 from domain.strategies.catalogs.object_status_join_strategy import (
     CombinedStatusJoinStrategy,
 )
+from domain.utils.query_builder import configure_query
+
+logger = logging.getLogger(__name__)
 
 
 class PromissoryNoteRepository:
@@ -21,33 +29,44 @@ class PromissoryNoteRepository:
         self.session_manager.session.add(payment)
 
     def promissory_note_list(self, _filterPromissory_note):
-
-        amount_related_promissory_note = (
-            select(
-                InvoicePromissoryNote.promissory_note_id,
-                func.sum(InvoicePromissoryNote.related_amount),
+        try:
+            amount_related_promissory_note = (
+                select(
+                    InvoicePromissoryNote.promissory_note_id,
+                    func.sum(InvoicePromissoryNote.related_amount).label(
+                        "related_amount"
+                    ),
+                )
+                .group_by(
+                    InvoicePromissoryNote.promissory_note_id,
+                    InvoicePromissoryNote.contract_id,
+                )
+                .subquery()
             )
-            .group_by(
-                InvoicePromissoryNote.promissory_note_id,
-                InvoicePromissoryNote.contract_id,
+
+            query = (
+                select(
+                    PromissoryNote.promissory_note_id,
+                    PromissoryNote.consecutive,
+                    PromissoryNote.amount,
+                    amount_related_promissory_note.c.related_amount,
+                    Customers.customer_id,
+                    Customers.short_name,
+                    Contract.contract_id,
+                    Contract.short_name,
+                )
+                .select_from(PromissoryNote, Customers, Contract)
+                .join(
+                    amount_related_promissory_note,
+                    PromissoryNote.promissory_note_id
+                    == amount_related_promissory_note.c.promissory_note_id,
+                )
             )
-            .subquery()
-        )
-
-        query = select(
-            PromissoryNote.promissory_note_id,
-            PromissoryNote.consecutive,
-            PromissoryNote.amount,
-            amount_related_promissory_note.c.related_amount,
-            Customers.customer_id,
-            Customers.short_name,
-            Contract.contract_id,
-            Contract.short_name,
-        )
-
-        query = CombinedStatusJoinStrategy.apply(query, PromissoryNote)
-
-        print(query)
-        raise ()
-        response = self.session_manager.session.exec(query)
-        return response.all()
+            print("----------------------------------------")
+            print(query)
+            print("----------------------------------------")
+            response = self.session_manager.session.exec(query).all()
+            return response
+        except Exception as e:
+            logger.error(f"action_response: {e}")
+            return f"Unexpected error: {str(e)}"
