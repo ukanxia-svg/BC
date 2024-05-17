@@ -154,3 +154,16 @@ def search_credit_note(data, context):
     except Exception as e:
         logger.error(e)
         return Err(ErrorCode.UNEXPECTED_ERROR.value)
+    
+@register_action("billing-collect.credit-note-type-relationship.in")
+def get_tipo_relacion_by_document_type(data, context):
+    cat_document_type_id = data.get("cat_document_type_id")
+    if not cat_document_type_id:
+        return Err("cat_document_type_id is required")
+
+    with SessionManager() as session_manager:
+        tipo_relacion_repository = CreditNoteRepository(session_manager)
+        formatted_result = tipo_relacion_repository.get_tipo_relacion_by_document_type(cat_document_type_id)
+        
+        if formatted_result:
+            return Ok(formatted_result)

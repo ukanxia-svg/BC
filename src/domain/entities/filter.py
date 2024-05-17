@@ -102,3 +102,10 @@ class FilterSubjects(BaseModel):
     document_type_id: Optional[uuid.UUID] = Field(default=None)
     subsidiary_id: Optional[uuid.UUID] = Field(default=None)
     object_status_id: Optional[uuid.UUID] = Field(default=None) 
+
+class FilterCompanySeries(BaseModel):
+    company_id: Optional[uuid.UUID] = Field(default=None)
+    subsidiary_id: Optional[uuid.UUID] = Field(default=None)
+    is_electronic: Optional[str]  = Field(default=None)
+    cat_document_type_id: Optional[uuid.UUID] = Field(default=None)
+    object_status_id: Optional[uuid.UUID] = Field(default=None)
