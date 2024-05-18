@@ -22,3 +22,11 @@ def deep_type_to_string(data):
 def sanitize_null_values(data, replace=""):
     """Replace None values with a specified value, default is an empty string."""
     return replace if data is None else data
+
+
+def sanatize_data(data):
+    """Sanatize data"""
+    result = []
+    for _ in data:
+        _.append({column: getattr(_, column, None) for column in _._fields})
+    return result

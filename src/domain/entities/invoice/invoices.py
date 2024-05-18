@@ -11,7 +11,7 @@ if TYPE_CHECKING:
     from domain.entities.invoice.invoice_fix_data import InvoiceFixData
     from domain.entities.invoice.invoice_classification import InvoiceClassification
     from domain.entities.invoice.flight_plan import FlightPlan
-    from domain.entities.invoice.invoice_cuenta_terceros import (InvoiceCuentaTerceros)
+    from domain.entities.invoice.invoice_cuenta_terceros import InvoiceCuentaTerceros
     from domain.entities.customers.customers import Customers
     from domain.entities.companies.company import Company
     from domain.entities.catalogs.cat_moneda_sat import CatMonedaSat
@@ -19,14 +19,21 @@ if TYPE_CHECKING:
     from domain.entities.catalogs.cat_formapago_sat import CatFormaPagoSat
     from domain.entities.catalogs.object_status import ObjectStatus
 
+
 class Invoices(ModelBase, table=True):
     __tablename__ = "invoices"
     __table_args__ = {"schema": SCHEMA_BILLING, "extend_existing": True}
     invoice_id: uuid.UUID = Field(primary_key=True, default=None)
     folio: str = Field(default=None)
-    customer_id: uuid.UUID = Field(default=None, foreign_key=f"{SCHEMA_BILLING}.customers.customer_id")
-    object_status_id: uuid.UUID = Field(default=None, foreign_key=f"{SCHEMA_BILLING}.object_status.object_status_id")
-    company_id: uuid.UUID = Field(default=None, foreign_key=f"{SCHEMA_BILLING}.companies.company_id")
+    customer_id: uuid.UUID = Field(
+        default=None, foreign_key=f"{SCHEMA_BILLING}.customers.customer_id"
+    )
+    object_status_id: uuid.UUID = Field(
+        default=None, foreign_key=f"{SCHEMA_BILLING}.object_status.object_status_id"
+    )
+    company_id: uuid.UUID = Field(
+        default=None, foreign_key=f"{SCHEMA_BILLING}.companies.company_id"
+    )
     subsidiary_id: uuid.UUID = Field(default=None)
     product_id: uuid.UUID = Field(default=None)
     date_invoice: str = Field(default=None)
@@ -39,12 +46,26 @@ class Invoices(ModelBase, table=True):
     amount_retained: str = Field(default=None)
     type_retained: str = Field(default=None)
     iva_amount_withheld: str = Field(default=None)
-    iva_cat_taxes_id: uuid.UUID = Field(default=None, foreign_key=f"{SCHEMA_BILLING}.cat_taxes.cat_tax_id")
-    ieps_cat_taxes_id: uuid.UUID = Field(default=None, foreign_key=f"{SCHEMA_BILLING}.cat_taxes.cat_tax_id")
-    withheld_iva_cat_taxes_id: uuid.UUID = Field(default=None, foreign_key=f"{SCHEMA_BILLING}.cat_taxes.cat_tax_id")
-    cat_metodopago_sat_id: uuid.UUID = Field(default=None,foreign_key=f"{SCHEMA_BILLING}.cat_metodopago_sat.cat_metodopago_sat_id",)
-    cat_formapago_sat_id: uuid.UUID = Field(default=None,foreign_key=f"{SCHEMA_BILLING}.cat_formapago_sat.cat_formapago_sat_id",)
-    cat_moneda_sat_id: uuid.UUID = Field(default=None, foreign_key=f"{SCHEMA_BILLING}.cat_moneda_sat.cat_moneda_sat_id")
+    cat_tax_id: uuid.UUID = Field(
+        default=None, foreign_key=f"{SCHEMA_BILLING}.cat_taxes.cat_tax_id"
+    )
+    ieps_cat_taxes_id: uuid.UUID = Field(
+        default=None, foreign_key=f"{SCHEMA_BILLING}.cat_taxes.cat_tax_id"
+    )
+    withheld_iva_cat_taxes_id: uuid.UUID = Field(
+        default=None, foreign_key=f"{SCHEMA_BILLING}.cat_taxes.cat_tax_id"
+    )
+    cat_metodopago_sat_id: uuid.UUID = Field(
+        default=None,
+        foreign_key=f"{SCHEMA_BILLING}.cat_metodopago_sat.cat_metodopago_sat_id",
+    )
+    cat_formapago_sat_id: uuid.UUID = Field(
+        default=None,
+        foreign_key=f"{SCHEMA_BILLING}.cat_formapago_sat.cat_formapago_sat_id",
+    )
+    cat_moneda_sat_id: uuid.UUID = Field(
+        default=None, foreign_key=f"{SCHEMA_BILLING}.cat_moneda_sat.cat_moneda_sat_id"
+    )
     business_area: str = Field(default=None)
     observations: str = Field(default=None)
     exchange_rate: str = Field(default=None)
@@ -58,14 +79,26 @@ class Invoices(ModelBase, table=True):
     created_by: str = Field(default=None)
     updated_by: str = Field(default=None)
 
-    link_invoices_detail: list["InvoiceDetails"] = Relationship(back_populates="invoice_data_detail")
-    link_invoices_fix_data: "InvoiceFixData" = Relationship(back_populates="invoice_fix_data")
+    link_invoices_detail: list["InvoiceDetails"] = Relationship(
+        back_populates="invoice_data_detail"
+    )
+    link_invoices_fix_data: "InvoiceFixData" = Relationship(
+        back_populates="invoice_fix_data"
+    )
     customer: "Customers" = Relationship(back_populates="link_customers")
     status: "ObjectStatus" = Relationship(back_populates="link_object_status")
     forma_pago: "CatFormaPagoSat" = Relationship(back_populates="link_forma_de_pagos")
-    metodo_pago: "CatMetodoPagoSat" = Relationship(back_populates="link_metodo_de_pagos")
+    metodo_pago: "CatMetodoPagoSat" = Relationship(
+        back_populates="link_metodo_de_pagos"
+    )
     cat_moneda_sat: "CatMonedaSat" = Relationship(back_populates="link_moneda_sat")
     company: "Company" = Relationship(back_populates="linkCompany")
-    link_invoices_clasification: list["InvoiceClassification"] = Relationship(back_populates="invoice_classification")
-    link_invoices_flight_plan: list["FlightPlan"] = Relationship(back_populates="invoice_data_flight_plan")
-    link_invoice: List["InvoiceCuentaTerceros"] = Relationship(back_populates="invoice_cuenta")
+    link_invoices_clasification: list["InvoiceClassification"] = Relationship(
+        back_populates="invoice_classification"
+    )
+    link_invoices_flight_plan: list["FlightPlan"] = Relationship(
+        back_populates="invoice_data_flight_plan"
+    )
+    link_invoice: List["InvoiceCuentaTerceros"] = Relationship(
+        back_populates="invoice_cuenta"
+    )

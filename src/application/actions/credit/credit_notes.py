@@ -3,6 +3,7 @@ from result import Ok, Err
 from domain.entities.invoice.general_public import GeneralPublic
 from domain.entities.invoice.invoices import Invoices
 from domain.repositories.invoice.invoice_repository import InvoiceRepository
+from domain.utils.data_sanitization_utils import sanatize_data
 from domain.utils.replace_to_str import replace_to_str
 from infrastructure.session_manager import SessionManager
 from application.actions.custom_action import register_action
@@ -154,3 +155,14 @@ def search_credit_note(data, context):
     except Exception as e:
         logger.error(e)
         return Err(ErrorCode.UNEXPECTED_ERROR.value)
+
+
+@register_action("billing-collect.creditNote-invoice.list.in")
+def invoices_list(data, context):
+    try:
+        with SessionManager() as session_manager:
+            repository = InvoiceRepository(Invoices, session_manager)
+            results = repository.get_invoices_for_credit_notes(FilterBilling(**data))
+            return Ok(sanatize_data(results))
+    except Exception as e:
+        return Err(f"Unexpected error: {str(e)}")
