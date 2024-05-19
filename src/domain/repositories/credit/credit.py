@@ -10,6 +10,8 @@ from domain.entities.filter import FilterCreditNotes, FilterBilling
 from domain.entities.invoice.electronic_postmark import ElectronicPostmark
 from domain.entities.invoice.invoices import Invoices
 from domain.entities.credit.credit import CreditNoteFixedData, CreditNoteInvoice
+from domain.entities.catalogs.cat_tiporelacion_sat import CatTiporelacionSat
+from domain.entities.credit.tiporelacion_document_type import TiporelacionDocumentType
 from sqlmodel import select
 from sqlalchemy import MetaData, Table
 from datetime import datetime
@@ -189,6 +191,32 @@ class CreditNoteRepository:
 
     def add_relationship(self, data: CfdisRelationship):
         self.session_manager.session.add(data)
+
+    def get_tipo_relacion_by_document_type(self, cat_document_type_id):
+        query = (
+            select(
+                CatTiporelacionSat.cat_tiporelacion_sat_id,
+                CatTiporelacionSat.tiporelacion_sat,
+                CatTiporelacionSat.description
+            )
+            .join(
+                TiporelacionDocumentType,
+                TiporelacionDocumentType.cat_tiporelacion_sat_id == CatTiporelacionSat.cat_tiporelacion_sat_id
+            )
+            .where(TiporelacionDocumentType.cat_document_type_id == cat_document_type_id)
+        )
+        results = self.session_manager.session.exec(query).all()
+        
+        formatted_relations = [
+            {
+                "cat_tiporelacion_sat_id": row.cat_tiporelacion_sat_id,
+                "tiporelacion_sat": row.tiporelacion_sat,
+                "relation": f"{row.tiporelacion_sat} - {row.description}"
+            }
+            for row in results
+        ]
+        
+        return formatted_relations if results else None
 
 
 class CreditNoteDetailRepository:

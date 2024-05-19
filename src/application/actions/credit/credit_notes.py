@@ -163,6 +163,24 @@ def invoices_list(data, context):
         with SessionManager() as session_manager:
             repository = InvoiceRepository(Invoices, session_manager)
             results = repository.get_invoices_for_credit_notes(FilterBilling(**data))
+            if not results:
+                return Ok([])
             return Ok(sanatize_data(results))
     except Exception as e:
         return Err(f"Unexpected error: {str(e)}")
+
+
+@register_action("billing-collect.credit-note-type-relationship.in")
+def get_tipo_relacion_by_document_type(data, context):
+    cat_document_type_id = data.get("cat_document_type_id")
+    if not cat_document_type_id:
+        return Err("cat_document_type_id is required")
+
+    with SessionManager() as session_manager:
+        tipo_relacion_repository = CreditNoteRepository(session_manager)
+        formatted_result = tipo_relacion_repository.get_tipo_relacion_by_document_type(
+            cat_document_type_id
+        )
+
+        if formatted_result:
+            return Ok(formatted_result)

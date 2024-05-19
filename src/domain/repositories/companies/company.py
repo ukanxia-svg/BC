@@ -4,8 +4,11 @@ from domain.entities.companies.company_products import CompanyProducts
 from domain.entities.companies.company_product_subsidiary import (
     CompanyProductSubsidiary,
 )
+from domain.entities.catalogs.cat_series import CatSeries
 from domain.entities.catalogs.cat_regimenfiscal_sat import CatRegimenfiscalSat
-from sqlmodel import select, or_, func
+from domain.utils.status_enums import Generico
+from domain.entities.filter import FilterCompanySeries
+from sqlmodel import select, or_, func, and_
 from typing import List, Optional
 from datetime import datetime
 
@@ -14,28 +17,69 @@ class CompanyRepository:
     def __init__(self, session_manager) -> None:
         self.session_manager = session_manager
 
-    def list_all_companies(self, company_data: Optional[str] = None):
-        query = select(
-            Company.company_id,
-            Company.name,
-            Company.short_name,
-            Company.long_name,
-            Company.object_status_id,
-            Company.society,
-            Company.zip_code,
-            Company.issuing_company_id,
-            Company.ri,
-            Company.regimen_fiscal_id,
-            CatRegimenfiscalSat.regimenfiscal_sat,
-            CatRegimenfiscalSat.short_name.label("regimenfiscal_short_name"),
-            CatRegimenfiscalSat.name.label("regimenfiscal_name"),
-            CatRegimenfiscalSat.long_name.label("regimenfiscal_long_name"),
-            CatRegimenfiscalSat.object_status_id.label("regimen_object_status_id")
-        ).join(CatRegimenfiscalSat, CatRegimenfiscalSat.cat_regimenfiscal_sat_id == Company.regimen_fiscal_id)
+    def list_companies_with_series_filters(self, company_data: Optional[str] = None, cat_document_type_id=None, is_electronic=None, object_status_id=None, company_id=None):
+        query = (
+            select(
+                Company,
+                CatRegimenfiscalSat,
+                CatSeries
+            )
+            .join(CatRegimenfiscalSat, isouter=True)
+            .join(
+                CatSeries,
+                and_(
+                    CatSeries.company_id == Company.company_id,
+                    CatSeries.cat_document_type_id == cat_document_type_id,
+                    CatSeries.is_electronic == (is_electronic.lower() == "true") if is_electronic is not None else True,
+                    CatSeries.object_status_id == object_status_id if object_status_id else True
+                ),
+                isouter=True
+            )
+        )
+        if company_id:
+            query = query.where(Company.company_id == company_id)
+
         if company_data:
-            statement = statement.where(Company.name.ilike(f"%{company_data}%"))
-        company = self.session_manager.session.exec(query).all()
-        return company
+            query = query.where(Company.name.ilike(f"%{company_data}%"))
+
+        results = self.session_manager.session.exec(query).all()
+
+        formatted_companies = {}
+        for company, regimen, series in results:
+            if company.company_id not in formatted_companies:
+                formatted_company = {
+                    "company_id": str(company.company_id),
+                    "name": company.name,
+                    "short_name": company.short_name,
+                    "long_name": company.long_name,
+                    "object_status_id": str(company.object_status_id),
+                    "society": company.society,
+                    "zip_code": company.zip_code,
+                    "issuing_company_id": company.issuing_company_id,
+                    "ri": company.ri,
+                    "regimen_fiscal_id": str(company.regimen_fiscal_id),
+                    "regimenfiscal_sat": regimen.regimenfiscal_sat if regimen else None,
+                    "regimenfiscal_short_name": regimen.short_name if regimen else None,
+                    "regimenfiscal_name": regimen.name if regimen else None,
+                    "regimenfiscal_long_name": regimen.long_name if regimen else None,
+                    "regimen_object_status_id": str(regimen.object_status_id) if regimen else None,
+                    "series": []
+                }
+                formatted_companies[company.company_id] = formatted_company
+
+            if series:
+                formatted_company["series"].append({
+                    "cat_serie_id": str(series.cat_serie_id),
+                    "name": series.name,
+                    "short_name": series.short_name,
+                    "long_name": series.long_name,
+                    "is_electronic": series.is_electronic,
+                    "status": str(series.object_status_id)
+                })
+            
+            formatted_companies[company.company_id] = formatted_company
+
+        return list(formatted_companies.values())
 
     def company_product_subsidiary(
         self, company_id: Optional[str] = None, subsidiary_id: Optional[str] = None
@@ -203,3 +247,32 @@ class CompanyRepository:
             )
 
         return formatted_results
+
+
+    def get_series_by_company(self, filters: FilterCompanySeries):
+        if not filters.cat_document_type_id:
+            raise ValueError("cat_document_type_id is required")
+
+        query = select(CatSeries).where(
+            (CatSeries.company_id == filters.company_id) &
+            (CatSeries.cat_document_type_id == filters.cat_document_type_id)
+        )
+
+        if filters.is_electronic is not None:
+            query = query.where(CatSeries.is_electronic == filters.is_electronic)
+
+        if filters.object_status_id:
+            query = query.where(CatSeries.object_status_id == filters.object_status_id)
+        
+        series = self.session_manager.session.exec(query).all()
+        return [
+            {
+                "cat_serie_id": s.cat_serie_id,
+                "name": s.name,
+                "short_name": s.short_name,
+                "long_name": s.long_name,
+                "is_electronic": s.is_electronic,
+                "object_status_id": str(s.object_status_id)
+            }
+            for s in series
+        ]

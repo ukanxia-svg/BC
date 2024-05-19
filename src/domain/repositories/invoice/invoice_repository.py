@@ -458,13 +458,6 @@ class InvoiceRepository(BaseRepository):
             CatTaxes.tax_number,
         )
 
-        # if filter.invoice_id != None:
-        #     query = query.where(Invoices.invoice_id == filter.invoice_id)
-        # if filter.customer_id != None:
-        #     query = query.where(Invoices.customer_id == filter.customer_id)
-        # if filter.company_id != None:
-        #     query = query.where(Invoices.company_id == filter.company_id)
-
         if filter.date_init or filter.date_end:
             query_builder.add_date_range_condition(
                 Invoices.created_at,
