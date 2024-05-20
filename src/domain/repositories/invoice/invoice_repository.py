@@ -3,17 +3,8 @@ from sqlalchemy.orm import load_only, selectinload
 from sqlmodel import select
 import sqlalchemy as sa
 
-from domain.entities.catalogs.cat_moneda_sat import CatMonedaSat
-from domain.entities.catalogs.cat_taxes import CatTaxes
-from domain.strategies.catalogs.cat_custumers import CatCustomerStratergy
-from domain.strategies.catalogs.cat_moneda_sat_strategy import CatMonedaSATStrategy
-from domain.strategies.catalogs.cat_taxes_strategy import CatTaxesStrategy
-from domain.strategies.catalogs.object_status_join_strategy import (
-    CombinedStatusJoinStrategy,
-)
 from domain.utils.data_sanitization_utils import deep_type_to_string
 from domain.utils.filtersOperation import apply_filters
-from domain.utils.query_builder import configure_query
 from utils.ModelsResponses.invoice import InvoiceWithStatus, InvoicesOutput
 from ..base_repository import BaseRepository
 from domain.entities.invoice.invoices import Invoices
@@ -307,7 +298,7 @@ class InvoiceRepository(BaseRepository):
                     cat_usocfdi_sat.c.cat_usocfdi_sat_id
                     == invoice_fixed_data.c.cat_usocfdi_sat_id,
                 )
-                .join(cat_iva, cat_iva.c.cat_tax_id == invoices.c.cat_tax_id)
+                .join(cat_iva, cat_iva.c.cat_tax_id == invoices.c.iva_cat_taxes_id)
                 .join(companies, companies.c.company_id == invoices.c.company_id)
                 .join(
                     customer_names,
@@ -413,65 +404,75 @@ class InvoiceRepository(BaseRepository):
         return invoices_with_status
 
     def get_invoices_for_credit_notes(self, filter: FilterBilling):
-        strategies = [
-            CatCustomerStratergy(),
-            CatTaxesStrategy(),
-            CatMonedaSATStrategy(),
-            CombinedStatusJoinStrategy(),
-        ]
-
-        query_builder = configure_query(filter, strategies, Invoices)
-
-        query_builder.add_select_columns(
-            Invoices.invoice_id,
-            Invoices.folio,
-            Invoices.customer_id,
-            Invoices.object_status_id,
-            Invoices.company_id,
-            Invoices.subsidiary_id,
-            Invoices.product_id,
-            Invoices.date_invoice,
-            Invoices.date_create,
-            Invoices.date_upgrade,
-            Invoices.subtotal,
-            Invoices.total,
-            Invoices.iva_amount,
-            Invoices.ieps_amount,
-            Invoices.iva_amount_withheld,
-            Invoices.cat_tax_id,
-            Invoices.ieps_cat_taxes_id,
-            Invoices.withheld_iva_cat_taxes_id,
-            Invoices.cat_metodopago_sat_id,
-            Invoices.cat_formapago_sat_id,
-            Invoices.cat_moneda_sat_id,
-            Invoices.business_area,
-            Invoices.observations,
-            Invoices.exchange_rate,
-            Invoices.payment_condition,
-            Invoices.cost_center,
-            Invoices.is_electronic,
-            Invoices.requesting_user,
-            Invoices.discount,
-            Invoices.cat_invoice_outer_id_id,
-            Customers.short_name,
-            CatMonedaSat.name.label("cat_moneda_sat_name"),
-            CatTaxes.tax_number,
+        cat_moneda_sat = Table(
+            "cat_moneda_sat",
+            self.metadata,
+            autoload_with=self.session.session.bind,
+            schema=SCHEMA_BILLING,
         )
-
-        if filter.date_init or filter.date_end:
-            query_builder.add_date_range_condition(
-                Invoices.created_at,
-                filter.date_init,
-                filter.date_end,
+        query = (
+            select(
+                Invoices.invoice_id,
+                Invoices.folio,
+                Invoices.customer_id,
+                Invoices.object_status_id,
+                Invoices.company_id,
+                Invoices.subsidiary_id,
+                Invoices.product_id,
+                Invoices.date_invoice,
+                Invoices.date_create,
+                Invoices.date_upgrade,
+                Invoices.subtotal,
+                Invoices.total,
+                Invoices.iva_amount,
+                Invoices.ieps_amount,
+                Invoices.iva_amount_withheld,
+                Invoices.iva_cat_taxes_id,
+                Invoices.ieps_cat_taxes_id,
+                Invoices.withheld_iva_cat_taxes_id,
+                Invoices.cat_metodopago_sat_id,
+                Invoices.cat_formapago_sat_id,
+                Invoices.cat_moneda_sat_id,
+                Invoices.business_area,
+                Invoices.observations,
+                Invoices.exchange_rate,
+                Invoices.payment_condition,
+                Invoices.cost_center,
+                Invoices.is_electronic,
+                Invoices.requesting_user,
+                Invoices.discount,
+                Invoices.cat_invoice_outer_id_id,
+                Customers.short_name,
+                cat_moneda_sat.c.c_moneda,
             )
-
-        query = query_builder.build()
-        from sqlalchemy.dialects import postgresql
-
-        compiled_stmt = query.compile(
-            dialect=postgresql.dialect(), compile_kwargs={"literal_binds": True}
+            .join(
+                ObjectStatus,
+                Invoices.object_status_id == ObjectStatus.object_status_id,
+                isouter=True,
+            )
+            .join(
+                Customers, Invoices.customer_id == Customers.customer_id, isouter=True
+            )
+            .join(
+                cat_moneda_sat,
+                Invoices.cat_moneda_sat_id == cat_moneda_sat.c.cat_moneda_sat_id,
+                isouter=True,
+            )
+            .where(ObjectStatus.cat_status_id == filter.cat_status_id)
         )
-        print(str(compiled_stmt))
+
+        if filter.invoice_id != None:
+            query = query.where(Invoices.invoice_id == filter.invoice_id)
+        if filter.customer_id != None:
+            query = query.where(Invoices.customer_id == filter.customer_id)
+        if filter.company_id != None:
+            query = query.where(Invoices.company_id == filter.company_id)
+        if filter.date_init != None:
+            date = datetime.strptime(filter.date_init, "%d/%m/%Y").date()
+            query = query.where(Invoices.date_invoice >= date)
+        if filter.date_end != None:
+            date = datetime.strptime(filter.date_end, "%d/%m/%Y").date()
+            query = query.where(Invoices.date_invoice <= date)
 
         return self.session.session.exec(query).all()
 

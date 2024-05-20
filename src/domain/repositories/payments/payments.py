@@ -361,7 +361,9 @@ class RelationshipPaymentInvoiceRepository:
             )
             .select_from(Invoice)
             .join(Company, Invoice.company_id == Company.company_id, isouter=True)
-            .join(CatTaxes, Invoice.cat_tax_id == CatTaxes.cat_tax_id, isouter=True)
+            .join(
+                CatTaxes, Invoice.iva_cat_taxes_id == CatTaxes.cat_tax_id, isouter=True
+            )
             .join(
                 ObjectStatus,
                 Invoice.object_status_id == ObjectStatus.object_status_id,

@@ -46,7 +46,7 @@ class Invoices(ModelBase, table=True):
     amount_retained: str = Field(default=None)
     type_retained: str = Field(default=None)
     iva_amount_withheld: str = Field(default=None)
-    cat_tax_id: uuid.UUID = Field(
+    iva_cat_taxes_id: uuid.UUID = Field(
         default=None, foreign_key=f"{SCHEMA_BILLING}.cat_taxes.cat_tax_id"
     )
     ieps_cat_taxes_id: uuid.UUID = Field(
