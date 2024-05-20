@@ -1,3 +1,9 @@
+## 0.30.1 (2024-05-20)
+
+### Fix
+
+- **Versionamiento**: Actialización requerimientos
+
 ## 0.30.0 (2024-05-15)
 
 ### Feat
