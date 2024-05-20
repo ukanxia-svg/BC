@@ -24,9 +24,10 @@ def sanitize_null_values(data, replace=""):
     return replace if data is None else data
 
 
-def sanatize_data(data):
-    """Sanatize data"""
-    result = []
-    for _ in data:
-        _.append({column: getattr(_, column, None) for column in _._fields})
-    return result
+def sanatize_data(props):
+    results = []
+    for _ in props:
+        result = {column: getattr(_, column, None) for column in _._fields}
+        results.append(result)
+
+    return results
