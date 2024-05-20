@@ -5,6 +5,7 @@ from sqlmodel import select
 
 from domain.entities.contracts.contracts import Contract
 from domain.entities.customers.customers import Customers
+from domain.entities.filter import FilterPromissoryNote
 from domain.entities.promissory_note.invoice_promissory_note import (
     InvoicePromissoryNote,
 )
@@ -15,6 +16,7 @@ from domain.strategies.catalogs.customer_strategy import CustomerStrategy
 from domain.strategies.catalogs.object_status_join_strategy import (
     CombinedStatusJoinStrategy,
 )
+from domain.utils.data_sanitization_utils import formattedStartEndDate
 from domain.utils.query_builder import configure_query
 
 logger = logging.getLogger(__name__)
@@ -28,7 +30,7 @@ class PromissoryNoteRepository:
     def promissory_note_add(self, payment):
         self.session_manager.session.add(payment)
 
-    def promissory_note_list(self, _filterPromissory_note):
+    def promissory_note_list(self, _filterPromissory_note: FilterPromissoryNote):
         try:
             amount_related_promissory_note = (
                 select(
@@ -61,10 +63,115 @@ class PromissoryNoteRepository:
                     PromissoryNote.promissory_note_id
                     == amount_related_promissory_note.c.promissory_note_id,
                 )
+                .join(Contract, Contract.contract_id == PromissoryNote.contract_id)
+                .join(Customers, Customers.customer_id == Contract.customer_id)
             )
-            print("----------------------------------------")
-            print(query)
-            print("----------------------------------------")
+
+            if _filterPromissory_note.company_id:
+                query = query.where(
+                    Contract.company_id == _filterPromissory_note.company_id
+                )
+
+            if _filterPromissory_note.customer_id:
+                query = query.where(
+                    Contract.customer_id == _filterPromissory_note.customer_id
+                )
+
+            if _filterPromissory_note.date_init:
+                date_init = formattedStartEndDate(_filterPromissory_note.date_init)
+                query = query.where(PromissoryNote.record_date >= date_init)
+
+            if _filterPromissory_note.date_end:
+                date_end = formattedStartEndDate("", _filterPromissory_note.date_end)
+                query = query.where(PromissoryNote.record_date <= date_end)
+
+            if _filterPromissory_note.year:
+                query = query.where(Contract.year == _filterPromissory_note.year)
+
+            response = self.session_manager.session.exec(query).all()
+            return response
+        except Exception as e:
+            logger.error(f"action_response: {e}")
+            return f"Unexpected error: {str(e)}"
+
+    def promissory_note_related(self, _filterPromissory_note):
+        try:
+            amount_related_promissory_note = (
+                select(
+                    InvoicePromissoryNote.promissory_note_id,
+                    func.sum(InvoicePromissoryNote.related_amount).label(
+                        "related_amount"
+                    ),
+                )
+                .group_by(
+                    InvoicePromissoryNote.promissory_note_id,
+                    InvoicePromissoryNote.contract_id,
+                )
+                .subquery()
+            )
+
+            query = (
+                select(
+                    PromissoryNote.promissory_note_id,
+                    PromissoryNote.consecutive,
+                    PromissoryNote.amount,
+                    amount_related_promissory_note.c.related_amount,
+                    Customers.customer_id,
+                    Customers.short_name,
+                    Contract.contract_id,
+                    Contract.short_name,
+                )
+                .select_from(PromissoryNote, Customers, Contract)
+                .join(
+                    amount_related_promissory_note,
+                    PromissoryNote.promissory_note_id
+                    == amount_related_promissory_note.c.promissory_note_id,
+                )
+                .join(Contract, Contract.contract_id == PromissoryNote.contract_id)
+                .join(Customers, Customers.customer_id == Contract.customer_id)
+            )
+            response = self.session_manager.session.exec(query).all()
+            return response
+        except Exception as e:
+            logger.error(f"action_response: {e}")
+            return f"Unexpected error: {str(e)}"
+
+    def promissory_note_invoice(self, _filterPromissory_note):
+        try:
+            amount_related_promissory_note = (
+                select(
+                    InvoicePromissoryNote.promissory_note_id,
+                    func.sum(InvoicePromissoryNote.related_amount).label(
+                        "related_amount"
+                    ),
+                )
+                .group_by(
+                    InvoicePromissoryNote.promissory_note_id,
+                    InvoicePromissoryNote.contract_id,
+                )
+                .subquery()
+            )
+
+            query = (
+                select(
+                    PromissoryNote.promissory_note_id,
+                    PromissoryNote.consecutive,
+                    PromissoryNote.amount,
+                    amount_related_promissory_note.c.related_amount,
+                    Customers.customer_id,
+                    Customers.short_name,
+                    Contract.contract_id,
+                    Contract.short_name,
+                )
+                .select_from(PromissoryNote, Customers, Contract)
+                .join(
+                    amount_related_promissory_note,
+                    PromissoryNote.promissory_note_id
+                    == amount_related_promissory_note.c.promissory_note_id,
+                )
+                .join(Contract, Contract.contract_id == PromissoryNote.contract_id)
+                .join(Customers, Customers.customer_id == Contract.customer_id)
+            )
             response = self.session_manager.session.exec(query).all()
             return response
         except Exception as e:

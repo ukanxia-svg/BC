@@ -22,3 +22,21 @@ def deep_type_to_string(data):
 def sanitize_null_values(data, replace=""):
     """Replace None values with a specified value, default is an empty string."""
     return replace if data is None else data
+
+
+def formattedStartEndDate(start_date: str = "", end_date: str = ""):
+    old_format = "%d/%m/%Y"
+    starting = None
+    ending = None
+
+    if start_date:
+        d_start = datetime.strptime(start_date, old_format)
+        starting = d_start.strftime("%Y-%m-%d")
+        starting = f"{starting} 00:00:00"
+
+    if end_date:
+        d_end = datetime.strptime(end_date, old_format)
+        ending = d_end.strftime("%Y-%m-%d")
+        ending = f"{ending} 23:59:59"
+
+    return starting, ending
