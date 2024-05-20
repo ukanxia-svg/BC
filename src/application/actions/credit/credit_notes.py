@@ -157,7 +157,7 @@ def search_credit_note(data, context):
         return Err(ErrorCode.UNEXPECTED_ERROR.value)
 
 
-@register_action("billing-collect.creditNote-invoice.list.in")
+@register_action("billing-collect.credit-note-invoice.list.in")
 def invoices_list(data, context):
     try:
         with SessionManager() as session_manager:
