@@ -138,6 +138,14 @@ class ControlsForAddendaRepository:
         deletedControls = self.session_manager.session.exec(query).all()
 
         for control in deletedControls:
+            queryHeaders = select(RegistersAddendasHeaders).where(RegistersAddendasHeaders.control_for_addenda_id == control.controls_for_addenda_id)
+            queryDetails = select(RegistersAddendasDetails).where(RegistersAddendasDetails.control_for_addenda_id == control.controls_for_addenda_id)
+
+            for header in self.session_manager.session.exec(queryHeaders).all():
+                self.session_manager.session.delete(header)
+            for detail in self.session_manager.session.exec(queryDetails).all():
+                self.session_manager.session.delete(detail)
+
             self.session_manager.session.delete(control)
 
         self.session_manager.session.commit()
