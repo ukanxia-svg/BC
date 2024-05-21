@@ -91,10 +91,14 @@ class CreditNoteDetail(ModelBase, table=True):
     iva_taxes_id: Optional[uuid.UUID] = Field(default=None)
     ieps_taxes_id: Optional[uuid.UUID] = Field(default=None)
     tax_amount_withheld: Optional[float] = Field(default=None)
+    iva_amount: Optional[str] = Field(default=None)
+    iva_retenido: Optional[str] = Field(default=None)
+    iva_retenido_amount: Optional[str] = Field(default=None)
     created_by: Optional[str] = Field(default=None)
     created_at: Optional[datetime.datetime] = Field(default=None)
     updated_by: Optional[str] = Field(default=None)
     updated_at: Optional[datetime.datetime] = Field(default=None)
+
 class CreditNote(ModelBase, table=True):
     __tablename__ = "credit_note"
     __table_args__ = {"schema": SCHEMA_BILLING, "extend_existing": True}
@@ -102,8 +106,18 @@ class CreditNote(ModelBase, table=True):
     credit_note_id: uuid.UUID = Field(primary_key=True, default=None)
     customer_id: Optional[uuid.UUID] = Field(default=None)
     company_id: Optional[uuid.UUID] = Field(default=None)
+    cat_tiporelacion_sat_id: Optional[uuid.UUID] = Field(
+        default=None,
+        foreign_key=f"{SCHEMA_BILLING}.cat_tiporelacion_sat.cat_tiporelacion_sat_id",
+    )
     subsidiary_id: Optional[uuid.UUID] = Field(default=None)
     object_status_id: Optional[uuid.UUID] = Field(default=None)
+    cost_center: Optional[str] = Field(default=None)
+    description_cc: Optional[str] = Field(default=None)
+    subject_id: Optional[uuid.UUID] = Field(
+        default=None,
+        foreign_key=f"{SCHEMA_BILLING}.subjects.subject_id",
+    )
     number: Optional[int] = Field(default=None)
     credit_note_date: Optional[datetime.datetime] = Field(default=None)
     subtotal: Optional[float] = Field(default=None)
@@ -122,6 +136,14 @@ class CreditNote(ModelBase, table=True):
     cancel_user: Optional[str] = Field(default=None)
     cancel_comments: Optional[str] = Field(default=None)
     cat_document_type_id: Optional[uuid.UUID] = Field(default=None)
+    cat_metodopago_sat_id: Optional[uuid.UUID] = Field(
+        default=None,
+        foreign_key=f"{SCHEMA_BILLING}.cat_metodopago_sat.cat_metodopago_sat_id",
+    )
+    cat_formapago_sat_id: Optional[uuid.UUID] = Field(
+        default=None,
+        foreign_key=f"{SCHEMA_BILLING}.cat_formapago_sat.cat_formapago_sat_id",
+    )
     created_by: Optional[str] = Field(default=None)
     created_at: Optional[datetime.datetime] = Field(default=None)
     updated_by: Optional[str] = Field(default=None)
