@@ -218,8 +218,7 @@ class CompanyRepository:
     def list_company_with_search(self, search_companies: Optional[str] = None) -> list[dict]:
         query = (
                     select(
-                        Company.company_id,
-                        Company.name,
+                        Company
                     )
                     .where(Company.object_status_id == Status.ACTIVO.value)
                     .order_by(Company.name.asc())

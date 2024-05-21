@@ -407,6 +407,8 @@ class InvoiceRepository(BaseRepository):
             query = query.where(Invoices.date_invoice.between(date_init, date_end))
         if filters.folio_invoice_init and filters.folio_invoice_end:
             query = query.where(Invoices.folio.between(filters.folio_invoice_init, filters.folio_invoice_end))
+        if filters.amount_init and filters.amount_end:
+            query = query.where(Invoices.total.between(filters.amount_init, filters.amount_end))
 
         results = self.session.session.exec(query).all()
 

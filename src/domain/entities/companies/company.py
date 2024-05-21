@@ -6,6 +6,7 @@ from domain.utils.constants import SCHEMA_BILLING
 
 if TYPE_CHECKING:
     from domain.entities.invoice.invoices import Invoices
+    from domain.entities.catalogs.cat_series import CatSeries
 class Company(ModelBase, table=True):
     __tablename__ = "companies"
     __table_args__ = {"schema": SCHEMA_BILLING, "extend_existing": True}
@@ -26,4 +27,5 @@ class Company(ModelBase, table=True):
     )
     
     linkCompany: list["Invoices"] = Relationship(back_populates="company")
+    linkCatSeries: list["CatSeries"] = Relationship(back_populates="company")
 
