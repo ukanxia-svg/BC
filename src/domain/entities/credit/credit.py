@@ -14,7 +14,6 @@ class CfdisRelationship(ModelBase, table=True):
     __primary_key_name__ = "cfdi_relationship_id"
     cfdi_relationship_id: Optional[uuid.UUID] = Field(primary_key=True, default=None)
     document_id: Optional[uuid.UUID] = Field(default=None)
-    invoice_reference: Optional[uuid.UUID] = Field(default=None)
     related_document_id: Optional[uuid.UUID] = Field(default=None)
     related_document_type: Optional[str] = Field(default=None)
     date: Optional[datetime.datetime] = Field(default=None)

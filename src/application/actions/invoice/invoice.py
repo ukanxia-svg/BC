@@ -22,7 +22,7 @@ from domain.utils.validation_data import (
     validate_invoice_classification,
 )
 from infrastructure.session_manager import SessionManager
-from domain.repositories.invoice.invoice_repository import InvoiceRepository
+
 from domain.repositories.catalogs.cat_sansa_rates_repository import (
     CatSansaRatesRepository,
 )
@@ -36,7 +36,11 @@ from domain.entities.invoice.flight_plan import FlightPlan
 from domain.entities.invoice.invoice_cuenta_terceros import InvoiceCuentaTerceros
 from domain.entities.invoice.billing_policy_setup import PolicySetup
 from application.actions.custom_action import register_action
-from domain.entities.filter import FilterBilling, FilterInvoiceForCFDIRelationship, FilterPolicyByClassification
+from domain.entities.filter import (
+    FilterBilling,
+    FilterInvoiceForCFDIRelationship,
+    FilterPolicyByClassification,
+)
 
 USER_ACTIONS = "MJTH"
 
@@ -69,7 +73,6 @@ def invoice_created(data, context):
             import_retained = global_invoice.get("import_retained")
             retained_discount = Decimal(0.0)
 
-
             if global_invoice.get("registers_addendas_headers"):
                 for register_header in global_invoice.get("registers_addendas_headers"):
                     register_addendas_repository.add_header_register(
@@ -83,14 +86,16 @@ def invoice_created(data, context):
                 data_invoice.is_electronic = True
                 data_invoice.created_by = email
                 data_invoice.updated_by = email
-                data_invoice.object_status_id= INVOICE_STATUS_CREATED
+                data_invoice.object_status_id = INVOICE_STATUS_CREATED
 
                 discount = Decimal(0.0)
                 subtotal = Decimal(0.0)
                 if import_retained:
                     amount_retained = float(import_retained.get("amount_retained", 0))
                     type_retained = import_retained.get("type_retained", "fixed")
-                    retained_discount = import_retained_calculations(amount_retained, type_retained, subtotal)
+                    retained_discount = import_retained_calculations(
+                        amount_retained, type_retained, subtotal
+                    )
                     subtotal -= Decimal(retained_discount)
                 total = Decimal(0.0)
                 iva = Decimal(0.0)
@@ -105,7 +110,8 @@ def invoice_created(data, context):
                         email,
                         data_invoice.invoice_id,
                         tasa_iva,
-                        exchange_rate, repository,
+                        exchange_rate,
+                        repository,
                     ):
                         for details in data_invoice_details:
                             detail_quantity = details.get("quantity")
@@ -117,9 +123,9 @@ def invoice_created(data, context):
                             detail_subtotal = Decimal(detail_quantity) * Decimal(
                                 detail_unit_price
                             )
-                            detial_calculated_iva_witheld = (
-                                Decimal(detail_tasa_iva_witheld) * Decimal(detail_subtotal)
-                            )
+                            detial_calculated_iva_witheld = Decimal(
+                                detail_tasa_iva_witheld
+                            ) * Decimal(detail_subtotal)
                             detail_calculated_iva_ieps = Decimal(
                                 detail_tasa_iva_ieps
                             ) * Decimal(detail_subtotal)
@@ -182,6 +188,7 @@ def invoice_created(data, context):
                 return Ok("invoice created successful")
             except Exception as e:
                 return Err(f"Unexpected error: {str(e)}")
+
 
 def import_retained_calculations(amount_retained, type_retained, subtotal):
     if type_retained == "Millar":
@@ -251,7 +258,7 @@ def flight_plane_create(
             + amount_overnight
         ) - float(fact_discount)
         amount_iva = amount_subtotal * 0.16
-        amount_total = (amount_subtotal + amount_iva)*exchange_rate
+        amount_total = (amount_subtotal + amount_iva) * exchange_rate
 
         try:
             # FLIGHT PLAN
@@ -271,7 +278,9 @@ def flight_plane_create(
             return Err(ErrorCode.EVENT_NOT_FOUND.value)
 
 
-def invoices_details_insert(data, email, invoice_id, tasa_iva, exchange_rate, repository):
+def invoices_details_insert(
+    data, email, invoice_id, tasa_iva, exchange_rate, repository
+):
     try:
 
         for details in data:
@@ -320,7 +329,8 @@ def invoices_details_insert(data, email, invoice_id, tasa_iva, exchange_rate, re
                     invoice_id,
                     detail,
                     iva,
-                    exchange_rate, repository,
+                    exchange_rate,
+                    repository,
                 )
 
             a_cuenta_terceros = details.get("invoice_cuenta_terceros")
@@ -439,6 +449,7 @@ def get_invoice_relationship_search_cfdi(_filtersbillingcfdi, context):
     except Exception as e:
         logger.error(f"Error executing action {event}: {e}", exc_info=True)
         return Err(ErrorCode.INVALID_DATA)
+
 
 @register_action("billing-collect.policy-by-clasification.search.in")
 def get_policy_name_by_classification(_filterpolicybyclassification, context):
