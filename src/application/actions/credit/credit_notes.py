@@ -39,7 +39,15 @@ def validate_not_null_values(values):
 def create_credit_note(data, context):
     try:
         with SessionManager() as session_manager:
+            import_retained = data.get("import_retained")
+            retained_discount = 0
+
             subtotals = 0
+            if import_retained:
+                    amount_retained = float(import_retained.get("amount_retained", 0))
+                    type_retained = import_retained.get("type_retained", "fixed")
+                    retained_discount = import_retained_calculations(amount_retained, type_retained, subtotals)
+                    subtotals -= retained_discount
             tax_amounts = 0
             totals = 0
             ieps_amount = 0
@@ -118,6 +126,13 @@ def create_credit_note(data, context):
         logger.error(e)
         return Err(ErrorCode.UNEXPECTED_ERROR.value)
 
+def import_retained_calculations(amount_retained, type_retained, subtotal):
+    if type_retained == "Millar":
+        percentage_value = amount_retained / 100
+        return 1000 * percentage_value
+    elif type_retained == "Porcentaje":
+        return (amount_retained / 100) * subtotal
+    return 0
 
 @register_action("billing-collect.filter-credit-note.in")
 def search_credit_note(data, context):
