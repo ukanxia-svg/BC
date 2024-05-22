@@ -331,10 +331,10 @@ def get_invoices_to_relate(_filterspaymentinvoice, context):
                     amount_to_relate=(
                         float(invoice.subtotal) - invoice.amount_related
                         if invoice.amount_related
-                        else None
+                        else invoice.subtotal
                     ),
                     tax_id=invoice.tax_id,
-                    tax_percentage=invoice.tax_percentage,
+                    tax_percentage=invoice.short_name,
                     company_id=invoice.company_id,
                     company_name=invoice.company_name,
                     customer_id=invoice.customer_id,
@@ -394,10 +394,10 @@ def get_payments_to_relate(_filterspaymentinvoice, context):
                     amount_to_relate=(
                         payment.subtotal_amount - payment.amount_related
                         if payment.amount_related
-                        else None
+                        else payment.subtotal_amount
                     ),
                     tax_id=payment.tax_id,
-                    tax_percentage=payment.tax_percentage,
+                    tax_percentage=payment.short_name,
                     financial_expense=payment.financial_expense,
                     retention=payment.retention,
                     currency_symbol=payment.currency_symbol,
