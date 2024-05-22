@@ -290,9 +290,14 @@ class CustomerRepository:
                 "rfc": name.rfc,
                 "addresses": [{
                     "customer_address_id": str(address.customer_address_id),
+                    "full_address": f"{address.street}, {address.zip_code}, {address.locality}",
+                    "state": address.state,
                     "street": address.street,
                     "zip_code": address.zip_code,
                     "locality": address.locality,
+                    "country": address.country,
+                    "outdoor_number": address.outdoor_number,
+                    "indoor_number": address.indoor_number,
                     "borough": address.borough
                 } for address in name.link_customer_address],
                 "regimenfiscales": [{

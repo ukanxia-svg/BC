@@ -119,7 +119,6 @@ class CompanyRepository:
     def search_companies(
         self,
         search_companies: Optional[str] = None,
-        limit: int = 5,
         order_by: str = "name",
     ) -> List[dict]:
         order_field = getattr(Company, order_by, Company.name)
@@ -137,7 +136,7 @@ class CompanyRepository:
                     Company.zip_code,
                     Company.issuing_company_id,
                     Company.ri,
-                    Company.cat_regimenfiscal_sat_id,
+                    Company.regimenfiscal_sat_id,
                     CatRegimenfiscalSat.regimenfiscal_sat.label("regimenfiscal_sat"),
                     CatRegimenfiscalSat.short_name.label("regimenfiscal_short_name"),
                     CatRegimenfiscalSat.name.label("regimenfiscal_name"),
@@ -145,11 +144,11 @@ class CompanyRepository:
                 )
                 .join(
                     CatRegimenfiscalSat,
-                    Company.cat_regimenfiscal_sat_id
+                    Company.regimenfiscal_sat_id
                     == CatRegimenfiscalSat.cat_regimenfiscal_sat_id,
                 )
                 .order_by(order_field)
-                .limit(limit)
+
             )
             results = self.session_manager.session.exec(query).all()
             formatted_results = []
@@ -168,7 +167,7 @@ class CompanyRepository:
                         "issuing_company_id": company.issuing_company_id,
                         "ri": company.ri,
                         "cat_regimenfiscal_sat_id": str(
-                            company.cat_regimenfiscal_sat_id
+                            company.regimenfiscal_sat_id
                         ),
                         "regimenfiscal_sat": company.regimenfiscal_sat,
                         "regimenfiscal_short_name": company.regimenfiscal_short_name,
@@ -193,7 +192,7 @@ class CompanyRepository:
                 Company.zip_code,
                 Company.issuing_company_id,
                 Company.ri,
-                Company.cat_regimenfiscal_sat_id,
+                Company.regimenfiscal_sat_id,
                 CatRegimenfiscalSat.regimenfiscal_sat.label("regimenfiscal_sat"),
                 CatRegimenfiscalSat.short_name.label("regimenfiscal_short_name"),
                 CatRegimenfiscalSat.name.label("regimenfiscal_name"),
@@ -201,7 +200,7 @@ class CompanyRepository:
             )
             .join(
                 CatRegimenfiscalSat,
-                Company.cat_regimenfiscal_sat_id
+                Company.regimenfiscal_sat_id
                 == CatRegimenfiscalSat.cat_regimenfiscal_sat_id,
             )
             .where(
@@ -217,7 +216,6 @@ class CompanyRepository:
                 )
             )
             .order_by(order_field)
-            .limit(limit)
         )
 
         results = self.session_manager.session.exec(query).all()
@@ -238,7 +236,7 @@ class CompanyRepository:
                     "zip_code": company.zip_code,
                     "issuing_company_id": company.issuing_company_id,
                     "ri": company.ri,
-                    "cat_regimenfiscal_sat_id": str(company.cat_regimenfiscal_sat_id),
+                    "cat_regimenfiscal_sat_id": str(company.regimenfiscal_sat_id),
                     "regimenfiscal_sat": company.regimenfiscal_sat,
                     "regimenfiscal_short_name": company.regimenfiscal_short_name,
                     "regimenfiscal_name": company.regimenfiscal_name,
