@@ -1,3 +1,4 @@
+from decimal import Decimal
 from pydantic import BaseModel, Field
 import uuid
 from typing import Optional
@@ -116,5 +117,6 @@ class FilterSubjects(BaseModel):
     object_status_id: Optional[uuid.UUID] = Field(default=None) 
 
 class FilterContract(BaseModel):
-    contract_id: str
-    contract_year: str
+    contract_id: Optional[uuid.UUID] = Field(default=None)
+    contract_year: Optional[str] = Field(default=None)
+    customer_id: Optional[uuid.UUID] = Field(default=None)
