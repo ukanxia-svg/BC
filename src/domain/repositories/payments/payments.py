@@ -548,34 +548,12 @@ class RelationshipPaymentInvoiceRepository:
 
             stmt_payments = stmt_payments.filter(
                 text(
-                    "to_timestamp( payment.payment_date, 'YYYY-MM-DD HH24:MI:SS') at time zone 'utc' at time zone :time_zone  between :starting and :ending"
+                    "payment.payment_date between :starting and :ending"
                 )
-            ).params(time_zone=TZ, starting=starting, ending=ending)
+            ).params(starting=starting, ending=ending)
             
             
-        if( _filterpaymentinvoice.date_init != None and _filterpaymentinvoice.date_end == None):
-            
-            starting, _ = self.formattedStartEndDate(
-                     _filterpaymentinvoice.date_init, None
-                )
-            
-            stmt_payments = stmt_payments.filter(
-                text(
-                    "to_timestamp( payment.payment_date, 'YYYY-MM-DD HH24:MI:SS') at time zone 'utc' at time zone :time_zone >=:starting"
-                )
-            ).params(time_zone=TZ, starting=starting)
-            
-        elif ( _filterpaymentinvoice.date_init == None and _filterpaymentinvoice.date_end != None):
-            
-            _, ending = self.formattedStartEndDate(
-                    None, _filterpaymentinvoice.date_end
-                )
-            
-            stmt_payments = stmt_payments.filter(
-                text(
-                    "to_timestamp( payment.payment_date, 'YYYY-MM-DD HH24:MI:SS') at time zone 'utc' at time zone :time_zone <=:ending"
-                )
-            ).params(time_zone=TZ,ending=ending)
+
 
         if (
             _filterpaymentinvoice.date_init != None
@@ -588,22 +566,19 @@ class RelationshipPaymentInvoiceRepository:
 
             stmt_payments = stmt_payments.filter(
                 text(
-                    "to_timestamp( payment.payment_date, 'YYYY-MM-DD HH24:MI:SS') at time zone 'utc' at time zone :time_zone >=:starting"
+                    "payment.payment_date >=:starting"
                 )
-            ).params(time_zone=TZ, starting=starting)
+            ).params(starting=starting)
 
-        elif (
-            _filterpaymentinvoice.date_init == None
-            and _filterpaymentinvoice.date_end != None
-        ):
+        elif ( _filterpaymentinvoice.date_init == None and _filterpaymentinvoice.date_end != None):
 
             _, ending = self.formattedStartEndDate(None, _filterpaymentinvoice.date_end)
 
             stmt_payments = stmt_payments.filter(
                 text(
-                    "to_timestamp( payment.payment_date, 'YYYY-MM-DD HH24:MI:SS') at time zone 'utc' at time zone :time_zone <=:ending"
+                    " payment.payment_date <=:ending"
                 )
-            ).params(time_zone=TZ, ending=ending)
+            ).params(ending=ending)
 
         payments_total_records = self.session.scalar(
             select(func.count()).select_from(stmt_payments)
