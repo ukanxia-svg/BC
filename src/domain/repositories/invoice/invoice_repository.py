@@ -4,23 +4,32 @@ from sqlmodel import select
 import sqlalchemy as sa
 from sqlalchemy.sql import func
 
-from domain.utils.data_sanitization_utils import deep_type_to_string
-from domain.utils.filtersOperation import apply_filters
+from domain.entities.catalogs.cat_moneda_sat import CatMonedaSat
+from domain.entities.catalogs.cat_taxes import CatTaxes
+from domain.strategies.catalogs.cat_custumers import CatCustomerStratergy
+from domain.strategies.catalogs.cat_moneda_sat_strategy import CatMonedaSATStrategy
+from domain.strategies.catalogs.cat_tax_strategy import CatTaxStrategy
+from domain.strategies.catalogs.object_status_join_strategy import (
+    CombinedStatusJoinStrategy,
+)
+from domain.utils.query_builder import configure_query
 from utils.ModelsResponses.invoice import InvoiceWithStatus, InvoicesOutput
 from ..base_repository import BaseRepository
 from domain.entities.invoice.invoices import Invoices
 from domain.entities.invoice.invoice_details import InvoiceDetails
 from domain.repositories.credit.credit import CreditNoteInvoice
 from domain.entities.filter import FilterBilling
+from domain.entities.invoice.billing_policy_setup import PolicySetup
 from datetime import datetime
 from domain.entities.catalogs.cat_status import CatStatus
 from domain.entities.catalogs.object_status import ObjectStatus
+from domain.utils.status_enums import Generico
 
 from domain.entities.invoice.general_public import GeneralPublic
 from domain.entities.invoice.invoice_fix_data import InvoiceFixData
 from domain.entities.customers.customers import Customers
 from domain.entities.invoice.electronic_postmark import ElectronicPostmark
-from domain.entities.filter import FilterInvoiceForCFDIRelationship
+from domain.entities.filter import FilterInvoiceForCFDIRelationship, FilterPolicyByClassification
 from domain.utils.constants import SCHEMA_BILLING, Status
 from datetime import datetime
 
@@ -416,8 +425,10 @@ class InvoiceRepository(BaseRepository):
         invoices_with_status = []
         for result in results:
             output_fields = InvoicesOutput.model_fields.keys()
-            output_dict = {field_name: getattr(result, field_name) for field_name in output_fields}
-            output_dict['status'] = result.status.cat_status.name
+            output_dict = {
+                field_name: getattr(result, field_name) for field_name in output_fields
+            }
+            output_dict["status"] = result.status.cat_status.name
             invoices_with_status.append(output_dict)
         
         data = {
@@ -431,75 +442,64 @@ class InvoiceRepository(BaseRepository):
         return data
 
     def get_invoices_for_credit_notes(self, filter: FilterBilling):
-        cat_moneda_sat = Table(
-            "cat_moneda_sat",
-            self.metadata,
-            autoload_with=self.session.session.bind,
-            schema=SCHEMA_BILLING,
-        )
-        query = (
-            select(
-                Invoices.invoice_id,
-                Invoices.folio,
-                Invoices.customer_id,
-                Invoices.object_status_id,
-                Invoices.company_id,
-                Invoices.subsidiary_id,
-                Invoices.product_id,
-                Invoices.date_invoice,
-                Invoices.date_create,
-                Invoices.date_upgrade,
-                Invoices.subtotal,
-                Invoices.total,
-                Invoices.iva_amount,
-                Invoices.ieps_amount,
-                Invoices.iva_amount_withheld,
-                Invoices.iva_cat_taxes_id,
-                Invoices.ieps_cat_taxes_id,
-                Invoices.withheld_iva_cat_taxes_id,
-                Invoices.cat_metodopago_sat_id,
-                Invoices.cat_formapago_sat_id,
-                Invoices.cat_moneda_sat_id,
-                Invoices.business_area,
-                Invoices.observations,
-                Invoices.exchange_rate,
-                Invoices.payment_condition,
-                Invoices.cost_center,
-                Invoices.is_electronic,
-                Invoices.requesting_user,
-                Invoices.discount,
-                Invoices.cat_invoice_outer_id_id,
-                Customers.short_name,
-                cat_moneda_sat.c.c_moneda,
-            )
-            .join(
-                ObjectStatus,
-                Invoices.object_status_id == ObjectStatus.object_status_id,
-                isouter=True,
-            )
-            .join(
-                Customers, Invoices.customer_id == Customers.customer_id, isouter=True
-            )
-            .join(
-                cat_moneda_sat,
-                Invoices.cat_moneda_sat_id == cat_moneda_sat.c.cat_moneda_sat_id,
-                isouter=True,
-            )
-            .where(ObjectStatus.cat_status_id == filter.cat_status_id)
+        strategies = [
+            CatCustomerStratergy(),
+            CatTaxStrategy(),
+            CatMonedaSATStrategy(),
+            CombinedStatusJoinStrategy(),
+        ]
+
+        query_builder = configure_query(filter, strategies, Invoices)
+
+        query_builder.add_select_columns(
+            Invoices.invoice_id,
+            Invoices.folio,
+            Invoices.customer_id,
+            Invoices.object_status_id,
+            Invoices.company_id,
+            Invoices.subsidiary_id,
+            Invoices.product_id,
+            Invoices.date_invoice,
+            Invoices.date_create,
+            Invoices.date_upgrade,
+            Invoices.subtotal,
+            Invoices.total,
+            Invoices.iva_amount,
+            Invoices.ieps_amount,
+            Invoices.iva_amount_withheld,
+            Invoices.iva_cat_taxes_id,
+            Invoices.ieps_cat_taxes_id,
+            Invoices.withheld_iva_cat_taxes_id,
+            Invoices.cat_metodopago_sat_id,
+            Invoices.cat_formapago_sat_id,
+            Invoices.cat_moneda_sat_id,
+            Invoices.business_area,
+            Invoices.observations,
+            Invoices.exchange_rate,
+            Invoices.payment_condition,
+            Invoices.cost_center,
+            Invoices.is_electronic,
+            Invoices.requesting_user,
+            Invoices.discount,
+            Invoices.cat_invoice_outer_id_id,
+            Customers.short_name,
+            CatMonedaSat.name.label("cat_moneda_sat_name"),
+            CatTaxes.tax_number,
         )
 
-        if filter.invoice_id != None:
-            query = query.where(Invoices.invoice_id == filter.invoice_id)
-        if filter.customer_id != None:
-            query = query.where(Invoices.customer_id == filter.customer_id)
-        if filter.company_id != None:
-            query = query.where(Invoices.company_id == filter.company_id)
-        if filter.date_init != None:
-            date = datetime.strptime(filter.date_init, "%d/%m/%Y").date()
-            query = query.where(Invoices.date_invoice >= date)
-        if filter.date_end != None:
-            date = datetime.strptime(filter.date_end, "%d/%m/%Y").date()
-            query = query.where(Invoices.date_invoice <= date)
+        if filter.date_init or filter.date_end:
+            query_builder.add_date_range_condition(
+                Invoices.created_at,
+                filter.date_init,
+                filter.date_end,
+            )
+
+        query = query_builder.build()
+        from sqlalchemy.dialects import postgresql
+
+        compiled_stmt = query.compile(
+            dialect=postgresql.dialect(), compile_kwargs={"literal_binds": True}
+        )
 
         return self.session.session.exec(query).all()
 
@@ -551,3 +551,47 @@ class InvoiceRepository(BaseRepository):
             )
 
         return final_results
+
+    def get_policy_name_by_classification(self, filter: FilterPolicyByClassification):
+        if (
+            not filter.cat_invoice_type_id
+            or not filter.cat_invoice_subcategory_id
+            or not filter.cat_invoice_operation_class_id
+            or not filter.cat_payment_invoice_id
+        ):
+            return []
+
+        active_status_uuid = Generico.ACTIVO.value
+        query = select(PolicySetup).where(
+            PolicySetup.object_status_id == active_status_uuid
+        )
+
+        if filter.cat_invoice_type_id:
+            query = query.where(
+                PolicySetup.cat_invoice_type_id == filter.cat_invoice_type_id
+            )
+        if filter.cat_invoice_subcategory_id:
+            query = query.where(
+                PolicySetup.cat_invoice_subcategory_id
+                == filter.cat_invoice_subcategory_id
+            )
+        if filter.cat_invoice_operation_class_id:
+            query = query.where(
+                PolicySetup.cat_invoice_operation_class_id
+                == filter.cat_invoice_operation_class_id
+            )
+        if filter.cat_payment_invoice_id:
+            query = query.where(
+                PolicySetup.cat_payment_invoice_id == filter.cat_payment_invoice_id
+            )
+
+        results = self.session_manager.session.exec(query).all()
+
+        return [
+            {
+                "billing_policy_setup_id": policy.billing_policy_setup_id,
+                "name": policy.name,
+                "description": policy.description,
+            }
+            for policy in results
+        ]

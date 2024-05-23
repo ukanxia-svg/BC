@@ -3,6 +3,8 @@ import uuid
 from domain.entities.base_entity import ModelBase
 from sqlmodel import Field, Relationship
 from domain.utils.constants import SCHEMA_BILLING
+from typing import TYPE_CHECKING, List
+
 
 if TYPE_CHECKING:
     from domain.entities.invoice.invoices import Invoices
@@ -28,4 +30,4 @@ class Company(ModelBase, table=True):
     
     linkCompany: list["Invoices"] = Relationship(back_populates="company")
     linkCatSeries: list["CatSeries"] = Relationship(back_populates="company")
-
+    object_status_id: uuid.UUID = Field(default=None)

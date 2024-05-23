@@ -101,3 +101,20 @@ class FilterPaymentInvoice(BaseModel):
 
 class FilterStatusByObject(BaseModel):
     cat_object_id: uuid.UUID
+class FilterPolicyByClassification(BaseModel):
+    cat_invoice_type_id: Optional[uuid.UUID] = Field(default=None)
+    cat_invoice_subcategory_id: Optional[uuid.UUID] = Field(default=None)
+    cat_invoice_operation_class_id: Optional[uuid.UUID] = Field(default=None)
+    cat_payment_invoice_id: Optional[uuid.UUID] = Field(default=None)
+
+class FilterSubjects(BaseModel):
+    document_type_id: Optional[uuid.UUID] = Field(default=None)
+    subsidiary_id: Optional[uuid.UUID] = Field(default=None)
+    object_status_id: Optional[uuid.UUID] = Field(default=None) 
+
+class FilterCompanySeries(BaseModel):
+    company_id: Optional[uuid.UUID] = Field(default=None)
+    subsidiary_id: Optional[uuid.UUID] = Field(default=None)
+    is_electronic: Optional[str]  = Field(default=None)
+    cat_document_type_id: Optional[uuid.UUID] = Field(default=None)
+    object_status_id: Optional[uuid.UUID] = Field(default=None)

@@ -57,10 +57,11 @@ class RegistersAddendasHeaders(ModelBase, table=True):
     __primary_key_name__ = "registers_addendas_id"
     registers_addendas_id: uuid.UUID = Field(primary_key=True, default=None)
     addenda_id: Optional[uuid.UUID] = Field(default=None)
-    control_for_addenda: Optional[uuid.UUID] = Field(default=None)
+    control_for_addenda_id: Optional[uuid.UUID] = Field(default=None)
     addenda_control_value: Optional[str] = Field(default=None)
     pac_name: Optional[str] = Field(default=None)
     invoice_id: Optional[uuid.UUID] = Field(default=None)
+    invoice_detail_id: Optional[uuid.UUID] = Field(default=None)
 
 class RegistersAddendasDetails(ModelBase, table=True):
     __tablename__ = "registers_addendas_details"

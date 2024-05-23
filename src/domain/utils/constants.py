@@ -85,3 +85,7 @@ class Catalogs(Enum):
     CAT_BANKING_INSTITUTIONS = "CatBankingInstitution"
     CAT_PRODUCTS = "CatProductosServiciosSat"
     CAT_SERIES = "CatSeries"
+
+SIZES_PER_PAGE =[5, 50, 100, 250]
+FILTERS_PAYMENT_INVOICE =["page","per_page"]
+INVOICE_STATUS_CREATED = "219f527d-e27a-4453-bd06-8bf12fa04e39"
