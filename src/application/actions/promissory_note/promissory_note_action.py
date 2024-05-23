@@ -52,7 +52,7 @@ def promissory_note_related(data, context):
 
             promissory_note = PromissoryNoteRepository(
                 session_manager
-            ).promissory_note_list(filter_promissory_note)
+            ).promissory_note_related(filter_promissory_note)
 
             if not promissory_note:
                 return Ok([])

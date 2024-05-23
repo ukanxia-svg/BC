@@ -3,9 +3,15 @@ from result import Err
 from sqlalchemy import func
 from sqlmodel import select
 
+from domain.entities.catalogs.cat_invoicing_types import CatInvoicingTypes
+from domain.entities.catalogs.cat_moneda_sat import CatMonedaSat
 from domain.entities.contracts.contracts import Contract
+from domain.entities.credit.credit import CreditNoteInvoice
 from domain.entities.customers.customers import Customers
 from domain.entities.filter import FilterPromissoryNote
+from domain.entities.invoice.contract_invoice import ContractInvoice
+from domain.entities.invoice.invoices import Invoices
+from domain.entities.models import PaymentInvoice
 from domain.entities.promissory_note.invoice_promissory_note import (
     InvoicePromissoryNote,
 )
@@ -138,39 +144,52 @@ class PromissoryNoteRepository:
 
     def promissory_note_invoice(self, _filterPromissory_note):
         try:
-            amount_related_promissory_note = (
+            amount_related_credit_note = (
                 select(
-                    InvoicePromissoryNote.promissory_note_id,
-                    func.sum(InvoicePromissoryNote.related_amount).label(
-                        "related_amount"
+                    CreditNoteInvoice.invoice_id,
+                    func.sum(CreditNoteInvoice.subtotal_related).label(
+                        "related_amount_credit_note"
                     ),
                 )
-                .group_by(
-                    InvoicePromissoryNote.promissory_note_id,
-                    InvoicePromissoryNote.contract_id,
-                )
+                .group_by(CreditNoteInvoice.invoice_id)
                 .subquery()
             )
 
+            amount_related_payment = (
+                select(
+                    PaymentInvoice.invoice_id,
+                    func.sum(PaymentInvoice.amount_related).label(
+                        "related_amount_payment"
+                    ),
+                )
+                .group_by(PaymentInvoice.invoice_id)
+                .subquery()
+            )
             query = (
                 select(
-                    PromissoryNote.promissory_note_id,
-                    PromissoryNote.consecutive,
-                    PromissoryNote.amount,
-                    amount_related_promissory_note.c.related_amount,
-                    Customers.customer_id,
-                    Customers.short_name,
-                    Contract.contract_id,
-                    Contract.short_name,
+                    Invoices.invoice_id,
+                    Invoices.folio,
+                    Invoices.forma_pago,
+                    Invoices.date_create,
+                    CatMonedaSat.short_name,
+                    CatInvoicingTypes.name,
+                    Invoices.subtotal,
+                    Invoices.total,
+                    amount_related_credit_note.c.related_amount_credit_note,
+                    amount_related_payment.c.related_amount_payment,
                 )
-                .select_from(PromissoryNote, Customers, Contract)
+                .select_from(Invoices, Customers, Contract, ContractInvoice)
                 .join(
-                    amount_related_promissory_note,
-                    PromissoryNote.promissory_note_id
-                    == amount_related_promissory_note.c.promissory_note_id,
+                    amount_related_credit_note,
+                    Invoices.invoice_id == amount_related_credit_note.c.invoice_id,
                 )
                 .join(Contract, Contract.contract_id == PromissoryNote.contract_id)
                 .join(Customers, Customers.customer_id == Contract.customer_id)
+                .join(
+                    ContractInvoice,
+                    ContractInvoice.invoice_id == Invoices.invoice_id
+                    and ContractInvoice.contract_id == Contract.contract_id,
+                )
             )
             response = self.session_manager.session.exec(query).all()
             return response
