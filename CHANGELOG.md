@@ -1,3 +1,17 @@
+## 0.32.0 (2024-05-23)
+
+### Feat
+
+- merge changes
+
+### Fix
+
+- change type payment_date str to date
+- conflict
+- edit rules
+- divide filters in payment invoices
+- change event name
+
 ## 0.31.1 (2024-05-23)
 
 ### Fix
