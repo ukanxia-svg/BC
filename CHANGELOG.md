@@ -1,3 +1,13 @@
+## 0.31.1 (2024-05-23)
+
+### Fix
+
+- Se agregan algunos datos en la busqueda y lista de los clientes
+- Se agregan algunos datos en la busqueda y lista de los clientes
+- Se guarda modificacion para el calculo de 5 al millar
+- Se sube integracion de type_relationship
+- Se sube integracion de series y companies
+
 ## 0.31.0 (2024-05-21)
 
 ### Feat
