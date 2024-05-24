@@ -145,4 +145,5 @@ DOMAIN_EVENTS = {
     "billing-collect.relate-invoices.list.in":None,
     "billing-collect.relate-payments.list.in":None,
     "billing-collect.relationship-payment-invoice.create.in":None,
+    "billing-collect.company.list.in":None,
 }

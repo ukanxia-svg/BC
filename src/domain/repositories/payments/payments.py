@@ -176,7 +176,7 @@ class PaymentRepository:
 
         if filter_billing.date_init or filter_billing.date_end:
             query_builder.add_date_range_condition(
-                payment_table.created_at,
+                payment_table.payment_date,
                 filter_billing.date_init,
                 filter_billing.date_end,
             )
@@ -354,7 +354,7 @@ class RelationshipPaymentInvoiceRepository:
                 CatMonedaSat.cat_moneda_sat_id.label("currency_id"),
                 Company.company_id,
                 Company.name.label("company_name"),
-                CatTaxes.tax_percentage,
+                CatTaxes.short_name,
                 CatTaxes.cat_tax_id.label("tax_id"),
                 stmt_amount_related_invoice.c.amount_related,
                 CatStatus.name.label("invoice_status"),
@@ -494,7 +494,7 @@ class RelationshipPaymentInvoiceRepository:
                 CatMonedaSat.c_moneda.label("currency_symbol"),
                 CatMonedaSat.short_name.label("currency_name"),
                 CatMonedaSat.cat_moneda_sat_id.label("currency_id"),
-                CatTaxes.tax_percentage,
+                CatTaxes.short_name,
                 CatTaxes.cat_tax_id.label("tax_id"),
                 stmt_amount_related_payment.c.amount_related,
                 CatStatus.name.label("payment_status"),
@@ -548,34 +548,37 @@ class RelationshipPaymentInvoiceRepository:
 
             stmt_payments = stmt_payments.filter(
                 text(
-                    "to_timestamp( payment.payment_date, 'YYYY-MM-DD HH24:MI:SS') at time zone 'utc' at time zone :time_zone  between :starting and :ending"
+                    "payment.payment_date between :starting and :ending"
                 )
-            ).params(time_zone=TZ, starting=starting, ending=ending)
+            ).params(starting=starting, ending=ending)
             
             
-        if( _filterpaymentinvoice.date_init != None and _filterpaymentinvoice.date_end == None):
-            
+
+
+        if (
+            _filterpaymentinvoice.date_init != None
+            and _filterpaymentinvoice.date_end == None
+        ):
+
             starting, _ = self.formattedStartEndDate(
-                     _filterpaymentinvoice.date_init, None
-                )
-            
+                _filterpaymentinvoice.date_init, None
+            )
+
             stmt_payments = stmt_payments.filter(
                 text(
-                    "to_timestamp( payment.payment_date, 'YYYY-MM-DD HH24:MI:SS') at time zone 'utc' at time zone :time_zone >=:starting"
+                    "payment.payment_date >=:starting"
                 )
-            ).params(time_zone=TZ, starting=starting)
-            
+            ).params(starting=starting)
+
         elif ( _filterpaymentinvoice.date_init == None and _filterpaymentinvoice.date_end != None):
-            
-            _, ending = self.formattedStartEndDate(
-                    None, _filterpaymentinvoice.date_end
-                )
-            
+
+            _, ending = self.formattedStartEndDate(None, _filterpaymentinvoice.date_end)
+
             stmt_payments = stmt_payments.filter(
                 text(
-                    "to_timestamp( payment.payment_date, 'YYYY-MM-DD HH24:MI:SS') at time zone 'utc' at time zone :time_zone <=:ending"
+                    " payment.payment_date <=:ending"
                 )
-            ).params(time_zone=TZ,ending=ending)
+            ).params(ending=ending)
 
         payments_total_records = self.session.scalar(
             select(func.count()).select_from(stmt_payments)

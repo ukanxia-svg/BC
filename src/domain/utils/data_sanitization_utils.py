@@ -40,3 +40,12 @@ def formattedStartEndDate(start_date: str = "", end_date: str = ""):
         ending = f"{ending} 23:59:59"
 
     return starting, ending
+
+
+def sanatize_data(props):
+    results = []
+    for _ in props:
+        result = {column: getattr(_, column, None) for column in _._fields}
+        results.append(result)
+
+    return results

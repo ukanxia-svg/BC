@@ -95,6 +95,18 @@ class FilterPaymentInvoice(BaseModel):
     date_init: Optional[str] = Field(default=None)
     date_end: Optional[str] = Field(default=None)
 
+    def __init__(self, **kwargs):
+        BaseModel.__init__(self, **kwargs)
+        self.segment_calculator()
+
+    def segment_calculator(self):
+        self.offset = (self.page - 1) * self.per_page
+        self.limit = self.per_page
+
+    company_id: Optional[str] = Field(default=None)
+    date_init: Optional[str] = Field(default=None)
+    date_end: Optional[str] = Field(default=None)
+
 
 class FilterPolicyByClassification(BaseModel):
     cat_invoice_type_id: Optional[uuid.UUID] = Field(default=None)
@@ -106,6 +118,15 @@ class FilterPolicyByClassification(BaseModel):
 class FilterSubjects(BaseModel):
     document_type_id: Optional[uuid.UUID] = Field(default=None)
     subsidiary_id: Optional[uuid.UUID] = Field(default=None)
+    object_status_id: Optional[uuid.UUID] = Field(default=None)
+
+
+class FilterCompanySeries(BaseModel):
+    company_id: Optional[uuid.UUID] = Field(default=None)
+    subsidiary_id: Optional[uuid.UUID] = Field(default=None)
+    is_electronic: Optional[str] = Field(default=None)
+    cat_document_type_id: Optional[uuid.UUID] = Field(default=None)
+    object_status_id: Optional[uuid.UUID] = Field(default=None)
     object_status_id: Optional[uuid.UUID] = Field(default=None)
 
 
