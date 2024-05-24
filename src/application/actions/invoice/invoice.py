@@ -9,6 +9,7 @@ from domain.entities.addendas.addendas import (
     RegistersAddendasHeaders,
 )
 from domain.repositories.addendas.addendas import RegisterAddendasRepository
+from domain.repositories.invoice.invoice_repository import InvoiceRepository
 from domain.utils.constants import INVOICE_STATUS_CREATED, ErrorCode
 from result import Ok, Err
 from domain.utils.constants import TZ
