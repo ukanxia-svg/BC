@@ -1,3 +1,9 @@
+## 0.32.1 (2024-05-24)
+
+### Fix
+
+- **Added-import**: Added import from invoiceRepository
+
 ## 0.32.0 (2024-05-23)
 
 ### Feat
