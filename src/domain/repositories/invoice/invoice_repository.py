@@ -454,8 +454,9 @@ class InvoiceRepository(BaseRepository):
             Invoices.discount,
             Invoices.cat_invoice_outer_id_id,
             Customers.short_name,
-            CatMonedaSat.name.label("cat_moneda_sat_name"),
+            CatMonedaSat.short_name.label("cat_moneda_sat_name"),
             CatTaxes.tax_number,
+            CatTaxes.tax_percentage,
         )
 
         if filter.date_init or filter.date_end:
