@@ -53,6 +53,7 @@ class CreditNoteRepository:
                 distinct(CreditNote.credit_note_id),
                 CreditNote.number,
                 CreditNote.credit_note_date,
+                CreditNote.created_at,
                 CatStatus.c.name,
                 CreditNote.company_id,
                 Companies.c.name,
