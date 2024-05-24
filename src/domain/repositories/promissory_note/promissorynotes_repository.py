@@ -16,14 +16,8 @@ from domain.entities.promissory_note.invoice_promissory_note import (
     InvoicePromissoryNote,
 )
 from domain.entities.promissory_note.promissory_notes import PromissoryNote
-from domain.strategies.catalogs.companies_stratergy import CompanyStratergy
-from domain.strategies.catalogs.contracts_strategy import ContractStrategy
-from domain.strategies.catalogs.customer_strategy import CustomerStrategy
-from domain.strategies.catalogs.object_status_join_strategy import (
-    CombinedStatusJoinStrategy,
-)
+
 from domain.utils.data_sanitization_utils import formattedStartEndDate
-from domain.utils.query_builder import configure_query
 
 logger = logging.getLogger(__name__)
 
@@ -58,10 +52,17 @@ class PromissoryNoteRepository:
                     PromissoryNote.consecutive,
                     PromissoryNote.amount,
                     amount_related_promissory_note.c.related_amount,
+                    (
+                        PromissoryNote.amount
+                        - amount_related_promissory_note.c.related_amount
+                    ).label("balance"),
                     Customers.customer_id,
                     Customers.short_name,
                     Contract.contract_id,
                     Contract.short_name,
+                    PromissoryNote.settled,
+                    PromissoryNote.tax_amount,
+                    PromissoryNote.tax_id,
                 )
                 .select_from(PromissoryNote, Customers, Contract)
                 .join(
@@ -94,7 +95,9 @@ class PromissoryNoteRepository:
             if _filterPromissory_note.year:
                 query = query.where(Contract.year == _filterPromissory_note.year)
 
+            logger.info(f"Query: {query}")
             response = self.session_manager.session.exec(query).all()
+            logger.info(f"Response: {response}")
             return response
         except Exception as e:
             logger.error(f"action_response: {e}")
@@ -182,6 +185,10 @@ class PromissoryNoteRepository:
                 .join(
                     amount_related_credit_note,
                     Invoices.invoice_id == amount_related_credit_note.c.invoice_id,
+                )
+                .join(
+                    amount_related_payment,
+                    Invoices.invoice_id == amount_related_payment.c.invoice_id,
                 )
                 .join(Contract, Contract.contract_id == PromissoryNote.contract_id)
                 .join(Customers, Customers.customer_id == Contract.customer_id)
