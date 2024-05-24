@@ -13,7 +13,7 @@ from domain.entities.credit.credit import CreditNoteFixedData, CreditNoteInvoice
 from domain.entities.catalogs.cat_tiporelacion_sat import CatTiporelacionSat
 from domain.entities.credit.tiporelacion_document_type import TiporelacionDocumentType
 from sqlmodel import select
-from sqlalchemy import MetaData, Table
+from sqlalchemy import MetaData, Table, distinct
 from datetime import datetime
 from domain.utils.constants import SCHEMA_BILLING
 
@@ -43,6 +43,7 @@ class CreditNoteRepository:
 
         query = (
             select(
+                distinct(CreditNote.credit_note_id),
                 CreditNote.number,
                 CreditNote.credit_note_date,
                 CatStatus.c.name,
@@ -197,25 +198,28 @@ class CreditNoteRepository:
             select(
                 CatTiporelacionSat.cat_tiporelacion_sat_id,
                 CatTiporelacionSat.tiporelacion_sat,
-                CatTiporelacionSat.description
+                CatTiporelacionSat.description,
             )
             .join(
                 TiporelacionDocumentType,
-                TiporelacionDocumentType.cat_tiporelacion_sat_id == CatTiporelacionSat.cat_tiporelacion_sat_id
+                TiporelacionDocumentType.cat_tiporelacion_sat_id
+                == CatTiporelacionSat.cat_tiporelacion_sat_id,
             )
-            .where(TiporelacionDocumentType.cat_document_type_id == cat_document_type_id)
+            .where(
+                TiporelacionDocumentType.cat_document_type_id == cat_document_type_id
+            )
         )
         results = self.session_manager.session.exec(query).all()
-        
+
         formatted_relations = [
             {
                 "cat_tiporelacion_sat_id": row.cat_tiporelacion_sat_id,
                 "tiporelacion_sat": row.tiporelacion_sat,
-                "relation": f"{row.tiporelacion_sat} - {row.description}"
+                "relation": f"{row.tiporelacion_sat} - {row.description}",
             }
             for row in results
         ]
-        
+
         return formatted_relations if results else None
 
 
