@@ -106,7 +106,7 @@ def create_credit_note(data, context):
                 )
 
             credit_note_repository = CreditNoteRepository(session_manager)
-            credit_note_repository.credit_note_add(CreditNote(**data))
+            credit_note_repository.credit_note_add(CreditNote(**data), context)
 
             if data.get("credit_note_cfdi_relationship"):
                 for cfdi_data in data.get("credit_note_cfdi_relationship"):
@@ -118,6 +118,7 @@ def create_credit_note(data, context):
     except Exception as e:
         logger.error(e)
         return Err(ErrorCode.UNEXPECTED_ERROR.value)
+
 
 @register_action("billing-collect.filter-credit-note.in")
 def search_credit_note(data, context):

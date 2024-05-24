@@ -1,3 +1,4 @@
+import pendulum
 from domain.entities.credit.credit import (
     CfdisRelationship,
     CreditNote,
@@ -15,7 +16,7 @@ from domain.entities.credit.tiporelacion_document_type import TiporelacionDocume
 from sqlmodel import select
 from sqlalchemy import MetaData, Table, distinct
 from datetime import datetime
-from domain.utils.constants import SCHEMA_BILLING
+from domain.utils.constants import SCHEMA_BILLING, TZ
 
 
 class CreditNoteRepository:
@@ -31,7 +32,13 @@ class CreditNoteRepository:
         self.session_manager = session_manager
         self.metadata = MetaData()
 
-    def credit_note_add(self, creditNote: CreditNote):
+    def credit_note_add(self, creditNote: CreditNote, context):
+        usuario = context["email"]
+        creditNote.updated_by = usuario
+        creditNote.created_by = usuario
+        creditNote.created_at = pendulum.now(tz=TZ)
+        creditNote.updated_at = pendulum.now(tz=TZ)
+
         self.session_manager.session.add(creditNote)
 
     def credit_note_search(self, filter: FilterCreditNotes, isAFilteredSearch):
