@@ -1,3 +1,14 @@
+## 0.33.0 (2024-05-24)
+
+### Feat
+
+- **Added-ceated_at**: Added created_at in credit note list
+- **Added-date**: Creation and update date was added when creating a credit note
+
+### Fix
+
+- **Changed-query**: List credit notes query was changed
+
 ## 0.32.1 (2024-05-24)
 
 ### Fix
