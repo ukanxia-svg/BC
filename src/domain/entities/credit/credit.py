@@ -8,6 +8,7 @@ from ..base_entity import ModelBase
 
 from sqlalchemy import orm
 
+
 class CfdisRelationship(ModelBase, table=True):
     __tablename__ = "cfdis_relationship"
     __table_args__ = {"schema": SCHEMA_BILLING, "extend_existing": True}
@@ -20,14 +21,14 @@ class CfdisRelationship(ModelBase, table=True):
     cat_tiporelacion_sat_id: Optional[uuid.UUID] = Field(default=None)
     object_status_id: Optional[uuid.UUID] = Field(default=None)
 
+
 class CreditNoteInvoice(ModelBase, table=True):
     __tablename__ = "credit_note_invoice"
-    __table_args__= {"schema": SCHEMA_BILLING, "extend_existing": True}
-    __primary_key__= "credit_note_invoice_id"
+    __table_args__ = {"schema": SCHEMA_BILLING, "extend_existing": True}
+    __primary_key__ = "credit_note_invoice_id"
     credit_note_invoice_id: uuid.UUID = Field(primary_key=True, default=None)
     credit_note_id: uuid.UUID = Field(
-        default=None,
-        foreign_key=f"{SCHEMA_BILLING}.credit_note.credit_note_id"
+        default=None, foreign_key=f"{SCHEMA_BILLING}.credit_note.credit_note_id"
     )
     invoice_id: uuid.UUID = Field(default=None)
     subtotal_related: float = Field(default=None)
@@ -37,6 +38,7 @@ class CreditNoteInvoice(ModelBase, table=True):
     updated_by: Optional[str] = Field(default=None)
     created_at: Optional[datetime.datetime] = Field(default=None)
     updated_at: Optional[datetime.datetime] = Field(default=None)
+
 
 class CreditNoteFixedData(ModelBase, table=True):
     __tablename__ = "credit_note_fixed_data"
@@ -70,6 +72,7 @@ class CreditNoteFixedData(ModelBase, table=True):
     created_at: Optional[datetime.datetime] = Field(default=None)
     updated_at: Optional[datetime.datetime] = Field(default=None)
 
+
 class CreditNoteDetail(ModelBase, table=True):
     __tablename__ = "credit_note_detail"
     __table_args__ = {"schema": SCHEMA_BILLING, "extend_existing": True}
@@ -99,6 +102,7 @@ class CreditNoteDetail(ModelBase, table=True):
     created_at: Optional[datetime.datetime] = Field(default=None)
     updated_by: Optional[str] = Field(default=None)
     updated_at: Optional[datetime.datetime] = Field(default=None)
+
 
 class CreditNote(ModelBase, table=True):
     __tablename__ = "credit_note"
@@ -153,14 +157,15 @@ class CreditNote(ModelBase, table=True):
         link_model=CreditNoteFixedData, sa_relationship=["credit_note_id"]
     )
     credit_note_details: Optional[List["CreditNoteDetail"]] = Relationship(
-        link_model= CreditNoteDetail, sa_relationship=["credit_note_id"]
+        link_model=CreditNoteDetail, sa_relationship=["credit_note_id"]
     )
     credit_note_invoices: Optional[List["CreditNoteInvoice"]] = Relationship(
-        link_model= CreditNoteInvoice, sa_relationship=["credit_note_id"]
+        link_model=CreditNoteInvoice, sa_relationship=["credit_note_id"]
     )
 
+
 class CatGenerationReason(ModelBase, table=True):
-    __tablename__= "cat_generation_reason"
+    __tablename__ = "cat_generation_reason"
     __table_args__ = {"schema": SCHEMA_BILLING, "extend_existing": True}
     __primary_key_name__ = "cat_generation_reason_id"
     cat_generation_reason_id: uuid.UUID = Field(primary_key=True, default=None)

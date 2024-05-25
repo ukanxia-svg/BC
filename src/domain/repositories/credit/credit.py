@@ -1,3 +1,4 @@
+import pendulum
 from domain.entities.credit.credit import (
     CfdisRelationship,
     CreditNote,
@@ -13,9 +14,9 @@ from domain.entities.credit.credit import CreditNoteFixedData, CreditNoteInvoice
 from domain.entities.catalogs.cat_tiporelacion_sat import CatTiporelacionSat
 from domain.entities.credit.tiporelacion_document_type import TiporelacionDocumentType
 from sqlmodel import select
-from sqlalchemy import MetaData, Table
+from sqlalchemy import MetaData, Table, distinct
 from datetime import datetime
-from domain.utils.constants import SCHEMA_BILLING
+from domain.utils.constants import SCHEMA_BILLING, TZ
 
 
 class CreditNoteRepository:
@@ -31,7 +32,13 @@ class CreditNoteRepository:
         self.session_manager = session_manager
         self.metadata = MetaData()
 
-    def credit_note_add(self, creditNote: CreditNote):
+    def credit_note_add(self, creditNote: CreditNote, context):
+        usuario = context["email"]
+        creditNote.updated_by = usuario
+        creditNote.created_by = usuario
+        creditNote.created_at = pendulum.now(tz=TZ)
+        creditNote.updated_at = pendulum.now(tz=TZ)
+
         self.session_manager.session.add(creditNote)
 
     def credit_note_search(self, filter: FilterCreditNotes, isAFilteredSearch):
@@ -43,8 +50,10 @@ class CreditNoteRepository:
 
         query = (
             select(
+                distinct(CreditNote.credit_note_id),
                 CreditNote.number,
                 CreditNote.credit_note_date,
+                CreditNote.created_at,
                 CatStatus.c.name,
                 CreditNote.company_id,
                 Companies.c.name,
@@ -194,25 +203,28 @@ class CreditNoteRepository:
             select(
                 CatTiporelacionSat.cat_tiporelacion_sat_id,
                 CatTiporelacionSat.tiporelacion_sat,
-                CatTiporelacionSat.description
+                CatTiporelacionSat.description,
             )
             .join(
                 TiporelacionDocumentType,
-                TiporelacionDocumentType.cat_tiporelacion_sat_id == CatTiporelacionSat.cat_tiporelacion_sat_id
+                TiporelacionDocumentType.cat_tiporelacion_sat_id
+                == CatTiporelacionSat.cat_tiporelacion_sat_id,
             )
-            .where(TiporelacionDocumentType.cat_document_type_id == cat_document_type_id)
+            .where(
+                TiporelacionDocumentType.cat_document_type_id == cat_document_type_id
+            )
         )
         results = self.session_manager.session.exec(query).all()
-        
+
         formatted_relations = [
             {
                 "cat_tiporelacion_sat_id": row.cat_tiporelacion_sat_id,
                 "tiporelacion_sat": row.tiporelacion_sat,
-                "relation": f"{row.tiporelacion_sat} - {row.description}"
+                "relation": f"{row.tiporelacion_sat} - {row.description}",
             }
             for row in results
         ]
-        
+
         return formatted_relations if results else None
 
 
