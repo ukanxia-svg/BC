@@ -3,8 +3,10 @@ from sqlmodel import select
 from domain.entities.invoice.electronic_postmark import ElectronicPostmark
 from domain.entities.credit.credit import CreditNote, CreditNoteFixedData
 from domain.strategies.invoice_strategy import InvoiceStrategy
+from domain.strategies.credit_note_strategy import CreditNoteStrategy
 from domain.utils.query_builder import QueryBuilder, apply_strategies
 from domain.entities.invoice.invoices import Invoices
+from domain.entities.catalogs.cat_series import CatSeries
 from domain.entities.invoice.invoice_fix_data import InvoiceFixData
 from domain.entities.companies.company import Company
 from domain.utils.formatted_folio import get_formatted_folio;
@@ -61,13 +63,18 @@ class CfdisRepository:
                 Invoices.company_id == Company.company_id,
                 is_outer=True,
             )
-            query_builder.add_select_columns(Invoices.folio, InvoiceFixData, Company.short_name)
+            query_builder.add_join(
+                CatSeries,
+                Invoices.company_id == CatSeries.company_id,
+                is_outer=True,
+            )
+            query_builder.add_select_columns(Invoices.folio, InvoiceFixData, Company.short_name, CatSeries.short_name)
             query_builder.add_condition_if_present(Invoices.invoice_id, invoice_id)
             query = query_builder.build()
 
             fixed_datas = self.session_manager.session.execute(query).mappings().all()
             
-            formatted_folios = get_formatted_folio(fixed_datas)
+            formatted_folios = get_formatted_folio(fixed_datas, result_instance.document_type_id)
             for data in formatted_folios:
                 query = select(InvoiceFixData).where(InvoiceFixData.invoice_fixed_data_id == data.InvoiceFixData.invoice_fixed_data_id)
                 deletedData = self.session_manager.session.exec(query).one()
@@ -87,8 +94,8 @@ class CfdisRepository:
                 credit_instance = self.session_manager.session.get(CreditNote, credit_result['credit_note_id'])
                 credit_id = credit_result['credit_note_id']
                 if credit_instance:
-                    credit_instance.date_invoice = data.postmark_date
-                    credit_instance.folio = folio
+                    credit_instance.credit_note_date = data.postmark_date
+                    credit_instance.number = folio
 
             self.session_manager.session.commit()
             query = query_builder.build()
@@ -103,13 +110,18 @@ class CfdisRepository:
                 CreditNote.company_id == Company.company_id,
                 is_outer=True,
             )
-            query_builder.add_select_columns(CreditNote.folio, CreditNoteFixedData, Company.short_name)
+            query_builder.add_join(
+                CatSeries,
+                CreditNote.company_id == CatSeries.company_id,
+                is_outer=True,
+            )
+            query_builder.add_select_columns(CreditNote.number, CreditNoteFixedData, Company.short_name, CatSeries.short_name)
             query_builder.add_condition_if_present(CreditNote.credit_note_id, credit_id)
             query = query_builder.build()
 
             fixed_datas = self.session_manager.session.execute(query).mappings().all()
             
-            formatted_folios = get_formatted_folio(fixed_datas)
+            formatted_folios = get_formatted_folio(fixed_datas, result_instance.document_type_id)
             for data in formatted_folios:
                 query = select(CreditNoteFixedData).where(
                     CreditNoteFixedData.credit_note_fixed_data_id == data.CreditNoteFixedData.credit_note_fixed_data_id
