@@ -22,6 +22,7 @@ from domain.repositories.credit.credit import (
     CreditNoteFixedDataRepository,
     CreditNoteInvoiceRepository,
 )
+from domain.repositories.cfdis.cfdis import CfdisRepository
 
 
 logger = logging.getLogger(__name__)
@@ -33,7 +34,6 @@ def validate_not_null_values(values):
             return False
 
     return True
-
 
 @register_action("billing-collect.credit-note.create.in")
 def create_credit_note(data, context):
@@ -106,10 +106,11 @@ def create_credit_note(data, context):
 
             credit_note_repository = CreditNoteRepository(session_manager)
             credit_note_repository.credit_note_add(CreditNote(**data))
+            cfdis_repository = CfdisRepository(session_manager)
 
             if data.get("credit_note_cfdi_relationship"):
                 for cfdi_data in data.get("credit_note_cfdi_relationship"):
-                    credit_note_repository.add_relationship(
+                    cfdis_repository.cfdi_add_relationship(
                         CfdisRelationship(**cfdi_data)
                     )
 
@@ -117,7 +118,6 @@ def create_credit_note(data, context):
     except Exception as e:
         logger.error(e)
         return Err(ErrorCode.UNEXPECTED_ERROR.value)
-
 
 @register_action("billing-collect.filter-credit-note.in")
 def search_credit_note(data, context):

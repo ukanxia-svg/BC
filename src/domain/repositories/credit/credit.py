@@ -189,9 +189,6 @@ class CreditNoteRepository:
 
         return self.session_manager.session.exec(query).all()
 
-    def add_relationship(self, data: CfdisRelationship):
-        self.session_manager.session.add(data)
-
     def get_tipo_relacion_by_document_type(self, cat_document_type_id):
         query = (
             select(
