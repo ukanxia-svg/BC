@@ -23,7 +23,7 @@ from domain.utils.requests import RequestRPaymentInvoice
 import logging
 from domain.utils.constants import TZ
 from sqlalchemy import Boolean
-from domain.utils.status_enums import Facturas
+from domain.utils.status_enums import Facturas, Pagos
 from domain.utils.response_message import ErrorMessage
 
 from sqlalchemy.dialects import postgresql
@@ -176,9 +176,9 @@ class PaymentRepository:
 
         if filter_billing.date_init or filter_billing.date_end:
             query_builder.add_date_range_condition(
-                payment_table.created_at,
-                filter_billing.payment_date,
-                filter_billing.payment_date,
+                payment_table.payment_date,
+                filter_billing.date_init,
+                filter_billing.date_end,
             )
 
         conditions = [
@@ -349,10 +349,12 @@ class RelationshipPaymentInvoiceRepository:
                 Invoice.customer_id,
                 Invoice.object_status_id,
                 Invoice.date_invoice.label("invoice_date"),
-                CatMonedaSat.c_moneda,
+                CatMonedaSat.c_moneda.label("currency_symbol"),
+                CatMonedaSat.short_name.label("currency_name"),
+                CatMonedaSat.cat_moneda_sat_id.label("currency_id"),
                 Company.company_id,
                 Company.name.label("company_name"),
-                CatTaxes.tax_percentage,
+                CatTaxes.short_name,
                 CatTaxes.cat_tax_id.label("tax_id"),
                 stmt_amount_related_invoice.c.amount_related,
                 CatStatus.name.label("invoice_status"),
@@ -407,11 +409,46 @@ class RelationshipPaymentInvoiceRepository:
                 _filterpaymentinvoice.date_init, _filterpaymentinvoice.date_end
             )
 
+            # stmt_invoices = stmt_invoices.filter(
+            #     text(
+            #         "invoices.date_invoice at time zone :time_zone  between :starting  and :ending"
+            #     )
+            # ).params(time_zone=TZ, starting=starting, ending=ending)
             stmt_invoices = stmt_invoices.filter(
                 text(
-                    "invoices.date_invoice at time zone :time_zone  between :starting  and :ending"
+                    "invoices.date_invoice between :starting  and :ending"
                 )
-            ).params(time_zone=TZ, starting=starting, ending=ending)
+            ).params(starting=starting, ending=ending)
+            
+            
+        if( _filterpaymentinvoice.date_init != None and _filterpaymentinvoice.date_end == None):
+            
+            starting, _ = self.formattedStartEndDate(
+                     _filterpaymentinvoice.date_init, None
+                )
+            
+            stmt_invoices = stmt_invoices.filter(
+                text(
+                    "invoices.date_invoice  >=:starting"
+                )
+            ).params(starting=starting)
+            
+        elif ( _filterpaymentinvoice.date_init == None and _filterpaymentinvoice.date_end != None):
+            
+            _, ending = self.formattedStartEndDate(
+                    None, _filterpaymentinvoice.date_end
+                )
+            
+            stmt_invoices = stmt_invoices.filter(
+                text(
+                    "invoices.date_invoice <=:ending"
+                )
+            ).params(ending=ending)
+            
+            
+            
+            
+            
 
         invoices_total_records = self.session.scalar(
             select(func.count()).select_from(stmt_invoices)
@@ -428,9 +465,9 @@ class RelationshipPaymentInvoiceRepository:
 
     def get_payments_list(self, _filterpaymentinvoice: FilterPaymentInvoice):
 
-        UUID_PENDING_PAY_STATUS = Facturas.PENDIENTE_DE_PAGO.value
+        UUID_P_CREATE = Pagos.CREATE.value
 
-        FILTER_STATUS_PAYMENTS_INVOICES = [UUID_PENDING_PAY_STATUS]
+        FILTER_STATUS_PAYMENTS = [UUID_P_CREATE]
 
         stmt_amount_related_payment = (
             select(
@@ -448,14 +485,16 @@ class RelationshipPaymentInvoiceRepository:
                 Payment.subtotal_amount,
                 Payment.financial_expense,
                 Payment.reference_bankfeed,
+                Payment.retention,
                 Payment.company_id,
                 Payment.payment_date,
                 Payment.customer_id,
                 Payment.object_status_id,
                 CatStatus.name,
-                CatMonedaSat.cat_moneda_sat_id,
-                CatMonedaSat.c_moneda,
-                CatTaxes.tax_percentage,
+                CatMonedaSat.c_moneda.label("currency_symbol"),
+                CatMonedaSat.short_name.label("currency_name"),
+                CatMonedaSat.cat_moneda_sat_id.label("currency_id"),
+                CatTaxes.short_name,
                 CatTaxes.cat_tax_id.label("tax_id"),
                 stmt_amount_related_payment.c.amount_related,
                 CatStatus.name.label("payment_status"),
@@ -483,7 +522,7 @@ class RelationshipPaymentInvoiceRepository:
             CatStatus, ObjectStatus.cat_status_id == CatStatus.cat_status_id
         )
         stmt_payments = stmt_payments.where(
-            Payment.object_status_id.in_(FILTER_STATUS_PAYMENTS_INVOICES)
+            Payment.object_status_id.in_(FILTER_STATUS_PAYMENTS)
         )
 
         if _filterpaymentinvoice.company_id != None:
@@ -509,9 +548,37 @@ class RelationshipPaymentInvoiceRepository:
 
             stmt_payments = stmt_payments.filter(
                 text(
-                    "to_timestamp( payment.payment_date, 'YYYY-MM-DD HH24:MI:SS') at time zone 'utc' at time zone :time_zone  between :starting and :ending"
+                    "payment.payment_date between :starting and :ending"
                 )
-            ).params(time_zone=TZ, starting=starting, ending=ending)
+            ).params(starting=starting, ending=ending)
+            
+            
+
+
+        if (
+            _filterpaymentinvoice.date_init != None
+            and _filterpaymentinvoice.date_end == None
+        ):
+
+            starting, _ = self.formattedStartEndDate(
+                _filterpaymentinvoice.date_init, None
+            )
+
+            stmt_payments = stmt_payments.filter(
+                text(
+                    "payment.payment_date >=:starting"
+                )
+            ).params(starting=starting)
+
+        elif ( _filterpaymentinvoice.date_init == None and _filterpaymentinvoice.date_end != None):
+
+            _, ending = self.formattedStartEndDate(None, _filterpaymentinvoice.date_end)
+
+            stmt_payments = stmt_payments.filter(
+                text(
+                    " payment.payment_date <=:ending"
+                )
+            ).params(ending=ending)
 
         payments_total_records = self.session.scalar(
             select(func.count()).select_from(stmt_payments)
@@ -527,15 +594,19 @@ class RelationshipPaymentInvoiceRepository:
         return {"payments": payments, "payments_total_records": payments_total_records}
 
     def formattedStartEndDate(self, start_date: str, end_date: str):
-
         oldformat = "%d/%m/%Y"
-        d_start = datetime.strptime(start_date, oldformat)
-        starting = d_start.strftime("%Y-%m-%d")
-        starting = f"{starting} 00:00:00"
-
-        d_end = datetime.strptime(end_date, oldformat)
-        ending = d_end.strftime("%Y-%m-%d")
-        ending = f"{ending} 23:59:59"
+        starting =None
+        ending =None
+        
+        if start_date:
+            d_start = datetime.strptime(start_date, oldformat)
+            starting = d_start.strftime("%Y-%m-%d")
+            starting = f"{starting} 00:00:00"
+            
+        if end_date:
+            d_end = datetime.strptime(end_date, oldformat)
+            ending = d_end.strftime("%Y-%m-%d")
+            ending = f"{ending} 23:59:59"
 
         return starting, ending
 

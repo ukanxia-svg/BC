@@ -3,6 +3,7 @@ from result import Ok, Err
 from domain.entities.invoice.general_public import GeneralPublic
 from domain.entities.invoice.invoices import Invoices
 from domain.repositories.invoice.invoice_repository import InvoiceRepository
+from domain.utils.data_sanitization_utils import sanatize_data
 from domain.utils.replace_to_str import replace_to_str
 from infrastructure.session_manager import SessionManager
 from application.actions.custom_action import register_action
@@ -22,6 +23,7 @@ from domain.repositories.credit.credit import (
     CreditNoteFixedDataRepository,
     CreditNoteInvoiceRepository,
 )
+from domain.repositories.cfdis.cfdis import CfdisRepository
 
 
 logger = logging.getLogger(__name__)
@@ -33,7 +35,6 @@ def validate_not_null_values(values):
             return False
 
     return True
-
 
 @register_action("billing-collect.credit-note.create.in")
 def create_credit_note(data, context):
@@ -105,11 +106,12 @@ def create_credit_note(data, context):
                 )
 
             credit_note_repository = CreditNoteRepository(session_manager)
-            credit_note_repository.credit_note_add(CreditNote(**data))
+            credit_note_repository.credit_note_add(CreditNote(**data), context)
+            cfdis_repository = CfdisRepository(session_manager)
 
             if data.get("credit_note_cfdi_relationship"):
                 for cfdi_data in data.get("credit_note_cfdi_relationship"):
-                    credit_note_repository.add_relationship(
+                    cfdis_repository.cfdi_add_relationship(
                         CfdisRelationship(**cfdi_data)
                     )
 
@@ -117,7 +119,6 @@ def create_credit_note(data, context):
     except Exception as e:
         logger.error(e)
         return Err(ErrorCode.UNEXPECTED_ERROR.value)
-
 
 @register_action("billing-collect.filter-credit-note.in")
 def search_credit_note(data, context):
@@ -154,3 +155,32 @@ def search_credit_note(data, context):
     except Exception as e:
         logger.error(e)
         return Err(ErrorCode.UNEXPECTED_ERROR.value)
+
+
+@register_action("billing-collect.credit-note-invoice.list.in")
+def invoices_list(data, context):
+    try:
+        with SessionManager() as session_manager:
+            repository = InvoiceRepository(Invoices, session_manager)
+            results = repository.get_invoices_for_credit_notes(FilterBilling(**data))
+            if not results:
+                return Ok([])
+            return Ok(sanatize_data(results))
+    except Exception as e:
+        return Err(f"Unexpected error: {str(e)}")
+
+
+@register_action("billing-collect.type-relationship-by-document.get")
+def get_tipo_relacion_by_document_type(data, context):
+    cat_document_type_id = data.get("cat_document_type_id")
+    if not cat_document_type_id:
+        return Err("cat_document_type_id is required")
+
+    with SessionManager() as session_manager:
+        tipo_relacion_repository = CreditNoteRepository(session_manager)
+        formatted_result = tipo_relacion_repository.get_tipo_relacion_by_document_type(
+            cat_document_type_id
+        )
+
+        if formatted_result:
+            return Ok(formatted_result)

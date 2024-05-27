@@ -1,3 +1,107 @@
+## 0.34.0 (2024-05-25)
+
+### Feat
+
+- Formatted folio created and updated in Invoices
+- Cfdi formatted folio generation
+
+### Fix
+
+- Moved CFDI's to its own repository
+- Writing to different tables
+
+### Refactor
+
+- Deleted dependencies before deleting
+
+## 0.33.0 (2024-05-24)
+
+### Feat
+
+- **Added-ceated_at**: Added created_at in credit note list
+- **Added-date**: Creation and update date was added when creating a credit note
+
+### Fix
+
+- **Changed-query**: List credit notes query was changed
+
+## 0.32.1 (2024-05-24)
+
+### Fix
+
+- **Added-import**: Added import from invoiceRepository
+
+## 0.32.0 (2024-05-23)
+
+### Feat
+
+- merge changes
+
+### Fix
+
+- change type payment_date str to date
+- conflict
+- edit rules
+- divide filters in payment invoices
+- change event name
+
+## 0.31.1 (2024-05-23)
+
+### Fix
+
+- Se agregan algunos datos en la busqueda y lista de los clientes
+- Se agregan algunos datos en la busqueda y lista de los clientes
+- Se guarda modificacion para el calculo de 5 al millar
+- Se sube integracion de type_relationship
+- Se sube integracion de series y companies
+
+## 0.31.0 (2024-05-21)
+
+### Feat
+
+- **added-event**: added new event to list invoices in credit notes
+- **create-new-event**: A new event is created to list invoices in credit notes
+- **new-event**: Independent event is created to bring invoices to credit notes
+
+### Fix
+
+- **changed-event-name**: changed event name in type relationship by document
+- **changed-attrubute**: change cat_tax_id to iva_cat_taxes_id change attribute
+- **Changed-event-name**: the event name is changed
+
+### Refactor
+
+- **changed-CatRegimenFiscalSat-column**: The column was changed because the previous one no longer exists
+
+## 0.30.1 (2024-05-20)
+
+### Fix
+
+- **Versionamiento**: Actialización requerimientos
+
+## 0.30.0 (2024-05-15)
+
+### Feat
+
+- Updating/deleting addendas/controls
+
+### Fix
+
+- Deleted print
+
+## 0.29.0 (2024-05-15)
+
+### Fix
+
+- Se corrige la busqueda con fechas
+- Se corrige la busqueda con fechas
+
+## 0.28.2 (2024-05-15)
+
+### Refactor
+
+- **changed-column**: the column was changed because the previous one no longer exist
+
 ## 0.28.1 (2024-05-15)
 
 ### Fix

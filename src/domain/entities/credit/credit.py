@@ -8,27 +8,27 @@ from ..base_entity import ModelBase
 
 from sqlalchemy import orm
 
+
 class CfdisRelationship(ModelBase, table=True):
     __tablename__ = "cfdis_relationship"
     __table_args__ = {"schema": SCHEMA_BILLING, "extend_existing": True}
     __primary_key_name__ = "cfdi_relationship_id"
     cfdi_relationship_id: Optional[uuid.UUID] = Field(primary_key=True, default=None)
     document_id: Optional[uuid.UUID] = Field(default=None)
-    invoice_reference: Optional[uuid.UUID] = Field(default=None)
     related_document_id: Optional[uuid.UUID] = Field(default=None)
-    related_document_type: Optional[str] = Field(default=None)
+    cat_document_type_id: Optional[uuid.UUID] = Field(default=None)
     date: Optional[datetime.datetime] = Field(default=None)
     cat_tiporelacion_sat_id: Optional[uuid.UUID] = Field(default=None)
     object_status_id: Optional[uuid.UUID] = Field(default=None)
 
+
 class CreditNoteInvoice(ModelBase, table=True):
     __tablename__ = "credit_note_invoice"
-    __table_args__= {"schema": SCHEMA_BILLING, "extend_existing": True}
-    __primary_key__= "credit_note_invoice_id"
+    __table_args__ = {"schema": SCHEMA_BILLING, "extend_existing": True}
+    __primary_key__ = "credit_note_invoice_id"
     credit_note_invoice_id: uuid.UUID = Field(primary_key=True, default=None)
     credit_note_id: uuid.UUID = Field(
-        default=None,
-        foreign_key=f"{SCHEMA_BILLING}.credit_note.credit_note_id"
+        default=None, foreign_key=f"{SCHEMA_BILLING}.credit_note.credit_note_id"
     )
     invoice_id: uuid.UUID = Field(default=None)
     subtotal_related: float = Field(default=None)
@@ -38,6 +38,7 @@ class CreditNoteInvoice(ModelBase, table=True):
     updated_by: Optional[str] = Field(default=None)
     created_at: Optional[datetime.datetime] = Field(default=None)
     updated_at: Optional[datetime.datetime] = Field(default=None)
+
 
 class CreditNoteFixedData(ModelBase, table=True):
     __tablename__ = "credit_note_fixed_data"
@@ -65,10 +66,12 @@ class CreditNoteFixedData(ModelBase, table=True):
     indoor_number: Optional[str] = Field(default=None)
     country: Optional[str] = Field(default=None)
     cie_sap: Optional[str] = Field(default=None)
+    formatted_folio: Optional[str] = Field(default=None)
     created_by: Optional[str] = Field(default=None)
     updated_by: Optional[str] = Field(default=None)
     created_at: Optional[datetime.datetime] = Field(default=None)
     updated_at: Optional[datetime.datetime] = Field(default=None)
+
 
 class CreditNoteDetail(ModelBase, table=True):
     __tablename__ = "credit_note_detail"
@@ -92,10 +95,15 @@ class CreditNoteDetail(ModelBase, table=True):
     iva_taxes_id: Optional[uuid.UUID] = Field(default=None)
     ieps_taxes_id: Optional[uuid.UUID] = Field(default=None)
     tax_amount_withheld: Optional[float] = Field(default=None)
+    iva_amount: Optional[str] = Field(default=None)
+    iva_retenido: Optional[str] = Field(default=None)
+    iva_retenido_amount: Optional[str] = Field(default=None)
     created_by: Optional[str] = Field(default=None)
     created_at: Optional[datetime.datetime] = Field(default=None)
     updated_by: Optional[str] = Field(default=None)
     updated_at: Optional[datetime.datetime] = Field(default=None)
+
+
 class CreditNote(ModelBase, table=True):
     __tablename__ = "credit_note"
     __table_args__ = {"schema": SCHEMA_BILLING, "extend_existing": True}
@@ -103,8 +111,18 @@ class CreditNote(ModelBase, table=True):
     credit_note_id: uuid.UUID = Field(primary_key=True, default=None)
     customer_id: Optional[uuid.UUID] = Field(default=None)
     company_id: Optional[uuid.UUID] = Field(default=None)
+    cat_tiporelacion_sat_id: Optional[uuid.UUID] = Field(
+        default=None,
+        foreign_key=f"{SCHEMA_BILLING}.cat_tiporelacion_sat.cat_tiporelacion_sat_id",
+    )
     subsidiary_id: Optional[uuid.UUID] = Field(default=None)
     object_status_id: Optional[uuid.UUID] = Field(default=None)
+    cost_center: Optional[str] = Field(default=None)
+    description_cc: Optional[str] = Field(default=None)
+    subject_id: Optional[uuid.UUID] = Field(
+        default=None,
+        foreign_key=f"{SCHEMA_BILLING}.subjects.subject_id",
+    )
     number: Optional[int] = Field(default=None)
     credit_note_date: Optional[datetime.datetime] = Field(default=None)
     subtotal: Optional[float] = Field(default=None)
@@ -123,6 +141,14 @@ class CreditNote(ModelBase, table=True):
     cancel_user: Optional[str] = Field(default=None)
     cancel_comments: Optional[str] = Field(default=None)
     cat_document_type_id: Optional[uuid.UUID] = Field(default=None)
+    cat_metodopago_sat_id: Optional[uuid.UUID] = Field(
+        default=None,
+        foreign_key=f"{SCHEMA_BILLING}.cat_metodopago_sat.cat_metodopago_sat_id",
+    )
+    cat_formapago_sat_id: Optional[uuid.UUID] = Field(
+        default=None,
+        foreign_key=f"{SCHEMA_BILLING}.cat_formapago_sat.cat_formapago_sat_id",
+    )
     created_by: Optional[str] = Field(default=None)
     created_at: Optional[datetime.datetime] = Field(default=None)
     updated_by: Optional[str] = Field(default=None)
@@ -131,14 +157,15 @@ class CreditNote(ModelBase, table=True):
         link_model=CreditNoteFixedData, sa_relationship=["credit_note_id"]
     )
     credit_note_details: Optional[List["CreditNoteDetail"]] = Relationship(
-        link_model= CreditNoteDetail, sa_relationship=["credit_note_id"]
+        link_model=CreditNoteDetail, sa_relationship=["credit_note_id"]
     )
     credit_note_invoices: Optional[List["CreditNoteInvoice"]] = Relationship(
-        link_model= CreditNoteInvoice, sa_relationship=["credit_note_id"]
+        link_model=CreditNoteInvoice, sa_relationship=["credit_note_id"]
     )
 
+
 class CatGenerationReason(ModelBase, table=True):
-    __tablename__= "cat_generation_reason"
+    __tablename__ = "cat_generation_reason"
     __table_args__ = {"schema": SCHEMA_BILLING, "extend_existing": True}
     __primary_key_name__ = "cat_generation_reason_id"
     cat_generation_reason_id: uuid.UUID = Field(primary_key=True, default=None)
