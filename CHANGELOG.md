@@ -1,3 +1,10 @@
+## 0.35.0 (2024-05-27)
+
+### Feat
+
+- **Pagares**: Se añade la consulta para los pagares
+- **Creacion-Entidades**: Se añaden las entoidades de Contrato y Pagares
+
 ## 0.34.0 (2024-05-25)
 
 ### Feat
