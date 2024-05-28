@@ -11,15 +11,10 @@ from tests.fixtures.common import Filter_Promissory_note, context_create
 
 def test_promissory_note_list():
 
-    print("-----------------------------------------------------------------------")
-    print(Filter_Promissory_note())
-
     filter_promissory = Filter_Promissory_note()
     context = context_create("list")
 
     result = promissory_note_list(filter_promissory, context)
-    print("-----------------------------------------------------------------------")
-    print(result)
 
     match result:
         case Ok(result):
