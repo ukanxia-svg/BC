@@ -1,3 +1,9 @@
+## 0.35.1 (2024-05-28)
+
+### Fix
+
+- Postmark renaming and corrections
+
 ## 0.35.0 (2024-05-27)
 
 ### Feat
