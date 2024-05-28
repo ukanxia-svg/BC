@@ -459,14 +459,14 @@ class InvoiceRepository(BaseRepository):
             CatTaxes.tax_percentage,
         )
 
-        if filter.date_init or filter.date_end:
-            query_builder.add_date_range_condition(
-                Invoices.created_at,
-                filter.date_init,
-                filter.date_end,
-            )
-
         query = query_builder.build()
+        if filter.date_init:
+            date_init = datetime.strptime(filter.date_init, "%d/%m/%Y").date()
+            query = query.where(Invoices.date_create >= str(date_init))
+        if filter.date_end:
+            date_end = datetime.strptime(filter.date_end, "%d/%m/%Y").date()
+            query = query.where(Invoices.date_create <= str(date_end))
+
         from sqlalchemy.dialects import postgresql
 
         compiled_stmt = query.compile(
