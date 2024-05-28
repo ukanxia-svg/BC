@@ -27,8 +27,8 @@ class PromissoryNoteRepository:
     def __init__(self, session_manager) -> None:
         self.session_manager = session_manager
 
-    def promissory_note_add(self, payment):
-        self.session_manager.session.add(payment)
+    def promissory_note_add(self, promissory_note):
+        self.session_manager.session.add(promissory_note)
 
     def promissory_note_list(self, _filterPromissory_note: FilterPromissoryNote):
         try:
@@ -97,48 +97,32 @@ class PromissoryNoteRepository:
 
             logger.info(f"Query: {query}")
             response = self.session_manager.session.exec(query).all()
-            logger.info(f"Response: {response}")
             return response
         except Exception as e:
             logger.error(f"action_response: {e}")
             return f"Unexpected error: {str(e)}"
 
-    def promissory_note_related(self, _filterPromissory_note):
+    def promissory_note_related(self, _filterPromissory_note: FilterPromissoryNote):
         try:
-            amount_related_promissory_note = (
-                select(
-                    InvoicePromissoryNote.promissory_note_id,
-                    func.sum(InvoicePromissoryNote.related_amount).label(
-                        "related_amount"
-                    ),
-                )
-                .group_by(
-                    InvoicePromissoryNote.promissory_note_id,
-                    InvoicePromissoryNote.contract_id,
-                )
-                .subquery()
+
+            query = select(
+                InvoicePromissoryNote.promissory_note_id,
+                InvoicePromissoryNote.invoice_id,
+                Invoices.folio,
+                InvoicePromissoryNote.related_amount,
+                InvoicePromissoryNote.related_tax_amount,
+                InvoicePromissoryNote.invoice_promissory_note_date,
+            ).join(
+                PromissoryNote.promissory_note_id
+                == InvoicePromissoryNote.promissory_note_id
             )
 
-            query = (
-                select(
-                    PromissoryNote.promissory_note_id,
-                    PromissoryNote.consecutive,
-                    PromissoryNote.amount,
-                    amount_related_promissory_note.c.related_amount,
-                    Customers.customer_id,
-                    Customers.short_name,
-                    Contract.contract_id,
-                    Contract.short_name,
+            if _filterPromissory_note.promissory_note_id:
+                query = query.where(
+                    InvoicePromissoryNote.promissory_note_id
+                    == _filterPromissory_note.promissory_note_id
                 )
-                .select_from(PromissoryNote, Customers, Contract)
-                .join(
-                    amount_related_promissory_note,
-                    PromissoryNote.promissory_note_id
-                    == amount_related_promissory_note.c.promissory_note_id,
-                )
-                .join(Contract, Contract.contract_id == PromissoryNote.contract_id)
-                .join(Customers, Customers.customer_id == Contract.customer_id)
-            )
+
             response = self.session_manager.session.exec(query).all()
             return response
         except Exception as e:

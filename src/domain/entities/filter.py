@@ -137,3 +137,4 @@ class FilterPromissoryNote(BaseModel):
     contract_id: Optional[uuid.UUID] = Field(default=None)
     date_init: Optional[str] = Field(default=None)
     date_end: Optional[str] = Field(default=None)
+    promissory_note_id: Optional[uuid.UUID] = Field(default=None)
