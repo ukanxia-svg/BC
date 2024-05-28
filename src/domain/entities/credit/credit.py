@@ -16,7 +16,7 @@ class CfdisRelationship(ModelBase, table=True):
     cfdi_relationship_id: Optional[uuid.UUID] = Field(primary_key=True, default=None)
     document_id: Optional[uuid.UUID] = Field(default=None)
     related_document_id: Optional[uuid.UUID] = Field(default=None)
-    # related_document_type: Optional[str] = Field(default=None)
+    cat_document_type_id: Optional[uuid.UUID] = Field(default=None)
     date: Optional[datetime.datetime] = Field(default=None)
     cat_tiporelacion_sat_id: Optional[uuid.UUID] = Field(default=None)
     object_status_id: Optional[uuid.UUID] = Field(default=None)
@@ -66,6 +66,7 @@ class CreditNoteFixedData(ModelBase, table=True):
     indoor_number: Optional[str] = Field(default=None)
     country: Optional[str] = Field(default=None)
     cie_sap: Optional[str] = Field(default=None)
+    formatted_folio: Optional[str] = Field(default=None)
     created_by: Optional[str] = Field(default=None)
     updated_by: Optional[str] = Field(default=None)
     created_at: Optional[datetime.datetime] = Field(default=None)
@@ -147,6 +148,10 @@ class CreditNote(ModelBase, table=True):
     cat_formapago_sat_id: Optional[uuid.UUID] = Field(
         default=None,
         foreign_key=f"{SCHEMA_BILLING}.cat_formapago_sat.cat_formapago_sat_id",
+    )
+    cat_serie_id: uuid.UUID = Field(
+        default=None,
+        foreign_key=f"{SCHEMA_BILLING}.cat_series.cat_serie_id"
     )
     created_by: Optional[str] = Field(default=None)
     created_at: Optional[datetime.datetime] = Field(default=None)

@@ -1,11 +1,13 @@
 import datetime
 from decimal import Decimal
 from typing import TYPE_CHECKING, Optional, List
+
+from sqlalchemy import Column
 from domain.utils.constants import SCHEMA_BILLING
 from ..base_entity import ModelBase
 from sqlmodel import Field, Relationship
 import uuid
-
+from sqlalchemy.dialects.postgresql import MONEY
 
 class Contract(ModelBase, table=True):
     __tablename__ = "contracts"
@@ -30,6 +32,6 @@ class Contract(ModelBase, table=True):
     cat_moneda_sat_id: Optional[uuid.UUID] = Field(default=None)
     begin_date: Optional[datetime.datetime] = Field(default=None)
     end_date: Optional[datetime.datetime] = Field(default=None)
-    year: Optional[Decimal] = Field(default=None)
-    amount: Optional[float] = Field(default=None)
+    year: Optional[str] = Field(default=None)
+    amount: Optional[Decimal] = Field(sa_column=Column(MONEY))
     comments: Optional[str] = Field(default=None)

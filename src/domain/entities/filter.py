@@ -1,3 +1,4 @@
+from decimal import Decimal
 from pydantic import BaseModel, Field
 import uuid
 from typing import Optional
@@ -103,10 +104,6 @@ class FilterPaymentInvoice(BaseModel):
         self.offset = (self.page - 1) * self.per_page
         self.limit = self.per_page
 
-    company_id: Optional[str] = Field(default=None)
-    date_init: Optional[str] = Field(default=None)
-    date_end: Optional[str] = Field(default=None)
-
 
 class FilterPolicyByClassification(BaseModel):
     cat_invoice_type_id: Optional[uuid.UUID] = Field(default=None)
@@ -115,10 +112,25 @@ class FilterPolicyByClassification(BaseModel):
     cat_payment_invoice_id: Optional[uuid.UUID] = Field(default=None)
 
 
+class FilterPromissoryNote(BaseModel):
+    customer_id: Optional[uuid.UUID] = Field(default=None)
+    company_id: Optional[uuid.UUID] = Field(default=None)
+    year: Optional[int] = Field(default=None)
+    contract_id: Optional[uuid.UUID] = Field(default=None)
+    date_init: Optional[str] = Field(default=None)
+    date_end: Optional[str] = Field(default=None)
+
+
 class FilterSubjects(BaseModel):
     document_type_id: Optional[uuid.UUID] = Field(default=None)
     subsidiary_id: Optional[uuid.UUID] = Field(default=None)
     object_status_id: Optional[uuid.UUID] = Field(default=None)
+
+
+class FilterContract(BaseModel):
+    contract_id: Optional[uuid.UUID] = Field(default=None)
+    contract_year: Optional[str] = Field(default=None)
+    customer_id: Optional[uuid.UUID] = Field(default=None)
 
 
 class FilterCompanySeries(BaseModel):
@@ -126,7 +138,6 @@ class FilterCompanySeries(BaseModel):
     subsidiary_id: Optional[uuid.UUID] = Field(default=None)
     is_electronic: Optional[str] = Field(default=None)
     cat_document_type_id: Optional[uuid.UUID] = Field(default=None)
-    object_status_id: Optional[uuid.UUID] = Field(default=None)
     object_status_id: Optional[uuid.UUID] = Field(default=None)
 
 
