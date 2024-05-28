@@ -76,6 +76,10 @@ class Invoices(ModelBase, table=True):
     requesting_user: str = Field(default=None)
     discount: str = Field(default=None)
     cat_invoice_outer_id_id: uuid.UUID = Field(default=None)
+    cat_serie_id: uuid.UUID = Field(
+        default=None,
+        foreign_key=f"{SCHEMA_BILLING}.cat_series.cat_serie_id"
+    )
     created_by: str = Field(default=None)
     updated_by: str = Field(default=None)
 
