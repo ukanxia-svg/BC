@@ -31,5 +31,5 @@ class Contract(ModelBase, table=True):
     begin_date: Optional[datetime.datetime] = Field(default=None)
     end_date: Optional[datetime.datetime] = Field(default=None)
     year: Optional[str] = Field(default=None)
-    amount: Optional[Decimal] = Field(sa_column=Column(MONEY))
+    amount: Optional[int] = Field(default=None)
     comments: Optional[str] = Field(default=None)

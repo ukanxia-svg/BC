@@ -133,3 +133,6 @@ class FilterCompanySeries(BaseModel):
     is_electronic: Optional[str]  = Field(default=None)
     cat_document_type_id: Optional[uuid.UUID] = Field(default=None)
     object_status_id: Optional[uuid.UUID] = Field(default=None)
+
+class FilterConversionType(BaseModel):
+    cat_conversion_type_id: Optional[uuid.UUID] = Field(default=None) 
