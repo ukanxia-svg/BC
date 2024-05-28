@@ -23,7 +23,7 @@ from domain.repositories.credit.credit import (
     CreditNoteFixedDataRepository,
     CreditNoteInvoiceRepository,
 )
-from domain.repositories.cfdis.cfdis import CfdisRepository
+from domain.repositories.electronic_postmark.electronic_postmark import ElectronicPostmarkRepository
 
 
 logger = logging.getLogger(__name__)
@@ -107,11 +107,11 @@ def create_credit_note(data, context):
 
             credit_note_repository = CreditNoteRepository(session_manager)
             credit_note_repository.credit_note_add(CreditNote(**data), context)
-            cfdis_repository = CfdisRepository(session_manager)
+            repository = ElectronicPostmarkRepository(session_manager)
 
             if data.get("credit_note_cfdi_relationship"):
                 for cfdi_data in data.get("credit_note_cfdi_relationship"):
-                    cfdis_repository.cfdi_add_relationship(
+                    repository.cfdi_add_relationship(
                         CfdisRelationship(**cfdi_data)
                     )
 
