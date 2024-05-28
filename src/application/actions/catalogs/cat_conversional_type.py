@@ -13,7 +13,7 @@ from domain.utils.data_sanitization_utils import deep_type_to_string
 from infrastructure.session_manager import SessionManager
 
 @register_action("billing-collect.conversion-type-by-id.search.in")
-def search_contract_by_Id_action(_filterContract, context):
+def search_conversion_type_by_Id_action(_filterContract, context):
 
     filters = FilterConversionType(**_filterContract)
 
