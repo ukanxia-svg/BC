@@ -1,8 +1,8 @@
 import datetime
-from typing import TYPE_CHECKING, Optional, List
+from typing import Optional
 from domain.utils.constants import SCHEMA_BILLING
 from ..base_entity import ModelBase
-from sqlmodel import Field, Relationship
+from sqlmodel import Field
 import uuid
 
 
