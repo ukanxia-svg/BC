@@ -1,0 +1,28 @@
+from application.actions.custom_action import register_action
+from domain.repositories.electronic_postmark.electronic_postmark import ElectronicPostmarkRepository
+from domain.utils.constants import ErrorCode
+from infrastructure.session_manager import SessionManager
+from domain.entities.invoice.electronic_postmark import ElectronicPostmark
+from result import Ok, Err
+
+from domain.utils.replace_to_str import replace_to_str
+
+@register_action("billing-collect.electronic-postmark.update.in")
+def update_electronic_postmark(data, context):
+    with SessionManager() as session_manager:
+
+        if(data.get("document_name") and data.get("uuid_postmark") and
+           data.get("postmark_date") and data.get("folio")):
+            electronic_postmark_repository = ElectronicPostmarkRepository(session_manager)
+
+            electronic_postmark_repository.electronic_postmark_update(
+                ElectronicPostmark(**{
+                    "document_name": data.get("document_name"),
+                    "uuid_postmark": data.get("uuid_postmark"),
+                    "postmark_date": data.get("postmark_date")
+                }),
+                data.get("folio")
+            )
+            return Ok("Postmark updated successfully")
+        else:
+            return Err(ErrorCode.MISSING_ARGUMENTS.value)

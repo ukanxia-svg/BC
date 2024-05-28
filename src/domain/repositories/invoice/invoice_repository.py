@@ -33,10 +33,12 @@ from domain.entities.invoice.electronic_postmark import ElectronicPostmark
 from domain.entities.filter import FilterInvoiceForCFDIRelationship
 from domain.entities.filter import FilterPolicyByClassification
 from domain.utils.constants import SCHEMA_BILLING
-
+from domain.utils.query_builder import QueryBuilder, apply_strategies
+from domain.strategies.invoice_strategy import InvoiceStrategy
+from domain.entities.catalogs.cat_series import CatSeries
+from domain.entities.companies.company import Company
 
 class InvoiceRepository(BaseRepository):
-
     def __init__(self, model, session) -> None:
         super().__init__(model, session)
         self.metadata = MetaData()
@@ -567,3 +569,62 @@ class InvoiceRepository(BaseRepository):
             }
             for policy in results
         ]
+
+    def invoice_update_by_postmark(self, cfdi_id, postmark_date, folio):
+        table = Invoices
+        query_builder = QueryBuilder(table)
+        query_builder.add_select_columns(Invoices.invoice_id, Invoices)
+
+        query_builder.add_condition_if_present(Invoices.invoice_id, cfdi_id)
+        query = query_builder.build()
+        invoice_results = self.session_manager.session.execute(query).mappings().all()
+        invoice_id=None
+        for invoice_result in invoice_results:
+            invoice_instance = self.session_manager.session.get(Invoices, invoice_result['invoice_id'])
+            invoice_id=invoice_result['invoice_id']
+            if invoice_instance:
+                invoice_instance.date_invoice = postmark_date
+                invoice_instance.folio = folio
+
+        self.session_manager.session.commit()
+        query = query_builder.build()
+
+        table = InvoiceFixData
+        strategies = [InvoiceStrategy()]
+        query_builder = QueryBuilder(table)
+
+        apply_strategies(query_builder, strategies, table)
+        query_builder.add_join(
+            Company,
+            Invoices.company_id == Company.company_id,
+            is_outer=True,
+        )
+        query_builder.add_join(
+            CatSeries,
+            Invoices.cat_serie_id == CatSeries.cat_serie_id,
+            is_outer=True,
+        )
+        query_builder.add_select_columns(
+            Invoices.folio,
+            InvoiceFixData,
+            Company.short_name.label("company_short_name"),
+            CatSeries.short_name.label("cat_series_short_name")
+        )
+        query_builder.add_condition_if_present(Invoices.invoice_id, invoice_id)
+        query = query_builder.build()
+        return query
+    
+class InvoiceFixDataRepository(BaseRepository):
+    def __init__(self, model, session) -> None:
+        super().__init__(model, session)
+        self.session_manager = session
+
+    def update_by_postmark(self, data):
+        query = select(InvoiceFixData).where(InvoiceFixData.invoice_fixed_data_id == data.InvoiceFixData.invoice_fixed_data_id)
+        updated_data = self.session_manager.session.exec(query).one()
+
+        updated_data.formatted_folio = data.formatted_folio
+
+        self.session_manager.session.add(data.InvoiceFixData)
+        self.session_manager.session.commit()
+        self.session_manager.session.refresh(data.InvoiceFixData)

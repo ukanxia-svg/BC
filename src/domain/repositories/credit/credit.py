@@ -17,8 +17,10 @@ from sqlmodel import select
 from sqlalchemy import MetaData, Table, distinct
 from datetime import datetime
 from domain.utils.constants import SCHEMA_BILLING, TZ
-
-
+from domain.utils.query_builder import QueryBuilder, apply_strategies
+from domain.strategies.credit_note_strategy import CreditNoteStrategy
+from domain.entities.catalogs.cat_series import CatSeries
+from domain.entities.companies.company import Company
 class CreditNoteRepository:
     def create_table(self, tableName):
         return Table(
@@ -227,6 +229,49 @@ class CreditNoteRepository:
 
         return formatted_relations if results else None
 
+    def update_by_postmark(self, cfdi_id, postmark_date, folio):
+        table = CreditNote
+        query_builder = QueryBuilder(table)
+        query_builder.add_select_columns(CreditNote.credit_note_id, CreditNote)
+
+        query_builder.add_condition_if_present(CreditNote.credit_note_id, cfdi_id)
+        query = query_builder.build()
+        credit_results = self.session_manager.session.execute(query).mappings().all()
+        credit_id = None
+        for credit_result in credit_results:
+            credit_instance = self.session_manager.session.get(CreditNote, credit_result['credit_note_id'])
+            credit_id = credit_result['credit_note_id']
+            if credit_instance:
+                credit_instance.credit_note_date = postmark_date
+                credit_instance.number = folio
+
+        self.session_manager.session.commit()
+        query = query_builder.build()
+        
+        table = CreditNoteFixedData
+        strategies = [CreditNoteStrategy()]
+        query_builder = QueryBuilder(table)
+
+        apply_strategies(query_builder, strategies, table)
+        query_builder.add_join(
+            Company,
+            CreditNote.company_id == Company.company_id,
+            is_outer=True,
+        )
+        query_builder.add_join(
+            CatSeries,
+            CreditNote.cat_serie_id == CatSeries.cat_serie_id,
+            is_outer=True,
+        )
+        query_builder.add_select_columns(
+            CreditNote.number,
+            CreditNoteFixedData,
+            Company.short_name.label("company_short_name"),
+            CatSeries.short_name.label("cat_series_short_name")
+        )
+        query_builder.add_condition_if_present(CreditNote.credit_note_id, credit_id)
+        query = query_builder.build()
+        return query
 
 class CreditNoteDetailRepository:
     def __init__(self, session_manager) -> None:
@@ -242,6 +287,15 @@ class CreditNoteFixedDataRepository:
 
     def credit_note_fixed_data_add(self, creditNoteFixedData: CreditNoteFixedData):
         self.session_manager.session.add(creditNoteFixedData)
+
+    def update_by_postmark(self, data):
+        query = select(CreditNoteFixedData).where(
+            CreditNoteFixedData.credit_note_fixed_data_id == data.CreditNoteFixedData.credit_note_fixed_data_id
+        )
+        deletedData = self.session_manager.session.exec(query).one()
+
+        self.session_manager.session.delete(deletedData)
+        self.session_manager.session.add(data.CreditNoteFixedData)
 
 
 class CreditNoteInvoiceRepository:
