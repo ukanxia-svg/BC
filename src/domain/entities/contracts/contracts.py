@@ -1,0 +1,35 @@
+import datetime
+from decimal import Decimal
+from typing import TYPE_CHECKING, Optional, List
+
+from sqlalchemy import Column
+from domain.utils.constants import SCHEMA_BILLING
+from ..base_entity import ModelBase
+from sqlmodel import Field, Relationship
+import uuid
+from sqlalchemy.dialects.postgresql import MONEY
+
+class Contract(ModelBase, table=True):
+    __tablename__ = "contracts"
+    __table_args__ = {"schema": SCHEMA_BILLING, "extend_existing": True}
+    contract_id: Optional[uuid.UUID] = Field(primary_key=True, default=None)
+    name: Optional[str] = Field(default=None)
+    short_name: Optional[str] = Field(default=None)
+    long_name: Optional[str] = Field(default=None)
+    object_status_id: Optional[uuid.UUID] = Field(default=None)
+    customer_id: Optional[uuid.UUID] = Field(default=None)
+    company_id: Optional[uuid.UUID] = Field(default=None)
+    product_id: Optional[uuid.UUID] = Field(default=None)
+    subsidiary_id: Optional[uuid.UUID] = Field(default=None)
+    cat_payment_method_id: Optional[uuid.UUID] = Field(default=None)
+    cat_contract_type_id: Optional[uuid.UUID] = Field(default=None)
+    cat_invoice_type_id: Optional[uuid.UUID] = Field(default=None)
+    cat_tax_id: Optional[uuid.UUID] = Field(default=None)
+    cat_investment_contract_type_id: Optional[uuid.UUID] = Field(default=None)
+    cat_invoice_group_id: Optional[uuid.UUID] = Field(default=None)
+    cat_moneda_sat_id: Optional[uuid.UUID] = Field(default=None)
+    begin_date: Optional[datetime.datetime] = Field(default=None)
+    end_date: Optional[datetime.datetime] = Field(default=None)
+    year: Optional[str] = Field(default=None)
+    amount: Optional[Decimal] = Field(sa_column=Column(MONEY))
+    comments: Optional[str] = Field(default=None)

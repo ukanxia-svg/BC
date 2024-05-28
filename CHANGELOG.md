@@ -1,3 +1,26 @@
+## 0.35.0 (2024-05-27)
+
+### Feat
+
+- **Pagares**: Se añade la consulta para los pagares
+- **Creacion-Entidades**: Se añaden las entoidades de Contrato y Pagares
+
+## 0.34.0 (2024-05-25)
+
+### Feat
+
+- Formatted folio created and updated in Invoices
+- Cfdi formatted folio generation
+
+### Fix
+
+- Moved CFDI's to its own repository
+- Writing to different tables
+
+### Refactor
+
+- Deleted dependencies before deleting
+
 ## 0.33.0 (2024-05-24)
 
 ### Feat

@@ -1,3 +1,4 @@
+from decimal import Decimal
 from pydantic import BaseModel, Field
 import uuid
 from typing import Optional
@@ -32,6 +33,7 @@ class FilterBilling(BaseModel):
     neighborhood: Optional[str] = Field(default=None)
     search_customer: Optional[str] = Field(default=None)
     invoice_id: Optional[str] = Field(default=None)
+
 
 class UpdateCustomer(BaseModel):
     associate: Optional[bool] = Field(default=0)
@@ -77,10 +79,12 @@ class FilterInvoiceForCFDIRelationship(BaseModel):
     date_invoice_init: Optional[datetime.datetime] = Field(default=None)
     date_invoice_end: Optional[datetime.datetime] = Field(default=None)
 
+
 class FilterCompaniSubsidiaryProducts(BaseModel):
     company_id: Optional[uuid.UUID] = Field(default=None)
     subsidiary_id: Optional[uuid.UUID] = Field(default=None)
     search_companies: Optional[str] = Field(default=None)
+
 
 class FilterPaymentInvoice(BaseModel):
     page: Optional[int] = Field(default=0)
@@ -106,11 +110,23 @@ class FilterPolicyByClassification(BaseModel):
     cat_invoice_operation_class_id: Optional[uuid.UUID] = Field(default=None)
     cat_payment_invoice_id: Optional[uuid.UUID] = Field(default=None)
 
+
+class FilterPromissoryNote(BaseModel):
+    customer_id: Optional[uuid.UUID] = Field(default=None)
+    company_id: Optional[uuid.UUID] = Field(default=None)
+    year: Optional[int] = Field(default=None)
+    contract_id: Optional[uuid.UUID] = Field(default=None)
+    date_init: Optional[str] = Field(default=None)
+    date_end: Optional[str] = Field(default=None)
 class FilterSubjects(BaseModel):
     document_type_id: Optional[uuid.UUID] = Field(default=None)
     subsidiary_id: Optional[uuid.UUID] = Field(default=None)
     object_status_id: Optional[uuid.UUID] = Field(default=None) 
 
+class FilterContract(BaseModel):
+    contract_id: Optional[uuid.UUID] = Field(default=None)
+    contract_year: Optional[str] = Field(default=None)
+    customer_id: Optional[uuid.UUID] = Field(default=None)
 class FilterCompanySeries(BaseModel):
     company_id: Optional[uuid.UUID] = Field(default=None)
     subsidiary_id: Optional[uuid.UUID] = Field(default=None)

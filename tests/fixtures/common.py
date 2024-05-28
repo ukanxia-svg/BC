@@ -400,3 +400,14 @@ def generate_credit_note():
     ]
 
     return credit_note
+
+
+def Filter_Promissory_note():
+    return {
+        "customer_id": "",
+        "company_id": "",
+        "year": "",
+        "contract_id": "",
+        "date_init": "",
+        "date_end": "",
+    }

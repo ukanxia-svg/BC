@@ -122,10 +122,10 @@ class CreditNoteRepository:
                 query = query.where(CreditNote.number <= filter.credit_note_folio_end)
             if filter.date_init:
                 date = datetime.strptime(filter.date_init, "%d/%m/%Y").date()
-                query = query.where(CreditNote.credit_note_date >= date)
+                query = query.where(CreditNote.created_at >= date)
             if filter.date_end:
                 date = datetime.strptime(filter.date_end, "%d/%m/%Y").date()
-                query = query.where(CreditNote.credit_note_date <= date)
+                query = query.where(CreditNote.created_at <= date)
             if filter.customer_ids != None:
                 query = query.where(
                     CreditNote.customer_id.in_(filter.customer_ids.split(","))
@@ -193,10 +193,10 @@ class CreditNoteRepository:
                 query = query.where(CreditNote.customer_id == filter.customer_id)
             if filter.date_init:
                 date = datetime.strptime(filter.date_init, "%d/%m/%Y").date()
-                query = query.where(CreditNote.credit_note_date >= date)
+                query = query.where(CreditNote.created_at >= date)
             if filter.date_end:
                 date = datetime.strptime(filter.date_end, "%d/%m/%Y").date()
-                query = query.where(CreditNote.credit_note_date <= date)
+                query = query.where(CreditNote.created_at <= date)
 
         return self.session_manager.session.exec(query).all()
 
