@@ -1,3 +1,18 @@
+## 0.36.0 (2024-05-28)
+
+### Feat
+
+- **Comentarios**: Se quitan los prints en el test
+- **Pagares**: Se hace el merge con las consultas del nuevo modulo pagares
+- **Pagares**: Actualuzación consulta factura / entidad faltante
+- **Pagares**: Nuevas consulas Pagares-facturas / pagares-relacion
+
+### Fix
+
+- **Consulta-InvoicePromissoryNote**: Se actualiza la consulñta del detalle
+- **Consulta-Pagare**: Se corrigen las entidades y cambia la consulta del pagare
+- **Consultas-Pagares**: Se cambian a joins las consultas del modulo pagare
+
 ## 0.35.1 (2024-05-28)
 
 ### Fix
