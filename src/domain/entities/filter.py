@@ -140,6 +140,8 @@ class FilterCompanySeries(BaseModel):
     cat_document_type_id: Optional[uuid.UUID] = Field(default=None)
     object_status_id: Optional[uuid.UUID] = Field(default=None)
 
+class FilterConversionType(BaseModel):
+    cat_conversion_type_id: Optional[uuid.UUID] = Field(default=None) 
 
 class FilterPromissoryNote(BaseModel):
     customer_id: Optional[uuid.UUID] = Field(default=None)
