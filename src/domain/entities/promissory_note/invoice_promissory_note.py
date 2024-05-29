@@ -7,7 +7,7 @@ import uuid
 
 
 class InvoicePromissoryNote(ModelBase, table=True):
-    __tablename__ = "invoice_promissory_notes"
+    __tablename__ = "invoice_promissory_note"
     __table_args__ = {"schema": SCHEMA_BILLING, "extend_existing": True}
     invoice_promissory_note_id: Optional[uuid.UUID] = Field(default=None, primary_key=True)
     invoice_id: Optional[uuid.UUID] = Field(default=None)

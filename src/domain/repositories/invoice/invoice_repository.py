@@ -3,6 +3,8 @@ from sqlmodel import select
 
 from domain.entities.catalogs.cat_moneda_sat import CatMonedaSat
 from domain.entities.catalogs.cat_taxes import CatTaxes
+from domain.entities.contracts.contracts import Contract
+from domain.entities.contracts.contracts_invoice import ContractsInvoice
 from domain.entities.models import PaymentInvoice
 from domain.entities.promissory_note.invoice_promissory_note import InvoicePromissoryNote
 from domain.strategies.catalogs.cat_custumers import CatCustomerStratergy
@@ -11,7 +13,6 @@ from domain.strategies.catalogs.cat_tax_strategy import CatTaxStrategy
 from domain.strategies.catalogs.object_status_join_strategy import (
     CombinedStatusJoinStrategy,
 )
-from domain.utils.data_sanitization_utils import deep_type_to_string, sanatize_data
 from domain.utils.query_builder import configure_query
 from utils.ModelsResponses.invoice import InvoicesOutput
 from ..base_repository import BaseRepository
@@ -488,12 +489,16 @@ class InvoiceRepository(BaseRepository):
         end_date = filter.date_invoice_end
 
         query = select(
-                Invoices,
-                Customers.customer_id,
-                Customers.short_name,
+                Invoices.date_invoice,
+                Invoices.subtotal,
+                Invoices.iva_amount,
+                Invoices.total,
                 InvoiceFixData.formatted_folio,
-                CatStatus.name,
-                CatMonedaSat.name,
+                Contract.name.label("contract_name"),
+                Customers.customer_id,
+                Customers.name.label("customer_name"),
+                CatStatus.name.label("cat_status_name"),
+                CatMonedaSat.name.label("cat_moneda_name"),
                 func.count(PaymentInvoice.invoice_id).label("payment_used"),
                 func.count(CreditNoteInvoice.invoice_id).label("credit_note_used"),
                 func.count(InvoicePromissoryNote.invoice_id).label("promissory_note_used")
@@ -513,6 +518,10 @@ class InvoiceRepository(BaseRepository):
                 CatStatus, ObjectStatus.cat_status_id == CatStatus.cat_status_id, isouter=True
             ).join(
                 CatMonedaSat, Invoices.cat_moneda_sat_id == CatMonedaSat.cat_moneda_sat_id, isouter=True
+            ).join(
+                ContractsInvoice, Invoices.invoice_id == ContractsInvoice.invoice_id, isouter=True
+            ).join(
+                Contract, ContractsInvoice.contract_id == Contract.contract_id, isouter=True
             ).where(
                 Invoices.date_invoice.between(start_date, end_date)
             ).where(
@@ -522,25 +531,30 @@ class InvoiceRepository(BaseRepository):
             ).group_by(
                 Invoices.invoice_id, Invoices.created_at, Invoices.updated_at,
                 InvoiceFixData.formatted_folio, Customers.customer_id, 
-                CatStatus.name, CatMonedaSat.name
+                CatStatus.name, CatMonedaSat.name, Contract.name
             ).limit(5)
         
-        results = sanatize_data(self.session_manager.session.exec(query).all())
+        results = self.session_manager.session.exec(query).all()
         final_results = []
 
         for invoice in results:
-            invoice=deep_type_to_string(invoice)
-
             final_results.append(
                 {
-                    "formatted_folio": invoice["formatted_folio"],
-                    "date_invoice": '-'.join(invoice["Invoices"]["date_invoice"].split(' ')[0].split('-')[::-1]),
-                    "payment_used": invoice["payment_used"],
-                    "credit_note_used": invoice["credit_note_used"],
-                    "promissory_note_used": invoice["promissory_note_used"]
+                    "date_invoice": invoice.date_invoice.strftime("%m-%d-%Y"),
+                    "subtotal": invoice.subtotal,
+                    "iva_amount": invoice.iva_amount,
+                    "total": invoice.total,
+                    "formatted_folio": invoice.formatted_folio,
+                    "contract_name": invoice.contract_name,
+                    "customer_id": invoice.customer_id,
+                    "customer_name": invoice.customer_name,
+                    "cat_status_name": invoice.cat_status_name,
+                    "cat_moneda_name": invoice.cat_moneda_name,
+                    "payment_used": invoice.payment_used,
+                    "credit_note_used": invoice.credit_note_used,
+                    "promissory_note_used": invoice.promissory_note_used
                 }
             )
-
         return final_results
 
     def get_policy_name_by_classification(self, filter: FilterPolicyByClassification):
