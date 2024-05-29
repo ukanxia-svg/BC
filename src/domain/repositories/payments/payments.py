@@ -11,7 +11,7 @@ from domain.entities.payments.payments import Payment
 from domain.entities.invoice.invoices import Invoices as Invoice
 from domain.entities.companies.company import Company
 from domain.entities.companies.subsidiary import Subsidiaries
-from domain.entities.models import PaymentInvoice
+from domain.entities.models import PaymentInvoice, ConversionType
 from domain.entities.payments.bank_deposit import BankDeposit
 from domain.entities.catalogs.cat_banking_institutions import CatBankingInstitution
 from domain.entities.payments.payment_bank_deposit import PaymentBankDeposit
@@ -325,14 +325,16 @@ class RelationshipPaymentInvoiceRepository:
 
     def get_invoices_list(self, _filterpaymentinvoice: FilterPaymentInvoice):
 
-        UUID_PENDING_PAY_STATUS = Facturas.PENDIENTE_DE_PAGO.value
+        UUID_EN_TRANSITO = Facturas.EN_TRANSITO.value
+        UUID_PAGADA_PARCIALMENTE = Facturas.PAGADA_PARCIALMENTE.value
+        UUID_PENDIENTE_DE_PAGO = Facturas.PENDIENTE_DE_PAGO.value
 
-        FILTER_STATUS_PAYMENTS_INVOICES = [UUID_PENDING_PAY_STATUS]
+        FILTER_STATUS_PAYMENTS_INVOICES = [UUID_EN_TRANSITO, UUID_PAGADA_PARCIALMENTE, UUID_PENDIENTE_DE_PAGO]
 
         stmt_amount_related_invoice = (
             select(
                 PaymentInvoice.invoice_id,
-                func.sum(PaymentInvoice.amount_related).label("amount_related"),
+                func.sum(PaymentInvoice.amount_related ).label("amount_related"),
             )
             .group_by(PaymentInvoice.invoice_id)
             .subquery()
@@ -465,16 +467,27 @@ class RelationshipPaymentInvoiceRepository:
 
     def get_payments_list(self, _filterpaymentinvoice: FilterPaymentInvoice):
 
-        UUID_P_CREATE = Pagos.CREATE.value
+        UUID_CREADO_COPAN= Pagos.CREADO_COPAN.value
+        UUID_SIN_APLICAR_COPAN= Pagos.SIN_APLICAR_COPAN.value
+        UUID_PARCIALMENTE_APLICADO_COPAN= Pagos.PARCIALMENTE_APLICADO_COPAN.value
 
-        FILTER_STATUS_PAYMENTS = [UUID_P_CREATE]
+        FILTER_STATUS_PAYMENTS = [UUID_CREADO_COPAN, UUID_SIN_APLICAR_COPAN, UUID_PARCIALMENTE_APLICADO_COPAN]
+        
+
 
         stmt_amount_related_payment = (
             select(
                 PaymentInvoice.payment_id,
-                func.sum(PaymentInvoice.amount_related).label("amount_related"),
+                func.sum( PaymentInvoice.amount_related * PaymentInvoice.exchange_rate if ConversionType.operation=='*' else PaymentInvoice.amount_related / PaymentInvoice.exchange_rate  if PaymentInvoice.exchange_rate else PaymentInvoice.amount_related).label("amount_related"),
+                ConversionType.operation,
             )
-            .group_by(PaymentInvoice.payment_id)
+            .select_from(PaymentInvoice)
+            .join(
+                ConversionType,
+                PaymentInvoice.conversion_type_id == ConversionType.conversion_type_id,
+                isouter=True,
+            )
+            .group_by(PaymentInvoice.payment_id, ConversionType.operation)
             .subquery()
         )
 
@@ -592,7 +605,25 @@ class RelationshipPaymentInvoiceRepository:
         payments = self.session.execute(stmt_payments).all()
 
         return {"payments": payments, "payments_total_records": payments_total_records}
+    
+    def calcAmounts(self,amount_related , exchange_rate,operation):
+        
+        operation_result=0
+        print(amount_related)
+        print(exchange_rate )
+        
 
+        match operation:
+            case "*":
+                operation_result = amount_related  * exchange_rate
+            case "/":
+                operation_result = amount_related /  exchange_rate
+
+            case _:
+                operation_result = amount_related 
+
+        return operation_result
+    
     def formattedStartEndDate(self, start_date: str, end_date: str):
         oldformat = "%d/%m/%Y"
         starting =None
@@ -639,7 +670,7 @@ class RelationshipPaymentInvoiceRepository:
 
             if not invoice_amount_available:
 
-                uuid_payed = Facturas.PAGADA_TEST.value  # PAGADO
+                uuid_payed = Facturas.PAGADA.value  # PAGADA
 
                 invoice_model.object_status_id = uuid_payed
 
@@ -671,14 +702,13 @@ class RelationshipPaymentInvoiceRepository:
 
             if not payment_amount_available:
 
-                uuid_payed = Facturas.PAGADA_TEST.value  # PAGADO
+                uuid_payed = Pagos.TOTALMENTE_APLICADO_COPAN.value
 
                 payment_model.object_status_id = uuid_payed
 
             else:
 
-                uuid_pending = Facturas.PENDIENTE_DE_PAGO.value  # PENDIENTE DE PAGO
-
+                uuid_pending = Pagos.PARCIALMENTE_APLICADO_COPAN.value
                 payment_model.object_status_id = uuid_pending
 
             self.session.add(payment_model)
@@ -705,11 +735,9 @@ class RelationshipPaymentInvoiceRepository:
             self.logger.error(e)
             raise Exception(f"{e}")
 
-    def update_only_payment(self, data: RequestRPaymentInvoice):
+    def update_only_payment(self, data: RequestRPaymentInvoice, payment_amount_available:bool):
 
-        payment_amount_available, _ = self.verify_available_payment(
-            data.payments_list[0].payment_id
-        )
+
         try:
 
             stmt_payment = select(Payment).where(
@@ -720,7 +748,7 @@ class RelationshipPaymentInvoiceRepository:
 
             if payment_amount_available:
 
-                uuid_pending = Facturas.PENDIENTE_DE_PAGO.value  # PENDIENTE DE PAGO
+                uuid_pending = Pagos.PARCIALMENTE_APLICADO_COPAN.value
 
                 payment_model.object_status_id = uuid_pending
                 payment_model.updated_by = data.created_by
@@ -728,7 +756,7 @@ class RelationshipPaymentInvoiceRepository:
 
             else:
 
-                uuid_payed = Facturas.PAGADA_TEST.value  # PAGADO
+                uuid_payed = Pagos.TOTALMENTE_APLICADO_COPAN.value
 
                 payment_model.object_status_id = uuid_payed
                 payment_model.updated_by = data.created_by
@@ -742,11 +770,9 @@ class RelationshipPaymentInvoiceRepository:
             self.logger.error(e)
             raise Exception(f"{e}")
 
-    def update_only_invoice(self, data: RequestRPaymentInvoice):
+    def update_only_invoice(self, data: RequestRPaymentInvoice,invoice_amount_available:bool ):
 
-        invoice_amount_available, _ = self.verify_available_invoice(
-            data.invoices_list[0].invoice_id
-        )
+
 
         try:
 
@@ -761,13 +787,13 @@ class RelationshipPaymentInvoiceRepository:
 
             if invoice_amount_available:
 
-                uuid_pending = Facturas.PENDIENTE_DE_PAGO.value  # PENDIENTE DE PAGO
+                uuid_pending = Facturas.PENDIENTE_DE_PAGO.value
 
                 invoice_model.object_status_id = uuid_pending
 
             else:
 
-                uuid_payed = Facturas.PAGADA_TEST.value  # PAGADO
+                uuid_payed = Facturas.PAGADA.value
 
                 invoice_model.object_status_id = uuid_payed
 

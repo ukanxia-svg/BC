@@ -147,21 +147,78 @@ def parse_request_create_payment_invoice(request:dict) -> RequestRPaymentInvoice
     if  exist_diff_taxes_payments_vs_invoices:
          return Err(ErrorMessage.TAXES_DIFF_INVOICES_PAYMENTS.name)
 
+    if not exist_exchange_rate:
     
-    
-    map_payments_list = list(map(lambda x:float(x["amount_relate_payment"]), payments_list))
-    amounts_sum_payments = sum(map_payments_list)
+        map_payments_list = list(map(lambda x:float(x["amount_relate_payment"]), payments_list))
+        amounts_sum_payments = sum(map_payments_list)
 
-    
-    map_invoices_list =  list(map(lambda x:float(x["amount_relate_invoice"]), invoices_list))
-    amounts_sum_invoices = sum(map_invoices_list)
+        
+        map_invoices_list =  list(map(lambda x:float(x["amount_relate_invoice"]), invoices_list))
+        amounts_sum_invoices = sum(map_invoices_list)
+        
+        valid_amounts = checkAllowedDecimals(amounts_sum_payments, amounts_sum_invoices)
+        
+        
+        if not valid_amounts:
+            return Err(ErrorMessage.NOT_MATCH_MOUNTS_PAYMENTS_INVOICES.name)
 
-    
-    if amounts_sum_payments != amounts_sum_invoices:
-        return Err(ErrorMessage.NOT_MATCH_MOUNTS_PAYMENTS_INVOICES.name)
+    else:
+        map_payments_list = list(map(lambda x:float(x["amount_relate_payment"]), payments_list))
+        amounts_sum_payments = sum(map_payments_list)
+        
+        map_invoices_list = list(map(lambda x:summationValuesExchangeRate(x, request["conversion_operator"]), invoices_list))
+        amounts_sum_invoices = sum(map_invoices_list)
+        
+        valid_amounts = checkAllowedDecimalsWithExchangeRate(amounts_sum_payments, amounts_sum_invoices)
+        
+        
+        if not valid_amounts:
+            return Err(ErrorMessage.NOT_MATCH_MOUNTS_PAYMENTS_INVOICES.name)
 
-    
+        
     
     
     
     return RequestRPaymentInvoice(**{ "exist_exchange_rate":exist_exchange_rate ,**request })
+
+
+def checkAllowedDecimalsWithExchangeRate(sum_payments:float,sum_invoices:float ):
+    
+    leftRoundingDifferenceValue = float("-0.5")
+    rightRoundingDifferenceValue = float("0.5")
+    
+    result_rest = round(float(sum_payments - sum_invoices),6)
+    
+    if sum_payments and sum_invoices:
+        if leftRoundingDifferenceValue <= result_rest <= rightRoundingDifferenceValue:
+            return True
+    
+    return False
+
+def checkAllowedDecimals(sum_payments:float,sum_invoices:float ):
+    
+    leftRoundingDifferenceValue = float("-0.001")
+    rightRoundingDifferenceValue = float("0.001")
+    
+    result_rest =round(float(sum_payments - sum_invoices),6)
+
+    if sum_payments and sum_invoices:
+        if leftRoundingDifferenceValue <= result_rest <= rightRoundingDifferenceValue:
+            return True
+    
+    return False
+
+def summationValuesExchangeRate(invoice, conversion_operator):
+    operation_result = 0
+
+    if (invoice['amount_relate_invoice']):
+        match conversion_operator:
+            case "*":
+                operation_result = float(invoice['amount_relate_invoice']) * float(invoice['exchange_rate'])
+            case "/":
+                operation_result =float( invoice['amount_relate_invoice'] )/ float(invoice['exchange_rate'])
+
+            case _:
+                operation_result = 0
+            
+    return operation_result
