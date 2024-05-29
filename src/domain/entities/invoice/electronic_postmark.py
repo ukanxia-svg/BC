@@ -5,6 +5,7 @@ from ..base_entity import ModelBase
 from sqlmodel import Field, Relationship
 import uuid
 
+
 class ElectronicPostmark(ModelBase, table=True):
     __tablename__ = "electronic_postmark"
     __table_args__ = {"schema": SCHEMA_BILLING, "extend_existing": True}
@@ -13,7 +14,7 @@ class ElectronicPostmark(ModelBase, table=True):
     send_date: str = Field(default=None)
     last_answer_date: str = Field(default=None)
     cfdi_id: uuid.UUID = Field(default=None)
-    document_type_id: uuid.UUID = Field(default=None)
+    cat_document_type_id: uuid.UUID = Field(default=None)
     uuid_postmark: str = Field(default=None)
     postmark: str = Field(default=None)
     error: str = Field(default=None)
