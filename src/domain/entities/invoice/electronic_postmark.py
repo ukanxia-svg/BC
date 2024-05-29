@@ -13,7 +13,7 @@ class ElectronicPostmark(ModelBase, table=True):
     send_date: str = Field(default=None)
     last_answer_date: str = Field(default=None)
     cfdi_id: uuid.UUID = Field(default=None)
-    document_type_id: uuid.UUID = Field(default=None)
+    cat_document_type_id: uuid.UUID = Field(default=None)
     uuid_postmark: str = Field(default=None)
     postmark: str = Field(default=None)
     error: str = Field(default=None)

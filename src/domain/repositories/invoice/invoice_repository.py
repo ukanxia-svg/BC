@@ -1,20 +1,19 @@
 from sqlalchemy import Table, MetaData, func
-from sqlalchemy.orm import load_only, selectinload
 from sqlmodel import select
-import sqlalchemy as sa
 
 from domain.entities.catalogs.cat_moneda_sat import CatMonedaSat
 from domain.entities.catalogs.cat_taxes import CatTaxes
+from domain.entities.models import PaymentInvoice
+from domain.entities.promissory_note.invoice_promissory_note import InvoicePromissoryNote
 from domain.strategies.catalogs.cat_custumers import CatCustomerStratergy
 from domain.strategies.catalogs.cat_moneda_sat_strategy import CatMonedaSATStrategy
 from domain.strategies.catalogs.cat_tax_strategy import CatTaxStrategy
 from domain.strategies.catalogs.object_status_join_strategy import (
     CombinedStatusJoinStrategy,
 )
-from domain.utils.data_sanitization_utils import deep_type_to_string
-from domain.utils.filtersOperation import apply_filters
+from domain.utils.data_sanitization_utils import deep_type_to_string, sanatize_data
 from domain.utils.query_builder import configure_query
-from utils.ModelsResponses.invoice import InvoiceWithStatus, InvoicesOutput
+from utils.ModelsResponses.invoice import InvoicesOutput
 from ..base_repository import BaseRepository
 from domain.entities.invoice.invoices import Invoices
 from domain.entities.invoice.invoice_details import InvoiceDetails
@@ -26,10 +25,8 @@ from domain.entities.catalogs.cat_status import CatStatus
 from domain.entities.catalogs.object_status import ObjectStatus
 from domain.utils.status_enums import Generico
 
-from domain.entities.invoice.general_public import GeneralPublic
 from domain.entities.invoice.invoice_fix_data import InvoiceFixData
 from domain.entities.customers.customers import Customers
-from domain.entities.invoice.electronic_postmark import ElectronicPostmark
 from domain.entities.filter import FilterInvoiceForCFDIRelationship
 from domain.entities.filter import FilterPolicyByClassification
 from domain.utils.constants import SCHEMA_BILLING
@@ -490,37 +487,57 @@ class InvoiceRepository(BaseRepository):
         start_date = filter.date_invoice_init
         end_date = filter.date_invoice_end
 
-        query = (
-            select(
+        query = select(
                 Invoices,
+                Customers.customer_id,
                 Customers.short_name,
-                ElectronicPostmark.tracking_folio,
-                InvoiceFixData.name,
-            )
-            .join(Customers, Invoices.customer_id == Customers.customer_id)
-            .join(
-                ElectronicPostmark,
-                ElectronicPostmark.cfdi_id == Invoices.invoice_id,
-                isouter=True,
-            )
-            .join(InvoiceFixData, InvoiceFixData.invoice_id == Invoices.invoice_id)
-            .where(Invoices.date_invoice.between(start_date, end_date))
-            .limit(5)
-        )
-
-        results = self.session_manager.session.exec(query).all()
-
+                InvoiceFixData.formatted_folio,
+                CatStatus.name,
+                CatMonedaSat.name,
+                func.count(PaymentInvoice.invoice_id).label("payment_used"),
+                func.count(CreditNoteInvoice.invoice_id).label("credit_note_used"),
+                func.count(InvoicePromissoryNote.invoice_id).label("promissory_note_used")
+            ).join(
+                InvoiceFixData, Invoices.invoice_id == InvoiceFixData.invoice_id, isouter=True
+            ).join(
+                PaymentInvoice, Invoices.invoice_id == PaymentInvoice.invoice_id, isouter=True
+            ).join(
+                CreditNoteInvoice, Invoices.invoice_id == CreditNoteInvoice.invoice_id, isouter=True
+            ).join(
+                InvoicePromissoryNote, Invoices.invoice_id == InvoicePromissoryNote.invoice_id, isouter=True
+            ).join(
+                Customers, Invoices.customer_id == Customers.customer_id, isouter=True
+            ).join(
+                ObjectStatus, Invoices.object_status_id == ObjectStatus.object_status_id, isouter=True
+            ).join(
+                CatStatus, ObjectStatus.cat_status_id == CatStatus.cat_status_id, isouter=True
+            ).join(
+                CatMonedaSat, Invoices.cat_moneda_sat_id == CatMonedaSat.cat_moneda_sat_id, isouter=True
+            ).where(
+                Invoices.date_invoice.between(start_date, end_date)
+            ).where(
+                Invoices.company_id == filter.company_id
+            ).where(
+                Invoices.customer_id == filter.customer_id
+            ).group_by(
+                Invoices.invoice_id, Invoices.created_at, Invoices.updated_at,
+                InvoiceFixData.formatted_folio, Customers.customer_id, 
+                CatStatus.name, CatMonedaSat.name
+            ).limit(5)
+        
+        results = sanatize_data(self.session_manager.session.exec(query).all())
         final_results = []
-        for invoice, short_name, tracking_folio, name in results:
+
+        for invoice in results:
+            invoice=deep_type_to_string(invoice)
+
             final_results.append(
                 {
-                    "folio": invoice.folio,
-                    "date_invoice": invoice.date_invoice.strftime("%Y-%m-%d"),
-                    "short_name": short_name,
-                    "name": name,
-                    "tracking_folio": (
-                        tracking_folio if tracking_folio else "No encontrado"
-                    ),
+                    "formatted_folio": invoice["formatted_folio"],
+                    "date_invoice": '-'.join(invoice["Invoices"]["date_invoice"].split(' ')[0].split('-')[::-1]),
+                    "payment_used": invoice["payment_used"],
+                    "credit_note_used": invoice["credit_note_used"],
+                    "promissory_note_used": invoice["promissory_note_used"]
                 }
             )
 
