@@ -527,10 +527,10 @@ class InvoiceRepository(BaseRepository):
             ).where(
                 Invoices.customer_id == filter.customer_id
             ).group_by(
-                Invoices.invoice_id, Invoices.created_at, Invoices.updated_at,
-                InvoiceFixData.formatted_folio, Customers.customer_id, 
+                Invoices.date_invoice, Invoices.subtotal, Invoices.iva_amount, Invoices.total,
+                InvoiceFixData.formatted_folio, Contract.name, Customers.customer_id,
                 CatStatus.name, CatMonedaSat.name, Contract.name
-            ).limit(5)
+            ).offset(filter.offset).limit(filter.limit)
         
         results = sanatize_data(self.session_manager.session.exec(query).all())
 
