@@ -1,3 +1,9 @@
+## 0.37.0 (2024-05-28)
+
+### Feat
+
+- **Requirements**: Update Requirements
+
 ## 0.36.0 (2024-05-28)
 
 ### Feat

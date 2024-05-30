@@ -1,5 +1,5 @@
-ds-protobus==1.9.42
-ds-message_handler==1.1.22
+ds-protobus==1.9.45
+ds-message_handler==1.1.23
 psycopg2-binary==2.9.9
 pydantic==2.5.3
 python-dateutil==2.8.2
