@@ -1,4 +1,5 @@
-from sqlalchemy import func, or_, select
+from sqlalchemy import func, or_, select, and_
+from sqlalchemy.sql import operators
 from sqlalchemy.sql.expression import cast
 from sqlalchemy.dialects.postgresql import TSVECTOR
 from sqlalchemy import String, Text
@@ -11,6 +12,19 @@ def get_text_columns(model):
         for attr in inspect(model).mapper.column_attrs
         if isinstance(attr.columns[0].type, (String, Text))
     ]
+
+
+def criteria_with_operators(model, criteria):
+    filters = []
+    for field, (operator, value) in criteria.items():
+        attribute = getattr(model, field, None)
+        if attribute is not None:
+            filters.append(operator(attribute, value))
+        else:
+            raise ValueError(
+                f"Atributo '{field}' no encontrado en el modelo '{model.__name__}'."
+            )
+    return filters
 
 
 class BaseRepository:
@@ -50,6 +64,22 @@ class BaseRepository:
                 raise ValueError(
                     f"Atributo '{attr}' no encontrado en el modelo '{self.model.__name__}'."
                 )
+        return query.all()
+
+    def find_by_with_joins(self, filters, joins=None, additional_criteria=None):
+        query = self.session.query(self.model)
+
+        if joins:
+            for join_model, left_column, right_column in joins:
+                query = query.join(join_model, left_column == right_column)
+
+        query = query.filter(and_(*filters))
+
+        if additional_criteria:
+            for model, criteria in additional_criteria.items():
+                additional_filters = criteria_with_operators(model, criteria)
+                query = query.filter(and_(*additional_filters))
+
         return query.all()
 
     def find_by_name(self, name):

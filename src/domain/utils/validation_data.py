@@ -1,3 +1,9 @@
+from sqlalchemy import func, or_, select, and_
+from sqlalchemy.sql import operators
+from sqlalchemy.sql.expression import cast
+from sqlalchemy.dialects.postgresql import TSVECTOR
+from sqlalchemy import String, Text
+from sqlalchemy.inspection import inspect
 from result import Err
 from domain.entities.batch.contracts import Contract
 from domain.entities.catalogs.cat_claveunidad_sat import CatClaveunidadSat
@@ -24,10 +30,8 @@ from domain.entities.customers.customer_names import CustomerNames
 from domain.entities.customers.customers import Customers
 from domain.entities.invoice.electronic_postmark import ElectronicPostmark
 from domain.entity_config import MODEL_MAP
-from domain.repositories.base_repository import BaseRepository
+from domain.repositories.base_repository import BaseRepository, criteria_with_operators
 from domain.utils.constants import ErrorCode
-from sqlalchemy import and_, or_, select
-from sqlalchemy.sql import operators
 
 
 def validation_data(attribute_list, data):
@@ -79,70 +83,266 @@ def validate_invoice_classification(data):
         return Err(ErrorCode.NOT_VALID_CUENTA_TERCERO)
 
 
-def validate(session, model, criteria, errors, data_key: str):
-    valid_criteria = {k: v for k, v in criteria.items() if v is not None}
-
-    if not valid_criteria:
+def validate(
+    session,
+    model,
+    criteria,
+    errors,
+    data_key: str,
+    joins=None,
+    additional_criteria=None,
+):
+    filters = criteria_with_operators(model, criteria)
+    if not filters:
         errors.append(data_key)
         return
 
     repository = BaseRepository(model, session)
-    result = repository.find_by(**valid_criteria)
+    result = repository.find_by_with_joins(filters, joins, additional_criteria)
 
     if not result:
         errors.append(data_key)
 
 
 def batch_validation(session, data, errors):
-    print(data, "data")
+    for record in data["data"]:
+        validations = [
+            (
+                "id",
+                Customers,
+                {
+                    "short_name": (operators.eq, record.get("id")),
+                    "object_status_id": (
+                        operators.eq,
+                        "fa81c17a-8a85-4329-9b07-3612251ccfbf",
+                    ),
+                },
+            ),
+            ("rfc", CustomerNames, {"rfc": (operators.eq, record.get("rfc"))}),
+            (
+                "match_id_rfc",
+                Customers,
+                {"short_name": (operators.eq, record.get("id"))},
+                [(CustomerNames, CustomerNames.customer_id, Customers.customer_id)],
+                {CustomerNames: {"rfc": (operators.eq, record.get("rfc"))}},
+            ),
+            (
+                "tasa_iva",
+                CatTaxes,
+                {
+                    "tax_number": (operators.eq, record.get("tasa_iva")),
+                    "object_status_id": (
+                        operators.eq,
+                        "fa81c17a-8a85-4329-9b07-3612251ccfbf",
+                    ),
+                },
+            ),
+            (
+                "producto",
+                CatProductosServiciosSat,
+                {"cat_producto_servicio": (operators.eq, record.get("producto"))},
+            ),
+            (
+                "medida",
+                CatClaveunidadSat,
+                {
+                    "claveunidad_sat": (operators.eq, record.get("medida")),
+                    "object_status_id": (
+                        operators.eq,
+                        "fa81c17a-8a85-4329-9b07-3612251ccfbf",
+                    ),
+                },
+            ),
+            (
+                "moneda",
+                CatMonedaSat,
+                {
+                    "c_moneda": (operators.eq, record.get("moneda")),
+                    "object_status_id": (
+                        operators.eq,
+                        "fa81c17a-8a85-4329-9b07-3612251ccfbf",
+                    ),
+                },
+            ),
+            (
+                "forma",
+                CatFormaPagoSat,
+                {
+                    "formapago_sat": (operators.eq, record.get("forma")),
+                    "object_status_id": (
+                        operators.eq,
+                        "fa81c17a-8a85-4329-9b07-3612251ccfbf",
+                    ),
+                },
+            ),
+            ("ri", Company, {"ri": (operators.eq, record.get("ri"))}),
+            (
+                "contrato",
+                Contract,
+                {"short_name": (operators.eq, record.get("contrato"))},
+            ),
+            (
+                "tipo_ingreso",
+                CatPaymentInvoice,
+                {
+                    "short_name": (operators.eq, record.get("tipo_ingreso")),
+                    "object_status_id": (
+                        operators.eq,
+                        "fa81c17a-8a85-4329-9b07-3612251ccfbf",
+                    ),
+                },
+            ),
+            (
+                "tipo_fact",
+                CatInvoicingTypes,
+                {
+                    "short_name": (operators.eq, record.get("tipo_fact")),
+                    "object_status_id": (
+                        operators.eq,
+                        "fa81c17a-8a85-4329-9b07-3612251ccfbf",
+                    ),
+                },
+            ),
+            (
+                "subtipo_fact",
+                CatInvoiceSubTypes,
+                {
+                    "short_name": (operators.eq, record.get("subtipo_fact")),
+                    "object_status_id": (
+                        operators.eq,
+                        "fa81c17a-8a85-4329-9b07-3612251ccfbf",
+                    ),
+                },
+            ),
+            (
+                "clase_operacion",
+                CatInvoiceOperationClass,
+                {
+                    "short_name": (operators.eq, record.get("clase_operacion")),
+                    "object_status_id": (
+                        operators.eq,
+                        "fa81c17a-8a85-4329-9b07-3612251ccfbf",
+                    ),
+                },
+            ),
+            ("cp", CustomerAddress, {"zip_code": (operators.eq, record.get("cp"))}),
+            (
+                "uso",
+                CatUsocfdiSat,
+                {
+                    "usocfdi_sat": (operators.eq, record.get("uso")),
+                    "object_status_id": (
+                        operators.eq,
+                        "fa81c17a-8a85-4329-9b07-3612251ccfbf",
+                    ),
+                },
+            ),
+            (
+                "mpago",
+                CatMetodoPagoSat,
+                {
+                    "metodopago_sat": (operators.eq, record.get("mpago")),
+                    "object_status_id": (
+                        operators.eq,
+                        "fa81c17a-8a85-4329-9b07-3612251ccfbf",
+                    ),
+                },
+            ),
+            (
+                "serie",
+                CatSeries,
+                {
+                    "short_name": (operators.eq, record.get("serie")),
+                    "object_status_id": (
+                        operators.eq,
+                        "fa81c17a-8a85-4329-9b07-3612251ccfbf",
+                    ),
+                },
+            ),
+            (
+                "tasa_iva_retenido",
+                CatTaxes,
+                {
+                    "tax_number": (operators.eq, record.get("tasa_iva_retenido")),
+                    "object_status_id": (
+                        operators.eq,
+                        "fa81c17a-8a85-4329-9b07-3612251ccfbf",
+                    ),
+                },
+            ),
+            (
+                "uuid",
+                ElectronicPostmark,
+                {"uuid_postmark": (operators.eq, record.get("uuid"))},
+            ),
+            (
+                "tipo_relacion",
+                CatTiporelacionSat,
+                {
+                    "tiporelacion_sat": (operators.eq, record.get("tipo_relacion")),
+                    "object_status_id": (
+                        operators.eq,
+                        "fa81c17a-8a85-4329-9b07-3612251ccfbf",
+                    ),
+                },
+            ),
+            (
+                "tasa_ieps",
+                CatTaxes,
+                {
+                    "tax_number": (operators.eq, record.get("tasa_ieps")),
+                    "object_status_id": (
+                        operators.eq,
+                        "fa81c17a-8a85-4329-9b07-3612251ccfbf",
+                    ),
+                },
+            ),
+            (
+                "regimen_ca",
+                CatRegimenfiscalSat,
+                {
+                    "regimenfiscal_sat": (operators.eq, record.get("regimen_ca")),
+                    "object_status_id": (
+                        operators.eq,
+                        "fa81c17a-8a85-4329-9b07-3612251ccfbf",
+                    ),
+                },
+            ),
+            (
+                "match_",
+                CatInvoicingTypes,
+                {
+                    "short_name": (operators.eq, record.get("tipo_fact")),
+                    "object_status_id": (
+                        operators.eq,
+                        "fa81c17a-8a85-4329-9b07-3612251ccfbf",
+                    ),
+                },
+                [
+                    (
+                        CatInvoiceSubTypes,
+                        CatInvoiceSubTypes.cat_invoice_type_id,
+                        CatInvoicingTypes.cat_invoice_type_id,
+                    ),
+                    (
+                        CatInvoiceOperationClass,
+                        CatInvoiceOperationClass.cat_invoice_subcategory_id,
+                        CatInvoiceSubTypes.cat_invoice_subcategory_id,
+                    ),
+                ],
+            ),
+        ]
 
-    validations = [
-        ("id", Customers, {"short_name": data.get("id")}),
-        ("rfc", CustomerNames, {"rfc": data.get("rfc")}),
-        ("tasa_iva", CatTaxes, {"tax_number": data.get("tasa_iva")}),
-        (
-            "producto",
-            CatProductosServiciosSat,
-            {"cat_producto_servicio": data.get("producto")},
-        ),
-        ("medida", CatClaveunidadSat, {"claveunidad_sat": data.get("medida")}),
-        (
-            "moneda",
-            CatMonedaSat,
-            {
-                "c_moneda": data.get("moneda"),
-                "object_status_id": "fa81c17a-8a85-4329-9b07-3612251ccfbf",
-            },
-        ),
-        ("forma", CatFormaPagoSat, {"formapago_sat": data.get("forma")}),
-        ("ri", Company, {"ri": data.get("ri")}),
-        ("contrato", Contract, {"short_name": data.get("contrato")}),  # No hay data =)
-        ("tipo_ingreso", CatPaymentInvoice, {"short_name": data.get("tipo_ingreso")}),
-        ("tipo_fact", CatInvoicingTypes, {"short_name": data.get("tipo_fact")}),
-        ("subtipo_fact", CatInvoiceSubTypes, {"short_name": data.get("subtipo_fact")}),
-        (
-            "clase_operacion",
-            CatInvoiceOperationClass,
-            {"short_name": data.get("clase_operacion")},
-        ),
-        ("cp", CustomerAddress, {"zip_code": data.get("cp")}),
-        ("uso", CatUsocfdiSat, {"usocfdi_sat": data.get("uso")}),
-        ("mpago", CatMetodoPagoSat, {"metodopago_sat": data.get("mpago")}),
-        ("serie", CatSeries, {"short_name": data.get("serie")}),
-        ("tasa_iva_retenido", CatTaxes, {"tax_number": data.get("tasa_iva_retenido")}),
-        ("uuid", ElectronicPostmark, {"uuid_postmark": data.get("uuid")}),
-        (
-            "tipo_relacion",
-            CatTiporelacionSat,
-            {"tiporelacion_sat": data.get("tipo_relacion")},
-        ),
-        ("tasa_ieps", CatTaxes, {"tax_number": data.get("tasa_ieps")}),
-        (
-            "regimen_ca",
-            CatRegimenfiscalSat,
-            {"regimenfiscal_sat": data.get("regimen_ca")},
-        ),
-    ]
-
-    for data_key, model, criteria in validations:
-        validate(session, model, criteria, errors, data_key)
+        for validation in validations:
+            if len(validation) == 5:
+                data_key, model, criteria, joins, additional_criteria = validation
+            elif len(validation) == 4:
+                data_key, model, criteria, joins = validation
+                additional_criteria = None
+            else:
+                data_key, model, criteria = validation
+                joins = None
+                additional_criteria = None
+            validate(
+                session, model, criteria, errors, data_key, joins, additional_criteria
+            )

@@ -10,13 +10,16 @@ def batch_billing_load(data, context):
     try:
         session = context.get("session")
 
-        errores = []
+        errors = []
 
-        batch_validation(session, data, errores)
+        batch_validation(session, data, errors)
+        print(errors, "errors")
 
-        if errores:
-            error_message = "; ".join(filter(None, errores))
-            return Err(error_message)
+        if errors:
+            result = [
+                {"key": record.get("key"), "errors": errors} for record in data["data"]
+            ]
+            return Ok(result)
 
         return Ok([])
     except Exception as e:

@@ -19,6 +19,7 @@ from domain.entities.filter import FilterBilling, UpdateCustomer
 from datetime import datetime
 from sqlalchemy import MetaData, Table
 from domain.entities.filter import FilterPaymentInvoice
+from domain.utils.paginate import paginate
 from domain.utils.requests import RequestRPaymentInvoice
 import logging
 from domain.utils.constants import TZ
@@ -221,59 +222,14 @@ class PaymentRepository:
             CatStatus.name.label("object_status_name"),
         )
 
-        count_query = query_builder.build_count()
-        total_records = self.session.execute(count_query).scalar()
-
-        total_pages = ceil(total_records / limit) if limit else 1
-
-        current_page = (cursor_id // limit) + 1 if cursor_id else 1
-
-        if cursor_id is not None:
-            query_builder.add_condition(payment_table.payment_id > cursor_id)
-
-        query_builder.add_order_by(payment_table.payment_id)
-        query_builder.set_limit(limit)
-
-        query = query_builder.build()
-        results = self.session.execute(query).mappings().all()
-
-        compiled_stmt = query.compile(
+        pagination_info = paginate(
+            query_builder, self.session, payment_table, cursor_id, limit
+        )
+        compiled_stmt = query_builder.build().compile(
             dialect=postgresql.dialect(), compile_kwargs={"literal_binds": True}
         )
         print(str(compiled_stmt))
-        if results:
-            next_cursor = results[-1].payment_id
-        else:
-            next_cursor = None
-
-        is_first_page = cursor_id is None or cursor_id == 0
-        is_last_page = len(results) < limit or not next_cursor
-        has_previous = not is_first_page
-        has_next = not is_last_page
-        if results:
-            next_cursor = results[-1].payment_id
-            current_cursor = (
-                cursor_id
-                if cursor_id is not None
-                else (results[0].payment_id if results else None)
-            )
-        else:
-            next_cursor = None
-            current_cursor = cursor_id
-        return {
-            "records": results,
-            "total_records": total_records,
-            "total_pages": total_pages,
-            "current_page": current_page,
-            "limit": limit,
-            "current_cursor": current_cursor,
-            "next_cursor": next_cursor,
-            "is_first_page": is_first_page,
-            "is_last_page": is_last_page,
-            "has_previous": has_previous,
-            "has_next": has_next,
-            "records_in_page": len(results),
-        }
+        return pagination_info
 
     def get_payment_id(self, id: str):
         query = select(Payment).where(Payment.payment_id == id)
@@ -415,40 +371,32 @@ class RelationshipPaymentInvoiceRepository:
             #     )
             # ).params(time_zone=TZ, starting=starting, ending=ending)
             stmt_invoices = stmt_invoices.filter(
-                text(
-                    "invoices.date_invoice between :starting  and :ending"
-                )
+                text("invoices.date_invoice between :starting  and :ending")
             ).params(starting=starting, ending=ending)
-            
-            
-        if( _filterpaymentinvoice.date_init != None and _filterpaymentinvoice.date_end == None):
-            
+
+        if (
+            _filterpaymentinvoice.date_init != None
+            and _filterpaymentinvoice.date_end == None
+        ):
+
             starting, _ = self.formattedStartEndDate(
-                     _filterpaymentinvoice.date_init, None
-                )
-            
+                _filterpaymentinvoice.date_init, None
+            )
+
             stmt_invoices = stmt_invoices.filter(
-                text(
-                    "invoices.date_invoice  >=:starting"
-                )
+                text("invoices.date_invoice  >=:starting")
             ).params(starting=starting)
-            
-        elif ( _filterpaymentinvoice.date_init == None and _filterpaymentinvoice.date_end != None):
-            
-            _, ending = self.formattedStartEndDate(
-                    None, _filterpaymentinvoice.date_end
-                )
-            
+
+        elif (
+            _filterpaymentinvoice.date_init == None
+            and _filterpaymentinvoice.date_end != None
+        ):
+
+            _, ending = self.formattedStartEndDate(None, _filterpaymentinvoice.date_end)
+
             stmt_invoices = stmt_invoices.filter(
-                text(
-                    "invoices.date_invoice <=:ending"
-                )
+                text("invoices.date_invoice <=:ending")
             ).params(ending=ending)
-            
-            
-            
-            
-            
 
         invoices_total_records = self.session.scalar(
             select(func.count()).select_from(stmt_invoices)
@@ -547,13 +495,8 @@ class RelationshipPaymentInvoiceRepository:
             )
 
             stmt_payments = stmt_payments.filter(
-                text(
-                    "payment.payment_date between :starting and :ending"
-                )
+                text("payment.payment_date between :starting and :ending")
             ).params(starting=starting, ending=ending)
-            
-            
-
 
         if (
             _filterpaymentinvoice.date_init != None
@@ -565,19 +508,18 @@ class RelationshipPaymentInvoiceRepository:
             )
 
             stmt_payments = stmt_payments.filter(
-                text(
-                    "payment.payment_date >=:starting"
-                )
+                text("payment.payment_date >=:starting")
             ).params(starting=starting)
 
-        elif ( _filterpaymentinvoice.date_init == None and _filterpaymentinvoice.date_end != None):
+        elif (
+            _filterpaymentinvoice.date_init == None
+            and _filterpaymentinvoice.date_end != None
+        ):
 
             _, ending = self.formattedStartEndDate(None, _filterpaymentinvoice.date_end)
 
             stmt_payments = stmt_payments.filter(
-                text(
-                    " payment.payment_date <=:ending"
-                )
+                text(" payment.payment_date <=:ending")
             ).params(ending=ending)
 
         payments_total_records = self.session.scalar(
@@ -595,14 +537,14 @@ class RelationshipPaymentInvoiceRepository:
 
     def formattedStartEndDate(self, start_date: str, end_date: str):
         oldformat = "%d/%m/%Y"
-        starting =None
-        ending =None
-        
+        starting = None
+        ending = None
+
         if start_date:
             d_start = datetime.strptime(start_date, oldformat)
             starting = d_start.strftime("%Y-%m-%d")
             starting = f"{starting} 00:00:00"
-            
+
         if end_date:
             d_end = datetime.strptime(end_date, oldformat)
             ending = d_end.strftime("%Y-%m-%d")

@@ -38,5 +38,5 @@ message_handler = message_processor.MessageProcessor(
 def handler(data, context):
     logger.info(f"data: {data}")
     response = business_logic(data, context)
-    logger.info(f"response: {response}")
+    logger.info(f": {response}")
     return response
