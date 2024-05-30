@@ -25,6 +25,7 @@ from datetime import datetime
 from domain.entities.catalogs.cat_status import CatStatus
 from domain.entities.catalogs.object_status import ObjectStatus
 from domain.utils.status_enums import Generico
+from domain.utils.data_sanitization_utils import sanatize_data
 
 from domain.entities.invoice.invoice_fix_data import InvoiceFixData
 from domain.entities.customers.customers import Customers
@@ -485,9 +486,6 @@ class InvoiceRepository(BaseRepository):
         return self.session.session.exec(query).mappings().all()
 
     def get_relationship_cfdi_filter(self, filter: FilterInvoiceForCFDIRelationship):
-        start_date = filter.date_invoice_init
-        end_date = filter.date_invoice_end
-
         query = select(
                 Invoices.date_invoice,
                 Invoices.subtotal,
@@ -523,7 +521,7 @@ class InvoiceRepository(BaseRepository):
             ).join(
                 Contract, ContractsInvoice.contract_id == Contract.contract_id, isouter=True
             ).where(
-                Invoices.date_invoice.between(start_date, end_date)
+                Invoices.date_invoice.between(filter.date_invoice_init, filter.date_invoice_end)
             ).where(
                 Invoices.company_id == filter.company_id
             ).where(
@@ -534,28 +532,11 @@ class InvoiceRepository(BaseRepository):
                 CatStatus.name, CatMonedaSat.name, Contract.name
             ).limit(5)
         
-        results = self.session_manager.session.exec(query).all()
-        final_results = []
+        results = sanatize_data(self.session_manager.session.exec(query).all())
 
         for invoice in results:
-            final_results.append(
-                {
-                    "date_invoice": invoice.date_invoice.strftime("%m-%d-%Y"),
-                    "subtotal": invoice.subtotal,
-                    "iva_amount": invoice.iva_amount,
-                    "total": invoice.total,
-                    "formatted_folio": invoice.formatted_folio,
-                    "contract_name": invoice.contract_name,
-                    "customer_id": invoice.customer_id,
-                    "customer_name": invoice.customer_name,
-                    "cat_status_name": invoice.cat_status_name,
-                    "cat_moneda_name": invoice.cat_moneda_name,
-                    "payment_used": invoice.payment_used,
-                    "credit_note_used": invoice.credit_note_used,
-                    "promissory_note_used": invoice.promissory_note_used
-                }
-            )
-        return final_results
+            invoice["date_invoice"] = invoice["date_invoice"].strftime("%d-%m-%Y")
+        return results
 
     def get_policy_name_by_classification(self, filter: FilterPolicyByClassification):
         if (
