@@ -334,8 +334,12 @@ class RelationshipPaymentInvoiceRepository:
         stmt_amount_related_invoice = (
             select(
                 PaymentInvoice.invoice_id,
-                func.sum(PaymentInvoice.amount_related ).label("amount_related"),
-            )
+                func.sum( (text("(SELECT CASE WHEN conversion_type.operation='*' THEN payment_invoice.amount_related / payment_invoice.exchange_rate WHEN conversion_type.operation='/' THEN payment_invoice.amount_related * payment_invoice.exchange_rate ELSE payment_invoice.amount_related END)") ) ).label("amount_related"),
+            
+                #func.sum(PaymentInvoice.amount_related ).label("amount_related"),
+            ).select_from(PaymentInvoice).join(
+                ConversionType,
+                PaymentInvoice.conversion_type_id == ConversionType.conversion_type_id, isouter=True)
             .group_by(PaymentInvoice.invoice_id)
             .subquery()
         )
@@ -472,25 +476,19 @@ class RelationshipPaymentInvoiceRepository:
         UUID_PARCIALMENTE_APLICADO_COPAN= Pagos.PARCIALMENTE_APLICADO_COPAN.value
 
         FILTER_STATUS_PAYMENTS = [UUID_CREADO_COPAN, UUID_SIN_APLICAR_COPAN, UUID_PARCIALMENTE_APLICADO_COPAN]
+
         
-
-
         stmt_amount_related_payment = (
-            select(
+           select(
                 PaymentInvoice.payment_id,
-                func.sum( PaymentInvoice.amount_related * PaymentInvoice.exchange_rate if ConversionType.operation=='*' else PaymentInvoice.amount_related / PaymentInvoice.exchange_rate  if PaymentInvoice.exchange_rate else PaymentInvoice.amount_related).label("amount_related"),
-                ConversionType.operation,
-            )
-            .select_from(PaymentInvoice)
-            .join(
+                func.sum(PaymentInvoice.amount_related ).label("amount_related"),
+                #func.sum( (text("(SELECT CASE WHEN conversion_type.operation='*' THEN payment_invoice.amount_related / payment_invoice.exchange_rate WHEN conversion_type.operation='/' THEN payment_invoice.amount_related * payment_invoice.exchange_rate ELSE payment_invoice.amount_related END)") ) ).label("amount_related"),
+            ).select_from(PaymentInvoice).join(
                 ConversionType,
-                PaymentInvoice.conversion_type_id == ConversionType.conversion_type_id,
-                isouter=True,
-            )
-            .group_by(PaymentInvoice.payment_id, ConversionType.operation)
-            .subquery()
+                PaymentInvoice.conversion_type_id == ConversionType.conversion_type_id, isouter=True,
+            ).group_by(PaymentInvoice.payment_id).subquery()
         )
-
+        
         stmt_payments = (
             select(
                 Payment.payment_id,
@@ -601,28 +599,12 @@ class RelationshipPaymentInvoiceRepository:
         stmt_payments = stmt_payments.offset(_filterpaymentinvoice.offset).limit(
             _filterpaymentinvoice.limit
         )
-
+        print('stmt',stmt_payments)
         payments = self.session.execute(stmt_payments).all()
 
         return {"payments": payments, "payments_total_records": payments_total_records}
     
-    def calcAmounts(self,amount_related , exchange_rate,operation):
-        
-        operation_result=0
-        print(amount_related)
-        print(exchange_rate )
-        
 
-        match operation:
-            case "*":
-                operation_result = amount_related  * exchange_rate
-            case "/":
-                operation_result = amount_related /  exchange_rate
-
-            case _:
-                operation_result = amount_related 
-
-        return operation_result
     
     def formattedStartEndDate(self, start_date: str, end_date: str):
         oldformat = "%d/%m/%Y"
@@ -900,3 +882,5 @@ class RelationshipPaymentInvoiceRepository:
 
     def apply_rollback(self):
         self.session.rollback()
+
+
