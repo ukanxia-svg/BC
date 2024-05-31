@@ -43,3 +43,11 @@ REQUIRED_PAYMENT_FIELDS= ["payment_id","payment_date","amount_relate_payment","t
 SIZES_PER_PAGE =[5, 50, 100, 250]
 FILTERS_PAYMENT_INVOICE =["page","per_page"]
 INVOICE_STATUS_CREATED = "219f527d-e27a-4453-bd06-8bf12fa04e39"
+
+class DecimalsLimits(Enum):
+    LEFT_LIMIT_ALLOWED=float("-0.001")
+    RIGHT_LIMIT_ALLOWED=float("0.001")
+    
+    LEFT_LIMIT_ALLOWED_FOR_EXCHANGE_RATE=float("-0.5")
+    RIGHT_LIMIT_ALLOWED_FOR_EXCHANGE_RATE=float("0.5")
+

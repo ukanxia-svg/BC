@@ -1,224 +1,233 @@
-
 from result import Err
 from domain.utils.response_message import ErrorMessage
-from domain.utils.constants import (REQUIRED_PRIMARY_FIELDS,
-                                    REQUIRED_INVOICE_FIELDS,
-                                    REQUIRED_PAYMENT_FIELDS,
-                                    FILTERS_PAYMENT_INVOICE,
-                                    SIZES_PER_PAGE)
+from domain.utils.constants import (
+    REQUIRED_PRIMARY_FIELDS,
+    REQUIRED_INVOICE_FIELDS,
+    REQUIRED_PAYMENT_FIELDS,
+    FILTERS_PAYMENT_INVOICE,
+    SIZES_PER_PAGE,
+    DecimalsLimits,
+)
 from domain.utils.requests import RequestRPaymentInvoice
 from domain.entities.filter import FilterPaymentInvoice
 import pendulum
 
 
+def parse_request_payment_invoice_list(request: dict) -> RequestRPaymentInvoice | Err:
 
-def parse_request_payment_invoice_list(request:dict) -> RequestRPaymentInvoice | Err:
-    
     try:
-    
-        if request is None or len(request.keys())==0:
+
+        if request is None or len(request.keys()) == 0:
             return Err(ErrorMessage.EMPTY_DATA.name)
         else:
             for key in FILTERS_PAYMENT_INVOICE:
                 if key not in request.keys():
                     return Err(f"{ErrorMessage.KEY_NOT_FOUND_OR_EMPTY.name}: {key}")
-                
+
         if "date_init" not in request and "date_end" not in request:
             return Err(f"{ErrorMessage.INIT_OR_END_DATE_IS_REQUIRED.name}")
-        
+
         if "company_id" not in request and "customer_id" not in request:
             return Err(f"{ErrorMessage.COMPANY_OR_CUSTOMER_IS_REQUIRED.name}")
-            
-        if "date_init"  in request and "date_end"  in request:
-        
+
+        if "date_init" in request and "date_end" in request:
+
             date_init = pendulum.parse(request["date_init"], strict=False)
             date_end = pendulum.parse(request["date_end"], strict=False)
-            
-            
-            
-            if not ( date_end >= date_init ):
-                return Err(f"{ErrorMessage.DATE_END_MUST_BE_MAJOR_OR_EQUAL_THAN_DATE_INIT.name}")
-    
-        
-        page =  request["page"]
-        per_page =  request["per_page"]
-                    
+
+            if not (date_end >= date_init):
+                return Err(
+                    f"{ErrorMessage.DATE_END_MUST_BE_MAJOR_OR_EQUAL_THAN_DATE_INIT.name}"
+                )
+
+        page = request["page"]
+        per_page = request["per_page"]
+
         if per_page not in SIZES_PER_PAGE:
-            
+
             return Err(f"{ErrorMessage.SIZE_PER_PAGE_NOT_ALLOWED.name}")
-        
-        if page==0:
-            
+
+        if page == 0:
+
             return Err(f"{ErrorMessage.PAGE_ZERO_NOT_ALLOWED}")
-        
+
         return FilterPaymentInvoice(**request)
-    
+
     except Exception as e:
         return Err(e)
-    
 
 
+def parse_request_create_payment_invoice(request: dict) -> RequestRPaymentInvoice | Err:
 
-
-def parse_request_create_payment_invoice(request:dict) -> RequestRPaymentInvoice | Err:
-    
-
-     
-    if request is None or len(request.keys())==0:
+    if request is None or len(request.keys()) == 0:
         return Err(ErrorMessage.EMPTY_DATA.name)
-        
+
     else:
         for key in REQUIRED_PRIMARY_FIELDS:
-            if key not in request.keys() or request[key]=='':
-              return Err(f"{ErrorMessage.KEY_NOT_FOUND_OR_EMPTY.name}: {key}")
-          
-    
-    payments_list =  request["payments_list"]
-    invoices_list = request["invoices_list"] 
+            if key not in request.keys() or request[key] == "":
+                return Err(f"{ErrorMessage.KEY_NOT_FOUND_OR_EMPTY.name}: {key}")
 
-    
+    payments_list = request["payments_list"]
+    invoices_list = request["invoices_list"]
 
-    exist_exchange_rate = request["exist_exchange_rate"] if request.get("exist_exchange_rate", None) else False
-    
-    if  exist_exchange_rate == True and request.get("conversion_type_id", None)  is None:
+    exist_exchange_rate = (
+        request["exist_exchange_rate"]
+        if request.get("exist_exchange_rate", None)
+        else False
+    )
+
+    if exist_exchange_rate == True and request.get("conversion_type_id", None) is None:
 
         return Err(f"{ErrorMessage.KEY_NOT_FOUND_OR_EMPTY.name}: conversion_type_id")
-        
 
-           
     for item in invoices_list:
-        
+
         for key in REQUIRED_INVOICE_FIELDS:
-            
+
             if key not in item.keys():
-   
+
                 return Err(f"{ErrorMessage.KEY_NOT_FOUND_OR_EMPTY_I.name} : {key}")
-            
-            
-        if exist_exchange_rate == True and  item.get("exchange_rate",None) is None :
-                
+
+        if exist_exchange_rate == True and item.get("exchange_rate", None) is None:
+
             return Err(f"{ErrorMessage.KEY_NOT_FOUND_OR_EMPTY_I.name} : exchange_rate")
-        
-    
 
     for item in payments_list:
-        
+
         for key in REQUIRED_PAYMENT_FIELDS:
-            
+
             if key not in item.keys():
-                
+
                 return Err(f"{ErrorMessage.KEY_NOT_FOUND_OR_EMPTY_P.name} : {key}")
-            
- 
-    
 
+    if len(invoices_list) >= 2 & len(payments_list) >= 2:
 
-    if len(invoices_list)>=2 & len(payments_list)>=2:
-        
-        
         return Err(ErrorMessage.MANY_TO_MANY_NOT_ALLOWED.name)
-    
-    
-    
 
-    
-    exist_iva_diff_in_payments = True if list(filter(lambda x:x["tax_id"] !=payments_list[0]["tax_id"] ,payments_list)) else False
-    
+    exist_iva_diff_in_payments = (
+        True
+        if list(
+            filter(lambda x: x["tax_id"] != payments_list[0]["tax_id"], payments_list)
+        )
+        else False
+    )
+
     if exist_iva_diff_in_payments:
         return Err(ErrorMessage.TAXES_DIFF_PAYMENTS.name)
 
-    
-    
-    
+    exist_iva_diff_in_invoices = (
+        True
+        if list(
+            filter(lambda x: x["tax_id"] != invoices_list[0]["tax_id"], invoices_list)
+        )
+        else False
+    )
 
-    
-    exist_iva_diff_in_invoices = True if list(filter(lambda x : x["tax_id"] != invoices_list[0]["tax_id"],invoices_list)) else False
-    
     if exist_iva_diff_in_invoices:
         return Err(ErrorMessage.TAXES_DIFF_INVOICES.name)
-        
-        
-        
-        
-    
-    exist_diff_taxes_payments_vs_invoices = True if list(filter(lambda x : x["tax_id"] != payments_list[0]["tax_id"],invoices_list)) else False
-    
-    
-    if  exist_diff_taxes_payments_vs_invoices:
-         return Err(ErrorMessage.TAXES_DIFF_INVOICES_PAYMENTS.name)
+
+    exist_diff_taxes_payments_vs_invoices = (
+        True
+        if list(
+            filter(lambda x: x["tax_id"] != payments_list[0]["tax_id"], invoices_list)
+        )
+        else False
+    )
+
+    if exist_diff_taxes_payments_vs_invoices:
+        return Err(ErrorMessage.TAXES_DIFF_INVOICES_PAYMENTS.name)
 
     if not exist_exchange_rate:
-    
-        map_payments_list = list(map(lambda x:float(x["amount_relate_payment"]), payments_list))
+
+        map_payments_list = list(
+            map(lambda x: float(x["amount_relate_payment"]), payments_list)
+        )
         amounts_sum_payments = sum(map_payments_list)
 
-        
-        map_invoices_list =  list(map(lambda x:float(x["amount_relate_invoice"]), invoices_list))
+        map_invoices_list = list(
+            map(lambda x: float(x["amount_relate_invoice"]), invoices_list)
+        )
         amounts_sum_invoices = sum(map_invoices_list)
-        
-        valid_amounts = checkAllowedDecimals(amounts_sum_payments, amounts_sum_invoices)
-        
-        
+
+        valid_amounts = check_allowed_decimals(
+            amounts_sum_payments, amounts_sum_invoices
+        )
+
         if not valid_amounts:
             return Err(ErrorMessage.NOT_MATCH_MOUNTS_PAYMENTS_INVOICES.name)
 
     else:
-        map_payments_list = list(map(lambda x:float(x["amount_relate_payment"]), payments_list))
+        map_payments_list = list(
+            map(lambda x: float(x["amount_relate_payment"]), payments_list)
+        )
         amounts_sum_payments = sum(map_payments_list)
-        
-        map_invoices_list = list(map(lambda x:summationValuesExchangeRate(x, request["conversion_operator"]), invoices_list))
+
+        map_invoices_list = list(
+            map(
+                lambda x: summation_values_exchange_rate(
+                    x, request["conversion_operator"]
+                ),
+                invoices_list,
+            )
+        )
         amounts_sum_invoices = sum(map_invoices_list)
-        
-        valid_amounts = checkAllowedDecimalsWithExchangeRate(amounts_sum_payments, amounts_sum_invoices)
-        
-        
+
+        valid_amounts = check_allowed_decimals_with_exchange_rate(
+            amounts_sum_payments, amounts_sum_invoices
+        )
+
         if not valid_amounts:
             return Err(ErrorMessage.NOT_MATCH_MOUNTS_PAYMENTS_INVOICES.name)
 
-        
-    
-    
-    
-    return RequestRPaymentInvoice(**{ "exist_exchange_rate":exist_exchange_rate ,**request })
+    return RequestRPaymentInvoice(
+        **{"exist_exchange_rate": exist_exchange_rate, **request}
+    )
 
 
-def checkAllowedDecimalsWithExchangeRate(sum_payments:float,sum_invoices:float ):
-    
-    leftRoundingDifferenceValue = float("-0.5")
-    rightRoundingDifferenceValue = float("0.5")
-    
-    result_rest = round(float(sum_payments - sum_invoices),6)
-    
-    if sum_payments and sum_invoices:
-        if result_rest >= leftRoundingDifferenceValue and result_rest <= rightRoundingDifferenceValue:
-            return True
-    
-    return False
+def check_allowed_decimals_with_exchange_rate(sum_payments: float, sum_invoices: float):
 
-def checkAllowedDecimals(sum_payments:float,sum_invoices:float ):
-    
-    leftRoundingDifferenceValue = float("-0.001")
-    rightRoundingDifferenceValue = float("0.001")
-    
-    result_rest =round(float(sum_payments - sum_invoices),6)
+    result_rest = round(float(sum_payments - sum_invoices), 6)
 
     if sum_payments and sum_invoices:
-        if result_rest >= leftRoundingDifferenceValue and result_rest <= rightRoundingDifferenceValue:
+        if (
+            result_rest >= DecimalsLimits.LEFT_LIMIT_ALLOWED_FOR_EXCHANGE_RATE.value
+            and result_rest
+            <= DecimalsLimits.RIGHT_LIMIT_ALLOWED_FOR_EXCHANGE_RATE.value
+        ):
             return True
-    
+
     return False
 
-def summationValuesExchangeRate(invoice, conversion_operator):
+
+def check_allowed_decimals(sum_payments: float, sum_invoices: float):
+
+    result_rest = round(float(sum_payments - sum_invoices), 6)
+
+    if sum_payments and sum_invoices:
+        if (
+            result_rest >= DecimalsLimits.LEFT_LIMIT_ALLOWED.value
+            and result_rest <= DecimalsLimits.RIGHT_LIMIT_ALLOWED.value
+        ):
+            return True
+
+    return False
+
+
+def summation_values_exchange_rate(invoice, conversion_operator):
     operation_result = 0
 
-    if (invoice['amount_relate_invoice']):
+    if invoice["amount_relate_invoice"]:
         match conversion_operator:
             case "*":
-                operation_result = float(invoice['amount_relate_invoice']) * float(invoice['exchange_rate'])
+                operation_result = float(invoice["amount_relate_invoice"]) * float(
+                    invoice["exchange_rate"]
+                )
             case "/":
-                operation_result =float( invoice['amount_relate_invoice'] )/ float(invoice['exchange_rate'])
+                operation_result = float(invoice["amount_relate_invoice"]) / float(
+                    invoice["exchange_rate"]
+                )
 
             case _:
                 operation_result = 0
-            
+
     return operation_result
