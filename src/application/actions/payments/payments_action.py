@@ -454,7 +454,7 @@ def create_relationship_payment_invoice(payload_data, context):
                     payment_amount_available, amount_to_relate_payment = (
                         verify_result_payment(relationship_payment_invoice, data.payments_list[0].payment_id)
                     )
-                    print('erro1 ::: ',payment_amount_available, amount_to_relate_payment )
+
                     if invoice_amount_available and payment_amount_available:
 
                         (
@@ -547,7 +547,6 @@ def create_relationship_payment_invoice(payload_data, context):
                 
                 payment_amount_available, _ = (verify_result_payment(relationship_payment_invoice, data.payments_list[0].payment_id))
                 
-                print('payment_amount_available', payment_amount_available)
                 relationship_payment_invoice.update_only_payment(data, payment_amount_available)
                 relationship_payment_invoice.store_data()
 
@@ -680,10 +679,10 @@ def verify_incoming_amount(data, invoice,incoming_amount: str, amount_to_relate_
     if data.exist_exchange_rate:
         
         amount_incomning_allow = (
-            True if float(calcExchangeRate(data.conversion_operator,incoming_amount, invoice.exchange_rate )) <= float(amount_to_relate_invoice) else False
+            True if float(calc_exchange_rate(data.conversion_operator,incoming_amount, invoice.exchange_rate )) <= float(amount_to_relate_invoice) else False
         )
         amount_incomning_is_superior_payment = (
-            True if  float(calcExchangeRate(data.conversion_operator,incoming_amount, invoice.exchange_rate )) <= float(amount_to_relate_payment)  else False
+            True if  float(calc_exchange_rate(data.conversion_operator,incoming_amount, invoice.exchange_rate )) <= float(amount_to_relate_payment)  else False
         )
 
         
@@ -702,10 +701,10 @@ def verify_incoming_amount_in_payments(data, invoice,incoming_amount: str, amoun
     if data.exist_exchange_rate:
         
         amount_incomning_allow = (
-            True if float(calcExchangeRateInPayments(data.conversion_operator,incoming_amount, invoice.exchange_rate )) <= float(amount_to_relate_invoice) else False
+            True if float(calc_exchange_rate_in_payments(data.conversion_operator,incoming_amount, invoice.exchange_rate )) <= float(amount_to_relate_invoice) else False
         )
         amount_incomning_is_superior_payment = (
-            True if  float(calcExchangeRateInPayments(data.conversion_operator,incoming_amount, invoice.exchange_rate )) <= float(amount_to_relate_payment)  else False
+            True if  float(calc_exchange_rate_in_payments(data.conversion_operator,incoming_amount, invoice.exchange_rate )) <= float(amount_to_relate_payment)  else False
         )
 
         
@@ -731,7 +730,7 @@ def verify_result_invoice(data,invoice, relationship_payment_invoice, invoice_id
                     )
     
     if data.exist_exchange_rate:
-        subtotal_inv = float(calcExchangeRate(data.conversion_operator,subtotal_invoice, invoice.exchange_rate )) 
+        subtotal_inv = float(calc_exchange_rate(data.conversion_operator,subtotal_invoice, invoice.exchange_rate )) 
 
 
         amount_to_relate_invoice = subtotal_inv - amount_total_invoice
@@ -758,7 +757,7 @@ def verify_result_payment_in_invoices(data,invoice, relationship_payment_invoice
     )
     
     if data.exist_exchange_rate:
-        subtotal_inv = float(calcExchangeRate(data.conversion_operator,subtotal_payment, invoice.exchange_rate )) 
+        subtotal_inv = float(calc_exchange_rate(data.conversion_operator,subtotal_payment, invoice.exchange_rate )) 
 
 
         amount_to_relate_payment = subtotal_inv - amount_total_payment
@@ -776,7 +775,7 @@ def verify_result_payment_in_invoices(data,invoice, relationship_payment_invoice
 
         return payment_amount_available, amount_to_relate_payment
 
-def calcExchangeRate(conversion_operator, amount_to_relate,exchage_rate ):
+def calc_exchange_rate(conversion_operator, amount_to_relate,exchage_rate ):
     operation_result = 0
 
 
@@ -791,7 +790,7 @@ def calcExchangeRate(conversion_operator, amount_to_relate,exchage_rate ):
             
     return operation_result
 
-def calcExchangeRateInPayments(conversion_operator, amount_to_relate,exchage_rate ):
+def calc_exchange_rate_in_payments(conversion_operator, amount_to_relate,exchage_rate ):
     operation_result = 0
 
 

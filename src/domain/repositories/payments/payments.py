@@ -482,8 +482,7 @@ class RelationshipPaymentInvoiceRepository:
            select(
                 PaymentInvoice.payment_id,
                 func.sum(PaymentInvoice.amount_related ).label("amount_related"),
-                #func.sum( (text("(SELECT CASE WHEN conversion_type.operation='*' THEN payment_invoice.amount_related / payment_invoice.exchange_rate WHEN conversion_type.operation='/' THEN payment_invoice.amount_related * payment_invoice.exchange_rate ELSE payment_invoice.amount_related END)") ) ).label("amount_related"),
-            ).select_from(PaymentInvoice).join(
+ ).select_from(PaymentInvoice).join(
                 ConversionType,
                 PaymentInvoice.conversion_type_id == ConversionType.conversion_type_id, isouter=True,
             ).group_by(PaymentInvoice.payment_id).subquery()
@@ -599,7 +598,7 @@ class RelationshipPaymentInvoiceRepository:
         stmt_payments = stmt_payments.offset(_filterpaymentinvoice.offset).limit(
             _filterpaymentinvoice.limit
         )
-        print('stmt',stmt_payments)
+        
         payments = self.session.execute(stmt_payments).all()
 
         return {"payments": payments, "payments_total_records": payments_total_records}
@@ -675,8 +674,8 @@ class RelationshipPaymentInvoiceRepository:
 
         try:
 
-            stmt_invoice = select(Payment).where(Payment.payment_id == payment_id)
-            result = self.session.exec(stmt_invoice)
+            stmt_payment = select(Payment).where(Payment.payment_id == payment_id)
+            result = self.session.exec(stmt_payment)
             payment_model = result.one()
 
             payment_model.updated_by = created_by
