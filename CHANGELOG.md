@@ -1,3 +1,23 @@
+## 0.39.0 (2024-05-31)
+
+### Feat
+
+- **added-data-in-tables**: Columns are added to credit notes tables
+
+## 0.38.0 (2024-05-30)
+
+### Feat
+
+- Pagination for get relationship request
+
+### Fix
+
+- Deleted unused variables
+
+### Refactor
+
+- Added validations
+
 ## 0.37.0 (2024-05-28)
 
 ### Feat
