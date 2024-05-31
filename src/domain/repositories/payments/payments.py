@@ -19,6 +19,7 @@ from domain.entities.filter import FilterBilling, UpdateCustomer
 from datetime import datetime
 from sqlalchemy import MetaData, Table
 from domain.entities.filter import FilterPaymentInvoice
+from domain.utils.paginate import paginate
 from domain.utils.requests import RequestRPaymentInvoice
 import logging
 from domain.utils.constants import TZ
@@ -221,59 +222,14 @@ class PaymentRepository:
             CatStatus.name.label("object_status_name"),
         )
 
-        count_query = query_builder.build_count()
-        total_records = self.session.execute(count_query).scalar()
-
-        total_pages = ceil(total_records / limit) if limit else 1
-
-        current_page = (cursor_id // limit) + 1 if cursor_id else 1
-
-        if cursor_id is not None:
-            query_builder.add_condition(payment_table.payment_id > cursor_id)
-
-        query_builder.add_order_by(payment_table.payment_id)
-        query_builder.set_limit(limit)
-
-        query = query_builder.build()
-        results = self.session.execute(query).mappings().all()
-
-        compiled_stmt = query.compile(
+        pagination_info = paginate(
+            query_builder, self.session, payment_table, cursor_id, limit
+        )
+        compiled_stmt = query_builder.build().compile(
             dialect=postgresql.dialect(), compile_kwargs={"literal_binds": True}
         )
         print(str(compiled_stmt))
-        if results:
-            next_cursor = results[-1].payment_id
-        else:
-            next_cursor = None
-
-        is_first_page = cursor_id is None or cursor_id == 0
-        is_last_page = len(results) < limit or not next_cursor
-        has_previous = not is_first_page
-        has_next = not is_last_page
-        if results:
-            next_cursor = results[-1].payment_id
-            current_cursor = (
-                cursor_id
-                if cursor_id is not None
-                else (results[0].payment_id if results else None)
-            )
-        else:
-            next_cursor = None
-            current_cursor = cursor_id
-        return {
-            "records": results,
-            "total_records": total_records,
-            "total_pages": total_pages,
-            "current_page": current_page,
-            "limit": limit,
-            "current_cursor": current_cursor,
-            "next_cursor": next_cursor,
-            "is_first_page": is_first_page,
-            "is_last_page": is_last_page,
-            "has_previous": has_previous,
-            "has_next": has_next,
-            "records_in_page": len(results),
-        }
+        return pagination_info
 
     def get_payment_id(self, id: str):
         query = select(Payment).where(Payment.payment_id == id)

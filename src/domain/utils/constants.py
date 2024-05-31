@@ -30,6 +30,7 @@ class ErrorCode(Enum):
     NOT_VALID_CUENTA_TERCERO = "node cuenta terceros is not valid"
     NOT_VALID_INVOICE_CLASSIFICATION = "node invoice classification is not valid"
     CASE_NOT_VALID = "case is not valid"
+    MISSING_ARGUMENTS = "there are missing arguments in request"
 
 class ActionTypes(Enum):
     CREDIT_NOTES_SEARCH = "credit_notes_search"
