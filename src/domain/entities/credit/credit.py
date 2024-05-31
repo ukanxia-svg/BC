@@ -126,6 +126,7 @@ class CreditNote(ModelBase, table=True):
     number: Optional[int] = Field(default=None)
     credit_note_date: Optional[datetime.datetime] = Field(default=None)
     subtotal: Optional[float] = Field(default=None)
+    tax_amount: Optional[float] = Field(default=None)
     total: Optional[int] = Field(default=None)
     moneda_sat_id: Optional[uuid.UUID] = Field(default=None)
     comments: Optional[str] = Field(default=None)
@@ -150,8 +151,7 @@ class CreditNote(ModelBase, table=True):
         foreign_key=f"{SCHEMA_BILLING}.cat_formapago_sat.cat_formapago_sat_id",
     )
     cat_serie_id: uuid.UUID = Field(
-        default=None,
-        foreign_key=f"{SCHEMA_BILLING}.cat_series.cat_serie_id"
+        default=None, foreign_key=f"{SCHEMA_BILLING}.cat_series.cat_serie_id"
     )
     created_by: Optional[str] = Field(default=None)
     created_at: Optional[datetime.datetime] = Field(default=None)

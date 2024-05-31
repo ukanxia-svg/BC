@@ -21,6 +21,8 @@ from domain.utils.query_builder import QueryBuilder, apply_strategies
 from domain.strategies.credit_note_strategy import CreditNoteStrategy
 from domain.entities.catalogs.cat_series import CatSeries
 from domain.entities.companies.company import Company
+
+
 class CreditNoteRepository:
     def create_table(self, tableName):
         return Table(
@@ -34,12 +36,12 @@ class CreditNoteRepository:
         self.session_manager = session_manager
         self.metadata = MetaData()
 
-    def credit_note_add(self, creditNote: CreditNote, context):
-        usuario = context["email"]
+    def credit_note_add(self, creditNote: CreditNote, usuario):
         creditNote.updated_by = usuario
         creditNote.created_by = usuario
         creditNote.created_at = pendulum.now(tz=TZ)
         creditNote.updated_at = pendulum.now(tz=TZ)
+        creditNote.credit_note_date = pendulum.now(tz=TZ)
 
         self.session_manager.session.add(creditNote)
 
@@ -156,8 +158,10 @@ class CreditNoteRepository:
 
         query = (
             select(
+                CreditNote.credit_note_id,
                 CreditNote.number,
                 CreditNote.credit_note_date,
+                CreditNote.object_status_id,
                 Invoices.folio,
                 CatRegimenFiscalSat.c.short_name,
             )
@@ -239,15 +243,17 @@ class CreditNoteRepository:
         credit_results = self.session_manager.session.execute(query).mappings().all()
         credit_id = None
         for credit_result in credit_results:
-            credit_instance = self.session_manager.session.get(CreditNote, credit_result['credit_note_id'])
-            credit_id = credit_result['credit_note_id']
+            credit_instance = self.session_manager.session.get(
+                CreditNote, credit_result["credit_note_id"]
+            )
+            credit_id = credit_result["credit_note_id"]
             if credit_instance:
                 credit_instance.credit_note_date = postmark_date
                 credit_instance.number = folio
 
         self.session_manager.session.commit()
         query = query_builder.build()
-        
+
         table = CreditNoteFixedData
         strategies = [CreditNoteStrategy()]
         query_builder = QueryBuilder(table)
@@ -267,17 +273,23 @@ class CreditNoteRepository:
             CreditNote.number,
             CreditNoteFixedData,
             Company.short_name.label("company_short_name"),
-            CatSeries.short_name.label("cat_series_short_name")
+            CatSeries.short_name.label("cat_series_short_name"),
         )
         query_builder.add_condition_if_present(CreditNote.credit_note_id, credit_id)
         query = query_builder.build()
         return query
 
+
 class CreditNoteDetailRepository:
     def __init__(self, session_manager) -> None:
         self.session_manager = session_manager
 
-    def credit_note_detail_add(self, creditNoteDetail: CreditNoteDetail):
+    def credit_note_detail_add(self, creditNoteDetail: CreditNoteDetail, usuario):
+        creditNoteDetail.updated_by = usuario
+        creditNoteDetail.created_by = usuario
+        creditNoteDetail.created_at = pendulum.now(tz=TZ)
+        creditNoteDetail.updated_at = pendulum.now(tz=TZ)
+
         self.session_manager.session.add(creditNoteDetail)
 
 
@@ -285,12 +297,20 @@ class CreditNoteFixedDataRepository:
     def __init__(self, session_manager) -> None:
         self.session_manager = session_manager
 
-    def credit_note_fixed_data_add(self, creditNoteFixedData: CreditNoteFixedData):
+    def credit_note_fixed_data_add(
+        self, creditNoteFixedData: CreditNoteFixedData, usuario
+    ):
+        creditNoteFixedData.updated_by = usuario
+        creditNoteFixedData.created_by = usuario
+        creditNoteFixedData.created_at = pendulum.now(tz=TZ)
+        creditNoteFixedData.updated_at = pendulum.now(tz=TZ)
+
         self.session_manager.session.add(creditNoteFixedData)
 
     def update_by_postmark(self, data):
         query = select(CreditNoteFixedData).where(
-            CreditNoteFixedData.credit_note_fixed_data_id == data.CreditNoteFixedData.credit_note_fixed_data_id
+            CreditNoteFixedData.credit_note_fixed_data_id
+            == data.CreditNoteFixedData.credit_note_fixed_data_id
         )
         deletedData = self.session_manager.session.exec(query).one()
 
@@ -302,5 +322,10 @@ class CreditNoteInvoiceRepository:
     def __init__(self, session_manager) -> None:
         self.session_manager = session_manager
 
-    def add_credit_note_invoince(self, creditNoteInvoice: CreditNoteInvoice):
+    def add_credit_note_invoince(self, creditNoteInvoice: CreditNoteInvoice, usuario):
+        creditNoteInvoice.updated_by = usuario
+        creditNoteInvoice.created_by = usuario
+        creditNoteInvoice.created_at = pendulum.now(tz=TZ)
+        creditNoteInvoice.updated_at = pendulum.now(tz=TZ)
+
         self.session_manager.session.add(creditNoteInvoice)

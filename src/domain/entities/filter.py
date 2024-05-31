@@ -78,6 +78,8 @@ class FilterInvoiceForCFDIRelationship(BaseModel):
     company_id: Optional[uuid.UUID] = Field(default=None)
     date_invoice_init: Optional[datetime.datetime] = Field(default=None)
     date_invoice_end: Optional[datetime.datetime] = Field(default=None)
+    offset: Optional[int] = Field(default=0)
+    limit: Optional[int] = Field(default=0)
 
 
 class FilterCompaniSubsidiaryProducts(BaseModel):
