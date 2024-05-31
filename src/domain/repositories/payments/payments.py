@@ -651,13 +651,13 @@ class RelationshipPaymentInvoiceRepository:
 
             if not invoice_amount_available:
 
-                uuid_payed = Facturas.PAGADA.value  # PAGADA
+                uuid_payed = Facturas.PAGADA.value
 
                 invoice_model.object_status_id = uuid_payed
 
             else:
 
-                uuid_pending = Facturas.PENDIENTE_DE_PAGO.value  # PENDIENTE DE PAGO
+                uuid_pending = Facturas.PAGADA_PARCIALMENTE.value
 
                 invoice_model.object_status_id = uuid_pending
 
@@ -768,7 +768,7 @@ class RelationshipPaymentInvoiceRepository:
 
             if invoice_amount_available:
 
-                uuid_pending = Facturas.PENDIENTE_DE_PAGO.value
+                uuid_pending = Facturas.PAGADA_PARCIALMENTE.value
 
                 invoice_model.object_status_id = uuid_pending
 
@@ -789,13 +789,25 @@ class RelationshipPaymentInvoiceRepository:
     def verify_available_invoice(self, invoice_id: str):
 
         try:
+            # stmt_amount_related_invoices = (
+            #     select(
+            #         PaymentInvoice.invoice_id,
+            #         func.sum(PaymentInvoice.amount_related).label("amount_related"),
+            #     )
+            #     .group_by(PaymentInvoice.invoice_id)
+            #     .subquery()
+            # )
             stmt_amount_related_invoices = (
-                select(
-                    PaymentInvoice.invoice_id,
-                    func.sum(PaymentInvoice.amount_related).label("amount_related"),
-                )
-                .group_by(PaymentInvoice.invoice_id)
-                .subquery()
+            select(
+                PaymentInvoice.invoice_id,
+                func.sum( (text("(SELECT CASE WHEN conversion_type.operation='*' THEN payment_invoice.amount_related / payment_invoice.exchange_rate WHEN conversion_type.operation='/' THEN payment_invoice.amount_related * payment_invoice.exchange_rate ELSE payment_invoice.amount_related END)") ) ).label("amount_related"),
+            
+                #func.sum(PaymentInvoice.amount_related ).label("amount_related"),
+            ).select_from(PaymentInvoice).join(
+                ConversionType,
+                PaymentInvoice.conversion_type_id == ConversionType.conversion_type_id, isouter=True)
+            .group_by(PaymentInvoice.invoice_id)
+            .subquery()
             )
 
             stmt = select(

@@ -190,7 +190,7 @@ def checkAllowedDecimalsWithExchangeRate(sum_payments:float,sum_invoices:float )
     result_rest = round(float(sum_payments - sum_invoices),6)
     
     if sum_payments and sum_invoices:
-        if leftRoundingDifferenceValue <= result_rest <= rightRoundingDifferenceValue:
+        if result_rest >= leftRoundingDifferenceValue and result_rest <= rightRoundingDifferenceValue:
             return True
     
     return False
