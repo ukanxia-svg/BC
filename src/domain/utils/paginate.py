@@ -2,7 +2,7 @@ from math import ceil
 
 
 def paginate(query_builder, session, model, cursor_id=None, limit=10):
-    primary_key_name = getattr(model, "__primary_key__", "id")
+    primary_key_name = getattr(model, "__primary_key_name__", "id")
 
     count_query = query_builder.build_count()
     total_records = session.execute(count_query).scalar()

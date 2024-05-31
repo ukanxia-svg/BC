@@ -1,17 +1,17 @@
 import datetime
-from decimal import Decimal
-from typing import TYPE_CHECKING, Optional, List
 
-from sqlalchemy import Column
+from typing import Optional
+
 from domain.utils.constants import SCHEMA_BILLING
 from ..base_entity import ModelBase
-from sqlmodel import Field, Relationship
+from sqlmodel import Field
 import uuid
-from sqlalchemy.dialects.postgresql import MONEY
+
 
 class Contract(ModelBase, table=True):
     __tablename__ = "contracts"
     __table_args__ = {"schema": SCHEMA_BILLING, "extend_existing": True}
+    __primary_key_name__ = "contract_id"
     contract_id: Optional[uuid.UUID] = Field(primary_key=True, default=None)
     name: Optional[str] = Field(default=None)
     short_name: Optional[str] = Field(default=None)
