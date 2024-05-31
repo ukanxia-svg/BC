@@ -5,7 +5,9 @@ from sqlalchemy.dialects.postgresql import TSVECTOR
 from sqlalchemy import String, Text
 from sqlalchemy.inspection import inspect
 from result import Err
-from domain.entities.batch.contracts import Contract
+
+from domain.entities.contracts.contracts import Contract
+
 from domain.entities.catalogs.cat_claveunidad_sat import CatClaveunidadSat
 from domain.entities.catalogs.cat_formapago_sat import CatFormaPagoSat
 from domain.entities.catalogs.cat_invoice_operation_class import (
