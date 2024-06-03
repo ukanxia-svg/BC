@@ -1,7 +1,6 @@
 import os
 from enum import Enum
 from collections import namedtuple
-import pendulum
 
 Information: namedtuple = namedtuple("Information", ["data", "context"])
 DB_SECRET_NAME = os.environ["DB_SECRET_NAME"]
@@ -9,8 +8,11 @@ DB_SECRET_NAME = os.environ["DB_SECRET_NAME"]
 TZ = os.environ.get("TZ", "America/Mexico_City")
 MAX_ROWS = int(os.environ.get("MAX_ROWS", 50))
 
-
 SCHEMA_BILLING = "BILLING-COLLECT"
+
+class Order(Enum):
+    ASC = 1
+    DESC = 0
 
 class CatDocumentTypes(Enum):
     FACTURA = "4548a43c-b672-4f57-aa57-9b61d4ae5451"

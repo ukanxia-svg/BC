@@ -15,6 +15,8 @@ def deep_type_to_string(data):
         return {key: deep_type_to_string(value) for key, value in data.items()}
     elif isinstance(data, Iterable) and not isinstance(data, (str, bytes)):
         return type(data)(deep_type_to_string(item) for item in data)
+    elif isinstance(data, bytes):
+        return str(uuid.UUID(bytes=data))
     else:
         return sanitize_null_values(data)
 
