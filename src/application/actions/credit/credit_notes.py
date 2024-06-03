@@ -23,6 +23,9 @@ from domain.repositories.credit.credit import (
     CreditNoteFixedDataRepository,
     CreditNoteInvoiceRepository,
 )
+from domain.repositories.electronic_postmark.electronic_postmark import (
+    ElectronicPostmarkRepository,
+)
 
 
 logger = logging.getLogger(__name__)
@@ -40,6 +43,7 @@ def validate_not_null_values(values):
 def create_credit_note(data, context):
     try:
         with SessionManager() as session_manager:
+            usuario = context["email"]
             subtotals = 0
             tax_amounts = 0
             totals = 0
@@ -80,7 +84,7 @@ def create_credit_note(data, context):
                         session_manager
                     )
                     credit_note_detail_repository.credit_note_detail_add(
-                        CreditNoteDetail(**detail)
+                        CreditNoteDetail(**detail), usuario
                     )
 
             if data.get("credit_note_invoices"):
@@ -89,7 +93,7 @@ def create_credit_note(data, context):
                         session_manager
                     )
                     credit_note_invoice_repository.add_credit_note_invoince(
-                        CreditNoteInvoice(**invoice)
+                        CreditNoteInvoice(**invoice), usuario
                     )
 
             if data.get("credit_note_general_public"):
@@ -102,22 +106,24 @@ def create_credit_note(data, context):
                     session_manager
                 )
                 credit_note_fixed_data_repository.credit_note_fixed_data_add(
-                    CreditNoteFixedData(**data.get("credit_note_fixed_data"))
+                    CreditNoteFixedData(**data.get("credit_note_fixed_data")), usuario
                 )
 
             credit_note_repository = CreditNoteRepository(session_manager)
-            credit_note_repository.credit_note_add(CreditNote(**data))
+            credit_note_repository.credit_note_add(CreditNote(**data), usuario)
+            repository = ElectronicPostmarkRepository(session_manager)
 
             if data.get("credit_note_cfdi_relationship"):
                 for cfdi_data in data.get("credit_note_cfdi_relationship"):
-                    credit_note_repository.add_relationship(
-                        CfdisRelationship(**cfdi_data)
+                    repository.cfdi_add_relationship(
+                        CfdisRelationship(**cfdi_data), usuario
                     )
 
             return Ok(ActionTypes.CREDIT_NOTES_SEARCH.value)
     except Exception as e:
         logger.error(e)
         return Err(ErrorCode.UNEXPECTED_ERROR.value)
+
 
 @register_action("billing-collect.filter-credit-note.in")
 def search_credit_note(data, context):

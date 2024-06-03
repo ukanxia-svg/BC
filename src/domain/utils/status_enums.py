@@ -88,3 +88,15 @@ class Generico(Enum):
         obj._value_ = id
         obj.descripcion = descripcion
         return obj
+    
+@unique
+class DocumentTypes(Enum):
+    FACTURA = "b2f7834e-f9f0-4a3e-a8c5-5b5cd4295450",
+    NOTA_CREDITO = "24b38e50-44fc-41d6-ad36-93cc01d87fee"
+    RECIBO = "47c6cc04-69cd-4018-9896-fdd97dee0bb7"
+    PAGO = "efd90bf5-2f12-481e-9b4e-04b639285221"
+
+    def __new__(cls, id):
+        obj = object.__new__(cls)
+        obj._value_ = id
+        return obj

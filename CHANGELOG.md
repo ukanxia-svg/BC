@@ -1,3 +1,104 @@
+## 0.39.0 (2024-05-31)
+
+### Feat
+
+- **added-data-in-tables**: Columns are added to credit notes tables
+
+## 0.38.0 (2024-05-30)
+
+### Feat
+
+- Pagination for get relationship request
+
+### Fix
+
+- Deleted unused variables
+
+### Refactor
+
+- Added validations
+
+## 0.37.0 (2024-05-28)
+
+### Feat
+
+- **Requirements**: Update Requirements
+
+## 0.36.0 (2024-05-28)
+
+### Feat
+
+- **Comentarios**: Se quitan los prints en el test
+- **Pagares**: Se hace el merge con las consultas del nuevo modulo pagares
+- **Pagares**: Actualuzación consulta factura / entidad faltante
+- **Pagares**: Nuevas consulas Pagares-facturas / pagares-relacion
+
+### Fix
+
+- **Consulta-InvoicePromissoryNote**: Se actualiza la consulñta del detalle
+- **Consulta-Pagare**: Se corrigen las entidades y cambia la consulta del pagare
+- **Consultas-Pagares**: Se cambian a joins las consultas del modulo pagare
+
+## 0.35.1 (2024-05-28)
+
+### Fix
+
+- Postmark renaming and corrections
+
+## 0.35.0 (2024-05-27)
+
+### Feat
+
+- **Pagares**: Se añade la consulta para los pagares
+- **Creacion-Entidades**: Se añaden las entoidades de Contrato y Pagares
+
+## 0.34.0 (2024-05-25)
+
+### Feat
+
+- Formatted folio created and updated in Invoices
+- Cfdi formatted folio generation
+
+### Fix
+
+- Moved CFDI's to its own repository
+- Writing to different tables
+
+### Refactor
+
+- Deleted dependencies before deleting
+
+## 0.33.0 (2024-05-24)
+
+### Feat
+
+- **Added-ceated_at**: Added created_at in credit note list
+- **Added-date**: Creation and update date was added when creating a credit note
+
+### Fix
+
+- **Changed-query**: List credit notes query was changed
+
+## 0.32.1 (2024-05-24)
+
+### Fix
+
+- **Added-import**: Added import from invoiceRepository
+
+## 0.32.0 (2024-05-23)
+
+### Feat
+
+- merge changes
+
+### Fix
+
+- change type payment_date str to date
+- conflict
+- edit rules
+- divide filters in payment invoices
+- change event name
+
 ## 0.31.1 (2024-05-23)
 
 ### Fix

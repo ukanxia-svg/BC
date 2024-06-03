@@ -18,6 +18,7 @@ from domain.utils.constants import TZ
 from domain.utils.business_constants import Business_constants
 from domain.entities.invoice.invoice_classification import InvoiceClassification
 from domain.utils.constants import TZ
+from domain.utils.data_sanitization_utils import sanatize_data
 from domain.utils.replace_to_str import replace_to_str
 from domain.utils.validation_data import (
     validation_data,
@@ -443,25 +444,29 @@ def get_object_status_id(data, context):
 
 
 @register_action("billing-collect.relatioship-invoice-cfdi.search.in")
-def get_invoice_relationship_search_cfdi(_filtersbillingcfdi, context):
+def get_invoice_relationship_search_cfdi(filter, context):
     try:
         event = context["event"]
-        _filtersbillingcfdi["date_invoice_init"] = datetime.strptime(
-            _filtersbillingcfdi["date_invoice_init"], "%Y-%m-%d"
+
+        if(not(filter.get("date_invoice_init") and filter.get("date_invoice_end") and filter.get("customer_id") and filter.get("company_id"))):
+            return Err(ErrorCode.MISSING_ARGUMENTS.value)
+
+        filter["date_invoice_init"] = datetime.strptime(
+            filter["date_invoice_init"], "%Y-%m-%d"
         ).date()
-        _filtersbillingcfdi["date_invoice_end"] = datetime.strptime(
-            _filtersbillingcfdi["date_invoice_end"], "%Y-%m-%d"
+        filter["date_invoice_end"] = datetime.strptime(
+            filter["date_invoice_end"], "%Y-%m-%d"
         ).date()
 
-        filters = FilterInvoiceForCFDIRelationship(**_filtersbillingcfdi)
+        filters = FilterInvoiceForCFDIRelationship(**filter)
 
         with SessionManager() as session_manager:
             invoice_repo = InvoiceRepository(Invoices, session_manager)
-            search_results = invoice_repo.get_relationship_cfdi_filter(filters)
 
-            formatted_results = [replace_to_str(result) for result in search_results]
+            results = invoice_repo.get_relationship_cfdi_filter(filters)
 
-            return Ok(formatted_results)
+            return Ok(results)
+        
     except Exception as e:
         logger.error(f"Error executing action {event}: {e}", exc_info=True)
         return Err(ErrorCode.INVALID_DATA)

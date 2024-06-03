@@ -31,6 +31,8 @@ class AddendasRepository:
 
         if(filter.customer_ids):
             query = query.where(Addenda.addenda_customer_id.in_(filter.customer_ids.split(",")))
+        if(filter.object_status_id):
+            query = query.where(Addenda.object_status_id == filter.object_status_id)
         else:
             return []
 

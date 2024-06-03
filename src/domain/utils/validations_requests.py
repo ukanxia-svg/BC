@@ -51,12 +51,7 @@ def parse_request_payment_invoice_list(request:dict) -> RequestRPaymentInvoice |
             
             return Err(f"{ErrorMessage.PAGE_ZERO_NOT_ALLOWED}")
         
-            
-
-        offset =  (page -1) * per_page
-        limit =  offset + per_page
-        
-        return FilterPaymentInvoice(**{"offset":offset, "limit":limit, **request})
+        return FilterPaymentInvoice(**request)
     
     except Exception as e:
         return Err(e)
