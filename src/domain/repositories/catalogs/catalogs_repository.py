@@ -24,11 +24,9 @@ class CatalogsRepository:
             model_class_name = catalog['model_class']
             status = catalog['status']
 
-            # Obtener la clase de modelo correspondiente
             model_class = MODEL_MAP.get(model_class_name)
 
             if model_class:
-                # Realizar la consulta
                 query = select(model_class).where(model_class.object_status_id == status)
                 intances = self.session_manager.session.exec(query).all()
                 results[model_class_name] = [instance.model_dump() for instance in intances]

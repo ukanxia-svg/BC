@@ -115,6 +115,15 @@ class FilterSubjects(BaseModel):
 class FilterCompanySeries(BaseModel):
     company_id: Optional[uuid.UUID] = Field(default=None)
     subsidiary_id: Optional[uuid.UUID] = Field(default=None)
-    is_electronic: Optional[str]  = Field(default=None)
+    is_electronic: Optional[bool]  = Field(default=False)
     cat_document_type_id: Optional[uuid.UUID] = Field(default=None)
     object_status_id: Optional[uuid.UUID] = Field(default=None)
+    search_companies: str | None = None
+
+
+class FilterSeries(BaseModel):
+  cat_serie_id: str|None
+  is_electronic: bool|None
+  company_id: str|None
+  object_status_id: str|None
+  cat_document_type_id: str|None

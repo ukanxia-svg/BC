@@ -7,7 +7,7 @@ from result import Ok, Err
 
 @register_action("billing-collect.catalog.list.all.in")
 @session_transaction
-def get_payment_list_example(data, context):
+def get_catalog_list(data, context):
     try:
         with SessionManager() as session_manager:
             repository = CatalogsRepository(session_manager)
