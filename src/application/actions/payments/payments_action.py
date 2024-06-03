@@ -302,6 +302,7 @@ def disassociate_payment(payment_info, context):
 
 @register_action("billing-collect.relate-invoices.list.in")
 def get_invoices_to_relate(_filterspaymentinvoice, context):
+    parsed_invoices=[]
 
     filters_args = parse_request_payment_invoice_list(_filterspaymentinvoice)
 
@@ -361,7 +362,8 @@ def get_invoices_to_relate(_filterspaymentinvoice, context):
 
 @register_action("billing-collect.relate-payments.list.in")
 def get_payments_to_relate(_filterspaymentinvoice, context):
-
+    parsed_payments=[]
+    
     filters_args = parse_request_payment_invoice_list(_filterspaymentinvoice)
 
     if isinstance(filters_args, Err):

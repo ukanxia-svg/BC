@@ -7,11 +7,12 @@ from domain.entities.catalogs.cat_status import CatStatus
 from domain.entities.catalogs.cat_taxes import CatTaxes
 from domain.entities.catalogs.object_status import ObjectStatus
 from domain.entities.catalogs.cat_status import CatStatus
+from domain.entities.catalogs.cat_conversion_type import cat_conversion_type
 from domain.entities.payments.payments import Payment
 from domain.entities.invoice.invoices import Invoices as Invoice
 from domain.entities.companies.company import Company
 from domain.entities.companies.subsidiary import Subsidiaries
-from domain.entities.models import PaymentInvoice, ConversionType
+from domain.entities.models import PaymentInvoice
 from domain.entities.payments.bank_deposit import BankDeposit
 from domain.entities.catalogs.cat_banking_institutions import CatBankingInstitution
 from domain.entities.payments.payment_bank_deposit import PaymentBankDeposit
@@ -297,7 +298,7 @@ class RelationshipPaymentInvoiceRepository:
                 func.sum(
                     (
                         text(
-                            "(SELECT CASE WHEN conversion_type.operation='*' THEN payment_invoice.amount_related / payment_invoice.exchange_rate WHEN conversion_type.operation='/' THEN payment_invoice.amount_related * payment_invoice.exchange_rate ELSE payment_invoice.amount_related END)"
+                            "(SELECT CASE WHEN cat_conversion_type.operation='*' THEN payment_invoice.amount_related / payment_invoice.exchange_rate WHEN cat_conversion_type.operation='/' THEN payment_invoice.amount_related * payment_invoice.exchange_rate ELSE payment_invoice.amount_related END)"
                         )
                     )
                 ).label("amount_related"),
@@ -305,8 +306,8 @@ class RelationshipPaymentInvoiceRepository:
             )
             .select_from(PaymentInvoice)
             .join(
-                ConversionType,
-                PaymentInvoice.conversion_type_id == ConversionType.conversion_type_id,
+                cat_conversion_type,
+                PaymentInvoice.cat_conversion_type_id == cat_conversion_type.cat_conversion_type_id,
                 isouter=True,
             )
             .group_by(PaymentInvoice.invoice_id)
@@ -449,8 +450,8 @@ class RelationshipPaymentInvoiceRepository:
             )
             .select_from(PaymentInvoice)
             .join(
-                ConversionType,
-                PaymentInvoice.conversion_type_id == ConversionType.conversion_type_id,
+                cat_conversion_type,
+                PaymentInvoice.cat_conversion_type_id == cat_conversion_type.cat_conversion_type_id,
                 isouter=True,
             )
             .group_by(PaymentInvoice.payment_id)
@@ -765,17 +766,17 @@ class RelationshipPaymentInvoiceRepository:
                     func.sum(
                         (
                             text(
-                                "(SELECT CASE WHEN conversion_type.operation='*' THEN payment_invoice.amount_related / payment_invoice.exchange_rate WHEN conversion_type.operation='/' THEN payment_invoice.amount_related * payment_invoice.exchange_rate ELSE payment_invoice.amount_related END)"
-                            )
+                            "(SELECT CASE WHEN cat_conversion_type.operation='*' THEN payment_invoice.amount_related / payment_invoice.exchange_rate WHEN cat_conversion_type.operation='/' THEN payment_invoice.amount_related * payment_invoice.exchange_rate ELSE payment_invoice.amount_related END)"
+                        )
                         )
                     ).label("amount_related"),
                     # func.sum(PaymentInvoice.amount_related ).label("amount_related"),
                 )
                 .select_from(PaymentInvoice)
                 .join(
-                    ConversionType,
-                    PaymentInvoice.conversion_type_id
-                    == ConversionType.conversion_type_id,
+                    cat_conversion_type,
+                    PaymentInvoice.cat_conversion_type_id
+                    == cat_conversion_type.cat_conversion_type_id,
                     isouter=True,
                 )
                 .group_by(PaymentInvoice.invoice_id)
