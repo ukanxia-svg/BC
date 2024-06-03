@@ -144,7 +144,8 @@ class CompanyRepository:
                 )
                 .join(
                     CatRegimenfiscalSat,
-                    Company.regimen_fiscal_id == CatRegimenfiscalSat.cat_regimenfiscal_sat_id,
+                    Company.regimen_fiscal_id
+                    == CatRegimenfiscalSat.cat_regimenfiscal_sat_id,
                 )
                 .order_by(order_field)
             )

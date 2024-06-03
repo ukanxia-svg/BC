@@ -5,6 +5,7 @@ from ..base_entity import ModelBase
 from sqlmodel import Field, Relationship
 import uuid
 
+
 class ElectronicPostmark(ModelBase, table=True):
     __tablename__ = "electronic_postmark"
     __table_args__ = {"schema": SCHEMA_BILLING, "extend_existing": True}
