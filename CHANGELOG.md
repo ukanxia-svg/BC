@@ -1,3 +1,15 @@
+## 0.40.0 (2024-05-31)
+
+### Feat
+
+- set limits in amounts
+- edit calc amounts decimals
+- save changes
+
+### Fix
+
+- amounts calc
+
 ## 0.39.1 (2024-05-31)
 
 ### Fix
