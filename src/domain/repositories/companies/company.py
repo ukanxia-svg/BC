@@ -144,7 +144,7 @@ class CompanyRepository(BaseRepository):
                     Company.zip_code,
                     Company.issuing_company_id,
                     Company.ri,
-                    Company.regimenfiscal_sat_id,
+                    Company.regimen_fiscal_id,
                     CatRegimenfiscalSat.regimenfiscal_sat.label("regimenfiscal_sat"),
                     CatRegimenfiscalSat.short_name.label("regimenfiscal_short_name"),
                     CatRegimenfiscalSat.name.label("regimenfiscal_name"),
@@ -152,11 +152,10 @@ class CompanyRepository(BaseRepository):
                 )
                 .join(
                     CatRegimenfiscalSat,
-                    Company.regimenfiscal_sat_id
+                    Company.regimen_fiscal_id
                     == CatRegimenfiscalSat.cat_regimenfiscal_sat_id,
                 )
                 .order_by(order_field)
-
             )
             results = self.session_manager.session.exec(query).all()
             formatted_results = []
@@ -175,7 +174,7 @@ class CompanyRepository(BaseRepository):
                         "issuing_company_id": company.issuing_company_id,
                         "ri": company.ri,
                         "cat_regimenfiscal_sat_id": str(
-                            company.regimenfiscal_sat_id
+                            company.regimen_fiscal_id
                         ),
                         "regimenfiscal_sat": company.regimenfiscal_sat,
                         "regimenfiscal_short_name": company.regimenfiscal_short_name,
@@ -200,7 +199,7 @@ class CompanyRepository(BaseRepository):
                 Company.zip_code,
                 Company.issuing_company_id,
                 Company.ri,
-                Company.regimenfiscal_sat_id,
+                Company.regimen_fiscal_id,
                 CatRegimenfiscalSat.regimenfiscal_sat.label("regimenfiscal_sat"),
                 CatRegimenfiscalSat.short_name.label("regimenfiscal_short_name"),
                 CatRegimenfiscalSat.name.label("regimenfiscal_name"),
@@ -208,7 +207,7 @@ class CompanyRepository(BaseRepository):
             )
             .join(
                 CatRegimenfiscalSat,
-                Company.regimenfiscal_sat_id
+                Company.regimen_fiscal_id
                 == CatRegimenfiscalSat.cat_regimenfiscal_sat_id,
             )
             .where(
@@ -244,7 +243,7 @@ class CompanyRepository(BaseRepository):
                     "zip_code": company.zip_code,
                     "issuing_company_id": company.issuing_company_id,
                     "ri": company.ri,
-                    "cat_regimenfiscal_sat_id": str(company.regimenfiscal_sat_id),
+                    "cat_regimenfiscal_sat_id": str(company.regimen_fiscal_id),
                     "regimenfiscal_sat": company.regimenfiscal_sat,
                     "regimenfiscal_short_name": company.regimenfiscal_short_name,
                     "regimenfiscal_name": company.regimenfiscal_name,

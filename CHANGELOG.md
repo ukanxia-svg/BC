@@ -1,3 +1,23 @@
+## 0.40.0 (2024-05-31)
+
+### Feat
+
+- set limits in amounts
+- edit calc amounts decimals
+- save changes
+
+### Fix
+
+- amounts calc
+
+## 0.39.1 (2024-05-31)
+
+### Fix
+
+- **Contracts**: Se actualiza Contracts
+- **Delete-Contracts**: Se elimina la entidad de Contracts ya que la entidad ya existe
+- **Update-Version**: Se actualizo la version  de ds-protobus a 1.9.61
+
 ## 0.39.0 (2024-05-31)
 
 ### Feat
