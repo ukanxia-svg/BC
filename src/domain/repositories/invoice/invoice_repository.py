@@ -24,7 +24,7 @@ from domain.entities.invoice.billing_policy_setup import PolicySetup
 from datetime import datetime
 from domain.entities.catalogs.cat_status import CatStatus
 from domain.entities.catalogs.object_status import ObjectStatus
-from domain.utils.status_enums import Generico
+from domain.utils.status_enums import Facturas, Generico
 from domain.utils.data_sanitization_utils import sanatize_data
 
 from domain.entities.invoice.invoice_fix_data import InvoiceFixData
@@ -530,6 +530,8 @@ class InvoiceRepository(BaseRepository):
                 Invoices.date_invoice, Invoices.subtotal, Invoices.iva_amount, Invoices.total,
                 InvoiceFixData.formatted_folio, Contract.name, Customers.customer_id,
                 CatStatus.name, CatMonedaSat.name, Contract.name
+            ).where(
+                ObjectStatus.object_status_id == Facturas.PENDIENTE_DE_PAGO
             ).offset(filter.offset).limit(filter.limit)
         
         results = sanatize_data(self.session_manager.session.exec(query).all())
