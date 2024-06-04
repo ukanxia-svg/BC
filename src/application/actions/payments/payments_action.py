@@ -496,7 +496,7 @@ def create_relationship_payment_invoice(payload_data, context):
                                     "amount_related": cal_exchange_rate_invoice(
                                         invoice, data
                                     ),
-                                    "conversion_type_id": (
+                                    "cat_conversion_type_id": (
                                         data.conversion_type_id
                                         if data.exist_exchange_rate == True
                                         else None
@@ -628,7 +628,7 @@ def create_relationship_payment_invoice(payload_data, context):
                                     "invoice_id": data.invoices_list[0].invoice_id,
                                     "payment_date": payment.payment_date,
                                     "amount_related": payment.amount_relate_payment,
-                                    "conversion_type_id": (
+                                    "cat_conversion_type_id": (
                                         data.conversion_type_id
                                         if data.exist_exchange_rate == True
                                         else None
