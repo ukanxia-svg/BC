@@ -15,8 +15,6 @@ from domain.repositories.customer.customers import (
     CustomerNameRepository,
     CustomerNameRegimenRepository,
     CustomerAddressRepository,
-    CustomerNamesPreferencesRepository,
-    CustomerAddressPreferenceRepository,
 )
 from domain.utils.replace_to_str import replace_to_str
 from domain.entities.filter import FilterBilling, UpdateCustomer
@@ -107,12 +105,11 @@ def get_list_all_customers(data, context):
     
 @register_action("billing-collect.customer.search-and-list-all.in")
 def get_search_or_list_customers(data, context):
-    search_customer = data.get('search_customer', None)
-    preferential = data.get('preferential', False)
+    filters = FilterBilling(**data)
 
     with SessionManager() as session_manager:
         customer_repo = CustomerRepository(session_manager)
-        search_and_list_customers_results = customer_repo.search_or_list_customers(search_customer=search_customer, preferential=preferential)
+        search_and_list_customers_results = customer_repo.search_or_list_customers(filters)
         formatted_results = [replace_to_str(customer) for customer in search_and_list_customers_results]
 
         return Ok(formatted_results)

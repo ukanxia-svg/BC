@@ -39,3 +39,5 @@ class InvoicesOutput(ModelBase, BaseModel):
 
 class InvoiceWithStatus(InvoicesOutput):
     status: str | None
+    pending_invoices: int|None
+    paid_invoices: int|None

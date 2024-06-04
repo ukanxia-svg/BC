@@ -3,13 +3,12 @@ from domain.utils.constants import ErrorCode, TZ
 from collections import namedtuple
 
 from uuid_extensions import uuid7
-from decimal import Decimal
 
 from domain.entities.payments.payments import Payment
 from domain.entities.payments.bank_deposit import BankDeposit
 from domain.entities.catalogs.cat_banking_institutions import CatBankingInstitution
 from domain.entities.payments.payment_bank_deposit import PaymentBankDeposit
-
+from domain.utils.constants import DecimalsLimits
 
 from infrastructure.session_manager import SessionManager
 from domain.repositories.payments.payments import (
@@ -267,7 +266,6 @@ def get_payment_list(filters, context):
         return Err(f"Unexpected error: {str(e)}")
 
 
-
 @register_action("billing-collect.payment.debug.in")
 @session_transaction
 def debug_payment(payment_info, context):
@@ -329,7 +327,7 @@ def get_invoices_to_relate(_filterspaymentinvoice, context):
                     amount=invoice.subtotal,
                     amount_related=invoice.amount_related,
                     amount_to_relate=(
-                        float(invoice.subtotal) - invoice.amount_related
+                        float(invoice.subtotal) - float(invoice.amount_related)
                         if invoice.amount_related
                         else invoice.subtotal
                     ),
@@ -343,7 +341,7 @@ def get_invoices_to_relate(_filterspaymentinvoice, context):
                     currency_id=invoice.currency_id,
                     invoice_status=invoice.invoice_status,
                     object_status_id=invoice.object_status_id,
-                    invoice_date=str(invoice_date.format('DD/MM/YYYY')),
+                    invoice_date=str(invoice.invoice_date),
                 )
             )
 
@@ -386,13 +384,13 @@ def get_payments_to_relate(_filterspaymentinvoice, context):
 
             payments.append(
                 ResponsePayment(
-                    payment_date=str(payment_date_timestamp.format('DD/MM/YYYY')),
+                    payment_date=str(payment.payment_date),
                     payment_id=payment.payment_id,
                     company_id=payment.company_id,
                     amount=payment.subtotal_amount,
                     amount_related=payment.amount_related,
                     amount_to_relate=(
-                        payment.subtotal_amount - payment.amount_related
+                        payment.subtotal_amount - float(payment.amount_related)
                         if payment.amount_related
                         else payment.subtotal_amount
                     ),
@@ -447,38 +445,36 @@ def create_relationship_payment_invoice(payload_data, context):
                         data.payments_list[0].payment_date, strict=False
                     )
 
-                    subtotal_invoice, amount_total_invoice = (
-                        relationship_payment_invoice.verify_available_invoice(
-                            invoice.invoice_id
-                        )
-                    )
                     invoice_amount_available, amount_to_relate_invoice = (
-                        verify_result_invoice(subtotal_invoice, amount_total_invoice)
+                        verify_result_invoice(
+                            data, relationship_payment_invoice, invoice.invoice_id
+                        )
                     )
 
-                    subtotal_payment, amount_total_payment = (
-                        relationship_payment_invoice.verify_available_payment(
-                            data.payments_list[0].payment_id
-                        )
-                    )
                     payment_amount_available, amount_to_relate_payment = (
-                        verify_result_payment(subtotal_payment, amount_total_payment)
+                        verify_result_payment(
+                            data,
+                            relationship_payment_invoice,
+                            data.payments_list[0].payment_id,
+                        )
                     )
 
                     if invoice_amount_available and payment_amount_available:
 
                         (
-                            amount_incomning_is_superior_invoice,
-                            amount_incomning_is_superior_payment,
-                        ) = verify_incoming_amount(
+                            amount_incoming_allow_invoice,
+                            amount_incoming_allow_payment,
+                        ) = verify_incoming_amount_in_invoices(
+                            data,
+                            invoice,
                             invoice.amount_relate_invoice,
                             str(amount_to_relate_invoice),
                             str(amount_to_relate_payment),
                         )
 
                         if (
-                            amount_incomning_is_superior_invoice
-                            and amount_incomning_is_superior_payment
+                            amount_incoming_allow_invoice
+                            and amount_incoming_allow_payment
                         ):
 
                             payment_invoice_model = relationship_payment_invoice.get_relationship_payment_invoice(
@@ -494,19 +490,23 @@ def create_relationship_payment_invoice(payload_data, context):
                                     "company_id": data.company_id,
                                     "customer_id": data.customer_id,
                                     "subsidiary_id": data.subsidiary_id,
-                                    "payment_date": payment_date_timestamp.in_tz(TZ),
-                                    "amount_related": invoice.amount_relate_invoice,
+                                    "payment_date": data.payments_list[0].payment_date,
+                                    "amount_related": cal_exchange_rate_invoice(
+                                        invoice, data
+                                    ),
                                     "conversion_type_id": (
                                         data.conversion_type_id
                                         if data.exist_exchange_rate == True
                                         else None
                                     ),
-                                    "exchange_rate ": (
+                                    "exchange_rate": (
                                         invoice.exchange_rate
                                         if data.exist_exchange_rate == True
                                         else None
                                     ),
-                                    "reference_bankfeed": data.reference_bankfeed,
+                                    "reference_bankfeed": data.payments_list[
+                                        0
+                                    ].reference_bankfeed,
                                     "tax_id": invoice.tax_id,
                                     "cat_moneda_sat_id": data.currency_id,
                                     "created_by": data.created_by,
@@ -522,18 +522,15 @@ def create_relationship_payment_invoice(payload_data, context):
 
                             else:
 
-                                amount_related = float(
-                                    payment_invoice_model.amount_related
-                                ) + float(invoice.amount_relate_invoice)
-                                relationship_payment_invoice.update_payment_invoice_amount(
-                                    payment_invoice_model,
-                                    amount_related,
-                                    data.created_by,
+                                raise Exception(
+                                    ErrorMessage.RELATIONSHIP_ALREADY_EXISTS.name
                                 )
 
                             invoice_amount_available, amount_to_relate_invoice = (
-                                relationship_payment_invoice.verify_available_invoice(
-                                    invoice.invoice_id
+                                verify_result_invoice(
+                                    data,
+                                    relationship_payment_invoice,
+                                    invoice.invoice_id,
                                 )
                             )
 
@@ -543,13 +540,13 @@ def create_relationship_payment_invoice(payload_data, context):
                                 invoice_amount_available,
                             )
 
-                        elif not amount_incomning_is_superior_invoice:
+                        elif not amount_incoming_allow_invoice:
 
                             raise Exception(
                                 ErrorMessage.INCOM_AMOUNT_EXCEED_INVOICE.name
                             )
 
-                        elif not amount_incomning_is_superior_payment:
+                        elif not amount_incoming_allow_payment:
 
                             raise Exception(
                                 ErrorMessage.INCOM_AMOUNT_EXCEED_PAYMENT.name
@@ -563,7 +560,13 @@ def create_relationship_payment_invoice(payload_data, context):
 
                         raise Exception(ErrorMessage.PAYMENT_FULL_AMOUNT.name)
 
-                relationship_payment_invoice.update_only_payment(data)
+                payment_amount_available, _ = verify_result_payment(
+                    data, relationship_payment_invoice, data.payments_list[0].payment_id
+                )
+
+                relationship_payment_invoice.update_only_payment(
+                    data, payment_amount_available
+                )
                 relationship_payment_invoice.store_data()
 
                 return Ok({"status": OkMessage.SUCCESSFULL_OPERATION.name})
@@ -576,38 +579,36 @@ def create_relationship_payment_invoice(payload_data, context):
                         payment.payment_date, strict=False
                     )
 
-                    subtotal_invoice, amount_total_invoice = (
-                        relationship_payment_invoice.verify_available_invoice(
-                            data.invoices_list[0].invoice_id
-                        )
-                    )
                     invoice_amount_available, amount_to_relate_invoice = (
-                        verify_result_invoice(subtotal_invoice, amount_total_invoice)
+                        verify_result_invoice(
+                            data,
+                            relationship_payment_invoice,
+                            data.invoices_list[0].invoice_id,
+                        )
                     )
 
-                    subtotal_payment, amount_total_payment = (
-                        relationship_payment_invoice.verify_available_payment(
-                            payment.payment_id
-                        )
-                    )
                     payment_amount_available, amount_to_relate_payment = (
-                        verify_result_payment(subtotal_payment, amount_total_payment)
+                        verify_result_payment(
+                            data, relationship_payment_invoice, payment.payment_id
+                        )
                     )
 
                     if invoice_amount_available and payment_amount_available:
 
                         (
-                            amount_incomning_is_superior_invoice,
-                            amount_incomning_is_superior_payment,
-                        ) = verify_incoming_amount(
+                            amount_incoming_allow_invoice,
+                            amount_incoming_allow_payment,
+                        ) = verify_incoming_amount_in_payments(
+                            data,
+                            data.invoices_list[0],
                             payment.amount_relate_payment,
                             str(amount_to_relate_invoice),
                             str(amount_to_relate_payment),
                         )
 
                         if (
-                            amount_incomning_is_superior_invoice
-                            and amount_incomning_is_superior_payment
+                            amount_incoming_allow_invoice
+                            and amount_incoming_allow_payment
                         ):
 
                             payment_invoice_model = relationship_payment_invoice.get_relationship_payment_invoice(
@@ -623,19 +624,19 @@ def create_relationship_payment_invoice(payload_data, context):
                                     "customer_id": data.customer_id,
                                     "subsidiary_id": data.subsidiary_id,
                                     "invoice_id": data.invoices_list[0].invoice_id,
-                                    "payment_date": payment_date_timestamp.in_tz(TZ),
+                                    "payment_date": payment.payment_date,
                                     "amount_related": payment.amount_relate_payment,
-                                    "conversion_type_id ": (
+                                    "conversion_type_id": (
                                         data.conversion_type_id
                                         if data.exist_exchange_rate == True
                                         else None
                                     ),
-                                    "exchange_rate ": (
+                                    "exchange_rate": (
                                         data.invoices_list[0].exchange_rate
                                         if data.exist_exchange_rate == True
                                         else None
                                     ),
-                                    "reference_bankfeed": data.reference_bankfeed,
+                                    "reference_bankfeed": payment.reference_bankfeed,
                                     "tax_id": payment.tax_id,
                                     "cat_moneda_sat_id": data.currency_id,
                                     "created_by": data.created_by,
@@ -650,35 +651,30 @@ def create_relationship_payment_invoice(payload_data, context):
                                 )
 
                             else:
-
-                                amount_related = float(
-                                    payment_invoice_model.amount_related
-                                ) + float(payment.amount_relate_payment)
-                                relationship_payment_invoice.update_payment_invoice_amount(
-                                    payment_invoice_model,
-                                    amount_related,
-                                    data.created_by,
+                                raise Exception(
+                                    ErrorMessage.RELATIONSHIP_ALREADY_EXISTS.name
                                 )
 
                             payment_amount_available, amount_to_relate_payment = (
-                                relationship_payment_invoice.verify_available_payment(
-                                    payment.payment_id
+                                verify_result_payment(
+                                    data,
+                                    relationship_payment_invoice,
+                                    payment.payment_id,
                                 )
                             )
-
                             relationship_payment_invoice.update_payment_status(
                                 payment.payment_id,
                                 data.created_by,
                                 payment_amount_available,
                             )
 
-                        elif not amount_incomning_is_superior_invoice:
+                        elif not amount_incoming_allow_invoice:
 
                             raise Exception(
                                 ErrorMessage.INCOM_AMOUNT_EXCEED_INVOICE.name
                             )
 
-                        elif not amount_incomning_is_superior_payment:
+                        elif not amount_incoming_allow_payment:
 
                             raise Exception(ErrorMessage.PAYMENT_FULL_AMOUNT.name)
 
@@ -690,7 +686,17 @@ def create_relationship_payment_invoice(payload_data, context):
 
                         raise Exception(ErrorMessage.PAYMENT_FULL_AMOUNT.name)
 
-                relationship_payment_invoice.update_only_invoice(data)
+                invoice_amount_available, amount_to_relate_invoice = (
+                    verify_result_invoice(
+                        data,
+                        relationship_payment_invoice,
+                        data.invoices_list[0].invoice_id,
+                    )
+                )
+
+                relationship_payment_invoice.update_only_invoice(
+                    data, invoice_amount_available
+                )
                 relationship_payment_invoice.store_data()
 
                 return Ok({"status": OkMessage.SUCCESSFULL_OPERATION.name})
@@ -700,42 +706,207 @@ def create_relationship_payment_invoice(payload_data, context):
             return Err(f"{e}")
 
 
-def verify_incoming_amount(
-    incoming_amount: str, amount_to_relate_invoice: str, amount_to_relate_payment: str
+def verify_incoming_amount_in_invoices(
+    data,
+    invoice,
+    incoming_amount: str,
+    amount_to_relate_invoice: str,
+    amount_to_relate_payment: str,
 ):
+    amount_incoming_allow_invoice = False
+    amount_incoming_allow_payment = False
+    amount_to_relate_invoice = float(amount_to_relate_invoice)
+    amount_to_relate_payment = float(amount_to_relate_payment)
+    incoming_amount = float(incoming_amount)
+    if data.exist_exchange_rate:
 
-    amount_incomning_is_superior_invoice = (
-        True if float(incoming_amount) <= float(amount_to_relate_invoice) else False
+        amount_to_relate_invoice += (
+            DecimalsLimits.RIGHT_LIMIT_ALLOWED_FOR_EXCHANGE_RATE.value
+        )
+
+        if incoming_amount <= amount_to_relate_invoice:
+            amount_incoming_allow_invoice = True
+
+        exchange_rate_calc = float(
+            calc_exchange_rate(
+                data.conversion_operator, incoming_amount, invoice.exchange_rate
+            )
+        )
+        amount_to_relate_payment += (
+            DecimalsLimits.RIGHT_LIMIT_ALLOWED_FOR_EXCHANGE_RATE.value
+        )
+
+        if exchange_rate_calc <= amount_to_relate_payment:
+            amount_incoming_allow_payment = True
+
+    else:
+        amount_to_relate_invoice += DecimalsLimits.RIGHT_LIMIT_ALLOWED.value
+
+        if incoming_amount <= amount_to_relate_invoice:
+            amount_incoming_allow_invoice = True
+
+        amount_to_relate_payment += DecimalsLimits.RIGHT_LIMIT_ALLOWED.value
+
+        if incoming_amount <= amount_to_relate_payment:
+            amount_incoming_allow_payment = True
+
+    return amount_incoming_allow_invoice, amount_incoming_allow_payment
+
+
+def verify_incoming_amount_in_payments(
+    data,
+    invoice,
+    incoming_amount: str,
+    amount_to_relate_invoice: str,
+    amount_to_relate_payment: str,
+):
+    amount_incoming_allow_invoice = False
+    amount_incoming_allow_payment = False
+    amount_to_relate_invoice = float(amount_to_relate_invoice)
+    amount_to_relate_payment = float(amount_to_relate_payment)
+    incoming_amount = float(incoming_amount)
+
+    if data.exist_exchange_rate:
+
+        exchange_rate_calc = float(
+            calc_exchange_rate_in_payments(
+                data.conversion_operator, incoming_amount, invoice.exchange_rate
+            )
+        )
+        amount_to_relate_invoice += (
+            DecimalsLimits.RIGHT_LIMIT_ALLOWED_FOR_EXCHANGE_RATE.value
+        )
+
+        if exchange_rate_calc <= amount_to_relate_invoice:
+            amount_incoming_allow_payment = True
+
+        amount_to_relate_payment += (
+            DecimalsLimits.RIGHT_LIMIT_ALLOWED_FOR_EXCHANGE_RATE.value
+        )
+
+        if incoming_amount <= amount_to_relate_payment:
+            amount_incoming_allow_invoice = True
+
+    else:
+        amount_to_relate_invoice += DecimalsLimits.RIGHT_LIMIT_ALLOWED.value
+
+        if incoming_amount <= amount_to_relate_invoice:
+            amount_incoming_allow_invoice = True
+
+        amount_to_relate_payment += DecimalsLimits.RIGHT_LIMIT_ALLOWED.value
+
+        if incoming_amount <= amount_to_relate_payment:
+            amount_incoming_allow_payment = True
+
+    return amount_incoming_allow_invoice, amount_incoming_allow_payment
+
+
+def verify_result_invoice(data, relationship_payment_invoice, invoice_id):
+    payment_amount_available = True
+
+    subtotal_invoice, amount_total_invoice = (
+        relationship_payment_invoice.verify_available_invoice(invoice_id)
     )
-    amount_incomning_is_superior_payment = (
-        True if float(incoming_amount) <= float(amount_to_relate_payment) else False
-    )
 
-    return amount_incomning_is_superior_invoice, amount_incomning_is_superior_payment
+    subtotal_invoice = float(subtotal_invoice)
+    amount_total_invoice = float(amount_total_invoice)
 
+    if data.exist_exchange_rate:
 
-def verify_result_invoice(subtotal_invoice, amount_total_invoice):
-    subtotal_payment = float(subtotal_invoice)
+        amount_to_relate_payment = round(
+            float(subtotal_invoice - amount_total_invoice), 6
+        )
 
-    amount_to_relate_invoice = subtotal_payment - amount_total_invoice
+        if subtotal_invoice and amount_total_invoice:
+            if (
+                amount_to_relate_payment
+                >= DecimalsLimits.LEFT_LIMIT_ALLOWED_FOR_EXCHANGE_RATE.value
+                and amount_to_relate_payment
+                <= DecimalsLimits.RIGHT_LIMIT_ALLOWED_FOR_EXCHANGE_RATE.value
+            ):
+                payment_amount_available = False
+    else:
 
-    invoice_amount_available = (
-        False if amount_total_invoice >= subtotal_payment else True
-    )
+        amount_to_relate_payment = round(
+            float(subtotal_invoice - amount_total_invoice), 6
+        )
 
-    return invoice_amount_available, amount_to_relate_invoice
-
-
-def verify_result_payment(subtotal_payment, amount_total_payment):
-    subtotal_payment = float(subtotal_payment)
-
-    amount_to_relate_payment = subtotal_payment - amount_total_payment
-
-    payment_amount_available = (
-        False if amount_total_payment >= subtotal_payment else True
-    )
+        if subtotal_invoice and amount_total_invoice:
+            if (
+                amount_to_relate_payment >= DecimalsLimits.LEFT_LIMIT_ALLOWED.value
+                and amount_to_relate_payment <= DecimalsLimits.RIGHT_LIMIT_ALLOWED.value
+            ):
+                payment_amount_available = False
 
     return payment_amount_available, amount_to_relate_payment
+
+
+def verify_result_payment(data, relationship_payment_invoice, payment_id):
+    payment_amount_available = True
+    subtotal_payment, amount_total_payment = (
+        relationship_payment_invoice.verify_available_payment(payment_id)
+    )
+
+    subtotal_payment = float(subtotal_payment)
+
+    if data.exist_exchange_rate:
+
+        amount_to_relate_payment = round(
+            float(subtotal_payment - amount_total_payment), 6
+        )
+
+        if subtotal_payment and amount_total_payment:
+            if (
+                amount_to_relate_payment
+                >= DecimalsLimits.LEFT_LIMIT_ALLOWED_FOR_EXCHANGE_RATE.value
+                and amount_to_relate_payment
+                <= DecimalsLimits.RIGHT_LIMIT_ALLOWED_FOR_EXCHANGE_RATE.value
+            ):
+                payment_amount_available = False
+    else:
+
+        amount_to_relate_payment = round(
+            float(subtotal_payment - amount_total_payment), 6
+        )
+
+        if subtotal_payment and amount_total_payment:
+            if (
+                amount_to_relate_payment >= DecimalsLimits.LEFT_LIMIT_ALLOWED.value
+                and amount_to_relate_payment <= DecimalsLimits.RIGHT_LIMIT_ALLOWED.value
+            ):
+                payment_amount_available = False
+
+    return payment_amount_available, amount_to_relate_payment
+
+
+def calc_exchange_rate(conversion_operator, amount_to_relate, exchage_rate):
+    operation_result = 0
+
+    match conversion_operator:
+        case "*":
+            operation_result = float(amount_to_relate) * float(exchage_rate)
+        case "/":
+            operation_result = float(amount_to_relate) / float(exchage_rate)
+
+        case _:
+            operation_result = 0
+
+    return operation_result
+
+
+def calc_exchange_rate_in_payments(conversion_operator, amount_to_relate, exchage_rate):
+    operation_result = 0
+
+    match conversion_operator:
+        case "*":
+            operation_result = float(amount_to_relate) / float(exchage_rate)
+        case "/":
+            operation_result = float(amount_to_relate) * float(exchage_rate)
+
+        case _:
+            operation_result = 0
+
+    return operation_result
 
 
 def formatted_date(date_to_format):
@@ -744,3 +915,26 @@ def formatted_date(date_to_format):
     d_start = datetime.strptime(date_to_format, oldformat)
 
     return d_start.strftime("%Y-%m-%d")
+
+
+def cal_exchange_rate_invoice(invoice, data):
+    operation_result = 0
+
+    if data.exist_exchange_rate and data.conversion_operator:
+        match data.conversion_operator:
+            case "*":
+                operation_result = float(invoice.amount_relate_invoice) * float(
+                    invoice.exchange_rate
+                )
+            case "/":
+                operation_result = float(invoice.amount_relate_invoice) / float(
+                    invoice.exchange_rate
+                )
+
+            case _:
+                operation_result = invoice.amount_relate_invoice
+
+    else:
+        operation_result = invoice.amount_relate_invoice
+
+    return operation_result

@@ -7,7 +7,7 @@ from domain.utils.constants import SCHEMA_BILLING
 if TYPE_CHECKING:
     from src.domain.entities.customers.customer_names import CustomerNames
 
-class CustomerAdressPreference(ModelBase, table=True):
+class CustomerAddressPreference(ModelBase, table=True):
     __tablename__ = "customer_address_preference"
     __table_args__ = {"schema": SCHEMA_BILLING, "extend_existing": True}
     customer_address_preference_id: uuid.UUID = Field(primary_key=True, default=None)

@@ -8,9 +8,11 @@ from domain.entities.addendas.addendas import (
     RegistersAddendasDetails,
     RegistersAddendasHeaders,
 )
+from domain.entities.catalogs.object_status import ObjectStatus
 from domain.repositories.addendas.addendas import RegisterAddendasRepository
+from domain.repositories.catalogs.cat_object import CatObjectRepository
 from domain.repositories.invoice.invoice_repository import InvoiceRepository
-from domain.utils.constants import INVOICE_STATUS_CREATED, ErrorCode
+from domain.utils.constants import Status, ErrorCode
 from result import Ok, Err
 from domain.utils.constants import TZ
 from domain.utils.business_constants import Business_constants
@@ -42,6 +44,7 @@ from domain.entities.filter import (
     FilterBilling,
     FilterInvoiceForCFDIRelationship,
     FilterPolicyByClassification,
+    FilterStatusByObject
 )
 
 USER_ACTIONS = "MJTH"
@@ -88,7 +91,7 @@ def invoice_created(data, context):
                 data_invoice.is_electronic = True
                 data_invoice.created_by = email
                 data_invoice.updated_by = email
-                data_invoice.object_status_id = INVOICE_STATUS_CREATED
+                data_invoice.object_status_id= Status.EN_TRANSITO.value
 
                 discount = Decimal(0.0)
                 subtotal = Decimal(0.0)
@@ -390,6 +393,18 @@ def invoices_list(data, context):
     except Exception as e:
         return Err(f"Unexpected error: {str(e)}")
 
+
+@register_action("billing-collect.status-by-object.list.in")
+def status_by_object_list(data, context):
+    try:
+        with SessionManager() as session_manager:
+            repository = CatObjectRepository(ObjectStatus, session_manager)
+            filter = FilterStatusByObject(**data)
+
+        return Ok(repository.get_status_by_objects(filter))
+
+    except Exception as e:
+        return Err(f"Unexpected error: {str(e)}")
 
 @register_action("billing-collect.invoice-detail.list.in")
 def invoice_detail_list_by_invoice_id(data, context):

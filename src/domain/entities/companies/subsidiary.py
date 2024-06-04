@@ -1,8 +1,12 @@
-from typing import TYPE_CHECKING, Optional, List
+from typing import TYPE_CHECKING
 from domain.utils.constants import SCHEMA_BILLING
 from ..base_entity import ModelBase
 from sqlmodel import Field, Relationship
 import uuid
+
+if TYPE_CHECKING:
+    from domain.entities.customers.shared_customers import SharedCustomers
+    from domain.entities.customers.customers import Customers
 
 class Subsidiaries(ModelBase, table=True):
     __tablename__ = "subsidiaries"
@@ -15,3 +19,6 @@ class Subsidiaries(ModelBase, table=True):
     subsidiary_type_id: uuid.UUID = Field(default=None, foreign_key=f"{SCHEMA_BILLING}.cat_subsidiaries_type.subsidiary_type_id")
     zip_code: str = Field(default=None)
     const_centre: str = Field(default=None)
+
+    link_shared_customers: list["SharedCustomers"] = Relationship(back_populates="link_subsidiary")
+    link_customers: list["Customers"] = Relationship(back_populates="link_subsidiary")

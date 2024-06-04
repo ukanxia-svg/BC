@@ -1,3 +1,33 @@
+## 0.41.0 (2024-06-03)
+
+### Feat
+
+- **Incorporacion-de-logica-para-mongodb**: Se añade estructura para la conexion de la base de datos de mongodb
+
+### Refactor
+
+- **se-añade-certificado-para-la-conexion-a-mongodb**: se añade certificado formato pem
+
+## 0.40.0 (2024-05-31)
+
+### Feat
+
+- set limits in amounts
+- edit calc amounts decimals
+- save changes
+
+### Fix
+
+- amounts calc
+
+## 0.39.1 (2024-05-31)
+
+### Fix
+
+- **Contracts**: Se actualiza Contracts
+- **Delete-Contracts**: Se elimina la entidad de Contracts ya que la entidad ya existe
+- **Update-Version**: Se actualizo la version  de ds-protobus a 1.9.61
+
 ## 0.39.0 (2024-05-31)
 
 ### Feat

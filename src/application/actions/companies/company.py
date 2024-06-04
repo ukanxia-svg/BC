@@ -1,4 +1,5 @@
 from result import Ok, Err
+from domain.entities.companies.company import Company
 from domain.utils.constants import TZ
 
 from domain.entities.filter import FilterCompaniSubsidiaryProducts, FilterCompanySeries
@@ -6,6 +7,7 @@ from infrastructure.session_manager import SessionManager
 from domain.repositories.companies.company import CompanyRepository
 from domain.utils.replace_to_str import replace_to_str
 from application.actions.custom_action import register_action
+from infrastructure.session_transaction import session_transaction
 
 
 @register_action("billing-collect.product.search.in")
@@ -22,15 +24,15 @@ def get_product_list(_filtersbilling, context):
 
 
 @register_action("billing-collect.company.search.in")
-def get_search_company(_filtersbilling, context):
-    filters = FilterCompaniSubsidiaryProducts(**_filtersbilling)
-    with SessionManager() as session_manager:
-        company_repo = CompanyRepository(session_manager)
-        search_results = company_repo.search_companies(
-            search_companies=filters.search_companies
-        )
-        formatted_results = [replace_to_str(company) for company in search_results]
-        return Ok(formatted_results)
+def get_search_company(_filtersCompany, context):
+    try:
+        
+        with SessionManager() as session_manager:
+            filters = FilterCompanySeries(**_filtersCompany)
+            company_repo = CompanyRepository(Company, session_manager)
+        return Ok(company_repo.list_company_with_search(filters))
+    except Exception as e:
+        return Err(f"Unexpected error: {str(e)}")
 
 @register_action("billing-collect.company.list.in")
 def get_company_list(data, context):
@@ -56,5 +58,16 @@ def get_company_list(data, context):
             return Ok(companies)
     except ValueError as e:
         return Err(str(e))
+    except Exception as e:
+        return Err(f"Unexpected error: {str(e)}")
+    
+@register_action("billing-collect.cat-series.search.in")
+def get_series_by_company(_filtersCompany, context):
+    try:
+        
+        with SessionManager() as session_manager:
+            filters = FilterCompanySeries(**_filtersCompany)
+            company_repo = CompanyRepository(Company, session_manager)
+        return Ok(company_repo.list_company_with_search(filters))
     except Exception as e:
         return Err(f"Unexpected error: {str(e)}")

@@ -1,5 +1,7 @@
 from sqlalchemy import Table, MetaData, func
 from sqlmodel import select
+import sqlalchemy as sa
+from sqlalchemy.sql import func
 
 from domain.entities.catalogs.cat_moneda_sat import CatMonedaSat
 from domain.entities.catalogs.cat_taxes import CatTaxes
@@ -29,9 +31,11 @@ from domain.utils.data_sanitization_utils import sanatize_data
 
 from domain.entities.invoice.invoice_fix_data import InvoiceFixData
 from domain.entities.customers.customers import Customers
-from domain.entities.filter import FilterInvoiceForCFDIRelationship
-from domain.entities.filter import FilterPolicyByClassification
-from domain.utils.constants import SCHEMA_BILLING
+from domain.entities.invoice.electronic_postmark import ElectronicPostmark
+from domain.entities.filter import FilterInvoiceForCFDIRelationship, FilterPolicyByClassification
+from domain.utils.constants import SCHEMA_BILLING, Status
+from datetime import datetime
+
 from domain.utils.query_builder import QueryBuilder, apply_strategies
 from domain.strategies.invoice_strategy import InvoiceStrategy
 from domain.entities.catalogs.cat_series import CatSeries
@@ -391,19 +395,36 @@ class InvoiceRepository(BaseRepository):
         return results
 
     def get_invoices_by_filters(self, filters: FilterBilling):
+        pagadas_statuses = [Status.PAGADA.value, Status.PAGADA_PARCIALMENTE.value]
+        pendientes_statuses = [Status.PENDIENTE_DE_ENTREGA.value, Status.PENDIENTE_DE_PAGO.value]
+
+        pagadas_count_query = select(func.count(Invoices.invoice_id)).where(Invoices.object_status_id.in_(pagadas_statuses))
+        pendientes_count_query = select(func.count(Invoices.invoice_id)).where(Invoices.object_status_id.in_(pendientes_statuses))
+        total_count_query = select(func.count(Invoices.company_id))
+
+        pagadas_count = self.session.session.exec(pagadas_count_query).one()
+        pendientes_count = self.session.session.exec(pendientes_count_query).one()
+        total_count = self.session.session.exec(total_count_query).one()
+
         query = select(Invoices)
-        if not filters:
-            query
-        if filters.date_init != None:
-            date = datetime.strptime(filters.date_init, "%d/%m/%Y").date()
-            query = query.where(Invoices.date_invoice >= date)
+        if filters.company_id:
+            query = query.where(Invoices.company_id.in_(filters.company_id.split(",")))
+        if filters.status:
+            query = query.where(Invoices.object_status_id.in_(filters.status.split(",")))
+        if filters.customer_ids:
+            query = query.where(Invoices.customer_id.in_(filters.customer_ids.split(",")))
         if filters.date_init and filters.date_end:
             date_init = datetime.strptime(filters.date_init, "%d/%m/%Y").date()
             date_end = datetime.strptime(filters.date_end, "%d/%m/%Y").date()
             query = query.where(Invoices.date_invoice.between(date_init, date_end))
-        results = self.session.session.exec(query).all()
-        invoices_with_status = []
+        if filters.folio_invoice_init and filters.folio_invoice_end:
+            query = query.where(Invoices.folio.between(filters.folio_invoice_init, filters.folio_invoice_end))
+        if filters.amount_init and filters.amount_end:
+            query = query.where(Invoices.total.between(filters.amount_init, filters.amount_end))
 
+        results = self.session.session.exec(query).all()
+
+        invoices_with_status = []
         for result in results:
             output_fields = InvoicesOutput.model_fields.keys()
             output_dict = {
@@ -411,7 +432,16 @@ class InvoiceRepository(BaseRepository):
             }
             output_dict["status"] = result.status.cat_status.name
             invoices_with_status.append(output_dict)
-        return invoices_with_status
+        
+        data = {
+            'invoices': invoices_with_status,
+            'pending_invoices': pendientes_count,
+            'paid_invoices': pagadas_count,
+            'all_invoices': total_count,
+            'overdue_invoices': 0
+        }
+
+        return data
 
     def get_invoices_for_credit_notes(self, filter: FilterBilling):
         strategies = [

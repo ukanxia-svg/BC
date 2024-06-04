@@ -77,7 +77,6 @@ MODEL_MAP = {
     "CatSansaDestinities": CatSansaDestinities,
     "CatSansaPassengers": CatSansaPassengers,
     "CatSansaRates": CatSansaRates,
-    "CatSansaAirplanes": CatSansaAirplanes,
     "CatSansaDestinities": CatSansaDestinities,
     "CatSansaTripulations": CatSansaTripulations,
     "CatTiporelacionSat": CatTiporelacionSat,
@@ -99,5 +98,5 @@ REPOSITORY_MAP = {
     "CatSansaAirplanes": CatSansaAirplanesRepository,
     "RegimenfiscalUsocfdiSat": CatRegimenFiscalSatRepository,
     "CatTaxes": CatTaxesRepository,
-    "CatSeries": CatSeriesRepository
+    "CatSeries": CatSeriesRepository,
 }

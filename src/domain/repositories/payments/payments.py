@@ -11,7 +11,7 @@ from domain.entities.payments.payments import Payment
 from domain.entities.invoice.invoices import Invoices as Invoice
 from domain.entities.companies.company import Company
 from domain.entities.companies.subsidiary import Subsidiaries
-from domain.entities.models import PaymentInvoice
+from domain.entities.models import PaymentInvoice, ConversionType
 from domain.entities.payments.bank_deposit import BankDeposit
 from domain.entities.catalogs.cat_banking_institutions import CatBankingInstitution
 from domain.entities.payments.payment_bank_deposit import PaymentBankDeposit
@@ -19,6 +19,7 @@ from domain.entities.filter import FilterBilling, UpdateCustomer
 from datetime import datetime
 from sqlalchemy import MetaData, Table
 from domain.entities.filter import FilterPaymentInvoice
+from domain.utils.paginate import paginate
 from domain.utils.requests import RequestRPaymentInvoice
 import logging
 from domain.utils.constants import TZ
@@ -221,59 +222,14 @@ class PaymentRepository:
             CatStatus.name.label("object_status_name"),
         )
 
-        count_query = query_builder.build_count()
-        total_records = self.session.execute(count_query).scalar()
-
-        total_pages = ceil(total_records / limit) if limit else 1
-
-        current_page = (cursor_id // limit) + 1 if cursor_id else 1
-
-        if cursor_id is not None:
-            query_builder.add_condition(payment_table.payment_id > cursor_id)
-
-        query_builder.add_order_by(payment_table.payment_id)
-        query_builder.set_limit(limit)
-
-        query = query_builder.build()
-        results = self.session.execute(query).mappings().all()
-
-        compiled_stmt = query.compile(
+        pagination_info = paginate(
+            query_builder, self.session, payment_table, cursor_id, limit
+        )
+        compiled_stmt = query_builder.build().compile(
             dialect=postgresql.dialect(), compile_kwargs={"literal_binds": True}
         )
         print(str(compiled_stmt))
-        if results:
-            next_cursor = results[-1].payment_id
-        else:
-            next_cursor = None
-
-        is_first_page = cursor_id is None or cursor_id == 0
-        is_last_page = len(results) < limit or not next_cursor
-        has_previous = not is_first_page
-        has_next = not is_last_page
-        if results:
-            next_cursor = results[-1].payment_id
-            current_cursor = (
-                cursor_id
-                if cursor_id is not None
-                else (results[0].payment_id if results else None)
-            )
-        else:
-            next_cursor = None
-            current_cursor = cursor_id
-        return {
-            "records": results,
-            "total_records": total_records,
-            "total_pages": total_pages,
-            "current_page": current_page,
-            "limit": limit,
-            "current_cursor": current_cursor,
-            "next_cursor": next_cursor,
-            "is_first_page": is_first_page,
-            "is_last_page": is_last_page,
-            "has_previous": has_previous,
-            "has_next": has_next,
-            "records_in_page": len(results),
-        }
+        return pagination_info
 
     def get_payment_id(self, id: str):
         query = select(Payment).where(Payment.payment_id == id)
@@ -325,14 +281,33 @@ class RelationshipPaymentInvoiceRepository:
 
     def get_invoices_list(self, _filterpaymentinvoice: FilterPaymentInvoice):
 
-        UUID_PENDING_PAY_STATUS = Facturas.PENDIENTE_DE_PAGO.value
+        UUID_EN_TRANSITO = Facturas.EN_TRANSITO.value
+        UUID_PAGADA_PARCIALMENTE = Facturas.PAGADA_PARCIALMENTE.value
+        UUID_PENDIENTE_DE_PAGO = Facturas.PENDIENTE_DE_PAGO.value
 
-        FILTER_STATUS_PAYMENTS_INVOICES = [UUID_PENDING_PAY_STATUS]
+        FILTER_STATUS_PAYMENTS_INVOICES = [
+            UUID_EN_TRANSITO,
+            UUID_PAGADA_PARCIALMENTE,
+            UUID_PENDIENTE_DE_PAGO,
+        ]
 
         stmt_amount_related_invoice = (
             select(
                 PaymentInvoice.invoice_id,
-                func.sum(PaymentInvoice.amount_related).label("amount_related"),
+                func.sum(
+                    (
+                        text(
+                            "(SELECT CASE WHEN conversion_type.operation='*' THEN payment_invoice.amount_related / payment_invoice.exchange_rate WHEN conversion_type.operation='/' THEN payment_invoice.amount_related * payment_invoice.exchange_rate ELSE payment_invoice.amount_related END)"
+                        )
+                    )
+                ).label("amount_related"),
+                # func.sum(PaymentInvoice.amount_related ).label("amount_related"),
+            )
+            .select_from(PaymentInvoice)
+            .join(
+                ConversionType,
+                PaymentInvoice.conversion_type_id == ConversionType.conversion_type_id,
+                isouter=True,
             )
             .group_by(PaymentInvoice.invoice_id)
             .subquery()
@@ -415,40 +390,32 @@ class RelationshipPaymentInvoiceRepository:
             #     )
             # ).params(time_zone=TZ, starting=starting, ending=ending)
             stmt_invoices = stmt_invoices.filter(
-                text(
-                    "invoices.date_invoice between :starting  and :ending"
-                )
+                text("invoices.date_invoice between :starting  and :ending")
             ).params(starting=starting, ending=ending)
-            
-            
-        if( _filterpaymentinvoice.date_init != None and _filterpaymentinvoice.date_end == None):
-            
+
+        if (
+            _filterpaymentinvoice.date_init != None
+            and _filterpaymentinvoice.date_end == None
+        ):
+
             starting, _ = self.formattedStartEndDate(
-                     _filterpaymentinvoice.date_init, None
-                )
-            
+                _filterpaymentinvoice.date_init, None
+            )
+
             stmt_invoices = stmt_invoices.filter(
-                text(
-                    "invoices.date_invoice  >=:starting"
-                )
+                text("invoices.date_invoice  >=:starting")
             ).params(starting=starting)
-            
-        elif ( _filterpaymentinvoice.date_init == None and _filterpaymentinvoice.date_end != None):
-            
-            _, ending = self.formattedStartEndDate(
-                    None, _filterpaymentinvoice.date_end
-                )
-            
+
+        elif (
+            _filterpaymentinvoice.date_init == None
+            and _filterpaymentinvoice.date_end != None
+        ):
+
+            _, ending = self.formattedStartEndDate(None, _filterpaymentinvoice.date_end)
+
             stmt_invoices = stmt_invoices.filter(
-                text(
-                    "invoices.date_invoice <=:ending"
-                )
+                text("invoices.date_invoice <=:ending")
             ).params(ending=ending)
-            
-            
-            
-            
-            
 
         invoices_total_records = self.session.scalar(
             select(func.count()).select_from(stmt_invoices)
@@ -465,14 +432,26 @@ class RelationshipPaymentInvoiceRepository:
 
     def get_payments_list(self, _filterpaymentinvoice: FilterPaymentInvoice):
 
-        UUID_P_CREATE = Pagos.CREATE.value
+        UUID_CREADO_COPAN = Pagos.CREADO_COPAN.value
+        UUID_SIN_APLICAR_COPAN = Pagos.SIN_APLICAR_COPAN.value
+        UUID_PARCIALMENTE_APLICADO_COPAN = Pagos.PARCIALMENTE_APLICADO_COPAN.value
 
-        FILTER_STATUS_PAYMENTS = [UUID_P_CREATE]
+        FILTER_STATUS_PAYMENTS = [
+            UUID_CREADO_COPAN,
+            UUID_SIN_APLICAR_COPAN,
+            UUID_PARCIALMENTE_APLICADO_COPAN,
+        ]
 
         stmt_amount_related_payment = (
             select(
                 PaymentInvoice.payment_id,
                 func.sum(PaymentInvoice.amount_related).label("amount_related"),
+            )
+            .select_from(PaymentInvoice)
+            .join(
+                ConversionType,
+                PaymentInvoice.conversion_type_id == ConversionType.conversion_type_id,
+                isouter=True,
             )
             .group_by(PaymentInvoice.payment_id)
             .subquery()
@@ -547,13 +526,8 @@ class RelationshipPaymentInvoiceRepository:
             )
 
             stmt_payments = stmt_payments.filter(
-                text(
-                    "payment.payment_date between :starting and :ending"
-                )
+                text("payment.payment_date between :starting and :ending")
             ).params(starting=starting, ending=ending)
-            
-            
-
 
         if (
             _filterpaymentinvoice.date_init != None
@@ -565,19 +539,18 @@ class RelationshipPaymentInvoiceRepository:
             )
 
             stmt_payments = stmt_payments.filter(
-                text(
-                    "payment.payment_date >=:starting"
-                )
+                text("payment.payment_date >=:starting")
             ).params(starting=starting)
 
-        elif ( _filterpaymentinvoice.date_init == None and _filterpaymentinvoice.date_end != None):
+        elif (
+            _filterpaymentinvoice.date_init == None
+            and _filterpaymentinvoice.date_end != None
+        ):
 
             _, ending = self.formattedStartEndDate(None, _filterpaymentinvoice.date_end)
 
             stmt_payments = stmt_payments.filter(
-                text(
-                    " payment.payment_date <=:ending"
-                )
+                text(" payment.payment_date <=:ending")
             ).params(ending=ending)
 
         payments_total_records = self.session.scalar(
@@ -595,14 +568,14 @@ class RelationshipPaymentInvoiceRepository:
 
     def formattedStartEndDate(self, start_date: str, end_date: str):
         oldformat = "%d/%m/%Y"
-        starting =None
-        ending =None
-        
+        starting = None
+        ending = None
+
         if start_date:
             d_start = datetime.strptime(start_date, oldformat)
             starting = d_start.strftime("%Y-%m-%d")
             starting = f"{starting} 00:00:00"
-            
+
         if end_date:
             d_end = datetime.strptime(end_date, oldformat)
             ending = d_end.strftime("%Y-%m-%d")
@@ -639,13 +612,13 @@ class RelationshipPaymentInvoiceRepository:
 
             if not invoice_amount_available:
 
-                uuid_payed = Facturas.PAGADA_TEST.value  # PAGADO
+                uuid_payed = Facturas.PAGADA.value
 
                 invoice_model.object_status_id = uuid_payed
 
             else:
 
-                uuid_pending = Facturas.PENDIENTE_DE_PAGO.value  # PENDIENTE DE PAGO
+                uuid_pending = Facturas.PAGADA_PARCIALMENTE.value
 
                 invoice_model.object_status_id = uuid_pending
 
@@ -662,8 +635,8 @@ class RelationshipPaymentInvoiceRepository:
 
         try:
 
-            stmt_invoice = select(Payment).where(Payment.payment_id == payment_id)
-            result = self.session.exec(stmt_invoice)
+            stmt_payment = select(Payment).where(Payment.payment_id == payment_id)
+            result = self.session.exec(stmt_payment)
             payment_model = result.one()
 
             payment_model.updated_by = created_by
@@ -671,14 +644,13 @@ class RelationshipPaymentInvoiceRepository:
 
             if not payment_amount_available:
 
-                uuid_payed = Facturas.PAGADA_TEST.value  # PAGADO
+                uuid_payed = Pagos.TOTALMENTE_APLICADO_COPAN.value
 
                 payment_model.object_status_id = uuid_payed
 
             else:
 
-                uuid_pending = Facturas.PENDIENTE_DE_PAGO.value  # PENDIENTE DE PAGO
-
+                uuid_pending = Pagos.PARCIALMENTE_APLICADO_COPAN.value
                 payment_model.object_status_id = uuid_pending
 
             self.session.add(payment_model)
@@ -705,11 +677,10 @@ class RelationshipPaymentInvoiceRepository:
             self.logger.error(e)
             raise Exception(f"{e}")
 
-    def update_only_payment(self, data: RequestRPaymentInvoice):
+    def update_only_payment(
+        self, data: RequestRPaymentInvoice, payment_amount_available: bool
+    ):
 
-        payment_amount_available, _ = self.verify_available_payment(
-            data.payments_list[0].payment_id
-        )
         try:
 
             stmt_payment = select(Payment).where(
@@ -720,7 +691,7 @@ class RelationshipPaymentInvoiceRepository:
 
             if payment_amount_available:
 
-                uuid_pending = Facturas.PENDIENTE_DE_PAGO.value  # PENDIENTE DE PAGO
+                uuid_pending = Pagos.PARCIALMENTE_APLICADO_COPAN.value
 
                 payment_model.object_status_id = uuid_pending
                 payment_model.updated_by = data.created_by
@@ -728,7 +699,7 @@ class RelationshipPaymentInvoiceRepository:
 
             else:
 
-                uuid_payed = Facturas.PAGADA_TEST.value  # PAGADO
+                uuid_payed = Pagos.TOTALMENTE_APLICADO_COPAN.value
 
                 payment_model.object_status_id = uuid_payed
                 payment_model.updated_by = data.created_by
@@ -742,11 +713,9 @@ class RelationshipPaymentInvoiceRepository:
             self.logger.error(e)
             raise Exception(f"{e}")
 
-    def update_only_invoice(self, data: RequestRPaymentInvoice):
-
-        invoice_amount_available, _ = self.verify_available_invoice(
-            data.invoices_list[0].invoice_id
-        )
+    def update_only_invoice(
+        self, data: RequestRPaymentInvoice, invoice_amount_available: bool
+    ):
 
         try:
 
@@ -761,13 +730,13 @@ class RelationshipPaymentInvoiceRepository:
 
             if invoice_amount_available:
 
-                uuid_pending = Facturas.PENDIENTE_DE_PAGO.value  # PENDIENTE DE PAGO
+                uuid_pending = Facturas.PAGADA_PARCIALMENTE.value
 
                 invoice_model.object_status_id = uuid_pending
 
             else:
 
-                uuid_payed = Facturas.PAGADA_TEST.value  # PAGADO
+                uuid_payed = Facturas.PAGADA.value
 
                 invoice_model.object_status_id = uuid_payed
 
@@ -782,10 +751,32 @@ class RelationshipPaymentInvoiceRepository:
     def verify_available_invoice(self, invoice_id: str):
 
         try:
+            # stmt_amount_related_invoices = (
+            #     select(
+            #         PaymentInvoice.invoice_id,
+            #         func.sum(PaymentInvoice.amount_related).label("amount_related"),
+            #     )
+            #     .group_by(PaymentInvoice.invoice_id)
+            #     .subquery()
+            # )
             stmt_amount_related_invoices = (
                 select(
                     PaymentInvoice.invoice_id,
-                    func.sum(PaymentInvoice.amount_related).label("amount_related"),
+                    func.sum(
+                        (
+                            text(
+                                "(SELECT CASE WHEN conversion_type.operation='*' THEN payment_invoice.amount_related / payment_invoice.exchange_rate WHEN conversion_type.operation='/' THEN payment_invoice.amount_related * payment_invoice.exchange_rate ELSE payment_invoice.amount_related END)"
+                            )
+                        )
+                    ).label("amount_related"),
+                    # func.sum(PaymentInvoice.amount_related ).label("amount_related"),
+                )
+                .select_from(PaymentInvoice)
+                .join(
+                    ConversionType,
+                    PaymentInvoice.conversion_type_id
+                    == ConversionType.conversion_type_id,
+                    isouter=True,
                 )
                 .group_by(PaymentInvoice.invoice_id)
                 .subquery()
