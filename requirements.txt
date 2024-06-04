@@ -7,3 +7,4 @@ result==0.16.0
 sqlmodel==0.0.14
 ds_security_validation==1.0.0
 uuid7==0.1.0
+pymongo==4.7.2
