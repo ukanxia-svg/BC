@@ -29,6 +29,8 @@ class AddendasRepository:
             CatStatus, ObjectStatus.cat_status_id == CatStatus.cat_status_id
         )
 
+        if filter.customer_id:
+            query = query.where(Addenda.addenda_customer_id == filter.customer_id)
         if(filter.customer_ids):
             query = query.where(Addenda.addenda_customer_id.in_(filter.customer_ids.split(",")))
         if(filter.object_status_id):
