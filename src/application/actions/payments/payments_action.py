@@ -398,7 +398,7 @@ def get_payments_to_relate(_filterspaymentinvoice, context):
                     ),
                     tax_id=payment.tax_id,
                     tax_percentage=payment.short_name,
-                    financial_expense=payment.financial_expense,
+                    financial_expense=payment.financial_expense if payment.financial_expense else 0,
                     retention=payment.retention,
                     currency_symbol=payment.currency_symbol,
                     currency_name=payment.currency_name,
@@ -571,7 +571,7 @@ def create_relationship_payment_invoice(payload_data, context):
                 )
                 relationship_payment_invoice.store_data()
 
-                return Ok({"status": OkMessage.SUCCESSFULL_OPERATION.name})
+                return Ok({"status": OkMessage.SUCCESSFUL_OPERATION.name})
 
             else:
 
@@ -701,7 +701,7 @@ def create_relationship_payment_invoice(payload_data, context):
                 )
                 relationship_payment_invoice.store_data()
 
-                return Ok({"status": OkMessage.SUCCESSFULL_OPERATION.name})
+                return Ok({"status": OkMessage.SUCCESSFUL_OPERATION.name})
         except Exception as e:
 
             relationship_payment_invoice.apply_rollback()

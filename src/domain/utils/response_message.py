@@ -2,7 +2,7 @@ from enum import Enum
 
 
 class OkMessage(Enum):
-        SUCCESSFULL_OPERATION="SUCCESSFULL_OPERATION"
+        SUCCESSFUL_OPERATION="SUCCESSFUL_OPERATION"
     
     
 class ErrorMessage(Enum):

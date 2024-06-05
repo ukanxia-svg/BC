@@ -332,7 +332,7 @@ class RelationshipPaymentInvoiceRepository:
                 Company.name.label("company_name"),
                 CatTaxes.short_name,
                 CatTaxes.cat_tax_id.label("tax_id"),
-                stmt_amount_related_invoice.c.amount_related,
+                func.coalesce(stmt_amount_related_invoice.c.amount_related,0).label("amount_related"),
                 CatStatus.name.label("invoice_status"),
             )
             .select_from(Invoice)
@@ -464,20 +464,20 @@ class RelationshipPaymentInvoiceRepository:
                 Payment.total_amount,
                 Payment.subtotal_amount,
                 Payment.financial_expense,
-                Payment.reference_bankfeed,
-                Payment.retention,
                 Payment.company_id,
                 Payment.payment_date,
                 Payment.customer_id,
                 Payment.object_status_id,
+                Payment.reference_bankfeed,
                 CatStatus.name,
                 CatMonedaSat.c_moneda.label("currency_symbol"),
                 CatMonedaSat.short_name.label("currency_name"),
                 CatMonedaSat.cat_moneda_sat_id.label("currency_id"),
                 CatTaxes.short_name,
                 CatTaxes.cat_tax_id.label("tax_id"),
-                stmt_amount_related_payment.c.amount_related,
                 CatStatus.name.label("payment_status"),
+                func.coalesce(stmt_amount_related_payment.c.amount_related,0).label("amount_related"),
+                func.coalesce(Payment.retention, 0).label("retention"),
             )
             .select_from(Payment)
             .join(
