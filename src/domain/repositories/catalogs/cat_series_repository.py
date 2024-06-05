@@ -1,7 +1,9 @@
+from sqlmodel import select
 from domain.entities.catalogs.cat_series import CatSeries
 from domain.entities.catalogs.cat_status import CatStatus
 from domain.entities.companies.company import Company
 from domain.entities.catalogs.cat_documents_type import CatDocumentsType
+from domain.entities.filter import FilterSeries
 from domain.strategies.catalogs.object_status_join_strategy import (
     CombinedStatusJoinStrategy,
 )
@@ -57,3 +59,24 @@ class CatSeriesRepository(BaseRepository):
         query = builder.build()
         results = self.session.execute(query).mappings().all()
         return results
+    
+    def get_series_by_company(self, filters: FilterSeries):
+        query = (
+            select(CatSeries.cat_document_type_id, CatSeries.name, CatSeries.object_status_id,
+                   CatSeries.is_electronic, CatSeries.cat_serie_id).where(CatSeries.company_id == filters.company_id)
+        )
+
+        if filters.cat_document_type_id:
+            query = query.where(CatSeries.cat_document_type_id == filters.cat_document_type_id)
+        if filters.is_electronic:
+            query = query.where(CatSeries.is_electronic == filters.is_electronic)
+        if filters.object_status_id:
+            query = query.where(CatSeries.object_status_id == filters.object_status_id)
+        
+        results = self.session.session.exec(query).all()
+        series = []
+        for result in results:
+            series.append({
+                "cat_serie_id": result.cat_serie_id, "cat_document_type_id": result.cat_document_type_id, "name": result.name, "object_status_id": result.object_status_id, "is_electronic": result.is_electronic
+                })
+        return series

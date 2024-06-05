@@ -1,7 +1,6 @@
 import os
 from enum import Enum
 from collections import namedtuple
-import pendulum
 
 Information: namedtuple = namedtuple("Information", ["data", "context"])
 DB_SECRET_NAME = os.environ["DB_SECRET_NAME"]
@@ -9,8 +8,11 @@ DB_SECRET_NAME = os.environ["DB_SECRET_NAME"]
 TZ = os.environ.get("TZ", "America/Mexico_City")
 MAX_ROWS = int(os.environ.get("MAX_ROWS", 50))
 
-
 SCHEMA_BILLING = "BILLING-COLLECT"
+
+class Order(Enum):
+    ASC = 1
+    DESC = 0
 
 class CatDocumentTypes(Enum):
     FACTURA = "4548a43c-b672-4f57-aa57-9b61d4ae5451"
@@ -20,7 +22,7 @@ class ErrorCode(Enum):
     UNEXPECTED_ERROR = "unexpected_error"
     DB_COMMON_ERROR = "database_common_error"
     UNSUPPORTED_EVENT = "unsupported_event"
-
+    ERROR_INTEGRITY = 'Data integrity error'
     INVALID_DATA = "invalid_data"
     EVENT_NOT_FOUND = "event_not_found"
     NOT_VALID_BANK = "bank_not_found"
@@ -40,6 +42,38 @@ class ActionTypes(Enum):
 """
 REQUIRED_PRIMARY_FIELDS= ["created_by","currency_id","customer_id","company_id","subsidiary_id", "invoices_list","payments_list"]
 REQUIRED_INVOICE_FIELDS= ["invoice_id","amount_relate_invoice","tax_id"]
+SIZES_PER_PAGE =[2, 50, 100, 250]
+FILTERS_PAYMENT_INVOICE =["page","per_page", "date_init", "date_end"]
+class Catalogs(Enum):
+    CAT_INVOICE_TYPES = "CatInvoicingTypes"
+    CAT_INVOICE_SUBCATEGORIES = "CatInvoiceSubTypes"
+    CAT_DOCUMENTS_TYPE = "CatDocumentsType"
+    CAT_INVOICE_OPERATION_CLASS = "CatInvoiceOperationClass"
+    CAT_MONEDA_SAT = "CatMonedaSat"
+    CAT_METODOPAGO_SAT = "CatMetodoPagoSat"
+    CAT_FORMAPAGO_SAT = "CatFormaPagoSat"
+    CAT_PERIODICIDAD_SAT = "CatPeriodicidadSat"
+    CAT_TYPE_TAX = "CatTypeTax"
+    CAT_TAXES = "CatTaxes"
+    CAT_CATALOGO_PAISES_SAT = "CatCatalogoPaisesSat"
+    CAT_USOCFDI_SAT = "CatUsocfdiSat"
+    CAT_MESES_SAT = "CatMesesSat"
+    CAT_SANSA_PASSENGERS = "CatSansaPassengers"
+    CAT_SANSA_AIRPLANES = "CatSansaAirplanes"
+    CAT_SANSA_RATES = "CatSansaRates"
+    CAT_SANSA_DESTINITIES = "CatSansaDestinities"
+    CAT_SANSA_TRIPULATIONS = "CatSansaTripulations"
+    CAT_MOTIVOCANCELACION_SAT = "CatMotivocancelacionSat"
+    CAT_PAYMENT_INVOICE = "CatPaymentInvoice"
+    CAT_PRODUCTOS_SERVICIOS_SAT = "CatProductosServiciosSat"
+    REGIMENFISCAL_USOCFDI_SAT = "RegimenfiscalUsocfdiSat"
+    CAT_TIPORELACION_SAT = "CatTiporelacionSat"
+    CAT_REGIMENFISCAL_SAT = "CatRegimenfiscalSat"
+    CAT_CLAVEUNIDAD_SAT = "CatClaveunidadSat"
+    CAT_BANKING_INSTITUTIONS = "CatBankingInstitution"
+    CAT_PRODUCTS = "CatProductosServiciosSat"
+    CAT_SERIES = "CatSeries"
+
 REQUIRED_PAYMENT_FIELDS= ["payment_id","payment_date","amount_relate_payment","tax_id", "reference_bankfeed"]
 SIZES_PER_PAGE =[5, 50, 100, 250]
 FILTERS_PAYMENT_INVOICE =["page","per_page"]
