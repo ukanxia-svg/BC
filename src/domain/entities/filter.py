@@ -12,7 +12,7 @@ class FilterBilling(BaseModel):
     payment_id: Optional[uuid.UUID] = Field(default=None)
     customer_id: Optional[uuid.UUID] = Field(default=None)
     customer_ids: Optional[str] = Field(default=None)
-    company_id: Optional[str] = Field(default=None)
+    company_id: Optional[uuid.UUID] = Field(default=None)
     subsidiary_id: Optional[uuid.UUID] = Field(default=None)
     date_init: Optional[str] = Field(default=None)
     date_end: Optional[str] = Field(default=None)
