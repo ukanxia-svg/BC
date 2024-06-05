@@ -10,7 +10,6 @@ from typing import List, Optional
 from datetime import datetime
 
 from domain.entity_config import MODEL_MAP
-from domain.utils.constants import Status
 
 
 class CatalogsRepository:

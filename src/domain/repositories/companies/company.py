@@ -9,15 +9,9 @@ from domain.entities.companies.company_product_subsidiary import (
 from domain.entities.catalogs.cat_series import CatSeries
 from domain.entities.catalogs.cat_regimenfiscal_sat import CatRegimenfiscalSat
 from domain.repositories.base_repository import BaseRepository
-from domain.utils.status_enums import Generico
 from domain.entities.filter import FilterCompanySeries
 from sqlmodel import select, or_, func, and_
 from typing import List, Optional
-from datetime import datetime
-
-from domain.utils.constants import Status
-from utils.ModelsResponses.companies.company import CompanyResponseForInvoice
-
 
 class CompanyRepository(BaseRepository):
     def __init__(self, model, session) -> None:

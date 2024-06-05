@@ -1,4 +1,6 @@
 from result import Ok, Err
+import logging
+from sqlalchemy.exc import IntegrityError
 import pendulum
 from domain.utils.constants import TZ
 from domain.utils.constants import ErrorCode
@@ -20,6 +22,7 @@ from domain.utils.replace_to_str import replace_to_str
 from domain.entities.filter import FilterBilling, UpdateCustomer
 from application.actions.custom_action import register_action
 
+logger = logging.getLogger(__name__)
 
 @register_action("billing-collect.customer.create.in")
 def customer_create_in(information, context):
@@ -111,7 +114,8 @@ def get_search_or_list_customers(data, context):
             customer_repo = CustomerRepository(session_manager)
             search_and_list_customers_results = customer_repo.search_or_list_customers(filters)
         return Ok(search_and_list_customers_results)
-    except Exception as e:
-        return Err(f"Unexpected error: {str(e)}")
+    except IntegrityError as e:
+        logger.error( f"Error de integridad de datos: {e}", stack_info=True, exc_info=True)
+        return Err(ErrorCode.ERROR_INTEGRITY.value)
     
 
