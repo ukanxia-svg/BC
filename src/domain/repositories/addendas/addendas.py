@@ -29,12 +29,12 @@ class AddendasRepository:
             CatStatus, ObjectStatus.cat_status_id == CatStatus.cat_status_id
         )
 
+        if(not(filter.customer_ids or filter.object_status_id)):
+            return []
         if(filter.customer_ids):
             query = query.where(Addenda.addenda_customer_id.in_(filter.customer_ids.split(",")))
         if(filter.object_status_id):
             query = query.where(Addenda.object_status_id == filter.object_status_id)
-        else:
-            return []
 
         return self.session_manager.session.exec(query).all()
     
