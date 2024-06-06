@@ -1,3 +1,14 @@
+## 0.43.0 (2024-06-06)
+
+### Feat
+
+- set payment_invoice_id uuid of frontend request
+- add validation amount
+
+### Fix
+
+- conversion type, dates
+
 ## 0.42.0 (2024-06-05)
 
 ### Feat
