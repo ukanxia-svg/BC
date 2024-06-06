@@ -1,3 +1,31 @@
+## 0.43.0 (2024-06-06)
+
+### Feat
+
+- set payment_invoice_id uuid of frontend request
+- add validation amount
+
+### Fix
+
+- conversion type, dates
+
+## 0.42.0 (2024-06-05)
+
+### Feat
+
+- :sparkles: Integracion de addendas
+- :bug: Correccion get addendas
+- Added object status filter to Addendas get
+- :sparkles: Servicio de Clientes y Compañias
+- :sparkles: Servicio de catalogos
+- :sparkles: Filtros avanzados
+- :sparkles: filtros avanzados
+
+### Fix
+
+- :bug: Correccion de observaciones
+- :twisted_rightwards_arrows: Merge
+
 ## 0.41.0 (2024-06-03)
 
 ### Feat
