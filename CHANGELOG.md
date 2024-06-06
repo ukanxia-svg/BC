@@ -1,3 +1,9 @@
+## 0.43.1 (2024-06-06)
+
+### Fix
+
+- :bug: Se agregan mas datos al evento get de compañias
+
 ## 0.43.0 (2024-06-06)
 
 ### Feat
