@@ -486,7 +486,7 @@ def create_relationship_payment_invoice(payload_data, context):
                             if payment_invoice_model is None:
 
                                 payment_invoice_row = {
-                                    "payment_invoice_id": uuid7(),
+                                    "payment_invoice_id": invoice.payment_invoice_id,
                                     "payment_id": data.payments_list[0].payment_id,
                                     "invoice_id": invoice.invoice_id,
                                     "company_id": data.company_id,
@@ -620,7 +620,7 @@ def create_relationship_payment_invoice(payload_data, context):
                             if payment_invoice_model is None:
 
                                 payment_invoice_row = {
-                                    "payment_invoice_id": uuid7(),
+                                    "payment_invoice_id": payment.payment_invoice_id,
                                     "payment_id": payment.payment_id,
                                     "company_id": data.company_id,
                                     "customer_id": data.customer_id,

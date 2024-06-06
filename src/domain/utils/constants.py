@@ -38,12 +38,6 @@ class ActionTypes(Enum):
     CREDIT_NOTES_SEARCH = "credit_notes_search"
     CFDI_RELATIONSHIP_SEARCH = "cfdi_relationship_search"
     
-""" GAVV
-"""
-REQUIRED_PRIMARY_FIELDS= ["created_by","currency_id","customer_id","company_id","subsidiary_id", "invoices_list","payments_list"]
-REQUIRED_INVOICE_FIELDS= ["invoice_id","amount_relate_invoice","tax_id"]
-SIZES_PER_PAGE =[2, 50, 100, 250]
-FILTERS_PAYMENT_INVOICE =["page","per_page", "date_init", "date_end"]
 class Catalogs(Enum):
     CAT_INVOICE_TYPES = "CatInvoicingTypes"
     CAT_INVOICE_SUBCATEGORIES = "CatInvoiceSubTypes"
@@ -74,12 +68,18 @@ class Catalogs(Enum):
     CAT_PRODUCTS = "CatProductosServiciosSat"
     CAT_SERIES = "CatSeries"
 
-REQUIRED_PAYMENT_FIELDS= ["payment_id","payment_date","amount_relate_payment","tax_id", "reference_bankfeed"]
-SIZES_PER_PAGE =[5, 50, 100, 250]
-FILTERS_PAYMENT_INVOICE =["page","per_page"]
 INVOICE_STATUS_CREATED = "219f527d-e27a-4453-bd06-8bf12fa04e39"
 
+""" GAVV
+"""
+REQUIRED_PRIMARY_FIELDS= ["created_by","currency_id","customer_id","company_id","subsidiary_id", "invoices_list","payments_list"]
+REQUIRED_INVOICE_FIELDS= ["payment_invoice_id","invoice_id","amount_relate_invoice","tax_id"]
+REQUIRED_PAYMENT_FIELDS= ["payment_invoice_id","payment_id","payment_date","amount_relate_payment","tax_id", "reference_bankfeed"]
+SIZES_PER_PAGE =[10, 50, 100, 200]
+FILTERS_PAYMENT_INVOICE =["page","per_page"]
+
 class DecimalsLimits(Enum):
+    
     LEFT_LIMIT_ALLOWED=float("-0.001")
     RIGHT_LIMIT_ALLOWED=float("0.001")
     
