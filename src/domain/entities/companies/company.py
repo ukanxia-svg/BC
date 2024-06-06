@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING, List
 
 if TYPE_CHECKING:
     from domain.entities.invoice.invoices import Invoices
-
+    from domain.entities.catalogs.cat_series import CatSeries
 class Company(ModelBase, table=True):
     __tablename__ = "companies"
     __table_args__ = {"schema": SCHEMA_BILLING, "extend_existing": True}
@@ -16,7 +16,7 @@ class Company(ModelBase, table=True):
     name: str = Field(default=None)
     short_name: str = Field(default=None)
     long_name: str = Field(default=None)
-    object_status_id: uuid.UUID = Field(default=None)
+    object_status_id: uuid.UUID = Field(default=None, foreign_key=f"{SCHEMA_BILLING}.object_status.object_status_id")
     created_by: str = Field(default=None)
     updated_by: str = Field(default=None)
     society: str = Field(default=None)
@@ -27,6 +27,7 @@ class Company(ModelBase, table=True):
         default=None,
         foreign_key=f"{SCHEMA_BILLING}.cat_regimenfiscal_sat.cat_regimenfiscal_sat_id",
     )
-    object_status_id: uuid.UUID = Field(default=None)
-
+    
     linkCompany: list["Invoices"] = Relationship(back_populates="company")
+    linkCatSeries: list["CatSeries"] = Relationship(back_populates="company")
+    object_status_id: uuid.UUID = Field(default=None)

@@ -1,4 +1,6 @@
 from result import Ok, Err
+import logging
+from sqlalchemy.exc import IntegrityError
 import pendulum
 from domain.utils.constants import TZ
 from domain.utils.constants import ErrorCode
@@ -15,13 +17,12 @@ from domain.repositories.customer.customers import (
     CustomerNameRepository,
     CustomerNameRegimenRepository,
     CustomerAddressRepository,
-    CustomerNamesPreferencesRepository,
-    CustomerAddressPreferenceRepository,
 )
 from domain.utils.replace_to_str import replace_to_str
 from domain.entities.filter import FilterBilling, UpdateCustomer
 from application.actions.custom_action import register_action
 
+logger = logging.getLogger(__name__)
 
 @register_action("billing-collect.customer.create.in")
 def customer_create_in(information, context):
@@ -107,14 +108,14 @@ def get_list_all_customers(data, context):
     
 @register_action("billing-collect.customer.search-and-list-all.in")
 def get_search_or_list_customers(data, context):
-    search_customer = data.get('search_customer', None)
-    preferential = data.get('preferential', False)
-
-    with SessionManager() as session_manager:
-        customer_repo = CustomerRepository(session_manager)
-        search_and_list_customers_results = customer_repo.search_or_list_customers(search_customer=search_customer, preferential=preferential)
-        formatted_results = [replace_to_str(customer) for customer in search_and_list_customers_results]
-
-        return Ok(formatted_results)
+    filters = FilterBilling(**data)
+    try:
+        with SessionManager() as session_manager:
+            customer_repo = CustomerRepository(session_manager)
+            search_and_list_customers_results = customer_repo.search_or_list_customers(filters)
+        return Ok(search_and_list_customers_results)
+    except IntegrityError as e:
+        logger.error( f"Error de integridad de datos: {e}", stack_info=True, exc_info=True)
+        return Err(ErrorCode.ERROR_INTEGRITY.value)
     
 

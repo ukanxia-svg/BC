@@ -16,6 +16,7 @@ class CustomerNameRegimenFiscal(ModelBase, table=True):
     customer_name_id: uuid.UUID = Field(
         default=None, foreign_key=f"{SCHEMA_BILLING}.customer_names.customer_name_id"
     )
+    is_preference: bool = Field(default=False)
     regimenfiscal_id: uuid.UUID = Field(default=None, foreign_key=f"{SCHEMA_BILLING}.cat_regimenfiscal_sat.cat_regimenfiscal_sat_id")
     object_status_id: uuid.UUID = Field(default=None)
 

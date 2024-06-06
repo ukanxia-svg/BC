@@ -1,3 +1,30 @@
+## 0.42.0 (2024-06-05)
+
+### Feat
+
+- :sparkles: Integracion de addendas
+- :bug: Correccion get addendas
+- Added object status filter to Addendas get
+- :sparkles: Servicio de Clientes y Compañias
+- :sparkles: Servicio de catalogos
+- :sparkles: Filtros avanzados
+- :sparkles: filtros avanzados
+
+### Fix
+
+- :bug: Correccion de observaciones
+- :twisted_rightwards_arrows: Merge
+
+## 0.41.0 (2024-06-03)
+
+### Feat
+
+- **Incorporacion-de-logica-para-mongodb**: Se añade estructura para la conexion de la base de datos de mongodb
+
+### Refactor
+
+- **se-añade-certificado-para-la-conexion-a-mongodb**: se añade certificado formato pem
+
 ## 0.40.0 (2024-05-31)
 
 ### Feat

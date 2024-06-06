@@ -31,7 +31,7 @@ class CatSansaRatesRepository(BaseRepository):
                 | cast(CatSansaRates.discount, String).ilike(f"%{search_query}%")
                 | cast(CatSansaRates.luggage, String).ilike(f"%{search_query}%")
                 | cast(CatSansaRates.weight, String).ilike(f"%{search_query}%")
-                | cast(CatSansaRates.pernocta, String).ilike(f"%{search_query}%")
+                | cast(CatSansaRates.overnight, String).ilike(f"%{search_query}%")
             )
             builder.add_condition(condition)
 
@@ -43,6 +43,7 @@ class CatSansaRatesRepository(BaseRepository):
             CatSansaRates.discount,
             CatSansaRates.luggage,
             CatSansaRates.weight,
+            CatSansaRates.overnight,
             # CatSansaRates.pernocta,
             CatMonedaSat.long_name.label("cat_moneda_sat_name"),
             CatMonedaSat.cat_moneda_sat_id,

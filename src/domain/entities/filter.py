@@ -33,7 +33,14 @@ class FilterBilling(BaseModel):
     neighborhood: Optional[str] = Field(default=None)
     search_customer: Optional[str] = Field(default=None)
     invoice_id: Optional[str] = Field(default=None)
-
+    folio_interface_init: Optional[str] = Field(default=None)
+    folio_interface_end: Optional[str] = Field(default=None)
+    folio_invoice_init: Optional[str] = Field(default=None)
+    folio_invoice_end: Optional[str] = Field(default=None)
+    amount_init: Optional[int] = Field(default=None)
+    amount_end: Optional[int] = Field(default=None)
+    status: Optional[str] = Field(default=None)
+    object_status_id: Optional[uuid.UUID] = Field(default=None)
 
 class UpdateCustomer(BaseModel):
     associate: Optional[bool] = Field(default=0)
@@ -107,6 +114,8 @@ class FilterPaymentInvoice(BaseModel):
         self.limit = self.per_page
 
 
+class FilterStatusByObject(BaseModel):
+    cat_object_id: uuid.UUID
 class FilterPolicyByClassification(BaseModel):
     cat_invoice_type_id: Optional[uuid.UUID] = Field(default=None)
     cat_invoice_subcategory_id: Optional[uuid.UUID] = Field(default=None)
@@ -138,9 +147,18 @@ class FilterContract(BaseModel):
 class FilterCompanySeries(BaseModel):
     company_id: Optional[uuid.UUID] = Field(default=None)
     subsidiary_id: Optional[uuid.UUID] = Field(default=None)
-    is_electronic: Optional[str] = Field(default=None)
+    is_electronic: Optional[bool]  = Field(default=False)
     cat_document_type_id: Optional[uuid.UUID] = Field(default=None)
     object_status_id: Optional[uuid.UUID] = Field(default=None)
+    search_companies: str | None = None
+
+
+class FilterSeries(BaseModel):
+  cat_serie_id: str|None
+  is_electronic: bool|None
+  company_id: str|None
+  object_status_id: str|None
+  cat_document_type_id: str|None
 
 class FilterConversionType(BaseModel):
     cat_conversion_type_id: Optional[uuid.UUID] = Field(default=None) 

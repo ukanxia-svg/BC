@@ -42,4 +42,6 @@ COPY --from=base /usr/local/lib/python3.11/site-packages/ /usr/local/lib/python3
 
 COPY ./src /app
 
+COPY global-bundle.pem /app/global-bundle.pem
+
 CMD ["python", "app.py"]

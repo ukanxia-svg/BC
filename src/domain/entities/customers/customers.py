@@ -7,6 +7,8 @@ from domain.utils.constants import SCHEMA_BILLING
 if TYPE_CHECKING:
     from src.domain.entities.customers.customer_names import CustomerNames
     from domain.entities.invoice.invoices import Invoices
+    from domain.entities.customers.shared_customers import SharedCustomers
+    from domain.entities.companies.subsidiary import Subsidiaries
 
 
 class Customers(ModelBase, table=True):
@@ -20,12 +22,16 @@ class Customers(ModelBase, table=True):
     zip_code: str = Field(default=None, max_length=10)
     sap_reference: str = Field(default=None, max_length=255)
     cie_sap: str = Field(default=None, max_length=255)
-    subsidiary_id: str = Field(default=None, max_length=255)
-    object_status_id: uuid.UUID = Field(default=None)
+    subsidiary_id: str = Field(default=None, foreign_key=f"{SCHEMA_BILLING}.subsidiaries.subsidiary_id")
+    object_status_id: uuid.UUID = Field(default=None, foreign_key=f"{SCHEMA_BILLING}.object_status.object_status_id")
 
     link_customer_name: List["CustomerNames"] = Relationship(
         back_populates="customer_data_customer_name"
     )
     link_customers: list["Invoices"] = Relationship(
         back_populates="customer"
+    )
+    link_shared_customers: list["SharedCustomers"] = Relationship(back_populates="link_customers")
+    link_subsidiary: "Subsidiaries" = Relationship(
+        back_populates="link_customers"
     )
