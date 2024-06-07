@@ -28,6 +28,7 @@ class RelatePaymentData(BaseModel):
      financial_expense:Optional[str] = Field(default=None)
      retention:Optional[str] = Field(default=None)
      reference_bankfeed:Optional[str] = Field(default=None)
+     payment_invoice_id:str
 
 
 class RelateInvoiceData(BaseModel):
@@ -35,3 +36,4 @@ class RelateInvoiceData(BaseModel):
      amount_relate_invoice:str
      exchange_rate:Optional[str]=Field(default=None)
      tax_id:str
+     payment_invoice_id:str
