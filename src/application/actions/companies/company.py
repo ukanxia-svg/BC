@@ -26,7 +26,6 @@ def get_product_list(_filtersbilling, context):
 
         return Ok(formatted_results)
 
-
 @register_action("billing-collect.company.search.in")
 def get_search_company(_filtersCompany, context):
     try:
@@ -37,6 +36,7 @@ def get_search_company(_filtersCompany, context):
     except IntegrityError as e:
         logger.error( f"Error de integridad de datos: {e}", stack_info=True, exc_info=True)
         return Err(ErrorCode.ERROR_INTEGRITY.value)
+
 
 @register_action("billing-collect.company.list.in")
 def get_company_list(data, context):
@@ -51,7 +51,7 @@ def get_company_list(data, context):
             return Err("cat_document_type_id is required")
 
         with SessionManager() as session_manager:
-            company_repo = CompanyRepository(session_manager)
+            company_repo = CompanyRepository(Company, session_manager)
             companies = company_repo.list_companies_with_series_filters(
                 company_data=company_data,
                 cat_document_type_id=cat_document_type_id,
