@@ -1,13 +1,39 @@
+from decimal import Decimal
+from enum import Enum
 import uuid
+import datetime
+import pendulum
 from domain.entities.base_entity import ModelBase
-from sqlmodel import Field, Relationship
-from typing import TYPE_CHECKING, List
-from domain.utils.constants import SCHEMA_BILLING
+from sqlmodel import Field, Relationship, SQLModel
+from typing import TYPE_CHECKING, List, Optional
+from domain.utils.constants import SCHEMA_BILLING, TZ
 
 if TYPE_CHECKING:
     from src.domain.entities.customers.customer_names import CustomerNames
     from domain.entities.invoice.invoices import Invoices
 
+
+class Base(ModelBase):
+    class config:
+        orm_mode = True
+
+    def as_dict(self):  # Hacer revision tecnica de funcionalidad
+        result = {}
+        for column in self.__table__.columns:
+            name = column.name
+            value = getattr(self, name)
+
+            if isinstance(value, Enum):
+                result[name] = value.value
+            elif isinstance(value, uuid.UUID):
+                result[name] = str(value)
+            elif isinstance(value, Decimal):
+                result[name] = str(value)
+            elif isinstance(value, datetime.datetime):
+                result[name] = value.isoformat()
+            else:
+                result[name] = value
+        return result
 
 class Customers(ModelBase, table=True):
     __tablename__ = "customers"
@@ -17,7 +43,7 @@ class Customers(ModelBase, table=True):
     name: str = Field(default=None, max_length=252)
     long_name: str = Field(default=None, max_length=252)
     rfc: str = Field(default=None, max_length=50)
-    zip_code: str = Field(default=None, max_length=10)
+    zip: str = Field(default=None, max_length=10)
     sap_reference: str = Field(default=None, max_length=255)
     cie_sap: str = Field(default=None, max_length=255)
     subsidiary_id: str = Field(default=None, max_length=255)
@@ -29,3 +55,53 @@ class Customers(ModelBase, table=True):
     link_customers: list["Invoices"] = Relationship(
         back_populates="customer"
     )
+class BaseEntity(Base):
+    __table_args__ = {"schema": SCHEMA_BILLING, "extend_existing": True}
+    created_by: Optional[str] = Field(default=None)
+    updated_by: Optional[str] = Field(default=None)
+    created_at: datetime.datetime = Field(default= None) #pendulum.now(tz=TZ)
+    updated_at: datetime.datetime = Field(default=None)
+class BaseCatalogEntity(BaseEntity):
+    name: Optional[str] = Field(default=None)
+    short_name: Optional[str] = Field(default=None)
+    long_name: Optional[str] = Field(default=None)
+
+class Contacts(BaseEntity, table=True):
+    __tablename__ = "contacts"
+    contact_id: uuid.UUID = Field(primary_key=True, default=None)
+    first_name: str = Field(default=None)
+    last_name: str = Field(default=None)
+    contact_email_1: str = Field(default=None)
+    contact_email_2: str = Field(default=None)
+    contact_phone_1: str = Field(default=None)
+    contact_phone_2: str = Field(default=None)
+    role: str = Field(default=None)
+    object_status_id: uuid.UUID = Field(default=None)
+class CustomerContacts(BaseEntity, table=True):
+    __tablename__ = "customer_contacts"
+    customer_contact_id: uuid.UUID = Field(primary_key=True, default=None)
+    customer_id: uuid.UUID = Field(default=None)
+    contact_id: uuid.UUID = Field(default=None)
+    subsidiary_id: uuid.UUID = Field(default=None)
+    default: int = Field(default=None)
+class CustomerAccounts(ModelBase, table=True):
+    __tablename__ = "customer_accounts"
+    __table_args__ = {"schema": SCHEMA_BILLING, "extend_existing": True}
+    customer_account_id: uuid.UUID = Field(primary_key=True, default=None)
+    customer_id: uuid.UUID = Field(default=None)
+    account_group_sap_id: uuid.UUID = Field(default=None)
+    account_sap: int = Field(default=None)
+    associated_account: int = Field(default=None)
+    account_sap: int = Field(default=None)
+    object_status_id: uuid.UUID = Field(default=None)
+
+class CustomerRegister(Base):
+    customer: Customers
+    contacts: List[Contacts]
+    customer_contacts: List[CustomerContacts]
+    customer_accounts: List[CustomerAccounts]
+
+
+
+
+
