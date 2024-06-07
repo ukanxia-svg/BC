@@ -302,6 +302,7 @@ def disassociate_payment(payment_info, context):
 
 @register_action("billing-collect.relate-invoices.list.in")
 def get_invoices_to_relate(_filterspaymentinvoice, context):
+    parsed_invoices=[]
 
     filters_args = parse_request_payment_invoice_list(_filterspaymentinvoice)
 
@@ -361,7 +362,8 @@ def get_invoices_to_relate(_filterspaymentinvoice, context):
 
 @register_action("billing-collect.relate-payments.list.in")
 def get_payments_to_relate(_filterspaymentinvoice, context):
-
+    parsed_payments=[]
+    
     filters_args = parse_request_payment_invoice_list(_filterspaymentinvoice)
 
     if isinstance(filters_args, Err):
@@ -396,7 +398,7 @@ def get_payments_to_relate(_filterspaymentinvoice, context):
                     ),
                     tax_id=payment.tax_id,
                     tax_percentage=payment.short_name,
-                    financial_expense=payment.financial_expense,
+                    financial_expense=payment.financial_expense if payment.financial_expense else 0,
                     retention=payment.retention,
                     currency_symbol=payment.currency_symbol,
                     currency_name=payment.currency_name,
@@ -484,7 +486,7 @@ def create_relationship_payment_invoice(payload_data, context):
                             if payment_invoice_model is None:
 
                                 payment_invoice_row = {
-                                    "payment_invoice_id": uuid7(),
+                                    "payment_invoice_id": invoice.payment_invoice_id,
                                     "payment_id": data.payments_list[0].payment_id,
                                     "invoice_id": invoice.invoice_id,
                                     "company_id": data.company_id,
@@ -494,7 +496,7 @@ def create_relationship_payment_invoice(payload_data, context):
                                     "amount_related": cal_exchange_rate_invoice(
                                         invoice, data
                                     ),
-                                    "conversion_type_id": (
+                                    "cat_conversion_type_id": (
                                         data.conversion_type_id
                                         if data.exist_exchange_rate == True
                                         else None
@@ -569,7 +571,7 @@ def create_relationship_payment_invoice(payload_data, context):
                 )
                 relationship_payment_invoice.store_data()
 
-                return Ok({"status": OkMessage.SUCCESSFULL_OPERATION.name})
+                return Ok({"status": OkMessage.SUCCESSFUL_OPERATION.name})
 
             else:
 
@@ -618,7 +620,7 @@ def create_relationship_payment_invoice(payload_data, context):
                             if payment_invoice_model is None:
 
                                 payment_invoice_row = {
-                                    "payment_invoice_id": uuid7(),
+                                    "payment_invoice_id": payment.payment_invoice_id,
                                     "payment_id": payment.payment_id,
                                     "company_id": data.company_id,
                                     "customer_id": data.customer_id,
@@ -626,7 +628,7 @@ def create_relationship_payment_invoice(payload_data, context):
                                     "invoice_id": data.invoices_list[0].invoice_id,
                                     "payment_date": payment.payment_date,
                                     "amount_related": payment.amount_relate_payment,
-                                    "conversion_type_id": (
+                                    "cat_conversion_type_id": (
                                         data.conversion_type_id
                                         if data.exist_exchange_rate == True
                                         else None
@@ -699,7 +701,7 @@ def create_relationship_payment_invoice(payload_data, context):
                 )
                 relationship_payment_invoice.store_data()
 
-                return Ok({"status": OkMessage.SUCCESSFULL_OPERATION.name})
+                return Ok({"status": OkMessage.SUCCESSFUL_OPERATION.name})
         except Exception as e:
 
             relationship_payment_invoice.apply_rollback()

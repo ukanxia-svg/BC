@@ -1,3 +1,5 @@
+from sqlalchemy import MetaData
+from sqlalchemy.orm import joinedload
 from domain.entities.companies.company import Company
 from domain.entities.companies.products import Products
 from domain.entities.companies.company_products import CompanyProducts
@@ -6,16 +8,16 @@ from domain.entities.companies.company_product_subsidiary import (
 )
 from domain.entities.catalogs.cat_series import CatSeries
 from domain.entities.catalogs.cat_regimenfiscal_sat import CatRegimenfiscalSat
-from domain.utils.status_enums import Generico
+from domain.repositories.base_repository import BaseRepository
 from domain.entities.filter import FilterCompanySeries
 from sqlmodel import select, or_, func, and_
 from typing import List, Optional
-from datetime import datetime
 
-
-class CompanyRepository:
-    def __init__(self, session_manager) -> None:
-        self.session_manager = session_manager
+class CompanyRepository(BaseRepository):
+    def __init__(self, model, session) -> None:
+        super().__init__(model, session)
+        self.metadata = MetaData()
+        self.session_manager = session
 
     def list_companies_with_series_filters(self, company_data: Optional[str] = None, cat_document_type_id=None, is_electronic=None, object_status_id=None, company_id=None):
         query = (
@@ -245,6 +247,23 @@ class CompanyRepository:
 
         return formatted_results
 
+    def list_company_with_search(self, filters: Optional[FilterCompanySeries] = None) -> list[dict]:
+        statement = select(Company.company_id, CatRegimenfiscalSat.cat_regimenfiscal_sat_id, CatRegimenfiscalSat.regimenfiscal_sat, Company.name, Company.object_status_id).distinct().join(CompanyProducts, Company.company_id == CompanyProducts.company_id).join(CompanyProductSubsidiary, CompanyProducts.company_product_id == CompanyProductSubsidiary.company_product_id).join(CatRegimenfiscalSat, CatRegimenfiscalSat.cat_regimenfiscal_sat_id == Company.regimen_fiscal_id).where(CompanyProductSubsidiary.subsidiary_id == filters.subsidiary_id)
+
+        if filters.search_companies:
+            search_pattern = f"%{filters.search_companies.upper()}%"
+            statement = statement.where(Company.name.ilike(search_pattern))
+
+        if filters.object_status_id:
+            statement = statement.where(Company.object_status_id == filters.object_status_id)
+
+        results = self.session_manager.session.exec(statement).all()
+        
+        companies = []
+        for result in results:
+            companies.append({ "name": result.name, "company_id": result.company_id, "object_status_id": result.object_status_id, "regimenfiscal_sat": result.regimenfiscal_sat, "cat_regimenfiscal_sat_id": result.cat_regimenfiscal_sat_id})
+
+        return companies
 
     def get_series_by_company(self, filters: FilterCompanySeries):
         if not filters.cat_document_type_id:

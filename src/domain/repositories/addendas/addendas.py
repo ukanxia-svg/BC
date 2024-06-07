@@ -29,8 +29,12 @@ class AddendasRepository:
             CatStatus, ObjectStatus.cat_status_id == CatStatus.cat_status_id
         )
 
+        if filter.customer_id:
+            query = query.where(Addenda.addenda_customer_id == filter.customer_id)
         if(filter.customer_ids):
             query = query.where(Addenda.addenda_customer_id.in_(filter.customer_ids.split(",")))
+        if(filter.object_status_id):
+            query = query.where(Addenda.object_status_id == filter.object_status_id)
         else:
             return []
 
@@ -109,7 +113,7 @@ class ControlsForAddendaRepository:
             ControlsForAddenda.control_index,
             ControlsForAddenda.label,
             ControlsForAddenda.max_length,
-            AddendaControl.addenda_control_type,
+            AddendaControl.addenda_control_id,
             CatStatus.name
         ).join(
             Addenda, Addenda.addenda_id == ControlsForAddenda.addenda_id
