@@ -31,17 +31,23 @@ logger = logging.getLogger(__name__)
 def customer_create_in(information, context):
     with SessionManager() as session_manager:
         usuario = context["email"]
-        data_customer = CustomerRegister(**information)
-        customer = deep_type_to_string(data_customer.customer)
+        customer = information['customer']
 
-        for item in data_customer.customer_accounts:
+        if 'zip' in customer:
+            customer['zip_code'] = customer.pop('zip')
+
+        information['customer'] = customer
+
+        json = CustomerRegister(**information)
+     
+        for item in json.customer_accounts:
             lista_customer_accounts = item
 
-        #customer_accounts = deep_type_to_string(lista_customer_accounts.model_dump())
+        customer = deep_type_to_string(json.customer)
+     
         data_customer = Customers(**customer)
         data_customer_account = lista_customer_accounts
-        #data_customer_account = CustomerAccounts(**customer_accounts[0])
-        #data_customer_account = CustomerAccounts(customer_accounts)
+
         # data_customer_name = CustomerNames(**data_customer.get("name"))
         
         #TODO:PENDIENTE REALIZAR LA SINCRONIZACIÓN DE RAZONES SOCIALES Y DIRECCIONES
@@ -58,7 +64,7 @@ def customer_create_in(information, context):
         data_customer_account.created_by = usuario
         data_customer_account.updated_by = usuario
         data_customer_account.created_at = pendulum.now(tz=TZ)
-        data_customer_account.updated_at = pendulum.now(tz=TZ)     
+        data_customer_account.updated_at = pendulum.now(tz=TZ) 
         customer_account_repository.customer_accounts_add(data_customer_account)
         
         #customer_name_repository = CustomerNameRepository(session_manager)

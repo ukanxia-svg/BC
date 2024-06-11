@@ -16,7 +16,7 @@ class CustomerNames(ModelBase, table=True):
     __tablename__ = "customer_names"
     __table_args__ = {"schema": SCHEMA_BILLING, "extend_existing": True}
     customer_name_id: uuid.UUID = Field(primary_key=True, default=None)
-    name: str = Field(default=None, max_length=100)
+    customer_name: str = Field(default=None, max_length=100)
     rfc: str = Field(default=None, max_length=14)
     customer_id: uuid.UUID = Field(default=None, foreign_key=f"{SCHEMA_BILLING}.customers.customer_id")
     object_status_id: uuid.UUID = Field(default=None)
@@ -24,6 +24,6 @@ class CustomerNames(ModelBase, table=True):
     link_customer_name_regimenfiscal: List["CustomerNameRegimenFiscal"] = Relationship(back_populates="customer_name_data_customer_name_regimenfiscal")
     link_customer_address: List["CustomerAddress"] = Relationship(back_populates="customer_name_data_customer_address")
 
-    # link_customer_address_preference: List["CustomerAdressPreference"] = Relationship(
-    #     back_populates="customer_name_data_customer_address_preference"
-    # )
+    link_customer_address_preference: List["CustomerAddressPreference"] = Relationship(
+        back_populates="customer_name_data_customer_address_preference"
+    )
