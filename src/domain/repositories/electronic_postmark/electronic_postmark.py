@@ -82,19 +82,3 @@ class ElectronicPostmarkRepository:
                 )
                 for data in formatted_folios:
                     credit_note_fixed_repository.update_by_postmark(data)
-
-    def cfdi_add_relationship(self, data: CfdisRelationship, usuario):
-        data.updated_by = usuario
-        data.created_by = usuario
-        data.date = pendulum.now(tz=TZ)
-
-        self.session_manager.session.add(data)
-
-    def cfdi_delete_relationship(self, cfdi_relationship_id):
-        query = select(CfdisRelationship).where(
-            CfdisRelationship.cfdi_relationship_id == cfdi_relationship_id
-        )
-        cfdi_relationship = self.session_manager.session.exec(query).one()
-
-        self.session_manager.session.delete(cfdi_relationship)
-        self.session_manager.session.commit()

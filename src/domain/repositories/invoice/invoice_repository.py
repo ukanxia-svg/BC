@@ -517,16 +517,19 @@ class InvoiceRepository(BaseRepository):
 
     def get_relationship_cfdi_filter(self, filter: FilterInvoiceForCFDIRelationship):
         query = select(
+                Invoices.invoice_id.label("id"),
                 Invoices.date_invoice,
                 Invoices.subtotal,
                 Invoices.iva_amount,
                 Invoices.total,
                 InvoiceFixData.formatted_folio,
+                Contract.contract_id,
                 Contract.name.label("contract_name"),
                 Customers.customer_id,
                 Customers.name.label("customer_name"),
                 CatStatus.name.label("cat_status_name"),
                 CatMonedaSat.name.label("cat_moneda_name"),
+                ElectronicPostmark.tracking_folio,
                 func.count(PaymentInvoice.invoice_id).label("payment_used"),
                 func.count(CreditNoteInvoice.invoice_id).label("credit_note_used"),
                 func.count(InvoicePromissoryNote.invoice_id).label("promissory_note_used")
@@ -550,17 +553,26 @@ class InvoiceRepository(BaseRepository):
                 ContractsInvoice, Invoices.invoice_id == ContractsInvoice.invoice_id, isouter=True
             ).join(
                 Contract, ContractsInvoice.contract_id == Contract.contract_id, isouter=True
+            ).join(
+                ElectronicPostmark, Invoices.invoice_id == ElectronicPostmark.cfdi_id, isouter=True
             ).where(
                 Invoices.date_invoice.between(filter.date_invoice_init, filter.date_invoice_end)
             ).where(
                 Invoices.company_id == filter.company_id
             ).where(
                 Invoices.customer_id == filter.customer_id
+            ).where(
+                Invoices.subsidiary_id == filter.subsidiary_id
+            ).where(
+                ObjectStatus.object_status_id == Facturas.PENDIENTE_DE_PAGO.value
             ).group_by(
-                Invoices.date_invoice, Invoices.subtotal, Invoices.iva_amount, Invoices.total,
-                InvoiceFixData.formatted_folio, Contract.name, Customers.customer_id,
-                CatStatus.name, CatMonedaSat.name, Contract.name
+                Invoices.invoice_id, Invoices.date_invoice, Invoices.subtotal, Invoices.iva_amount, Invoices.total,
+                InvoiceFixData.formatted_folio, Contract.name, Contract.contract_id, Customers.customer_id,
+                CatStatus.name, CatMonedaSat.name, Contract.name, ElectronicPostmark.tracking_folio
             ).offset(filter.offset).limit(filter.limit)
+        
+        if(filter.contract_id):
+            query = query.where(Contract.contract_id == filter.contract_id)
         
         results = sanatize_data(self.session_manager.session.exec(query).all())
 
