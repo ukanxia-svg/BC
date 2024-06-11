@@ -503,17 +503,3 @@ def get_policy_name_by_classification(_filterpolicybyclassification, context):
         filter_results = invoice_repo.get_policy_name_by_classification(filters)
 
         return Ok(filter_results)
-
-@register_action("test-cfdi-relationship")
-def cfdi_relationship(data, context):
-    with SessionManager() as session_manager:
-        cfdi_repository = CFDIRepository(session_manager)
-        invoice_repository = InvoiceRepository(session_manager)
-
-        proxy = StatusProxy()            
-
-        for relationship in data["related_cfdis"]:
-            relationship["object_status_id"] = proxy.buscar_por_nombre(
-                "SUSTITUCION", relationship["object_status_id"]
-            )
-            cfdi_repository.cfdi_add_relationship(CfdisRelationship(**relationship))
