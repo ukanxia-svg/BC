@@ -9,9 +9,11 @@ from domain.entities.addendas.addendas import (
     RegistersAddendasHeaders,
 )
 from domain.entities.catalogs.object_status import ObjectStatus
+from domain.entities.credit.credit import CfdisRelationship
 from domain.repositories.addendas.addendas import RegisterAddendasRepository
 from domain.repositories.catalogs.cat_object import CatObjectRepository
 from domain.repositories.invoice.invoice_repository import InvoiceRepository
+from domain.repositories.cfdis.cfdis import CFDIRepository
 from domain.utils.constants import Status, ErrorCode
 from result import Ok, Err
 from domain.utils.constants import TZ
@@ -46,6 +48,8 @@ from domain.entities.filter import (
     FilterPolicyByClassification,
     FilterStatusByObject
 )
+from domain.utils.status_proxy import StatusProxy
+from domain.entities.contracts.contracts_invoice import ContractsInvoice
 
 USER_ACTIONS = "MJTH"
 
@@ -165,6 +169,15 @@ def invoice_created(data, context):
                 data_invoice.amount_retained = str(float(amount_retained))
                 data_invoice.type_retained = type_retained
                 repository.insert(data_invoice)
+
+                cfdi_repository = CFDIRepository(session_manager)
+                proxy = StatusProxy()            
+   
+                for relationship in global_invoice["related_cfdis"]:
+                    relationship["object_status_id"] = proxy.buscar_por_nombre(
+                        "SUSTITUCION", relationship["object_status_id"]
+                    )
+                    cfdi_repository.cfdi_add_relationship(CfdisRelationship(**relationship))
 
                 data_invoice_fixed.created_by = email
                 data_invoice_fixed.updated_by = email
@@ -448,14 +461,20 @@ def get_invoice_relationship_search_cfdi(filter, context):
     try:
         event = context["event"]
 
-        if(not(filter.get("date_invoice_init") and filter.get("date_invoice_end") and filter.get("customer_id") and filter.get("company_id"))):
+        if(not(
+            filter.get("date_invoice_init") and 
+            filter.get("date_invoice_end") and
+            filter.get("customer_id") and
+            filter.get("company_id") and 
+            filter.get("subsidiary_id")
+        )):
             return Err(ErrorCode.MISSING_ARGUMENTS.value)
 
         filter["date_invoice_init"] = datetime.strptime(
-            filter["date_invoice_init"], "%Y-%m-%d"
+            filter["date_invoice_init"], "%d/%m/%Y"
         ).date()
         filter["date_invoice_end"] = datetime.strptime(
-            filter["date_invoice_end"], "%Y-%m-%d"
+            filter["date_invoice_end"], "%d/%m/%Y"
         ).date()
 
         filters = FilterInvoiceForCFDIRelationship(**filter)
@@ -480,3 +499,17 @@ def get_policy_name_by_classification(_filterpolicybyclassification, context):
         filter_results = invoice_repo.get_policy_name_by_classification(filters)
 
         return Ok(filter_results)
+
+@register_action("test-cfdi-relationship")
+def cfdi_relationship(data, context):
+    with SessionManager() as session_manager:
+        cfdi_repository = CFDIRepository(session_manager)
+        invoice_repository = InvoiceRepository(session_manager)
+
+        proxy = StatusProxy()            
+
+        for relationship in data["related_cfdis"]:
+            relationship["object_status_id"] = proxy.buscar_por_nombre(
+                "SUSTITUCION", relationship["object_status_id"]
+            )
+            cfdi_repository.cfdi_add_relationship(CfdisRelationship(**relationship))

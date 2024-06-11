@@ -22,7 +22,6 @@ def get_product_list(_filtersbilling, context):
 
         return Ok(formatted_results)
 
-
 @register_action("billing-collect.company.search.in")
 def get_search_company(_filtersCompany, context):
     try:
@@ -69,5 +68,15 @@ def get_series_by_company(_filtersCompany, context):
             filters = FilterCompanySeries(**_filtersCompany)
             company_repo = CompanyRepository(Company, session_manager)
         return Ok(company_repo.list_company_with_search(filters))
+    except Exception as e:
+        return Err(f"Unexpected error: {str(e)}")
+    
+@register_action("billing-collect.company_subsidiary_id.search.in")
+def get_subsidiary_id(data, context):
+    try:
+        with SessionManager() as session_manager:
+            company_repository = CompanyRepository(Company, session_manager)
+
+            return Ok(company_repository.get_company_issuing_company_id(data["company_id"]))
     except Exception as e:
         return Err(f"Unexpected error: {str(e)}")

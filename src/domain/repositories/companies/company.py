@@ -298,3 +298,8 @@ class CompanyRepository(BaseRepository):
             }
             for s in series
         ]
+    
+    def get_company_issuing_company_id(self, company_id):
+        query = select(Company.issuing_company_id).where(Company.company_id == company_id)
+
+        return self.session_manager.session.exec(query).one()
