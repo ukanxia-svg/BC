@@ -1,6 +1,6 @@
 
 import sqlmodel
-from domain.entities.customers.customers import Customers
+from domain.entities.customers.customers import CustomerAccounts, Customers
 from domain.entities.customers.customer_address import CustomerAddress
 from domain.entities.customers.customer_names import CustomerNames
 from domain.entities.customers.customer_name_regimenfiscal import (
@@ -399,3 +399,18 @@ class CustomerNamesPreferencesRepository:
 
     def customer_name_preference_add(self, customer_name_preferences: CustomerNamesPreferences):
         self.session_manager.session.add(customer_name_preferences)
+
+class CustomerAddressPreferenceRepository:
+    def __init__(self, session_manager) -> None:
+        self.session_manager = session_manager
+
+    def customer_adress_preference_add(self, customer_address_preference: CustomerAddressPreference):
+        self.session_manager.session.add(customer_address_preference)
+
+
+class CustomerAccountRepository:
+    def __init__(self, session_manager) -> None:
+        self.session_manager = session_manager
+    
+    def customer_accounts_add(self, customer_account: CustomerAccounts):
+        self.session_manager.session.add(customer_account)
