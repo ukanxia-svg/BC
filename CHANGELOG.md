@@ -1,3 +1,9 @@
+## 0.44.1 (2024-06-11)
+
+### Fix
+
+- **se-quitan-atributos-de-invoices**: se quitan atributos de invoices
+
 ## 0.44.0 (2024-06-11)
 
 ### Feat
