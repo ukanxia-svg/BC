@@ -19,18 +19,10 @@ class PaymentInvoice(ModelBase, table=True):
     subsidiary_id: uuid.UUID = Field(default=None, foreign_key=f"{SCHEMA_BILLING}.subsidiaries.subsidiary_id")
     amount_related:float = Field()
     tax_id:Optional[uuid.UUID]= Field(default=None, foreign_key=f"{SCHEMA_BILLING}.cat_taxes.cat_tax_id")
-    conversion_type_id:Optional[uuid.UUID] = Field(default=None, foreign_key=f"{SCHEMA_BILLING}.conversion_type.conversion_type_id")
+    cat_conversion_type_id:Optional[uuid.UUID] = Field(default=None, foreign_key=f"{SCHEMA_BILLING}.cat_conversion_type.cat_conversion_type_id")
     exchange_rate:Optional[Decimal]= Field(default=1)
     reference_bankfeed:str= Field()
     payment_date:datetime = Field()
     cat_moneda_sat_id:uuid.UUID =Field(default=None, foreign_key=f"{SCHEMA_BILLING}.cat_moneda_sat.cat_moneda_sat_id")
     payment_invoice_relation_date:datetime = Field()
 
-class ConversionType(SQLModel, table=True):
-    __tablename__ = "conversion_type"
-    __table_args__ =  {"schema":SCHEMA_BILLING, "extend_existing":True}
-    __primary_key__ =  "conversion_type_id"
-    conversion_type_id: uuid.UUID = Field(primary_key=True,default=None)
-    name: str = Field(default=None)
-    operation: str = Field(default=None)
-    description:str =Field(default=None)    

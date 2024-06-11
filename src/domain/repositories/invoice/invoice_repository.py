@@ -33,7 +33,7 @@ from domain.entities.invoice.invoice_fix_data import InvoiceFixData
 from domain.entities.customers.customers import Customers
 from domain.entities.invoice.electronic_postmark import ElectronicPostmark
 from domain.entities.filter import FilterInvoiceForCFDIRelationship, FilterPolicyByClassification
-from domain.utils.constants import SCHEMA_BILLING, Status
+from domain.utils.constants import SCHEMA_BILLING
 from datetime import datetime
 
 from domain.utils.query_builder import QueryBuilder, apply_strategies
@@ -395,8 +395,8 @@ class InvoiceRepository(BaseRepository):
         return results
 
     def get_invoices_by_filters(self, filters: FilterBilling):
-        pagadas_statuses = [Status.PAGADA.value, Status.PAGADA_PARCIALMENTE.value]
-        pendientes_statuses = [Status.PENDIENTE_DE_ENTREGA.value, Status.PENDIENTE_DE_PAGO.value]
+        pagadas_statuses = [Facturas.PAGADA.value, Facturas.PAGADA_PARCIALMENTE.value]
+        pendientes_statuses = [Facturas.PENDIENTE_DE_ENTREGA.value, Facturas.PENDIENTE_DE_PAGO.value]
 
         pagadas_count_query = select(func.count(Invoices.invoice_id)).where(Invoices.object_status_id.in_(pagadas_statuses))
         pendientes_count_query = select(func.count(Invoices.invoice_id)).where(Invoices.object_status_id.in_(pendientes_statuses))

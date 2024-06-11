@@ -1,6 +1,8 @@
+import logging
+from sqlalchemy.exc import IntegrityError
 from result import Ok, Err
 from domain.entities.companies.company import Company
-from domain.utils.constants import TZ
+from domain.utils.constants import TZ, ErrorCode
 
 from domain.entities.filter import FilterCompaniSubsidiaryProducts, FilterCompanySeries
 from infrastructure.session_manager import SessionManager
@@ -10,11 +12,13 @@ from application.actions.custom_action import register_action
 from infrastructure.session_transaction import session_transaction
 
 
+logger = logging.getLogger(__name__)
+
 @register_action("billing-collect.product.search.in")
 def get_product_list(_filtersbilling, context):
     filters = FilterCompaniSubsidiaryProducts(**_filtersbilling)
     with SessionManager() as session_manager:
-        company_repo = CompanyRepository(session_manager)
+        company_repo = CompanyRepository(Company, session_manager)
         search_results = company_repo.company_product_subsidiary(
             company_id=filters.company_id, subsidiary_id=filters.subsidiary_id
         )
@@ -25,13 +29,13 @@ def get_product_list(_filtersbilling, context):
 @register_action("billing-collect.company.search.in")
 def get_search_company(_filtersCompany, context):
     try:
-        
         with SessionManager() as session_manager:
             filters = FilterCompanySeries(**_filtersCompany)
             company_repo = CompanyRepository(Company, session_manager)
         return Ok(company_repo.list_company_with_search(filters))
-    except Exception as e:
-        return Err(f"Unexpected error: {str(e)}")
+    except IntegrityError as e:
+        logger.error( f"Error de integridad de datos: {e}", stack_info=True, exc_info=True)
+        return Err(ErrorCode.ERROR_INTEGRITY.value)
 
 @register_action("billing-collect.company.list.in")
 def get_company_list(data, context):
@@ -46,7 +50,7 @@ def get_company_list(data, context):
             return Err("cat_document_type_id is required")
 
         with SessionManager() as session_manager:
-            company_repo = CompanyRepository(session_manager)
+            company_repo = CompanyRepository(Company, session_manager)
             companies = company_repo.list_companies_with_series_filters(
                 company_data=company_data,
                 cat_document_type_id=cat_document_type_id,
@@ -68,8 +72,9 @@ def get_series_by_company(_filtersCompany, context):
             filters = FilterCompanySeries(**_filtersCompany)
             company_repo = CompanyRepository(Company, session_manager)
         return Ok(company_repo.list_company_with_search(filters))
-    except Exception as e:
-        return Err(f"Unexpected error: {str(e)}")
+    except IntegrityError as e:
+        logger.error( f"Error de integridad de datos: {e}", stack_info=True, exc_info=True)
+        return Err(ErrorCode.ERROR_INTEGRITY.value)
     
 @register_action("billing-collect.company_subsidiary_id.search.in")
 def get_subsidiary_id(data, context):

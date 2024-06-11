@@ -11,6 +11,7 @@ from domain.utils.constants import (
 from domain.utils.requests import RequestRPaymentInvoice
 from domain.entities.filter import FilterPaymentInvoice
 import pendulum
+from datetime import datetime
 
 
 def parse_request_payment_invoice_list(request: dict) -> RequestRPaymentInvoice | Err:
@@ -31,9 +32,15 @@ def parse_request_payment_invoice_list(request: dict) -> RequestRPaymentInvoice 
             return Err(f"{ErrorMessage.COMPANY_OR_CUSTOMER_IS_REQUIRED.name}")
 
         if "date_init" in request and "date_end" in request:
+            oldformat = "%d/%m/%Y"
+            d_start = datetime.strptime(request["date_init"], oldformat)
+            starting = d_start.strftime("%Y-%m-%d")
+            
+            d_end = datetime.strptime(request["date_end"], oldformat)
+            ending = d_end.strftime("%Y-%m-%d")
 
-            date_init = pendulum.parse(request["date_init"], strict=False)
-            date_end = pendulum.parse(request["date_end"], strict=False)
+            date_init = pendulum.parse(starting, strict=False)
+            date_end = pendulum.parse(ending, strict=False)
 
             if not (date_end >= date_init):
                 return Err(

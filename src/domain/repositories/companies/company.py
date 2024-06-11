@@ -9,15 +9,9 @@ from domain.entities.companies.company_product_subsidiary import (
 from domain.entities.catalogs.cat_series import CatSeries
 from domain.entities.catalogs.cat_regimenfiscal_sat import CatRegimenfiscalSat
 from domain.repositories.base_repository import BaseRepository
-from domain.utils.status_enums import Generico
 from domain.entities.filter import FilterCompanySeries
 from sqlmodel import select, or_, func, and_
 from typing import List, Optional
-from datetime import datetime
-
-from domain.utils.constants import Status
-from utils.ModelsResponses.companies.company import CompanyResponseForInvoice
-
 
 class CompanyRepository(BaseRepository):
     def __init__(self, model, session) -> None:
@@ -254,7 +248,7 @@ class CompanyRepository(BaseRepository):
         return formatted_results
 
     def list_company_with_search(self, filters: Optional[FilterCompanySeries] = None) -> list[dict]:
-        statement = select(Company.company_id, Company.name, Company.object_status_id).distinct().join(CompanyProducts, Company.company_id == CompanyProducts.company_id).join(CompanyProductSubsidiary, CompanyProducts.company_product_id == CompanyProductSubsidiary.company_product_id).where(CompanyProductSubsidiary.subsidiary_id == filters.subsidiary_id)
+        statement = select(Company.company_id, CatRegimenfiscalSat.cat_regimenfiscal_sat_id, CatRegimenfiscalSat.regimenfiscal_sat, Company.name, Company.object_status_id).distinct().join(CompanyProducts, Company.company_id == CompanyProducts.company_id).join(CompanyProductSubsidiary, CompanyProducts.company_product_id == CompanyProductSubsidiary.company_product_id).join(CatRegimenfiscalSat, CatRegimenfiscalSat.cat_regimenfiscal_sat_id == Company.regimen_fiscal_id).where(CompanyProductSubsidiary.subsidiary_id == filters.subsidiary_id)
 
         if filters.search_companies:
             search_pattern = f"%{filters.search_companies.upper()}%"
@@ -267,7 +261,7 @@ class CompanyRepository(BaseRepository):
         
         companies = []
         for result in results:
-            companies.append({ "name": result.name, "company_id": result.company_id, "object_status_id": result.object_status_id })
+            companies.append({ "name": result.name, "company_id": result.company_id, "object_status_id": result.object_status_id, "regimenfiscal_sat": result.regimenfiscal_sat, "cat_regimenfiscal_sat_id": result.cat_regimenfiscal_sat_id})
 
         return companies
 
