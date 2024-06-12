@@ -1,3 +1,9 @@
+## 0.45.0 (2024-06-12)
+
+### Feat
+
+- **Added-taxes-values-in-credit-notes-list**: Tax values ​​are added by relating to cat_taxes
+
 ## 0.44.2 (2024-06-12)
 
 ### Fix
