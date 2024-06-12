@@ -1,3 +1,13 @@
+## 0.44.2 (2024-06-12)
+
+### Fix
+
+- Se actualiza el queri para el evento de promisory-notes
+- Se actualiza el evento para mostrar promisory-notes
+- Se suben cambios a mi rama
+- Se resuelven conflictos de dev a mi rama
+- Se suben cambios en la rama de companies
+
 ## 0.44.1 (2024-06-11)
 
 ### Fix
