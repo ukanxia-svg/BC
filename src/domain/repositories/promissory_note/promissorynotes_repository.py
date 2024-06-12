@@ -12,6 +12,8 @@ from domain.entities.filter import FilterPromissoryNote
 from domain.entities.invoice.contract_invoice import ContractInvoice
 from domain.entities.invoice.invoices import Invoices
 from domain.entities.models import PaymentInvoice
+from domain.entities.catalogs.object_status import ObjectStatus
+from domain.entities.catalogs.cat_status import CatStatus
 from domain.entities.promissory_note.invoice_promissory_note import (
     InvoicePromissoryNote,
 )
@@ -56,12 +58,16 @@ class PromissoryNoteRepository:
                     PromissoryNote.settled,
                     PromissoryNote.tax_amount,
                     PromissoryNote.tax_id,
-                    CatTaxes.tax_percentage
+                    CatTaxes.tax_percentage,
+                    ObjectStatus.object_status_id,  # Incluir object_status_id en la selección
+                    CatStatus.name.label("status_name")
                 )
                 .join(amount_related_promissory_note, PromissoryNote.promissory_note_id == amount_related_promissory_note.c.promissory_note_id, isouter=True)
                 .join(Contract, Contract.contract_id == PromissoryNote.contract_id)
                 .join(Customers, Customers.customer_id == Contract.customer_id)
                 .join(CatTaxes, CatTaxes.cat_tax_id == PromissoryNote.tax_id, isouter=True)
+                .join(ObjectStatus, ObjectStatus.object_status_id == PromissoryNote.object_status_id)  # Unión con ObjectStatus
+                .join(CatStatus, CatStatus.cat_status_id == ObjectStatus.cat_status_id)  # Unión con CatStatus para obtener el nombre
             )
 
             if _filterPromissory_note.company_id:
@@ -95,7 +101,9 @@ class PromissoryNoteRepository:
                     "settled": result.settled,
                     "tax_amount": float(result.tax_amount),
                     "tax_id": str(result.tax_id),
-                    "tax_percentage": float(result.tax_percentage) if result.tax_percentage else None
+                    "tax_percentage": float(result.tax_percentage) if result.tax_percentage else None,
+                    "object_status_id": str(result.object_status_id),
+                    "status_name": result.status_name
                 }
                 for result in results
             ]
