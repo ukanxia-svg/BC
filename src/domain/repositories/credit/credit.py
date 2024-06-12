@@ -1,4 +1,5 @@
 import pendulum
+from domain.entities.catalogs.cat_taxes import CatTaxes
 from domain.entities.credit.credit import (
     CfdisRelationship,
     CreditNote,
@@ -14,9 +15,9 @@ from domain.entities.credit.credit import CreditNoteFixedData, CreditNoteInvoice
 from domain.entities.catalogs.cat_tiporelacion_sat import CatTiporelacionSat
 from domain.entities.credit.tiporelacion_document_type import TiporelacionDocumentType
 from sqlmodel import select
-from sqlalchemy import MetaData, Table, distinct
+from sqlalchemy import MetaData, Table, alias, and_, distinct, or_
 from datetime import datetime
-from domain.utils.constants import SCHEMA_BILLING, TZ
+from domain.utils.constants import SCHEMA_BILLING, TZ, CatTypeTaxes
 from domain.utils.query_builder import QueryBuilder, apply_strategies
 from domain.strategies.credit_note_strategy import CreditNoteStrategy
 from domain.entities.catalogs.cat_series import CatSeries
@@ -52,6 +53,10 @@ class CreditNoteRepository:
         Currency = self.create_table("cat_moneda_sat")
         ElectronicPostmark = self.create_table("electronic_postmark")
 
+        ieps_taxes_alias = alias(CatTaxes)
+        iva_retenido_taxes_alias = alias(CatTaxes)
+        iva_taxes_alias = alias(CatTaxes)
+
         query = (
             select(
                 distinct(CreditNote.credit_note_id),
@@ -68,9 +73,13 @@ class CreditNoteRepository:
                 Currency.c.c_moneda,
                 Currency.c.short_name,
                 CreditNote.iva_tax_id,
-                # CreditNote.tax_amount,
+                CreditNote.tax_amount,
+                iva_taxes_alias.c.tax_percentage.label("iva_tax_percentage"),
+                CreditNote.tax_id_withheld,
+                iva_retenido_taxes_alias.c.name.label("iva_retenido_name"),
+                CreditNote.tax_amount_withheld,
                 CreditNote.ieps_tax_id,
-                CreditNoteDetail.ieps_amount,
+                ieps_taxes_alias.c.name.label("ieps_name"),
                 ElectronicPostmark.c.tracking_folio,
                 ElectronicPostmark.c.uuid_postmark,
             )
@@ -112,6 +121,49 @@ class CreditNoteRepository:
                 ElectronicPostmark,
                 ElectronicPostmark.c.cfdi_id == Invoices.invoice_id,
                 isouter=True,
+            )
+            .join(
+                ieps_taxes_alias,
+                and_(
+                    ieps_taxes_alias.c.cat_tax_id == CreditNote.ieps_tax_id,
+                    ieps_taxes_alias.c.cat_type_tax_id
+                    == CatTypeTaxes.IEPS_TAX_ID.value,
+                ),
+                isouter=True,
+            )
+            .join(
+                iva_retenido_taxes_alias,
+                and_(
+                    iva_retenido_taxes_alias.c.cat_tax_id == CreditNote.tax_id_withheld,
+                    iva_retenido_taxes_alias.c.cat_type_tax_id
+                    == CatTypeTaxes.IVA_RETENIDO_TAX_ID.value,
+                ),
+                isouter=True,
+            )
+            .join(
+                iva_taxes_alias,
+                and_(
+                    iva_taxes_alias.c.cat_tax_id == CreditNote.iva_tax_id,
+                    iva_taxes_alias.c.cat_type_tax_id == CatTypeTaxes.IVA_TAX_ID.value,
+                ),
+                isouter=True,
+            )
+            .where(
+                or_(
+                    and_(
+                        CreditNote.ieps_tax_id != None,
+                        CreditNote.ieps_tax_id == ieps_taxes_alias.c.cat_tax_id,
+                    ),
+                    and_(
+                        CreditNote.tax_id_withheld != None,
+                        CreditNote.tax_id_withheld
+                        == iva_retenido_taxes_alias.c.cat_tax_id,
+                    ),
+                    and_(
+                        CreditNote.iva_tax_id != None,
+                        CreditNote.iva_tax_id == iva_taxes_alias.c.cat_tax_id,
+                    ),
+                )
             )
         )
 

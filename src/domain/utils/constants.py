@@ -10,19 +10,22 @@ MAX_ROWS = int(os.environ.get("MAX_ROWS", 50))
 
 SCHEMA_BILLING = "BILLING-COLLECT"
 
+
 class Order(Enum):
     ASC = 1
     DESC = 0
+
 
 class CatDocumentTypes(Enum):
     FACTURA = "4548a43c-b672-4f57-aa57-9b61d4ae5451"
     NOTA_DE_CREDITO = "afaa13d2-48b3-4b1e-8814-4c1e8a5be552"
 
+
 class ErrorCode(Enum):
     UNEXPECTED_ERROR = "unexpected_error"
     DB_COMMON_ERROR = "database_common_error"
     UNSUPPORTED_EVENT = "unsupported_event"
-    ERROR_INTEGRITY = 'Data integrity error'
+    ERROR_INTEGRITY = "Data integrity error"
     INVALID_DATA = "invalid_data"
     EVENT_NOT_FOUND = "event_not_found"
     NOT_VALID_BANK = "bank_not_found"
@@ -34,10 +37,12 @@ class ErrorCode(Enum):
     CASE_NOT_VALID = "case is not valid"
     MISSING_ARGUMENTS = "there are missing arguments in request"
 
+
 class ActionTypes(Enum):
     CREDIT_NOTES_SEARCH = "credit_notes_search"
     CFDI_RELATIONSHIP_SEARCH = "cfdi_relationship_search"
-    
+
+
 class Catalogs(Enum):
     CAT_INVOICE_TYPES = "CatInvoicingTypes"
     CAT_INVOICE_SUBCATEGORIES = "CatInvoiceSubTypes"
@@ -68,21 +73,48 @@ class Catalogs(Enum):
     CAT_PRODUCTS = "CatProductosServiciosSat"
     CAT_SERIES = "CatSeries"
 
+
 INVOICE_STATUS_CREATED = "219f527d-e27a-4453-bd06-8bf12fa04e39"
 
 """ GAVV
 """
-REQUIRED_PRIMARY_FIELDS= ["created_by","currency_id","customer_id","company_id","subsidiary_id", "invoices_list","payments_list"]
-REQUIRED_INVOICE_FIELDS= ["payment_invoice_id","invoice_id","amount_relate_invoice","tax_id"]
-REQUIRED_PAYMENT_FIELDS= ["payment_invoice_id","payment_id","payment_date","amount_relate_payment","tax_id", "reference_bankfeed"]
-SIZES_PER_PAGE =[10, 50, 100, 200]
-FILTERS_PAYMENT_INVOICE =["page","per_page"]
+REQUIRED_PRIMARY_FIELDS = [
+    "created_by",
+    "currency_id",
+    "customer_id",
+    "company_id",
+    "subsidiary_id",
+    "invoices_list",
+    "payments_list",
+]
+REQUIRED_INVOICE_FIELDS = [
+    "payment_invoice_id",
+    "invoice_id",
+    "amount_relate_invoice",
+    "tax_id",
+]
+REQUIRED_PAYMENT_FIELDS = [
+    "payment_invoice_id",
+    "payment_id",
+    "payment_date",
+    "amount_relate_payment",
+    "tax_id",
+    "reference_bankfeed",
+]
+SIZES_PER_PAGE = [10, 50, 100, 200]
+FILTERS_PAYMENT_INVOICE = ["page", "per_page"]
+
 
 class DecimalsLimits(Enum):
-    
-    LEFT_LIMIT_ALLOWED=float("-0.001")
-    RIGHT_LIMIT_ALLOWED=float("0.001")
-    
-    LEFT_LIMIT_ALLOWED_FOR_EXCHANGE_RATE=float("-0.5")
-    RIGHT_LIMIT_ALLOWED_FOR_EXCHANGE_RATE=float("0.5")
 
+    LEFT_LIMIT_ALLOWED = float("-0.001")
+    RIGHT_LIMIT_ALLOWED = float("0.001")
+
+    LEFT_LIMIT_ALLOWED_FOR_EXCHANGE_RATE = float("-0.5")
+    RIGHT_LIMIT_ALLOWED_FOR_EXCHANGE_RATE = float("0.5")
+
+
+class CatTypeTaxes(Enum):
+    IEPS_TAX_ID = "018fa26e-64d4-724c-b82a-364ff6ec3ee2"
+    IVA_RETENIDO_TAX_ID = "018ef8ab-ad43-7d2c-a3a7-860a065c77d2"
+    IVA_TAX_ID = "018ef8ab-ad43-77a9-8b3d-d9c4536e50f9"
