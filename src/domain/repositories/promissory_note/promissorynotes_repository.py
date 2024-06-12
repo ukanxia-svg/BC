@@ -15,6 +15,7 @@ from domain.entities.models import PaymentInvoice
 from domain.entities.promissory_note.invoice_promissory_note import (
     InvoicePromissoryNote,
 )
+from domain.entities.catalogs.cat_taxes import CatTaxes
 from domain.entities.promissory_note.promissory_notes import PromissoryNote
 
 from domain.utils.data_sanitization_utils import formattedStartEndDate
@@ -35,14 +36,9 @@ class PromissoryNoteRepository:
             amount_related_promissory_note = (
                 select(
                     InvoicePromissoryNote.promissory_note_id,
-                    func.sum(InvoicePromissoryNote.related_amount).label(
-                        "related_amount"
-                    ),
+                    func.sum(InvoicePromissoryNote.related_amount).label("related_amount"),
                 )
-                .group_by(
-                    InvoicePromissoryNote.promissory_note_id,
-                    InvoicePromissoryNote.contract_id,
-                )
+                .group_by(InvoicePromissoryNote.promissory_note_id)
                 .subquery()
             )
 
@@ -52,55 +48,61 @@ class PromissoryNoteRepository:
                     PromissoryNote.consecutive,
                     PromissoryNote.amount,
                     amount_related_promissory_note.c.related_amount,
-                    (
-                        PromissoryNote.amount
-                        - amount_related_promissory_note.c.related_amount
-                    ).label("balance"),
+                    (PromissoryNote.amount - amount_related_promissory_note.c.related_amount).label("balance"),
                     Customers.customer_id,
-                    Customers.short_name,
+                    Customers.short_name.label("customer_short_name"),
                     Contract.contract_id,
-                    Contract.short_name,
+                    Contract.short_name.label("contract_short_name"),
                     PromissoryNote.settled,
                     PromissoryNote.tax_amount,
                     PromissoryNote.tax_id,
+                    CatTaxes.tax_percentage
                 )
-                .select_from(PromissoryNote, Customers, Contract)
-                .join(
-                    amount_related_promissory_note,
-                    PromissoryNote.promissory_note_id
-                    == amount_related_promissory_note.c.promissory_note_id,
-                )
+                .join(amount_related_promissory_note, PromissoryNote.promissory_note_id == amount_related_promissory_note.c.promissory_note_id, isouter=True)
                 .join(Contract, Contract.contract_id == PromissoryNote.contract_id)
                 .join(Customers, Customers.customer_id == Contract.customer_id)
+                .join(CatTaxes, CatTaxes.cat_tax_id == PromissoryNote.tax_id, isouter=True)
             )
 
             if _filterPromissory_note.company_id:
-                query = query.where(
-                    Contract.company_id == _filterPromissory_note.company_id
-                )
-
+                query = query.where(Contract.company_id == _filterPromissory_note.company_id)
             if _filterPromissory_note.customer_id:
-                query = query.where(
-                    Contract.customer_id == _filterPromissory_note.customer_id
-                )
-
+                query = query.where(Customers.customer_id == _filterPromissory_note.customer_id)
+            if _filterPromissory_note.contract_id:
+                query = query.where(Contract.contract_id == _filterPromissory_note.contract_id)
+            if _filterPromissory_note.year:
+                query = query.where(Contract.year == _filterPromissory_note.year)
             if _filterPromissory_note.date_init:
                 date_init = formattedStartEndDate(_filterPromissory_note.date_init)
                 query = query.where(PromissoryNote.record_date >= date_init)
-
             if _filterPromissory_note.date_end:
                 date_end = formattedStartEndDate("", _filterPromissory_note.date_end)
                 query = query.where(PromissoryNote.record_date <= date_end)
 
-            if _filterPromissory_note.year:
-                query = query.where(Contract.year == _filterPromissory_note.year)
-
             logger.info(f"Query: {query}")
-            response = self.session_manager.session.exec(query).all()
-            return response
+            results = self.session_manager.session.exec(query).all()
+            formatted_results = [
+                {
+                    "promissory_note_id": str(result.promissory_note_id),
+                    "consecutive": result.consecutive,
+                    "amount": float(result.amount),
+                    "related_amount": float(result.related_amount) if result.related_amount else None,
+                    "balance": float(result.balance),
+                    "customer_id": str(result.customer_id),
+                    "customer_short_name": result.customer_short_name,
+                    "contract_id": str(result.contract_id),
+                    "contract_short_name": result.contract_short_name,
+                    "settled": result.settled,
+                    "tax_amount": float(result.tax_amount),
+                    "tax_id": str(result.tax_id),
+                    "tax_percentage": float(result.tax_percentage) if result.tax_percentage else None
+                }
+                for result in results
+            ]
+            return formatted_results
         except Exception as e:
-            logger.error(f"action_response: {e}")
-            return f"Unexpected error: {str(e)}"
+            logger.error(f"Unexpected error: {str(e)}")
+            return []
 
     def promissory_note_related(self, _filterPromissory_note: FilterPromissoryNote):
         try:

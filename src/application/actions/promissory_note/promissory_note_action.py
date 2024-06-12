@@ -18,9 +18,14 @@ def promissory_note_list(data, context):
                 session_manager
             ).promissory_note_list(filter_promissory_note)
 
+
             if not promissory_note:
                 return Ok([])
+            result = [
+                
+            ]
             return Ok(promissory_note)
+
     except Exception as e:
         return Err(f"Unexpected error: {str(e)}")
 
