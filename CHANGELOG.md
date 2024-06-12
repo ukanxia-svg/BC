@@ -1,3 +1,21 @@
+## 0.44.1 (2024-06-11)
+
+### Fix
+
+- **se-quitan-atributos-de-invoices**: se quitan atributos de invoices
+
+## 0.44.0 (2024-06-11)
+
+### Feat
+
+- Cfdi relationship
+- :sparkles: extra validation
+
+### Fix
+
+- Useless event deleted
+- Corrected addendas validation
+
 ## 0.43.1 (2024-06-06)
 
 ### Fix

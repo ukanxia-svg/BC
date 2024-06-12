@@ -76,3 +76,13 @@ def get_series_by_company(_filtersCompany, context):
     except IntegrityError as e:
         logger.error( f"Error de integridad de datos: {e}", stack_info=True, exc_info=True)
         return Err(ErrorCode.ERROR_INTEGRITY.value)
+    
+@register_action("billing-collect.company_subsidiary_id.search.in")
+def get_subsidiary_id(data, context):
+    try:
+        with SessionManager() as session_manager:
+            company_repository = CompanyRepository(Company, session_manager)
+
+            return Ok(company_repository.get_company_issuing_company_id(data["company_id"]))
+    except Exception as e:
+        return Err(f"Unexpected error: {str(e)}")
