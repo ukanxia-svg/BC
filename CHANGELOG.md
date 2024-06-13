@@ -1,3 +1,9 @@
+## 0.45.1 (2024-06-13)
+
+### Fix
+
+- **se-actualiza-requirements**: se actualiza libreria
+
 ## 0.45.0 (2024-06-12)
 
 ### Feat
