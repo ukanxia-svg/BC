@@ -104,7 +104,6 @@ class CreditNoteRepository:
             .join(
                 ObjectStatus,
                 CreditNote.object_status_id == ObjectStatus.c.object_status_id,
-                isouter=True,
             )
             .join(
                 CatStatus,
@@ -114,13 +113,11 @@ class CreditNoteRepository:
             .join(
                 Currency,
                 CreditNote.moneda_sat_id == Currency.c.cat_moneda_sat_id,
-                isouter=True,
             )
             .join(Customers, Customers.customer_id == CreditNote.customer_id)
             .join(
                 ElectronicPostmark,
                 ElectronicPostmark.c.cfdi_id == Invoices.invoice_id,
-                isouter=True,
             )
             .join(
                 ieps_taxes_alias,
@@ -176,10 +173,10 @@ class CreditNoteRepository:
                 query = query.where(CreditNote.number <= filter.credit_note_folio_end)
             if filter.date_init:
                 date = datetime.strptime(filter.date_init, "%d/%m/%Y").date()
-                query = query.where(CreditNote.created_at >= date)
+                query = query.where(CreditNote.credit_note_date >= date)
             if filter.date_end:
                 date = datetime.strptime(filter.date_end, "%d/%m/%Y").date()
-                query = query.where(CreditNote.created_at <= date)
+                query = query.where(CreditNote.credit_note_date <= date)
             if filter.customer_ids != None:
                 query = query.where(
                     CreditNote.customer_id.in_(filter.customer_ids.split(","))
@@ -202,6 +199,10 @@ class CreditNoteRepository:
                 query = query.where(CreditNote.total == filter.total)
             if filter.currency != None:
                 query = query.where(filter.currency == Currency.c.cat_moneda_sat_id)
+            if filter.uuid_postmark != None:
+                query = query.where(
+                    ElectronicPostmark.c.uuid_postmark == filter.uuid_postmark
+                )
 
         return self.session_manager.session.exec(query).all()
 
