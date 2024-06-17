@@ -1,10 +1,12 @@
 import logging
 from result import Ok, Err
+from sqlmodel import select
 from domain.entities.invoice.general_public import GeneralPublic
 from domain.entities.invoice.invoices import Invoices
 from domain.repositories.invoice.invoice_repository import InvoiceRepository
 from domain.utils.data_sanitization_utils import sanatize_data
 from domain.utils.replace_to_str import replace_to_str
+from domain.utils.status_enums import NotasDeCredito
 from infrastructure.session_manager import SessionManager
 from application.actions.custom_action import register_action
 from domain.entities.filter import FilterCreditNotes, FilterBilling
@@ -23,9 +25,7 @@ from domain.repositories.credit.credit import (
     CreditNoteFixedDataRepository,
     CreditNoteInvoiceRepository,
 )
-from domain.repositories.cfdis.cfdis import (
-    CFDIRepository
-)
+from domain.repositories.cfdis.cfdis import CFDIRepository
 
 
 logger = logging.getLogger(__name__)
@@ -118,6 +118,14 @@ def create_credit_note(data, context):
                     repository.cfdi_add_relationship(
                         CfdisRelationship(**cfdi_data), usuario
                     )
+
+                credit_note_query = select(CreditNote).where(
+                    CreditNote.credit_note_id == data.get("credit_note_id")
+                )
+                credit_note = session_manager.session.exec(credit_note_query).one()
+                credit_note.object_status_id = NotasDeCredito.ENV_CANCELACION.value
+                session_manager.session.add(credit_note)
+                session_manager.session.commit()
 
             return Ok(ActionTypes.CREDIT_NOTES_SEARCH.value)
     except Exception as e:
