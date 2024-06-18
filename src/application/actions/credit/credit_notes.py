@@ -53,7 +53,6 @@ def create_credit_note(data, context):
             credit_note_repository = CreditNoteRepository(session_manager)
             credit_note = CreditNote(**data)
             credit_note_repository.credit_note_add(credit_note, usuario)
-            session_manager.session.commit()
 
             if data.get("credit_note_details"):
                 for detail in data.get("credit_note_details"):
