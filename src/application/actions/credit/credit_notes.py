@@ -137,22 +137,11 @@ def create_credit_note(data, context):
                         invoice_query
                     ).all()
 
-                    if len(selected_invoice_result) != 1:
-                        raise Exception(
-                            "Unexpected number of rows found for invoice balance query"
-                        )
-
                     selected_invoice_data = selected_invoice_result[0]
 
                     selected_invoice = session_manager.session.get(
                         Invoices, selected_invoice_data.invoice_id
                     )
-
-                    if selected_invoice is None:
-                        logger.error(
-                            f"Invoice not found for invoice_id: {selected_invoice_data.invoice_id}"
-                        )
-                        raise Exception("Invoice not found for invoice balance query")
 
                     if selected_invoice_data.balance is None:
                         selected_invoice.object_status_id = (
