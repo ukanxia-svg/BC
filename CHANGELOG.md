@@ -1,3 +1,17 @@
+## 0.46.0 (2024-06-18)
+
+### Feat
+
+- **changed-onject_status_id**: The object status id field is updated on invoices according to balance
+- **updated-atributte**: The object_status_id field is updated in credit notes to send to cancellation
+
+### Fix
+
+- **deleted-raise**: raise was deleted
+- **deleted-commit**: commit was deleted
+- **deleted-cat**: cat was deleted
+- **correction-was-changed**: Pedro's correction was changed
+
 ## 0.45.1 (2024-06-13)
 
 ### Fix
