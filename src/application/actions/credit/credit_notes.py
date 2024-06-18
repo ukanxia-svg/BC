@@ -122,7 +122,7 @@ def create_credit_note(data, context):
                             (
                                 Balance.c.balance >= 0,
                                 func.greatest(Invoices.total - Balance.c.balance, 0),
-                            ),  # Ensure balance is not negative
+                            ),
                         ),
                         Invoices.total,
                     ).label("balance")
