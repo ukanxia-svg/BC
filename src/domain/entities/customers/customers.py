@@ -2,9 +2,8 @@ from decimal import Decimal
 from enum import Enum
 import uuid
 import datetime
-import pendulum
 from domain.entities.base_entity import ModelBase
-from sqlmodel import Field, Relationship, SQLModel
+from sqlmodel import Field, Relationship
 from typing import TYPE_CHECKING, List, Optional
 from domain.utils.constants import SCHEMA_BILLING, TZ
 

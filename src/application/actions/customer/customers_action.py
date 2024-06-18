@@ -88,6 +88,56 @@ def customer_create_in(information, context):
 
         return Ok("Customer created")
 
+@register_action("negotiation.customer-names-with-regimen.created") 
+def CustomerNameWithRegimen(informacion, context):
+    with SessionManager() as session_manager:
+        usuario = context["email"]
+        
+        customer_name = informacion['customer_name']
+        customer_name_regimen = informacion['customer_name_regimen']
+
+
+        if 'name' in customer_name:
+            customer_name['customer_name'] = customer_name.pop('name')
+
+        informacion['customer_name'] = customer_name
+
+        for item in customer_name_regimen:
+            lista_customer_regimen = item
+
+        CustomerAndRegimen = CustomerNames(**informacion['customer_name'])
+        customer_name_regimen = lista_customer_regimen
+
+        if 'cat_regimenfiscal_sat_id' in customer_name_regimen:
+            customer_name_regimen['regimenfiscal_id'] = customer_name_regimen.pop('cat_regimenfiscal_sat_id')
+
+        customer_name_regimen_fiscal = customer_name_regimen
+
+        customer_name_regimen = CustomerNameRegimenFiscal(**customer_name_regimen_fiscal)
+
+        CustomerAndRegimen.created_by = usuario
+        CustomerAndRegimen.created_at = pendulum.now(tz=TZ)
+        CustomerAndRegimen.updated_by = usuario
+        CustomerAndRegimen.updated_at = pendulum.now(tz=TZ)
+
+        customer_name_regimen.created_by = usuario
+        customer_name_regimen.created_at = pendulum.now(tz=TZ)
+        customer_name_regimen.updated_by = usuario
+        customer_name_regimen.updated_at = pendulum.now(tz=TZ)
+        data_customerNames = CustomerNameRepository(session_manager)
+        data_customer_name_regimen = CustomerNameRegimenRepository(session_manager)
+
+ 
+        data_customerNames.customer_name_add(CustomerAndRegimen)
+        data_customer_name_regimen.customer_regimen_add(customer_name_regimen)
+    
+        
+
+        return Ok("Customer created")
+
+
+
+
 @register_action("billing-collect.customer.list.in")
 def get_customer_list(_filtersbilling, context):
 
