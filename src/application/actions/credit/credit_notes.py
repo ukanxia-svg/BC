@@ -170,7 +170,6 @@ def create_credit_note(data, context):
                             )
 
                     session_manager.session.add(selected_invoice)
-                    session_manager.session.commit()
 
             if data.get("credit_note_general_public"):
                 invoice_repository = InvoiceRepository(Invoices, session_manager)
@@ -198,7 +197,6 @@ def create_credit_note(data, context):
                 credit_note = session_manager.session.exec(credit_note_query).one()
                 credit_note.object_status_id = NotasDeCredito.ENV_CANCELACION.value
                 session_manager.session.add(credit_note)
-                session_manager.session.commit()
 
             return Ok(ActionTypes.CREDIT_NOTES_SEARCH.value)
     except Exception as e:
