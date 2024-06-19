@@ -43,9 +43,15 @@ class Invoices(ModelBase, table=True):
     total: str = Field(default=None)
     iva_amount: str = Field(default=None)
     ieps_amount: str = Field(default=None)
+    ieps_cat_taxes_id: uuid.UUID = Field(
+        default=None, foreign_key=f"{SCHEMA_BILLING}.cat_taxes.cat_tax_id"
+    )
     amount_retained: str = Field(default=None)
     type_retained: str = Field(default=None)
     iva_amount_withheld: str = Field(default=None)
+    withheld_iva_cat_taxes_id: uuid.UUID = Field(
+        default=None, foreign_key=f"{SCHEMA_BILLING}.cat_taxes.cat_tax_id"
+    )
     iva_cat_taxes_id: uuid.UUID = Field(
         default=None, foreign_key=f"{SCHEMA_BILLING}.cat_taxes.cat_tax_id"
     )
@@ -71,20 +77,31 @@ class Invoices(ModelBase, table=True):
     discount: str = Field(default=None)
     cat_invoice_outer_id_id: uuid.UUID = Field(default=None)
     cat_serie_id: uuid.UUID = Field(
-        default=None,
-        foreign_key=f"{SCHEMA_BILLING}.cat_series.cat_serie_id"
+        default=None, foreign_key=f"{SCHEMA_BILLING}.cat_series.cat_serie_id"
     )
     created_by: str = Field(default=None)
     updated_by: str = Field(default=None)
 
-    link_invoices_detail: list["InvoiceDetails"] = Relationship(back_populates="invoice_data_detail")
-    link_invoices_fix_data: "InvoiceFixData" = Relationship(back_populates="invoice_fix_data")
+    link_invoices_detail: list["InvoiceDetails"] = Relationship(
+        back_populates="invoice_data_detail"
+    )
+    link_invoices_fix_data: "InvoiceFixData" = Relationship(
+        back_populates="invoice_fix_data"
+    )
     customer: "Customers" = Relationship(back_populates="link_customers")
     status: "ObjectStatus" = Relationship(back_populates="link_object_status")
     forma_pago: "CatFormaPagoSat" = Relationship(back_populates="link_forma_de_pagos")
-    metodo_pago: "CatMetodoPagoSat" = Relationship(back_populates="link_metodo_de_pagos")
+    metodo_pago: "CatMetodoPagoSat" = Relationship(
+        back_populates="link_metodo_de_pagos"
+    )
     cat_moneda_sat: "CatMonedaSat" = Relationship(back_populates="link_moneda_sat")
     company: "Company" = Relationship(back_populates="linkCompany")
-    link_invoices_clasification: list["InvoiceClassification"] = Relationship(back_populates="invoice_classification")
-    link_invoices_flight_plan: list["FlightPlan"] = Relationship(back_populates="invoice_data_flight_plan")
-    link_invoice: List["InvoiceCuentaTerceros"] = Relationship(back_populates="invoice_cuenta")
+    link_invoices_clasification: list["InvoiceClassification"] = Relationship(
+        back_populates="invoice_classification"
+    )
+    link_invoices_flight_plan: list["FlightPlan"] = Relationship(
+        back_populates="invoice_data_flight_plan"
+    )
+    link_invoice: List["InvoiceCuentaTerceros"] = Relationship(
+        back_populates="invoice_cuenta"
+    )

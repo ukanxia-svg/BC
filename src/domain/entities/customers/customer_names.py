@@ -32,3 +32,10 @@ class CustomerNames(ModelBase, table=True):
 class CustomerNamesModel(ModelBase):
     customerNames: CustomerNames
     customerNameRegimenFiscal: CustomerNameRegimenFiscal
+    customer_data_customer_name: List["Customers"] = Relationship(back_populates="link_customer_name")
+    link_customer_name_regimenfiscal: List["CustomerNameRegimenFiscal"] = Relationship(back_populates="customer_name_data_customer_name_regimenfiscal")
+    link_customer_address: List["CustomerAddress"] = Relationship(back_populates="customer_name_data_customer_address")
+
+    link_customer_address_preference: List["CustomerAddressPreference"] = Relationship(
+        back_populates="customer_name_data_customer_address_preference"
+    )

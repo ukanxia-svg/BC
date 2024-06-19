@@ -1,5 +1,5 @@
 from typing import Optional
-from sqlmodel import select
+from sqlmodel import select, and_
 from domain.entities.contracts.contracts import Contract
 from domain.entities.filter import FilterContract
 
@@ -10,18 +10,27 @@ class ContractRepository:
     
 
     def search_contract(self, filters: FilterContract):
-        query = select(Contract).where(Contract.contract_id == filters.contract_id and Contract.customer_id == filters.customer_id and Contract.year == filters.contract_year)
-     
+        query = select(Contract).where(True)
+
+        if filters.customer_id:
+            query = query.where(Contract.customer_id == filters.customer_id)
+        if filters.contract_year:
+            query = query.where(Contract.year == filters.contract_year)
+
         results = self.session_manager.session.exec(query).all()
-        formatted_relations = [
+        
+        formatted_results = [
             {
-                "contract_id": row.contract_id,
-                "contract_year": row.year,
-                "customer_id": row.customer_id,
+                "contract_id": str(contract.contract_id),
+                "name": contract.name,
+                "long_name": contract.long_name,
+                "contract_year": contract.year,
+                "customer_id": str(contract.customer_id),
             }
-            for row in results
-        ] 
-        return formatted_relations if results else None
+            for contract in results
+        ]
+
+        return formatted_results
     
 
 

@@ -51,7 +51,6 @@ def call(information):
     data = information.data
 
     func = ACTION_MAP.get(event)
-
     if not func:
         adapted_operation_name = adapt_operation_name(event)
         func = ACTION_MAP.get(adapted_operation_name)

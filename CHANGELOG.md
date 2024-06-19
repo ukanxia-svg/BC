@@ -1,3 +1,39 @@
+## 0.46.0 (2024-06-18)
+
+### Feat
+
+- **changed-onject_status_id**: The object status id field is updated on invoices according to balance
+- **updated-atributte**: The object_status_id field is updated in credit notes to send to cancellation
+
+### Fix
+
+- **deleted-raise**: raise was deleted
+- **deleted-commit**: commit was deleted
+- **deleted-cat**: cat was deleted
+- **correction-was-changed**: Pedro's correction was changed
+
+## 0.45.1 (2024-06-13)
+
+### Fix
+
+- **se-actualiza-requirements**: se actualiza libreria
+
+## 0.45.0 (2024-06-12)
+
+### Feat
+
+- **Added-taxes-values-in-credit-notes-list**: Tax values ​​are added by relating to cat_taxes
+
+## 0.44.2 (2024-06-12)
+
+### Fix
+
+- Se actualiza el queri para el evento de promisory-notes
+- Se actualiza el evento para mostrar promisory-notes
+- Se suben cambios a mi rama
+- Se resuelven conflictos de dev a mi rama
+- Se suben cambios en la rama de companies
+
 ## 0.44.1 (2024-06-11)
 
 ### Fix

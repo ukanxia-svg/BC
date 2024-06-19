@@ -15,6 +15,3 @@ def search_contract_by_Id_action(_filterContract, context):
         search_results = contract_repo.search_contract(filters)
 
         return Ok(deep_type_to_string(search_results))
-
-
-       

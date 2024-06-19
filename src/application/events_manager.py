@@ -132,7 +132,7 @@ DOMAIN_EVENTS = {
     "billing-collect.invoice.list.in": None,
     "billing-collect-invoice-create-in": None,
     "billing-collect-customer-create-in": None,
-    "billing-collect.customer.list.in": ["billing-collect-customer-list-out"],
+    "billing-collect.customer.list.in": ["billing-collect.customer.list.out"],
     "billing-collect-customer-search-in": ["billing-collect-customer-search-out"],
     "billing-collect.credit-note.create.in": None,
     "billing-collect.filter-credit-note.in": None,
@@ -146,4 +146,5 @@ DOMAIN_EVENTS = {
     "billing-collect.relate-payments.list.in":None,
     "billing-collect.relationship-payment-invoice.create.in":None,
     "billing-collect.company.list.in":None,
+    "billing-collect.promissory-notes.search.in": None,
 }
