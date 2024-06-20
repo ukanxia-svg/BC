@@ -12,7 +12,7 @@ class NoSQLSessionManager:
         global CONNECTION_STRING
         if CONNECTION_STRING is None:
             utils = Utils("secretsmanager", "us-east-1") 
-            DB_SECRET = json.loads(utils.get_secret(os.environ["NOSQL_SECRET_NAME"]))
+            DB_SECRET = json.loads(utils.get_secret(os.environ["NO_SQL_SECRET_NAME"]))
             CONNECTION_STRING = DB_SECRET["connection_string"]
             if os.getenv("ENVIRONMENT") == "local" and not os.getenv("AWS_PROFILE") == "devops":
                 CONNECTION_STRING = CONNECTION_STRING.replace(CONNECTION_STRING.split("@")[1].split(":")[0], "localhost")
