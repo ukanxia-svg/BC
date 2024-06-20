@@ -108,8 +108,8 @@ def CustomerNameWithRegimen(informacion, context):
         CustomerAndRegimen = CustomerNames(**informacion['customer_name'])
         customer_name_regimen = lista_customer_regimen
 
-        if 'cat_regimenfiscal_sat_id' in customer_name_regimen:
-            customer_name_regimen['regimenfiscal_id'] = customer_name_regimen.pop('cat_regimenfiscal_sat_id')
+        if 'customer_names_regimen_id' in customer_name_regimen:
+            customer_name_regimen['customer_name_regimenfiscal_id'] = customer_name_regimen.pop('customer_names_regimen_id')
 
         customer_name_regimen_fiscal = customer_name_regimen
 
@@ -127,8 +127,9 @@ def CustomerNameWithRegimen(informacion, context):
         data_customerNames = CustomerNameRepository(session_manager)
         data_customer_name_regimen = CustomerNameRegimenRepository(session_manager)
 
- 
+        # 'ERROR:  insert or update on table "customer_names" violates foreign key constraint "customer_names_customer_id_fkey"\nDETAIL:  Key (customer_id)=(4b6f1659-fb39-4015-b0aa-4b780ad7d750) is not present in table "customers".\n'
         data_customerNames.customer_name_add(CustomerAndRegimen)
+        session_manager.session.flush()
         data_customer_name_regimen.customer_regimen_add(customer_name_regimen)
     
         
