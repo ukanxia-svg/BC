@@ -9,6 +9,7 @@ from domain.entities.payments.bank_deposit import BankDeposit
 from domain.entities.catalogs.cat_banking_institutions import CatBankingInstitution
 from domain.entities.payments.payment_bank_deposit import PaymentBankDeposit
 from domain.utils.constants import DecimalsLimits
+from domain.utils.status_enums import Pagos
 
 from infrastructure.session_manager import SessionManager
 from domain.repositories.payments.payments import (
@@ -287,13 +288,11 @@ def disassociate_payment(payment_info, context):
     payment_dict = payment_info.copy()
     payment_dict.update(
         {
-            "object_status_id": "018ef37c-938e-7ad0-9528-50c28ead6377",
             "customer_id": None,
-            "total_amount": None,
             "subtotal_amount": None,
             "cat_tax_id": None,
             "tax_amount": None,
-            "object_status_id": "018ef37c-244c-7c98-9730-cd609b2e57ac",
+            "object_status_id": Pagos.CREADO_COPAN.value,
         }
     )
     PaymentRepository(session).update_payment(payment_dict)
@@ -302,7 +301,7 @@ def disassociate_payment(payment_info, context):
 
 @register_action("billing-collect.relate-invoices.list.in")
 def get_invoices_to_relate(_filterspaymentinvoice, context):
-    parsed_invoices=[]
+    parsed_invoices = []
 
     filters_args = parse_request_payment_invoice_list(_filterspaymentinvoice)
 
@@ -362,8 +361,8 @@ def get_invoices_to_relate(_filterspaymentinvoice, context):
 
 @register_action("billing-collect.relate-payments.list.in")
 def get_payments_to_relate(_filterspaymentinvoice, context):
-    parsed_payments=[]
-    
+    parsed_payments = []
+
     filters_args = parse_request_payment_invoice_list(_filterspaymentinvoice)
 
     if isinstance(filters_args, Err):
@@ -398,7 +397,9 @@ def get_payments_to_relate(_filterspaymentinvoice, context):
                     ),
                     tax_id=payment.tax_id,
                     tax_percentage=payment.short_name,
-                    financial_expense=payment.financial_expense if payment.financial_expense else 0,
+                    financial_expense=(
+                        payment.financial_expense if payment.financial_expense else 0
+                    ),
                     retention=payment.retention,
                     currency_symbol=payment.currency_symbol,
                     currency_name=payment.currency_name,

@@ -223,13 +223,19 @@ class PaymentRepository:
             CatStatus.name.label("object_status_name"),
         )
 
+        ObjectsValidate = [
+            Pagos.CREADO_COPAN.value,
+            Pagos.SIN_APLICAR_COPAN.value,
+            None,
+        ]
+
+        query_builder = query_builder.add_condition(
+            Payment.object_status_id.in_(ObjectsValidate)
+        )
+
         pagination_info = paginate(
             query_builder, self.session, payment_table, cursor_id, limit
         )
-        compiled_stmt = query_builder.build().compile(
-            dialect=postgresql.dialect(), compile_kwargs={"literal_binds": True}
-        )
-        print(str(compiled_stmt))
         return pagination_info
 
     def get_payment_id(self, id: str):
@@ -307,7 +313,8 @@ class RelationshipPaymentInvoiceRepository:
             .select_from(PaymentInvoice)
             .join(
                 cat_conversion_type,
-                PaymentInvoice.cat_conversion_type_id == cat_conversion_type.cat_conversion_type_id,
+                PaymentInvoice.cat_conversion_type_id
+                == cat_conversion_type.cat_conversion_type_id,
                 isouter=True,
             )
             .group_by(PaymentInvoice.invoice_id)
@@ -332,7 +339,9 @@ class RelationshipPaymentInvoiceRepository:
                 Company.name.label("company_name"),
                 CatTaxes.short_name,
                 CatTaxes.cat_tax_id.label("tax_id"),
-                func.coalesce(stmt_amount_related_invoice.c.amount_related,0).label("amount_related"),
+                func.coalesce(stmt_amount_related_invoice.c.amount_related, 0).label(
+                    "amount_related"
+                ),
                 CatStatus.name.label("invoice_status"),
             )
             .select_from(Invoice)
@@ -385,11 +394,6 @@ class RelationshipPaymentInvoiceRepository:
                 _filterpaymentinvoice.date_init, _filterpaymentinvoice.date_end
             )
 
-            # stmt_invoices = stmt_invoices.filter(
-            #     text(
-            #         "invoices.date_invoice at time zone :time_zone  between :starting  and :ending"
-            #     )
-            # ).params(time_zone=TZ, starting=starting, ending=ending)
             stmt_invoices = stmt_invoices.filter(
                 text("invoices.date_invoice between :starting  and :ending")
             ).params(starting=starting, ending=ending)
@@ -451,7 +455,8 @@ class RelationshipPaymentInvoiceRepository:
             .select_from(PaymentInvoice)
             .join(
                 cat_conversion_type,
-                PaymentInvoice.cat_conversion_type_id == cat_conversion_type.cat_conversion_type_id,
+                PaymentInvoice.cat_conversion_type_id
+                == cat_conversion_type.cat_conversion_type_id,
                 isouter=True,
             )
             .group_by(PaymentInvoice.payment_id)
@@ -476,7 +481,9 @@ class RelationshipPaymentInvoiceRepository:
                 CatTaxes.short_name,
                 CatTaxes.cat_tax_id.label("tax_id"),
                 CatStatus.name.label("payment_status"),
-                func.coalesce(stmt_amount_related_payment.c.amount_related,0).label("amount_related"),
+                func.coalesce(stmt_amount_related_payment.c.amount_related, 0).label(
+                    "amount_related"
+                ),
                 func.coalesce(Payment.retention, 0).label("retention"),
             )
             .select_from(Payment)
@@ -766,8 +773,8 @@ class RelationshipPaymentInvoiceRepository:
                     func.sum(
                         (
                             text(
-                            "(SELECT CASE WHEN cat_conversion_type.operation='*' THEN payment_invoice.amount_related / payment_invoice.exchange_rate WHEN cat_conversion_type.operation='/' THEN payment_invoice.amount_related * payment_invoice.exchange_rate ELSE payment_invoice.amount_related END)"
-                        )
+                                "(SELECT CASE WHEN cat_conversion_type.operation='*' THEN payment_invoice.amount_related / payment_invoice.exchange_rate WHEN cat_conversion_type.operation='/' THEN payment_invoice.amount_related * payment_invoice.exchange_rate ELSE payment_invoice.amount_related END)"
+                            )
                         )
                     ).label("amount_related"),
                     # func.sum(PaymentInvoice.amount_related ).label("amount_related"),

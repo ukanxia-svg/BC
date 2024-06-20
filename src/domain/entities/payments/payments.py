@@ -9,7 +9,7 @@ from domain.utils.constants import SCHEMA_BILLING
 class Payment(ModelBase, table=True):
     __tablename__ = "payment"
     __table_args__ = {"schema": SCHEMA_BILLING, "extend_existing": True}
-    __primary_key__ = "payment_id"
+    __primary_key_name__ = "payment_id"
     payment_id: uuid.UUID = Field(primary_key=True, default=None)
     customer_id: Optional[uuid.UUID] = Field(default=None)
     subsidiary_id: Optional[uuid.UUID] = Field(default=None)
