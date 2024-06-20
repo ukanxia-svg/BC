@@ -25,6 +25,7 @@ class CustomerRepository:
 
     def customer_add(self, customer: Customers):
         self.session_manager.session.add(customer)
+        self.session_manager.session.flush() 
 
     def link_customer(self, _filterupdate: UpdateCustomer):
         query = select(Customers).where(
@@ -376,6 +377,8 @@ class CustomerNameRepository:
 
     def customer_name_add(self, customer_name: CustomerNames):
         self.session_manager.session.add(customer_name)
+        self.session_manager.session.flush()
+
 
 
 class CustomerNameRegimenRepository:

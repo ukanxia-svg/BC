@@ -47,49 +47,26 @@ def customer_create_in(information, context):
      
         data_customer = Customers(**customer)
         data_customer_account = lista_customer_accounts
-
-        # data_customer_name = CustomerNames(**data_customer.get("name"))
         
         #TODO:PENDIENTE REALIZAR LA SINCRONIZACIÓN DE RAZONES SOCIALES Y DIRECCIONES
-        # data_customer_regimenfiscal = CustomerNameRegimenFiscal(**information.get("customer_names").get("customer_name_regimenfiscal"))
-        # data_customer_addresss = CustomerAddress(**information.get("customer_names").get("customers_address"))
+
         customer_repository = CustomerRepository(session_manager)
         data_customer.updated_by = usuario
         data_customer.created_by = usuario
         data_customer.created_at = pendulum.now(tz=TZ)
         data_customer.updated_at = pendulum.now(tz=TZ)
         customer_repository.customer_add(data_customer)
-        session_manager.session.flush() 
         customer_account_repository = CustomerAccountRepository(session_manager)
         data_customer_account.created_by = usuario
         data_customer_account.updated_by = usuario
         data_customer_account.created_at = pendulum.now(tz=TZ)
         data_customer_account.updated_at = pendulum.now(tz=TZ) 
         customer_account_repository.customer_accounts_add(data_customer_account)
-        
-        #customer_name_repository = CustomerNameRepository(session_manager)
-        # data_customer_name.updated_by = usuario
-        # data_customer_name.created_by = usuario
-        # data_customer_name.created_at = pendulum.now(tz=TZ)
-        # data_customer_name.updated_at = pendulum.now(tz=TZ)
-        # customer_name_repository.customer_name_add(data_customer_name)
-        # customer_name_regimen_repository = CustomerNameRegimenRepository(session_manager)
-        # data_customer_regimenfiscal.updated_by = usuario
-        # data_customer_regimenfiscal.created_by = usuario
-        # data_customer_regimenfiscal.created_at = pendulum.now(tz=TZ)
-        # data_customer_regimenfiscal.updated_at = pendulum.now(tz=TZ)
-        # customer_name_regimen_repository.customer_regimen_add(data_customer_regimenfiscal)
-        #customer_address_repository = CustomerAddressRepository(session_manager)
-        # data_customer_addresss.updated_by = usuario
-        # data_customer_addresss.created_by = usuario
-        # data_customer_addresss.created_at = pendulum.now(tz=TZ)
-        # data_customer_addresss.updated_at = pendulum.now(tz=TZ)
-        # customer_address_repository.customer_address_add(data_customer_addresss)
 
         return Ok("Customer created")
 
 @register_action("negotiation.customer-names-with-regimen.created") 
-def CustomerNameWithRegimen(informacion, context):
+def customer_name_with_regimen(informacion, context):
     with SessionManager() as session_manager:
         usuario = context["email"]
         
@@ -117,23 +94,16 @@ def CustomerNameWithRegimen(informacion, context):
 
         CustomerAndRegimen.created_by = usuario
         CustomerAndRegimen.created_at = pendulum.now(tz=TZ)
-        CustomerAndRegimen.updated_by = usuario
-        CustomerAndRegimen.updated_at = pendulum.now(tz=TZ)
 
         customer_name_regimen.created_by = usuario
         customer_name_regimen.created_at = pendulum.now(tz=TZ)
-        customer_name_regimen.updated_by = usuario
-        customer_name_regimen.updated_at = pendulum.now(tz=TZ)
+
         data_customerNames = CustomerNameRepository(session_manager)
         data_customer_name_regimen = CustomerNameRegimenRepository(session_manager)
 
-        # 'ERROR:  insert or update on table "customer_names" violates foreign key constraint "customer_names_customer_id_fkey"\nDETAIL:  Key (customer_id)=(4b6f1659-fb39-4015-b0aa-4b780ad7d750) is not present in table "customers".\n'
         data_customerNames.customer_name_add(CustomerAndRegimen)
-        session_manager.session.flush()
         data_customer_name_regimen.customer_regimen_add(customer_name_regimen)
     
-        
-
         return Ok("Customer created")
 
 
