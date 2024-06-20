@@ -1,3 +1,9 @@
+## 0.46.2 (2024-06-20)
+
+### Fix
+
+- **se-corrige-obtencion-de-filtros**: se corrige mongo_manager
+
 ## 0.46.1 (2024-06-20)
 
 ### Fix
