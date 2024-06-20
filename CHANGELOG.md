@@ -1,3 +1,9 @@
+## 0.47.1 (2024-06-20)
+
+### Fix
+
+- Squashed commit of the following
+
 ## 0.47.0 (2024-06-20)
 
 ### Feat
