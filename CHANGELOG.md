@@ -1,3 +1,11 @@
+## 0.47.0 (2024-06-20)
+
+### Feat
+
+- **status-created-credit-notes**: The status of a credit note created is unrelated
+- **added-atributtes**: atributtes was added in general public schema
+- **added-cat_document_type_id**: cat_document_type_id was added en general public entity
+
 ## 0.46.2 (2024-06-20)
 
 ### Fix
