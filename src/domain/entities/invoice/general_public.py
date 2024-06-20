@@ -18,5 +18,6 @@ class GeneralPublic(ModelBase, table=True):
     )
     year: str = Field(default=None)
     object_status_id: uuid.UUID = Field(default=None)
+    cat_document_type_id: uuid.UUID = Field(default=None)
     created_by: str = Field(default=None)
     updated_by: str = Field(default=None)
