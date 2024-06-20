@@ -1,3 +1,9 @@
+## 0.46.1 (2024-06-20)
+
+### Fix
+
+- **correccion-de-variable-de-entorno**: se corrige en infraestructura el nombre de la variable de entorno
+
 ## 0.46.0 (2024-06-18)
 
 ### Feat
