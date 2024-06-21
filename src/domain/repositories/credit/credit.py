@@ -22,6 +22,7 @@ from domain.utils.query_builder import QueryBuilder, apply_strategies
 from domain.strategies.credit_note_strategy import CreditNoteStrategy
 from domain.entities.catalogs.cat_series import CatSeries
 from domain.entities.companies.company import Company
+from domain.utils.status_enums import NotasDeCredito
 
 
 class CreditNoteRepository:
@@ -43,6 +44,7 @@ class CreditNoteRepository:
         creditNote.created_at = pendulum.now(tz=TZ)
         creditNote.updated_at = pendulum.now(tz=TZ)
         creditNote.credit_note_date = pendulum.now(tz=TZ)
+        creditNote.object_status_id = NotasDeCredito.PENDIENTE_DE_RELACIONAR.value
 
         self.session_manager.session.add(creditNote)
 

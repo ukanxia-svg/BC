@@ -1,10 +1,13 @@
 import logging
 from result import Ok, Err
+from sqlalchemy import alias, case, func
+from sqlmodel import select
 from domain.entities.invoice.general_public import GeneralPublic
 from domain.entities.invoice.invoices import Invoices
 from domain.repositories.invoice.invoice_repository import InvoiceRepository
 from domain.utils.data_sanitization_utils import sanatize_data
 from domain.utils.replace_to_str import replace_to_str
+from domain.utils.status_enums import Facturas, NotasDeCredito
 from infrastructure.session_manager import SessionManager
 from application.actions.custom_action import register_action
 from domain.entities.filter import FilterCreditNotes, FilterBilling
@@ -23,9 +26,7 @@ from domain.repositories.credit.credit import (
     CreditNoteFixedDataRepository,
     CreditNoteInvoiceRepository,
 )
-from domain.repositories.cfdis.cfdis import (
-    CFDIRepository
-)
+from domain.repositories.cfdis.cfdis import CFDIRepository
 
 
 logger = logging.getLogger(__name__)
@@ -48,6 +49,10 @@ def create_credit_note(data, context):
             tax_amounts = 0
             totals = 0
             ieps_amount = 0
+
+            credit_note_repository = CreditNoteRepository(session_manager)
+            credit_note = CreditNote(**data)
+            credit_note_repository.credit_note_add(credit_note, usuario)
 
             if data.get("credit_note_details"):
                 for detail in data.get("credit_note_details"):
@@ -96,6 +101,64 @@ def create_credit_note(data, context):
                         CreditNoteInvoice(**invoice), usuario
                     )
 
+                    stmt_balance = (
+                        select(
+                            CreditNoteInvoice.invoice_id,
+                            func.coalesce(
+                                func.sum(CreditNoteInvoice.subtotal_related), 0
+                            ).label("balance"),
+                        )
+                        .group_by(CreditNoteInvoice.invoice_id)
+                        .subquery()
+                    )
+
+                    Balance = alias(stmt_balance)
+
+                    calculate_balance = func.coalesce(
+                        case(
+                            (Balance.c.balance == None, Invoices.total),
+                            (Balance.c.balance < 0, 0),
+                            (
+                                Balance.c.balance >= 0,
+                                func.greatest(Invoices.total - Balance.c.balance, 0),
+                            ),
+                        ),
+                        Invoices.total,
+                    ).label("balance")
+
+                    invoice_query = (
+                        select(Invoices.invoice_id, Invoices.total, calculate_balance)
+                        .select_from(Invoices)
+                        .join(Balance, Invoices.invoice_id == Balance.c.invoice_id)
+                        .where(Invoices.invoice_id == invoice["invoice_id"])
+                    )
+
+                    selected_invoice_result = session_manager.session.exec(
+                        invoice_query
+                    ).all()
+
+                    selected_invoice_data = selected_invoice_result[0]
+
+                    selected_invoice = session_manager.session.get(
+                        Invoices, selected_invoice_data.invoice_id
+                    )
+
+                    if selected_invoice_data.balance is None:
+                        selected_invoice.object_status_id = (
+                            Facturas.PENDIENTE_DE_PAGO.value
+                        )
+                    else:
+                        if selected_invoice_data.balance <= 0:
+                            selected_invoice.object_status_id = Facturas.PAGADA.value
+                        elif (
+                            selected_invoice_data.balance < selected_invoice_data.total
+                        ):
+                            selected_invoice.object_status_id = (
+                                Facturas.PAGADA_PARCIALMENTE.value
+                            )
+
+                    session_manager.session.add(selected_invoice)
+
             if data.get("credit_note_general_public"):
                 invoice_repository = InvoiceRepository(Invoices, session_manager)
                 invoice_repository.insert(
@@ -109,15 +172,19 @@ def create_credit_note(data, context):
                     CreditNoteFixedData(**data.get("credit_note_fixed_data")), usuario
                 )
 
-            credit_note_repository = CreditNoteRepository(session_manager)
-            credit_note_repository.credit_note_add(CreditNote(**data), usuario)
             repository = CFDIRepository(session_manager)
-
             if data.get("credit_note_cfdi_relationship"):
                 for cfdi_data in data.get("credit_note_cfdi_relationship"):
                     repository.cfdi_add_relationship(
                         CfdisRelationship(**cfdi_data), usuario
                     )
+
+                credit_note_query = select(CreditNote).where(
+                    CreditNote.credit_note_id == data.get("credit_note_id")
+                )
+                credit_note = session_manager.session.exec(credit_note_query).one()
+                credit_note.object_status_id = NotasDeCredito.ENV_CANCELACION.value
+                session_manager.session.add(credit_note)
 
             return Ok(ActionTypes.CREDIT_NOTES_SEARCH.value)
     except Exception as e:

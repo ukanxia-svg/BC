@@ -17,7 +17,10 @@ class MongoManger:
     
     def get_filters(self, filters):
         for item in filters:
-            filter = {item.field: item.value}
+            value = item.value.strip()
+            if value.isdigit():
+                value = int(value)
+            filter = {item.field: value}
         
         return filter
     
