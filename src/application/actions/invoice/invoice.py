@@ -11,17 +11,19 @@ from domain.entities.addendas.addendas import (
 )
 from domain.entities.catalogs.object_status import ObjectStatus
 from domain.entities.credit.credit import CfdisRelationship
+from domain.entities.invoice.flat_fee import FlatFees
 from domain.repositories.addendas.addendas import RegisterAddendasRepository
 from domain.repositories.catalogs.cat_object import CatObjectRepository
+from domain.repositories.invoice.flat_fees_repository import FlatFeesRepository
 from domain.repositories.invoice.invoice_repository import InvoiceRepository
 from domain.repositories.cfdis.cfdis import CFDIRepository
-from domain.utils.constants import Status, ErrorCode
+from domain.utils.constants import ErrorCode
 from result import Ok, Err
 from domain.utils.constants import TZ
 from domain.utils.business_constants import Business_constants
 from domain.entities.invoice.invoice_classification import InvoiceClassification
 from domain.utils.constants import TZ
-from domain.utils.data_sanitization_utils import sanatize_data
+from domain.utils.data_sanitization_utils import deep_type_to_string, sanatize_data
 from domain.utils.replace_to_str import replace_to_str
 from domain.utils.status_enums import Facturas
 from domain.utils.validation_data import (
@@ -57,7 +59,6 @@ USER_ACTIONS = "MJTH"
 
 logger = logging.getLogger(__name__)
 
-
 @register_action("billing-collect.invoice.create.in")
 def invoice_created(data, context):
 
@@ -89,6 +90,11 @@ def invoice_created(data, context):
                     register_addendas_repository.add_header_register(
                         RegistersAddendasHeaders(**register_header)
                     )
+
+            if global_invoice.get("flat_fees"):
+                flat_fees_repository = FlatFeesRepository(FlatFees, session_manager)
+                flat_fees_repository.insert(global_invoice.get("flat_fees"))
+
             try:
                 data_invoice.customer_id = data_invoice_fixed.customer_id
                 data_invoice.date_invoice = pendulum.now(tz=TZ)
@@ -152,7 +158,6 @@ def invoice_created(data, context):
                                 for register_detail in details.get(
                                     "registers_addendas_details"
                                 ):
-                                    print("Register: ", register_detail)
                                     register_addendas_repository.add_details_register(
                                         RegistersAddendasDetails(**register_detail)
                                     )
@@ -209,7 +214,6 @@ def invoice_created(data, context):
             except Exception as e:
                 return Err(f"Unexpected error: {str(e)}")
 
-
 def import_retained_calculations(amount_retained, type_retained, subtotal):
     if type_retained == "Millar":
         percentage_value = amount_retained / 100
@@ -217,7 +221,6 @@ def import_retained_calculations(amount_retained, type_retained, subtotal):
     elif type_retained == "Porcentaje":
         return (amount_retained / 100) * subtotal
     return 0
-
 
 def flight_plane_create(
     data, email, invoice_id, detail: InvoiceDetails, iva, exchange_rate, repository
@@ -503,3 +506,26 @@ def get_policy_name_by_classification(_filterpolicybyclassification, context):
         filter_results = invoice_repo.get_policy_name_by_classification(filters)
 
         return Ok(filter_results)
+    
+@register_action("billing-collect.flat-fee.get.in")
+def get_flat_fees(data, context):
+    with SessionManager() as session_manager:
+        invoice_repository = InvoiceRepository(Invoices, session_manager)
+
+        if(not(
+            data.get("date_init") and 
+            data.get("date_end") and
+            data.get("customer_id") and
+            data.get("company_id")
+        )):
+            return Err(ErrorCode.MISSING_ARGUMENTS.value)
+        
+        results = invoice_repository.get_flat_fees(FilterBilling(**data))
+        formatted_results = [
+                replace_to_str(
+                    {column: getattr(result, column) for column in result._fields}
+                )
+                for result in results
+            ]
+        
+        return Ok(formatted_results)
