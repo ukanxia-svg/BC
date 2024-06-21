@@ -39,10 +39,17 @@ class Pagos(Enum):
     PAGADO_TOTAL = ("3ec334eb-c13e-4fb7-be56-821f6cb98f53", "PAGADO TOTAL")
     DESCUENTOS = ("9ecbe94d-c83c-417b-8823-54c4fa4ac981", "DESCUENTOS")
     "GAVV"
-    CREADO_COPAN= ("018ef37c-244c-7c98-9730-cd609b2e57ac", "CREADO")
-    SIN_APLICAR_COPAN= ("018ef37c-426d-7221-a76b-45d3cdfcc882", "SIN APLICAR")
-    PARCIALMENTE_APLICADO_COPAN= ("018ef37c-5798-7b8d-aa85-c643deb7bc01", "PARCIALMENTE APLICADO")
-    TOTALMENTE_APLICADO_COPAN= ("018ef37c-6af1-7c93-b664-c4561428bcb5", "TOTALMENTE APLICADO")
+    CREADO_COPAN = ("018ef37c-244c-7c98-9730-cd609b2e57ac", "CREADO")
+    SIN_APLICAR_COPAN = ("018ef37c-426d-7221-a76b-45d3cdfcc882", "SIN APLICAR")
+    PARCIALMENTE_APLICADO_COPAN = (
+        "018ef37c-5798-7b8d-aa85-c643deb7bc01",
+        "PARCIALMENTE APLICADO",
+    )
+    TOTALMENTE_APLICADO_COPAN = (
+        "018ef37c-6af1-7c93-b664-c4561428bcb5",
+        "TOTALMENTE APLICADO",
+    )
+    ASOCIADO_COPAN = "018ef37d-828a-7207-af1f-0c3aaa54db39", "ASOCIADO"
 
     def __new__(cls, id, descripcion):
         obj = object.__new__(cls)
@@ -88,13 +95,23 @@ class Generico(Enum):
         obj._value_ = id
         obj.descripcion = descripcion
         return obj
-    
+
+
 @unique
 class DocumentTypes(Enum):
-    FACTURA = "b2f7834e-f9f0-4a3e-a8c5-5b5cd4295450",
+    FACTURA = ("b2f7834e-f9f0-4a3e-a8c5-5b5cd4295450",)
     NOTA_CREDITO = "24b38e50-44fc-41d6-ad36-93cc01d87fee"
     RECIBO = "47c6cc04-69cd-4018-9896-fdd97dee0bb7"
     PAGO = "efd90bf5-2f12-481e-9b4e-04b639285221"
+
+    def __new__(cls, id):
+        obj = object.__new__(cls)
+        obj._value_ = id
+        return obj
+    
+@unique
+class FlatFee(Enum):
+    ACTIVO = "819800ff-bf03-4b7f-a714-0ce1a4c3793c",
 
     def __new__(cls, id):
         obj = object.__new__(cls)

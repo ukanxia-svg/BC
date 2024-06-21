@@ -37,6 +37,7 @@ def get_search_company(_filtersCompany, context):
         logger.error( f"Error de integridad de datos: {e}", stack_info=True, exc_info=True)
         return Err(ErrorCode.ERROR_INTEGRITY.value)
 
+
 @register_action("billing-collect.company.list.in")
 def get_company_list(data, context):
     try:

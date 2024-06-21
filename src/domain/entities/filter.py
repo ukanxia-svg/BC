@@ -156,11 +156,11 @@ class FilterCompanySeries(BaseModel):
 
 
 class FilterSeries(BaseModel):
-  cat_serie_id: str|None
-  is_electronic: bool|None
-  company_id: str|None
-  object_status_id: str|None
-  cat_document_type_id: str|None
+    cat_serie_id: str|None
+    is_electronic: bool|None
+    company_id: str|None
+    object_status_id: str|None
+    cat_document_type_id: str|None
 
 class FilterConversionType(BaseModel):
     cat_conversion_type_id: Optional[uuid.UUID] = Field(default=None) 

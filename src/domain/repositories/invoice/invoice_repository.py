@@ -1,5 +1,5 @@
-from sqlalchemy import Table, MetaData, func
-from sqlmodel import select
+from sqlalchemy import Table, MetaData, alias, case, distinct, func, outerjoin
+from sqlmodel import select, text
 import sqlalchemy as sa
 from sqlalchemy.sql import func
 
@@ -9,10 +9,15 @@ from domain.entities.contracts.contracts import Contract
 from domain.entities.contracts.contracts_invoice import ContractsInvoice
 from domain.entities.invoice.flat_fee import CatPeriodTypes, FlatFees
 from domain.entities.models import PaymentInvoice
-from domain.entities.promissory_note.invoice_promissory_note import InvoicePromissoryNote
+from domain.entities.promissory_note.invoice_promissory_note import (
+    InvoicePromissoryNote,
+)
 from domain.strategies.catalogs.cat_custumers import CatCustomerStratergy
 from domain.strategies.catalogs.cat_moneda_sat_strategy import CatMonedaSATStrategy
 from domain.strategies.catalogs.cat_tax_strategy import CatTaxStrategy
+from domain.strategies.catalogs.credit_note_invoices_strategy import (
+    CreditNoteInvoicesStrategy,
+)
 from domain.strategies.catalogs.object_status_join_strategy import (
     CombinedStatusJoinStrategy,
 )
@@ -33,7 +38,10 @@ from domain.utils.data_sanitization_utils import sanatize_data
 from domain.entities.invoice.invoice_fix_data import InvoiceFixData
 from domain.entities.customers.customers import Customers
 from domain.entities.invoice.electronic_postmark import ElectronicPostmark
-from domain.entities.filter import FilterInvoiceForCFDIRelationship, FilterPolicyByClassification
+from domain.entities.filter import (
+    FilterInvoiceForCFDIRelationship,
+    FilterPolicyByClassification,
+)
 from domain.utils.constants import SCHEMA_BILLING
 from datetime import datetime
 
@@ -41,6 +49,7 @@ from domain.utils.query_builder import QueryBuilder, apply_strategies
 from domain.strategies.invoice_strategy import InvoiceStrategy
 from domain.entities.catalogs.cat_series import CatSeries
 from domain.entities.companies.company import Company
+
 
 class InvoiceRepository(BaseRepository):
     def __init__(self, model, session) -> None:
@@ -397,10 +406,17 @@ class InvoiceRepository(BaseRepository):
 
     def get_invoices_by_filters(self, filters: FilterBilling):
         pagadas_statuses = [Facturas.PAGADA.value, Facturas.PAGADA_PARCIALMENTE.value]
-        pendientes_statuses = [Facturas.PENDIENTE_DE_ENTREGA.value, Facturas.PENDIENTE_DE_PAGO.value]
+        pendientes_statuses = [
+            Facturas.PENDIENTE_DE_ENTREGA.value,
+            Facturas.PENDIENTE_DE_PAGO.value,
+        ]
 
-        pagadas_count_query = select(func.count(Invoices.invoice_id)).where(Invoices.object_status_id.in_(pagadas_statuses))
-        pendientes_count_query = select(func.count(Invoices.invoice_id)).where(Invoices.object_status_id.in_(pendientes_statuses))
+        pagadas_count_query = select(func.count(Invoices.invoice_id)).where(
+            Invoices.object_status_id.in_(pagadas_statuses)
+        )
+        pendientes_count_query = select(func.count(Invoices.invoice_id)).where(
+            Invoices.object_status_id.in_(pendientes_statuses)
+        )
         total_count_query = select(func.count(Invoices.company_id))
 
         pagadas_count = self.session.session.exec(pagadas_count_query).one()
@@ -411,17 +427,27 @@ class InvoiceRepository(BaseRepository):
         if filters.company_id:
             query = query.where(Invoices.company_id.in_(filters.company_id.split(",")))
         if filters.status:
-            query = query.where(Invoices.object_status_id.in_(filters.status.split(",")))
+            query = query.where(
+                Invoices.object_status_id.in_(filters.status.split(","))
+            )
         if filters.customer_ids:
-            query = query.where(Invoices.customer_id.in_(filters.customer_ids.split(",")))
+            query = query.where(
+                Invoices.customer_id.in_(filters.customer_ids.split(","))
+            )
         if filters.date_init and filters.date_end:
             date_init = datetime.strptime(filters.date_init, "%d/%m/%Y").date()
             date_end = datetime.strptime(filters.date_end, "%d/%m/%Y").date()
             query = query.where(Invoices.date_invoice.between(date_init, date_end))
         if filters.folio_invoice_init and filters.folio_invoice_end:
-            query = query.where(Invoices.folio.between(filters.folio_invoice_init, filters.folio_invoice_end))
+            query = query.where(
+                Invoices.folio.between(
+                    filters.folio_invoice_init, filters.folio_invoice_end
+                )
+            )
         if filters.amount_init and filters.amount_end:
-            query = query.where(Invoices.total.between(filters.amount_init, filters.amount_end))
+            query = query.where(
+                Invoices.total.between(filters.amount_init, filters.amount_end)
+            )
 
         results = self.session.session.exec(query).all()
 
@@ -433,13 +459,13 @@ class InvoiceRepository(BaseRepository):
             }
             output_dict["status"] = result.status.cat_status.name
             invoices_with_status.append(output_dict)
-        
+
         data = {
-            'invoices': invoices_with_status,
-            'pending_invoices': pendientes_count,
-            'paid_invoices': pagadas_count,
-            'all_invoices': total_count,
-            'overdue_invoices': 0
+            "invoices": invoices_with_status,
+            "pending_invoices": pendientes_count,
+            "paid_invoices": pagadas_count,
+            "all_invoices": total_count,
+            "overdue_invoices": 0,
         }
 
         return data
@@ -450,12 +476,39 @@ class InvoiceRepository(BaseRepository):
             CatTaxStrategy(),
             CatMonedaSATStrategy(),
             CombinedStatusJoinStrategy(),
+            CreditNoteInvoicesStrategy(),
         ]
 
         query_builder = configure_query(filter, strategies, Invoices)
 
+        stmt_balance = (
+            select(
+                CreditNoteInvoice.invoice_id,
+                func.coalesce(func.sum(CreditNoteInvoice.subtotal_related), 0).label(
+                    "balance"
+                ),
+            )
+            .group_by(CreditNoteInvoice.invoice_id)
+            .subquery()
+        )
+
+        Balance = alias(stmt_balance)
+
+        calculate_balance = func.coalesce(
+            case(
+                (Balance.c.balance == None, Invoices.total),
+                (Balance.c.balance < 0, 0),
+                (
+                    Balance.c.balance >= 0,
+                    func.greatest(Invoices.total - Balance.c.balance, 0),
+                ),  # Ensure balance is not negative
+            ),
+            Invoices.total,
+        ).label("balance")
+
+        # Adding the main columns and join the subqueries
         query_builder.add_select_columns(
-            Invoices.invoice_id,
+            distinct(Invoices.invoice_id).label("invoice_id"),
             Invoices.folio,
             Invoices.customer_id,
             Invoices.object_status_id,
@@ -489,6 +542,11 @@ class InvoiceRepository(BaseRepository):
             CatMonedaSat.short_name.label("cat_moneda_sat_name"),
             CatTaxes.tax_number,
             CatTaxes.tax_percentage,
+            calculate_balance,
+        )
+
+        query_builder.query = query_builder.query.outerjoin(
+            Balance, Invoices.invoice_id == Balance.c.invoice_id
         )
 
         query = query_builder.build()
@@ -517,7 +575,8 @@ class InvoiceRepository(BaseRepository):
         return self.session.session.exec(query).mappings().all()
 
     def get_relationship_cfdi_filter(self, filter: FilterInvoiceForCFDIRelationship):
-        query = select(
+        query = (
+            select(
                 Invoices.invoice_id.label("id"),
                 Invoices.date_invoice,
                 Invoices.subtotal,
@@ -533,48 +592,94 @@ class InvoiceRepository(BaseRepository):
                 ElectronicPostmark.tracking_folio,
                 func.count(PaymentInvoice.invoice_id).label("payment_used"),
                 func.count(CreditNoteInvoice.invoice_id).label("credit_note_used"),
-                func.count(InvoicePromissoryNote.invoice_id).label("promissory_note_used")
-            ).join(
-                InvoiceFixData, Invoices.invoice_id == InvoiceFixData.invoice_id, isouter=True
-            ).join(
-                PaymentInvoice, Invoices.invoice_id == PaymentInvoice.invoice_id, isouter=True
-            ).join(
-                CreditNoteInvoice, Invoices.invoice_id == CreditNoteInvoice.invoice_id, isouter=True
-            ).join(
-                InvoicePromissoryNote, Invoices.invoice_id == InvoicePromissoryNote.invoice_id, isouter=True
-            ).join(
+                func.count(InvoicePromissoryNote.invoice_id).label(
+                    "promissory_note_used"
+                ),
+            )
+            .join(
+                InvoiceFixData,
+                Invoices.invoice_id == InvoiceFixData.invoice_id,
+                isouter=True,
+            )
+            .join(
+                PaymentInvoice,
+                Invoices.invoice_id == PaymentInvoice.invoice_id,
+                isouter=True,
+            )
+            .join(
+                CreditNoteInvoice,
+                Invoices.invoice_id == CreditNoteInvoice.invoice_id,
+                isouter=True,
+            )
+            .join(
+                InvoicePromissoryNote,
+                Invoices.invoice_id == InvoicePromissoryNote.invoice_id,
+                isouter=True,
+            )
+            .join(
                 Customers, Invoices.customer_id == Customers.customer_id, isouter=True
-            ).join(
-                ObjectStatus, Invoices.object_status_id == ObjectStatus.object_status_id, isouter=True
-            ).join(
-                CatStatus, ObjectStatus.cat_status_id == CatStatus.cat_status_id, isouter=True
-            ).join(
-                CatMonedaSat, Invoices.cat_moneda_sat_id == CatMonedaSat.cat_moneda_sat_id, isouter=True
-            ).join(
-                ContractsInvoice, Invoices.invoice_id == ContractsInvoice.invoice_id, isouter=True
-            ).join(
-                Contract, ContractsInvoice.contract_id == Contract.contract_id, isouter=True
-            ).join(
-                ElectronicPostmark, Invoices.invoice_id == ElectronicPostmark.cfdi_id, isouter=True
-            ).where(
-                Invoices.date_invoice.between(filter.date_invoice_init, filter.date_invoice_end)
-            ).where(
-                Invoices.company_id == filter.company_id
-            ).where(
-                Invoices.customer_id == filter.customer_id
-            ).where(
-                Invoices.subsidiary_id == filter.subsidiary_id
-            ).where(
-                ObjectStatus.object_status_id == Facturas.PENDIENTE_DE_PAGO.value
-            ).group_by(
-                Invoices.invoice_id, Invoices.date_invoice, Invoices.subtotal, Invoices.iva_amount, Invoices.total,
-                InvoiceFixData.formatted_folio, Contract.name, Contract.contract_id, Customers.customer_id,
-                CatStatus.name, CatMonedaSat.name, Contract.name, ElectronicPostmark.tracking_folio
-            ).offset(filter.offset).limit(filter.limit)
-        
-        if(filter.contract_id):
+            )
+            .join(
+                ObjectStatus,
+                Invoices.object_status_id == ObjectStatus.object_status_id,
+                isouter=True,
+            )
+            .join(
+                CatStatus,
+                ObjectStatus.cat_status_id == CatStatus.cat_status_id,
+                isouter=True,
+            )
+            .join(
+                CatMonedaSat,
+                Invoices.cat_moneda_sat_id == CatMonedaSat.cat_moneda_sat_id,
+                isouter=True,
+            )
+            .join(
+                ContractsInvoice,
+                Invoices.invoice_id == ContractsInvoice.invoice_id,
+                isouter=True,
+            )
+            .join(
+                Contract,
+                ContractsInvoice.contract_id == Contract.contract_id,
+                isouter=True,
+            )
+            .join(
+                ElectronicPostmark,
+                Invoices.invoice_id == ElectronicPostmark.cfdi_id,
+                isouter=True,
+            )
+            .where(
+                Invoices.date_invoice.between(
+                    filter.date_invoice_init, filter.date_invoice_end
+                )
+            )
+            .where(Invoices.company_id == filter.company_id)
+            .where(Invoices.customer_id == filter.customer_id)
+            .where(Invoices.subsidiary_id == filter.subsidiary_id)
+            .where(ObjectStatus.object_status_id == Facturas.PENDIENTE_DE_PAGO.value)
+            .group_by(
+                Invoices.invoice_id,
+                Invoices.date_invoice,
+                Invoices.subtotal,
+                Invoices.iva_amount,
+                Invoices.total,
+                InvoiceFixData.formatted_folio,
+                Contract.name,
+                Contract.contract_id,
+                Customers.customer_id,
+                CatStatus.name,
+                CatMonedaSat.name,
+                Contract.name,
+                ElectronicPostmark.tracking_folio,
+            )
+            .offset(filter.offset)
+            .limit(filter.limit)
+        )
+
+        if filter.contract_id:
             query = query.where(Contract.contract_id == filter.contract_id)
-        
+
         results = sanatize_data(self.session_manager.session.exec(query).all())
 
         for invoice in results:
@@ -633,10 +738,12 @@ class InvoiceRepository(BaseRepository):
         query_builder.add_condition_if_present(Invoices.invoice_id, cfdi_id)
         query = query_builder.build()
         invoice_results = self.session_manager.session.execute(query).mappings().all()
-        invoice_id=None
+        invoice_id = None
         for invoice_result in invoice_results:
-            invoice_instance = self.session_manager.session.get(Invoices, invoice_result['invoice_id'])
-            invoice_id=invoice_result['invoice_id']
+            invoice_instance = self.session_manager.session.get(
+                Invoices, invoice_result["invoice_id"]
+            )
+            invoice_id = invoice_result["invoice_id"]
             if invoice_instance:
                 invoice_instance.date_invoice = postmark_date
                 invoice_instance.folio = folio
@@ -663,7 +770,7 @@ class InvoiceRepository(BaseRepository):
             Invoices.folio,
             InvoiceFixData,
             Company.short_name.label("company_short_name"),
-            CatSeries.short_name.label("cat_series_short_name")
+            CatSeries.short_name.label("cat_series_short_name"),
         )
         query_builder.add_condition_if_present(Invoices.invoice_id, invoice_id)
         query = query_builder.build()
@@ -716,7 +823,10 @@ class InvoiceFixDataRepository(BaseRepository):
         self.session_manager = session
 
     def update_by_postmark(self, data):
-        query = select(InvoiceFixData).where(InvoiceFixData.invoice_fixed_data_id == data.InvoiceFixData.invoice_fixed_data_id)
+        query = select(InvoiceFixData).where(
+            InvoiceFixData.invoice_fixed_data_id
+            == data.InvoiceFixData.invoice_fixed_data_id
+        )
         updated_data = self.session_manager.session.exec(query).one()
 
         updated_data.formatted_folio = data.formatted_folio

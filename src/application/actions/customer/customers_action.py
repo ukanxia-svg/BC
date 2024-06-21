@@ -2,17 +2,20 @@ from result import Ok, Err
 import logging
 from sqlalchemy.exc import IntegrityError
 import pendulum
+import json
 from domain.utils.constants import TZ
 from domain.utils.constants import ErrorCode
-from domain.entities.customers.customers import Customers
+from domain.entities.customers.customers import CustomerAccounts, CustomerRegister, Customers
 from domain.entities.customers.customer_address import CustomerAddress
 from domain.entities.customers.customer_names import CustomerNames
 from domain.entities.customers.customer_name_regimenfiscal import (
     CustomerNameRegimenFiscal,
 )
 from domain.entities.filter import FilterBilling, UpdateCustomer
+from domain.utils.data_sanitization_utils import deep_type_to_string
 from infrastructure.session_manager import SessionManager
 from domain.repositories.customer.customers import (
+    CustomerAccountRepository,
     CustomerRepository,
     CustomerNameRepository,
     CustomerNameRegimenRepository,
@@ -24,48 +27,86 @@ from application.actions.custom_action import register_action
 
 logger = logging.getLogger(__name__)
 
-@register_action("billing-collect.customer.create.in")
+@register_action("negotiation.customers.created") 
 def customer_create_in(information, context):
     with SessionManager() as session_manager:
         usuario = context["email"]
-        data_customer = Customers(**information)
-        data_customer_name = CustomerNames(**information.get("customer_names"))
-        data_customer_regimenfiscal = CustomerNameRegimenFiscal(
-            **information.get("customer_names").get("customer_name_regimenfiscal")
-        )
-        data_customer_addresss = CustomerAddress(
-            **information.get("customer_names").get("customers_address")
-        )
+        customer = information['customer']
+
+        if 'zip' in customer:
+            customer['zip_code'] = customer.pop('zip')
+
+        information['customer'] = customer
+
+        json = CustomerRegister(**information)
+     
+        for item in json.customer_accounts:
+            lista_customer_accounts = item
+
+        customer = deep_type_to_string(json.customer)
+     
+        data_customer = Customers(**customer)
+        data_customer_account = lista_customer_accounts
+        
+        #TODO:PENDIENTE REALIZAR LA SINCRONIZACIÓN DE RAZONES SOCIALES Y DIRECCIONES
+
         customer_repository = CustomerRepository(session_manager)
         data_customer.updated_by = usuario
         data_customer.created_by = usuario
         data_customer.created_at = pendulum.now(tz=TZ)
         data_customer.updated_at = pendulum.now(tz=TZ)
         customer_repository.customer_add(data_customer)
-        customer_name_repository = CustomerNameRepository(session_manager)
-        data_customer_name.updated_by = usuario
-        data_customer_name.created_by = usuario
-        data_customer_name.created_at = pendulum.now(tz=TZ)
-        data_customer_name.updated_at = pendulum.now(tz=TZ)
-        customer_name_repository.customer_name_add(data_customer_name)
-        customer_name_regimen_repository = CustomerNameRegimenRepository(
-            session_manager
-        )
-        data_customer_regimenfiscal.updated_by = usuario
-        data_customer_regimenfiscal.created_by = usuario
-        data_customer_regimenfiscal.created_at = pendulum.now(tz=TZ)
-        data_customer_regimenfiscal.updated_at = pendulum.now(tz=TZ)
-        customer_name_regimen_repository.customer_regimen_add(
-            data_customer_regimenfiscal
-        )
-        customer_address_repository = CustomerAddressRepository(session_manager)
-        data_customer_addresss.updated_by = usuario
-        data_customer_addresss.created_by = usuario
-        data_customer_addresss.created_at = pendulum.now(tz=TZ)
-        data_customer_addresss.updated_at = pendulum.now(tz=TZ)
-        customer_address_repository.customer_address_add(data_customer_addresss)
+        customer_account_repository = CustomerAccountRepository(session_manager)
+        data_customer_account.created_by = usuario
+        data_customer_account.updated_by = usuario
+        data_customer_account.created_at = pendulum.now(tz=TZ)
+        data_customer_account.updated_at = pendulum.now(tz=TZ) 
+        customer_account_repository.customer_accounts_add(data_customer_account)
 
         return Ok("Customer created")
+
+@register_action("negotiation.customer-names-with-regimen.created") 
+def customer_name_with_regimen(informacion, context):
+    with SessionManager() as session_manager:
+        usuario = context["email"]
+        
+        customer_name = informacion['customer_name']
+        customer_name_regimen = informacion['customer_name_regimen']
+
+
+        if 'name' in customer_name:
+            customer_name['customer_name'] = customer_name.pop('name')
+
+        informacion['customer_name'] = customer_name
+
+        for item in customer_name_regimen:
+            lista_customer_regimen = item
+
+        CustomerAndRegimen = CustomerNames(**informacion['customer_name'])
+        customer_name_regimen = lista_customer_regimen
+
+        if 'customer_names_regimen_id' in customer_name_regimen:
+            customer_name_regimen['customer_name_regimenfiscal_id'] = customer_name_regimen.pop('customer_names_regimen_id')
+
+        customer_name_regimen_fiscal = customer_name_regimen
+
+        customer_name_regimen = CustomerNameRegimenFiscal(**customer_name_regimen_fiscal)
+
+        CustomerAndRegimen.created_by = usuario
+        CustomerAndRegimen.created_at = pendulum.now(tz=TZ)
+
+        customer_name_regimen.created_by = usuario
+        customer_name_regimen.created_at = pendulum.now(tz=TZ)
+
+        data_customerNames = CustomerNameRepository(session_manager)
+        data_customer_name_regimen = CustomerNameRegimenRepository(session_manager)
+
+        data_customerNames.customer_name_add(CustomerAndRegimen)
+        data_customer_name_regimen.customer_regimen_add(customer_name_regimen)
+    
+        return Ok("Customer created")
+
+
 
 
 @register_action("billing-collect.customer.list.in")

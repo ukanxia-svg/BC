@@ -43,16 +43,16 @@ class Invoices(ModelBase, table=True):
     total: str = Field(default=None)
     iva_amount: str = Field(default=None)
     ieps_amount: str = Field(default=None)
-    amount_retained: str = Field(default=None)
-    type_retained: str = Field(default=None)
-    iva_amount_withheld: str = Field(default=None)
-    iva_cat_taxes_id: uuid.UUID = Field(
-        default=None, foreign_key=f"{SCHEMA_BILLING}.cat_taxes.cat_tax_id"
-    )
     ieps_cat_taxes_id: uuid.UUID = Field(
         default=None, foreign_key=f"{SCHEMA_BILLING}.cat_taxes.cat_tax_id"
     )
+    amount_retained: str = Field(default=None)
+    type_retained: str = Field(default=None)
+    iva_amount_withheld: str = Field(default=None)
     withheld_iva_cat_taxes_id: uuid.UUID = Field(
+        default=None, foreign_key=f"{SCHEMA_BILLING}.cat_taxes.cat_tax_id"
+    )
+    iva_cat_taxes_id: uuid.UUID = Field(
         default=None, foreign_key=f"{SCHEMA_BILLING}.cat_taxes.cat_tax_id"
     )
     cat_metodopago_sat_id: uuid.UUID = Field(
@@ -77,8 +77,7 @@ class Invoices(ModelBase, table=True):
     discount: str = Field(default=None)
     cat_invoice_outer_id_id: uuid.UUID = Field(default=None)
     cat_serie_id: uuid.UUID = Field(
-        default=None,
-        foreign_key=f"{SCHEMA_BILLING}.cat_series.cat_serie_id"
+        default=None, foreign_key=f"{SCHEMA_BILLING}.cat_series.cat_serie_id"
     )
     created_by: str = Field(default=None)
     updated_by: str = Field(default=None)
