@@ -16,7 +16,7 @@ class CatPeriodTypes(ModelBase, table=True):
     long_name: Optional[str] = Field(default=None)
     object_status_id: Optional[uuid.UUID] = Field(
         default=None,
-        foreign_key=f"{SCHEMA_BILLING}.object_status.object_status_id"    
+        foreign_key=f"{SCHEMA_BILLING}.object_status.object_status_id"
     )
 
 class FlatFees(ModelBase, table=True):
