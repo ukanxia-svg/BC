@@ -76,10 +76,10 @@ def invoice_promissory_note_add(data, context):
         with SessionManager() as session_manager:
             usuario = context["email"]
             invoice_promissory_note = InvoicePromissoryNote(**data)
-
             date_str = data['invoice_promissory_note_date'].replace("'", "")
             invoice_promissory_note.invoice_promissory_note_date = datetime.strptime(date_str, "%d-%m%Y")
 
+            invoice_promissory_note.invoice_promissory_note_user = usuario
             invoice_promissory_note.updated_by = usuario
             invoice_promissory_note.created_by = usuario
             invoice_promissory_note.updated_at = pendulum.now(tz=TZ)

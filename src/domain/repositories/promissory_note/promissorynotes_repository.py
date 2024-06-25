@@ -17,6 +17,7 @@ from domain.entities.catalogs.object_status import ObjectStatus
 from domain.entities.catalogs.cat_status import CatStatus
 from domain.entities.catalogs.cat_formapago_sat import CatFormaPagoSat
 from domain.entities.invoice.invoice_classification import InvoiceClassification
+from domain.entities.companies.company import Company
 from domain.entities.promissory_note.invoice_promissory_note import (
     InvoicePromissoryNote,
 )
@@ -180,15 +181,11 @@ class PromissoryNoteRepository:
                 Invoices.total,
                 amount_related_credit_note.c.related_amount_credit_note,
                 amount_related_payment.c.related_amount_payment,
-                amount_related_promissory_note.c.related_amount_promissory_note,
-                (Invoices.subtotal - 
-                func.coalesce(amount_related_credit_note.c.related_amount_credit_note, 0) -
-                func.coalesce(amount_related_payment.c.related_amount_payment, 0) -
-                func.coalesce(amount_related_promissory_note.c.related_amount_promissory_note, 0)
-                ).label("balance"),
-                (amount_related_credit_note.c.related_amount_credit_note +
-                amount_related_payment.c.related_amount_payment +
+                ((func.coalesce(amount_related_credit_note.c.related_amount_credit_note, 0) +
+                func.coalesce(amount_related_payment.c.related_amount_payment, 0)) -
                 amount_related_promissory_note.c.related_amount_promissory_note
+                ).label("balance"),
+                (amount_related_promissory_note.c.related_amount_promissory_note
                 ).label("total_related_amount")
             )
             .select_from(Invoices)
@@ -200,7 +197,7 @@ class PromissoryNoteRepository:
             .outerjoin(amount_related_payment, amount_related_payment.c.invoice_id == Invoices.invoice_id)
             .outerjoin(amount_related_promissory_note, amount_related_promissory_note.c.invoice_id == Invoices.invoice_id)
             .join(ContractInvoice, ContractInvoice.invoice_id == Invoices.invoice_id)
-            .join(Contract, Contract.contract_id == ContractInvoice.contract_id)
+            .join(Contract, Contract.contract_id == ContractInvoice.contract_id and Customers.customer_id == Contract.customer_id and Company.company_id == Contract.company_id)
         )
 
         if _filterPromissory_note.company_id:
@@ -216,23 +213,25 @@ class PromissoryNoteRepository:
 
         results = self.session_manager.session.exec(query).all()
 
-        formatted_results = [
-            {
+        formatted_results = []
+        for result in results:
+            balance = result.balance
+            subtotal = result.subtotal
+
+            if balance > subtotal:
+                raise ValueError("Balance exceeds the subtotal of the invoice.")
+
+            formatted_results.append({
                 "invoice_id": str(result.invoice_id),
                 "folio": result.folio,
                 "forma_pago": result.forma_pago,
                 "date_invoice": result.date_create.isoformat() if result.date_create else "",
                 "currency_short_name": result.currency_short_name,
                 "invoicing_type_name": result.invoicing_type_name,
-                "subtotal": float(result.subtotal) if result.subtotal else 0.0,
-                "total": float(result.total) if result.total else 0.0,
-                "balance": float(result.balance) if result.balance else 0.0,
-                "amount_relaited": float(result.total_related_amount) if result.total_related_amount else 0.0,
-            }
-            for result in results
-        ]
+                "subtotal": result.subtotal,
+                "total": result.total,
+                "balance": result.balance,
+                "amount_relaited": result.total_related_amount,
+            })
 
-        return formatted_results
-
-
-
+        return formatted_results  
