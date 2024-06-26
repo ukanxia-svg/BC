@@ -1,3 +1,15 @@
+## 0.47.3 (2024-06-24)
+
+### Fix
+
+- Actualización del archivo build.yaml
+
+## 0.47.2 (2024-06-21)
+
+### Fix
+
+- **deleted-atributtes**: ieps_cat_taxes_id and withheld_iva_cat_taxes_id were deleted in invoices schema
+
 ## 0.47.1 (2024-06-20)
 
 ### Fix
