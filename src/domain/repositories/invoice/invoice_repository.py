@@ -775,47 +775,6 @@ class InvoiceRepository(BaseRepository):
         query_builder.add_condition_if_present(Invoices.invoice_id, invoice_id)
         query = query_builder.build()
         return query
-    
-    def get_flat_fees(self, filter: FilterBilling):
-        date_init = datetime.strptime(filter.date_init, "%d/%m/%Y").date()
-        date_end = datetime.strptime(filter.date_end, "%d/%m/%Y").date()
-
-        query = select(
-            FlatFees.flat_fee_id.label("id"),
-            Customers.name.label("customer_name"),
-            Contract.short_name.label("contract_name"),
-            CatMonedaSat.name.label("currency_name"),
-            Contract.amount,
-            CatTaxes.tax_number,
-            FlatFees.flat_fee_amount,
-            CatPeriodTypes.name.label("period_type"),
-            FlatFees.date_payment
-        ).join(
-            FlatFees, Contract.contract_id == FlatFees.contract_id, isouter=True
-        ).join(
-            Customers, Contract.customer_id == Customers.customer_id, isouter=True
-        ).join(
-            CatMonedaSat, Contract.cat_moneda_sat_id == CatMonedaSat.cat_moneda_sat_id, isouter=True #Moneda
-        ).join(
-            CatPeriodTypes, FlatFees.cat_period_type_id == CatPeriodTypes.cat_period_type_id, isouter=True
-        ).join(
-            CatTaxes, Contract.cat_tax_id == CatTaxes.cat_tax_id, isouter=True
-        ).where(
-            FlatFees.date_payment.between(date_init, date_end)
-        ).where(
-            FlatFees.object_status_id == FlatFee.ACTIVO.value
-        ).where(
-            Contract.customer_id == filter.customer_id
-        )
-
-        if(filter.contract_id):
-            query = query.where(Contract.contract_id == filter.contract_id)
-        if(filter.company_id):
-            query = query.where(Contract.company_id == filter.company_id)
-        if(filter.subsidiary_id):
-            query = query.where(Contract.subsidiary_id == filter.subsidiary_id)
-
-        return self.session_manager.session.exec(query).all()
 
 class InvoiceFixDataRepository(BaseRepository):
     def __init__(self, model, session) -> None:

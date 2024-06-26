@@ -1,4 +1,3 @@
-import json
 import logging
 from sqlalchemy.exc import IntegrityError
 import pendulum
@@ -12,11 +11,13 @@ from domain.entities.addendas.addendas import (
 from domain.entities.catalogs.object_status import ObjectStatus
 from domain.entities.credit.credit import CfdisRelationship
 from domain.entities.invoice.flat_fee import FlatFees
+from domain.entities.invoice.not_air_sales import NotAirSaleInvoices
 from domain.repositories.addendas.addendas import RegisterAddendasRepository
 from domain.repositories.catalogs.cat_object import CatObjectRepository
-from domain.repositories.invoice.flat_fees_repository import FlatFeesRepository
+from domain.repositories.flat_fees.flat_fee import FlatFeeRepository
 from domain.repositories.invoice.invoice_repository import InvoiceRepository
 from domain.repositories.cfdis.cfdis import CFDIRepository
+from domain.repositories.not_air_sales.not_air_sales import NotAirSalesRepository
 from domain.utils.constants import ErrorCode
 from result import Ok, Err
 from domain.utils.constants import TZ
@@ -90,10 +91,6 @@ def invoice_created(data, context):
                     register_addendas_repository.add_header_register(
                         RegistersAddendasHeaders(**register_header)
                     )
-
-            if global_invoice.get("flat_fees"):
-                flat_fees_repository = FlatFeesRepository(FlatFees, session_manager)
-                flat_fees_repository.insert(global_invoice.get("flat_fees"))
 
             try:
                 data_invoice.customer_id = data_invoice_fixed.customer_id
@@ -210,7 +207,17 @@ def invoice_created(data, context):
                         data_invoice_classification, data_invoice.invoice_id, repository
                     )
 
-                return Ok("invoice created successful")
+                if global_invoice.get("flat_fees"):
+                    flat_fees_repository = FlatFeeRepository(FlatFees, session_manager)
+                    flat_fees_repository.create_flat_fee(
+                        global_invoice.get("flat_fees")
+                    )
+
+                if global_invoice.get("not_air_sales_invoice"):
+                    not_air_sales_repository = NotAirSalesRepository(session_manager)
+                    not_air_sales_repository.add_not_air_sale(NotAirSaleInvoices(**data))
+
+                return Ok("invoice created successful") 
             except Exception as e:
                 return Err(f"Unexpected error: {str(e)}")
 
@@ -506,26 +513,3 @@ def get_policy_name_by_classification(_filterpolicybyclassification, context):
         filter_results = invoice_repo.get_policy_name_by_classification(filters)
 
         return Ok(filter_results)
-    
-@register_action("billing-collect.flat-fee.get.in")
-def get_flat_fees(data, context):
-    with SessionManager() as session_manager:
-        invoice_repository = InvoiceRepository(Invoices, session_manager)
-
-        if(not(
-            data.get("date_init") and 
-            data.get("date_end") and
-            data.get("customer_id") and
-            data.get("company_id")
-        )):
-            return Err(ErrorCode.MISSING_ARGUMENTS.value)
-        
-        results = invoice_repository.get_flat_fees(FilterBilling(**data))
-        formatted_results = [
-                replace_to_str(
-                    {column: getattr(result, column) for column in result._fields}
-                )
-                for result in results
-            ]
-        
-        return Ok(formatted_results)

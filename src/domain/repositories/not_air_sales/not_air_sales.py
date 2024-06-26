@@ -10,7 +10,7 @@ class NotAirSalesRepository:
     def __init__(self, session_manager) -> None:
         self.session_manager = session_manager
 
-    def add_not_air_sale(self, sale: NotAirSaleInvoices):
+    def add_not_air_sales_invoice(self, sale: NotAirSaleInvoices):
         self.session_manager.session.add(sale)
 
     def sales_get(self) -> None:

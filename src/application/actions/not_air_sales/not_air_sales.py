@@ -23,12 +23,3 @@ def get_not_air_sales(data, context):
         ]
     
         return Ok(formatted_results)
-
-@register_action("billing-collect.not-air-sales.create.in")
-def get_not_air_sales(data, context):
-    with SessionManager() as session_manager:
-        not_air_sales_repository = NotAirSalesRepository(session_manager)
-        
-        not_air_sales_repository.add_not_air_sale(NotAirSaleInvoices(**data))
-
-        return Ok("Sale added successfully")
