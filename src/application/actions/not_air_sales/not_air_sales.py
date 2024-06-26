@@ -1,6 +1,6 @@
 import logging
 from application.actions.custom_action import register_action
-from domain.entities.invoice.not_air_sales import NotAirSales
+from domain.entities.invoice.not_air_sales import NotAirSaleInvoices
 from domain.repositories.not_air_sales.not_air_sales import NotAirSalesRepository
 from domain.utils.replace_to_str import replace_to_str
 from result import Ok
@@ -29,8 +29,6 @@ def get_not_air_sales(data, context):
     with SessionManager() as session_manager:
         not_air_sales_repository = NotAirSalesRepository(session_manager)
         
-        not_air_sales_repository.add_not_air_sale(
-            NotAirSales(**data)
-        )
+        not_air_sales_repository.add_not_air_sale(NotAirSaleInvoices(**data))
 
         return Ok("Sale added successfully")

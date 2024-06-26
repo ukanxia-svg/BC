@@ -3,7 +3,7 @@ import datetime
 from typing import Optional
 from ..base_entity import ModelBase
 
-from sqlmodel import Field
+from sqlmodel import Field, SQLModel
 from domain.utils.constants import SCHEMA_BILLING
 
 class NotAirSales(ModelBase, table=True):
@@ -59,4 +59,23 @@ class NotAirSaleDetails(ModelBase, table=True):
     object_status_id: Optional[uuid.UUID] = Field(
         default=None,
         foreign_key=f"{SCHEMA_BILLING}.object_status.object_status_id"    
+    )
+
+class NotAirSaleInvoices(SQLModel, table=True):
+    __tablename__ = "not_air_sale_invoices"
+    __table_args__ = { "schema": SCHEMA_BILLING, "extend_existing": True }
+    __primary_key_name__ = "not_air_sale_invoice_id"
+    not_air_sale_invoice_id: uuid.UUID = Field(primary_key=True, default=None)
+    not_air_sale_detail_id: uuid.UUID = Field(
+        default=None,
+        foreign_key=f"{SCHEMA_BILLING}.not_air_sale_details.not_air_sale_detail_id"
+    )
+    invoice_id: uuid.UUID = Field(
+        default=None,
+        foreign_key=f"{SCHEMA_BILLING}.invoices.invoice_id"
+    )
+    subtotal_amount: Optional[float] = Field(default=0)
+    object_status_id: Optional[uuid.UUID] = Field(
+        default=None,
+        foreign_key=f"{SCHEMA_BILLING}.object_status.object_status_id"
     )
