@@ -25,6 +25,7 @@ class CustomerRepository:
 
     def customer_add(self, customer: Customers):
         self.session_manager.session.add(customer)
+        self.session_manager.session.flush() 
 
     def link_customer(self, _filterupdate: UpdateCustomer):
         query = select(Customers).where(
@@ -83,7 +84,7 @@ class CustomerRepository:
 
                 query_regimen = (
                     select(CustomerNameRegimenFiscal, CatRegimenfiscalSat)
-                    .join(CatRegimenfiscalSat, CustomerNameRegimenFiscal.regimenfiscal_id == CatRegimenfiscalSat.cat_regimenfiscal_sat_id)
+                    .join(CatRegimenfiscalSat, CustomerNameRegimenFiscal.cat_regimenfiscal_sat_id == CatRegimenfiscalSat.cat_regimenfiscal_sat_id)
                     .where(CustomerNameRegimenFiscal.customer_name_id == name.customer_name_id)
                 )
                 regimen_results = self.session_manager.session.exec(query_regimen).all()
@@ -146,7 +147,7 @@ class CustomerRepository:
             ).join(CustomerNames, Customers.customer_id == CustomerNames.customer_id)
             .join(CustomerAddress, CustomerNames.customer_name_id == CustomerAddress.customer_name_id)
             .join(CustomerNameRegimenFiscal, CustomerNames.customer_name_id == CustomerNameRegimenFiscal.customer_name_id)
-            .join(CatRegimenfiscalSat, CustomerNameRegimenFiscal.regimenfiscal_id == CatRegimenfiscalSat.cat_regimenfiscal_sat_id)
+            .join(CatRegimenfiscalSat, CustomerNameRegimenFiscal.cat_regimenfiscal_sat_id == CatRegimenfiscalSat.cat_regimenfiscal_sat_id)
         ).order_by(Customers.name).limit(5)
         if not name:
             results= self.session_manager.session.exec(query).all()
@@ -349,7 +350,7 @@ class CustomerRepository:
 
         crs_subquery = (
         select( CustomerNameRegimenFiscal.customer_name_id, CatRegimenfiscalSat.name.label("preferend_regimen_fiscal_name"))
-            .join(CatRegimenfiscalSat, CatRegimenfiscalSat.cat_regimenfiscal_sat_id == CustomerNameRegimenFiscal.regimenfiscal_id)
+            .join(CatRegimenfiscalSat, CatRegimenfiscalSat.cat_regimenfiscal_sat_id == CustomerNameRegimenFiscal.cat_regimenfiscal_sat_id)
             .where(CustomerNameRegimenFiscal.is_preference == True)
             .subquery()
         )
@@ -376,6 +377,8 @@ class CustomerNameRepository:
 
     def customer_name_add(self, customer_name: CustomerNames):
         self.session_manager.session.add(customer_name)
+        self.session_manager.session.flush()
+
 
 
 class CustomerNameRegimenRepository:

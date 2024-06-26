@@ -1,3 +1,55 @@
+## 0.47.3 (2024-06-24)
+
+### Fix
+
+- Actualización del archivo build.yaml
+
+## 0.47.2 (2024-06-21)
+
+### Fix
+
+- **deleted-atributtes**: ieps_cat_taxes_id and withheld_iva_cat_taxes_id were deleted in invoices schema
+
+## 0.47.1 (2024-06-20)
+
+### Fix
+
+- Squashed commit of the following
+
+## 0.47.0 (2024-06-20)
+
+### Feat
+
+- **status-created-credit-notes**: The status of a credit note created is unrelated
+- **added-atributtes**: atributtes was added in general public schema
+- **added-cat_document_type_id**: cat_document_type_id was added en general public entity
+
+## 0.46.2 (2024-06-20)
+
+### Fix
+
+- **se-corrige-obtencion-de-filtros**: se corrige mongo_manager
+
+## 0.46.1 (2024-06-20)
+
+### Fix
+
+- **correccion-de-variable-de-entorno**: se corrige en infraestructura el nombre de la variable de entorno
+
+## 0.46.0 (2024-06-18)
+
+### Feat
+
+- **changed-onject_status_id**: The object status id field is updated on invoices according to balance
+- **updated-atributte**: The object_status_id field is updated in credit notes to send to cancellation
+
+### Fix
+
+- **deleted-raise**: raise was deleted
+- **deleted-commit**: commit was deleted
+- **deleted-cat**: cat was deleted
+- **correction-was-changed**: Pedro's correction was changed
+
 ## 0.45.1 (2024-06-13)
 
 ### Fix
