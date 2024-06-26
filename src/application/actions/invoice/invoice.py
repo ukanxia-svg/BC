@@ -215,7 +215,7 @@ def invoice_created(data, context):
 
                 if global_invoice.get("not_air_sales_invoice"):
                     not_air_sales_repository = NotAirSalesRepository(session_manager)
-                    not_air_sales_repository.add_not_air_sale(NotAirSaleInvoices(**data))
+                    not_air_sales_repository.add_not_air_sales_invoice(NotAirSaleInvoices(**data))
 
                 return Ok("invoice created successful") 
             except Exception as e:
