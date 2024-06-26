@@ -117,12 +117,3 @@ class FlatFee(Enum):
         obj = object.__new__(cls)
         obj._value_ = id
         return obj
-    
-@unique
-class FlatFee(Enum):
-    ACTIVO = "819800ff-bf03-4b7f-a714-0ce1a4c3793c",
-
-    def __new__(cls, id):
-        obj = object.__new__(cls)
-        obj._value_ = id
-        return obj
