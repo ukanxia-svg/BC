@@ -63,7 +63,7 @@ class CatSeriesRepository(BaseRepository):
     def get_series_by_company(self, filters: FilterSeries):
         query = (
             select(CatSeries.cat_document_type_id, CatSeries.name, CatSeries.object_status_id,
-                   CatSeries.is_electronic, CatSeries.cat_serie_id).where(CatSeries.company_id == filters.company_id)
+                   CatSeries.is_electronic, CatSeries.cat_serie_id, CatSeries.sender_address_id).where(CatSeries.company_id == filters.company_id)
         )
 
         if filters.cat_document_type_id:
@@ -77,6 +77,6 @@ class CatSeriesRepository(BaseRepository):
         series = []
         for result in results:
             series.append({
-                "cat_serie_id": result.cat_serie_id, "cat_document_type_id": result.cat_document_type_id, "name": result.name, "object_status_id": result.object_status_id, "is_electronic": result.is_electronic
+                "cat_serie_id": result.cat_serie_id, "cat_document_type_id": result.cat_document_type_id, "name": result.name, "object_status_id": result.object_status_id, "is_electronic": result.is_electronic, "sender_address_id": result.sender_address_id
                 })
         return series

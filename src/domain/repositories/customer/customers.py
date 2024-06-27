@@ -1,5 +1,4 @@
 
-import sqlmodel
 from domain.entities.customers.customers import CustomerAccounts, Customers
 from domain.entities.customers.customer_address import CustomerAddress
 from domain.entities.customers.customer_names import CustomerNames
@@ -342,34 +341,85 @@ class CustomerRepository:
 
     def search_or_list_customers(self, filters: FilterBilling) -> List[dict]:
         ca_subquery = (
-            select(CustomerAddress.customer_name_id, CustomerAddress.zip_code)
+            select(CustomerAddress.customer_name_id, CustomerAddress.street, CustomerAddress.customer_address_id, CustomerAddress.neighborhood, CustomerAddress.outdoor_number, CustomerAddress.zip_code)
             .join(CustomerAddressPreference, CustomerAddress.customer_address_id == CustomerAddressPreference.customer_address_id)
             .where(CustomerAddressPreference.subsidiary_id == filters.subsidiary_id)
             .subquery()
         )
 
         crs_subquery = (
-        select( CustomerNameRegimenFiscal.customer_name_id, CatRegimenfiscalSat.name.label("preferend_regimen_fiscal_name"))
+            select(
+                CustomerNameRegimenFiscal.customer_name_id,
+                CatRegimenfiscalSat.cat_regimenfiscal_sat_id,
+                CatRegimenfiscalSat.name.label('regimen_fiscal_name'),
+                CatRegimenfiscalSat.regimenfiscal_sat.label('regimen_fiscal_sat')
+            )
             .join(CatRegimenfiscalSat, CatRegimenfiscalSat.cat_regimenfiscal_sat_id == CustomerNameRegimenFiscal.cat_regimenfiscal_sat_id)
             .where(CustomerNameRegimenFiscal.is_preference == True)
             .subquery()
         )
 
+        combined_regimenes_subquery = (
+            select(
+                CustomerNameRegimenFiscal.customer_name_id,
+                func.json_build_object(
+                    'regimen_fiscal_preference', func.json_build_object(
+                        'cat_regimenfiscal_sat_id', crs_subquery.c.cat_regimenfiscal_sat_id,
+                        'regimen_fiscal_name', crs_subquery.c.regimen_fiscal_name,
+                        'regimen_fiscal_sat', crs_subquery.c.regimen_fiscal_sat
+                    ),
+                    'all_regimen_fiscals', func.array_agg(
+                        func.json_build_object(
+                            'regimen_fiscal_sat_id', CatRegimenfiscalSat.cat_regimenfiscal_sat_id,
+                            'regimen_fiscal_name', CatRegimenfiscalSat.name,
+                            'regimen_fiscal_sat', CatRegimenfiscalSat.regimenfiscal_sat
+                        )
+                    )
+                ).label("regimenes_fiscales")
+            )
+            .join(crs_subquery, crs_subquery.c.customer_name_id == CustomerNameRegimenFiscal.customer_name_id)
+            .join(CatRegimenfiscalSat, CatRegimenfiscalSat.cat_regimenfiscal_sat_id == CustomerNameRegimenFiscal.cat_regimenfiscal_sat_id)
+            .group_by(CustomerNameRegimenFiscal.customer_name_id, crs_subquery.c.cat_regimenfiscal_sat_id, crs_subquery.c.regimen_fiscal_name, crs_subquery.c.regimen_fiscal_sat)
+            .subquery()
+        )
+
         query = (
-            select(Customers.customer_id, Customers.name, Customers.short_name, Customers.object_status_id, CustomerNames.rfc, CustomerNames.customer_name, ca_subquery.c.zip_code, crs_subquery.c.preferend_regimen_fiscal_name)
+            select(
+                Customers.customer_id,
+                Customers.name,
+                Customers.short_name,
+                Customers.object_status_id,
+                CustomerNames.customer_name_id,
+                CustomerNames.rfc,
+                CustomerNames.customer_name,
+                ca_subquery.c.zip_code,
+                ca_subquery.c.street,
+                ca_subquery.c.neighborhood,
+                ca_subquery.c.outdoor_number,
+                ca_subquery.c.customer_address_id,
+                combined_regimenes_subquery.c.regimenes_fiscales
+            )
             .join(SharedCustomers, SharedCustomers.customer_id == Customers.customer_id)
             .join(CustomerNames, CustomerNames.customer_id == Customers.customer_id)
             .join(CustomerNamesPreferences, CustomerNamesPreferences.customer_name_id == CustomerNames.customer_name_id)
             .outerjoin(ca_subquery, ca_subquery.c.customer_name_id == CustomerNames.customer_name_id)
-            .outerjoin(crs_subquery, crs_subquery.c.customer_name_id == CustomerNames.customer_name_id)
+            .outerjoin(combined_regimenes_subquery, combined_regimenes_subquery.c.customer_name_id == CustomerNames.customer_name_id)
             .where(CustomerNamesPreferences.subsidiary_id == filters.subsidiary_id)
         )
 
         results = self.session_manager.session.exec(query).all()
         customers_preference = []
         for result in results:
-            customers_preference.append({"customer_id": result.customer_id, "name": result.name, "short_name": result.short_name ,"customer_name": result.customer_name, "rfc": result.rfc, "zip_code": result.zip_code, "regimen_fiscal": result.preferend_regimen_fiscal_name}) 
+            customers_preference.append({"customer_id": result.customer_id, "customer_address_id": result.customer_address_id, "customer_name_id": result.customer_name_id, "name": result.name, "short_name": result.short_name ,"customer_name": result.customer_name, "rfc": result.rfc, "street": result.street, "neighborhood": result.neighborhood, "outdoor_number": result.outdoor_number ,"zip_code": result.zip_code, "regimenes_fiscales": result.regimenes_fiscales }) 
         return customers_preference
+    
+    def get_customers_names_by_id(self, customer_id: str) -> List[dict]:
+        query = select(CustomerNames).where(CustomerNames.customer_id == customer_id)
+        results = self.session_manager.session.exec(query).all()
+        customers_names = []
+        for result in results:
+            customers_names.append({"customer_id": result.customer_id, "customer_name_id": result.customer_name_id ,"customer_name": result.customer_name, "rfc": result.rfc }) 
+        return customers_names
     
 class CustomerNameRepository:
     def __init__(self, session_manager) -> None:
