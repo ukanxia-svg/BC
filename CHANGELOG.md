@@ -1,3 +1,13 @@
+## 0.49.0 (2024-06-27)
+
+### Feat
+
+- **new-function-to-generate-xml**: new functions to generate xml
+
+### Fix
+
+- **change-version-protobus**: change version protobus
+
 ## 0.48.0 (2024-06-26)
 
 ### Feat
