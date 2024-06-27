@@ -1,3 +1,18 @@
+## 0.48.0 (2024-06-26)
+
+### Feat
+
+- Not air sales CRUD
+- Get not air sales
+
+### Fix
+
+- Changed wrong function call
+- PR fixes
+- Deleted repeated flat fee
+- Addendas fixes
+- Flat fees changes
+
 ## 0.47.3 (2024-06-24)
 
 ### Fix

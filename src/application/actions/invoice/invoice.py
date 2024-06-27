@@ -1,4 +1,3 @@
-import json
 import logging
 from sqlalchemy.exc import IntegrityError
 import pendulum
@@ -11,17 +10,21 @@ from domain.entities.addendas.addendas import (
 )
 from domain.entities.catalogs.object_status import ObjectStatus
 from domain.entities.credit.credit import CfdisRelationship
+from domain.entities.invoice.flat_fee import FlatFees
+from domain.entities.invoice.not_air_sales import NotAirSaleInvoices
 from domain.repositories.addendas.addendas import RegisterAddendasRepository
 from domain.repositories.catalogs.cat_object import CatObjectRepository
+from domain.repositories.flat_fees.flat_fee import FlatFeeRepository
 from domain.repositories.invoice.invoice_repository import InvoiceRepository
 from domain.repositories.cfdis.cfdis import CFDIRepository
+from domain.repositories.not_air_sales.not_air_sales import NotAirSalesRepository
 from domain.utils.constants import ErrorCode
 from result import Ok, Err
 from domain.utils.constants import TZ
 from domain.utils.business_constants import Business_constants
 from domain.entities.invoice.invoice_classification import InvoiceClassification
 from domain.utils.constants import TZ
-from domain.utils.data_sanitization_utils import sanatize_data
+from domain.utils.data_sanitization_utils import deep_type_to_string, sanatize_data
 from domain.utils.replace_to_str import replace_to_str
 from domain.utils.status_enums import Facturas
 from domain.utils.validation_data import (
@@ -57,7 +60,6 @@ USER_ACTIONS = "MJTH"
 
 logger = logging.getLogger(__name__)
 
-
 @register_action("billing-collect.invoice.create.in")
 def invoice_created(data, context):
 
@@ -89,6 +91,7 @@ def invoice_created(data, context):
                     register_addendas_repository.add_header_register(
                         RegistersAddendasHeaders(**register_header)
                     )
+
             try:
                 data_invoice.customer_id = data_invoice_fixed.customer_id
                 data_invoice.date_invoice = pendulum.now(tz=TZ)
@@ -152,7 +155,6 @@ def invoice_created(data, context):
                                 for register_detail in details.get(
                                     "registers_addendas_details"
                                 ):
-                                    print("Register: ", register_detail)
                                     register_addendas_repository.add_details_register(
                                         RegistersAddendasDetails(**register_detail)
                                     )
@@ -205,10 +207,19 @@ def invoice_created(data, context):
                         data_invoice_classification, data_invoice.invoice_id, repository
                     )
 
-                return Ok("invoice created successful")
+                if global_invoice.get("flat_fees"):
+                    flat_fees_repository = FlatFeeRepository(FlatFees, session_manager)
+                    flat_fees_repository.create_flat_fee(
+                        global_invoice.get("flat_fees")
+                    )
+
+                if global_invoice.get("not_air_sales_invoice"):
+                    not_air_sales_repository = NotAirSalesRepository(session_manager)
+                    not_air_sales_repository.add_not_air_sales_invoice(NotAirSaleInvoices(**data))
+
+                return Ok("invoice created successful") 
             except Exception as e:
                 return Err(f"Unexpected error: {str(e)}")
-
 
 def import_retained_calculations(amount_retained, type_retained, subtotal):
     if type_retained == "Millar":
@@ -217,7 +228,6 @@ def import_retained_calculations(amount_retained, type_retained, subtotal):
     elif type_retained == "Porcentaje":
         return (amount_retained / 100) * subtotal
     return 0
-
 
 def flight_plane_create(
     data, email, invoice_id, detail: InvoiceDetails, iva, exchange_rate, repository

@@ -7,6 +7,7 @@ from domain.entities.catalogs.cat_moneda_sat import CatMonedaSat
 from domain.entities.catalogs.cat_taxes import CatTaxes
 from domain.entities.contracts.contracts import Contract
 from domain.entities.contracts.contracts_invoice import ContractsInvoice
+from domain.entities.invoice.flat_fee import CatPeriodTypes, FlatFees
 from domain.entities.models import PaymentInvoice
 from domain.entities.promissory_note.invoice_promissory_note import (
     InvoicePromissoryNote,
@@ -31,7 +32,7 @@ from domain.entities.invoice.billing_policy_setup import PolicySetup
 from datetime import datetime
 from domain.entities.catalogs.cat_status import CatStatus
 from domain.entities.catalogs.object_status import ObjectStatus
-from domain.utils.status_enums import Facturas, Generico
+from domain.utils.status_enums import Facturas, FlatFee, Generico
 from domain.utils.data_sanitization_utils import sanatize_data
 
 from domain.entities.invoice.invoice_fix_data import InvoiceFixData
@@ -774,7 +775,6 @@ class InvoiceRepository(BaseRepository):
         query_builder.add_condition_if_present(Invoices.invoice_id, invoice_id)
         query = query_builder.build()
         return query
-
 
 class InvoiceFixDataRepository(BaseRepository):
     def __init__(self, model, session) -> None:
