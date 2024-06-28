@@ -1,3 +1,10 @@
+## 0.49.1 (2024-06-28)
+
+### Fix
+
+- :bug: Correccion archivo makefile
+- :bug: Correccion de servicios clientes y compañias
+
 ## 0.49.0 (2024-06-27)
 
 ### Feat
