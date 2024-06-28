@@ -177,11 +177,12 @@ def invoice_created(data, context):
                 cfdi_repository = CFDIRepository(session_manager)
                 proxy = StatusProxy()            
    
-                for relationship in global_invoice["related_cfdis"]:
-                    relationship["object_status_id"] = proxy.buscar_por_nombre(
-                        "SUSTITUCION", relationship["object_status_id"]
-                    )
-                    cfdi_repository.cfdi_add_relationship(CfdisRelationship(**relationship))
+                if "related_cfdis" in global_invoice and global_invoice["related_cfdis"]:
+                    for relationship in global_invoice["related_cfdis"]:
+                        relationship["object_status_id"] = proxy.buscar_por_nombre(
+                            "SUSTITUCION", relationship["object_status_id"]
+                        )
+                        cfdi_repository.cfdi_add_relationship(CfdisRelationship(**relationship))
 
                 data_invoice_fixed.created_by = email
                 data_invoice_fixed.updated_by = email
