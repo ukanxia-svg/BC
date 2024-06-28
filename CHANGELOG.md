@@ -1,3 +1,9 @@
+## 0.49.2 (2024-06-28)
+
+### Fix
+
+- **correcion-de-bug-para-las-clases-que-tienen-el-link-data**: se añade propiedad de ForwardRef
+
 ## 0.49.1 (2024-06-28)
 
 ### Fix
