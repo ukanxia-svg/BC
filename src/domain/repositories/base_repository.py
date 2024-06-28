@@ -1,4 +1,4 @@
-from sqlalchemy import func, or_, select, and_
+from sqlalchemy import func, or_, select, and_, distinct
 from sqlalchemy.sql import operators
 from sqlalchemy.sql.expression import cast
 from sqlalchemy.dialects.postgresql import TSVECTOR
@@ -66,8 +66,20 @@ class BaseRepository:
                 )
         return query.all()
 
-    def find_by_with_joins(self, filters, joins=None, additional_criteria=None):
-        query = self.session.query(self.model)
+    def find_by_with_joins(
+            self,
+            filters,
+            joins=None,
+            additional_criteria=None,
+            selected_columns=None,
+            distinct_results=False,
+    ):
+        if selected_columns:
+            query = self.session.query(*selected_columns)
+        else:
+            query = self.session.query(self.model)
+
+        query = query.select_from(self.model)
 
         if joins:
             for join_model, left_column, right_column in joins:
@@ -80,7 +92,20 @@ class BaseRepository:
                 additional_filters = criteria_with_operators(model, criteria)
                 query = query.filter(and_(*additional_filters))
 
-        return query.all()
+        if distinct_results:
+            query = query.distinct()
+
+        statement = query.statement
+
+        from sqlalchemy.dialects import postgresql
+
+        compiled_stmt = statement.compile(
+            dialect=postgresql.dialect(), compile_kwargs={"literal_binds": True}
+        )
+        print(str(compiled_stmt))
+        result = query.all()
+
+        return result
 
     def find_by_name(self, name):
         return self.session.query(self.model).filter(self.model.name == name).all()
