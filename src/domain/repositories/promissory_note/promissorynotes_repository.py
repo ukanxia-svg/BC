@@ -21,6 +21,7 @@ from domain.entities.catalogs.cat_taxes import CatTaxes
 from domain.entities.promissory_note.promissory_notes import PromissoryNote
 
 from domain.utils.data_sanitization_utils import formattedStartEndDate
+from domain.utils.response_message import ErrorMessage
 
 logger = logging.getLogger(__name__)
 
@@ -33,12 +34,17 @@ class PromissoryNoteRepository:
     def promissory_note_add(self, promissory_note):
         self.session_manager.session.add(promissory_note)
 
+    def promissory_note_delete(self, promissory_note):
+        self.session_manager.session.delete(promissory_note)
+
     def promissory_note_list(self, _filterPromissory_note: FilterPromissoryNote):
         try:
             amount_related_promissory_note = (
                 select(
                     InvoicePromissoryNote.promissory_note_id,
-                    func.sum(InvoicePromissoryNote.related_amount).label("related_amount"),
+                    func.sum(InvoicePromissoryNote.related_amount).label(
+                        "related_amount"
+                    ),
                 )
                 .group_by(InvoicePromissoryNote.promissory_note_id)
                 .subquery()
@@ -50,7 +56,10 @@ class PromissoryNoteRepository:
                     PromissoryNote.consecutive,
                     PromissoryNote.amount,
                     amount_related_promissory_note.c.related_amount,
-                    (PromissoryNote.amount - amount_related_promissory_note.c.related_amount).label("balance"),
+                    (
+                        PromissoryNote.amount
+                        - amount_related_promissory_note.c.related_amount
+                    ).label("balance"),
                     Customers.customer_id,
                     Customers.short_name.label("customer_short_name"),
                     Contract.contract_id,
@@ -60,22 +69,40 @@ class PromissoryNoteRepository:
                     PromissoryNote.tax_id,
                     CatTaxes.tax_percentage,
                     ObjectStatus.object_status_id,  # Incluir object_status_id en la selección
-                    CatStatus.name.label("status_name")
+                    CatStatus.name.label("status_name"),
                 )
-                .join(amount_related_promissory_note, PromissoryNote.promissory_note_id == amount_related_promissory_note.c.promissory_note_id, isouter=True)
+                .join(
+                    amount_related_promissory_note,
+                    PromissoryNote.promissory_note_id
+                    == amount_related_promissory_note.c.promissory_note_id,
+                    isouter=True,
+                )
                 .join(Contract, Contract.contract_id == PromissoryNote.contract_id)
                 .join(Customers, Customers.customer_id == Contract.customer_id)
-                .join(CatTaxes, CatTaxes.cat_tax_id == PromissoryNote.tax_id, isouter=True)
-                .join(ObjectStatus, ObjectStatus.object_status_id == PromissoryNote.object_status_id)  # Unión con ObjectStatus
-                .join(CatStatus, CatStatus.cat_status_id == ObjectStatus.cat_status_id)  # Unión con CatStatus para obtener el nombre
+                .join(
+                    CatTaxes, CatTaxes.cat_tax_id == PromissoryNote.tax_id, isouter=True
+                )
+                .join(
+                    ObjectStatus,
+                    ObjectStatus.object_status_id == PromissoryNote.object_status_id,
+                )  # Unión con ObjectStatus
+                .join(
+                    CatStatus, CatStatus.cat_status_id == ObjectStatus.cat_status_id
+                )  # Unión con CatStatus para obtener el nombre
             )
 
             if _filterPromissory_note.company_id:
-                query = query.where(Contract.company_id == _filterPromissory_note.company_id)
+                query = query.where(
+                    Contract.company_id == _filterPromissory_note.company_id
+                )
             if _filterPromissory_note.customer_id:
-                query = query.where(Customers.customer_id == _filterPromissory_note.customer_id)
+                query = query.where(
+                    Customers.customer_id == _filterPromissory_note.customer_id
+                )
             if _filterPromissory_note.contract_id:
-                query = query.where(Contract.contract_id == _filterPromissory_note.contract_id)
+                query = query.where(
+                    Contract.contract_id == _filterPromissory_note.contract_id
+                )
             if _filterPromissory_note.year:
                 query = query.where(Contract.year == _filterPromissory_note.year)
             if _filterPromissory_note.date_init:
@@ -92,7 +119,9 @@ class PromissoryNoteRepository:
                     "promissory_note_id": str(result.promissory_note_id),
                     "consecutive": result.consecutive,
                     "amount": float(result.amount),
-                    "related_amount": float(result.related_amount) if result.related_amount else None,
+                    "related_amount": (
+                        float(result.related_amount) if result.related_amount else None
+                    ),
                     "balance": float(result.balance),
                     "customer_id": str(result.customer_id),
                     "customer_short_name": result.customer_short_name,
@@ -101,9 +130,11 @@ class PromissoryNoteRepository:
                     "settled": result.settled,
                     "tax_amount": float(result.tax_amount),
                     "tax_id": str(result.tax_id),
-                    "tax_percentage": float(result.tax_percentage) if result.tax_percentage else None,
+                    "tax_percentage": (
+                        float(result.tax_percentage) if result.tax_percentage else None
+                    ),
                     "object_status_id": str(result.object_status_id),
-                    "status_name": result.status_name
+                    "status_name": result.status_name,
                 }
                 for result in results
             ]
@@ -137,7 +168,7 @@ class PromissoryNoteRepository:
             return response
         except Exception as e:
             logger.error(f"action_response: {e}")
-            return f"Unexpected error: {str(e)}"
+            return ErrorMessage.PROMISSORY_NOTE_LIST.value
 
     def promissory_note_invoice(self, _filterPromissory_note):
         try:
@@ -195,5 +226,47 @@ class PromissoryNoteRepository:
             response = self.session_manager.session.exec(query).all()
             return response
         except Exception as e:
-            logger.error(f"action_response: {e}")
-            return f"Unexpected error: {str(e)}"
+            logger.error(f"promissory_note_invoice: {e}")
+            return ErrorMessage.PROMISSORY_NOTE_LIST.value
+
+    def get_balance_promissory_note(self, promissory_note_id):
+        invoice = select(
+            func.sum(InvoicePromissoryNote.related_amount).label("balance")
+        ).where(InvoicePromissoryNote.promissory_note_id == promissory_note_id)
+
+        # validar otras facturas
+        other_invoice = 0
+
+        query = invoice  # + other_invoice
+
+        result = self.session_manager.session.exec(query).all()
+        return result
+
+    def get_promissory_note_id(self, promissory_note_id):
+        query = select(PromissoryNote).where(
+            PromissoryNote.promissory_note_id == promissory_note_id
+        )
+
+        result = self.session_manager.session(query).one_or_none()
+
+        return result
+
+
+class InvoicePromissoryNoteRepository:
+    def __init__(self, session_manager) -> None:
+        self.session_manager = session_manager
+
+    def promissory_note_add(self, invoice_promissory_note):
+        self.session_manager.session.add(invoice_promissory_note)
+
+    def promissory_note_delete(self, invoice_promissory_note):
+        self.session_manager.session.delete(invoice_promissory_note)
+
+    def get_invoice_promissory_note(self, invoice_id):
+        query = select(InvoicePromissoryNote).where(
+            InvoicePromissoryNote.invoice_id == invoice_id
+        )
+
+        invoice_promissory_note = self.session.exec(query).all()
+
+        return invoice_promissory_note

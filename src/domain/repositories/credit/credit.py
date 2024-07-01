@@ -326,3 +326,17 @@ class CreditNoteInvoiceRepository:
         creditNoteInvoice.updated_at = pendulum.now(tz=TZ)
 
         self.session_manager.session.add(creditNoteInvoice)
+
+    def get_balance_invoice_credit_note(self, invoice_id):
+        query = select(
+            func.sum(CreditNoteInvoice.total_related).label("total_related")
+        ).where(CreditNoteInvoice.invoice_id == invoice_id)
+
+        balance = self.session_manager.exec(query).one_or_none()
+
+        if balance:
+            balance = round(balance.total_related, 2) if balance.total_related else 0
+        else:
+            balance = 0
+
+        return balance
