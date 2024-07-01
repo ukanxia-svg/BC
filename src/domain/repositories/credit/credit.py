@@ -95,7 +95,7 @@ class CreditNoteRepository:
             CatTaxes.tax_percentage.label("iva_tax_percentage"),
             CreditNoteDetail.withheld_iva_cat_taxes_id,
             CatTaxes.name.label("iva_retenido_name"),
-            CreditNote.tax_amount_withheld,
+            CreditNote.iva_amount_withheld,
             CreditNoteDetail.ieps_cat_taxes_id,
             ElectronicPostmark.tracking_folio,
             ElectronicPostmark.uuid_postmark,
@@ -132,7 +132,7 @@ class CreditNoteRepository:
             if filter.subtotal_end != None:
                 query = query.where(CreditNote.subtotal <= filter.subtotal_end)
             # if filter.tax != None:
-            #     query = query.where(CreditNote.tax_amount == filter.tax)
+            #     query = query.where(CreditNote.iva_amount == filter.tax)
             if filter.total != None:
                 query = query.where(CreditNote.total == filter.total)
             if filter.currency != None:
@@ -147,8 +147,6 @@ class CreditNoteRepository:
         compiled_stmt = query.compile(
             dialect=postgresql.dialect(), compile_kwargs={"literal_binds": True}
         )
-
-        print(compiled_stmt, "1111")
 
         try:
             return self.session.session.execute(query).all()
