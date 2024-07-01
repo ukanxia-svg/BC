@@ -1,3 +1,15 @@
+## 0.50.0 (2024-07-01)
+
+### Feat
+
+- **Payment**: Se añade la funcion para la desaplicación de pagos - factura
+
+### Fix
+
+- **Payment**: Se corrigen las excepciones por mensajes personalizados
+- **Actualizacion-protobus**: Actualizacion Protobus
+- **Merge**: Se realiza un merge de la rama de dev y se arreglan las diferencias
+
 ## 0.49.3 (2024-06-28)
 
 ### Fix
