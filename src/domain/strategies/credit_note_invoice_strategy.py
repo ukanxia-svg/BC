@@ -14,7 +14,7 @@ class CreditNoteInvoiceStrategy(QueryStrategy):
             is_outer=True,
         )
         query_builder.add_join(
-            CreditNoteInvoice,
+            Invoices,
             CreditNoteInvoice.invoice_id == Invoices.invoice_id,
             is_outer=True,
         )

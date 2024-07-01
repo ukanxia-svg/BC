@@ -148,11 +148,7 @@ class CreditNoteRepository:
             dialect=postgresql.dialect(), compile_kwargs={"literal_binds": True}
         )
 
-        try:
-            return self.session.session.execute(query).all()
-        except Exception as e:
-            print(f"Error ejecutando consulta: {e}")
-            return []
+        return self.session_manager.session.execute(query).all()
 
     def credit_note_cfdi_search(self, filter: FilterBilling, isAFilteredSearch):
         CatRegimenFiscalSat = self.create_table("cat_regimenfiscal_sat")
