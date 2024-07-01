@@ -159,4 +159,12 @@ def get_search_or_list_customers(data, context):
         logger.error( f"Error de integridad de datos: {e}", stack_info=True, exc_info=True)
         return Err(ErrorCode.ERROR_INTEGRITY.value)
     
+@register_action("billing-collect.customers-names-by-id.list.in")
+def get_customers_names_by_id(data, context):
+    with SessionManager() as session_manager:
+        filters = FilterBilling(**data)
+        customer_name_repo = CustomerRepository(session_manager)
+        customer_names = customer_name_repo.get_customers_names_by_id(filters.customer_id)
+        return Ok(customer_names)
+    
 

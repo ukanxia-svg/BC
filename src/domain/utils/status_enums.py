@@ -111,6 +111,16 @@ class DocumentTypes(Enum):
 
 
 @unique
+class FlatFee(Enum):
+    ACTIVO = ("819800ff-bf03-4b7f-a714-0ce1a4c3793c",)
+
+    def __new__(cls, id):
+        obj = object.__new__(cls)
+        obj._value_ = id
+        return obj
+
+
+@unique
 class PromissoryNote(Enum):
     PENDIENTE = ("a7b45b7c-c9ce-445d-827f-26ee620933a3", "PENDIENTE")
     PARCIALMENTE = ("10722dff-83b7-4e0d-bb7b-12cc289d4d3c", "PARCIALMENTE")

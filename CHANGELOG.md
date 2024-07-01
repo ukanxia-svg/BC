@@ -1,3 +1,53 @@
+## 0.49.3 (2024-06-28)
+
+### Fix
+
+- Actualización de archivo build.yaml
+
+## 0.49.2 (2024-06-28)
+
+### Fix
+
+- **correcion-de-bug-para-las-clases-que-tienen-el-link-data**: se añade propiedad de ForwardRef
+
+## 0.49.1 (2024-06-28)
+
+### Fix
+
+- :bug: Correccion archivo makefile
+- :bug: Correccion de servicios clientes y compañias
+
+## 0.49.0 (2024-06-27)
+
+### Feat
+
+- **new-function-to-generate-xml**: new functions to generate xml
+
+### Fix
+
+- **change-version-protobus**: change version protobus
+
+## 0.48.0 (2024-06-26)
+
+### Feat
+
+- Not air sales CRUD
+- Get not air sales
+
+### Fix
+
+- Changed wrong function call
+- PR fixes
+- Deleted repeated flat fee
+- Addendas fixes
+- Flat fees changes
+
+## 0.47.3 (2024-06-24)
+
+### Fix
+
+- Actualización del archivo build.yaml
+
 ## 0.47.2 (2024-06-21)
 
 ### Fix

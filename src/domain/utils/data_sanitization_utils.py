@@ -10,6 +10,8 @@ def deep_type_to_string(data):
         data = data.to_dict()
 
     if isinstance(data, (uuid.UUID, datetime, date, time, Decimal, int)):
+        if isinstance(data, bool):
+            return data
         return str(data)
     elif isinstance(data, Mapping):
         return {key: deep_type_to_string(value) for key, value in data.items()}

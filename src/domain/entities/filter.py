@@ -41,6 +41,7 @@ class FilterBilling(BaseModel):
     amount_end: Optional[int] = Field(default=None)
     status: Optional[str] = Field(default=None)
     object_status_id: Optional[uuid.UUID] = Field(default=None)
+    contract_id: Optional[uuid.UUID] = Field(default=None)
 
 class UpdateCustomer(BaseModel):
     associate: Optional[bool] = Field(default=0)
