@@ -930,84 +930,92 @@ def delete_relationship_payment_invoice(data, context):
     subsidiary_id = data["subsidiary_id"]
     payment_id = data["payment_id"]
     object_status_id = PromissoryNote.PARCIALMENTE.value
+    try:
+        session = SessionManager().session
+        with session.begin():
 
-    session = SessionManager().session
-    with session.begin():
-
-        for ids in payment_invoices:
-            payment_invoice_result = RelationshipPaymentInvoiceRepository(
-                session
-            ).get_relationship_payment_invoice_id(ids)
-
-            if payment_invoice_result.contract_id:
-                invoice_promissory_note = InvoicePromissoryNoteRepository(
+            for ids in payment_invoices:
+                payment_invoice_result = RelationshipPaymentInvoiceRepository(
                     session
-                ).get_invoice_promissory_note(payment_invoice_result.invoice_id)
+                ).get_relationship_payment_invoice_id(ids)
 
-                if invoice_promissory_note:
-                    for item in invoice_promissory_note:
-                        InvoicePromissoryNoteRepository(session).promissory_note_delete(
-                            item
-                        )
+                if payment_invoice_result.contract_id:
+                    invoice_promissory_note = InvoicePromissoryNoteRepository(
+                        session
+                    ).get_invoice_promissory_note(payment_invoice_result.invoice_id)
 
-                        promissory_note_balance = PromissoryNoteRepository(
-                            session
-                        ).get_balance_promissory_note(
-                            item.invoice_promissory_note_id,
-                        )
-
-                        promissory_note_temporal = ePromissoryNote()
-
-                        if float(promissory_note_balance.balance) == 0:
-                            object_status_id = PromissoryNote.TOTALMENTE.value
-                        else:
-                            promissory_note_temporal = PromissoryNoteRepository(
+                    if invoice_promissory_note:
+                        for item in invoice_promissory_note:
+                            InvoicePromissoryNoteRepository(
                                 session
-                            ).get_promissory_note_id(
-                                invoice_promissory_note.promissory_note_id
+                            ).promissory_note_delete(item)
+
+                            promissory_note_balance = PromissoryNoteRepository(
+                                session
+                            ).get_balance_promissory_note(
+                                item.invoice_promissory_note_id,
                             )
 
-                            if (
-                                promissory_note_temporal.amount
-                                == promissory_note_balance.balance
-                            ):
-                                object_status_id = PromissoryNote.PENDIENTE.value
+                            promissory_note_temporal = ePromissoryNote()
 
-                        promissory_note_temporal.object_status_id = object_status_id
-                        PromissoryNoteRepository(session).promissory_note_add(
-                            promissory_note_temporal
-                        )
+                            if float(promissory_note_balance.balance) == 0:
+                                object_status_id = PromissoryNote.TOTALMENTE.value
+                            else:
+                                promissory_note_temporal = PromissoryNoteRepository(
+                                    session
+                                ).get_promissory_note_id(
+                                    invoice_promissory_note.promissory_note_id
+                                )
 
-            RelationshipPaymentInvoiceRepository(session).payment_invoice_delete(ids)
+                                if (
+                                    promissory_note_temporal.amount
+                                    == promissory_note_balance.balance
+                                ):
+                                    object_status_id = PromissoryNote.PENDIENTE.value
 
-            invoice_balance = calc_invoice_balance(
-                session, payment_invoice_result.invoice_id
-            )
+                            promissory_note_temporal.object_status_id = object_status_id
+                            PromissoryNoteRepository(session).promissory_note_add(
+                                promissory_note_temporal
+                            )
 
-            if invoice_balance == 0:
-                object_status_id = Facturas.PAGADA.value
-            else:
-                if (
-                    invoice_balance != payment_invoice_result.subtotal
-                    and subsidiary_id == Subsidiaries.NACIONAL.value
-                ):
-                    object_status_id = Facturas.PAGADA_PARCIALMENTE.value
+                RelationshipPaymentInvoiceRepository(session).payment_invoice_delete(
+                    ids
+                )
+
+                invoice_balance = calc_invoice_balance(
+                    session, payment_invoice_result.invoice_id
+                )
+
+                if invoice_balance == 0:
+                    object_status_id = Facturas.PAGADA.value
                 else:
-                    object_status_id = Facturas.PENDIENTE_DE_PAGO.value
+                    if (
+                        invoice_balance != payment_invoice_result.subtotal
+                        and subsidiary_id == Subsidiaries.NACIONAL.value
+                    ):
+                        object_status_id = Facturas.PAGADA_PARCIALMENTE.value
+                    else:
+                        object_status_id = Facturas.PENDIENTE_DE_PAGO.value
 
-            update_object_status(
-                session, Invoices, payment_invoice_result.invoice_id, object_status_id
-            )
+                update_object_status(
+                    session,
+                    Invoices,
+                    payment_invoice_result.invoice_id,
+                    object_status_id,
+                )
 
-            payment_balance = calc_payment_invoice(session, payment_id)
+                payment_balance = calc_payment_invoice(session, payment_id)
 
-            if payment_balance == 0:
-                object_status_id = Pagos.TOTALMENTE_APLICADO_COPAN.value
-            elif payment_invoice_result.total_amount == payment_balance:
-                object_status_id = Pagos.SIN_APLICAR_COPAN.value
-            else:
-                object_status_id = Pagos.PARCIALMENTE_APLICADO_COPAN.value
+                if payment_balance == 0:
+                    object_status_id = Pagos.TOTALMENTE_APLICADO_COPAN.value
+                elif payment_invoice_result.total_amount == payment_balance:
+                    object_status_id = Pagos.SIN_APLICAR_COPAN.value
+                else:
+                    object_status_id = Pagos.PARCIALMENTE_APLICADO_COPAN.value
 
-            update_object_status(session, Payment, payment_id, object_status_id)
+                update_object_status(session, Payment, payment_id, object_status_id)
 
-    return Ok(OkMessage.SUCCESSFUL_OPERATION.value)
+        return Ok(OkMessage.SUCCESSFUL_OPERATION.value)
+    except Exception as e:
+        logger.error(f"Action: delete_relationship_payment_invoice: {e}")
+        return Err(ErrorMessage.PAYMENT_COULD_NOT_BE_RELEASED.value)

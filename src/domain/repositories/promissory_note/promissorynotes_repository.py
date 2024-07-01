@@ -21,6 +21,7 @@ from domain.entities.catalogs.cat_taxes import CatTaxes
 from domain.entities.promissory_note.promissory_notes import PromissoryNote
 
 from domain.utils.data_sanitization_utils import formattedStartEndDate
+from domain.utils.response_message import ErrorMessage
 
 logger = logging.getLogger(__name__)
 
@@ -167,7 +168,7 @@ class PromissoryNoteRepository:
             return response
         except Exception as e:
             logger.error(f"action_response: {e}")
-            return f"Unexpected error: {str(e)}"
+            return ErrorMessage.PROMISSORY_NOTE_LIST.value
 
     def promissory_note_invoice(self, _filterPromissory_note):
         try:
@@ -225,8 +226,8 @@ class PromissoryNoteRepository:
             response = self.session_manager.session.exec(query).all()
             return response
         except Exception as e:
-            logger.error(f"action_response: {e}")
-            return f"Unexpected error: {str(e)}"
+            logger.error(f"promissory_note_invoice: {e}")
+            return ErrorMessage.PROMISSORY_NOTE_LIST.value
 
     def get_balance_promissory_note(self, promissory_note_id):
         invoice = select(
