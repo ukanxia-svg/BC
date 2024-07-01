@@ -14,10 +14,7 @@ class SessionManager:
 
             utils = Utils("secretsmanager", "us-east-1")
             DB_SECRET = json.loads(utils.get_secret(os.environ["DB_SECRET_NAME"]))
-            # DB_SECRET["connection_string"]
-            CONNECTION_STRING = (
-                "postgresql://dbadmin:49Mn#xMJ6GNUej@localhost:1054/postgres"
-            )
+            CONNECTION_STRING = DB_SECRET["connection_string"]
 
         self.engine = create_engine(CONNECTION_STRING)
         self.session = Session(self.engine)
