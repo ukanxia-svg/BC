@@ -8,6 +8,8 @@ from domain.entities.catalogs.cat_taxes import CatTaxes
 from domain.entities.catalogs.object_status import ObjectStatus
 from domain.entities.catalogs.cat_status import CatStatus
 from domain.entities.catalogs.cat_conversion_type import cat_conversion_type
+from domain.entities.contracts.contracts import Contract
+from domain.entities.invoice.contract_invoice import ContractInvoice
 from domain.entities.payments.payments import Payment
 from domain.entities.invoice.invoices import Invoices as Invoice
 from domain.entities.companies.company import Company
@@ -20,6 +22,9 @@ from domain.entities.filter import FilterBilling, UpdateCustomer
 from datetime import datetime
 from sqlalchemy import MetaData, Table
 from domain.entities.filter import FilterPaymentInvoice
+from domain.entities.promissory_note.invoice_promissory_note import (
+    InvoicePromissoryNote,
+)
 from domain.utils.paginate import paginate
 from domain.utils.requests import RequestRPaymentInvoice
 import logging
@@ -226,6 +231,8 @@ class PaymentRepository:
         ObjectsValidate = [
             Pagos.CREADO_COPAN.value,
             Pagos.SIN_APLICAR_COPAN.value,
+            Pagos.PAGADO_PARCIAL.value,
+            Pagos.PAGADO_TOTAL.value,
             None,
         ]
 
@@ -285,6 +292,16 @@ class RelationshipPaymentInvoiceRepository:
     def __init__(self, session) -> None:
         self.session = session
         self.logger = logging.getLogger(__name__)
+
+    def payment_invoice_delete(self, payment_invoice_id):
+
+        query = select(PaymentInvoice).where(
+            PaymentInvoice.payment_invoice_id == payment_invoice_id
+        )
+        payment_invoice = self.session.exec(query).one_or_none()
+
+        if payment_invoice:
+            self.session.delete(payment_invoice)
 
     def get_invoices_list(self, _filterpaymentinvoice: FilterPaymentInvoice):
 
@@ -759,14 +776,7 @@ class RelationshipPaymentInvoiceRepository:
     def verify_available_invoice(self, invoice_id: str):
 
         try:
-            # stmt_amount_related_invoices = (
-            #     select(
-            #         PaymentInvoice.invoice_id,
-            #         func.sum(PaymentInvoice.amount_related).label("amount_related"),
-            #     )
-            #     .group_by(PaymentInvoice.invoice_id)
-            #     .subquery()
-            # )
+
             stmt_amount_related_invoices = (
                 select(
                     PaymentInvoice.invoice_id,
@@ -853,18 +863,23 @@ class RelationshipPaymentInvoiceRepository:
         except Exception as e:
             raise Exception(f"{e}")
 
-    def get_relationship_payment_invoice(self, invoice_id: str, payment_id: str):
+    def get_relationship_payment_invoice(self, invoice_id, payment_id=None):
 
         try:
-            stmt_verify_exist_relationship = (
-                select(PaymentInvoice)
-                .where(PaymentInvoice.invoice_id == invoice_id)
-                .where(PaymentInvoice.payment_id == payment_id)
-            )
+            stmt_verify_exist_relationship = select(PaymentInvoice)
+
+            if invoice_id:
+                stmt_verify_exist_relationship = stmt_verify_exist_relationship.where(
+                    PaymentInvoice.invoice_id == invoice_id
+                )
+            if payment_id:
+                stmt_verify_exist_relationship = stmt_verify_exist_relationship.where(
+                    PaymentInvoice.payment_id == payment_id
+                )
 
             result = self.session.exec(stmt_verify_exist_relationship)
 
-            return result.first()
+            return result.all()
         except Exception as e:
             raise Exception(f"{e}")
 
@@ -873,3 +888,53 @@ class RelationshipPaymentInvoiceRepository:
 
     def apply_rollback(self):
         self.session.rollback()
+
+    def get_relationship_payment_invoice_id(self, payment_invoice_id: str):
+
+        query = (
+            select(
+                Invoice.subtotal.label("subtotal"),
+                Invoice.subsidiary_id.label("subsidiary_id"),
+                Payment.total_amount.label("total_amount"),
+                PaymentInvoice.invoice_id.label("invoice_id"),
+                PaymentInvoice.payment_id.label("payment_id"),
+                ContractInvoice.contract_id.label("contract_id"),
+            )
+            .join(Invoice, Invoice.invoice_id == PaymentInvoice.invoice_id)
+            .join(Payment, Payment.payment_id == PaymentInvoice.payment_id)
+            .join(
+                ContractInvoice,
+                ContractInvoice.invoice_id == PaymentInvoice.invoice_id,
+                isouter=True,
+            )
+            .where(PaymentInvoice.payment_invoice_id == payment_invoice_id)
+        )
+        payment_invoice = self.session.exec(query).one_or_none()
+
+        return payment_invoice
+
+    def get_conversion_type_id(self, cat_conversion_type_id):
+        query = select(cat_conversion_type).where(
+            cat_conversion_type.cat_conversion_type_id == cat_conversion_type_id
+        )
+        return self.session.exec(query).one_or_none()
+
+    def get_relationship_payment_payment_id(self, payment_id):
+        balance = 0
+        query = (
+            select(
+                func.sum(PaymentInvoice.amount_related).label("total_related"),
+                # func.sum(PaymentInvoice.amount_tax),
+                # func.sum(PaymentInvoice.retention)
+                (Payment.financial_expense).label("financial_expense"),
+            )
+            .join(Payment, Payment.payment_id == PaymentInvoice.payment_id)
+            .where(PaymentInvoice.payment_id == payment_id)
+        )
+
+        result = self.session.exec(query).one_or_none()
+
+        if result:
+            balance = float(result.total_related) + float(result.financial_expense)
+
+        return balance
