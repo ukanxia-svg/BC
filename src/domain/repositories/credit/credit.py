@@ -43,19 +43,15 @@ class CreditNoteRepository:
         self.session_manager = session_manager
 
     def create_credit_note(self, credit_note: CreditNote, usuario: str) -> CreditNote:
-        credit_note.updated_by = usuario
         credit_note.created_by = usuario
         credit_note.created_at = pendulum.now(tz=TZ)
-        credit_note.updated_at = pendulum.now(tz=TZ)
         credit_note.credit_note_date = pendulum.now(tz=TZ)
         credit_note.object_status_id = NotasDeCredito.PENDIENTE_DE_RELACIONAR.value
         self.session_manager.session.add(credit_note)
 
     def credit_note_add(self, creditNote: CreditNote, usuario):
-        creditNote.updated_by = usuario
         creditNote.created_by = usuario
         creditNote.created_at = pendulum.now(tz=TZ)
-        creditNote.updated_at = pendulum.now(tz=TZ)
         creditNote.credit_note_date = pendulum.now(tz=TZ)
         creditNote.object_status_id = NotasDeCredito.PENDIENTE_DE_RELACIONAR.value
 
@@ -282,10 +278,8 @@ class CreditNoteDetailRepository:
         self.session_manager = session_manager
 
     def credit_note_detail_add(self, creditNoteDetail: CreditNoteDetail, usuario):
-        creditNoteDetail.updated_by = usuario
         creditNoteDetail.created_by = usuario
         creditNoteDetail.created_at = pendulum.now(tz=TZ)
-        creditNoteDetail.updated_at = pendulum.now(tz=TZ)
 
         self.session_manager.session.add(creditNoteDetail)
 
@@ -297,10 +291,8 @@ class CreditNoteFixedDataRepository:
     def credit_note_fixed_data_add(
         self, creditNoteFixedData: CreditNoteFixedData, usuario
     ):
-        creditNoteFixedData.updated_by = usuario
         creditNoteFixedData.created_by = usuario
         creditNoteFixedData.created_at = pendulum.now(tz=TZ)
-        creditNoteFixedData.updated_at = pendulum.now(tz=TZ)
 
         self.session_manager.session.add(creditNoteFixedData)
 
@@ -320,10 +312,8 @@ class CreditNoteInvoiceRepository:
         self.session_manager = session_manager
 
     def add_credit_note_invoince(self, creditNoteInvoice: CreditNoteInvoice, usuario):
-        creditNoteInvoice.updated_by = usuario
         creditNoteInvoice.created_by = usuario
         creditNoteInvoice.created_at = pendulum.now(tz=TZ)
-        creditNoteInvoice.updated_at = pendulum.now(tz=TZ)
 
         self.session_manager.session.add(creditNoteInvoice)
 
