@@ -1,3 +1,10 @@
+## 0.52.0 (2024-07-02)
+
+### Feat
+
+- **Update-requirements**: Se actualiza la versión del ds-potobus
+- **Payment-Invoice**: Se añade un nuevo evento para lsiatr a detalle la relacion pago-factura
+
 ## 0.51.0 (2024-07-02)
 
 ### Feat
