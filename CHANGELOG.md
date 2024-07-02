@@ -1,3 +1,16 @@
+## 0.51.0 (2024-07-02)
+
+### Feat
+
+- **credit-notes**: the creation and listing of credit notes is fixed
+- **create-credit-note**: you can crate a credit note
+
+### Fix
+
+- **deleted-updates**: updates was deleted in tables
+- **changed-session_manager**: Session manager was changed
+- **credit-notes-list**: the view to list credit notes is fixed
+
 ## 0.50.0 (2024-07-01)
 
 ### Feat
