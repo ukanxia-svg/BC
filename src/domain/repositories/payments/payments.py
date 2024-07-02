@@ -10,6 +10,7 @@ from domain.entities.catalogs.cat_status import CatStatus
 from domain.entities.catalogs.cat_conversion_type import cat_conversion_type
 from domain.entities.contracts.contracts import Contract
 from domain.entities.invoice.contract_invoice import ContractInvoice
+from domain.entities.invoice.invoice_fix_data import InvoiceFixData
 from domain.entities.payments.payments import Payment
 from domain.entities.invoice.invoices import Invoices as Invoice
 from domain.entities.companies.company import Company
@@ -28,7 +29,7 @@ from domain.entities.promissory_note.invoice_promissory_note import (
 from domain.utils.paginate import paginate
 from domain.utils.requests import RequestRPaymentInvoice
 import logging
-from domain.utils.constants import TZ
+from domain.utils.constants import TZ, WITHOUT_FOLIO
 from sqlalchemy import Boolean
 from domain.utils.status_enums import Facturas, Pagos
 from domain.utils.response_message import ErrorMessage
@@ -231,8 +232,8 @@ class PaymentRepository:
         ObjectsValidate = [
             Pagos.CREADO_COPAN.value,
             Pagos.SIN_APLICAR_COPAN.value,
-            Pagos.PAGADO_PARCIAL.value,
-            Pagos.PAGADO_TOTAL.value,
+            Pagos.TOTALMENTE_APLICADO_COPAN.value,
+            Pagos.PARCIALMENTE_APLICADO_COPAN.value,
             None,
         ]
 
@@ -877,9 +878,9 @@ class RelationshipPaymentInvoiceRepository:
                     PaymentInvoice.payment_id == payment_id
                 )
 
-            result = self.session.exec(stmt_verify_exist_relationship)
+            result = self.session.exec(stmt_verify_exist_relationship).all()
 
-            return result.all()
+            return result
         except Exception as e:
             raise Exception(f"{e}")
 
@@ -938,3 +939,92 @@ class RelationshipPaymentInvoiceRepository:
             balance = float(result.total_related) + float(result.financial_expense)
 
         return balance
+
+    def get_relationship_payment_invoice_detail(self, payment_id):
+
+        try:
+            result = []
+
+            invoice_related_amount = (
+                select(
+                    PaymentInvoice.invoice_id.label("id"),
+                    func.sum(PaymentInvoice.amount_related).label(
+                        "invoice_related_amount"
+                    ),
+                )
+                .group_by(PaymentInvoice.invoice_id)
+                .subquery()
+            )
+
+            query = (
+                select(
+                    InvoiceFixData.formatted_folio.label("formatted_folio"),
+                    Invoice.date_invoice.label("date_invoice"),
+                    Contract.short_name.label("contract_short_name"),
+                    PaymentInvoice.reference_bankfeed.label("reference_bankfeed"),
+                    CatTaxes.tax_percentage.label("tax_percentage"),
+                    Invoice.total.label("total"),
+                    Invoice.subtotal.label("subtotal"),
+                    invoice_related_amount.c.invoice_related_amount.label(
+                        "invoice_related_amount"
+                    ),
+                )
+                .join(PaymentInvoice, PaymentInvoice.invoice_id == Invoice.invoice_id)
+                .join(InvoiceFixData, Invoice.invoice_id == InvoiceFixData.invoice_id)
+                .join(
+                    invoice_related_amount,
+                    invoice_related_amount.c.id == Invoice.invoice_id,
+                )
+                .join(CatTaxes, CatTaxes.cat_tax_id == Invoice.iva_cat_taxes_id)
+                .join(
+                    ContractInvoice,
+                    ContractInvoice.invoice_id == Invoice.invoice_id,
+                    isouter=True,
+                )
+                .join(
+                    Contract,
+                    Contract.contract_id == ContractInvoice.contract_id,
+                    isouter=True,
+                )
+            )
+
+            query = query.where(PaymentInvoice.payment_id == payment_id)
+
+            payment_invoice_detail = self.session.exec(query).all()
+            if len(payment_invoice_detail) > 0:
+
+                for item in payment_invoice_detail:
+                    result.append(
+                        {
+                            "formatted_folio": (
+                                item.formatted_folio
+                                if item.formatted_folio
+                                else WITHOUT_FOLIO
+                            ),
+                            "date_invoice": (item.date_invoice),
+                            "contract_short_name": (
+                                item.contract_short_name
+                                if item.contract_short_name
+                                else WITHOUT_FOLIO
+                            ),
+                            "reference_bankfeed": (
+                                item.reference_bankfeed
+                                if item.reference_bankfeed
+                                else WITHOUT_FOLIO
+                            ),
+                            "tax_percentage": (item.tax_percentage),
+                            "total": (item.total if item.total else 0),
+                            "subtotal": (item.subtotal if item.subtotal else 0),
+                            "invoice_related_amount": (
+                                item.invoice_related_amount
+                                if item.invoice_related_amount
+                                else 0
+                            ),
+                        }
+                    )
+
+            return result
+
+        except Exception as e:
+            logging.error(f"get_relationship_payment_invoice_detail: {e}")
+            raise ErrorMessage.PAYMENT_NO_FOUND.value

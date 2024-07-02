@@ -96,8 +96,8 @@ def payment_create_in(information, context):
         tax = CatTaxesRepository(session_manager).get_cat_taxes(data_payment.cat_tax_id)
         tax_amount = data_payment.total_amount * tax.tax_number
         data_payment.subtotal_amount = data_payment.total_amount - tax_amount
-        data_payment.object_status_id = "018ef37c-244c-7c98-9730-cd609b2e57ac"
-        data_payment.subsidiary_id = "a6c95600-4146-431d-afe8-5fa5a6048725"
+        data_payment.object_status_id = Pagos.CREADO_COPAN.value
+        data_payment.subsidiary_id = Subsidiaries.NACIONAL.value
         payment_repository = PaymentRepository(session_manager)
         payment_repository.payment_add(data_payment)
 
@@ -377,7 +377,7 @@ def create_relationship_payment_invoice(payload_data, context):
                                 invoice.invoice_id, data.payments_list[0].payment_id
                             )
 
-                            if payment_invoice_model is None:
+                            if len(payment_invoice_model) == 0:  # is None:
 
                                 payment_invoice_row = {
                                     "payment_invoice_id": invoice.payment_invoice_id,
@@ -511,7 +511,7 @@ def create_relationship_payment_invoice(payload_data, context):
                                 data.invoices_list[0].invoice_id, payment.payment_id
                             )
 
-                            if payment_invoice_model is None:
+                            if len(payment_invoice_model) == 0:
 
                                 payment_invoice_row = {
                                     "payment_invoice_id": payment.payment_invoice_id,
@@ -1019,3 +1019,21 @@ def delete_relationship_payment_invoice(data, context):
     except Exception as e:
         logger.error(f"Action: delete_relationship_payment_invoice: {e}")
         return Err(ErrorMessage.PAYMENT_COULD_NOT_BE_RELEASED.value)
+
+
+@register_action("billing-collect.payment-invoice-detail.list.in")
+def get_payment_invoice_list(data, context):
+    payment_id = data["payment_id"]
+    result = {}
+    try:
+        session = SessionManager().session
+        with session.begin():
+            payment_invoice = RelationshipPaymentInvoiceRepository(
+                session
+            ).get_relationship_payment_invoice_detail(payment_id)
+
+            return Ok(payment_invoice)
+
+    except Exception as e:
+        logger.error(f"get_payment_invoice_list: {e}")
+        return Err(ErrorMessage.PAYMENT_NO_FOUND.value)

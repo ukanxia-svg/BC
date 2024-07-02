@@ -129,3 +129,6 @@ class Subsidiaries(Enum):
         obj._value_ = id
         obj.descripcion = descripcion
         return obj
+
+
+WITHOUT_FOLIO = "S/F"
