@@ -26,6 +26,7 @@ from domain.entities.promissory_note.promissory_notes import PromissoryNote as e
 
 from domain.utils.data_sanitization_utils import formattedStartEndDate
 from domain.utils.status_enums import Facturas, PromissoryNote
+from domain.utils.response_message import ErrorMessage
 
 logger = logging.getLogger(__name__)
 
@@ -37,6 +38,9 @@ class PromissoryNoteRepository:
 
     def promissory_note_add(self, promissory_note):
         self.session_manager.session.add(promissory_note)
+
+    def promissory_note_delete(self, promissory_note):
+        self.session_manager.session.delete(promissory_note)
 
     def promissory_get_by_invoice_promissory(self, invoice_id, promissory_note_id,):
         query = select(InvoicePromissoryNote).where(
@@ -169,7 +173,9 @@ class PromissoryNoteRepository:
             amount_related_promissory_note = (
                 select(
                     InvoicePromissoryNote.promissory_note_id,
-                    func.sum(InvoicePromissoryNote.related_amount).label("related_amount"),
+                    func.sum(InvoicePromissoryNote.related_amount).label(
+                        "related_amount"
+                    ),
                 )
                 .group_by(InvoicePromissoryNote.promissory_note_id)
                 .subquery()
@@ -202,11 +208,17 @@ class PromissoryNoteRepository:
             )
 
             if _filterPromissory_note.company_id:
-                query = query.where(Contract.company_id == _filterPromissory_note.company_id)
+                query = query.where(
+                    Contract.company_id == _filterPromissory_note.company_id
+                )
             if _filterPromissory_note.customer_id:
-                query = query.where(Customers.customer_id == _filterPromissory_note.customer_id)
+                query = query.where(
+                    Customers.customer_id == _filterPromissory_note.customer_id
+                )
             if _filterPromissory_note.contract_id:
-                query = query.where(Contract.contract_id == _filterPromissory_note.contract_id)
+                query = query.where(
+                    Contract.contract_id == _filterPromissory_note.contract_id
+                )
             if _filterPromissory_note.year:
                 query = query.where(Contract.year == _filterPromissory_note.year)
             if _filterPromissory_note.date_init:
@@ -232,9 +244,11 @@ class PromissoryNoteRepository:
                     "settled": result.settled,
                     "tax_amount": float(result.tax_amount),
                     "tax_id": str(result.tax_id),
-                    "tax_percentage": float(result.tax_percentage) if result.tax_percentage else None,
+                    "tax_percentage": (
+                        float(result.tax_percentage) if result.tax_percentage else None
+                    ),
                     "object_status_id": str(result.object_status_id),
-                    "status_name": result.status_name
+                    "status_name": result.status_name,
                 }
                 for result in results
             ]
@@ -268,7 +282,7 @@ class PromissoryNoteRepository:
             return response
         except Exception as e:
             logger.error(f"action_response: {e}")
-            return f"Unexpected error: {str(e)}"
+            return ErrorMessage.PROMISSORY_NOTE_LIST.value
 
     def promissory_note_invoice(self, _filterPromissory_note):
         amount_related_credit_note = (
