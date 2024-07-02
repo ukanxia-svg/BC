@@ -81,13 +81,20 @@ class PromissoryNoteRepository:
         return True
 
     def promissory_note_update(self, existing_promissory_note, updated_data):
-        if existing_promissory_note:
-            existing_promissory_note.related_amount += float(updated_data['related_amount'])
-            existing_promissory_note.updated_by = updated_data['updated_by']
-            existing_promissory_note.updated_at = updated_data['updated_at']
-            self.session_manager.session.commit()
-            return True
-        return False
+        try:
+            if existing_promissory_note:
+                if 'related_amount' in updated_data:
+                    existing_promissory_note.related_amount += float(updated_data['related_amount'])
+                if 'updated_by' in updated_data:
+                    existing_promissory_note.updated_by = updated_data['updated_by']
+                if 'updated_at' in updated_data:
+                    existing_promissory_note.updated_at = updated_data['updated_at']
+
+                return True
+            return False
+        except ValueError as e:
+            Err(f"Unexpected error: {str(e)}")
+            return False
     
     def promissory_note_object_status_update(self, promissory_note_id):
         amount_related_promissory_note = (
@@ -111,63 +118,66 @@ class PromissoryNoteRepository:
 
 
     def availability_invoice_promissory(self, invoice_id, related_amount):
-        amount_related_credit_note = (
-            select(
-                CreditNoteInvoice.invoice_id.label("invoice_id"),
-                func.coalesce(func.sum(CreditNoteInvoice.subtotal_related), 0).label("related_amount_credit_note"),
+        try:
+            amount_related_credit_note = (
+                select(
+                    CreditNoteInvoice.invoice_id.label("invoice_id"),
+                    func.coalesce(func.sum(CreditNoteInvoice.subtotal_related), 0).label("related_amount_credit_note"),
+                )
+                .group_by(CreditNoteInvoice.invoice_id)
+                .subquery()
             )
-            .group_by(CreditNoteInvoice.invoice_id)
-            .subquery()
-        )
-        amount_related_payment = (
-            select(
-                PaymentInvoice.invoice_id.label("invoice_id"),
-                func.coalesce(func.sum(PaymentInvoice.amount_related), 0).label("related_amount_payment"),
+            amount_related_payment = (
+                select(
+                    PaymentInvoice.invoice_id.label("invoice_id"),
+                    func.coalesce(func.sum(PaymentInvoice.amount_related), 0).label("related_amount_payment"),
+                )
+                .group_by(PaymentInvoice.invoice_id)
+                .subquery()
             )
-            .group_by(PaymentInvoice.invoice_id)
-            .subquery()
-        )
-        amount_related_promissory_note = (
-            select(
-                InvoicePromissoryNote.invoice_id.label("invoice_id"),
-                func.coalesce(func.sum(InvoicePromissoryNote.related_amount), 0).label("related_amount_promissory_note"),
+            amount_related_promissory_note = (
+                select(
+                    InvoicePromissoryNote.invoice_id.label("invoice_id"),
+                    func.coalesce(func.sum(InvoicePromissoryNote.related_amount), 0).label("related_amount_promissory_note"),
+                )
+                .group_by(InvoicePromissoryNote.invoice_id)
+                .subquery()
             )
-            .group_by(InvoicePromissoryNote.invoice_id)
-            .subquery()
-        )
 
-        query = (
-            select(
-                Invoices.subtotal,
-                amount_related_credit_note.c.related_amount_credit_note,
-                amount_related_payment.c.related_amount_payment,
-                amount_related_promissory_note.c.related_amount_promissory_note,
+            query = (
+                select(
+                    Invoices.subtotal,
+                    amount_related_credit_note.c.related_amount_credit_note,
+                    amount_related_payment.c.related_amount_payment,
+                    amount_related_promissory_note.c.related_amount_promissory_note,
+                )
+                .select_from(Invoices)
+                .outerjoin(amount_related_credit_note, amount_related_credit_note.c.invoice_id == Invoices.invoice_id)
+                .outerjoin(amount_related_payment, amount_related_payment.c.invoice_id == Invoices.invoice_id)
+                .outerjoin(amount_related_promissory_note, amount_related_promissory_note.c.invoice_id == Invoices.invoice_id)
+                .where(Invoices.invoice_id == invoice_id)
             )
-            .select_from(Invoices)
-            .outerjoin(amount_related_credit_note, amount_related_credit_note.c.invoice_id == Invoices.invoice_id)
-            .outerjoin(amount_related_payment, amount_related_payment.c.invoice_id == Invoices.invoice_id)
-            .outerjoin(amount_related_promissory_note, amount_related_promissory_note.c.invoice_id == Invoices.invoice_id)
-            .where(Invoices.invoice_id == invoice_id)
-        )
 
-        result = self.session_manager.session.exec(query).first()
+            result = self.session_manager.session.exec(query).first()
 
-        if result:
+            if not result:
+                raise ValueError(ErrorMessage.INVOICE_NO_FOUND.value)
+
             subtotal = float(result.subtotal) if result.subtotal else 0.0
-            credit_note = result.related_amount_credit_note if result.related_amount_credit_note else 0.0
-            payment = result.related_amount_payment if result.related_amount_payment else 0.0
-            promissory_note = result.related_amount_promissory_note if result.related_amount_promissory_note else 0.0
+            credit_note = float(result.related_amount_credit_note) if result.related_amount_credit_note is not None else 0.0
+            payment = float(result.related_amount_payment) if result.related_amount_payment is not None else 0.0
+            promissory_note = float(result.related_amount_promissory_note) if result.related_amount_promissory_note is not None else 0.0
 
             total_related = credit_note + payment + promissory_note
             balance = subtotal - total_related
             related_amount = float(related_amount)
 
             if related_amount > balance:
-                raise False
-            else:
-                return True
-        else:
-            raise ValueError("Invoice not found.")
+                raise ValueError(ErrorMessage.AMOUNT_TO_RELATE_EXCEED.value)
+
+            return True
+        except ValueError as e:
+            return Err(f"Unexpected error: {str(e)}")
 
     def promissory_note_list(self, _filterPromissory_note: FilterPromissoryNote):
         try:

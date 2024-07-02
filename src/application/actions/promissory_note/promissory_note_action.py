@@ -93,7 +93,7 @@ def invoice_promissory_note_add(data, context):
             availability_invoice_promissory = promissory_note_repository.availability_invoice_promissory(data['invoice_id'], data['related_amount'])
 
             if availability_invoice_promissory == False:
-                return Err("The amount to relate exceeds the available balance of the invoice.")
+                return Err(f"Unexpected error: {str(e)}")
             else:
                 pass
 
@@ -114,7 +114,7 @@ def invoice_promissory_note_add(data, context):
                 promissory_note_repository.promissory_note_add(invoice_promissory_note)
             
             if not update_status_promissory_notes(session_manager, promissory_note_repository, invoice_promissory_note.promissory_note_id):
-                return Err("Failed to update promissory note status")
+                return Err(f"Unexpected error: {str(e)}")
 
             return Ok("Created new Invoice Promissory Note")
 
@@ -134,13 +134,10 @@ def update_status_promissory_notes(session_manager, repository, promissory_note_
             elif balance == 0:
                 promissory_note_details.object_status_id = PromissoryNote.PAGADO.value
 
-            session_manager.session.commit()
             return True
         else:
-            print("Failed to calculate balance.")
             return False
     else:
-        print("No existing promissory note found with the given ID")
         return False
     
 @register_action("billing-collect.invoice-promissory-note.delete.in")
