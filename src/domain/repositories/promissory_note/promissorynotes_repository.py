@@ -23,6 +23,7 @@ from domain.entities.promissory_note.invoice_promissory_note import (
 )
 from domain.entities.catalogs.cat_taxes import CatTaxes
 from domain.entities.promissory_note.promissory_notes import PromissoryNote as ePromissoryNote
+from domain.entities.invoice.invoice_fix_data import InvoiceFixData
 
 from domain.utils.data_sanitization_utils import formattedStartEndDate
 from domain.utils.status_enums import Facturas, PromissoryNote
@@ -197,7 +198,7 @@ class PromissoryNoteRepository:
                     ePromissoryNote.tax_id,
                     CatTaxes.tax_percentage,
                     ObjectStatus.object_status_id,
-                    CatStatus.name.label("status_name")
+                    CatStatus.name.label("status_name"),
                 )
                 .join(amount_related_promissory_note, ePromissoryNote.promissory_note_id == amount_related_promissory_note.c.promissory_note_id, isouter=True)
                 .join(Contract, Contract.contract_id == ePromissoryNote.contract_id)
@@ -259,29 +260,57 @@ class PromissoryNoteRepository:
 
     def promissory_note_related(self, _filterPromissory_note: FilterPromissoryNote):
         try:
-
-            query = select(
-                InvoicePromissoryNote.promissory_note_id,
-                InvoicePromissoryNote.invoice_id,
-                Invoices.folio,
-                InvoicePromissoryNote.related_amount,
-                InvoicePromissoryNote.related_tax_amount,
-                InvoicePromissoryNote.invoice_promissory_note_date,
-            ).join(
-                ePromissoryNote.promissory_note_id
-                == InvoicePromissoryNote.promissory_note_id
+            query = (
+                select(
+                    InvoicePromissoryNote.promissory_note_id,
+                    InvoicePromissoryNote.invoice_id,
+                    InvoiceFixData.formatted_folio,
+                    InvoicePromissoryNote.related_amount,
+                    InvoicePromissoryNote.related_tax_amount,
+                    InvoicePromissoryNote.invoice_promissory_note_date,
+                    Invoices.subtotal,
+                    Invoices.total,
+                    ePromissoryNote.tax_amount,
+                    Contract.short_name,
+                )
+                .join(
+                    ePromissoryNote, ePromissoryNote.promissory_note_id == InvoicePromissoryNote.promissory_note_id
+                )
+                .join(
+                    InvoiceFixData, InvoicePromissoryNote.invoice_id == InvoiceFixData.invoice_id
+                )
+                .join(Invoices, InvoicePromissoryNote.invoice_id == Invoices.invoice_id)
+                .join(Contract, InvoicePromissoryNote.contract_id == Contract.contract_id)
             )
 
             if _filterPromissory_note.promissory_note_id:
                 query = query.where(
-                    InvoicePromissoryNote.promissory_note_id
-                    == _filterPromissory_note.promissory_note_id
+                    InvoicePromissoryNote.promissory_note_id == _filterPromissory_note.promissory_note_id
                 )
 
-            response = self.session_manager.session.exec(query).all()
-            return response
+            results = self.session_manager.session.exec(query).all()
+
+            formatted_results = [
+                {
+                    "promissory_note_id": str(result.promissory_note_id),
+                    "invoice_id": str(result.invoice_id),
+                    "folio": result.formatted_folio,
+                    "related_amount": float(result.related_amount) if result.related_amount else 0.0,
+                    "related_tax_amount": float(result.related_tax_amount) if result.related_tax_amount else 0.0,
+                    "invoice_promissory_note_date": result.invoice_promissory_note_date.isoformat() if result.invoice_promissory_note_date else None,
+                    "subtotal": float(result.subtotal) if result.subtotal else 0.0,
+                    "total": float(result.total) if result.total else 0.0,
+                    "tax_amount": float(result.tax_amount) if result.tax_amount else 0.0,
+                    "contract_short_name": result.short_name,
+                }
+                for result in results
+            ]
+
+            logger.debug(f"Formatted results: {formatted_results}")
+
+            return formatted_results
         except Exception as e:
-            logger.error(f"action_response: {e}")
+            logger.error(f"Error in promissory_note_related: {e}")
             return ErrorMessage.PROMISSORY_NOTE_LIST.value
 
     def promissory_note_invoice(self, _filterPromissory_note):
@@ -313,7 +342,7 @@ class PromissoryNoteRepository:
         query = (
             select(
                 Invoices.invoice_id,
-                Invoices.folio,
+                InvoiceFixData.formatted_folio,
                 CatFormaPagoSat.name.label("forma_pago"),
                 Invoices.date_create,
                 CatMonedaSat.short_name.label("currency_short_name"),
@@ -334,6 +363,8 @@ class PromissoryNoteRepository:
             .outerjoin(amount_related_promissory_note, amount_related_promissory_note.c.invoice_id == Invoices.invoice_id)
             .join(ContractInvoice, ContractInvoice.invoice_id == Invoices.invoice_id)
             .join(Contract, Contract.contract_id == ContractInvoice.contract_id)
+            .join(InvoicePromissoryNote, InvoicePromissoryNote.invoice_id == Invoices.invoice_id)  # Aseguramos que InvoicePromissoryNote esté en FROM
+            .join(InvoiceFixData, InvoicePromissoryNote.invoice_id == InvoiceFixData.invoice_id)
         )
 
         if _filterPromissory_note.company_id:
@@ -362,13 +393,12 @@ class PromissoryNoteRepository:
             import_payment = credit_note + payment
             balance = import_payment - promissory_note
 
-
             if balance > subtotal:
                 raise ValueError("Balance exceeds the subtotal of the invoice.")
 
             formatted_results.append({
                 "invoice_id": str(result.invoice_id),
-                "folio": result.folio,
+                "folio": result.formatted_folio,
                 "forma_pago": result.forma_pago,
                 "date_invoice": result.date_create.isoformat() if result.date_create else "",
                 "currency_short_name": result.currency_short_name,
@@ -381,3 +411,22 @@ class PromissoryNoteRepository:
             })
 
         return formatted_results
+
+class InvoicePromissoryNoteRepository:
+    def __init__(self, session_manager) -> None:
+        self.session_manager = session_manager
+
+    def promissory_note_add(self, invoice_promissory_note):
+        self.session_manager.session.add(invoice_promissory_note)
+
+    def promissory_note_delete(self, invoice_promissory_note):
+        self.session_manager.session.delete(invoice_promissory_note)
+
+    def get_invoice_promissory_note(self, invoice_id):
+        query = select(InvoicePromissoryNote).where(
+            InvoicePromissoryNote.invoice_id == invoice_id
+        )
+
+        invoice_promissory_note = self.session.exec(query).all()
+
+        return invoice_promissory_note

@@ -57,7 +57,6 @@ def promissory_note_invoice(data, context):
 @register_action("billing-collect.promissory-notes-related.search.in")
 def promissory_note_related(data, context):
     try:
-
         with SessionManager() as session_manager:
             filter_promissory_note = FilterPromissoryNote(**data)
 
@@ -143,3 +142,19 @@ def update_status_promissory_notes(session_manager, repository, promissory_note_
     else:
         print("No existing promissory note found with the given ID")
         return False
+    
+@register_action("billing-collect.invoice-promissory-note.delete.in")
+def promisory_note_delete(data, context):
+    try:
+        with SessionManager() as session_manager:
+            promissory_note_id = data["promissory_note_id"]
+            invoice_promissory_note_id = data["invoice_promissory_note_id"]
+            promissory_note_repository = PromissoryNoteRepository(session_manager)
+            promissory_note = promissory_note_repository.promissory_noteget_by_id(promissory_note_id, invoice_promissory_note_id)
+            if not promissory_note:
+                return Err("Promissory note not found")
+            promissory_note_repository.promissory_note_delete(promissory_note)
+            return Ok("Promissory note deleted")
+    except Exception as e:
+        return Err(f"Unexpected error: {str(e)}")
+    
