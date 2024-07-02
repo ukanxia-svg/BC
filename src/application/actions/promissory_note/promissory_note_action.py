@@ -1,4 +1,5 @@
 from result import Err, Ok
+from sqlmodel import select
 from application.actions.custom_action import register_action
 from domain.entities.filter import FilterPromissoryNote
 from domain.entities.promissory_note.invoice_promissory_note import InvoicePromissoryNote
@@ -9,6 +10,7 @@ from domain.utils.constants import TZ
 from datetime import datetime
 from infrastructure.session_manager import SessionManager
 import pendulum
+from domain.utils.status_enums import PromissoryNote
 
 
 @register_action("billing-collect.promissory-notes.search.in")
@@ -74,25 +76,70 @@ def promissory_note_related(data, context):
 def invoice_promissory_note_add(data, context):
     try:
         with SessionManager() as session_manager:
-            usuario = context["email"]
             invoice_promissory_note = InvoicePromissoryNote(**data)
-            date_str = data['invoice_promissory_note_date'].replace("'", "")
-            invoice_promissory_note.invoice_promissory_note_date = datetime.strptime(date_str, "%d-%m%Y")
+            usuario = context["email"]
+            promissory_note_repository = PromissoryNoteRepository(session_manager)
 
-            invoice_promissory_note.invoice_promissory_note_user = usuario
-            invoice_promissory_note.updated_by = usuario
-            invoice_promissory_note.created_by = usuario
-            invoice_promissory_note.updated_at = pendulum.now(tz=TZ)
-            invoice_promissory_note.created_at = pendulum.now(tz=TZ)
+            date_str = data['invoice_promissory_note_date']
+            invoice_promissory_date = datetime.strptime(date_str, "%d/%m/%Y")
 
+            existing_promissory_note = promissory_note_repository.promissory_get_by_invoice_promissory(data['invoice_id'], data['promissory_note_id'])
+            sum_related_amount_by_amount = promissory_note_repository.promissory_noteget_by_id(data['promissory_note_id'], data['related_amount'])
+
+            if sum_related_amount_by_amount == True:
+                pass
+            else:
+                return Err(f"Unexpected error: {str(e)}")
+
+            availability_invoice_promissory = promissory_note_repository.availability_invoice_promissory(data['invoice_id'], data['related_amount'])
+
+            if availability_invoice_promissory == False:
+                return Err("The amount to relate exceeds the available balance of the invoice.")
+            else:
+                pass
+
+            if existing_promissory_note:
+                updated_data = {
+                    'related_amount': data['related_amount'],
+                    'updated_by': usuario,
+                    'updated_at': pendulum.now(tz=TZ)
+                }
+                promissory_note_repository.promissory_note_update(existing_promissory_note, updated_data)
+            else:
+                invoice_promissory_note.invoice_promissory_note_date = invoice_promissory_date
+                invoice_promissory_note.invoice_promissory_note_user = usuario
+                invoice_promissory_note.created_by = usuario
+                invoice_promissory_note.created_at = pendulum.now(tz=TZ)
+                invoice_promissory_note.updated_by = usuario
+                invoice_promissory_note.updated_at = pendulum.now(tz=TZ)
+                promissory_note_repository.promissory_note_add(invoice_promissory_note)
             
+            if not update_status_promissory_notes(session_manager, promissory_note_repository, invoice_promissory_note.promissory_note_id):
+                return Err("Failed to update promissory note status")
 
-            promissory_note_repository = PromissoryNoteRepository(
-                session_manager
-                ).promissory_note_add(invoice_promissory_note)
-            
-            if not promissory_note_repository:
-                return Ok([])
-            return Ok(promissory_note_repository)
+            return Ok("Created new Invoice Promissory Note")
+
     except Exception as e:
         return Err(f"Unexpected error: {str(e)}")
+    
+def update_status_promissory_notes(session_manager, repository, promissory_note_id):
+    result = repository.promissory_note_object_status_update(promissory_note_id)
+    if result:
+        promissory_note_details, balance = result
+        if balance is not None:
+            balance = float(balance)
+            if balance == promissory_note_details.amount:
+                promissory_note_details.object_status_id = PromissoryNote.PENDIENTE.value
+            elif balance < promissory_note_details.amount and balance > 0:
+                promissory_note_details.object_status_id = PromissoryNote.PARCIALMENTE.value
+            elif balance == 0:
+                promissory_note_details.object_status_id = PromissoryNote.PAGADO.value
+
+            session_manager.session.commit()
+            return True
+        else:
+            print("Failed to calculate balance.")
+            return False
+    else:
+        print("No existing promissory note found with the given ID")
+        return False
