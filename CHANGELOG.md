@@ -1,3 +1,15 @@
+## 0.52.1 (2024-07-03)
+
+### Fix
+
+- Subo mis cambios para la creacion de la relacion factura pagare
+- Subo mis cambios para la creacion de la relacion factura pagare
+- Subo mis cambios para la creacion de la relacion factura pagare
+- Subo mis cambios para el nuevo evento que sera desaplicar factura pagare
+- Subo mis cambios para el nuevo evento que sera desaplicar factura pagare
+- Subo mis cambios para un nuevo evento en crear un pagare
+- Subo mis cambios del evento para buscar la relacion de invoice y promisorinotes
+
 ## 0.52.0 (2024-07-02)
 
 ### Feat
