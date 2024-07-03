@@ -32,7 +32,7 @@ from domain.entities.invoice.billing_policy_setup import PolicySetup
 from datetime import datetime
 from domain.entities.catalogs.cat_status import CatStatus
 from domain.entities.catalogs.object_status import ObjectStatus
-from domain.utils.status_enums import Facturas, FlatFee, Generico
+from domain.utils.status_enums import Facturas, Generico
 from domain.utils.data_sanitization_utils import sanatize_data
 
 from domain.entities.invoice.invoice_fix_data import InvoiceFixData

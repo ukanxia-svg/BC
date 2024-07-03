@@ -1,6 +1,6 @@
 import logging
 from application.actions.custom_action import register_action
-from domain.entities.invoice.not_air_sales import NotAirSaleInvoices
+from domain.entities.filter import FilterBilling
 from domain.repositories.not_air_sales.not_air_sales import NotAirSalesRepository
 from domain.utils.replace_to_str import replace_to_str
 from result import Ok
@@ -14,7 +14,7 @@ def get_not_air_sales(data, context):
     with SessionManager() as session_manager:
         not_air_sales_repository = NotAirSalesRepository(session_manager)
         
-        results = not_air_sales_repository.sales_get()
+        results = not_air_sales_repository.sales_get(FilterBilling(**data))
         formatted_results = [
             replace_to_str(
                 {column: getattr(result, column) for column in result._fields}
