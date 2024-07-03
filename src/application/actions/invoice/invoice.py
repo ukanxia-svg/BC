@@ -54,6 +54,7 @@ from domain.entities.filter import (
     FilterStatusByObject
 )
 from domain.utils.status_proxy import StatusProxy
+from domain.utils.status_enums import Generico
 from domain.entities.contracts.contracts_invoice import ContractsInvoice
 from domain.utils.replace_to_str import replace_none
 from application.events_manager import DOMAIN_EVENTS
@@ -181,11 +182,10 @@ def invoice_created(data, context):
                 cfdi_repository = CFDIRepository(session_manager)
                 proxy = StatusProxy()            
    
-                if "related_cfdis" in global_invoice and global_invoice["related_cfdis"]:
+                if global_invoice.get("related_cfdis"):
                     for relationship in global_invoice["related_cfdis"]:
-                        relationship["object_status_id"] = "f1fbf235-9687-444d-9460-c29418475509"
-                        # relationship["object_status_id"] = proxy.buscar_por_nombre("SUSTITUCION", relationship["object_status_id"])
-                        cfdi_repository.cfdi_add_relationship(CfdisRelationship(**relationship),email)
+                        relationship["object_status_id"] = Generico.ACTIVO.value
+                        cfdi_repository.cfdi_add_relationship(CfdisRelationship(**relationship))
 
                 data_invoice_fixed.created_by = email
                 data_invoice_fixed.updated_by = email
