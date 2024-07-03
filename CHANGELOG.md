@@ -1,3 +1,9 @@
+## 0.53.0 (2024-07-03)
+
+### Feat
+
+- **se-agrega-nodo-de-sustitucion-para-xml**: se agrega nodo de sustitucion para xml
+
 ## 0.52.2 (2024-07-03)
 
 ### Refactor
