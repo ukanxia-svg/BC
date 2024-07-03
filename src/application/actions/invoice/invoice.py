@@ -182,7 +182,7 @@ def invoice_created(data, context):
                 cfdi_repository = CFDIRepository(session_manager)
                 proxy = StatusProxy()            
    
-                if global_invoice["related_cfdis"]:
+                if global_invoice.get("related_cfdis"):
                     for relationship in global_invoice["related_cfdis"]:
                         relationship["object_status_id"] = Generico.ACTIVO.value
                         cfdi_repository.cfdi_add_relationship(CfdisRelationship(**relationship))
