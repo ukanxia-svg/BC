@@ -117,3 +117,11 @@ class FlatFee(Enum):
         obj = object.__new__(cls)
         obj._value_ = id
         return obj
+    
+class NotAir(Enum):
+    ACTIVO = "f01c61a4-bff8-404a-b430-e49243204bda"
+
+    def __new__(cls, id):
+        obj = object.__new__(cls)
+        obj._value_ = id
+        return obj

@@ -1,10 +1,13 @@
+from datetime import datetime
 from sqlmodel import select
 
 from domain.entities.catalogs.cat_moneda_sat import CatMonedaSat
 from domain.entities.catalogs.cat_taxes import CatTaxes
 from domain.entities.contracts.contracts import Contract
 from domain.entities.customers.customers import Customers
+from domain.entities.filter import FilterBilling
 from domain.entities.invoice.not_air_sales import NotAirSaleDetails, NotAirSaleInvoices, NotAirSales
+from domain.utils.status_enums import NotAir
 
 class NotAirSalesRepository:
     def __init__(self, session_manager) -> None:
@@ -13,15 +16,19 @@ class NotAirSalesRepository:
     def add_not_air_sales_invoice(self, sale: NotAirSaleInvoices):
         self.session_manager.session.add(sale)
 
-    def sales_get(self) -> None:
+    def sales_get(self, filter: FilterBilling) -> None:
+        date_init = datetime.strptime(filter.date_init, "%d/%m/%Y").date()
+        date_end = datetime.strptime(filter.date_end, "%d/%m/%Y").date()
+
         query = select(
+            NotAirSaleDetails.not_air_sale_detail_id.label("id"), #Search for a better id
             Customers.name.label("customer_name"),
             Contract.short_name,
             CatMonedaSat.name.label("currency_name"),
             NotAirSaleDetails.not_air_sale_amount,
             CatTaxes.tax_number,
-            NotAirSaleDetails.name.label("currency_details_name"),
-            NotAirSaleDetails.date_not_air_sale_detail
+            NotAirSaleDetails.name.label("details_name"),
+            NotAirSaleDetails.date_not_air_sale_detail,
         ).select_from(
             NotAirSales
         ).join(
@@ -35,9 +42,11 @@ class NotAirSalesRepository:
         ).join(
             CatTaxes, NotAirSales.iva_cat_taxes_id == CatTaxes.cat_tax_id, isouter=True
         ).where(
-            NotAirSales.object_status_id == "f01c61a4-bff8-404a-b430-e49243204bda"
+            NotAirSales.object_status_id == NotAir.ACTIVO.value
         ).where(
             NotAirSaleDetails.is_invoiced == False
+        ).where(
+            NotAirSaleDetails.date_not_air_sale_detail.between(date_init, date_end)
         )
 
         return self.session_manager.session.exec(query).all()
