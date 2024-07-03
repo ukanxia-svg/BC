@@ -62,7 +62,7 @@ def create_credit_note(data, context):
                             detail.get("quantity"),
                             detail.get("subtotal"),
                             detail.get("tax_rate"),
-                            detail.get("tax_amount"),
+                            detail.get("iva_amount"),
                             detail.get("ieps_amount"),
                         ]
                     ):
@@ -70,18 +70,18 @@ def create_credit_note(data, context):
                             "quantity"
                         )
                         subtotals += detail["subtotal"]
-                        detail["tax_amount"] = detail.get("subtotal") * data.get(
+                        detail["iva_amount"] = detail.get("subtotal") * data.get(
                             "tax_rate"
                         )
-                        tax_amounts += detail["tax_amount"]
+                        tax_amounts += detail["iva_amount"]
                         ieps_amount += detail["ieps_amount"]
                         detail["total"] = detail.get("subtotal") + detail.get(
-                            "tax_amount"
+                            "iva_amount"
                         )
                         totals += detail["total"]
 
                         data["subtotal"] = subtotals
-                        data["tax_amount"] = tax_amounts
+                        data["iva_amount"] = tax_amounts
                         data["ieps_amount"] = ieps_amount
                         data["total"] = totals
 

@@ -125,9 +125,8 @@ def get_addenda_controls_by_client(data, context):
             )
 
             formatted_results = [
-                replace_to_str(
                     {column: getattr(result, column) for column in result._fields}
-                )
+                
                 for result in results
             ]
         

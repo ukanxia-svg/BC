@@ -248,7 +248,7 @@ class CompanyRepository(BaseRepository):
         return formatted_results
 
     def list_company_with_search(self, filters: Optional[FilterCompanySeries] = None) -> list[dict]:
-        statement = select(Company.company_id, CatRegimenfiscalSat.cat_regimenfiscal_sat_id, CatRegimenfiscalSat.regimenfiscal_sat, Company.name, Company.object_status_id).distinct().join(CompanyProducts, Company.company_id == CompanyProducts.company_id).join(CompanyProductSubsidiary, CompanyProducts.company_product_id == CompanyProductSubsidiary.company_product_id).join(CatRegimenfiscalSat, CatRegimenfiscalSat.cat_regimenfiscal_sat_id == Company.regimen_fiscal_id).where(CompanyProductSubsidiary.subsidiary_id == filters.subsidiary_id)
+        statement = select(Company.company_id, Company.ri, Company.zip_code, CatRegimenfiscalSat.cat_regimenfiscal_sat_id, CatRegimenfiscalSat.regimenfiscal_sat, Company.name, Company.object_status_id).distinct().join(CompanyProducts, Company.company_id == CompanyProducts.company_id).join(CompanyProductSubsidiary, CompanyProducts.company_product_id == CompanyProductSubsidiary.company_product_id).join(CatRegimenfiscalSat, CatRegimenfiscalSat.cat_regimenfiscal_sat_id == Company.regimen_fiscal_id).where(CompanyProductSubsidiary.subsidiary_id == filters.subsidiary_id)
 
         if filters.search_companies:
             search_pattern = f"%{filters.search_companies.upper()}%"
@@ -261,7 +261,7 @@ class CompanyRepository(BaseRepository):
         
         companies = []
         for result in results:
-            companies.append({ "name": result.name, "company_id": result.company_id, "object_status_id": result.object_status_id, "regimenfiscal_sat": result.regimenfiscal_sat, "cat_regimenfiscal_sat_id": result.cat_regimenfiscal_sat_id})
+            companies.append({ "name": result.name, "company_id": result.company_id, "object_status_id": result.object_status_id, "regimenfiscal_sat": result.regimenfiscal_sat, "cat_regimenfiscal_sat_id": result.cat_regimenfiscal_sat_id, "ri": result.ri, "zip_code": result.zip_code })
 
         return companies
 
@@ -287,6 +287,7 @@ class CompanyRepository(BaseRepository):
                 "name": s.name,
                 "short_name": s.short_name,
                 "long_name": s.long_name,
+                "sender_address_id": s.sender_address_id,
                 "is_electronic": s.is_electronic,
                 "object_status_id": str(s.object_status_id)
             }
