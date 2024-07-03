@@ -1,3 +1,4 @@
+import logging
 from result import Err, Ok
 from sqlmodel import select
 from application.actions.custom_action import register_action
@@ -11,35 +12,28 @@ from datetime import datetime
 from infrastructure.session_manager import SessionManager
 import pendulum
 from domain.utils.status_enums import PromissoryNote
+from domain.utils.response_message import ErrorMessage
 
+logger = logging.getLogger(__name__)
 
 @register_action("billing-collect.promissory-notes.search.in")
 def promissory_note_list(data, context):
     try:
-
         with SessionManager() as session_manager:
             filter_promissory_note = FilterPromissoryNote(**data)
 
-            promissory_note = PromissoryNoteRepository(
-                session_manager
-            ).promissory_note_list(filter_promissory_note)
+            promissory_note = PromissoryNoteRepository(session_manager).promissory_note_list(filter_promissory_note)
 
-
-            if not promissory_note:
-                return Ok([])
-            result = [
-                
-            ]
             return Ok(promissory_note)
-
+        
     except Exception as e:
-        return Err(f"Unexpected error: {str(e)}")
+        logger.error(f"{ErrorMessage.UNEXPECTED_ERROR.value}: {e}")
+        return Err(ErrorMessage.UNEXPECTED_ERROR.value)
 
 
 @register_action("billing-collect.promissory-notes-invoice.search.in")
 def promissory_note_invoice(data, context):
     try:
-
         with SessionManager() as session_manager:
             filter_promissory_note = FilterPromissoryNote(**data)
 
@@ -48,11 +42,12 @@ def promissory_note_invoice(data, context):
             ).promissory_note_invoice(filter_promissory_note)
 
             if not promissory_note:
-                return Ok([])
+                return Err(ErrorMessage.PROMISSORY_NOTE_LIST.value)
+
             return Ok(promissory_note)
     except Exception as e:
-        return Err(f"Unexpected error: {str(e)}")
-
+        logger.error(f"{ErrorMessage.UNEXPECTED_ERROR.value}: {e}")
+        return Err(ErrorMessage.UNEXPECTED_ERROR.value)
 
 @register_action("billing-collect.promissory-notes-related.search.in")
 def promissory_note_related(data, context):
@@ -60,15 +55,15 @@ def promissory_note_related(data, context):
         with SessionManager() as session_manager:
             filter_promissory_note = FilterPromissoryNote(**data)
 
-            promissory_note = PromissoryNoteRepository(
-                session_manager
-            ).promissory_note_related(filter_promissory_note)
+            promissory_note = PromissoryNoteRepository(session_manager).promissory_note_related(filter_promissory_note)
 
             if not promissory_note:
-                return Ok([])
+                return Err(ErrorMessage.PROMISSORY_NOTE_LIST.value)
+
             return Ok(promissory_note)
     except Exception as e:
-        return Err(f"Unexpected error: {str(e)}")
+        logger.error(f"{ErrorMessage.UNEXPECTED_ERROR.value}: {e}")
+        return Err(ErrorMessage.UNEXPECTED_ERROR.value)
     
 
 @register_action("billing-collect.invoice-promissory-note.create.in")
@@ -83,19 +78,20 @@ def invoice_promissory_note_add(data, context):
             invoice_promissory_date = datetime.strptime(date_str, "%d/%m/%Y")
 
             existing_promissory_note = promissory_note_repository.promissory_get_by_invoice_promissory(data['invoice_id'], data['promissory_note_id'])
-            sum_related_amount_by_amount = promissory_note_repository.promissory_noteget_by_id(data['promissory_note_id'], data['related_amount'])
-
-            if sum_related_amount_by_amount == True:
-                pass
-            else:
-                return Err(f"Unexpected error: {str(e)}")
+            sum_related_amount_by_amount = promissory_note_repository.promissory_note_get_by_id(data['promissory_note_id'])
+            
+            for result in sum_related_amount_by_amount:
+                applied_amount = float(result.total_amount_promisory_note) if result.total_amount_promisory_note else 0.0
+                amount = float(result.amount) if result.amount else 0.0
+                if (applied_amount + float(data['related_amount'])) <= amount:
+                    pass
+                else:
+                    return Err(ErrorMessage.AMOUNT_TO_RELATE_EXCEED.value)
 
             availability_invoice_promissory = promissory_note_repository.availability_invoice_promissory(data['invoice_id'], data['related_amount'])
 
-            if availability_invoice_promissory == False:
-                return Err(f"Unexpected error: {str(e)}")
-            else:
-                pass
+            if not availability_invoice_promissory:
+                return Err(ErrorMessage.AMOUNT_TO_RELATE_EXCEED.value)
 
             if existing_promissory_note:
                 updated_data = {
@@ -103,7 +99,8 @@ def invoice_promissory_note_add(data, context):
                     'updated_by': usuario,
                     'updated_at': pendulum.now(tz=TZ)
                 }
-                promissory_note_repository.promissory_note_update(existing_promissory_note, updated_data)
+                if not promissory_note_repository.invoice_promissory_note_update(existing_promissory_note, updated_data):
+                    return Err(ErrorMessage.UNEXPECTED_ERROR.value)
             else:
                 invoice_promissory_note.invoice_promissory_note_date = invoice_promissory_date
                 invoice_promissory_note.invoice_promissory_note_user = usuario
@@ -112,32 +109,33 @@ def invoice_promissory_note_add(data, context):
                 invoice_promissory_note.updated_by = usuario
                 invoice_promissory_note.updated_at = pendulum.now(tz=TZ)
                 promissory_note_repository.promissory_note_add(invoice_promissory_note)
-            
+
             if not update_status_promissory_notes(session_manager, promissory_note_repository, invoice_promissory_note.promissory_note_id):
-                return Err(f"Unexpected error: {str(e)}")
+                return Err(ErrorMessage.UNEXPECTED_ERROR.value)
 
             return Ok("Created new Invoice Promissory Note")
 
     except Exception as e:
-        return Err(f"Unexpected error: {str(e)}")
-    
-def update_status_promissory_notes(session_manager, repository, promissory_note_id):
-    result = repository.promissory_note_object_status_update(promissory_note_id)
-    if result:
-        promissory_note_details, balance = result
-        if balance is not None:
-            balance = float(balance)
-            if balance == promissory_note_details.amount:
-                promissory_note_details.object_status_id = PromissoryNote.PENDIENTE.value
-            elif balance < promissory_note_details.amount and balance > 0:
-                promissory_note_details.object_status_id = PromissoryNote.PARCIALMENTE.value
-            elif balance == 0:
-                promissory_note_details.object_status_id = PromissoryNote.PAGADO.value
+        logger.error(f"{ErrorMessage.UNEXPECTED_ERROR.value}: {e}")
+        return Err(ErrorMessage.UNEXPECTED_ERROR.value)
 
-            return True
-        else:
-            return False
-    else:
+def update_status_promissory_notes(session_manager, repository, promissory_note_id):
+    try:
+        result = repository.get_balance(promissory_note_id)
+        if result:
+            promissory_note_details, balance = result
+            if balance is not None:
+                balance = float(balance)
+                if balance == promissory_note_details.amount:
+                    promissory_note_details.object_status_id = PromissoryNote.PENDIENTE.value
+                elif balance < promissory_note_details.amount and balance > 0:
+                    promissory_note_details.object_status_id = PromissoryNote.PARCIALMENTE.value
+                elif balance == 0:
+                    promissory_note_details.object_status_id = PromissoryNote.PAGADO.value
+                return True
+        return False
+    except Exception as e:
+        logger.error(f"{ErrorMessage.UNEXPECTED_ERROR.value}: {e}")
         return False
     
 @register_action("billing-collect.invoice-promissory-note.delete.in")
@@ -147,7 +145,7 @@ def promisory_note_delete(data, context):
             promissory_note_id = data["promissory_note_id"]
             invoice_promissory_note_id = data["invoice_promissory_note_id"]
             promissory_note_repository = PromissoryNoteRepository(session_manager)
-            promissory_note = promissory_note_repository.promissory_noteget_by_id(promissory_note_id, invoice_promissory_note_id)
+            promissory_note = promissory_note_repository.promissory_note_get_by_id(promissory_note_id, invoice_promissory_note_id)
             if not promissory_note:
                 return Err("Promissory note not found")
             promissory_note_repository.promissory_note_delete(promissory_note)
