@@ -21,7 +21,7 @@ class NotAirSalesRepository:
         date_end = datetime.strptime(filter.date_end, "%d/%m/%Y").date()
 
         query = select(
-            NotAirSaleDetails.not_air_sale_detail_id.label("id"), #Search for a better id
+            NotAirSaleDetails.not_air_sale_detail_id.label("id"),
             Customers.name.label("customer_name"),
             Contract.short_name,
             CatMonedaSat.name.label("currency_name"),
