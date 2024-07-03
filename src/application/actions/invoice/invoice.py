@@ -58,7 +58,7 @@ from domain.utils.status_enums import Generico
 from domain.entities.contracts.contracts_invoice import ContractsInvoice
 from domain.utils.replace_to_str import replace_none
 from application.events_manager import DOMAIN_EVENTS
-from domain.entities.multi_pac.xml_set import (Header, GeneralPublicData, Body, CuentaTerceros, FixedData,XmlSet, Retencion, Traslado )
+from domain.entities.multi_pac.xml_set import (Header, GeneralPublicData, Body, CuentaTerceros, FixedData,XmlSet, Retencion, Traslado, RelatedCFDI )
 from domain.utils.data_sanitization_utils import deep_type_to_string
 
 USER_ACTIONS = "MJTH"
@@ -248,12 +248,12 @@ def create_data_set_send(data, data_invoice, data_invoice_details, data_invoice_
         )
 
         header_set = Header(
-            total=data_invoice.total,
-            subtotal=data_invoice.subtotal,
+            total=str(round(float(data_invoice.total),2)),
+            subtotal=str(round(float(data_invoice.subtotal),2)),
             tipo_cambio=data_invoice.exchange_rate,
             observaciones=data_invoice.observations,
             moneda=data.get("moneda_value"),
-            iva = data_invoice.iva_amount,
+            iva = str(round(float(data_invoice.iva_amount),2)),
             sociedad="",
             ivapct= str(float(data.get("tax_number"))),
             descuento=str(data_invoice.discount),
@@ -263,30 +263,36 @@ def create_data_set_send(data, data_invoice, data_invoice_details, data_invoice_
             regimen_fiscal_emisor=data.get("regimen_fiscal_emisor_value"),
             lugar_expedicion=replace_none(data.get("zip_code"),""),
             num_cta_pago="",
-            ri=  replace_none(data.get("regimen_fiscal_emisor_value"),""),
+            ri= replace_none(data.get("regimen_fiscal_emisor_value"),""),
             residencia_fiscal=data_invoice_fixed.country,
             id_externo=data_invoice_fixed.cie_sap,
-            total_retenidos=str(data_invoice.iva_amount_withheld),
+            total_retenidos=str(round(float(data_invoice.iva_amount_withheld),2)),
             total_traslados=data_invoice.iva_amount,
             incluir_domicilio_pdf = replace_none(data.get("show_address_pdf"),""),
             fixed_data=fixed_data_set,
             retencion=[], 
-            traslado=[]
+            traslado=[],
+            related_cfdi=[]
         )
 
         general_public_set = {}
         if data_general_public:
             general_public_set = GeneralPublicData(
-                meses=data_general_public.meses_value,
-                year=data_general_public.year,
-                perioricidad= data_general_public.perioricidad_value
+                meses=data_general_public["meses_value"],
+                year=data_general_public["year"],
+                perioricidad= data_general_public["perioricidad_value"]
             ) 
-            header_set.append({"data_general_data":general_public_set})
+            header_set.data_general_data = general_public_set
 
         body_set = []
         renglon = 1
+        ieps_to_head =  False
+        ieps_arr_details = [] 
+        retencion_arr_details = [] 
+        whitheld_to_head = False
         traslado_header_set = []
         retencion_header_set = []
+        relations=[]
 
         for details in data_invoice_details:
             cuenta_tercero_set = {}
@@ -294,23 +300,26 @@ def create_data_set_send(data, data_invoice, data_invoice_details, data_invoice_
             traslado_ieps_body = {}
             traslado_concepto_body_set=[]
             retencion_body = Retencion()
+            decimals = int(replace_none(details.get("decimals"),"4"))
 
             if details.get("ieps_amount"):
+                ieps_arr_details.append(details.get("ieps_amount"))
                 importe_ieps = float(float(details.get("ieps_amount")) * (float(details.get("quantity")) * float(details.get("unit_price"))))
                 traslado_ieps_body = Traslado(
-                    tasa_cuota=str(details.get("ieps_amount")),
-                    base= str(float(float(details.get("quantity")) * float(details.get("unit_price"))) - importe_ieps),
-                    importe= str(importe_ieps),
+                    tasa_cuota=str(round(float(details.get("ieps_amount")),decimals)),
+                    base= str(round(float(float(float(details.get("quantity")) * float(details.get("unit_price"))) - importe_ieps),decimals)),
+                    importe= str(round(float(importe_ieps),decimals)),
                     factor= "Tasa",
                     impuesto= "003",
                     codigo_multiple = "TrasladoConcepto"
                 )
+                ieps_to_head=True
                 traslado_concepto_body_set.append(traslado_ieps_body)
             
             traslado_body = Traslado(
-                tasa_cuota=str(header_set.ivapct),
-                base= str(float(details.get("quantity")) * float(details.get("unit_price"))),
-                importe= str(float( float(header_set.ivapct) * (float(details.get("quantity")) * float(details.get("unit_price"))))),
+                tasa_cuota=str(round(float(header_set.ivapct),decimals)),
+                base= str(round(float(float(details.get("quantity")) * float(details.get("unit_price"))),decimals)),
+                importe= str(round(float(float(header_set.ivapct) * (float(details.get("quantity")) * float(details.get("unit_price")))),decimals)),
                 factor= "Tasa",
                 impuesto= "002",
                 codigo_multiple = "TrasladoConcepto"
@@ -346,6 +355,7 @@ def create_data_set_send(data, data_invoice, data_invoice_details, data_invoice_
                     body.cuenta_terceros = cuenta_tercero_set
             
             if details.get("iva_amount_withheld"):
+                retencion_arr_details.append(details.get("iva_amount_withheld"))
                 retencion_body = Retencion(
                         tasa_cuota= str(details.get("iva_amount_withheld")),
                         base= str(float(float(details.get("quantity")) * float(details.get("unit_price")))),
@@ -354,32 +364,72 @@ def create_data_set_send(data, data_invoice, data_invoice_details, data_invoice_
                         factor=  "Tasa" , 
                         impuesto= "002"
                 )
+                whitheld_to_head=True
                 body.retencion.append(retencion_body)
 
             renglon += 1
             body_set.append(body)
 
         traslado_header_set = Traslado(
-                tasa_cuota=str(header_set.ivapct),
-                base= data_invoice.subtotal,
-                importe= str(data_invoice.iva_amount),
+                tasa_cuota=str(float(header_set.ivapct)),
+                base= str(round(float(data_invoice.subtotal),2)),
+                importe= str(round(float(data_invoice.iva_amount),2)),
                 factor= "Tasa",
                 impuesto= "002",
                 codigo_multiple = "TrasladoConcepto"
             )
-        
         header_set.traslado.append(traslado_header_set)
 
-        xml_set = XmlSet(header=header_set, body=body_set)
+        if ieps_to_head:
+            ieps_arr_details = list(set(ieps_arr_details))
+            for traslado_ieps in ieps_arr_details:
+                traslado_header_set = Traslado(
+                    tasa_cuota=str(traslado_ieps),
+                    base= str(round(float(data_invoice.subtotal),2)),
+                    importe= str(round(float(data_invoice.iva_amount),2)),
+                    factor= "Tasa",
+                    impuesto= "003",
+                    codigo_multiple = "TrasladoConcepto"
+                )
+                header_set.traslado.append(traslado_header_set)
 
+        if whitheld_to_head:
+            retencion_arr_details = list(set(retencion_arr_details))
+            for retencion_whitheld in retencion_arr_details:
+                retencion_header_set = Traslado(
+                    tasa_cuota=str(retencion_whitheld),
+                    base= str(round(float(data_invoice.subtotal),2)),
+                    importe= str(round(float(data_invoice.iva_amount_withheld),2)),
+                    factor= "Tasa",
+                    impuesto= "002",
+                    codigo_multiple = "TrasladoConcepto"
+                )
+                header_set.retencion.append(retencion_header_set)
+
+        if data.get("related_cfdis"):
+            try:
+                for relationship in data.get("related_cfdis"):
+                    relations=RelatedCFDI(
+                        relation_type=str(relationship.get("clave_tipo_relacion_sat")),
+                        uuid_postmark=str(relationship.get("uuid_postmark_related"))
+                    )
+                    header_set.related_cfdi.append(relations)
+            except:
+                logger.error(f"{str(e)}")
+                return Err(f"Unexpected error: {str(e)}")
+
+        
+        xml_set = XmlSet(header=header_set, body=body_set)
         print("------------------------") 
         print(deep_type_to_string(xml_set.model_dump()))
-        print("------------------------") 
-        print("------------------------") 
+        logger.info(f"{deep_type_to_string(xml_set.model_dump())}")
+
+        print("------------------------")  
  
         DOMAIN_EVENTS["billing-collect.invoice.create.in"][0]["data"] = deep_type_to_string(xml_set.model_dump())
 
     except Exception as e:
+        logger.error(f"Unexpected error: {str(e)}")
         return Err(f"Unexpected error: {str(e)}")
 
 def import_retained_calculations(amount_retained, type_retained, subtotal):
