@@ -148,6 +148,7 @@ class CreditNote(ModelBase, table=True):
     cat_serie_id: uuid.UUID = Field(
         default=None, foreign_key=f"{SCHEMA_BILLING}.cat_series.cat_serie_id"
     )
+    generation_reason_file_path_bucket: Optional[str] = Field(default=None)
     created_by: Optional[str] = Field(default=None)
     created_at: Optional[datetime.datetime] = Field(default=None)
     updated_by: Optional[str] = Field(default=None)
