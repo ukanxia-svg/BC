@@ -1,3 +1,11 @@
+## 0.53.3 (2024-07-04)
+
+### Fix
+
+- :bug: Nueva version de protobus
+- :bug: Correccion de profile en makefile
+- avance
+
 ## 0.53.2 (2024-07-04)
 
 ### Fix
