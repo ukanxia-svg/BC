@@ -1,3 +1,11 @@
+## 0.53.1 (2024-07-04)
+
+### Fix
+
+- **Modified-user**: the user is modified
+- **profile-deleted**: profile is deleted
+- **deleted-profile**: profile aws is deleted
+
 ## 0.53.0 (2024-07-03)
 
 ### Feat
