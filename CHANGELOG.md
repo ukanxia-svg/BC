@@ -1,3 +1,9 @@
+## 0.53.2 (2024-07-04)
+
+### Fix
+
+- **CU-86du1u60x_Columna-Payment-invoice-id_SAMP**: Se añade la columna de payment_invoice_id
+
 ## 0.53.1 (2024-07-04)
 
 ### Fix
