@@ -1,3 +1,85 @@
+## 0.53.2 (2024-07-04)
+
+### Fix
+
+- **CU-86du1u60x_Columna-Payment-invoice-id_SAMP**: Se añade la columna de payment_invoice_id
+
+## 0.53.1 (2024-07-04)
+
+### Fix
+
+- **Modified-user**: the user is modified
+- **profile-deleted**: profile is deleted
+- **deleted-profile**: profile aws is deleted
+
+## 0.53.0 (2024-07-03)
+
+### Feat
+
+- **se-agrega-nodo-de-sustitucion-para-xml**: se agrega nodo de sustitucion para xml
+
+## 0.52.2 (2024-07-03)
+
+### Refactor
+
+- **ds-protobus-version**: ds-protobus version is changed
+
+## 0.52.1 (2024-07-03)
+
+### Fix
+
+- Subo mis cambios para la creacion de la relacion factura pagare
+- Subo mis cambios para la creacion de la relacion factura pagare
+- Subo mis cambios para la creacion de la relacion factura pagare
+- Subo mis cambios para el nuevo evento que sera desaplicar factura pagare
+- Subo mis cambios para el nuevo evento que sera desaplicar factura pagare
+- Subo mis cambios para un nuevo evento en crear un pagare
+- Subo mis cambios del evento para buscar la relacion de invoice y promisorinotes
+
+## 0.52.0 (2024-07-02)
+
+### Feat
+
+- **Update-requirements**: Se actualiza la versión del ds-potobus
+- **Payment-Invoice**: Se añade un nuevo evento para lsiatr a detalle la relacion pago-factura
+
+## 0.51.0 (2024-07-02)
+
+### Feat
+
+- **credit-notes**: the creation and listing of credit notes is fixed
+- **create-credit-note**: you can crate a credit note
+
+### Fix
+
+- **deleted-updates**: updates was deleted in tables
+- **changed-session_manager**: Session manager was changed
+- **credit-notes-list**: the view to list credit notes is fixed
+
+## 0.50.0 (2024-07-01)
+
+### Feat
+
+- **Payment**: Se añade la funcion para la desaplicación de pagos - factura
+
+### Fix
+
+- **Payment**: Se corrigen las excepciones por mensajes personalizados
+- **Actualizacion-protobus**: Actualizacion Protobus
+- **Merge**: Se realiza un merge de la rama de dev y se arreglan las diferencias
+
+## 0.49.3 (2024-06-28)
+
+### Fix
+
+- Actualización de archivo build.yaml
+
+## 0.49.2 (2024-06-28)
+
+### Fix
+
+- **correcion-de-bug-para-las-clases-que-tienen-el-link-data**: se añade propiedad de ForwardRef
+
 ## 0.49.1 (2024-06-28)
 
 ### Fix

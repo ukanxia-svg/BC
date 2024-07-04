@@ -32,7 +32,7 @@ from domain.entities.invoice.billing_policy_setup import PolicySetup
 from datetime import datetime
 from domain.entities.catalogs.cat_status import CatStatus
 from domain.entities.catalogs.object_status import ObjectStatus
-from domain.utils.status_enums import Facturas, FlatFee, Generico
+from domain.utils.status_enums import Facturas, Generico
 from domain.utils.data_sanitization_utils import sanatize_data
 
 from domain.entities.invoice.invoice_fix_data import InvoiceFixData
@@ -524,8 +524,8 @@ class InvoiceRepository(BaseRepository):
             Invoices.ieps_amount,
             Invoices.iva_amount_withheld,
             Invoices.iva_cat_taxes_id,
-            Invoices.ieps_cat_taxes_id,
-            Invoices.withheld_iva_cat_taxes_id,
+            InvoiceDetails.ieps_cat_taxes_id,
+            InvoiceDetails.withheld_iva_cat_taxes_id,
             Invoices.cat_metodopago_sat_id,
             Invoices.cat_formapago_sat_id,
             Invoices.cat_moneda_sat_id,
@@ -775,6 +775,7 @@ class InvoiceRepository(BaseRepository):
         query_builder.add_condition_if_present(Invoices.invoice_id, invoice_id)
         query = query_builder.build()
         return query
+
 
 class InvoiceFixDataRepository(BaseRepository):
     def __init__(self, model, session) -> None:

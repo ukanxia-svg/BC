@@ -1,4 +1,4 @@
-from typing import TYPE_CHECKING, List, Optional
+from typing import TYPE_CHECKING, List, Optional, ForwardRef
 from sqlmodel import Field, Relationship
 from ..base_entity import ModelBase
 from domain.utils.constants import SCHEMA_BILLING
@@ -6,6 +6,9 @@ import uuid
 
 if TYPE_CHECKING:
     from domain.entities.invoice.invoices import Invoices
+else:
+    Invoices = ForwardRef('Invoices')
+
 class CatMetodoPagoSat(ModelBase, table=True):
     __tablename__ = "cat_metodopago_sat"
     __table_args__ = {"schema": SCHEMA_BILLING, "extend_existing": True}
@@ -17,6 +20,6 @@ class CatMetodoPagoSat(ModelBase, table=True):
     long_name: Optional[str] = Field(default=None, max_length=252)
     object_status_id: Optional[uuid.UUID]
 
-    link_metodo_de_pagos: list["Invoices"] = Relationship(
+    link_metodo_de_pagos: Optional[ForwardRef("Invoices")] = Relationship(
         back_populates="metodo_pago"
     )

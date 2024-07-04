@@ -108,12 +108,34 @@ class DocumentTypes(Enum):
         obj = object.__new__(cls)
         obj._value_ = id
         return obj
-    
+
 @unique
 class FlatFee(Enum):
-    ACTIVO = "819800ff-bf03-4b7f-a714-0ce1a4c3793c",
+    ACTIVO = ("819800ff-bf03-4b7f-a714-0ce1a4c3793c",)
 
     def __new__(cls, id):
         obj = object.__new__(cls)
         obj._value_ = id
+        return obj
+    
+class NotAir(Enum):
+    ACTIVO = "f01c61a4-bff8-404a-b430-e49243204bda"
+
+    def __new__(cls, id):
+        obj = object.__new__(cls)
+        obj._value_ = id
+        return obj
+
+
+@unique
+class PromissoryNote(Enum):
+    PENDIENTE = ("a7b45b7c-c9ce-445d-827f-26ee620933a3", "PENDIENTE")
+    PARCIALMENTE = ("10722dff-83b7-4e0d-bb7b-12cc289d4d3c", "PARCIALMENTE")
+    TOTALMENTE = ("b23d2b48-3531-451d-98bf-aab8dc354387", "TOTALMENTE")
+    SALDADO = ("e8c04549-f3b8-44a7-b2ac-32fad1cf1656", "SALDADO")
+
+    def __new__(cls, id, descripcion):
+        obj = object.__new__(cls)
+        obj._value_ = id
+        obj.descripcion = descripcion
         return obj
