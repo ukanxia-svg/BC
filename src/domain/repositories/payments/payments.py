@@ -226,6 +226,8 @@ class PaymentRepository:
         ObjectsValidate = [
             Pagos.CREADO_COPAN.value,
             Pagos.SIN_APLICAR_COPAN.value,
+            Pagos.TOTALMENTE_APLICADO_COPAN.value,
+            Pagos.PARCIALMENTE_APLICADO_COPAN.value,
             None,
         ]
 
