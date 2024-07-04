@@ -4,6 +4,7 @@ from collections import namedtuple
 
 Information: namedtuple = namedtuple("Information", ["data", "context"])
 DB_SECRET_NAME = os.environ["DB_SECRET_NAME"]
+S3_BUCKET_CREDIT_NOTES = os.environ["S3_BUCKET_CREDIT_NOTES"]
 
 TZ = os.environ.get("TZ", "America/Mexico_City")
 MAX_ROWS = int(os.environ.get("MAX_ROWS", 50))

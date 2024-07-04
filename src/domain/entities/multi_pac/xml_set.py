@@ -66,6 +66,10 @@ class Body(BaseModel):
     traslado: Optional[List[Traslado]] = Field(None, alias='traslado')
     retencion: Optional[List[Retencion]] = Field(None, alias='retencion')
 
+class RelatedCFDI(BaseModel):
+    uuid_postmark: str = Field(None, alias='uuid_postmark')
+    relation_type: str = Field(None, alias='relation_type')
+
 class Header(BaseModel):
     total: str = Field(None, alias='total')
     subtotal: str = Field(None, alias='subTotal')
@@ -92,6 +96,7 @@ class Header(BaseModel):
     fixed_data: Optional[FixedData] = Field(None, alias='fixed_data')
     traslado: Optional[List[Traslado]] = Field(None, alias='traslado')
     retencion: Optional[List[Retencion]] = Field(default=[], alias='retencion')
+    related_cfdi: Optional[List[RelatedCFDI]]= Field (default=[], alias="related_cfdi")
 
 class XmlSet(BaseModel):
     header: Optional[Header] = Field(None, alias='header')

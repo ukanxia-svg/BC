@@ -34,10 +34,6 @@ class CreditNoteInvoice(ModelBase, table=True):
     subtotal_related: float = Field(default=None)
     tax_related: float = Field(default=None)
     total_related: float = Field(default=None)
-    created_by: Optional[str] = Field(default=None)
-    updated_by: Optional[str] = Field(default=None)
-    created_at: Optional[datetime.datetime] = Field(default=None)
-    updated_at: Optional[datetime.datetime] = Field(default=None)
 
 
 class CreditNoteFixedData(ModelBase, table=True):
@@ -67,10 +63,6 @@ class CreditNoteFixedData(ModelBase, table=True):
     country: Optional[str] = Field(default=None)
     cie_sap: Optional[str] = Field(default=None)
     formatted_folio: Optional[str] = Field(default=None)
-    created_by: Optional[str] = Field(default=None)
-    updated_by: Optional[str] = Field(default=None)
-    created_at: Optional[datetime.datetime] = Field(default=None)
-    updated_at: Optional[datetime.datetime] = Field(default=None)
 
 
 class CreditNoteDetail(ModelBase, table=True):
@@ -96,10 +88,6 @@ class CreditNoteDetail(ModelBase, table=True):
     withheld_iva_cat_taxes_id: Optional[uuid.UUID] = Field(default=None)
     iva_amount_withheld: Optional[float] = Field(default=None)
     iva_amount: Optional[str] = Field(default=None)
-    created_by: Optional[str] = Field(default=None)
-    created_at: Optional[datetime.datetime] = Field(default=None)
-    updated_by: Optional[str] = Field(default=None)
-    updated_at: Optional[datetime.datetime] = Field(default=None)
 
 
 class CreditNote(ModelBase, table=True):
@@ -148,10 +136,7 @@ class CreditNote(ModelBase, table=True):
     cat_serie_id: uuid.UUID = Field(
         default=None, foreign_key=f"{SCHEMA_BILLING}.cat_series.cat_serie_id"
     )
-    created_by: Optional[str] = Field(default=None)
-    created_at: Optional[datetime.datetime] = Field(default=None)
-    updated_by: Optional[str] = Field(default=None)
-    updated_at: Optional[datetime.datetime] = Field(default=None)
+    generation_reason_file_path_bucket: Optional[str] = Field(default=None)
     credit_note_fixed_data: Optional[CreditNoteFixedData] = Relationship(
         link_model=CreditNoteFixedData, sa_relationship=["credit_note_id"]
     )
