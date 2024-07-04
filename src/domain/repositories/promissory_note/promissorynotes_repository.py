@@ -94,10 +94,10 @@ class PromissoryNoteRepository:
                 return True
             return False
         except ValueError as e:
-            logger.error(f"{ErrorMessage.UNEXPECTED_ERROR.value}: {e}")
+            logger.error(f"{ErrorMessage.INVOICE_NO_FOUND.value}: {e}")
             return False
         except Exception as e:
-            logger.error(f"{ErrorMessage.UNEXPECTED_ERROR.value}: {e}")
+            logger.error(f"{ErrorMessage.INVOICE_NO_FOUND.value}: {e}")
             return False
     
     def get_balance(self, promissory_note_id):
@@ -168,7 +168,7 @@ class PromissoryNoteRepository:
             result = self.session_manager.session.exec(query).first()
 
             if not result:
-                raise ValueError(ErrorMessage.INVOICE_NO_FOUND.value)
+                return Err(ErrorMessage.INVOICE_NO_FOUND.value)
 
             subtotal = float(result.subtotal) if result.subtotal else 0.0
             credit_note = float(result.related_amount_credit_note) if result.related_amount_credit_note is not None else 0.0
@@ -180,7 +180,7 @@ class PromissoryNoteRepository:
             related_amount = float(related_amount)
 
             if related_amount > balance:
-                raise ValueError(ErrorMessage.AMOUNT_TO_RELATE_EXCEED.value)
+                return Err(ErrorMessage.AMOUNT_TO_RELATE_EXCEED.value)
 
             return True
         except Exception as e:
@@ -372,8 +372,7 @@ class PromissoryNoteRepository:
                 .outerjoin(amount_related_promissory_note, amount_related_promissory_note.c.invoice_id == Invoices.invoice_id)
                 .join(ContractInvoice, ContractInvoice.invoice_id == Invoices.invoice_id)
                 .join(Contract, Contract.contract_id == ContractInvoice.contract_id)
-                .join(InvoicePromissoryNote, InvoicePromissoryNote.invoice_id == Invoices.invoice_id)  # Aseguramos que InvoicePromissoryNote esté en FROM
-                .join(InvoiceFixData, InvoicePromissoryNote.invoice_id == InvoiceFixData.invoice_id)
+                .join(InvoiceFixData, Invoices.invoice_id == InvoiceFixData.invoice_id)
             )
 
             if _filterPromissory_note.company_id:
@@ -399,12 +398,11 @@ class PromissoryNoteRepository:
                 promissory_note = float(result.related_amount_promissory_note) if result.related_amount_promissory_note is not None else 0.0
                 subtotal = float(result.subtotal) if result.subtotal is not None else 0.0
 
-                import_payment = credit_note + payment
-                #payed_amount
-                balance = import_payment - promissory_note
+                payed_amount = credit_note + payment
+                balance = payed_amount - promissory_note
 
                 if balance > subtotal:
-                    raise ValueError(ErrorMessage.AMOUNT_TO_RELATE_EXCEED.value)
+                    return Err(ErrorMessage.AMOUNT_TO_RELATE_EXCEED.value)
 
                 formatted_results.append({
                     "invoice_id": str(result.invoice_id),
@@ -417,13 +415,25 @@ class PromissoryNoteRepository:
                     "total": result.total,
                     "balance": balance if balance >= 0 else 0,
                     "amount_relaited": promissory_note if promissory_note else 0,
-                    "import_paiment": import_payment if import_payment else 0,
+                    "import_paiment": payed_amount if payed_amount else 0,
                 })
 
             return formatted_results
         except Exception as e:
             logger.error(f"{ErrorMessage.UNEXPECTED_ERROR.value}: {e}")
             return []
+        
+    def promissory_notes_list(self, promissory_note_id):
+        try:
+            query = select(InvoicePromissoryNote).where(
+                InvoicePromissoryNote.promissory_note_id == promissory_note_id
+            )
+            promissory_note = self.session_manager.session.exec(query).all()
+
+            return promissory_note
+        except Exception as e:
+            logger.error(f"{ErrorMessage.UNEXPECTED_ERROR.value}: {e}")
+            return None
 
 class InvoicePromissoryNoteRepository:
     def __init__(self, session_manager) -> None:
