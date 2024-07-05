@@ -52,7 +52,8 @@ def create_credit_note(data, context):
 
             credit_note_repository = CreditNoteRepository(session_manager)
             credit_note = CreditNote(**data)
-            credit_note_repository.credit_note_add(credit_note, usuario)
+            credit_note.created_by = usuario
+            credit_note_repository.credit_note_add(credit_note)
 
             if data.get("credit_note_details"):
                 for detail in data.get("credit_note_details"):
@@ -88,8 +89,9 @@ def create_credit_note(data, context):
                     credit_note_detail_repository = CreditNoteDetailRepository(
                         session_manager
                     )
+                    credit_note_detail_repository.created_by = usuario
                     credit_note_detail_repository.credit_note_detail_add(
-                        CreditNoteDetail(**detail), usuario
+                        CreditNoteDetail(**detail)
                     )
 
             if data.get("credit_note_invoices"):
@@ -97,8 +99,9 @@ def create_credit_note(data, context):
                     credit_note_invoice_repository = CreditNoteInvoiceRepository(
                         session_manager
                     )
+                    credit_note_invoice_repository.created_by = usuario
                     credit_note_invoice_repository.add_credit_note_invoince(
-                        CreditNoteInvoice(**invoice), usuario
+                        CreditNoteInvoice(**invoice)
                     )
 
                     stmt_balance = (
@@ -160,24 +163,25 @@ def create_credit_note(data, context):
                     session_manager.session.add(selected_invoice)
 
             if data.get("credit_note_general_public"):
-                invoice_repository = InvoiceRepository(Invoices, session_manager)
-                invoice_repository.insert(
+                general_public_repository = GeneralPublic(session_manager)
+                general_public_repository.created_by = usuario
+                general_public_repository.insert(
                     GeneralPublic(**data.get("credit_note_general_public"))
                 )
             if data.get("credit_note_fixed_data"):
                 credit_note_fixed_data_repository = CreditNoteFixedDataRepository(
                     session_manager
                 )
+                credit_note_fixed_data_repository.created_by = usuario
                 credit_note_fixed_data_repository.credit_note_fixed_data_add(
-                    CreditNoteFixedData(**data.get("credit_note_fixed_data")), usuario
+                    CreditNoteFixedData(**data.get("credit_note_fixed_data"))
                 )
 
             repository = CFDIRepository(session_manager)
             if data.get("credit_note_cfdi_relationship"):
                 for cfdi_data in data.get("credit_note_cfdi_relationship"):
-                    repository.cfdi_add_relationship(
-                        CfdisRelationship(**cfdi_data), usuario
-                    )
+                    cfdi_data.created_by = usuario
+                    repository.cfdi_add_relationship(CfdisRelationship(**cfdi_data))
 
                 credit_note_query = select(CreditNote).where(
                     CreditNote.credit_note_id == data.get("credit_note_id")

@@ -958,6 +958,7 @@ class RelationshipPaymentInvoiceRepository:
 
             query = (
                 select(
+                    PaymentInvoice.payment_invoice_id.label("payment_invoice_id"),
                     InvoiceFixData.formatted_folio.label("formatted_folio"),
                     Invoice.date_invoice.label("date_invoice"),
                     Contract.short_name.label("contract_short_name"),
@@ -996,6 +997,7 @@ class RelationshipPaymentInvoiceRepository:
                 for item in payment_invoice_detail:
                     result.append(
                         {
+                            "payment_invoice_id": item.payment_invoice_id,
                             "formatted_folio": (
                                 item.formatted_folio
                                 if item.formatted_folio
