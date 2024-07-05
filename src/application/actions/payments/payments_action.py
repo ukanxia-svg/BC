@@ -8,7 +8,7 @@ from domain.repositories.promissory_note.promissorynotes_repository import (
     InvoicePromissoryNoteRepository,
     PromissoryNoteRepository,
 )
-from domain.utils.constants import ErrorCode, TZ, Subsidiaries
+from domain.utils.constants import CatConversionType, ErrorCode, TZ, Subsidiaries
 from collections import namedtuple
 
 from uuid_extensions import uuid7
@@ -377,7 +377,7 @@ def create_relationship_payment_invoice(payload_data, context):
                                 invoice.invoice_id, data.payments_list[0].payment_id
                             )
 
-                            if len(payment_invoice_model) == 0:  # is None:
+                            if len(payment_invoice_model) == 0:
 
                                 payment_invoice_row = {
                                     "payment_invoice_id": invoice.payment_invoice_id,
@@ -393,12 +393,12 @@ def create_relationship_payment_invoice(payload_data, context):
                                     "cat_conversion_type_id": (
                                         data.conversion_type_id
                                         if data.exist_exchange_rate == True
-                                        else None
+                                        else CatConversionType.SIN_CAMBIOS.value
                                     ),
                                     "exchange_rate": (
                                         invoice.exchange_rate
                                         if data.exist_exchange_rate == True
-                                        else None
+                                        else 1
                                     ),
                                     "reference_bankfeed": data.payments_list[
                                         0
@@ -872,18 +872,20 @@ def calc_payment_invoice(session, invoice_id):
                     session
                 ).get_conversion_type_id(payment_invoice.cat_conversion_type_id)
 
-                if conversion_type:
-                    match conversion_type.operation:
-                        case "*":
-                            total_relationship = round(
-                                total_relationship / payment_invoice.exchange_rate, 2
-                            )
-                        case "/":
-                            total_relationship = round(
-                                total_relationship * payment_invoice.exchange_rate, 2
-                            )
+            if conversion_type:
+                match conversion_type.operation:
+                    case "*":
+                        total_relationship = round(
+                            total_relationship / payment_invoice.exchange_rate, 2
+                        )
+                    case "/":
+                        total_relationship = round(
+                            total_relationship * payment_invoice.exchange_rate, 2
+                        )
+                    case _:
+                        total_relationship = total_relationship
 
-                    total_payment += total_relationship
+            total_payment += total_relationship
 
         return round(total_payment, 2)
 
@@ -894,7 +896,7 @@ def calc_credit_note(session, invoice_id):
 
     credit_note_applied = CreditNoteInvoiceRepository(
         session
-    ).get_balance_invoice_credit_note(invoice_id)
+    ).get_related_amount_invoice_credit_note(invoice_id)
 
     return credit_note_applied
 
@@ -916,7 +918,7 @@ def calc_payment_balance(session, payment_id):
 
     balance = RelationshipPaymentInvoiceRepository(
         session
-    ).get_relationship_payment_invoice_id(payment_id)
+    ).get_relationship_payment_payment_id(payment_id)
 
     balance = round(balance.balance + balance.financial_expense, 2) if balance else 0
 
@@ -1004,16 +1006,16 @@ def delete_relationship_payment_invoice(data, context):
                     object_status_id,
                 )
 
-                payment_balance = calc_payment_invoice(session, payment_id)
+            payment_balance = calc_payment_balance(session, payment_id)
 
-                if payment_balance == 0:
-                    object_status_id = Pagos.TOTALMENTE_APLICADO_COPAN.value
-                elif payment_invoice_result.total_amount == payment_balance:
-                    object_status_id = Pagos.SIN_APLICAR_COPAN.value
-                else:
-                    object_status_id = Pagos.PARCIALMENTE_APLICADO_COPAN.value
+            if payment_balance == 0:
+                object_status_id = Pagos.TOTALMENTE_APLICADO_COPAN.value
+            elif payment_invoice_result.total_amount == payment_balance:
+                object_status_id = Pagos.SIN_APLICAR_COPAN.value
+            else:
+                object_status_id = Pagos.PARCIALMENTE_APLICADO_COPAN.value
 
-                update_object_status(session, Payment, payment_id, object_status_id)
+            update_object_status(session, Payment, payment_id, object_status_id)
 
         return Ok(OkMessage.SUCCESSFUL_OPERATION.value)
     except Exception as e:

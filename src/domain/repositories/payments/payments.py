@@ -922,23 +922,35 @@ class RelationshipPaymentInvoiceRepository:
 
     def get_relationship_payment_payment_id(self, payment_id):
         balance = 0
-        query = (
-            select(
-                func.sum(PaymentInvoice.amount_related).label("total_related"),
-                # func.sum(PaymentInvoice.amount_tax),
-                # func.sum(PaymentInvoice.retention)
-                (Payment.financial_expense).label("financial_expense"),
+        try:
+            query = (
+                select(
+                    func.sum(PaymentInvoice.amount_related).label("total_related"),
+                    # func.sum(PaymentInvoice.amount_tax),
+                    # func.sum(PaymentInvoice.retention)
+                    Payment.total_amount.label("total_amount"),
+                    (Payment.financial_expense).label("financial_expense"),
+                )
+                .join(
+                    Payment,
+                    Payment.payment_id == PaymentInvoice.payment_id,
+                    isouter=True,
+                )
+                .where(PaymentInvoice.payment_id == payment_id)
             )
-            .join(Payment, Payment.payment_id == PaymentInvoice.payment_id)
-            .where(PaymentInvoice.payment_id == payment_id)
-        )
 
-        result = self.session.exec(query).one_or_none()
+            result = self.session.exec(query).one_or_none()
 
-        if result:
-            balance = float(result.total_related) + float(result.financial_expense)
+            if result:
+                balance = float(result.total_amount) - (
+                    float(result.total_related) + float(result.financial_expense)
+                )
 
-        return balance
+            return balance
+
+        except Exception as e:
+            logging.error(f"get_relationship_payment_payment_id: {e}")
+            raise ErrorMessage.PAYMENT_NO_FOUND.value
 
     def get_relationship_payment_invoice_detail(self, payment_id):
 
