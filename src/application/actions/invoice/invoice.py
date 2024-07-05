@@ -18,7 +18,7 @@ from domain.repositories.flat_fees.flat_fee import FlatFeeRepository
 from domain.repositories.invoice.invoice_repository import InvoiceRepository
 from domain.repositories.cfdis.cfdis import CFDIRepository
 from domain.repositories.not_air_sales.not_air_sales import NotAirSalesRepository
-from domain.utils.constants import ErrorCode
+from domain.utils.constants import ErrorCode, Subsidiaries
 from result import Ok, Err
 from domain.utils.constants import TZ
 from domain.utils.business_constants import Business_constants
@@ -211,21 +211,27 @@ def invoice_created(data, context):
                         data_invoice_classification, data_invoice.invoice_id, repository
                     )
 
-                if global_invoice.get("flat_fees"):
-                    flat_fees_repository = FlatFeeRepository(FlatFees, session_manager)
-                    flat_fees_repository.create_flat_fee(
-                        global_invoice.get("flat_fees")
-                    )
-
-                if global_invoice.get("not_air_sales_invoice"):
-                    not_air_sales_repository = NotAirSalesRepository(session_manager)
-                    not_air_sales_repository.add_not_air_sales_invoice(NotAirSaleInvoices(**data))
+                if global_invoice.get("subsidiary_id") != Subsidiaries.NACIONAL:
+                    local_billing(session_manager, global_invoice)
 
                 create_data_set_send(global_invoice,data_invoice,data_invoice_details,data_invoice_fixed, general_public_info)
 
                 return Ok("invoice created successful") 
             except Exception as e:
                 return Err(f"Unexpected error: {str(e)}")
+
+def local_billing(session_manager, invoice):
+    if invoice.get("flat_fees"):
+        flat_fees_repository = FlatFeeRepository(FlatFees, session_manager)
+        flat_fees_repository.create_flat_fee(
+            FlatFees(**invoice.get("flat_fees"))
+        )
+
+    if invoice.get("not_air_sales_invoice"):
+        not_air_sales_repository = NotAirSalesRepository(session_manager)
+        not_air_sales_repository.add_not_air_sales_invoice(
+            NotAirSaleInvoices(**invoice.get("not_air_sales_invoice"))
+        )
 
 def create_data_set_send(data, data_invoice, data_invoice_details, data_invoice_fixed, data_general_public):
   
