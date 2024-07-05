@@ -1,3 +1,12 @@
+## 0.53.4 (2024-07-05)
+
+### Fix
+
+- Refactor for local billing
+- Validation
+- Deleted comment
+- Fixes and validations
+
 ## 0.53.3 (2024-07-04)
 
 ### Fix
