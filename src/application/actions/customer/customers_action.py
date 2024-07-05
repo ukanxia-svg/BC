@@ -167,4 +167,12 @@ def get_customers_names_by_id(data, context):
         customer_names = customer_name_repo.get_customers_names_by_id(filters.customer_id)
         return Ok(customer_names)
     
+@register_action("billing-collect.addresses-by-customer-name-id.list.in")
+def get_addresses_by_customer_name_id(data, context):
+    with SessionManager() as session_manager:
+        filters = UpdateCustomer(**data)
+        customer_name_repo = CustomerRepository(session_manager)
+        customer_names = customer_name_repo.get_addresses_by_customer_name_id(filters.customer_name_id)
+        return Ok(customer_names)
+    
 
