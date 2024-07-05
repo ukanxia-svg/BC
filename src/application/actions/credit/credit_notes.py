@@ -192,12 +192,14 @@ def create_credit_note(data, context):
                     credit_note_fixed_data
                 )
 
-            repository = CFDIRepository(session_manager)
+            repository_cfdi_relationship = CFDIRepository(session_manager)
             if data.get("credit_note_cfdi_relationship"):
                 for cfdi_data in data.get("credit_note_cfdi_relationship"):
                     cfdi_relationship = CfdisRelationship(**cfdi_data)
                     cfdi_relationship.created_by = usuario
-                    repository.cfdi_add_relationship(cfdi_relationship)
+                    repository_cfdi_relationship.cfdi_add_relationship(
+                        cfdi_relationship
+                    )
 
                 credit_note_query = select(CreditNote).where(
                     CreditNote.credit_note_id == data.get("credit_note_id")
