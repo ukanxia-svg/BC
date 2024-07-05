@@ -923,20 +923,33 @@ class RelationshipPaymentInvoiceRepository:
     def get_relationship_payment_payment_id(self, payment_id):
         balance = 0
         try:
-            query = (
+
+            payment_invoice_related = (
                 select(
+                    PaymentInvoice.payment_id,
                     func.sum(PaymentInvoice.amount_related).label("total_related"),
                     # func.sum(PaymentInvoice.amount_tax),
-                    # func.sum(PaymentInvoice.retention)
-                    Payment.total_amount.label("total_amount"),
-                    (Payment.financial_expense).label("financial_expense"),
+                    # func.sum(PaymentInvoice.retention))
+                )
+                .group_by(PaymentInvoice.payment_id)
+                .subquery()
+            )
+            query = (
+                select(
+                    func.coalesce(payment_invoice_related.c.total_related, 0).label(
+                        "total_related"
+                    ),
+                    func.coalesce(Payment.total_amount, 0).label("total_amount"),
+                    func.coalesce(Payment.financial_expense, 0).label(
+                        "financial_expense"
+                    ),
                 )
                 .join(
-                    Payment,
-                    Payment.payment_id == PaymentInvoice.payment_id,
+                    payment_invoice_related,
+                    payment_invoice_related.c.payment_id == Payment.payment_id,
                     isouter=True,
                 )
-                .where(PaymentInvoice.payment_id == payment_id)
+                .where(Payment.payment_id == payment_id)
             )
 
             result = self.session.exec(query).one_or_none()

@@ -525,12 +525,12 @@ def create_relationship_payment_invoice(payload_data, context):
                                     "cat_conversion_type_id": (
                                         data.conversion_type_id
                                         if data.exist_exchange_rate == True
-                                        else None
+                                        else CatConversionType.SIN_CAMBIOS.value
                                     ),
                                     "exchange_rate": (
                                         data.invoices_list[0].exchange_rate
                                         if data.exist_exchange_rate == True
-                                        else None
+                                        else 1
                                     ),
                                     "reference_bankfeed": payment.reference_bankfeed,
                                     "tax_id": payment.tax_id,
@@ -849,7 +849,7 @@ def calc_invoice_balance(session, invoice_id):
 
     balance = round(total_invoice - (total_payment_applied + total_credit_note), 2)
 
-    return balance
+    return balance, total_invoice
 
 
 def calc_payment_invoice(session, invoice_id):
@@ -920,7 +920,7 @@ def calc_payment_balance(session, payment_id):
         session
     ).get_relationship_payment_payment_id(payment_id)
 
-    balance = round(balance.balance + balance.financial_expense, 2) if balance else 0
+    balance = round(balance, 2) if balance else 0
 
     return balance
 
@@ -984,7 +984,7 @@ def delete_relationship_payment_invoice(data, context):
                     ids
                 )
 
-                invoice_balance = calc_invoice_balance(
+                invoice_balance, total_invoice = calc_invoice_balance(
                     session, payment_invoice_result.invoice_id
                 )
 
@@ -992,7 +992,7 @@ def delete_relationship_payment_invoice(data, context):
                     object_status_id = Facturas.PAGADA.value
                 else:
                     if (
-                        invoice_balance != payment_invoice_result.subtotal
+                        invoice_balance != total_invoice
                         and subsidiary_id == Subsidiaries.NACIONAL.value
                     ):
                         object_status_id = Facturas.PAGADA_PARCIALMENTE.value
