@@ -94,8 +94,8 @@ def payment_create_in(information, context):
     with SessionManager() as session_manager:
         data_payment = Payment(**information)
         tax = CatTaxesRepository(session_manager).get_cat_taxes(data_payment.cat_tax_id)
-        tax_amount = data_payment.total_amount * tax.tax_number
-        data_payment.subtotal_amount = data_payment.total_amount - tax_amount
+        tax_amount = data_payment.subtotal_amount * tax.tax_number
+        data_payment.total_amount = data_payment.subtotal_amount + tax_amount
         data_payment.object_status_id = Pagos.CREADO_COPAN.value
         data_payment.subsidiary_id = Subsidiaries.NACIONAL.value
         payment_repository = PaymentRepository(session_manager)
