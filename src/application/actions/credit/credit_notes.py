@@ -2,6 +2,7 @@ import logging
 from result import Ok, Err
 from sqlalchemy import alias, case, func
 from sqlmodel import select
+from application.actions.payments.payments_action import calc_invoice_balance
 from domain.entities.invoice.general_public import GeneralPublic
 from domain.entities.invoice.invoices import Invoices
 from domain.repositories.invoice.invoice_repository import InvoiceRepository
@@ -108,58 +109,22 @@ def create_credit_note(data, context):
                         CreditNoteInvoice(**invoice)
                     )
 
-                    stmt_balance = (
-                        select(
-                            CreditNoteInvoice.invoice_id,
-                            func.coalesce(
-                                func.sum(CreditNoteInvoice.subtotal_related), 0
-                            ).label("balance"),
-                        )
-                        .group_by(CreditNoteInvoice.invoice_id)
-                        .subquery()
+                    invoice_balance = calc_invoice_balance(
+                        session_manager, CreditNoteInvoice.invoice_id
                     )
-
-                    Balance = alias(stmt_balance)
-
-                    calculate_balance = func.coalesce(
-                        case(
-                            (Balance.c.balance == None, Invoices.total),
-                            (Balance.c.balance < 0, 0),
-                            (
-                                Balance.c.balance >= 0,
-                                func.greatest(Invoices.total - Balance.c.balance, 0),
-                            ),
-                        ),
-                        Invoices.total,
-                    ).label("balance")
-
-                    invoice_query = (
-                        select(Invoices.invoice_id, Invoices.total, calculate_balance)
-                        .select_from(Invoices)
-                        .join(Balance, Invoices.invoice_id == Balance.c.invoice_id)
-                        .where(Invoices.invoice_id == invoice["invoice_id"])
-                    )
-
-                    selected_invoice_result = session_manager.session.exec(
-                        invoice_query
-                    ).all()
-
-                    selected_invoice_data = selected_invoice_result[0]
 
                     selected_invoice = session_manager.session.get(
-                        Invoices, selected_invoice_data.invoice_id
+                        Invoices, invoice_balance.invoice_id
                     )
 
-                    if selected_invoice_data.balance is None:
+                    if invoice_balance.balance is None:
                         selected_invoice.object_status_id = (
                             Facturas.PENDIENTE_DE_PAGO.value
                         )
                     else:
-                        if selected_invoice_data.balance <= 0:
+                        if invoice_balance.balance <= 0:
                             selected_invoice.object_status_id = Facturas.PAGADA.value
-                        elif (
-                            selected_invoice_data.balance < selected_invoice_data.total
-                        ):
+                        elif invoice_balance.balance < invoice_balance.total:
                             selected_invoice.object_status_id = (
                                 Facturas.PAGADA_PARCIALMENTE.value
                             )

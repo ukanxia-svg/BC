@@ -3,6 +3,7 @@ from sqlmodel import select, text
 import sqlalchemy as sa
 from sqlalchemy.sql import func
 
+from application.actions.payments.payments_action import calc_invoice_balance
 from domain.entities.catalogs.cat_moneda_sat import CatMonedaSat
 from domain.entities.catalogs.cat_taxes import CatTaxes
 from domain.entities.contracts.contracts import Contract
@@ -481,27 +482,16 @@ class InvoiceRepository(BaseRepository):
 
         query_builder = configure_query(filter, strategies, Invoices)
 
-        stmt_balance = (
-            select(
-                CreditNoteInvoice.invoice_id,
-                func.coalesce(func.sum(CreditNoteInvoice.subtotal_related), 0).label(
-                    "balance"
-                ),
-            )
-            .group_by(CreditNoteInvoice.invoice_id)
-            .subquery()
-        )
-
-        Balance = alias(stmt_balance)
+        invoice_balance = calc_invoice_balance(self.session, Invoices.invoice_id)
 
         calculate_balance = func.coalesce(
             case(
-                (Balance.c.balance == None, Invoices.total),
-                (Balance.c.balance < 0, 0),
+                (invoice_balance.balance == None, Invoices.total),
+                (invoice_balance.balance < 0, 0),
                 (
-                    Balance.c.balance >= 0,
-                    func.greatest(Invoices.total - Balance.c.balance, 0),
-                ),  # Ensure balance is not negative
+                    invoice_balance.balance >= 0,
+                    func.greatest(Invoices.total - invoice_balance.balance, 0),
+                ),
             ),
             Invoices.total,
         ).label("balance")
@@ -546,7 +536,7 @@ class InvoiceRepository(BaseRepository):
         )
 
         query_builder.query = query_builder.query.outerjoin(
-            Balance, Invoices.invoice_id == Balance.c.invoice_id
+            invoice_balance, Invoices.invoice_id == invoice_balance.c.invoice_id
         )
 
         query = query_builder.build()
