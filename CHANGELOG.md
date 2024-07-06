@@ -1,3 +1,11 @@
+## 0.54.1 (2024-07-06)
+
+### Fix
+
+- **CU-86du219ke_Fixes-Payment_SAMP**: Cambio de calculo de montos generacion de pago
+- **CU-86du219ke_Fixes-Payment_SAMP**: Se cambia el tipo de conversion para la relación
+- **CU-86du219ke_Fixes-Payment_SAMP**: Arreglo aplicación de factuta cat_conversion / desaplicacion de pago
+
 ## 0.54.0 (2024-07-05)
 
 ### Feat
