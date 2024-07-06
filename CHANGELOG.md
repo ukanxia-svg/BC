@@ -1,3 +1,14 @@
+## 0.54.0 (2024-07-05)
+
+### Feat
+
+- **filling-out-credit-note-tables**: The backend is improved with the recent JSON information sent by the frontend
+
+### Fix
+
+- **changed-user**: User changed by email
+- **changed-name**: the CFDI relationship repository name was more specific
+
 ## 0.53.4 (2024-07-05)
 
 ### Fix
