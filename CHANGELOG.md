@@ -1,3 +1,9 @@
+## 0.54.2 (2024-07-08)
+
+### Fix
+
+- **Requirements**: Se actualiza la version del protobus
+
 ## 0.54.1 (2024-07-06)
 
 ### Fix
