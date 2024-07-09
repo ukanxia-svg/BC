@@ -1,3 +1,13 @@
+## 0.55.0 (2024-07-09)
+
+### Feat
+
+- **added-space**: space is added
+
+### Fix
+
+- **fixed-cfdi-relationship-query**: cfdi relationship is fixed
+
 ## 0.54.4 (2024-07-09)
 
 ### Fix
