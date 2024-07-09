@@ -1,4 +1,5 @@
 import pendulum
+from domain.entities.catalogs.cat_regimenfiscal_sat import CatRegimenfiscalSat
 from domain.entities.catalogs.cat_status import CatStatus
 from domain.entities.catalogs.cat_taxes import CatTaxes
 from domain.entities.credit.credit import (
@@ -145,8 +146,6 @@ class CreditNoteRepository:
         return self.session_manager.session.execute(query).all()
 
     def credit_note_cfdi_search(self, filter: FilterBilling, isAFilteredSearch):
-        CatRegimenFiscalSat = self.create_table("cat_regimenfiscal_sat")
-
         query = (
             select(
                 CreditNote.credit_note_id,
@@ -154,7 +153,7 @@ class CreditNoteRepository:
                 CreditNote.credit_note_date,
                 CreditNote.object_status_id,
                 Invoices.folio,
-                CatRegimenFiscalSat.c.short_name,
+                CatRegimenfiscalSat.short_name,
             )
             .join(
                 CreditNoteInvoice,
@@ -167,9 +166,9 @@ class CreditNoteRepository:
                 isouter=True,
             )
             .join(
-                CatRegimenFiscalSat,
+                CatRegimenfiscalSat,
                 CreditNoteFixedData.cat_regimenfiscal_sat_id
-                == CatRegimenFiscalSat.c.cat_regimenfiscal_sat_id,
+                == CatRegimenfiscalSat.cat_regimenfiscal_sat_id,
                 isouter=True,
             )
             .join(
