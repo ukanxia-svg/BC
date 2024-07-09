@@ -2,16 +2,14 @@ import logging
 from result import Ok, Err
 from domain.entities.invoice.invoices import Invoices
 from domain.repositories.base_repository import BaseRepository
-from domain.repositories.credit.credit import CreditNoteInvoiceRepository
-from domain.repositories.invoice.invoice_repository import InvoiceRepository
+from domain.repositories.invoice.invoice_repository import (
+    InvoiceBalanceRepository,
+)
 from domain.repositories.promissory_note.promissorynotes_repository import (
     InvoicePromissoryNoteRepository,
     PromissoryNoteRepository,
 )
 from domain.utils.constants import CatConversionType, ErrorCode, TZ, Subsidiaries
-from collections import namedtuple
-
-from uuid_extensions import uuid7
 
 from domain.entities.payments.payments import Payment
 from domain.entities.catalogs.cat_banking_institutions import CatBankingInstitution
@@ -837,68 +835,12 @@ def cal_exchange_rate_invoice(invoice, data):
 
 
 def calc_invoice_balance(session, invoice_id):
-    total_invoice = InvoiceRepository(Invoices, session).get_by_id(
-        invoice_id, "invoice_id"
+
+    balance, total_invoice = InvoiceBalanceRepository(session).calc_invoice_balance(
+        invoice_id
     )
 
-    total_invoice = float(total_invoice.total) if total_invoice.total else 0
-
-    total_payment_applied = calc_payment_invoice(session, invoice_id)
-
-    total_credit_note = calc_credit_note(session, invoice_id)
-
-    balance = round(total_invoice - (total_payment_applied + total_credit_note), 2)
-
     return balance, total_invoice
-
-
-def calc_payment_invoice(session, invoice_id):
-
-    total_payment = 0
-    total_relationship = 0
-    related_invoice = RelationshipPaymentInvoiceRepository(
-        session
-    ).get_relationship_payment_invoice(invoice_id)
-
-    if related_invoice:
-        for payment_invoice in related_invoice:
-            total_relationship = round(
-                payment_invoice.amount_related,  # + tax_amount + gasto financiero - retención
-                2,
-            )
-
-            if payment_invoice.cat_conversion_type_id:
-                conversion_type = RelationshipPaymentInvoiceRepository(
-                    session
-                ).get_conversion_type_id(payment_invoice.cat_conversion_type_id)
-
-            if conversion_type:
-                match conversion_type.operation:
-                    case "*":
-                        total_relationship = round(
-                            total_relationship / payment_invoice.exchange_rate, 2
-                        )
-                    case "/":
-                        total_relationship = round(
-                            total_relationship * payment_invoice.exchange_rate, 2
-                        )
-                    case _:
-                        total_relationship = total_relationship
-
-            total_payment += total_relationship
-
-        return round(total_payment, 2)
-
-    return total_payment
-
-
-def calc_credit_note(session, invoice_id):
-
-    credit_note_applied = CreditNoteInvoiceRepository(
-        session
-    ).get_related_amount_invoice_credit_note(invoice_id)
-
-    return credit_note_applied
 
 
 def update_object_status(session, model, document_id, object_status_id):

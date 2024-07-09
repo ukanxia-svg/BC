@@ -1,9 +1,9 @@
-from sqlalchemy import Table, MetaData, alias, case, distinct, func, outerjoin
-from sqlmodel import select, text
-import sqlalchemy as sa
-from sqlalchemy.sql import func
+import logging
+from result import Err
+from sqlalchemy import Table, MetaData, alias, case, distinct
+from sqlmodel import select, func, text
 
-from application.actions.payments.payments_action import calc_invoice_balance
+from domain.entities.catalogs.cat_conversion_type import cat_conversion_type
 from domain.entities.catalogs.cat_moneda_sat import CatMonedaSat
 from domain.entities.catalogs.cat_taxes import CatTaxes
 from domain.entities.contracts.contracts import Contract
@@ -23,6 +23,7 @@ from domain.strategies.catalogs.object_status_join_strategy import (
     CombinedStatusJoinStrategy,
 )
 from domain.utils.query_builder import configure_query
+from domain.utils.response_message import ErrorMessage
 from utils.ModelsResponses.invoice import InvoicesOutput
 from ..base_repository import BaseRepository
 from domain.entities.invoice.invoices import Invoices
@@ -784,3 +785,80 @@ class InvoiceFixDataRepository(BaseRepository):
         self.session_manager.session.add(data.InvoiceFixData)
         self.session_manager.session.commit()
         self.session_manager.session.refresh(data.InvoiceFixData)
+
+
+class InvoiceBalanceRepository:
+
+    def __init__(self, session) -> None:
+        self.session_manager = session
+
+    def calc_invoice_balance(self, invoice_id):
+        balance = 0
+        total_payment = 0
+        total_relationship = 0
+        try:
+
+            credit_note_related = select(
+                func.coalesce(func.sum(CreditNoteInvoice.total_related), 0).label(
+                    "credit_note_related"
+                ),
+            ).where(CreditNoteInvoice.invoice_id == invoice_id)
+
+            credit_note_related = self.session_manager.exec(
+                credit_note_related
+            ).one_or_none()
+
+            payment_invoice_related = select(PaymentInvoice).where(
+                PaymentInvoice.invoice_id == invoice_id
+            )
+
+            payment_invoice_related = self.session_manager.exec(
+                payment_invoice_related
+            ).all()
+
+            if payment_invoice_related:
+
+                for payment_invoice in payment_invoice_related:
+
+                    total_relationship = round(
+                        payment_invoice.amount_related,  # + tax_amount + gasto financiero - retención
+                        2,
+                    )
+
+                    query = select(cat_conversion_type).where(
+                        cat_conversion_type.cat_conversion_type_id
+                        == payment_invoice.cat_conversion_type_id
+                    )
+                    conversion_type = self.session_manager.exec(query).one_or_none()
+
+                    if conversion_type:
+                        match conversion_type.operation:
+                            case "*":
+                                total_relationship = round(
+                                    total_relationship / payment_invoice.exchange_rate,
+                                    2,
+                                )
+                            case "/":
+                                total_relationship = round(
+                                    total_relationship * payment_invoice.exchange_rate,
+                                    2,
+                                )
+                            case _:
+                                total_relationship = total_relationship
+
+                    total_payment += total_relationship
+
+            total_invoice = select(func.coalesce(Invoices.total, 0)).where(
+                Invoices.invoice_id == invoice_id
+            )
+            total_invoice = self.session_manager.exec(total_invoice).one_or_none()
+            balance = round(
+                float(total_invoice)
+                - (float(total_payment) + float(credit_note_related)),
+                2,
+            )
+
+            return balance, total_invoice
+        except Exception as e:
+            logging.error(f"get_relationship_payment_invoice_detail: {e}")
+            return Err(ErrorMessage.INVOICE_BALANCE_NOT_FOUND.value)

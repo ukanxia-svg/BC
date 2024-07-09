@@ -1,3 +1,19 @@
+## 0.55.0 (2024-07-09)
+
+### Feat
+
+- **added-space**: space is added
+
+### Fix
+
+- **fixed-cfdi-relationship-query**: cfdi relationship is fixed
+
+## 0.54.4 (2024-07-09)
+
+### Fix
+
+- **CU-86du2n5zp_Cambio-Funcion-Saldo-Factura_SAMP**: Se cambia la función del calculo de saldo de la factura A InvoiceBalanceRepository
+
 ## 0.54.3 (2024-07-08)
 
 ### Fix
