@@ -210,6 +210,7 @@ class CreditNoteRepository:
                 TiporelacionDocumentType.cat_document_type_id == cat_document_type_id
             )
         )
+
         results = self.session_manager.session.exec(query).all()
 
         formatted_relations = [
