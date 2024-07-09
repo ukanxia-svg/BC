@@ -922,23 +922,48 @@ class RelationshipPaymentInvoiceRepository:
 
     def get_relationship_payment_payment_id(self, payment_id):
         balance = 0
-        query = (
-            select(
-                func.sum(PaymentInvoice.amount_related).label("total_related"),
-                # func.sum(PaymentInvoice.amount_tax),
-                # func.sum(PaymentInvoice.retention)
-                (Payment.financial_expense).label("financial_expense"),
+        try:
+
+            payment_invoice_related = (
+                select(
+                    PaymentInvoice.payment_id,
+                    func.sum(PaymentInvoice.amount_related).label("total_related"),
+                    # func.sum(PaymentInvoice.amount_tax),
+                    # func.sum(PaymentInvoice.retention))
+                )
+                .group_by(PaymentInvoice.payment_id)
+                .subquery()
             )
-            .join(Payment, Payment.payment_id == PaymentInvoice.payment_id)
-            .where(PaymentInvoice.payment_id == payment_id)
-        )
+            query = (
+                select(
+                    func.coalesce(payment_invoice_related.c.total_related, 0).label(
+                        "total_related"
+                    ),
+                    func.coalesce(Payment.total_amount, 0).label("total_amount"),
+                    func.coalesce(Payment.financial_expense, 0).label(
+                        "financial_expense"
+                    ),
+                )
+                .join(
+                    payment_invoice_related,
+                    payment_invoice_related.c.payment_id == Payment.payment_id,
+                    isouter=True,
+                )
+                .where(Payment.payment_id == payment_id)
+            )
 
-        result = self.session.exec(query).one_or_none()
+            result = self.session.exec(query).one_or_none()
 
-        if result:
-            balance = float(result.total_related) + float(result.financial_expense)
+            if result:
+                balance = float(result.total_amount) - (
+                    float(result.total_related) + float(result.financial_expense)
+                )
 
-        return balance
+            return balance
+
+        except Exception as e:
+            logging.error(f"get_relationship_payment_payment_id: {e}")
+            raise ErrorMessage.PAYMENT_NO_FOUND.value
 
     def get_relationship_payment_invoice_detail(self, payment_id):
 
@@ -958,6 +983,7 @@ class RelationshipPaymentInvoiceRepository:
 
             query = (
                 select(
+                    PaymentInvoice.payment_invoice_id.label("payment_invoice_id"),
                     InvoiceFixData.formatted_folio.label("formatted_folio"),
                     Invoice.date_invoice.label("date_invoice"),
                     Contract.short_name.label("contract_short_name"),
@@ -996,6 +1022,7 @@ class RelationshipPaymentInvoiceRepository:
                 for item in payment_invoice_detail:
                     result.append(
                         {
+                            "payment_invoice_id": item.payment_invoice_id,
                             "formatted_folio": (
                                 item.formatted_folio
                                 if item.formatted_folio

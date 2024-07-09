@@ -421,6 +421,14 @@ class CustomerRepository:
             customers_names.append({"customer_id": result.customer_id, "customer_name_id": result.customer_name_id ,"customer_name": result.customer_name, "rfc": result.rfc }) 
         return customers_names
     
+    def get_addresses_by_customer_name_id(self, customer_name_id: str) -> List[dict]:
+        query = select(CustomerAddress).where(CustomerAddress.customer_name_id == customer_name_id)
+        results = self.session_manager.session.exec(query).all()
+        addresses = []
+        for result in results:
+            addresses.append({"customer_address_id": result.customer_address_id, "street": result.street, "zip_code": result.zip_code, "locality": result.locality, "borough": result.borough, "outdoor_number": result.outdoor_number, "indoor_number": result.indoor_number, "neighborhood": result.neighborhood, "country": result.country, "state": result.state }) 
+        return addresses
+    
 class CustomerNameRepository:
     def __init__(self, session_manager) -> None:
         self.session_manager = session_manager

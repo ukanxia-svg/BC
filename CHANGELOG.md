@@ -1,3 +1,57 @@
+## 0.54.3 (2024-07-08)
+
+### Fix
+
+- **borrar-eventos**: borrar eventos de salida
+
+## 0.54.2 (2024-07-08)
+
+### Fix
+
+- **Requirements**: Se actualiza la version del protobus
+
+## 0.54.1 (2024-07-06)
+
+### Fix
+
+- **CU-86du219ke_Fixes-Payment_SAMP**: Cambio de calculo de montos generacion de pago
+- **CU-86du219ke_Fixes-Payment_SAMP**: Se cambia el tipo de conversion para la relación
+- **CU-86du219ke_Fixes-Payment_SAMP**: Arreglo aplicación de factuta cat_conversion / desaplicacion de pago
+
+## 0.54.0 (2024-07-05)
+
+### Feat
+
+- **filling-out-credit-note-tables**: The backend is improved with the recent JSON information sent by the frontend
+
+### Fix
+
+- **changed-user**: User changed by email
+- **changed-name**: the CFDI relationship repository name was more specific
+
+## 0.53.4 (2024-07-05)
+
+### Fix
+
+- Refactor for local billing
+- Validation
+- Deleted comment
+- Fixes and validations
+
+## 0.53.3 (2024-07-04)
+
+### Fix
+
+- :bug: Nueva version de protobus
+- :bug: Correccion de profile en makefile
+- avance
+
+## 0.53.2 (2024-07-04)
+
+### Fix
+
+- **CU-86du1u60x_Columna-Payment-invoice-id_SAMP**: Se añade la columna de payment_invoice_id
+
 ## 0.53.1 (2024-07-04)
 
 ### Fix
