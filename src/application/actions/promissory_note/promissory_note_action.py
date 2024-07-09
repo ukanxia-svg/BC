@@ -135,7 +135,7 @@ def promisory_note_delete(data, context):
                 related_amount = promissory_note_repository.get_balance(promissory_note_id)
                 if related_amount:
                     promissory_note_details, balance = related_amount
-                    if balance == 0:
+                    if balance == None:
                         promissory_note_details.object_status_id = PromissoryNote.PENDIENTE.value
                         promissory_note_repository.invoice_promissory_note_update                    
 
@@ -143,6 +143,31 @@ def promisory_note_delete(data, context):
                 
             return Err(ErrorMessage.PROMISSORY_NOTE_LIST.value)
 
+
+    except Exception as e:
+        logger.error(f"{promisory_note_delete}: {e}")
+        return Err(ErrorMessage.UNEXPECTED_ERROR.value)
+    
+@register_action("billing-collect.invoice-promissory-note.update.in")
+def invoice_promissory_note_update(data, context):
+    try:
+        with SessionManager() as session_manager:
+            promissory_note_repository = PromissoryNoteRepository(session_manager)
+            existing_promissory_note = promissory_note_repository.promissory_get_by_invoice_promissory(data['invoice_id'], data['promissory_note_id'])
+            if existing_promissory_note:
+                updated_data = {
+                    'related_amount': data['related_amount'],
+                    'updated_by': context["email"],
+                    'updated_at': pendulum.now(tz=TZ)
+                }
+                if 'related_amount' in updated_data:
+                    existing_promissory_note.related_amount = float(updated_data['related_amount'])
+                if 'updated_by' in updated_data:
+                    existing_promissory_note.updated_by = updated_data['updated_by']
+                if 'updated_at' in updated_data:
+                    existing_promissory_note.updated_at = updated_data['updated_at']
+                
+                return Ok(OkMessage.SUCCESSFUL_OPERATION.value)
 
     except Exception as e:
         logger.error(f"{promisory_note_delete}: {e}")
