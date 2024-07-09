@@ -114,7 +114,7 @@ def invoice_promissory_note_add(data, context):
                 logger.error(f"{ErrorMessage.UNEXPECTED_ERROR.value}")
                 return Err(ErrorMessage.UNEXPECTED_ERROR.value)
 
-            return Ok("Created new Invoice Promissory Note")
+            return Ok(OkMessage.SUCCESSFUL_OPERATION.value)
 
     except Exception as e:
         logger.error(f"{ErrorMessage.UNEXPECTED_ERROR.value}: {e}")
