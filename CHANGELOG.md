@@ -1,3 +1,9 @@
+## 0.54.3 (2024-07-08)
+
+### Fix
+
+- **borrar-eventos**: borrar eventos de salida
+
 ## 0.54.2 (2024-07-08)
 
 ### Fix
