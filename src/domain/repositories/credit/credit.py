@@ -1,4 +1,5 @@
 import pendulum
+from domain.entities.catalogs.cat_regimenfiscal_sat import CatRegimenfiscalSat
 from domain.entities.catalogs.cat_status import CatStatus
 from domain.entities.catalogs.cat_taxes import CatTaxes
 from domain.entities.credit.credit import (
@@ -14,7 +15,7 @@ from domain.entities.invoice.invoices import Invoices
 from domain.entities.credit.credit import CreditNoteFixedData, CreditNoteInvoice
 from domain.entities.catalogs.cat_tiporelacion_sat import CatTiporelacionSat
 from domain.entities.credit.tiporelacion_document_type import TiporelacionDocumentType
-from sqlmodel import select, distinct
+from sqlmodel import select, distinct, func
 from datetime import datetime
 from domain.strategies.catalogs.cat_custumers import CatCustomerStratergy
 from domain.strategies.catalogs.cat_moneda_credit_notes_sat_strategy import (
@@ -145,8 +146,6 @@ class CreditNoteRepository:
         return self.session_manager.session.execute(query).all()
 
     def credit_note_cfdi_search(self, filter: FilterBilling, isAFilteredSearch):
-        CatRegimenFiscalSat = self.create_table("cat_regimenfiscal_sat")
-
         query = (
             select(
                 CreditNote.credit_note_id,
@@ -154,7 +153,7 @@ class CreditNoteRepository:
                 CreditNote.credit_note_date,
                 CreditNote.object_status_id,
                 Invoices.folio,
-                CatRegimenFiscalSat.c.short_name,
+                CatRegimenfiscalSat.short_name,
             )
             .join(
                 CreditNoteInvoice,
@@ -167,9 +166,9 @@ class CreditNoteRepository:
                 isouter=True,
             )
             .join(
-                CatRegimenFiscalSat,
+                CatRegimenfiscalSat,
                 CreditNoteFixedData.cat_regimenfiscal_sat_id
-                == CatRegimenFiscalSat.c.cat_regimenfiscal_sat_id,
+                == CatRegimenfiscalSat.cat_regimenfiscal_sat_id,
                 isouter=True,
             )
             .join(
@@ -211,6 +210,7 @@ class CreditNoteRepository:
                 TiporelacionDocumentType.cat_document_type_id == cat_document_type_id
             )
         )
+
         results = self.session_manager.session.exec(query).all()
 
         formatted_relations = [
@@ -310,16 +310,19 @@ class CreditNoteInvoiceRepository:
 
         self.session_manager.session.add(creditNoteInvoice)
 
-    def get_balance_invoice_credit_note(self, invoice_id):
+    def get_related_amount_invoice_credit_note(self, invoice_id):
+        total_related = 0
         query = select(
             func.sum(CreditNoteInvoice.total_related).label("total_related")
         ).where(CreditNoteInvoice.invoice_id == invoice_id)
 
-        balance = self.session_manager.exec(query).one_or_none()
+        invoice_credit_note = self.session_manager.exec(query).one_or_none()
 
-        if balance:
-            balance = round(balance.total_related, 2) if balance.total_related else 0
-        else:
-            balance = 0
+        if invoice_credit_note:
+            total_related = (
+                round(invoice_credit_note.total_related, 2)
+                if invoice_credit_note.total_related
+                else 0
+            )
 
-        return balance
+        return total_related

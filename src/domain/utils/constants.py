@@ -133,3 +133,8 @@ class Subsidiaries(Enum):
 
 
 WITHOUT_FOLIO = "S/F"
+
+
+@unique
+class CatConversionType(Enum):
+    SIN_CAMBIOS = "757a4227-f681-412c-9014-51447849708c"
