@@ -59,7 +59,7 @@ class NotAirSalesRepository:
 
         return self.session_manager.session.exec(query).all()
     
-    def sales_update(self, sales_detail_id):
+    def set_sale_to_billed(self, sales_detail_id):
         query = select(NotAirSaleDetails).where(
             NotAirSaleDetails.not_air_sale_detail_id == sales_detail_id
         )

@@ -1,6 +1,6 @@
 from typing import Optional
 import uuid
-from sqlmodel import Field, Relationship
+from sqlmodel import Field
 from ..base_entity import ModelBase
 from domain.utils.constants import SCHEMA_BILLING
 

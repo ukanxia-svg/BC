@@ -13,7 +13,6 @@ from domain.entities.catalogs.object_status import ObjectStatus
 from domain.entities.credit.credit import CfdisRelationship
 from domain.entities.invoice.flat_fee import FlatFees
 from domain.entities.invoice.not_air_sales import NotAirSaleInvoices
-from domain.entities.invoice.subsidiary_taxes import SubsidiaryTaxes
 from domain.repositories.addendas.addendas import RegisterAddendasRepository
 from domain.repositories.catalogs.cat_object import CatObjectRepository
 from domain.repositories.catalogs.cat_tax_repository import CatTaxesRepository
@@ -259,7 +258,7 @@ def local_billing(session_manager, invoice):
             not_air_sales_repository.add_not_air_sales_invoice(
                 NotAirSaleInvoices(**not_air_sale_invoice)
             )
-            not_air_sales_repository.sales_update(
+            not_air_sales_repository.set_sale_to_billed(
                 not_air_sale_invoice.get("not_air_sale_detail_id")
             )
 

@@ -3,11 +3,10 @@ from domain.entities.catalogs.cat_status import CatStatus
 from domain.entities.catalogs.cat_taxes import CatTaxes
 from domain.entities.catalogs.cat_type_tax import CatTypeTax
 
-from domain.entities.invoice.subsidiary_taxes import SubsidiaryTaxes
+from domain.entities.catalogs.subsidiary_taxes import SubsidiaryTaxes
 from domain.strategies.catalogs.cat_type_taxes_strategy import CatTypeTaxeStrategy
 from domain.utils.query_builder import QueryBuilder
 from ..base_repository import BaseRepository
-
 
 class CatTaxesRepository(BaseRepository):
     def __init__(self, model, session):
