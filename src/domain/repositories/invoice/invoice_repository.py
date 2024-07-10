@@ -483,21 +483,6 @@ class InvoiceRepository(BaseRepository):
 
         query_builder = configure_query(filter, strategies, Invoices)
 
-        invoice_balance = calc_invoice_balance(self.session, Invoices.invoice_id)
-
-        calculate_balance = func.coalesce(
-            case(
-                (invoice_balance.balance == None, Invoices.total),
-                (invoice_balance.balance < 0, 0),
-                (
-                    invoice_balance.balance >= 0,
-                    func.greatest(Invoices.total - invoice_balance.balance, 0),
-                ),
-            ),
-            Invoices.total,
-        ).label("balance")
-
-        # Adding the main columns and join the subqueries
         query_builder.add_select_columns(
             distinct(Invoices.invoice_id).label("invoice_id"),
             Invoices.folio,
@@ -533,11 +518,6 @@ class InvoiceRepository(BaseRepository):
             CatMonedaSat.short_name.label("cat_moneda_sat_name"),
             CatTaxes.tax_number,
             CatTaxes.tax_percentage,
-            calculate_balance,
-        )
-
-        query_builder.query = query_builder.query.outerjoin(
-            invoice_balance, Invoices.invoice_id == invoice_balance.c.invoice_id
         )
 
         query = query_builder.build()
@@ -554,7 +534,24 @@ class InvoiceRepository(BaseRepository):
             dialect=postgresql.dialect(), compile_kwargs={"literal_binds": True}
         )
 
-        return self.session.session.exec(query).all()
+        invoices = [
+            item._asdict() for item in self.session.session.execute(query).all()
+        ]
+
+        if len(invoices) > 0:
+            updated_invoices = []
+            for item in invoices:
+                balance, total = InvoiceBalanceRepository(
+                    self.session.session
+                ).calc_invoice_balance(item.get("invoice_id"))
+
+                if balance >= 0:
+                    item["balance"] = balance
+                    updated_invoices.append(item)
+
+            return updated_invoices
+        else:
+            return invoices
 
     def get_object_status_ids(self):
         query = select(ObjectStatus.object_status_id, CatStatus.name).join(

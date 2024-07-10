@@ -1,12 +1,13 @@
 import logging
 from result import Ok, Err
-from sqlalchemy import alias, case, func
 from sqlmodel import select
-from application.actions.payments.payments_action import calc_invoice_balance
 from domain.entities.invoice.general_public import GeneralPublic
 from domain.entities.invoice.invoices import Invoices
-from domain.repositories.invoice.invoice_repository import InvoiceRepository
-from domain.utils.data_sanitization_utils import sanatize_data
+from domain.repositories.invoice.invoice_repository import (
+    InvoiceBalanceRepository,
+    InvoiceRepository,
+)
+from domain.utils.data_sanitization_utils import deep_type_to_string
 from domain.utils.replace_to_str import replace_to_str
 from domain.utils.status_enums import Facturas, NotasDeCredito
 from infrastructure.session_manager import SessionManager
@@ -109,9 +110,9 @@ def create_credit_note(data, context):
                         CreditNoteInvoice(**invoice)
                     )
 
-                    invoice_balance = calc_invoice_balance(
-                        session_manager, CreditNoteInvoice.invoice_id
-                    )
+                    invoice_balance = InvoiceBalanceRepository(
+                        session_manager
+                    ).calc_invoice_balance(CreditNoteInvoice.invoice_id)
 
                     selected_invoice = session_manager.session.get(
                         Invoices, invoice_balance.invoice_id
@@ -224,7 +225,8 @@ def invoices_list(data, context):
             results = repository.get_invoices_for_credit_notes(FilterBilling(**data))
             if not results:
                 return Ok([])
-            return Ok(sanatize_data(results))
+            results = deep_type_to_string(results)
+            return Ok(results)
     except Exception as e:
         return Err(f"Unexpected error: {str(e)}")
 
