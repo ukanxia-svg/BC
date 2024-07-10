@@ -111,7 +111,8 @@ class DocumentTypes(Enum):
 
 @unique
 class FlatFee(Enum):
-    ACTIVO = ("819800ff-bf03-4b7f-a714-0ce1a4c3793c",)
+    ACTIVO = "819800ff-bf03-4b7f-a714-0ce1a4c3793c"
+    FACTURADO = "1856a567-f38c-44fe-81df-96105fcc66fc"
 
     def __new__(cls, id):
         obj = object.__new__(cls)
@@ -120,6 +121,9 @@ class FlatFee(Enum):
     
 class NotAir(Enum):
     ACTIVO = "f01c61a4-bff8-404a-b430-e49243204bda"
+    PRODUCCION = "01903675-6604-75a2-83fa-4144aa9081d8"
+    AJUSTE_INGRESOS = "01903675-9a3b-7e95-8357-8a9c8e56f6c3"
+    INCIDENCIA_AIRE = "01903675-7bae-7971-a002-3df1f8c235f1"
 
     def __new__(cls, id):
         obj = object.__new__(cls)
