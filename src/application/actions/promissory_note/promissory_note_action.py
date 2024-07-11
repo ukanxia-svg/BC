@@ -40,6 +40,8 @@ def promissory_note_invoice(data, context):
             promissory_note = PromissoryNoteRepository(
                 session_manager
             ).promissory_note_invoice(filter_promissory_note)
+            
+            logger.info(f"promissory_note_invoice: {promissory_note}")
 
             if not promissory_note:
                 return Err(ErrorMessage.PROMISSORY_NOTE_LIST.value)

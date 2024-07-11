@@ -434,6 +434,8 @@ class PromissoryNoteRepository:
             
             results = self.session_manager.session.exec(query).all()
 
+            logger.info(f"Results: {results}")
+
             formatted_results = []
             for result in results:
                 credit_note = float(result.related_amount_credit_note) if result.related_amount_credit_note is not None else 0.0
