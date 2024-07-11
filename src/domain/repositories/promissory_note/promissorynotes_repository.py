@@ -431,6 +431,8 @@ class PromissoryNoteRepository:
 
             ObjectValidate = [Facturas.PAGADA.value, Facturas.PAGADA_PARCIALMENTE.value]
             query = query.where(Invoices.object_status_id.in_(ObjectValidate))
+
+            logger.info(f"Query: {query}")
             
             results = self.session_manager.session.exec(query).all()
 
