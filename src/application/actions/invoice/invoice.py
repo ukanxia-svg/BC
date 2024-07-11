@@ -8,12 +8,14 @@ from domain.entities.addendas.addendas import (
     RegistersAddendasDetails,
     RegistersAddendasHeaders,
 )
+from domain.entities.catalogs.cat_taxes import CatTaxes
 from domain.entities.catalogs.object_status import ObjectStatus
 from domain.entities.credit.credit import CfdisRelationship
 from domain.entities.invoice.flat_fee import FlatFees
 from domain.entities.invoice.not_air_sales import NotAirSaleInvoices
 from domain.repositories.addendas.addendas import RegisterAddendasRepository
 from domain.repositories.catalogs.cat_object import CatObjectRepository
+from domain.repositories.catalogs.cat_tax_repository import CatTaxesRepository
 from domain.repositories.flat_fees.flat_fee import FlatFeeRepository
 from domain.repositories.invoice.invoice_repository import InvoiceRepository
 from domain.repositories.cfdis.cfdis import CFDIRepository
@@ -26,7 +28,7 @@ from domain.entities.invoice.invoice_classification import InvoiceClassification
 from domain.utils.constants import TZ
 from domain.utils.data_sanitization_utils import deep_type_to_string, sanatize_data
 from domain.utils.replace_to_str import replace_to_str
-from domain.utils.status_enums import Facturas
+from domain.utils.status_enums import Facturas, FlatFee
 from domain.utils.validation_data import (
     validation_data,
     validate_cuenta_terceros,
@@ -74,7 +76,6 @@ from domain.utils.data_sanitization_utils import deep_type_to_string
 USER_ACTIONS = "MJTH"
 
 logger = logging.getLogger(__name__)
-
 
 @register_action("billing-collect.invoice.create.in")
 def invoice_created(data, context):
@@ -247,15 +248,19 @@ def invoice_created(data, context):
 def local_billing(session_manager, invoice):
     if invoice.get("flat_fees"):
         flat_fees_repository = FlatFeeRepository(FlatFees, session_manager)
-        flat_fees_repository.create_flat_fee(
-            FlatFees(**invoice.get("flat_fees"))
-        )
+        flat_fee = FlatFees(**invoice.get("flat_fees"))
+        flat_fee.object_status_id = FlatFee.FACTURADO.value
+        flat_fees_repository.create_flat_fee(flat_fee)
 
     if invoice.get("not_air_sales_invoice"):
         not_air_sales_repository = NotAirSalesRepository(session_manager)
-        not_air_sales_repository.add_not_air_sales_invoice(
-            NotAirSaleInvoices(**invoice.get("not_air_sales_invoice"))
-        )
+        for not_air_sale_invoice in invoice.get("not_air_sales_invoice"):
+            not_air_sales_repository.add_not_air_sales_invoice(
+                NotAirSaleInvoices(**not_air_sale_invoice)
+            )
+            not_air_sales_repository.set_sale_to_billed(
+                not_air_sale_invoice.get("not_air_sale_detail_id")
+            )
 
 def create_data_set_send(data, data_invoice, data_invoice_details, data_invoice_fixed, data_general_public):
   
@@ -811,3 +816,18 @@ def get_policy_name_by_classification(_filterpolicybyclassification, context):
         filter_results = invoice_repo.get_policy_name_by_classification(filters)
 
         return Ok(filter_results)
+    
+@register_action("billing-collect.tax-by-subsidiary.get.in")
+def get_taxes_by_subsidiary(filter: FilterBilling, context):
+    with SessionManager() as session_manager:
+        cat_tax_repository = CatTaxesRepository(CatTaxes, session_manager)
+
+        results = cat_tax_repository.get_tax_by_subsidiary(filter)
+        formatted_results = [
+            replace_to_str(
+                {column: getattr(result, column) for column in result._fields}
+            )
+            for result in results
+        ]
+
+        return Ok(formatted_results)

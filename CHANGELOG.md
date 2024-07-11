@@ -1,3 +1,13 @@
+## 0.56.0 (2024-07-10)
+
+### Feat
+
+- Validations for flat fees and not air sales
+
+### Fix
+
+- Fixes in structure
+
 ## 0.55.0 (2024-07-09)
 
 ### Feat

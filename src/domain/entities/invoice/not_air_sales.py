@@ -55,7 +55,7 @@ class NotAirSaleDetails(ModelBase, table=True):
     not_air_sale_amount: Optional[float] = Field(default=None)
     not_air_sale_profit: Optional[float] = Field(default=0)
     date_not_air_sale_detail: Optional[datetime.datetime] = Field(default=None)
-    is_invoiced: Optional[bool] = Field(default=False)
+    is_billed: Optional[bool] = Field(default=False)
     object_status_id: Optional[uuid.UUID] = Field(
         default=None,
         foreign_key=f"{SCHEMA_BILLING}.object_status.object_status_id"    
@@ -75,6 +75,22 @@ class NotAirSaleInvoices(SQLModel, table=True):
         foreign_key=f"{SCHEMA_BILLING}.invoices.invoice_id"
     )
     subtotal_amount: Optional[float] = Field(default=0)
+    object_status_id: Optional[uuid.UUID] = Field(
+        default=None,
+        foreign_key=f"{SCHEMA_BILLING}.object_status.object_status_id"
+    )
+
+class CatNotAirSaleTypes(SQLModel, table=True):
+    __tablename__ = "cat_not_air_sale_types"
+    __table_args__ = { "schema": SCHEMA_BILLING, "extend_existing": True }
+    __primary_key_name__ = "cat_not_air_sale_type_id"
+    cat_not_air_sale_type_id: uuid.UUID = Field(primary_key=True, default=None)
+    name: Optional[str] = Field(default=None)
+    short_name: Optional[str] = Field(default=None)
+    is_account_forsale: Optional[bool] = Field(default=True)
+    is_send_sap: Optional[bool] = Field(default=True)
+    is_event: Optional[bool] = Field(default=False)
+    is_billable: Optional[bool] = Field(default=True)
     object_status_id: Optional[uuid.UUID] = Field(
         default=None,
         foreign_key=f"{SCHEMA_BILLING}.object_status.object_status_id"
