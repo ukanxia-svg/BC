@@ -19,12 +19,12 @@ def search_contract_by_Id_action(_filterContract, context):
 
 
 @register_action("billing-collect.contracts-balance.search.in")
-def search_contract_by_customer_and_company_action(_filterContract, context):
+def search_contract_and_balance_get_list_action(_filterContract, context):
 
     filters = FilterContract(**_filterContract)
 
     with SessionManager() as session_manager:
         contract_repo = ContractRepository(session_manager)
-        search_results = contract_repo.search_contract_by_customer_and_company(filters)
+        search_results = contract_repo.search_contracts_and_balance(filters)
 
         return Ok(deep_type_to_string(search_results))
