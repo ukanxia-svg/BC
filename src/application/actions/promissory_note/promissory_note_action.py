@@ -4,7 +4,9 @@ from sqlmodel import select
 from application.actions.custom_action import register_action
 from domain.entities.filter import FilterPromissoryNote
 from domain.entities.promissory_note.invoice_promissory_note import InvoicePromissoryNote
+from domain.repositories.invoice.invoice_repository import InvoiceBalanceRepository
 from domain.repositories.promissory_note.promissorynotes_repository import (
+    InvoicePromissoryNoteRepository,
     PromissoryNoteRepository,
 )
 from domain.utils.constants import TZ
@@ -88,6 +90,7 @@ def invoice_promissory_note_add(data, context):
                 if (applied_amount + float(data['related_amount'])) <= amount:
                     pass
                 else:
+                    logger.error(f"{ErrorMessage.AMOUNT_TO_RELATE_EXCEED.value}")
                     return Err(ErrorMessage.AMOUNT_TO_RELATE_EXCEED.value)
 
             availability_invoice_promissory = promissory_note_repository.availability_invoice_promissory(data['invoice_id'], data['related_amount'])
@@ -134,7 +137,7 @@ def promisory_note_delete(data, context):
                 promissory_note_repository.promissory_note_delete(promissory_note)
 
             if promissory_note:
-                related_amount = promissory_note_repository.get_balance(promissory_note_id)
+                related_amount = promissory_note_repository.get_balance(promissory_note_id, 'promissory_note')
                 if related_amount:
                     promissory_note_details, balance = related_amount
                     if balance == None:
@@ -156,28 +159,55 @@ def invoice_promissory_note_update(data, context):
         with SessionManager() as session_manager:
             promissory_note_repository = PromissoryNoteRepository(session_manager)
             existing_promissory_note = promissory_note_repository.promissory_get_by_invoice_promissory(data['invoice_id'], data['promissory_note_id'])
-            if existing_promissory_note:
-                updated_data = {
-                    'related_amount': data['related_amount'],
-                    'updated_by': context["email"],
-                    'updated_at': pendulum.now(tz=TZ)
-                }
-                if 'related_amount' in updated_data:
-                    existing_promissory_note.related_amount = float(updated_data['related_amount'])
-                if 'updated_by' in updated_data:
-                    existing_promissory_note.updated_by = updated_data['updated_by']
-                if 'updated_at' in updated_data:
-                    existing_promissory_note.updated_at = updated_data['updated_at']
-                
-                return Ok(OkMessage.SUCCESSFUL_OPERATION.value)
+
+            if not existing_promissory_note:
+                return Err(ErrorMessage.PROMISSORY_NOTE_NOT_FOUND.value)
+
+            balance_promissory_note = promissory_note_repository.get_balance(data['promissory_note_id'], "promissory_note")
+
+            if balance_promissory_note.balance < 0:
+                return Err(ErrorMessage.AMOUNT_TO_RELATE_EXCEED.value)
+
+            old_related_amount = InvoicePromissoryNoteRepository(session_manager).get_invoice_promissory_note_once(data['invoice_id'], data['promissory_note_id'])
+
+            new_balance = balance_promissory_note.balance + int(old_related_amount[0])
+
+            if new_balance < int(data['related_amount']):
+                return Err(ErrorMessage.AMOUNT_TO_RELATE_EXCEED.value)
+
+            promissory_note_invoice_related = promissory_note_repository.get_balance(data['invoice_id'], "invoice")
+
+            invoice_payment, total_invoice = InvoiceBalanceRepository(session_manager).calc_invoice_balance(data['invoice_id'])
+
+            balance_invoice = invoice_payment - promissory_note_invoice_related
+
+            new_balance_invoice = balance_invoice + int(old_related_amount[0])
+
+            if new_balance_invoice < int(data['related_amount']):
+                return Err(ErrorMessage.AMOUNT_TO_RELATE_EXCEED.value)
+
+            updated_data = {
+                'related_amount': data['related_amount'],
+                'updated_by': context["email"],
+                'updated_at': pendulum.now(tz=TZ)
+            }
+            if 'related_amount' in updated_data:
+                existing_promissory_note.related_amount = float(updated_data['related_amount'])
+            if 'updated_by' in updated_data:
+                existing_promissory_note.updated_by = updated_data['updated_by']
+            if 'updated_at' in updated_data:
+                existing_promissory_note.updated_at = updated_data['updated_at']
+
+            return Ok(OkMessage.SUCCESSFUL_OPERATION.value)
 
     except Exception as e:
-        logger.error(f"{promisory_note_delete}: {e}")
+        logger.error(f"Unexpected error in invoice_promissory_note_update: {e}")
         return Err(ErrorMessage.UNEXPECTED_ERROR.value)
+
 
 def update_status_promissory_notes(session_manager, repository, promissory_note_id):
     try:
-        result = repository.get_balance(promissory_note_id)
+        result = repository.get_balance(promissory_note_id, 'promissory_note')
         if result:
             promissory_note_details, balance = result
             if balance is not None:
@@ -191,7 +221,7 @@ def update_status_promissory_notes(session_manager, repository, promissory_note_
                 return True
         return False
     except Exception as e:
-        logger.error(f"{ErrorMessage.UNEXPECTED_ERROR.value}: {e}")
+        logger.error(f"{update_status_promissory_notes}: {e}")
         return False
     
 

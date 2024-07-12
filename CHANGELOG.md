@@ -1,3 +1,10 @@
+## 0.56.2 (2024-07-12)
+
+### Fix
+
+- Se suben cambios para validacion en la actualizacion de la relacion factura pagare
+- Se suben cambios para valicdacion en la actualizacion de la relacion factura pagare
+
 ## 0.56.1 (2024-07-11)
 
 ### Fix
