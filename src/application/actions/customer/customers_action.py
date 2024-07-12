@@ -65,6 +65,50 @@ def customer_create_in(information, context):
 
         return Ok("Customer created")
 
+# cliente actualizado
+@register_action("negotiation.customers.updated")
+def customer_update(information, context):
+    with SessionManager() as session_manager:
+        usuario = context["email"]
+        customer = information['customer']
+        customer_repository = CustomerRepository(session_manager)
+
+        if 'zip' in customer:
+            customer['zip_code'] = customer.pop('zip')
+
+        information['customer'] = customer
+
+        json = CustomerRegister(**information)
+     
+        for item in json.customer_accounts:
+            lista_customer_accounts = item
+
+        customer = deep_type_to_string(json.customer)
+     
+        data_customer = Customers(**customer)
+        data_customer_account = lista_customer_accounts
+        
+        data_customer.updated_by = usuario
+        data_customer.created_by = usuario
+        data_customer.updated_at = pendulum.now(tz=TZ)
+        customer_repository.update_customer(data_customer)
+        customer_account_repository = CustomerAccountRepository(session_manager)
+        data_customer_account.created_by = usuario
+        data_customer_account.updated_by = usuario
+        data_customer_account.created_at = pendulum.now(tz=TZ)
+        data_customer_account.updated_at = pendulum.now(tz=TZ) 
+        customer_account_repository.customer_accounts_update(data_customer_account)
+
+    return Ok("Customer updated")
+
+# shared customer creado
+@register_action("negotiation.shared-customer.created")
+def shared_customer_create(information, context):
+    return Ok("Shared customer created")
+
+# shared-customer-updated
+
+# razon social creada
 @register_action("negotiation.customer-names-with-regimen.created") 
 def customer_name_with_regimen(informacion, context):
     with SessionManager() as session_manager:

@@ -429,6 +429,23 @@ class CustomerRepository:
             addresses.append({"customer_address_id": result.customer_address_id, "street": result.street, "zip_code": result.zip_code, "locality": result.locality, "borough": result.borough, "outdoor_number": result.outdoor_number, "indoor_number": result.indoor_number, "neighborhood": result.neighborhood, "country": result.country, "state": result.state }) 
         return addresses
     
+    def update_customer(self, data: Customers):
+        query = update(Customers).where(Customers.customer_id == data.customer_id).values(
+            name = data.name,
+            short_name = data.short_name,
+            long_name = data.long_name,
+            rfc = data.rfc,
+            zip_code = data.zip_code,
+            object_status_id = data.object_status_id,
+            subsidiary_id = data.subsidiary_id,
+            created_by = data.created_by,
+            updated_by = data.updated_by,
+            updated_at = data.updated_at,
+            created_at = data.created_at
+        )
+        self.session_manager.session.execute(query)
+        self.session_manager.session.flush() 
+        
 class CustomerNameRepository:
     def __init__(self, session_manager) -> None:
         self.session_manager = session_manager
@@ -475,3 +492,10 @@ class CustomerAccountRepository:
     
     def customer_accounts_add(self, customer_account: CustomerAccounts):
         self.session_manager.session.add(customer_account)
+
+    def customer_accounts_update(self, customer_account: CustomerAccounts):
+        query = update(CustomerAccounts).where(CustomerAccounts.customer_account_id == customer_account.customer_account_id).values(
+            customer_id = customer_account.customer_id,
+            account_group_sap_id = customer_account.account_group_sap_id,
+        )
+        self.session_manager.session.execute(query)
