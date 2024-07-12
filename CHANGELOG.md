@@ -1,3 +1,16 @@
+## 0.56.1 (2024-07-11)
+
+### Fix
+
+- Se añaden loggs
+- Se añaden loggs
+- Se agrega nueva version de protobus y ademas se agregan los cambios para la aplicacion de pagares
+- Se agregan cambios para finalizar la aplicacion pagare
+- Se agregan cambios para finalizar la aplicacion pagare
+- Se agregan cambios para la aplicacion de factura pagare
+- Se agregan cambios para la aplicacion de factura pagare
+- Agrrego las modificaciones del evento parra desaplicar pagares de facturas
+
 ## 0.56.0 (2024-07-10)
 
 ### Feat
