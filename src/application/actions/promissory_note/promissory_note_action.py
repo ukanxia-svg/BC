@@ -198,8 +198,6 @@ def invoice_promissory_note_update(data, context):
             if 'updated_at' in updated_data:
                 existing_promissory_note.updated_at = updated_data['updated_at']
 
-            session_manager.session.commit()
-
             return Ok(OkMessage.SUCCESSFUL_OPERATION.value)
 
     except Exception as e:
