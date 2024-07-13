@@ -1,3 +1,33 @@
+## 0.56.2 (2024-07-12)
+
+### Fix
+
+- Se suben cambios para validacion en la actualizacion de la relacion factura pagare
+- Se suben cambios para valicdacion en la actualizacion de la relacion factura pagare
+
+## 0.56.1 (2024-07-11)
+
+### Fix
+
+- Se añaden loggs
+- Se añaden loggs
+- Se agrega nueva version de protobus y ademas se agregan los cambios para la aplicacion de pagares
+- Se agregan cambios para finalizar la aplicacion pagare
+- Se agregan cambios para finalizar la aplicacion pagare
+- Se agregan cambios para la aplicacion de factura pagare
+- Se agregan cambios para la aplicacion de factura pagare
+- Agrrego las modificaciones del evento parra desaplicar pagares de facturas
+
+## 0.56.0 (2024-07-10)
+
+### Feat
+
+- Validations for flat fees and not air sales
+
+### Fix
+
+- Fixes in structure
+
 ## 0.55.0 (2024-07-09)
 
 ### Feat

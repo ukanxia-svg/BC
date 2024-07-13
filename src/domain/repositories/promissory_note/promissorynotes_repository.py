@@ -94,29 +94,40 @@ class PromissoryNoteRepository:
                 return True
             return False
         except ValueError as e:
-            logger.error(f"{ErrorMessage.UNEXPECTED_ERROR.value}: {e}")
+            logger.error(f"{ErrorMessage.INVOICE_NO_FOUND.value}: {e}")
             return False
         except Exception as e:
-            logger.error(f"{ErrorMessage.UNEXPECTED_ERROR.value}: {e}")
+            logger.error(f"{ErrorMessage.INVOICE_NO_FOUND.value}: {e}")
             return False
     
-    def get_balance(self, promissory_note_id):
+    def get_balance(self, document_id, document_type):
         try:
-            amount_related_promissory_note = (
-                select(
-                    InvoicePromissoryNote.promissory_note_id,
-                    func.coalesce(func.sum(InvoicePromissoryNote.related_amount), 0).label("related_amount"),
-                )
-                .group_by(InvoicePromissoryNote.promissory_note_id)
-                .subquery()
-            )
-            query = (
-                select(
-                    ePromissoryNote,
-                    (ePromissoryNote.amount - amount_related_promissory_note.c.related_amount).label("balance")
-                )
-                .join(amount_related_promissory_note, ePromissoryNote.promissory_note_id == amount_related_promissory_note.c.promissory_note_id, isouter=True)
-            ).where(ePromissoryNote.promissory_note_id == promissory_note_id)
+            match document_type:
+                case "invoice":
+                    query = (
+                        select(
+                            func.coalesce(func.sum(InvoicePromissoryNote.related_amount), 0).label("related_amount"),
+                        )
+                        .where(InvoicePromissoryNote.invoice_id == document_id)
+                        .group_by(InvoicePromissoryNote.invoice_id)
+                        
+                    )
+                case _:
+                    amount_related_promissory_note = (
+                        select(
+                            InvoicePromissoryNote.promissory_note_id,
+                            func.coalesce(func.sum(InvoicePromissoryNote.related_amount), 0).label("related_amount"),
+                        )
+                        .group_by(InvoicePromissoryNote.promissory_note_id)
+                        .subquery()
+                    )
+                    query = (
+                        select(
+                            ePromissoryNote,
+                            (ePromissoryNote.amount - amount_related_promissory_note.c.related_amount).label("balance"),
+                        )
+                        .join(amount_related_promissory_note, ePromissoryNote.promissory_note_id == amount_related_promissory_note.c.promissory_note_id, isouter=True)
+                    ).where(ePromissoryNote.promissory_note_id == document_id)
 
             result = self.session_manager.session.exec(query).first()
             return result
@@ -168,7 +179,7 @@ class PromissoryNoteRepository:
             result = self.session_manager.session.exec(query).first()
 
             if not result:
-                raise ValueError(ErrorMessage.INVOICE_NO_FOUND.value)
+                return Err(ErrorMessage.INVOICE_NO_FOUND.value)
 
             subtotal = float(result.subtotal) if result.subtotal else 0.0
             credit_note = float(result.related_amount_credit_note) if result.related_amount_credit_note is not None else 0.0
@@ -180,7 +191,7 @@ class PromissoryNoteRepository:
             related_amount = float(related_amount)
 
             if related_amount > balance:
-                raise ValueError(ErrorMessage.AMOUNT_TO_RELATE_EXCEED.value)
+                return Err(ErrorMessage.AMOUNT_TO_RELATE_EXCEED.value)
 
             return True
         except Exception as e:
@@ -247,7 +258,7 @@ class PromissoryNoteRepository:
                     "consecutive": result.consecutive,
                     "amount": float(result.amount),
                     "related_amount": float(result.related_amount) if result.related_amount else 0,
-                    "balance": float(result.balance) if result.balance else float(result.amount),
+                    "balance": float(result.balance) if result.related_amount else float(result.amount),
                     "customer_id": str(result.customer_id),
                     "customer_short_name": result.customer_short_name,
                     "contract_id": str(result.contract_id),
@@ -268,6 +279,31 @@ class PromissoryNoteRepository:
 
     def promissory_note_related(self, _filterPromissory_note: FilterPromissoryNote):
         try:
+            amount_related_credit_note = (
+                select(
+                    CreditNoteInvoice.invoice_id.label("invoice_id"),
+                    func.coalesce(func.sum(CreditNoteInvoice.subtotal_related), 0).label("related_amount_credit_note"),
+                )
+                .group_by(CreditNoteInvoice.invoice_id)
+                .subquery()
+            )
+            amount_related_payment = (
+                select(
+                    PaymentInvoice.invoice_id.label("invoice_id"),
+                    func.coalesce(func.sum(PaymentInvoice.amount_related), 0).label("related_amount_payment"),
+                )
+                .group_by(PaymentInvoice.invoice_id)
+                .subquery()
+            )
+            amount_related_promissory_note = (
+                select(
+                    InvoicePromissoryNote.invoice_id.label("invoice_id"),
+                    func.coalesce(func.sum(InvoicePromissoryNote.related_amount), 0).label("related_amount_promissory_note"),
+                )
+                .group_by(InvoicePromissoryNote.invoice_id)
+                .subquery()
+            )
+
             query = (
                 select(
                     InvoicePromissoryNote.promissory_note_id,
@@ -278,8 +314,12 @@ class PromissoryNoteRepository:
                     InvoicePromissoryNote.invoice_promissory_note_date,
                     Invoices.subtotal,
                     Invoices.total,
+                    CatTaxes.tax_percentage,
                     ePromissoryNote.tax_amount,
                     Contract.short_name,
+                    amount_related_credit_note.c.related_amount_credit_note,
+                    amount_related_payment.c.related_amount_payment,
+                    amount_related_promissory_note.c.related_amount_promissory_note,
                 )
                 .join(
                     ePromissoryNote, ePromissoryNote.promissory_note_id == InvoicePromissoryNote.promissory_note_id
@@ -289,6 +329,10 @@ class PromissoryNoteRepository:
                 )
                 .join(Invoices, InvoicePromissoryNote.invoice_id == Invoices.invoice_id)
                 .join(Contract, InvoicePromissoryNote.contract_id == Contract.contract_id)
+                .join(CatTaxes, CatTaxes.cat_tax_id == ePromissoryNote.tax_id, isouter=True)
+                .outerjoin(amount_related_credit_note, amount_related_credit_note.c.invoice_id == Invoices.invoice_id)
+                .outerjoin(amount_related_payment, amount_related_payment.c.invoice_id == Invoices.invoice_id)
+                .outerjoin(amount_related_promissory_note, amount_related_promissory_note.c.invoice_id == Invoices.invoice_id)
             )
 
             if _filterPromissory_note.promissory_note_id:
@@ -298,21 +342,30 @@ class PromissoryNoteRepository:
 
             results = self.session_manager.session.exec(query).all()
 
-            formatted_results = [
-                {
+            formatted_results = []
+            for result in results:
+                credit_note = float(result.related_amount_credit_note) if result.related_amount_credit_note is not None else 0.0
+                payment = float(result.related_amount_payment) if result.related_amount_payment is not None else 0.0
+                promissory_note = float(result.related_amount_promissory_note) if result.related_amount_promissory_note is not None else 0.0
+                subtotal = float(result.subtotal) if result.subtotal is not None else 0.0
+
+                payed_amount = credit_note + payment
+                balance = payed_amount - promissory_note
+
+                formatted_results.append({
                     "promissory_note_id": str(result.promissory_note_id),
                     "invoice_id": str(result.invoice_id),
                     "folio": result.formatted_folio,
                     "related_amount": float(result.related_amount) if result.related_amount else 0.0,
                     "related_tax_amount": float(result.related_tax_amount) if result.related_tax_amount else 0.0,
                     "invoice_promissory_note_date": result.invoice_promissory_note_date.isoformat() if result.invoice_promissory_note_date else None,
-                    "subtotal": float(result.subtotal) if result.subtotal else 0.0,
+                    "subtotal": subtotal,
                     "total": float(result.total) if result.total else 0.0,
                     "tax_amount": float(result.tax_amount) if result.tax_amount else 0.0,
+                    "tax_percentage": float(result.tax_percentage) if result.tax_percentage else None,
                     "contract_short_name": result.short_name,
-                }
-                for result in results
-            ]
+                    "balance": balance
+                })
 
             logger.debug(f"Formatted results: {formatted_results}")
 
@@ -320,6 +373,7 @@ class PromissoryNoteRepository:
         except Exception as e:
             logger.error(f"{ErrorMessage.PROMISSORY_NOTE_LIST.value}: {e}")
             return []
+
 
     def promissory_note_invoice(self, _filterPromissory_note: FilterPromissoryNote):
         try:
@@ -372,8 +426,7 @@ class PromissoryNoteRepository:
                 .outerjoin(amount_related_promissory_note, amount_related_promissory_note.c.invoice_id == Invoices.invoice_id)
                 .join(ContractInvoice, ContractInvoice.invoice_id == Invoices.invoice_id)
                 .join(Contract, Contract.contract_id == ContractInvoice.contract_id)
-                .join(InvoicePromissoryNote, InvoicePromissoryNote.invoice_id == Invoices.invoice_id)  # Aseguramos que InvoicePromissoryNote esté en FROM
-                .join(InvoiceFixData, InvoicePromissoryNote.invoice_id == InvoiceFixData.invoice_id)
+                .join(InvoiceFixData, Invoices.invoice_id == InvoiceFixData.invoice_id)
             )
 
             if _filterPromissory_note.company_id:
@@ -399,12 +452,11 @@ class PromissoryNoteRepository:
                 promissory_note = float(result.related_amount_promissory_note) if result.related_amount_promissory_note is not None else 0.0
                 subtotal = float(result.subtotal) if result.subtotal is not None else 0.0
 
-                import_payment = credit_note + payment
-                #payed_amount
-                balance = import_payment - promissory_note
+                payed_amount = credit_note + payment
+                balance = payed_amount - promissory_note
 
                 if balance > subtotal:
-                    raise ValueError(ErrorMessage.AMOUNT_TO_RELATE_EXCEED.value)
+                    return Err(ErrorMessage.AMOUNT_TO_RELATE_EXCEED.value)
 
                 formatted_results.append({
                     "invoice_id": str(result.invoice_id),
@@ -417,13 +469,25 @@ class PromissoryNoteRepository:
                     "total": result.total,
                     "balance": balance if balance >= 0 else 0,
                     "amount_relaited": promissory_note if promissory_note else 0,
-                    "import_paiment": import_payment if import_payment else 0,
+                    "import_paiment": payed_amount if payed_amount else 0,
                 })
 
             return formatted_results
         except Exception as e:
             logger.error(f"{ErrorMessage.UNEXPECTED_ERROR.value}: {e}")
             return []
+        
+    def promissory_notes_list(self, promissory_note_id):
+        try:
+            query = select(InvoicePromissoryNote).where(
+                InvoicePromissoryNote.promissory_note_id == promissory_note_id
+            )
+            promissory_note = self.session_manager.session.exec(query).all()
+
+            return promissory_note
+        except Exception as e:
+            logger.error(f"{ErrorMessage.UNEXPECTED_ERROR.value}: {e}")
+            return None
 
 class InvoicePromissoryNoteRepository:
     def __init__(self, session_manager) -> None:
@@ -441,5 +505,14 @@ class InvoicePromissoryNoteRepository:
         )
 
         invoice_promissory_note = self.session.exec(query).all()
+
+        return invoice_promissory_note
+    
+    def get_invoice_promissory_note_once(self, invoice_id, promissory_note_id):
+        query = select(InvoicePromissoryNote.related_amount).where(
+            InvoicePromissoryNote.invoice_id == invoice_id
+        ).where(InvoicePromissoryNote.promissory_note_id == promissory_note_id)
+
+        invoice_promissory_note = self.session_manager.session.exec(query).all()
 
         return invoice_promissory_note

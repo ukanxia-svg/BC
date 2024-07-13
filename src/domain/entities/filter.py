@@ -144,7 +144,7 @@ class FilterContract(BaseModel):
     contract_id: Optional[uuid.UUID] = Field(default=None)
     contract_year: Optional[str] = Field(default=None)
     customer_id: Optional[uuid.UUID] = Field(default=None)
-
+    company_id: Optional[uuid.UUID] = Field(default=None)
 
 class FilterCompanySeries(BaseModel):
     company_id: Optional[uuid.UUID] = Field(default=None)
