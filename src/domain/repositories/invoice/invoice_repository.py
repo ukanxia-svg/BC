@@ -483,32 +483,6 @@ class InvoiceRepository(BaseRepository):
 
         query_builder = configure_query(filter, strategies, Invoices)
 
-        stmt_balance = (
-            select(
-                CreditNoteInvoice.invoice_id,
-                func.coalesce(func.sum(CreditNoteInvoice.subtotal_related), 0).label(
-                    "balance"
-                ),
-            )
-            .group_by(CreditNoteInvoice.invoice_id)
-            .subquery()
-        )
-
-        Balance = alias(stmt_balance)
-
-        calculate_balance = func.coalesce(
-            case(
-                (Balance.c.balance == None, Invoices.total),
-                (Balance.c.balance < 0, 0),
-                (
-                    Balance.c.balance >= 0,
-                    func.greatest(Invoices.total - Balance.c.balance, 0),
-                ),  # Ensure balance is not negative
-            ),
-            Invoices.total,
-        ).label("balance")
-
-        # Adding the main columns and join the subqueries
         query_builder.add_select_columns(
             distinct(Invoices.invoice_id).label("invoice_id"),
             Invoices.folio,
@@ -544,11 +518,6 @@ class InvoiceRepository(BaseRepository):
             CatMonedaSat.short_name.label("cat_moneda_sat_name"),
             CatTaxes.tax_number,
             CatTaxes.tax_percentage,
-            calculate_balance,
-        )
-
-        query_builder.query = query_builder.query.outerjoin(
-            Balance, Invoices.invoice_id == Balance.c.invoice_id
         )
 
         query = query_builder.build()
@@ -565,7 +534,24 @@ class InvoiceRepository(BaseRepository):
             dialect=postgresql.dialect(), compile_kwargs={"literal_binds": True}
         )
 
-        return self.session.session.exec(query).all()
+        invoices = [
+            item._asdict() for item in self.session.session.execute(query).all()
+        ]
+
+        if len(invoices) > 0:
+            updated_invoices = []
+            for item in invoices:
+                balance, total = InvoiceBalanceRepository(
+                    self.session.session
+                ).calc_invoice_balance(item.get("invoice_id"))
+
+                if balance >= 0:
+                    item["balance"] = balance
+                    updated_invoices.append(item)
+
+            return updated_invoices
+        else:
+            return invoices
 
     def get_object_status_ids(self):
         query = select(ObjectStatus.object_status_id, CatStatus.name).join(
