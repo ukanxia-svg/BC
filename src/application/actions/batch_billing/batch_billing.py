@@ -2,8 +2,10 @@ import json
 
 from result import Err, Ok
 from application.actions.custom_action import register_action
-from domain.utils.build_invoice_data import build_invoice_data
-from domain.utils.validation_data import batch_validation
+from domain.utils.batch_billing.extract.extract_info import build_invoices
+from domain.utils.build_invoice import build_invoice_data
+# from domain.utils.build_invoice_data import build_invoice_data
+from domain.utils.validation_batch import batch_validation
 from infrastructure.session_transaction import session_transaction
 
 
@@ -12,18 +14,28 @@ from infrastructure.session_transaction import session_transaction
 def batch_billing_load(data, context):
     try:
         session = context.get("session")
-
         errors = []
-        data_json = build_invoice_data(data["data"])
-        print(data_json,'data_json')
-        data_dict = json.loads(data_json)
 
-        batch_validation(session, data_dict, errors)
+        data_dict = json.loads(json.dumps(data))
+        batch_validation(session, data_dict["data"], errors)
 
-        print(errors,'errors')
         if errors:
             return Ok(errors)
 
+        return Ok([])
+    except Exception as e:
+        return Err(f"Unexpected error: {str(e)}")
+
+
+@register_action("billing-collect.batch-billing.build.in")
+@session_transaction
+def batch_billing_build(data, context):
+    try:
+        session = context.get("session")
+        data_dict = json.loads(json.dumps(data))
+        errors = []
+
+        build_invoices(session, json.loads(build_invoice_data(data_dict["data"])), errors)
         return Ok([])
     except Exception as e:
         return Err(f"Unexpected error: {str(e)}")

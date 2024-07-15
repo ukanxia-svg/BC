@@ -23,6 +23,9 @@ egg-info/
 # Carpeta de configuración de Visual Studio Code
 .vscode/
 
+# Carpeta de configuración de IntelliJ IDEA
+.idea/
+
 # Carpeta de caché de Visual Studio Code
 .vscode-server/
 
@@ -38,3 +41,4 @@ egg-info/
 .pytest_cache/
 .coverage
 htmlcov/
+

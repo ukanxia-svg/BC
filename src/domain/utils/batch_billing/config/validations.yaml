@@ -1,0 +1,22 @@
+validations:
+  match_id_rfc:
+    model: Customers
+    criteria:
+      "{{ criteria_field_name }}":
+        operator: eq
+        field: "{{ criteria_field_variable }}"
+    joins:
+      - [CustomerNames, CustomerNames.customer_id == Customers.customer_id]
+      - [CustomerAddressPreference, CustomerAddressPreference.customer_name_id == CustomerNames.customer_name_id]
+    additional_criteria:
+      model:
+        Customers:
+          criteria:
+            "{{ additional_criteria_field_name }}":
+              operator: eq
+              field: "{{ additional_criteria_field_variable }}"
+    required: False
+    selected_columns:
+      - CustomerNames.customer_name_id
+      - CustomerNames.customer_id
+      - CustomerAddressPreference.customer_address_id

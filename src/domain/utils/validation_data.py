@@ -82,18 +82,17 @@ def validate_invoice_classification(data):
     except Exception as e:
         return Err(ErrorCode.NOT_VALID_CUENTA_TERCERO)
 
-
-
 from decimal import Decimal, InvalidOperation
+import json
 
 def validate_quantity(record):
     quantity = record.get("quantity")
     if quantity:
-        if int(quantity) <=0:
+        if int(quantity) <= 0:
             record["quantity"] = {
                 "error": True,
-                "value":quantity,
-                "msg": "La cantidad tiene que ser mayor a cero",
+                "value": quantity,
+                "code": "INVALID_QUANTITY"
             }
 
 def validate_price(record):
@@ -102,29 +101,35 @@ def validate_price(record):
         if int(price) < 0:
             record["unit_price"] = {
                 "error": True,
-                "value":price,
-                "msg": "Precio Unitario tiene que ser mayor a cero",
+                "value": price,
+                "code": "DISCOUNT_GREATER_THAN_PRICE"
             }
-
 
 def validate_discount(record):
     discount = record.get("discount")
     price = record.get("unit_price")
-    if discount:
-        if price and Decimal(discount) > Decimal(price):
-            record["discount_error"] = {
+    if discount and price:
+        try:
+            if Decimal(discount) > Decimal(price):
+                record["discount"] = {
                     "error": True,
-                    "value":discount,
-                    "msg": "Descuento no puede ser mayor al precio unitario.",
+                    "value": discount,
+                    "code": "DISCOUNT_GREATER_THAN_PRICE"
                 }
+        except InvalidOperation:
+            record["discount"] = {
+                "error": True,
+                "value": discount,
+                "code": "INVALID_DISCOUNT_VALUE"
+            }
 
 def validate_observations(record):
     observations = record.get("observations")
     if observations and len(observations) > 250:
         record["observations_error"] = {
             "error": True,
-            "value":observations,
-            "msg": "Observaciones tiene más de 250 caracteres.",
+            "value": observations,
+            "code": "OBSERVATIONS_TOO_LONG"
         }
 
 def validate_concept(record):
@@ -132,13 +137,12 @@ def validate_concept(record):
     if concept and len(concept) > 2000:
         record["description_error"] = {
             "error": True,
-            "value":concept,
-            "msg": "Concepto tiene más de 2000 caracteres.",
+            "value": concept,
+            "code": "OBSERVATIONS_TOO_LONG"
         }
 
 def validate_exchange_rate(record):
     pass
-
 
 def validate_rfc(record):
     rfc = record.get("rfc")
@@ -147,14 +151,32 @@ def validate_rfc(record):
         if len(rfc_sin_guiones) not in [12, 13]:
             record["rfc_error"] = {
                 "error": True,
-                "value":rfc,
-                "msg": "RFC debe tener 12 o 13 caracteres sin guiones.",
+                "code": "INVALID_RFC_LENGTH"
             }
         else:
             record["rfc"] = rfc_sin_guiones
     elif not isinstance(rfc, str):
-        record["rfc_error"] = {"error": True, "msg": "RFC no es una cadena válida."}
+        record["rfc_error"] = {
+            "error": True,
+            "code": "RFC_NOT_STRING"
+        }
 
+def validate_product(record, session, errors):
+    product_id = record.get("producto_servicio_value")
+    if product_id:
+        product = validate(
+            session,
+            CatProductosServiciosSat,
+            {"cat_producto_servicio": (operators.eq, product_id)},
+            errors,
+            "producto_servicio_value",
+        )
+        if not product:
+            record["producto_servicio_value"] = {
+                "error": True,
+                "value": product_id,
+                "code": "PRODUCT_NOT_FOUND"
+            }
 
 def clean_record_value(value):
     """ Limpia el valor del record, devolviendo una cadena vacía si encuentra un diccionario con un error. """
@@ -175,7 +197,8 @@ def validate(
 ):
     filters = criteria_with_operators(model, criteria)
     if not filters:
-        errors[data_key] = {"error": True, "msg": "Dato no encontrado"}
+        errors[data_key] = {"error": True, "code": "DATA_NOT_FOUND"}
+
         return None
 
     repository = BaseRepository(model, session)
@@ -184,7 +207,7 @@ def validate(
     )
 
     if not result:
-        errors[data_key] = {"error": True, "msg": "Dato no encontrado"}
+        errors[data_key] = {"error": True, "code": "DATA_NOT_FOUND"}
         return None
 
     result = sanatize_data(result)
@@ -503,7 +526,7 @@ def validate_field(field_name, record, session, errors, data):
             "additional_criteria": None,
             "required": True,
         },
-        # "regimen_fiscal_value": {
+        # "REGIMEN_CA": {
         #     "model": CatRegimenfiscalSat,
         #     "criteria": {
         #         "regimenfiscal_sat": (operators.eq, clean_record_value(record.get("regimen_fiscal_value"))),
@@ -577,7 +600,7 @@ def batch_validation(session, data, errors):
 
     for record in data["invoice"]:
         record_errors = {}
-        updates = []  # Lista para almacenar actualizaciones
+        updates = []
 
         for field_name in record:
             if field_name == "invoice_fixed_data":
@@ -604,12 +627,23 @@ def batch_validation(session, data, errors):
                     validate_price(detail)
                     validate_discount(detail)
                     validate_concept(detail)
+                    validate_product(detail, session, detail_errors)
 
                     if detail_errors:
-                        updates.append((detail, detail_errors))  # Agregar actualizaciones a la lista
+                        updates.append((detail, detail_errors))
+            elif field_name == "invoice_classification":
+                for sub_field_name in record["invoice_classification"]:
+                    validate_field(
+                        sub_field_name,
+                        record["invoice_classification"],
+                        session,
+                        record_errors,
+                        record["invoice_classification"],
+                    )
             else:
                 validate_field(field_name, record, session, record_errors, record)
 
+        # Validaciones adicionales
         validate_field(
             "match_id_rfc", record["invoice_fixed_data"], session, record_errors, record
         )
@@ -619,9 +653,8 @@ def batch_validation(session, data, errors):
         validate_exchange_rate(record)
 
         if record_errors:
-            updates.append((record, record_errors))  # Agregar actualizaciones a la lista
+            updates.append((record, record_errors))
 
-        # Aplicar todas las actualizaciones después de la iteración
         for target_record, record_errors in updates:
             for key, value in record_errors.items():
                 target_record[key] = value
@@ -629,4 +662,3 @@ def batch_validation(session, data, errors):
         errors.append(record)
 
     return errors
-
