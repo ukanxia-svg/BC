@@ -1,3 +1,13 @@
+## 0.58.0 (2024-07-15)
+
+### Feat
+
+- **general-public**: Added flow to save in general public table
+
+### Fix
+
+- **deleted-commit**: commit is deleted
+
 ## 0.57.0 (2024-07-13)
 
 ### Feat
