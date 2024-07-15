@@ -18,4 +18,3 @@ class GeneralPublicRepository:
         general_public = self.session_manager.session.exec(query).one()
 
         self.session_manager.session.delete(general_public)
-        self.session_manager.session.commit()
