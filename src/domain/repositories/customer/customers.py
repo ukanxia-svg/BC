@@ -1,4 +1,5 @@
 
+from sqlalchemy import update
 from domain.entities.customers.customers import CustomerAccounts, Customers
 from domain.entities.customers.customer_address import CustomerAddress
 from domain.entities.customers.customer_names import CustomerNames
@@ -136,7 +137,6 @@ class CustomerRepository:
         customers = self.session_manager.session.exec(query).all()
         return customers
 
-    
     def search_customers(self, name: Optional[str] = None) -> List[dict]:
         query = (select(
                 Customers, 
@@ -243,7 +243,6 @@ class CustomerRepository:
             })
 
         return formatted_results
-
 
     def get_customer_by_id(self, customer_id: str):
         query = select(Customers).where(Customers.customer_id == customer_id)
@@ -429,6 +428,23 @@ class CustomerRepository:
             addresses.append({"customer_address_id": result.customer_address_id, "street": result.street, "zip_code": result.zip_code, "locality": result.locality, "borough": result.borough, "outdoor_number": result.outdoor_number, "indoor_number": result.indoor_number, "neighborhood": result.neighborhood, "country": result.country, "state": result.state }) 
         return addresses
     
+    def update_customer(self, data: Customers):
+        query = update(Customers).where(Customers.customer_id == data.customer_id).values(
+            name = data.name,
+            short_name = data.short_name,
+            long_name = data.long_name,
+            rfc = data.rfc,
+            zip_code = data.zip_code,
+            object_status_id = data.object_status_id,
+            subsidiary_id = data.subsidiary_id,
+            created_by = data.created_by,
+            updated_by = data.updated_by,
+            updated_at = data.updated_at,
+            created_at = data.created_at
+        )
+        self.session_manager.session.execute(query)
+        self.session_manager.session.flush() 
+        
 class CustomerNameRepository:
     def __init__(self, session_manager) -> None:
         self.session_manager = session_manager
@@ -436,8 +452,19 @@ class CustomerNameRepository:
     def customer_name_add(self, customer_name: CustomerNames):
         self.session_manager.session.add(customer_name)
         self.session_manager.session.flush()
-
-
+    
+    def customer_name_update(self, customer_name: CustomerNames):
+        query = update(CustomerNames).where(CustomerNames.customer_name_id == customer_name.customer_name_id).values(
+            customer_id = customer_name.customer_id,
+            customer_name = customer_name.customer_name,
+            object_status_id = customer_name.object_status_id,
+            subsidiary_id = customer_name.subsidiary_id,
+            rfc = customer_name.rfc,
+            updated_by = customer_name.updated_by,
+            updated_at = customer_name.updated_at
+        )
+        self.session_manager.session.execute(query)
+        self.session_manager.session.flush()
 
 class CustomerNameRegimenRepository:
     def __init__(self, session_manager) -> None:
@@ -446,6 +473,17 @@ class CustomerNameRegimenRepository:
     def customer_regimen_add(self, customer_name_regimen: CustomerNameRegimenFiscal):
         self.session_manager.session.add(customer_name_regimen)
 
+    def customer_regimen_update(self, customer_name_regimen: CustomerNameRegimenFiscal):
+        query = update(CustomerNameRegimenFiscal).where(CustomerNameRegimenFiscal.customer_name_id == customer_name_regimen.customer_name_id).values(
+            cat_regimenfiscal_sat_id = customer_name_regimen.cat_regimenfiscal_sat_id,
+            object_status_id = customer_name_regimen.object_status_id,
+            is_preference = customer_name_regimen.is_preference,
+            updated_by = customer_name_regimen.updated_by,
+            updated_at = customer_name_regimen.updated_at,
+        )
+        self.session_manager.session.execute(query)
+        self.session_manager.session.flush()
+
 
 class CustomerAddressRepository:
     def __init__(self, session_manager) -> None:
@@ -453,20 +491,82 @@ class CustomerAddressRepository:
 
     def customer_address_add(self, customer_address: CustomerAddress):
         self.session_manager.session.add(customer_address)
+    
+    def customer_address_update(self, customer_address: CustomerAddress):
+        query = update(CustomerAddress).where(CustomerAddress.customer_address_id == customer_address.customer_address_id).values(
+            customer_name_id = customer_address.customer_name_id,
+            object_status_id = customer_address.object_status_id,
+            outdoor_number = customer_address.outdoor_number,
+            indoor_number = customer_address.indoor_number,
+            country = customer_address.country,
+            zip_code = customer_address.zip_code,
+            neighborhood = customer_address.neighborhood,
+            street = customer_address.street,
+            borough = customer_address.borough,
+            state = customer_address.state,
+            updated_by = customer_address.updated_by,
+            updated_at = customer_address.updated_at
+        )
+        self.session_manager.session.execute(query)
+        self.session_manager.session.flush()
 
 class CustomerNamesPreferencesRepository:
     def __init__(self, session_manager) -> None:
         self.session_manager = session_manager
 
     def customer_name_preference_add(self, customer_name_preferences: CustomerNamesPreferences):
-        self.session_manager.session.add(customer_name_preferences)
+        query = select(CustomerNamesPreferences).where(
+            and_(
+                CustomerNamesPreferences.customer_name_id == customer_name_preferences.customer_name_id,
+                CustomerNamesPreferences.subsidiary_id == customer_name_preferences.subsidiary_id
+            )
+        )
+        exist_customer_name_preference = self.session_manager.session.exec(query).one_or_none()
+        if exist_customer_name_preference:
+            query = update(CustomerNamesPreferences).where(
+                and_(
+                    CustomerNamesPreferences.customer_name_id == customer_name_preferences.customer_name_id,
+                    CustomerNamesPreferences.subsidiary_id == customer_name_preferences.subsidiary_id
+                )
+            ).values(
+                customer_id = customer_name_preferences.customer_id,
+                customer_name_id = customer_name_preferences.customer_name_id,
+                subsidiary_id = customer_name_preferences.subsidiary_id,
+                updated_by = customer_name_preferences.updated_by,
+                updated_at = customer_name_preferences.updated_at
+            )
+            self.session_manager.session.execute(query)
+        else:
+            self.session_manager.session.add(customer_name_preferences)
 
 class CustomerAddressPreferenceRepository:
     def __init__(self, session_manager) -> None:
         self.session_manager = session_manager
 
     def customer_adress_preference_add(self, customer_address_preference: CustomerAddressPreference):
-        self.session_manager.session.add(customer_address_preference)
+        query = select(CustomerAddressPreference).where(
+            and_(
+                CustomerAddressPreference.customer_address_id == customer_address_preference.customer_address_id,
+                CustomerAddressPreference.subsidiary_id == customer_address_preference.subsidiary_id
+            )
+        )
+        exist_customer_address_preference = self.session_manager.session.exec(query).one_or_none()
+        if exist_customer_address_preference:
+            query = update(CustomerAddressPreference).where(
+                and_(
+                    CustomerAddressPreference.customer_address_id == customer_address_preference.customer_address_id,
+                    CustomerAddressPreference.subsidiary_id == customer_address_preference.subsidiary_id
+                )
+            ).values(
+                customer_name_id = customer_address_preference.customer_name_id,
+                customer_address_id = customer_address_preference.customer_address_id,
+                subsidiary_id = customer_address_preference.subsidiary_id,
+                updated_by = customer_address_preference.updated_by,
+                updated_at = customer_address_preference.updated_at
+            )
+            self.session_manager.session.execute(query)
+        else:
+            self.session_manager.session.add(customer_address_preference)
 
 
 class CustomerAccountRepository:
@@ -475,3 +575,18 @@ class CustomerAccountRepository:
     
     def customer_accounts_add(self, customer_account: CustomerAccounts):
         self.session_manager.session.add(customer_account)
+
+    def customer_accounts_update(self, customer_account: CustomerAccounts):
+        query = update(CustomerAccounts).where(CustomerAccounts.customer_account_id == customer_account.customer_account_id).values(
+            customer_id = customer_account.customer_id,
+            account_group_sap_id = customer_account.account_group_sap_id,
+        )
+        self.session_manager.session.execute(query)
+
+class SharedCustomerRepository:
+    def __init__(self, session_manager) -> None:
+        self.session_manager = session_manager
+
+    def shared_customer_add(self, shared_customer: SharedCustomers):
+        self.session_manager.session.add(shared_customer)
+        self.session_manager.session.flush()

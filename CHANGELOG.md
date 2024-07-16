@@ -1,3 +1,10 @@
+## 0.59.0 (2024-07-16)
+
+### Feat
+
+- replica de entidades de negociacion
+- Replica de clientes desde NYC
+
 ## 0.58.1 (2024-07-15)
 
 ### Fix
