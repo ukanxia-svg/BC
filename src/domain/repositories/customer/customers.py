@@ -521,8 +521,8 @@ class CustomerNamesPreferencesRepository:
                 CustomerNamesPreferences.subsidiary_id == customer_name_preferences.subsidiary_id
             )
         )
-        result = self.session_manager.session.exec(query).one_or_none()
-        if result:
+        exist_customer_name_preference = self.session_manager.session.exec(query).one_or_none()
+        if exist_customer_name_preference:
             query = update(CustomerNamesPreferences).where(
                 and_(
                     CustomerNamesPreferences.customer_name_id == customer_name_preferences.customer_name_id,
@@ -550,8 +550,8 @@ class CustomerAddressPreferenceRepository:
                 CustomerAddressPreference.subsidiary_id == customer_address_preference.subsidiary_id
             )
         )
-        result = self.session_manager.session.exec(query).one_or_none()
-        if result:
+        exist_customer_address_preference = self.session_manager.session.exec(query).one_or_none()
+        if exist_customer_address_preference:
             query = update(CustomerAddressPreference).where(
                 and_(
                     CustomerAddressPreference.customer_address_id == customer_address_preference.customer_address_id,
