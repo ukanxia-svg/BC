@@ -163,7 +163,9 @@ def invoice_promissory_note_update(data, context):
             if not existing_promissory_note:
                 return Err(ErrorMessage.PROMISSORY_NOTE_NOT_FOUND.value)
 
-            validate_amount_to_relate(session_manager, promissory_note_repository, data)
+            valid, error_message = validate_amount_to_relate(session_manager, promissory_note_repository, data)
+            if not valid:
+                return Err(error_message)
 
             updated_data = {
                 'related_amount': data['related_amount'],
@@ -182,6 +184,7 @@ def invoice_promissory_note_update(data, context):
     except Exception as e:
         logger.error(f"Unexpected error in invoice_promissory_note_update: {e}")
         return Err(ErrorMessage.UNEXPECTED_ERROR.value)
+
 
 
 def update_status_promissory_notes(session_manager, repository, promissory_note_id):
@@ -208,25 +211,25 @@ def validate_amount_to_relate(session_manager, promissory_note_repository, data)
     try:
         balance_promissory_note = promissory_note_repository.get_balance(data['promissory_note_id'], "promissory_note")
         if balance_promissory_note.balance < 0:
-            return Err(ErrorMessage.AMOUNT_TO_RELATE_EXCEED.value)
+            return False, ErrorMessage.AMOUNT_TO_RELATE_EXCEED.value
 
         old_related_amount = InvoicePromissoryNoteRepository(session_manager).get_invoice_promissory_note_once(data['invoice_id'], data['promissory_note_id'])
-
         new_balance = balance_promissory_note.balance + int(old_related_amount[0])
 
         if new_balance < int(data['related_amount']):
-            return Err(ErrorMessage.AMOUNT_TO_RELATE_EXCEED.value)
-
+            return False, ErrorMessage.AMOUNT_TO_RELATE_EXCEED.value
+        
+        
         promissory_note_invoice_related = promissory_note_repository.get_balance(data['invoice_id'], "invoice")
-
         invoice_payment, total_invoice = InvoiceBalanceRepository(session_manager.session).calc_invoice_balance(data['invoice_id'])
-
         balance_invoice = invoice_payment - promissory_note_invoice_related
-
         new_balance_invoice = balance_invoice + int(old_related_amount[0])
 
         if new_balance_invoice < int(data['related_amount']):
-            return Err(ErrorMessage.AMOUNT_TO_RELATE_EXCEED.value)
+            return False, ErrorMessage.AMOUNT_TO_RELATE_EXCEED.value
+
+        return True, None
     except Exception as e:
-        logger.error(f"{validate_amount_to_relate}: {e}")
-        return False
+        logger.error(f"Unexpected error in validate_amount_to_relate: {e}")
+        return False, ErrorMessage.UNEXPECTED_ERROR.value
+
