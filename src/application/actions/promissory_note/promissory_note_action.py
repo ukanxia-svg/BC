@@ -211,13 +211,13 @@ def validate_amount_to_relate(session_manager, promissory_note_repository, data)
     try:
         balance_promissory_note = promissory_note_repository.get_balance(data['promissory_note_id'], "promissory_note")
         if balance_promissory_note.balance < 0:
-            return False, ErrorMessage.AMOUNT_TO_RELATE_EXCEED.value
+            return Err(ErrorMessage.AMOUNT_TO_RELATE_EXCEED.value)
 
         old_related_amount = InvoicePromissoryNoteRepository(session_manager).get_invoice_promissory_note_once(data['invoice_id'], data['promissory_note_id'])
         new_balance = balance_promissory_note.balance + int(old_related_amount[0])
 
         if new_balance < int(data['related_amount']):
-            return False, ErrorMessage.AMOUNT_TO_RELATE_EXCEED.value
+            return Err(ErrorMessage.AMOUNT_TO_RELATE_EXCEED.value)
         
         
         promissory_note_invoice_related = promissory_note_repository.get_balance(data['invoice_id'], "invoice")
@@ -226,7 +226,7 @@ def validate_amount_to_relate(session_manager, promissory_note_repository, data)
         new_balance_invoice = balance_invoice + int(old_related_amount[0])
 
         if new_balance_invoice < int(data['related_amount']):
-            return False, ErrorMessage.AMOUNT_TO_RELATE_EXCEED.value
+            return Err(ErrorMessage.AMOUNT_TO_RELATE_EXCEED.value)
 
         return True, None
     except Exception as e:
