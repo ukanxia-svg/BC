@@ -154,6 +154,7 @@ class CreditNoteRepository:
                 CreditNote.object_status_id,
                 Invoices.folio,
                 CatRegimenfiscalSat.short_name,
+                CreditNoteFixedData.rfc,
             )
             .join(
                 CreditNoteInvoice,
