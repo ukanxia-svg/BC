@@ -3,6 +3,7 @@ from result import Ok, Err
 from sqlmodel import select
 from domain.entities.invoice.general_public import GeneralPublic
 from domain.entities.invoice.invoices import Invoices
+from domain.repositories.general_public.general_public import GeneralPublicRepository
 from domain.repositories.invoice.invoice_repository import (
     InvoiceBalanceRepository,
     InvoiceRepository,
@@ -144,17 +145,13 @@ def create_credit_note(data, context):
                         Err(ErrorCode.UNEXPECTED_ERROR.value)
 
             if data.get("credit_note_general_public"):
-                general_public_repository = GeneralPublic(session_manager)
+                general_public_repository = GeneralPublicRepository(session_manager)
                 credit_note_general_public = GeneralPublic(
                     **data.get("credit_note_general_public")
                 )
                 credit_note_general_public.created_by = email
                 credit_note_general_public.updated_by = email
-                credit_note_general_public.document_id = data.credit_note_id
-                credit_note_general_public.cat_document_type_id = (
-                    data.cat_document_type_id
-                )
-                general_public_repository.session.add(credit_note_general_public)
+                general_public_repository.general_public_add(credit_note_general_public)
 
             if data.get("credit_note_fixed_data"):
                 credit_note_fixed_data_repository = CreditNoteFixedDataRepository(

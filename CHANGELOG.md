@@ -1,3 +1,19 @@
+## 0.58.1 (2024-07-15)
+
+### Fix
+
+- Se actualizan alguns cambios para la validacion en los saldos para la creacion y en la actualizacion de factura pagare
+
+## 0.58.0 (2024-07-15)
+
+### Feat
+
+- **general-public**: Added flow to save in general public table
+
+### Fix
+
+- **deleted-commit**: commit is deleted
+
 ## 0.57.0 (2024-07-13)
 
 ### Feat
