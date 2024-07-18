@@ -838,4 +838,5 @@ def invoice_external_created(data, context):
         invoice_external_data = InvoiceExternal(**data)
 
     except Exception as e:
-        return Err(f"Unexpected error: {str(e)}")         
+        logger.error(f"Unexpected error in validate_amount_to_relate: {e}")
+        return Err(ErrorMessage.UNEXPECTED_ERROR.value)       
