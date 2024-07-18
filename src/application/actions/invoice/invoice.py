@@ -1,7 +1,7 @@
 import logging
 from sqlalchemy.exc import IntegrityError
 import pendulum
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 from uuid_extensions import uuid7
 from domain.entities.addendas.addendas import (
@@ -16,6 +16,7 @@ from domain.entities.invoice.not_air_sales import NotAirSaleInvoices
 from domain.repositories.addendas.addendas import RegisterAddendasRepository
 from domain.repositories.catalogs.cat_object import CatObjectRepository
 from domain.repositories.catalogs.cat_tax_repository import CatTaxesRepository
+from domain.repositories.customer.customers import CustomerRepository
 from domain.repositories.flat_fees.flat_fee import FlatFeeRepository
 from domain.repositories.invoice.invoice_repository import InvoiceRepository
 from domain.repositories.cfdis.cfdis import CFDIRepository
@@ -83,6 +84,8 @@ def invoice_created(data, context):
     with SessionManager() as session_manager:
         repository = InvoiceRepository(Invoices, session_manager)
         register_addendas_repository = RegisterAddendasRepository(session_manager)
+        customer_repository = CustomerRepository(session_manager)
+
         email = context["email"]
 
         for global_invoice in data.get("invoice"):
@@ -102,6 +105,13 @@ def invoice_created(data, context):
 
             import_retained = global_invoice.get("import_retained")
             retained_discount = Decimal(0.0)
+            credit_days = customer_repository.get_credit_days(global_invoice["invoice_fixed_data"]["customer_id"])
+            blocking_days = customer_repository.get_customer_blocking_date(global_invoice["invoice_fixed_data"]["customer_id"])
+
+            if(blocking_days.is_diamond):
+                blocking_days = blocking_days.block_days + blocking_days.diamond_days
+            else:
+                blocking_days = blocking_days.block_days
 
             if global_invoice.get("registers_addendas_headers"):
                 for register_header in global_invoice.get("registers_addendas_headers"):
@@ -118,6 +128,8 @@ def invoice_created(data, context):
                 data_invoice.created_by = email
                 data_invoice.updated_by = email
                 data_invoice.object_status_id = Facturas.EN_TRANSITO.value
+                data_invoice.date_maturity = date.today() + timedelta(days=int(credit_days))
+                data_invoice.date_block_customer = date.today() + timedelta(days=int(blocking_days))
 
                 discount = Decimal(0.0)
                 subtotal = Decimal(0.0)
@@ -685,7 +697,6 @@ def invoice_classification_insert(data, invoice_id, repository):
 
 
 def invoice_cuenta_terceros(data, invoice_id, invoice_detail_id, repository):
-
     try:
         if validate_cuenta_terceros(data):
             cuenta_tercero = InvoiceCuentaTerceros(**data)
@@ -700,7 +711,6 @@ def invoice_cuenta_terceros(data, invoice_id, invoice_detail_id, repository):
         return Ok(True)
     except Exception as e:
         return Err(f"Unexpected error: {str(e)}")
-
 
 @register_action("billing-collect.invoice.list.in")
 def invoices_list(data, context):

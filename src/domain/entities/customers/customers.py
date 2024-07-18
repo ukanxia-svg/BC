@@ -50,7 +50,6 @@ class Customers(ModelBase, table=True):
     cie_sap: str = Field(default=None, max_length=255)
     subsidiary_id: str = Field(default=None, foreign_key=f"{SCHEMA_BILLING}.subsidiaries.subsidiary_id")
     object_status_id: uuid.UUID = Field(default=None, foreign_key=f"{SCHEMA_BILLING}.object_status.object_status_id")
-
     link_customer_name: List["CustomerNames"] = Relationship(
         back_populates="customer_data_customer_name"
     )
@@ -66,6 +65,8 @@ class Customers(ModelBase, table=True):
     link_subsidiary: "Subsidiaries" = Relationship(
         back_populates="link_customers"
     )
+    cat_customer_classification_id: Optional[uuid.UUID] = Field(default=None)
+    customer_diamond: Optional[int] = Field(default=None)
 
 class BaseEntity(Base):
     __table_args__ = {"schema": SCHEMA_BILLING, "extend_existing": True}
@@ -118,3 +119,34 @@ class CustomerRegister(Base):
     # link_subsidiary: "Subsidiaries" = Relationship(
     #     back_populates="link_customers"
     # )
+
+class SubsidiaryCustomerCreditDays(ModelBase, table=True):
+    __tablename__ = "subsidiary_customer_class_credit_days"
+    __table_args__ = {"schema": SCHEMA_BILLING, "extend_existing": True }
+    __primary_key__ = "subsidiary_customer_class_credit_day_id"
+    subsidiary_customer_class_credit_day_id: uuid.UUID = Field(default=None, primary_key=True)
+    subsidiary_id: uuid.UUID = Field(
+        default=None,
+        foreign_key=f"{SCHEMA_BILLING}.subsidiaries.subsidiary_id"
+    )
+    cat_customer_classification_id: Optional[uuid.UUID] = Field(
+        default=None,
+        foreign_key= f"{SCHEMA_BILLING}.cat_customer_classification.cat_customer_classification_id"    
+    )
+    credit_days: Optional[int] = Field(default=0)
+
+class SubsidiaryCustomerClassBlockDays(ModelBase, table=True):
+    __tablename__ = "subsidiary_customer_class_block_days"
+    __table_args__ = {"schema": SCHEMA_BILLING, "extend_existing": True }
+    __primary_key__ = "subsidiary_customer_class_credit_day_id"
+    subsidiary_customer_class_block_day_id: uuid.UUID = Field(default=None, primary_key=True)
+    subsidiary_id: uuid.UUID = Field(
+        default=None,
+        foreign_key=f"{SCHEMA_BILLING}.subsidiaries.subsidiary_id"
+    )
+    cat_customer_classification_id: uuid.UUID = Field(
+        default=None,
+        foreign_key=f"{SCHEMA_BILLING}.cat_customer_classification.cat_customer_classification_id"    
+    )
+    block_days: Optional[int] = Field(default=0)
+    customer_diamond_days: Optional[int] = Field(default=0)
