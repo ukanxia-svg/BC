@@ -154,6 +154,7 @@ class CreditNoteRepository:
                 CreditNote.object_status_id,
                 Invoices.folio,
                 CatRegimenfiscalSat.short_name,
+                CreditNoteFixedData.rfc,
             )
             .join(
                 CreditNoteInvoice,
@@ -192,7 +193,8 @@ class CreditNoteRepository:
                 date = datetime.strptime(filter.date_end, "%d/%m/%Y").date()
                 query = query.where(CreditNote.created_at <= date)
 
-        return self.session_manager.session.exec(query).all()
+        result = self.session_manager.session.exec(query).all()
+        return result
 
     def get_tipo_relacion_by_document_type(self, cat_document_type_id):
         query = (

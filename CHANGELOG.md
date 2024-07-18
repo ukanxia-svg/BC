@@ -1,3 +1,57 @@
+## 0.60.0 (2024-07-18)
+
+### Fix
+
+- **CU-86du3haw7-relation-invoice-promissory-notes-JoseErnestoSamano**: Cambio para nombrar bien el error en el evento
+- **CU-86du3haw7-relation-invoice-promissory-notes-JoseErnestoSamano**: se suben cambios para subir la nueva version de eks
+- Se agrega cambio para la actualizacion de la relacion factura pagare
+- Se agrega cambio para la actualizacion de la relacion factura pagare
+
+## 0.59.1 (2024-07-17)
+
+### Refactor
+
+- **Added-rfc**: RFC is added to the onject of each credit note that is shown in the cfdi relationship
+
+## 0.59.0 (2024-07-16)
+
+### Feat
+
+- replica de entidades de negociacion
+- Replica de clientes desde NYC
+
+## 0.58.1 (2024-07-15)
+
+### Fix
+
+- Se actualizan alguns cambios para la validacion en los saldos para la creacion y en la actualizacion de factura pagare
+
+## 0.58.0 (2024-07-15)
+
+### Feat
+
+- **general-public**: Added flow to save in general public table
+
+### Fix
+
+- **deleted-commit**: commit is deleted
+
+## 0.57.0 (2024-07-13)
+
+### Feat
+
+- **merge**: Merge branch 'dev' into CU-86du24h85/credit-notes/refact/balance
+
+### Fix
+
+- **deleted-error-file**: error file is deleted
+
+### Refactor
+
+- **finished-balance**: Obtaining the balance is refactored
+- **Chaged-balance-code-in-credit-note-invoices**: The code is modified to obtain payment on the invoices that are related to credit notes
+- **update-balance**: undate balance
+
 ## 0.56.2 (2024-07-12)
 
 ### Fix
