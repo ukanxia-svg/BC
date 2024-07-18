@@ -831,3 +831,12 @@ def get_taxes_by_subsidiary(filter: FilterBilling, context):
         ]
 
         return Ok(formatted_results)
+    
+@register_action("billing-collect.invoice-external.create.in")
+def invoice_external_created(data, context):
+    try:
+        invoice_external_data = InvoiceExternal(**data)
+
+    except Exception as e:
+        logger.error(f"Unexpected error in validate_amount_to_relate: {e}")
+        return Err(ErrorMessage.UNEXPECTED_ERROR.value)       

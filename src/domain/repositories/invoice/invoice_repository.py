@@ -813,6 +813,12 @@ class InvoiceBalanceRepository:
                 payment_invoice_related
             ).all()
 
+            total_invoice = select(func.coalesce(Invoices.total, 0)).where(
+                    Invoices.invoice_id == invoice_id
+                )
+            
+            total_invoice = self.session_manager.exec(total_invoice).one_or_none()
+
             if payment_invoice_related:
 
                 for payment_invoice in payment_invoice_related:
@@ -845,15 +851,12 @@ class InvoiceBalanceRepository:
 
                     total_payment += total_relationship
 
-            total_invoice = select(func.coalesce(Invoices.total, 0)).where(
-                Invoices.invoice_id == invoice_id
-            )
-            total_invoice = self.session_manager.exec(total_invoice).one_or_none()
-            balance = round(
-                float(total_invoice)
-                - (float(total_payment) + float(credit_note_related)),
-                2,
-            )
+                
+                balance = round(
+                    float(total_invoice)
+                    - (float(total_payment) + float(credit_note_related)),
+                    2,
+                )
 
             return balance, total_invoice
         except Exception as e:

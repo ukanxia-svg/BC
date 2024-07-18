@@ -1,3 +1,25 @@
+## 0.60.0 (2024-07-18)
+
+### Fix
+
+- **CU-86du3haw7-relation-invoice-promissory-notes-JoseErnestoSamano**: Cambio para nombrar bien el error en el evento
+- **CU-86du3haw7-relation-invoice-promissory-notes-JoseErnestoSamano**: se suben cambios para subir la nueva version de eks
+- Se agrega cambio para la actualizacion de la relacion factura pagare
+- Se agrega cambio para la actualizacion de la relacion factura pagare
+
+## 0.59.1 (2024-07-17)
+
+### Refactor
+
+- **Added-rfc**: RFC is added to the onject of each credit note that is shown in the cfdi relationship
+
+## 0.59.0 (2024-07-16)
+
+### Feat
+
+- replica de entidades de negociacion
+- Replica de clientes desde NYC
+
 ## 0.58.1 (2024-07-15)
 
 ### Fix
