@@ -505,6 +505,7 @@ class InvoiceRepository(BaseRepository):
                 Invoices.discount,
                 Invoices.cat_invoice_outer_id_id,
                 Invoices.type_retained,
+                Invoices.amount_retained,
                 Customers.short_name,
                 CatMonedaSat.short_name.label("cat_moneda_sat_name"),
                 CatTaxesIva.tax_number.label("iva_number"),
