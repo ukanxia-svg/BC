@@ -1,3 +1,12 @@
+## 0.60.0 (2024-07-18)
+
+### Fix
+
+- **CU-86du3haw7-relation-invoice-promissory-notes-JoseErnestoSamano**: Cambio para nombrar bien el error en el evento
+- **CU-86du3haw7-relation-invoice-promissory-notes-JoseErnestoSamano**: se suben cambios para subir la nueva version de eks
+- Se agrega cambio para la actualizacion de la relacion factura pagare
+- Se agrega cambio para la actualizacion de la relacion factura pagare
+
 ## 0.59.1 (2024-07-17)
 
 ### Refactor
