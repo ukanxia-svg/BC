@@ -504,6 +504,7 @@ class InvoiceRepository(BaseRepository):
                 Invoices.requesting_user,
                 Invoices.discount,
                 Invoices.cat_invoice_outer_id_id,
+                Invoices.type_retained,
                 Customers.short_name,
                 CatMonedaSat.short_name.label("cat_moneda_sat_name"),
                 CatTaxesIva.tax_number.label("iva_number"),
@@ -846,9 +847,9 @@ class InvoiceBalanceRepository:
             ).all()
 
             total_invoice = select(func.coalesce(Invoices.total, 0)).where(
-                    Invoices.invoice_id == invoice_id
-                )
-            
+                Invoices.invoice_id == invoice_id
+            )
+
             total_invoice = self.session_manager.exec(total_invoice).one_or_none()
 
             if payment_invoice_related:
@@ -885,7 +886,6 @@ class InvoiceBalanceRepository:
 
                     total_payment += total_relationship
 
-                
                 balance = round(
                     float(total_invoice)
                     - (float(total_payment) + float(credit_note_related)),
