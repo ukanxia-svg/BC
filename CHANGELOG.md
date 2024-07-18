@@ -1,3 +1,9 @@
+## 0.59.1 (2024-07-17)
+
+### Refactor
+
+- **Added-rfc**: RFC is added to the onject of each credit note that is shown in the cfdi relationship
+
 ## 0.59.0 (2024-07-16)
 
 ### Feat
