@@ -566,7 +566,6 @@ class InvoiceRepository(BaseRepository):
 
         raw_invoices = self.session.session.execute(query).all()
         invoices = []
-
         for item in raw_invoices:
             invoice_dict = item._asdict()
             invoice_dict["subtotal"] = float(invoice_dict["subtotal"])
