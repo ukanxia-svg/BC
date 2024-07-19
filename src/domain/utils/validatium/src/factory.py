@@ -1,26 +1,24 @@
-
 from sqlalchemy.sql import operators
 
 
 class ValidationFactory:
     @staticmethod
-    def create_sql_criteria(criteria_config, record):
+    def create_validation(validation_config, variables):
+        print(validation_config, 'validation_config')
         criteria = {}
-        for key, config in criteria_config.items():
-            operator_func = getattr(operators, config['operator'])
-            value = record.get(config['field']) if 'field' in config else config['value']
-            criteria[key] = (operator_func, clean_record_value(value))
-        return criteria
-
-    @staticmethod
-    def create_validation(validation_config, record):
-        criteria = {}
-        for key, config in validation_config['criteria'].items():
-            operator_func = getattr(operators, config['operator'])
-            value = record.get(config['field']) if 'field' in config else config['value']
-            criteria[key] = (operator_func, clean_record_value(value))
+        if 'search_criteria' in validation_config:
+            for key, config in validation_config['search_criteria'].items():
+                operator_func = getattr(operators, config['operator'])
+                field_value = variables.get(config['field_value'].strip('{{ ').strip(' }}'), config['field_value'])
+                print(f"Field value for {key}: {field_value}")  # Añadido para depurar
+                criteria[key] = (operator_func, clean_record_value(field_value))
         joins = validation_config.get('joins', [])
         additional_criteria = validation_config.get('additional_criteria', {})
+
+        # Depuración de criterios
+        print(f"Creating validation for model: {validation_config['model']}")
+        print(f"Search criteria: {criteria}")
+
         return {
             "model": validation_config['model'],
             "criteria": criteria,

@@ -1,22 +1,283 @@
 validations:
-  match_id_rfc:
-    model: Customers
-    criteria:
-      "{{ criteria_field_name }}":
+#  match_id_rfc:
+#    model: Customers
+#    search_criteria:
+#      "{{ criteria_field_name }}":
+#        operator: eq
+#        field_value: "{{ criteria_field_variable }}"
+#    joins:
+#      - [CustomerNames, CustomerNames.customer_id == Customers.customer_id]
+#      - [CustomerAddressPreference, CustomerAddressPreference.customer_name_id == CustomerNames.customer_name_id]
+#    additional_criteria:
+#      model:
+#        Customers:
+#          search_criteria:
+#            "{{ additional_criteria_field_name }}":
+#              operator: eq
+#              field_value: "{{ criteria_field_variable }}"
+#    required: False
+#    selected_columns:
+#      - CustomerNames.customer_name_id
+#      - CustomerNames.customer_id
+#      - CustomerAddressPreference.customer_address_id
+#
+#
+#
+#  rfc:
+#    model: Customers
+#    search_criteria:
+#      "{{ rfc_column }}":
+#        operator: eq
+#        field_value: "{{ rfc_value }}"
+#    required: True
+#
+
+
+
+
+#  short_name:
+#    model: Customers
+#    search_criteria:
+#      "{{ short_name }}":
+#        operator: eq
+#        field_value: "{{ short_name }}"
+#      "object_status_id":
+#        operator: eq
+#        field_value: "fa81c17a-8a85-4329-9b07-3612251ccfbf"
+#    required: True
+
+  tax_number:
+    model: CatTaxes
+    search_criteria:
+      "{{ tax_number_field }}":
         operator: eq
-        field: "{{ criteria_field_variable }}"
-    joins:
-      - [CustomerNames, CustomerNames.customer_id == Customers.customer_id]
-      - [CustomerAddressPreference, CustomerAddressPreference.customer_name_id == CustomerNames.customer_name_id]
-    additional_criteria:
-      model:
-        Customers:
-          criteria:
-            "{{ additional_criteria_field_name }}":
-              operator: eq
-              field: "{{ additional_criteria_field_variable }}"
-    required: False
+        field_value: "{{ tax_number_value }}"
+      "object_status_id":
+        operator: eq
+        field_value: "fa81c17a-8a85-4329-9b07-3612251ccfbf"
+    required: True
     selected_columns:
-      - CustomerNames.customer_name_id
-      - CustomerNames.customer_id
-      - CustomerAddressPreference.customer_address_id
+      - CatTaxes.tax_percentage
+      - CatTaxes.tax_number
+      - CatTaxes.cat_tax_id
+    update_fields:
+      "IVA": "tax_percentage"
+      "tax_number": "tax_number"
+      "tax_value": "tax_number"
+      "iva_cat_taxes_id": "cat_tax_id"
+
+  product_service:
+    model: CatProductosServiciosSat
+    search_criteria:
+      "{{ cat_producto_servicio }}":
+        operator: eq
+        field_value: "{{ producto_servicio_value }}"
+    required: True
+    selected_columns:
+      - CatProductosServiciosSat.cat_producto_servicio_id
+    update_fields:
+      "cat_producto_servicio_id": "cat_producto_servicio_id"
+
+  clave_unidad_value:
+    model: CatClaveunidadSat
+    search_criteria:
+      "{{ claveunidad_sat }}":
+        operator: eq
+        field_value: "{{ clave_unidad_value }}"
+      "object_status_id":
+        operator: eq
+        field_value: "fa81c17a-8a85-4329-9b07-3612251ccfbf"
+    required: True
+    selected_columns:
+      - CatClaveunidadSat.claveunidad_sat
+
+  moneda_value:
+    model: CatMonedaSat
+    search_criteria:
+      "{{ short_name }}":
+        operator: eq
+        field_value: "{{ moneda_value }}"
+      "object_status_id":
+        operator: eq
+        field_value: "fa81c17a-8a85-4329-9b07-3612251ccfbf"
+    required: True
+
+  forma_pago_value:
+    model: CatFormaPagoSat
+    search_criteria:
+      "{{ formapago_sat }}":
+        operator: eq
+        field_value: "{{ forma_pago_value }}"
+      "object_status_id":
+        operator: eq
+        field_value: "fa81c17a-8a85-4329-9b07-3612251ccfbf"
+    required: True
+    update_fields:
+      "cat_formapago_sat_id": "cat_formapago_sat_id"
+      "tax_number": "tax_number"
+
+  ri:
+    model: Company
+    search_criteria:
+      "{{ ri }}":
+        operator: eq
+        field_value: "{{ ri }}"
+    required: True
+    update_fields:
+      "company_id": "company_id"
+
+  contrato:
+    model: Contract
+    search_criteria:
+      "{{ short_name }}":
+        operator: eq
+        field_value: "{{ contrato }}"
+    required: True
+
+  tipoingreso:
+    model: CatPaymentInvoice
+    search_criteria:
+      "{{ short_name }}":
+        operator: eq
+        field_value: "{{ tipoingreso }}"
+      "object_status_id":
+        operator: eq
+        field_value: "fa81c17a-8a85-4329-9b07-3612251ccfbf"
+    required: True
+
+  cat_invoice_type_id:
+    model: CatInvoicingTypes
+    search_criteria:
+      "{{ short_name }}":
+        operator: eq
+        field_value: "{{ cat_invoice_type_id }}"
+      "object_status_id":
+        operator: eq
+        field_value: "fa81c17a-8a85-4329-9b07-3612251ccfbf"
+    required: True
+    update_fields:
+      "cat_invoice_type_id": "cat_invoice_type_id"
+
+  cat_invoice_subcategory_id:
+    model: CatInvoiceSubTypes
+    search_criteria:
+      "{{ short_name }}":
+        operator: eq
+        field_value: "{{ cat_invoice_subcategory_id }}"
+      "object_status_id":
+        operator: eq
+        field_value: "fa81c17a-8a85-4329-9b07-3612251ccfbf"
+    required: True
+    update_fields:
+      "cat_invoice_subcategory_id": "cat_invoice_subcategory_id"
+
+  cat_invoice_operation_class_id:
+    model: CatInvoiceOperationClass
+    search_criteria:
+      "{{ short_name }}":
+        operator: eq
+        field_value: "{{ cat_invoice_operation_class_id }}"
+      "object_status_id":
+        operator: eq
+        field_value: "fa81c17a-8a85-4329-9b07-3612251ccfbf"
+    required: True
+    update_fields:
+      "cat_invoice_operation_class_id": "cat_invoice_operation_class_id"
+
+  cp:
+    model: CustomerAddress
+    search_criteria:
+      "{{ zip_code }}":
+        operator: eq
+        field_value: "{{ cp }}"
+    required: True
+    update_fields:
+      "state": "state"
+      "street": "street"
+      "neighborhood": "neighborhood"
+      "outdoor_number": "outdoor_number"
+      "indoor_number": "indoor_number"
+      "country": "country"
+      "locality": "locality"
+      "borough": "borough"
+
+  usocfdi_sat:
+    model: CatUsocfdiSat
+    search_criteria:
+      "{{ usocfdi_sat }}":
+        operator: eq
+        field_value: "{{ usocfdi_sat }}"
+      "object_status_id":
+        operator: eq
+        field_value: "fa81c17a-8a85-4329-9b07-3612251ccfbf"
+    required: True
+    update_fields:
+      "cat_usocfdi_sat_id": "cat_usocfdi_sat_id"
+
+  metodo_pago_value:
+    model: CatMetodoPagoSat
+    search_criteria:
+      "{{ short_name }}":
+        operator: eq
+        field_value: "{{ metodo_pago_value }}"
+      "object_status_id":
+        operator: eq
+        field_value: "fa81c17a-8a85-4329-9b07-3612251ccfbf"
+    required: True
+    update_fields:
+      "cat_metodopago_sat_id": "cat_metodopago_sat_id"
+
+  serie:
+    model: CatSeries
+    search_criteria:
+      "{{ short_name }}":
+        operator: eq
+        field_value: "{{ serie }}"
+      "object_status_id":
+        operator: eq
+        field_value: "fa81c17a-8a85-4329-9b07-3612251ccfbf"
+    required: True
+
+  uuid:
+    model: ElectronicPostmark
+    search_criteria:
+      "{{ uuid_postmark }}":
+        operator: eq
+        field_value: "{{ uuid }}"
+    required: True
+
+  tiporelacion:
+    model: CatTiporelacionSat
+    search_criteria:
+      "{{ tiporelacion_sat }}":
+        operator: eq
+        field_value: "{{ tiporelacion }}"
+      "object_status_id":
+        operator: eq
+        field_value: "fa81c17a-8a85-4329-9b07-3612251ccfbf"
+    required: True
+
+  tasa_ieps:
+    model: CatTaxes
+    search_criteria:
+      "{{ tax_number }}":
+        operator: eq
+        field_value: "{{ tasa_ieps }}"
+      "object_status_id":
+        operator: eq
+        field_value: "fa81c17a-8a85-4329-9b07-3612251ccfbf"
+    required: True
+
+  match_:
+    model: CatInvoicingTypes
+    search_criteria:
+      "{{ short_name }}":
+        operator: eq
+        field_value: "{{ tipofact }}"
+      "object_status_id":
+        operator: eq
+        field_value: "fa81c17a-8a85-4329-9b07-3612251ccfbf"
+    joins:
+      - [CatInvoiceSubTypes, CatInvoiceSubTypes.cat_invoice_type_id == CatInvoicingTypes.cat_invoice_type_id]
+      - [CatInvoiceOperationClass, CatInvoiceOperationClass.cat_invoice_subcategory_id == CatInvoiceSubTypes.cat_invoice_subcategory_id]
+    required: True

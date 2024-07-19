@@ -1,4 +1,6 @@
 import yaml
+from sqlalchemy.sql import operators
+from sqlalchemy.orm import aliased
 
 class ConfigLoader:
     @staticmethod
@@ -7,8 +9,13 @@ class ConfigLoader:
             return yaml.safe_load(file)
 
     @staticmethod
-    def process_config(config, variables):
+    def process_config(config, variables, selected_validations=None):
         config_str = yaml.dump(config)
         for key, value in variables.items():
             config_str = config_str.replace(f"{{{{ {key} }}}}", str(value))
-        return yaml.safe_load(config_str)
+        config = yaml.safe_load(config_str)
+
+        if selected_validations:
+            config['validations'] = {k: v for k, v in config['validations'].items() if k in selected_validations}
+
+        return config

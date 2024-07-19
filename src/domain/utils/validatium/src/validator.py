@@ -1,7 +1,8 @@
-from sqlalchemy.sql import operators
 from sqlalchemy.orm import aliased
-from sqlalchemy import text, column
+
 from domain.utils.validatium.src.factory import ValidationFactory
+
+
 
 class Validator:
     def __init__(self, validations_config, model_map):
@@ -15,15 +16,14 @@ class Validator:
             query = query.join(join_model, condition)
         return query
 
-    def validate_field(self, field_name, record, session, errors, data, validation_config):
-        validation = ValidationFactory.create_validation(validation_config, record)
+    def validate_field(self, field_name, variables, session, errors, data, validation_config):
+        validation = ValidationFactory.create_validation(validation_config, variables)
         model = self.model_map[validation['model']]
-        criteria = validation['criteria']
-
+        criteria = validation.get('criteria', {})
         query = session.query(model)
         alias_map = {model.__name__: model}
 
-        for join in validation['joins']:
+        for join in validation.get('joins', []):
             join_model_name = join[0]
             join_model = aliased(self.model_map[join_model_name])
             alias_map[join_model_name] = join_model
@@ -33,45 +33,26 @@ class Validator:
         for attr, condition in criteria.items():
             query = query.filter(condition[0](getattr(model, attr), condition[1]))
 
-        if 'additional_criteria' in validation:
-            for additional_model_name, additional_criteria in validation['additional_criteria']['model'].items():
-                additional_model = alias_map.get(additional_model_name, self.model_map[additional_model_name])
-                for attr, condition in additional_criteria['criteria'].items():
-                    operator_func = getattr(operators, condition['operator'])
-                    value = record.get(condition['field'])
-                    if value is not None:
-                        query = query.filter(operator_func(getattr(additional_model, attr), value))
+        selected_columns = validation.get('selected_columns')
+        if selected_columns:
+            columns = []
+            for column_str in selected_columns:
+                model_name, column_name = column_str.split('.')
+                columns.append(getattr(alias_map[model_name], column_name))
+            query = query.with_entities(*columns)
 
-        if validation.get('distinct_results'):
-            query = query.distinct()
+        result = query.all() if validation.get('distinct_results') else query.first()
 
-        if validation.get('selected_columns'):
-            selected_columns = [getattr(alias_map.get(col.split('.')[0], model), col.split('.')[1]) for col in validation['selected_columns']]
-            query = query.with_entities(*selected_columns)
-
-        try:
-            result = query.all() if validation['distinct_results'] else query.first()
-        except Exception as e:
-            errors[field_name] = f"Error executing query: {e}"
-            return
-
-        if not result and validation['required']:
-            errors[field_name] = "Required field not found."
+        if result:
+            data[field_name] = {"value": result, "model": model.__name__}
         else:
-            if 'update_target' in validation:
-                target = validation['update_target']
-                if target not in data:
-                    data[target] = {}
-                for idx, (field_key, field_val) in enumerate(validation['update_fields'].items()):
-                    data[target][field_val] = result[idx] if result else None
-            else:
-                data[field_name] = result
+            errors[field_name] = "Validation failed or no data found"
 
-    def validate(self, record, session):
+    def validate(self, variables, session):
         errors = {}
         data = {}
         for field_name, validation_config in self.validations_config['validations'].items():
-            self.validate_field(field_name, record, session, errors, data, validation_config)
+            self.validate_field(field_name, variables, session, errors, data, validation_config)
         return errors, data
 
     def validate_and_update(self, record, session, data_to_update):
@@ -81,7 +62,7 @@ class Validator:
             if target:
                 if target not in data_to_update:
                     data_to_update[target] = {}
-                for field_key, field_val in validation_config['update_fields'].items():
+                for field_key, field_val in validation_config.get('update_fields', {}).items():
                     data_to_update[target][field_val] = validated_data.get(target, {}).get(field_val, None)
             else:
                 data_to_update[field_name] = validated_data.get(field_name)
