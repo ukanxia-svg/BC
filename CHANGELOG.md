@@ -1,3 +1,10 @@
+## 0.63.0 (2024-07-19)
+
+### Fix
+
+- **CU-86du551ex-facturas-externas-JoseErnestoSamano**: New version ds-protobus in requirements.txt
+- **CU-86du3haw7-relation-invoice-promissory-notes-JoseErnestoSamano**: Invoice External data
+
 ## 0.62.0 (2024-07-19)
 
 ### Feat
