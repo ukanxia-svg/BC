@@ -38,6 +38,7 @@ from domain.utils.status_enums import Facturas, Generico
 from domain.utils.data_sanitization_utils import sanatize_data
 
 from domain.entities.invoice.invoice_fix_data import InvoiceFixData
+from domain.entities.invoice.invoice_externals import InvoicesExternals
 from domain.entities.customers.customers import Customers
 from domain.entities.invoice.electronic_postmark import ElectronicPostmark
 from domain.entities.filter import (
@@ -862,3 +863,16 @@ class InvoiceBalanceRepository:
         except Exception as e:
             logging.error(f"get_relationship_payment_invoice_detail: {e}")
             return Err(ErrorMessage.INVOICE_BALANCE_NOT_FOUND.value)
+
+class InvoiceExternalsData:
+    
+    def __init__(self, session) -> None:
+        self.session_manager = session
+    
+    def add_invoice_externals_data(self, data):
+        self.session_manager.add(data)
+        return data
+
+    def get_invoice_externals_data(self, invoice_id):
+        query = select(InvoicesExternals).where(InvoicesExternals.invoice_id == invoice_id)
+        return self.session_manager.exec(query).one_or_none()
