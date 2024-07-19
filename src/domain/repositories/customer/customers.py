@@ -1,5 +1,5 @@
 
-from sqlalchemy import UUID, update
+from sqlalchemy import update
 from domain.entities.customers.customers import CustomerAccounts, Customers, SubsidiaryCustomerClassBlockDays, SubsidiaryCustomerCreditDays
 from domain.entities.customers.customer_address import CustomerAddress
 from domain.entities.customers.customer_names import CustomerNames
@@ -11,11 +11,12 @@ from domain.entities.filter import FilterBilling, UpdateCustomer
 from domain.entities.catalogs.cat_regimenfiscal_sat import CatRegimenfiscalSat
 from domain.entities.customers.customer_address_preference import CustomerAddressPreference
 from domain.entities.customers.customer_names_preference import CustomerNamesPreferences
-from sqlmodel import func, or_, select, and_, cast
+from sqlmodel import func, or_, select, and_
 from datetime import datetime
 from typing import List, Optional
 from collections import defaultdict
 from sqlalchemy.orm import selectinload, aliased
+from sqlalchemy.orm.exc import NoResultFound
 
 class CustomerRepository:
     def __init__(self, session_manager) -> None:
@@ -426,23 +427,27 @@ class CustomerRepository:
             addresses.append({"customer_address_id": result.customer_address_id, "street": result.street, "zip_code": result.zip_code, "locality": result.locality, "borough": result.borough, "outdoor_number": result.outdoor_number, "indoor_number": result.indoor_number, "neighborhood": result.neighborhood, "country": result.country, "state": result.state }) 
         return addresses
     
-    def get_credit_days(self, customer_id):
+    def get_credit_days(self, customer_id, subsidiary_id):
         query = select(
             SubsidiaryCustomerCreditDays.credit_days
         ).join(
             Customers, 
             and_(
                 Customers.cat_customer_classification_id == SubsidiaryCustomerCreditDays.cat_customer_classification_id,
-                cast(Customers.subsidiary_id, UUID) == SubsidiaryCustomerCreditDays.subsidiary_id
+                SubsidiaryCustomerCreditDays.subsidiary_id == subsidiary_id
             )
         ).where(
             Customers.customer_id == customer_id
         )
-        results = self.session_manager.session.exec(query).one()
-        
+
+        try:
+            results = self.session_manager.session.exec(query).one()
+        except NoResultFound:
+            results = 0
+
         return results
     
-    def get_customer_blocking_date(self, customer_id):
+    def get_customer_blocking_date(self, customer_id, subsidiary_id):
         query = select(
             SubsidiaryCustomerClassBlockDays.block_days.label("block_days"),
             Customers.customer_diamond.label("is_diamond"),
@@ -451,12 +456,16 @@ class CustomerRepository:
             Customers,
             and_(
                 Customers.cat_customer_classification_id == SubsidiaryCustomerClassBlockDays.cat_customer_classification_id,
-                cast(Customers.subsidiary_id, UUID) == SubsidiaryCustomerClassBlockDays.subsidiary_id
+                SubsidiaryCustomerClassBlockDays.subsidiary_id == subsidiary_id
             )
         ).where(
             Customers.customer_id == customer_id
         )
-        results = self.session_manager.session.exec(query).one()
+
+        try:
+            results = self.session_manager.session.exec(query).one()
+        except NoResultFound:
+            results = [0, 0, 0]
 
         return results
     

@@ -29,6 +29,7 @@ from domain.entities.invoice.invoice_classification import InvoiceClassification
 from domain.utils.constants import TZ
 from domain.utils.data_sanitization_utils import deep_type_to_string, sanatize_data
 from domain.utils.replace_to_str import replace_to_str
+from domain.utils.response_message import ErrorMessage
 from domain.utils.status_enums import Facturas, FlatFee
 from domain.utils.validation_data import (
     validation_data,
@@ -105,13 +106,19 @@ def invoice_created(data, context):
 
             import_retained = global_invoice.get("import_retained")
             retained_discount = Decimal(0.0)
-            credit_days = customer_repository.get_credit_days(global_invoice["invoice_fixed_data"]["customer_id"])
-            blocking_days = customer_repository.get_customer_blocking_date(global_invoice["invoice_fixed_data"]["customer_id"])
+            credit_days = customer_repository.get_credit_days(
+                global_invoice["invoice_fixed_data"]["customer_id"],
+                global_invoice["subsidiary_id"]
+            )
+            blocking_days = customer_repository.get_customer_blocking_date(
+                global_invoice["invoice_fixed_data"]["customer_id"],
+                global_invoice["subsidiary_id"]
+            )
 
-            if(blocking_days.is_diamond):
-                blocking_days = blocking_days.block_days + blocking_days.diamond_days
+            if(blocking_days[1]):
+                blocking_days = blocking_days[0] + blocking_days[2]
             else:
-                blocking_days = blocking_days.block_days
+                blocking_days = blocking_days[0]
 
             if global_invoice.get("registers_addendas_headers"):
                 for register_header in global_invoice.get("registers_addendas_headers"):
@@ -128,8 +135,8 @@ def invoice_created(data, context):
                 data_invoice.created_by = email
                 data_invoice.updated_by = email
                 data_invoice.object_status_id = Facturas.EN_TRANSITO.value
-                data_invoice.date_maturity = date.today() + timedelta(days=int(credit_days))
-                data_invoice.date_block_customer = date.today() + timedelta(days=int(blocking_days))
+                data_invoice.date_maturity = data_invoice.date_invoice + timedelta(days=int(credit_days))
+                data_invoice.date_block_customer = data_invoice.date_invoice + timedelta(days=int(blocking_days))
 
                 discount = Decimal(0.0)
                 subtotal = Decimal(0.0)
