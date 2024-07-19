@@ -7,6 +7,12 @@ from domain.entities.customers.customer_name_regimenfiscal import (
     CustomerNameRegimenFiscal,
 )
 from domain.entities.customers.shared_customers import SharedCustomers
+from domain.entities.catalogs.cat_countries import CatCountries
+from domain.entities.catalogs.cat_states import CatStates
+from domain.entities.catalogs.cat_cities import CatCities
+from domain.entities.catalogs.cat_municipalities import CatMunicipalities
+from domain.entities.catalogs.cat_zips import CatZips
+from domain.entities.catalogs.cat_neighborhoods import CatNeighborhoods
 from domain.entities.filter import FilterBilling, UpdateCustomer
 from domain.entities.catalogs.cat_regimenfiscal_sat import CatRegimenfiscalSat
 from domain.entities.customers.customer_address_preference import CustomerAddressPreference
@@ -489,23 +495,59 @@ class CustomerAddressRepository:
     def __init__(self, session_manager) -> None:
         self.session_manager = session_manager
 
+    def fill_customer_address_name_fields(self, customer_address: CustomerAddress):
+        query = select(CatCountries).where(CatCountries.cat_country_id == customer_address.cat_country_id)
+        country = self.session_manager.session.exec(query).one()
+        customer_address.country = country.name
+
+        query = select(CatStates).where(CatStates.cat_state_id == customer_address.cat_state_id)
+        state = self.session_manager.session.exec(query).one()
+        customer_address.state = state.name
+
+        query = select(CatCities).where(CatCities.cat_city_id == customer_address.cat_city_id)
+        city = self.session_manager.session.exec(query).one()
+        customer_address.borough = city.name
+
+        query = select(CatMunicipalities).where(CatMunicipalities.cat_municipality_id == customer_address.cat_municipality_id)
+        municipality = self.session_manager.session.exec(query).one()
+        customer_address.locality = municipality.name
+
+        query = select(CatZips).where(CatZips.cat_zip_id == customer_address.cat_zip_id)
+        zip_code = self.session_manager.session.exec(query).one()
+        customer_address.zip_code = zip_code.zip_code
+
+        query = select(CatNeighborhoods).where(CatNeighborhoods.cat_neighborhood_id == customer_address.cat_neighborhood_id)
+        neighborhood = self.session_manager.session.exec(query).one()
+        customer_address.neighborhood = neighborhood.name
+
+        return customer_address
+
     def customer_address_add(self, customer_address: CustomerAddress):
         self.session_manager.session.add(customer_address)
     
     def customer_address_update(self, customer_address: CustomerAddress):
         query = update(CustomerAddress).where(CustomerAddress.customer_address_id == customer_address.customer_address_id).values(
+            borough = customer_address.borough,
+            cat_city_id = customer_address.cat_city_id,
+            cat_country_id = customer_address.cat_country_id,
+            cat_customer_address_type_id = customer_address.cat_customer_address_type_id,
+            cat_municipality_id = customer_address.cat_municipality_id,
+            cat_neighborhood_id = customer_address.cat_neighborhood_id,
+            cat_region_id = customer_address.cat_region_id,
+            cat_state_id = customer_address.cat_state_id,
+            cat_zip_id = customer_address.cat_zip_id,
+            country = customer_address.country,
             customer_name_id = customer_address.customer_name_id,
+            indoor_number = customer_address.indoor_number,
+            locality = customer_address.locality,
+            neighborhood = customer_address.neighborhood,
             object_status_id = customer_address.object_status_id,
             outdoor_number = customer_address.outdoor_number,
-            indoor_number = customer_address.indoor_number,
-            country = customer_address.country,
-            zip_code = customer_address.zip_code,
-            neighborhood = customer_address.neighborhood,
-            street = customer_address.street,
-            borough = customer_address.borough,
             state = customer_address.state,
+            street = customer_address.street,
+            updated_at = customer_address.updated_at,
             updated_by = customer_address.updated_by,
-            updated_at = customer_address.updated_at
+            zip_code = customer_address.zip_code
         )
         self.session_manager.session.execute(query)
         self.session_manager.session.flush()

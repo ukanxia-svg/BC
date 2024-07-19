@@ -1,3 +1,9 @@
+## 0.61.0 (2024-07-19)
+
+### Feat
+
+- se agregan catalogos y cambios en direcciones de clientes
+
 ## 0.60.0 (2024-07-18)
 
 ### Fix
