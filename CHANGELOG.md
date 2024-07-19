@@ -1,3 +1,15 @@
+## 0.62.0 (2024-07-19)
+
+### Feat
+
+- **added-amount_retained**: amount_retained is added
+- **Added-type_retained**: type_retained is added
+- **taxes**: IEPS and VAT are added to the invoices that are sent the credit notes frontend
+
+### Fix
+
+- **deleted-space**: space is deleted
+
 ## 0.61.0 (2024-07-19)
 
 ### Feat
