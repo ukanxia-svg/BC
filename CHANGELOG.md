@@ -1,3 +1,9 @@
+## 0.63.1 (2024-07-22)
+
+### Fix
+
+- Actualización de archivo build.yaml
+
 ## 0.63.0 (2024-07-19)
 
 ### Fix
