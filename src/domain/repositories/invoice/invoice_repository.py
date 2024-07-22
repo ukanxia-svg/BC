@@ -1,26 +1,20 @@
-from sqlalchemy import Table, MetaData, alias, case, distinct, func, outerjoin
-from sqlmodel import select, text
-import sqlalchemy as sa
-from sqlalchemy.sql import func
+import logging
+from result import Err
+from sqlalchemy import Table, MetaData, distinct
+from sqlalchemy.orm import aliased
+from sqlmodel import select, func
 
+from domain.entities.catalogs.cat_conversion_type import cat_conversion_type
 from domain.entities.catalogs.cat_moneda_sat import CatMonedaSat
 from domain.entities.catalogs.cat_taxes import CatTaxes
 from domain.entities.contracts.contracts import Contract
 from domain.entities.contracts.contracts_invoice import ContractsInvoice
+from domain.entities.invoice.flat_fee import CatPeriodTypes, FlatFees
 from domain.entities.models import PaymentInvoice
 from domain.entities.promissory_note.invoice_promissory_note import (
     InvoicePromissoryNote,
 )
-from domain.strategies.catalogs.cat_custumers import CatCustomerStratergy
-from domain.strategies.catalogs.cat_moneda_sat_strategy import CatMonedaSATStrategy
-from domain.strategies.catalogs.cat_tax_strategy import CatTaxStrategy
-from domain.strategies.catalogs.credit_note_invoices_strategy import (
-    CreditNoteInvoicesStrategy,
-)
-from domain.strategies.catalogs.object_status_join_strategy import (
-    CombinedStatusJoinStrategy,
-)
-from domain.utils.query_builder import configure_query
+from domain.utils.response_message import ErrorMessage
 from utils.ModelsResponses.invoice import InvoicesOutput
 from ..base_repository import BaseRepository
 from domain.entities.invoice.invoices import Invoices
@@ -35,6 +29,7 @@ from domain.utils.status_enums import Facturas, Generico
 from domain.utils.data_sanitization_utils import sanatize_data
 
 from domain.entities.invoice.invoice_fix_data import InvoiceFixData
+from domain.entities.invoice.invoice_externals import InvoicesExternals
 from domain.entities.customers.customers import Customers
 from domain.entities.invoice.electronic_postmark import ElectronicPostmark
 from domain.entities.filter import (
@@ -470,85 +465,99 @@ class InvoiceRepository(BaseRepository):
         return data
 
     def get_invoices_for_credit_notes(self, filter: FilterBilling):
-        strategies = [
-            CatCustomerStratergy(),
-            CatTaxStrategy(),
-            CatMonedaSATStrategy(),
-            CombinedStatusJoinStrategy(),
-            CreditNoteInvoicesStrategy(),
-        ]
+        CatTaxesIva = aliased(CatTaxes, name="cat_taxes_iva")
+        CatTaxesIeps = aliased(CatTaxes, name="cat_taxes_ieps")
+        CatTaxesWithheldIva = aliased(CatTaxes, name="cat_taxes_withheld_iva")
 
-        query_builder = configure_query(filter, strategies, Invoices)
-
-        stmt_balance = (
+        query = (
             select(
-                CreditNoteInvoice.invoice_id,
-                func.coalesce(func.sum(CreditNoteInvoice.subtotal_related), 0).label(
-                    "balance"
+                distinct(Invoices.invoice_id).label("invoice_id"),
+                Invoices.folio,
+                Invoices.customer_id,
+                Invoices.object_status_id,
+                Invoices.company_id,
+                Invoices.subsidiary_id,
+                Invoices.product_id,
+                Invoices.date_invoice,
+                Invoices.date_create,
+                Invoices.date_upgrade,
+                Invoices.subtotal,
+                Invoices.total,
+                Invoices.iva_amount,
+                Invoices.ieps_amount,
+                Invoices.iva_amount_withheld,
+                Invoices.iva_cat_taxes_id,
+                func.coalesce(InvoiceDetails.ieps_cat_taxes_id, None).label(
+                    "ieps_cat_taxes_id"
                 ),
+                func.coalesce(InvoiceDetails.withheld_iva_cat_taxes_id, None).label(
+                    "withheld_iva_cat_taxes_id"
+                ),
+                Invoices.cat_metodopago_sat_id,
+                Invoices.cat_formapago_sat_id,
+                Invoices.cat_moneda_sat_id,
+                Invoices.business_area,
+                Invoices.observations,
+                Invoices.exchange_rate,
+                Invoices.payment_condition,
+                Invoices.cost_center,
+                Invoices.is_electronic,
+                Invoices.requesting_user,
+                Invoices.discount,
+                Invoices.cat_invoice_outer_id_id,
+                Invoices.type_retained,
+                Invoices.amount_retained,
+                Customers.short_name,
+                CatMonedaSat.short_name.label("cat_moneda_sat_name"),
+                CatTaxesIva.tax_number.label("iva_number"),
+                CatTaxesIva.tax_percentage.label("iva_percentage"),
+                CatTaxesIeps.tax_number.label("ieps_number"),
+                CatTaxesIeps.tax_percentage.label("ieps_percentage"),
+                CatTaxesWithheldIva.tax_number.label("withheld_iva_number"),
+                CatTaxesWithheldIva.tax_percentage.label("withheld_iva_percentage"),
             )
-            .group_by(CreditNoteInvoice.invoice_id)
-            .subquery()
+            .select_from(Invoices)
+            .join(
+                Customers, Invoices.customer_id == Customers.customer_id, isouter=True
+            )
+            .join(
+                CatMonedaSat,
+                Invoices.cat_moneda_sat_id == CatMonedaSat.cat_moneda_sat_id,
+                isouter=True,
+            )
+            .join(
+                ObjectStatus,
+                Invoices.object_status_id == ObjectStatus.object_status_id,
+                isouter=True,
+            )
+            .join(
+                CatStatus,
+                ObjectStatus.cat_status_id == CatStatus.cat_status_id,
+                isouter=True,
+            )
+            .join(
+                InvoiceDetails,
+                Invoices.invoice_id == InvoiceDetails.invoice_id,
+                isouter=True,
+            )
+            .join(
+                CatTaxesIva,
+                Invoices.iva_cat_taxes_id == CatTaxesIva.cat_tax_id,
+                isouter=True,
+            )
+            .join(
+                CatTaxesIeps,
+                InvoiceDetails.ieps_cat_taxes_id == CatTaxesIeps.cat_tax_id,
+                isouter=True,
+            )
+            .join(
+                CatTaxesWithheldIva,
+                InvoiceDetails.withheld_iva_cat_taxes_id
+                == CatTaxesWithheldIva.cat_tax_id,
+                isouter=True,
+            )
         )
 
-        Balance = alias(stmt_balance)
-
-        calculate_balance = func.coalesce(
-            case(
-                (Balance.c.balance == None, Invoices.total),
-                (Balance.c.balance < 0, 0),
-                (
-                    Balance.c.balance >= 0,
-                    func.greatest(Invoices.total - Balance.c.balance, 0),
-                ),  # Ensure balance is not negative
-            ),
-            Invoices.total,
-        ).label("balance")
-
-        # Adding the main columns and join the subqueries
-        query_builder.add_select_columns(
-            distinct(Invoices.invoice_id).label("invoice_id"),
-            Invoices.folio,
-            Invoices.customer_id,
-            Invoices.object_status_id,
-            Invoices.company_id,
-            Invoices.subsidiary_id,
-            Invoices.product_id,
-            Invoices.date_invoice,
-            Invoices.date_create,
-            Invoices.date_upgrade,
-            Invoices.subtotal,
-            Invoices.total,
-            Invoices.iva_amount,
-            Invoices.ieps_amount,
-            Invoices.iva_amount_withheld,
-            Invoices.iva_cat_taxes_id,
-            Invoices.ieps_cat_taxes_id,
-            Invoices.withheld_iva_cat_taxes_id,
-            Invoices.cat_metodopago_sat_id,
-            Invoices.cat_formapago_sat_id,
-            Invoices.cat_moneda_sat_id,
-            Invoices.business_area,
-            Invoices.observations,
-            Invoices.exchange_rate,
-            Invoices.payment_condition,
-            Invoices.cost_center,
-            Invoices.is_electronic,
-            Invoices.requesting_user,
-            Invoices.discount,
-            Invoices.cat_invoice_outer_id_id,
-            Customers.short_name,
-            CatMonedaSat.short_name.label("cat_moneda_sat_name"),
-            CatTaxes.tax_number,
-            CatTaxes.tax_percentage,
-            calculate_balance,
-        )
-
-        query_builder.query = query_builder.query.outerjoin(
-            Balance, Invoices.invoice_id == Balance.c.invoice_id
-        )
-
-        query = query_builder.build()
         if filter.date_init:
             date_init = datetime.strptime(filter.date_init, "%d/%m/%Y").date()
             query = query.where(Invoices.date_create >= str(date_init))
@@ -556,13 +565,27 @@ class InvoiceRepository(BaseRepository):
             date_end = datetime.strptime(filter.date_end, "%d/%m/%Y").date()
             query = query.where(Invoices.date_create <= str(date_end))
 
-        from sqlalchemy.dialects import postgresql
+        raw_invoices = self.session.session.execute(query).all()
+        invoices = []
+        for item in raw_invoices:
+            invoice_dict = item._asdict()
+            invoice_dict["subtotal"] = float(invoice_dict["subtotal"])
+            invoice_dict["total"] = float(invoice_dict["total"])
+            invoice_dict["iva_amount"] = float(invoice_dict["iva_amount"])
+            invoices.append(invoice_dict)
 
-        compiled_stmt = query.compile(
-            dialect=postgresql.dialect(), compile_kwargs={"literal_binds": True}
-        )
+        if len(invoices) > 0:
+            updated_invoices = []
+            for item in invoices:
+                balance, total = InvoiceBalanceRepository(
+                    self.session.session
+                ).calc_invoice_balance(item.get("invoice_id"))
 
-        return self.session.session.exec(query).all()
+                if balance >= 0:
+                    item["balance"] = balance
+                    updated_invoices.append(item)
+
+        return updated_invoices
 
     def get_object_status_ids(self):
         query = select(ObjectStatus.object_status_id, CatStatus.name).join(
@@ -793,3 +816,97 @@ class InvoiceFixDataRepository(BaseRepository):
         self.session_manager.session.add(data.InvoiceFixData)
         self.session_manager.session.commit()
         self.session_manager.session.refresh(data.InvoiceFixData)
+
+
+class InvoiceBalanceRepository:
+
+    def __init__(self, session) -> None:
+        self.session_manager = session
+
+    def calc_invoice_balance(self, invoice_id):
+        balance = 0
+        total_payment = 0
+        total_relationship = 0
+        try:
+
+            credit_note_related = select(
+                func.coalesce(func.sum(CreditNoteInvoice.total_related), 0).label(
+                    "credit_note_related"
+                ),
+            ).where(CreditNoteInvoice.invoice_id == invoice_id)
+
+            credit_note_related = self.session_manager.exec(
+                credit_note_related
+            ).one_or_none()
+
+            payment_invoice_related = select(PaymentInvoice).where(
+                PaymentInvoice.invoice_id == invoice_id
+            )
+
+            payment_invoice_related = self.session_manager.exec(
+                payment_invoice_related
+            ).all()
+
+            total_invoice = select(func.coalesce(Invoices.total, 0)).where(
+                Invoices.invoice_id == invoice_id
+            )
+
+            total_invoice = self.session_manager.exec(total_invoice).one_or_none()
+
+            if payment_invoice_related:
+
+                for payment_invoice in payment_invoice_related:
+
+                    total_relationship = round(
+                        payment_invoice.amount_related,  # + tax_amount + gasto financiero - retención
+                        2,
+                    )
+
+                    query = select(cat_conversion_type).where(
+                        cat_conversion_type.cat_conversion_type_id
+                        == payment_invoice.cat_conversion_type_id
+                    )
+                    conversion_type = self.session_manager.exec(query).one_or_none()
+
+                    if conversion_type:
+                        match conversion_type.operation:
+                            case "*":
+                                total_relationship = round(
+                                    total_relationship
+                                    / float(payment_invoice.exchange_rate),
+                                    2,
+                                )
+                            case "/":
+                                total_relationship = round(
+                                    total_relationship
+                                    * float(payment_invoice.exchange_rate),
+                                    2,
+                                )
+                            case _:
+                                total_relationship = total_relationship
+
+                    total_payment += total_relationship
+
+                balance = round(
+                    float(total_invoice)
+                    - (float(total_payment) + float(credit_note_related)),
+                    2,
+                )
+
+            return balance, total_invoice
+        except Exception as e:
+            logging.error(f"get_relationship_payment_invoice_detail: {e}")
+            return Err(ErrorMessage.INVOICE_BALANCE_NOT_FOUND.value)
+
+class InvoiceExternalsData:
+    
+    def __init__(self, session) -> None:
+        self.session_manager = session
+    
+    def add_invoice_externals_data(self, data):
+        self.session_manager.add(data)
+        return data
+
+    def get_invoice_externals_data(self, invoice_id):
+        query = select(InvoicesExternals).where(InvoicesExternals.invoice_id == invoice_id)
+        return self.session_manager.exec(query).one_or_none()

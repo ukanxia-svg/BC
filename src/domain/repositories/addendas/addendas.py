@@ -104,7 +104,7 @@ class ControlsForAddendaRepository:
         self.session_manager.session.add(controlsForAddenda)
 
     def controls_for_addenda_get(self, customer_id, addenda_id):
-        query = select(            
+        query = select(         
             ControlsForAddenda.controls_for_addenda_id,
             ControlsForAddenda.pac_name,
             ControlsForAddenda.control_position,
@@ -114,6 +114,7 @@ class ControlsForAddendaRepository:
             ControlsForAddenda.label,
             ControlsForAddenda.max_length,
             AddendaControl.addenda_control_id,
+            AddendaControl.addenda_control_type.label("addenda_control"),
             CatStatus.name
         ).join(
             Addenda, Addenda.addenda_id == ControlsForAddenda.addenda_id
@@ -142,23 +143,8 @@ class ControlsForAddendaRepository:
         deletedControls = self.session_manager.session.exec(query).all()
 
         for control in deletedControls:
-            queryHeaders = select(RegistersAddendasHeaders).where(RegistersAddendasHeaders.control_for_addenda_id == control.controls_for_addenda_id)
-            queryDetails = select(RegistersAddendasDetails).where(RegistersAddendasDetails.control_for_addenda_id == control.controls_for_addenda_id)
-
-            for header in self.session_manager.session.exec(queryHeaders).all():
-                self.session_manager.session.delete(header)
-            for detail in self.session_manager.session.exec(queryDetails).all():
-                self.session_manager.session.delete(detail)
-
             self.session_manager.session.delete(control)
 
-        self.session_manager.session.commit()
-
-    def delete_addenda_control_by_addenda(self, controlId):
-        query = select(ControlsForAddenda).where(ControlsForAddenda.addenda_control_id == controlId)
-        deletedControl = self.session_manager.session.exec(query).one()
-
-        self.session_manager.session.delete(deletedControl)
         self.session_manager.session.commit()
     
 class RegisterAddendasRepository:

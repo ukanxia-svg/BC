@@ -13,10 +13,6 @@ class InvoiceClassification(ModelBase, table=True):
     __tablename__ = "invoice_classification"
     __table_args__ = {"schema": SCHEMA_BILLING, "extend_existing": True}
     invoice_classification_id: uuid.UUID = Field(primary_key=True, default=None)
-    cat_invoice_type_id: uuid.UUID = Field(default=None)
-    cat_invoice_subcategory_id: uuid.UUID = Field(default=None)
-    cat_invoice_operation_class_id: uuid.UUID = Field(default=None)
-    cat_payment_invoice_id: uuid.UUID = Field(default=None)
     invoice_id: uuid.UUID = Field(default=None, foreign_key=f"{SCHEMA_BILLING}.invoices.invoice_id")
     cat_invoice_type_id: uuid.UUID = Field(default=None, foreign_key=f"{SCHEMA_BILLING}.cat_invoice_types.cat_invoice_type_id")
     cat_invoice_subcategory_id: uuid.UUID = Field(default=None, foreign_key=f"{SCHEMA_BILLING}.cat_invoice_subcategories.cat_invoice_subcategory_id")
@@ -26,6 +22,5 @@ class InvoiceClassification(ModelBase, table=True):
     created_by: str = Field(default=None)
     updated_by: str = Field(default=None)
 
-    # invoice_classification : List["Invoices"] = Relationship(back_populates="link_invoices_clasification")
     invoice_classification: "Invoices" = Relationship(back_populates="link_invoices_clasification")
     invoice_type: "CatInvoicingTypes" = Relationship(back_populates="link_invoices_type")

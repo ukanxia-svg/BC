@@ -112,3 +112,5 @@ def exponer_catalogo(data, context):
             )
     
         return Ok(response)
+    
+

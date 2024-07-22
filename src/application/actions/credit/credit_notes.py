@@ -1,10 +1,17 @@
 import logging
 from result import Ok, Err
+from sqlmodel import select
 from domain.entities.invoice.general_public import GeneralPublic
 from domain.entities.invoice.invoices import Invoices
-from domain.repositories.invoice.invoice_repository import InvoiceRepository
-from domain.utils.data_sanitization_utils import sanatize_data
+from domain.repositories.general_public.general_public import GeneralPublicRepository
+from domain.repositories.invoice.invoice_repository import (
+    InvoiceBalanceRepository,
+    InvoiceRepository,
+)
+from domain.utils.data_sanitization_utils import deep_type_to_string
 from domain.utils.replace_to_str import replace_to_str
+from domain.utils.response_message import OkMessage
+from domain.utils.status_enums import Facturas, NotasDeCredito
 from infrastructure.session_manager import SessionManager
 from application.actions.custom_action import register_action
 from domain.entities.filter import FilterCreditNotes, FilterBilling
@@ -23,9 +30,7 @@ from domain.repositories.credit.credit import (
     CreditNoteFixedDataRepository,
     CreditNoteInvoiceRepository,
 )
-from domain.repositories.cfdis.cfdis import (
-    CFDIRepository
-)
+from domain.repositories.cfdis.cfdis import CFDIRepository
 
 
 logger = logging.getLogger(__name__)
@@ -43,11 +48,17 @@ def validate_not_null_values(values):
 def create_credit_note(data, context):
     try:
         with SessionManager() as session_manager:
-            usuario = context["email"]
+            email = context["email"]
             subtotals = 0
             tax_amounts = 0
             totals = 0
             ieps_amount = 0
+
+            credit_note_repository = CreditNoteRepository(session_manager)
+            credit_note = CreditNote(**data)
+            credit_note.created_by = email
+            credit_note.updated_by = email
+            credit_note_repository.credit_note_add(credit_note)
 
             if data.get("credit_note_details"):
                 for detail in data.get("credit_note_details"):
@@ -57,7 +68,7 @@ def create_credit_note(data, context):
                             detail.get("quantity"),
                             detail.get("subtotal"),
                             detail.get("tax_rate"),
-                            detail.get("tax_amount"),
+                            detail.get("iva_amount"),
                             detail.get("ieps_amount"),
                         ]
                     ):
@@ -65,61 +76,113 @@ def create_credit_note(data, context):
                             "quantity"
                         )
                         subtotals += detail["subtotal"]
-                        detail["tax_amount"] = detail.get("subtotal") * data.get(
+                        detail["iva_amount"] = detail.get("subtotal") * data.get(
                             "tax_rate"
                         )
-                        tax_amounts += detail["tax_amount"]
+                        tax_amounts += detail["iva_amount"]
                         ieps_amount += detail["ieps_amount"]
                         detail["total"] = detail.get("subtotal") + detail.get(
-                            "tax_amount"
+                            "iva_amount"
                         )
                         totals += detail["total"]
 
                         data["subtotal"] = subtotals
-                        data["tax_amount"] = tax_amounts
+                        data["iva_amount"] = tax_amounts
                         data["ieps_amount"] = ieps_amount
                         data["total"] = totals
 
                     credit_note_detail_repository = CreditNoteDetailRepository(
                         session_manager
                     )
+                    credit_note_detail = CreditNoteDetail(**detail)
+                    credit_note_detail.created_by = email
+                    credit_note_detail.updated_by = email
                     credit_note_detail_repository.credit_note_detail_add(
-                        CreditNoteDetail(**detail), usuario
+                        credit_note_detail
                     )
 
             if data.get("credit_note_invoices"):
-                for invoice in data.get("credit_note_invoices"):
+                for invoice_data in data.get("credit_note_invoices"):
                     credit_note_invoice_repository = CreditNoteInvoiceRepository(
                         session_manager
                     )
+                    credit_note_invoice = CreditNoteInvoice(**invoice_data)
+                    credit_note_invoice.created_by = email
+                    credit_note_invoice.updated_by = email
                     credit_note_invoice_repository.add_credit_note_invoince(
-                        CreditNoteInvoice(**invoice), usuario
+                        credit_note_invoice
                     )
 
+                    invoice_id = invoice_data.get("invoice_id")
+                    selected_invoice = session_manager.session.get(Invoices, invoice_id)
+                    if selected_invoice:
+                        invoice_balance = InvoiceBalanceRepository(
+                            SessionManager().session
+                        ).calc_invoice_balance(invoice_id)
+
+                        if invoice_balance is None:
+                            selected_invoice.object_status_id = (
+                                Facturas.PENDIENTE_DE_PAGO.value
+                            )
+                        else:
+                            balance, total = invoice_balance
+                            total = float(total)
+                            if balance is None:
+                                selected_invoice.object_status_id = (
+                                    Facturas.PENDIENTE_DE_PAGO.value
+                                )
+                            elif balance <= 0:
+                                selected_invoice.object_status_id = (
+                                    Facturas.PAGADA.value
+                                )
+                            elif balance < total:
+                                selected_invoice.object_status_id = (
+                                    Facturas.PAGADA_PARCIALMENTE.value
+                                )
+
+                        session_manager.session.add(selected_invoice)
+                    else:
+                        Err(ErrorCode.UNEXPECTED_ERROR.value)
+
             if data.get("credit_note_general_public"):
-                invoice_repository = InvoiceRepository(Invoices, session_manager)
-                invoice_repository.insert(
-                    GeneralPublic(**data.get("credit_note_general_public"))
+                general_public_repository = GeneralPublicRepository(session_manager)
+                credit_note_general_public = GeneralPublic(
+                    **data.get("credit_note_general_public")
                 )
+                credit_note_general_public.created_by = email
+                credit_note_general_public.updated_by = email
+                general_public_repository.general_public_add(credit_note_general_public)
+
             if data.get("credit_note_fixed_data"):
                 credit_note_fixed_data_repository = CreditNoteFixedDataRepository(
                     session_manager
                 )
+                credit_note_fixed_data = CreditNoteFixedData(
+                    **data.get("credit_note_fixed_data")
+                )
+                credit_note_fixed_data.created_by = email
+                credit_note_fixed_data.updated_by = email
                 credit_note_fixed_data_repository.credit_note_fixed_data_add(
-                    CreditNoteFixedData(**data.get("credit_note_fixed_data")), usuario
+                    credit_note_fixed_data
                 )
 
-            credit_note_repository = CreditNoteRepository(session_manager)
-            credit_note_repository.credit_note_add(CreditNote(**data), usuario)
-            repository = CFDIRepository(session_manager)
-
+                repository_cfdi_relationship = CFDIRepository(session_manager)
             if data.get("credit_note_cfdi_relationship"):
                 for cfdi_data in data.get("credit_note_cfdi_relationship"):
-                    repository.cfdi_add_relationship(
-                        CfdisRelationship(**cfdi_data), usuario
+                    cfdi_relationship = CfdisRelationship(**cfdi_data)
+                    cfdi_relationship.created_by = email
+                    repository_cfdi_relationship.cfdi_add_relationship(
+                        cfdi_relationship
                     )
 
-            return Ok(ActionTypes.CREDIT_NOTES_SEARCH.value)
+                credit_note_query = select(CreditNote).where(
+                    CreditNote.credit_note_id == data.get("credit_note_id")
+                )
+                credit_note = session_manager.session.exec(credit_note_query).one()
+                credit_note.object_status_id = NotasDeCredito.ENV_CANCELACION.value
+                session_manager.session.add(credit_note)
+
+            return Ok(OkMessage.SUCCESSFUL_OPERATION.value)
     except Exception as e:
         logger.error(e)
         return Err(ErrorCode.UNEXPECTED_ERROR.value)
@@ -133,14 +196,16 @@ def search_credit_note(data, context):
             match (data.get("action_type")):
                 case ActionTypes.CREDIT_NOTES_SEARCH.value:
                     filter = FilterCreditNotes(**data["filter_credit_notes"])
+                    is_filtered_search = False
                     results = credit_note_repository.credit_note_search(
-                        filter, (len(data) > 0 or data != None)
+                        filter, is_filtered_search
                     )
 
                 case ActionTypes.CFDI_RELATIONSHIP_SEARCH.value:
                     filter = FilterBilling(**data["filter_billing"])
+                    is_filtered_search = True
                     results = credit_note_repository.credit_note_cfdi_search(
-                        filter, (len(data) > 0 or data != None)
+                        filter, is_filtered_search
                     )
 
                 case _:
@@ -170,7 +235,8 @@ def invoices_list(data, context):
             results = repository.get_invoices_for_credit_notes(FilterBilling(**data))
             if not results:
                 return Ok([])
-            return Ok(sanatize_data(results))
+            results = deep_type_to_string(results)
+            return Ok(results)
     except Exception as e:
         return Err(f"Unexpected error: {str(e)}")
 
