@@ -123,12 +123,6 @@ def invoice_created(data, context):
             else:
                 blocking_days = blocking_days[0]
 
-            if global_invoice.get("registers_addendas_headers"):
-                for register_header in global_invoice.get("registers_addendas_headers"):
-                    register_addendas_repository.add_header_register(
-                        RegistersAddendasHeaders(**register_header)
-                    )
-
             try:
                 data_invoice.customer_id = data_invoice_fixed.customer_id
                 data_invoice.date_invoice = pendulum.now(tz=TZ)
@@ -194,14 +188,6 @@ def invoice_created(data, context):
                             subtotal += Decimal(detail_subtotal)
                             discount += Decimal(detail_discount)
 
-                            if details.get("registers_addendas_details"):
-                                for register_detail in details.get(
-                                    "registers_addendas_details"
-                                ):
-                                    register_addendas_repository.add_details_register(
-                                        RegistersAddendasDetails(**register_detail)
-                                    )
-
                 iva = float(subtotal) * tasa_iva
                 total = (
                     ((float(iva) + float(subtotal)) - float(discount))
@@ -255,6 +241,17 @@ def invoice_created(data, context):
                 if global_invoice.get("subsidiary_id") != Subsidiaries.NACIONAL:
                     local_billing(session_manager, global_invoice)
 
+                if global_invoice.get("registers_addendas_headers"):
+                    for register_header in global_invoice.get("registers_addendas_headers"):
+                        register_addendas_repository.add_header_register(
+                            RegistersAddendasHeaders(**register_header)
+                        )   
+                    
+                if global_invoice.get("registers_addendas_details"):
+                    for register_detail in global_invoice.get("registers_addendas_details"):
+                        register_addendas_repository.add_details_register(
+                            RegistersAddendasDetails(**register_detail)
+                        )
                 create_data_set_send(
                     global_invoice,
                     data_invoice,
