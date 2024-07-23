@@ -61,34 +61,30 @@ def create_credit_note(data, context):
             credit_note_repository.credit_note_add(credit_note)
 
             if data.get("credit_note_details"):
-                for detail in data.get("credit_note_details"):
-                    if validate_not_null_values(
-                        [
-                            detail.get("unit_price"),
-                            detail.get("quantity"),
-                            detail.get("subtotal"),
-                            detail.get("tax_amount"),
-                            detail.get("iva_amount"),
-                            detail.get("ieps_amount"),
+                for detail in data["credit_note_details"]:
+                    if all(
+                        detail.get(field) is not None
+                        for field in [
+                            "unit_price",
+                            "quantity",
+                            "subtotal",
+                            "tax_amount",
+                            "iva_amount",
+                            "ieps_amount",
                         ]
                     ):
-                        detail["subtotal"] = detail.get("unit_price") * detail.get(
-                            "quantity"
-                        )
-                        subtotals += detail["subtotal"]
-                        tax_rate = detail.get("tax_amount") / 100
-                        detail["iva_amount"] = detail.get("subtotal") * tax_rate
-                        tax_amounts += detail["iva_amount"]
-                        ieps_amount += detail["ieps_amount"]
-                        detail["total"] = detail.get("subtotal") + detail.get(
-                            "iva_amount"
-                        )
-                        totals += detail["total"]
+                        detail["subtotal"] = detail["unit_price"] * detail["quantity"]
+                        data["subtotal"] += detail["subtotal"]
 
-                        data["subtotal"] = subtotals
-                        data["iva_amount"] = tax_amounts
-                        data["ieps_amount"] = ieps_amount
-                        data["total"] = totals
+                        detail["iva_amount"] = detail["subtotal"] * (
+                            detail["tax_amount"] / 100
+                        )
+                        data["iva_amount"] += detail["iva_amount"]
+
+                        data["ieps_amount"] += detail["ieps_amount"]
+
+                        detail["total"] = detail["subtotal"] + detail["iva_amount"]
+                        data["total"] += detail["total"]
 
                     credit_note_detail_repository = CreditNoteDetailRepository(
                         session_manager
@@ -96,6 +92,7 @@ def create_credit_note(data, context):
                     credit_note_detail = CreditNoteDetail(**detail)
                     credit_note_detail.created_by = email
                     credit_note_detail.updated_by = email
+
                     credit_note_detail_repository.credit_note_detail_add(
                         credit_note_detail
                     )
