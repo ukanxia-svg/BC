@@ -72,7 +72,7 @@ class BaseEntity(Base):
     __table_args__ = {"schema": SCHEMA_BILLING, "extend_existing": True}
     created_by: Optional[str] = Field(default=None)
     updated_by: Optional[str] = Field(default=None)
-    created_at: datetime.datetime = Field(default= None) #pendulum.now(tz=TZ)
+    created_at: datetime.datetime = Field(default= None)
     updated_at: datetime.datetime = Field(default=None)
 class BaseCatalogEntity(BaseEntity):
     name: Optional[str] = Field(default=None)
@@ -113,13 +113,7 @@ class CustomerRegister(Base):
     contacts: List[Contacts]
     customer_contacts: List[CustomerContacts]
     customer_accounts: List[CustomerAccounts]
-
-
-    # link_shared_customers: list["SharedCustomers"] = Relationship(back_populates="link_customers")
-    # link_subsidiary: "Subsidiaries" = Relationship(
-    #     back_populates="link_customers"
-    # )
-
+    
 class SubsidiaryCustomerCreditDays(ModelBase, table=True):
     __tablename__ = "subsidiary_customer_class_credit_days"
     __table_args__ = {"schema": SCHEMA_BILLING, "extend_existing": True }
