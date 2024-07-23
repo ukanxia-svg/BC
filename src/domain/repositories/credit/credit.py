@@ -83,6 +83,7 @@ class CreditNoteRepository:
             Company.short_name,
             CreditNoteFixedData.name,
             CreditNoteFixedData.short_name,
+            CreditNoteFixedData.formatted_folio,
             Invoices.folio,
             CatMonedaSat.c_moneda,
             CatMonedaSat.short_name,

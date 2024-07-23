@@ -67,7 +67,7 @@ def create_credit_note(data, context):
                             detail.get("unit_price"),
                             detail.get("quantity"),
                             detail.get("subtotal"),
-                            detail.get("tax_rate"),
+                            detail.get("tax_amount"),
                             detail.get("iva_amount"),
                             detail.get("ieps_amount"),
                         ]
@@ -76,9 +76,8 @@ def create_credit_note(data, context):
                             "quantity"
                         )
                         subtotals += detail["subtotal"]
-                        detail["iva_amount"] = detail.get("subtotal") * data.get(
-                            "tax_rate"
-                        )
+                        tax_rate = detail.get("tax_amount") / 100
+                        detail["iva_amount"] = detail.get("subtotal") * tax_rate
                         tax_amounts += detail["iva_amount"]
                         ieps_amount += detail["ieps_amount"]
                         detail["total"] = detail.get("subtotal") + detail.get(
@@ -171,6 +170,7 @@ def create_credit_note(data, context):
                 for cfdi_data in data.get("credit_note_cfdi_relationship"):
                     cfdi_relationship = CfdisRelationship(**cfdi_data)
                     cfdi_relationship.created_by = email
+                    cfdi_relationship.updated_by = email
                     repository_cfdi_relationship.cfdi_add_relationship(
                         cfdi_relationship
                     )
