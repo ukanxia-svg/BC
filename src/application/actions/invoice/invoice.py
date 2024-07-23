@@ -70,6 +70,7 @@ from domain.entities.multi_pac.xml_set import (
     Retencion,
     Traslado,
     RelatedCFDI,
+    AddendaValue
 )
 from domain.utils.data_sanitization_utils import deep_type_to_string
 
@@ -105,9 +106,8 @@ def invoice_created(data, context):
 
             if global_invoice.get("registers_addendas_headers"):
                 for register_header in global_invoice.get("registers_addendas_headers"):
-                    register_addendas_repository.add_header_register(
-                        RegistersAddendasHeaders(**register_header)
-                    )
+                    # register_addendas_repository.add_header_register(RegistersAddendasHeaders(**register_header))
+                    print("saltar paso")
 
             try:
                 data_invoice.customer_id = data_invoice_fixed.customer_id
@@ -176,9 +176,8 @@ def invoice_created(data, context):
                                 for register_detail in details.get(
                                     "registers_addendas_details"
                                 ):
-                                    register_addendas_repository.add_details_register(
-                                        RegistersAddendasDetails(**register_detail)
-                                    )
+                                    # register_addendas_repository.add_details_register(RegistersAddendasDetails(**register_detail))
+                                    print("saltar")
 
                 iva = float(subtotal) * tasa_iva
                 total = (
@@ -328,6 +327,8 @@ def create_data_set_send(data, data_invoice, data_invoice_details, data_invoice_
         traslado_header_set = []
         retencion_header_set = []
         relations = []
+        addenda_to_head = []
+        addenda_to_body = []
 
         for details in data_invoice_details:
             cuenta_tercero_set = {}
@@ -415,7 +416,16 @@ def create_data_set_send(data, data_invoice, data_invoice_details, data_invoice_
                 traslado=traslado_concepto_body_set,
                 renglon=str(renglon),
                 retencion=[],
+                addenda_body=[]
             )
+
+            if details.get("registers_addendas_details"):
+                for addenda_body in details.get("registers_addendas_details"):
+                    addenda_to_body = AddendaValue(
+                        key= str(addenda_body.get("pac_name")),
+                        value=str(addenda_body.get("addenda_control_value"))
+                    )
+                    body.addenda_body.append(addenda_to_body)
 
             a_cuenta_tercero = details.get("invoice_cuenta_terceros")
             if a_cuenta_tercero:
@@ -502,12 +512,18 @@ def create_data_set_send(data, data_invoice, data_invoice_details, data_invoice_
             except:
                 logger.error(f"{str(e)}")
                 return Err(f"Unexpected error: {str(e)}")
+        
+        if data.get("registers_addendas_headers"):
+            for addenda_head in data.get("registers_addendas_headers"):
+                addenda_to_head = AddendaValue(
+                    key= str(addenda_head.get("pac_name")),
+                    value=str(addenda_head.get("addenda_control_value"))
+                )
+                header_set.addenda_header.append(addenda_to_head)
 
-        xml_set = XmlSet(header=header_set, body=body_set)
-        print("------------------------")
-        print(deep_type_to_string(xml_set.model_dump()))
+        xml_set = XmlSet(header=header_set, body=body_set, cfdi_id=data_invoice.invoice_id)
+        print("------------------------") 
         logger.info(f"{deep_type_to_string(xml_set.model_dump())}")
-
         print("------------------------")
 
         DOMAIN_EVENTS["billing-collect.invoice.create.in"][0]["data"] = (

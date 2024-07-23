@@ -32,6 +32,9 @@ class CuentaTerceros(BaseModel):
     address: str = Field(None, alias='address')
     regimen_fiscal: str = Field(None, alias='regimen_fiscal')
 
+class AddendaValue(BaseModel):
+    key: str = Field(None, alias='key')
+    value: str = Field(None, alias='value')
 class FixedData(BaseModel):
     estado: str = Field(None, alias='estado')
     colonia: str = Field(None, alias='colonia')
@@ -65,6 +68,8 @@ class Body(BaseModel):
     cuenta_terceros: Optional[CuentaTerceros] = Field(default={}, alias='cuenta_terceros')
     traslado: Optional[List[Traslado]] = Field(None, alias='traslado')
     retencion: Optional[List[Retencion]] = Field(None, alias='retencion')
+    addenda_body: Optional[List[AddendaValue]] = Field(None, alias='addenda_body')
+
 
 class RelatedCFDI(BaseModel):
     uuid_postmark: str = Field(None, alias='uuid_postmark')
@@ -92,6 +97,7 @@ class Header(BaseModel):
     total_traslados: str = Field(None, alias='total_traslados')
     total_retenidos: str = Field(None, alias='total_retenidos')
     incluir_domicilio_pdf: str = Field(None, alias='incluir_domicilio_pdf')
+    addenda_header: Optional[List[AddendaValue]] = Field(default=[], alias='addenda_header')
     data_general_data: Optional[GeneralPublicData] = Field(default={}, alias='data_general_data')
     fixed_data: Optional[FixedData] = Field(None, alias='fixed_data')
     traslado: Optional[List[Traslado]] = Field(None, alias='traslado')
@@ -99,5 +105,6 @@ class Header(BaseModel):
     related_cfdi: Optional[List[RelatedCFDI]]= Field (default=[], alias="related_cfdi")
 
 class XmlSet(BaseModel):
+    cfdi_id: str = Field(None, alias='cfdi_id')
     header: Optional[Header] = Field(None, alias='header')
     body: Optional[List[Body]] = Field(None, alias='body')
