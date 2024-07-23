@@ -68,16 +68,14 @@ def create_credit_note(data, context):
                             "unit_price",
                             "quantity",
                             "subtotal",
-                            "tax_amount",
                             "iva_amount",
-                            "ieps_amount",
                         ]
                     ):
                         detail["subtotal"] = detail["unit_price"] * detail["quantity"]
                         data["subtotal"] += detail["subtotal"]
 
                         detail["iva_amount"] = detail["subtotal"] * (
-                            detail["tax_amount"] / 100
+                            detail["iva_amount"] / 100
                         )
                         data["iva_amount"] += detail["iva_amount"]
 
@@ -86,16 +84,16 @@ def create_credit_note(data, context):
                         detail["total"] = detail["subtotal"] + detail["iva_amount"]
                         data["total"] += detail["total"]
 
-                    credit_note_detail_repository = CreditNoteDetailRepository(
-                        session_manager
-                    )
-                    credit_note_detail = CreditNoteDetail(**detail)
-                    credit_note_detail.created_by = email
-                    credit_note_detail.updated_by = email
+                        credit_note_detail_repository = CreditNoteDetailRepository(
+                            session_manager
+                        )
+                        credit_note_detail = CreditNoteDetail(**detail)
+                        credit_note_detail.created_by = email
+                        credit_note_detail.updated_by = email
 
-                    credit_note_detail_repository.credit_note_detail_add(
-                        credit_note_detail
-                    )
+                        credit_note_detail_repository.credit_note_detail_add(
+                            credit_note_detail
+                        )
 
             if data.get("credit_note_invoices"):
                 for invoice_data in data.get("credit_note_invoices"):
