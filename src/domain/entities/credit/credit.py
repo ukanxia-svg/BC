@@ -80,14 +80,13 @@ class CreditNoteDetail(ModelBase, table=True):
     discount: Optional[float] = Field(default=None)
     iva_amount: Optional[float] = Field(default=None)
     ieps_amount: Optional[float] = Field(default=None)
+    iva_amount_withheld: Optional[float] = Field(default=None)
+    ieps_cat_taxes_id: Optional[uuid.UUID] = Field(default=None)
+    withheld_iva_cat_taxes_id: Optional[uuid.UUID] = Field(default=None)
     total: Optional[float] = Field(default=None)
     description: Optional[str] = Field(default=None)
     cat_claveunidad_sat_id: Optional[uuid.UUID] = Field(default=None)
     cat_producto_servicio_id: Optional[uuid.UUID] = Field(default=None)
-    ieps_cat_taxes_id: Optional[uuid.UUID] = Field(default=None)
-    withheld_iva_cat_taxes_id: Optional[uuid.UUID] = Field(default=None)
-    iva_amount_withheld: Optional[float] = Field(default=None)
-    iva_amount: Optional[str] = Field(default=None)
 
 
 class CreditNote(ModelBase, table=True):
@@ -112,15 +111,16 @@ class CreditNote(ModelBase, table=True):
     number: Optional[int] = Field(default=None)
     credit_note_date: Optional[datetime.datetime] = Field(default=None)
     subtotal: Optional[float] = Field(default=None)
+    amount_retained: Optional[float] = Field(default=None)
+    type_retained: Optional[str] = Field(default=None)
     iva_amount: Optional[float] = Field(default=None)
+    ieps_amount: Optional[float] = Field(default=None)
+    iva_amount_withheld: Optional[float] = Field(default=None)
+    iva_cat_taxes_id: Optional[uuid.UUID] = Field(default=None)
     total: Optional[int] = Field(default=None)
     moneda_sat_id: Optional[uuid.UUID] = Field(default=None)
     comments: Optional[str] = Field(default=None)
-    iva_cat_taxes_id: Optional[uuid.UUID] = Field(default=None)
-    iva_amount_withheld: Optional[float] = Field(default=None)
     exchange_rate: Optional[int] = Field(default=None)
-    antiquity_days: Optional[int] = Field(default=None)
-    cat_generation_reason_id: Optional[uuid.UUID] = Field(default=None)
     cancel_date: Optional[datetime.datetime] = Field(default=None)
     cancel_user: Optional[str] = Field(default=None)
     cancel_comments: Optional[str] = Field(default=None)
@@ -133,10 +133,10 @@ class CreditNote(ModelBase, table=True):
         default=None,
         foreign_key=f"{SCHEMA_BILLING}.cat_formapago_sat.cat_formapago_sat_id",
     )
+    generation_reason_file_path_bucket: Optional[str] = Field(default=None)
     cat_serie_id: uuid.UUID = Field(
         default=None, foreign_key=f"{SCHEMA_BILLING}.cat_series.cat_serie_id"
     )
-    generation_reason_file_path_bucket: Optional[str] = Field(default=None)
     credit_note_fixed_data: Optional[CreditNoteFixedData] = Relationship(
         link_model=CreditNoteFixedData, sa_relationship=["credit_note_id"]
     )
