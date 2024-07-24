@@ -241,6 +241,7 @@ class CreditNoteRepository:
                 CreditNote, credit_result["credit_note_id"]
             )
             credit_id = credit_result["credit_note_id"]
+
             if credit_instance:
                 credit_instance.credit_note_date = postmark_date
                 credit_instance.number = folio
