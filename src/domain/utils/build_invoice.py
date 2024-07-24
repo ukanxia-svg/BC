@@ -1,4 +1,5 @@
 import json
+
 from uuid_extensions import uuid7
 
 
@@ -33,7 +34,7 @@ def build_invoice_data(records):
             "forma_pago_value": record.get("FORMA", ""),
             "cat_metodopago_sat_id": "",
             "metodo_pago_value": record.get("MPAGO", ""),
-            "company_id": "",
+            "company_id": record.get("RI", ""),
             "subsidiary_id": "",
             "product_id": "",
             "regimen_fiscal_emisor_value": "",
@@ -41,10 +42,10 @@ def build_invoice_data(records):
             "general_public": {
                 "general_public_id": str(uuid7()),
                 "cat_meses_sat_id": "",
-                "meses_value": "",
+                "meses_value": record.get("IO_MONTH", ""),
                 "cat_periodicidad_sat_id": "",
-                "perioricidad_value": "",
-                "year": ""
+                "perioricidad_value": record.get("IO_PERIODICIDAD", ""),
+                "year": record.get("IO_YEAR", ""),
             },
             "related_cfdis": [
             ],
@@ -78,7 +79,7 @@ def build_invoice_data(records):
                 "cat_invoice_type_id": record.get("TIPOFACT", ""),
                 "cat_invoice_subcategory_id": record.get("SUBTIPOFACT", ""),
                 "cat_invoice_operation_class_id": record.get("CLASEOPERACION", ""),
-                "cat_payment_invoice_id": ""
+                "cat_payment_invoice_id": record.get("TIPOINGRESO", "")
             }
         }
 
@@ -103,12 +104,12 @@ def build_invoice_data(records):
                 "decimals": "",
                 "invoice_cuenta_terceros": {
                     "invoice_cuenta_terceros_id": str(uuid7()),
-                    "rfc": "",
-                    "name": "",
-                    "cp": "",
-                    "address": "",
-                    "cat_regimenfiscal_sat_id": "",
-                    "regimen_fiscal_tercero_value": ""
+                    "rfc":  record.get("RFC_CA", ""),
+                    "name":  record.get("RAZON_CA", ""),
+                    "cp":  record.get("CP_CA", ""),
+                    "address":  "",
+                    "cat_regimenfiscal_sat_id":  "",
+                    "regimen_fiscal_tercero_value":""
                 }
             }
 
@@ -121,37 +122,37 @@ def build_invoice_data(records):
 
 # Ejemplo de uso:
 records = [
+    {
+        "ID": "PRODOP",
+        "RFC": "EPR-150122-BWA",
+        "OBSERVACIONES": "ALQUILER PLANTA GENERADORA ENERGIA, LQCM, COMPLEMENTO MAYO 2024",
+        "TASA_IVA": "0.16",
+        "CC": "2497",
+        "MONEDA": "MXN",
+        "FORMA": "99",
+        "RI": "0500",
+        "AREA": "GCTER",
+        "TIPOCAMBIO": "1",
+        "TIPOINGRESO": "FIL",
+        "TIPOFACT": "NOXXX",
+        "SUBTIPOFACT": "SPIXXX",
+        "CLASEOPERACION": "GAFSXXX",
+        "CP": "11223",
+        "SOLICITAFACT": "1120400",
+        "USO": "G03",
+        "MPAGO": "PPD",
+        "SERIE": "AZ",
+        "BatchInvoiceDetailData": [
             {
-                "ID": "PRODOP",
-                "RFC": "EPR-150122-BWA",
-                "OBSERVACIONES": "ALQUILER PLANTA GENERADORA ENERGIA, LQCM, COMPLEMENTO MAYO 2024",
-                "TASA_IVA": "0.16",
-                "CC": "2497",
-                "MONEDA": "MXN",
-                "FORMA": "99",
-                "RI": "0500",
-                "AREA": "GCTER",
-                "TIPOCAMBIO": "1",
-                "TIPOINGRESO": "FIL",
-                "TIPOFACT": "NOXXX",
-                "SUBTIPOFACT": "SPIXXX",
-                "CLASEOPERACION": "GAFSXXX",
-                "CP": "11223",
-                "SOLICITAFACT": "1120400",
-                "USO": "G03",
-                "MPAGO": "PPD",
-                "SERIE": "AZ",
-                "BatchInvoiceDetailData": [
-                    {
-                        "CANTIDAD": "1",
-                        "PRECIOUNITARIO": "29480",
-                        "DESCUENTO": "0",
-                        "PRODUCTO": "721536000000",
-                        "MEDIDA": "H87",
-                        "CONCEPTO": "ALQUILER PLANTA GENERADORA ENERGIA, LQCM, COMPLEMENTO MAYO 2024"
-                    }
-                ]
+                "CANTIDAD": "1",
+                "PRECIOUNITARIO": "29480",
+                "DESCUENTO": "0",
+                "PRODUCTO": "721536000000",
+                "MEDIDA": "H87",
+                "CONCEPTO": "ALQUILER PLANTA GENERADORA ENERGIA, LQCM, COMPLEMENTO MAYO 2024"
             }
         ]
+    }
+]
 
 print(build_invoice_data(records))

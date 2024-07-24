@@ -1,9 +1,6 @@
 import json
 import os
 
-from domain.entities.customers.customer_names import CustomerNames
-from domain.entities.customers.customers import Customers
-from domain.entities.customers.customer_address_preference import CustomerAddressPreference
 from domain.entities.catalogs.cat_claveunidad_sat import CatClaveunidadSat
 from domain.entities.catalogs.cat_formapago_sat import CatFormaPagoSat
 from domain.entities.catalogs.cat_invoice_operation_class import CatInvoiceOperationClass
@@ -20,8 +17,10 @@ from domain.entities.catalogs.cat_usocfdi_sat import CatUsocfdiSat
 from domain.entities.companies.company import Company
 from domain.entities.contracts.contracts import Contract
 from domain.entities.customers.customer_address import CustomerAddress
+from domain.entities.customers.customer_address_preference import CustomerAddressPreference
+from domain.entities.customers.customer_names import CustomerNames
+from domain.entities.customers.customers import Customers
 from domain.entities.invoice.electronic_postmark import ElectronicPostmark
-
 from domain.utils.validatium.src.loader import ConfigLoader
 from domain.utils.validatium.src.validator import Validator
 
@@ -48,41 +47,154 @@ model_map = {
     "ElectronicPostmark": ElectronicPostmark,
 }
 
-current_dir = os.path.dirname(os.path.abspath(__file__))
-yaml_path = os.path.join(current_dir, '../config/validations.yaml')
-validations_config = ConfigLoader.load_from_yaml(yaml_path)
+
+def load_validations_config():
+    current_dir = os.path.dirname(os.path.abspath(__file__))
+    yaml_path = os.path.join(current_dir, '../config/validations.yaml')
+    return ConfigLoader.load_from_yaml(yaml_path)
+
+
+validations_config = load_validations_config()
+
+
+def validate_invoice_detail(invoice_detail, session, errors):
+    variables = {
+        "producto_servicio_field": 'cat_producto_servicio',
+        "producto_servicio_value": invoice_detail['producto_servicio_value'],
+        'claveunidad_sat_field': 'claveunidad_sat',
+        'clave_unidad_value': invoice_detail['clave_unidad_value'],
+
+    }
+    selected_validations = ['product_service', 'clave_unidad']
+
+    processed_config = ConfigLoader.process_config(validations_config, variables, selected_validations)
+    validator = Validator(processed_config, model_map)
+    validation_errors, validated_data = validator.validate(variables, session)
+
+    if validation_errors:
+        errors.append(validation_errors)
+    else:
+        producto_servicio_value, cat_producto_servicio_id, descripcion = validated_data['product_service']['value']
+        invoice_detail['producto_servicio_value'] = producto_servicio_value
+        invoice_detail['cat_producto_servicio_id'] = cat_producto_servicio_id
+        invoice_detail['producto_servicio_descripcion_value'] = descripcion
+
+        cat_claveunidad_sat_id, claveunidad_sat= validated_data['clave_unidad']['value']
+        invoice_detail['cat_claveunidad_sat_id'] = cat_claveunidad_sat_id
+        invoice_detail['claveunidad_sat'] = claveunidad_sat
+
+
+
+
+def validate_invoice(invoice, session, errors):
+    invoice_fixed_data = invoice['invoice_fixed_data']
+    variables = {
+        "tax_number_field": "tax_number",
+        "tax_number_value": invoice['tax_number'],
+        "formapago_sat_field": "formapago_sat",
+        "forma_pago_value": invoice['forma_pago_value'],
+        "zip_code_field": 'zip_code',
+        'zip_code_value': invoice['invoice_fixed_data']['cp'],
+        "usocfdi_sat_field": 'usocfdi_sat',
+        "usocfdi_sat_value": invoice['invoice_fixed_data']['usocfdi_sat'],
+        "metodo_pago_field": 'short_name',
+        "metodo_pago_value": invoice['metodo_pago_value'],
+        "ri_field": 'ri',
+        "ri_value": invoice['company_id'],
+        "moneda_field": 'short_name',
+        "moneda_value": invoice['moneda_value'],
+        "short_name_field": 'short_name',
+        "short_name_value": invoice['invoice_fixed_data']["short_name"],
+        "rfc_field_name": "rfc",
+        "rfc_field_value": invoice_fixed_data["rfc"],
+        "cat_payment_invoice_field": "short_name",
+        "cat_payment_invoice_value": invoice["invoice_classification"]['cat_payment_invoice_id']
+
+    }
+    selected_validations = [
+        'customer_rfc_with_name_address',
+        'tax_number', 'forma_pago', 'cp',
+        'usocfdi_sat', 'metodo_pago', 'ri', 'moneda',
+        'cat_payment_invoice'
+    ]
+
+    processed_config = ConfigLoader.process_config(validations_config, variables, selected_validations)
+    validator = Validator(processed_config, model_map)
+    validation_errors, validated_data = validator.validate(variables, session)
+
+    if validation_errors:
+        errors.append(validation_errors)
+    else:
+        tax_number, tax_percentage, cat_tax_id = validated_data['tax_number']['value']
+        invoice['IVA'] = tax_percentage
+        invoice['tax_number'] = tax_number
+        invoice['tax_value'] = tax_number
+        invoice['iva_cat_taxes_id'] = cat_tax_id
+
+        cat_formapago_sat_id, formapago_sat = validated_data['forma_pago']['value']
+        invoice['forma_pago_value'] = formapago_sat
+        invoice['cat_formapago_sat_id'] = cat_formapago_sat_id
+
+        state, street, neighborhood, outdoor_number, indoor_number, country, locality, borough = validated_data['cp'][
+            'value']
+        invoice['invoice_fixed_data'].update({
+            'state': state,
+            'street': street,
+            'neighborhood': neighborhood,
+            'outdoor_number': outdoor_number,
+            'indoor_number': indoor_number,
+            'country': country,
+            'locality': locality,
+            'borough': borough,
+            'city': locality
+        })
+
+        cat_usocfdi_sat_id, usocfdi_sat = validated_data['usocfdi_sat']['value']
+        invoice['invoice_fixed_data'].update({
+            'usocfdi_sat': usocfdi_sat,
+            'cat_usocfdi_sat_id': cat_usocfdi_sat_id
+        })
+
+        cat_metodopago_sat_id, short_name = validated_data['metodo_pago']['value']
+        invoice.update({
+            'cat_metodopago_sat_id': cat_metodopago_sat_id,
+            'metodo_pago_value': short_name
+        })
+
+        cat_moneda_sat_id, short_name = validated_data['moneda']['value']
+        invoice.update({
+            'cat_moneda_sat_id': cat_moneda_sat_id,
+            'moneda_value': short_name
+        })
+
+        company_id = validated_data['ri']['value'][0]
+        invoice.update({
+            'company_id': company_id,
+        })
+
+        customer_name_id, customer_id, customer_address_id, name = validated_data['customer_rfc_with_name_address'][
+            'value']
+
+        invoice['invoice_fixed_data'].update({
+            'customer_name_id': customer_name_id,
+            'customer_id': customer_id,
+            'customer_address_id': customer_address_id,
+            'name': name
+        })
+
+        cat_payment_invoice_id = validated_data['cat_payment_invoice']['value'][0]
+
+        invoice["invoice_classification"].update({'cat_payment_invoice_id': cat_payment_invoice_id})
 
 
 def build_invoices(session, data, errors):
     if isinstance(data, str):
         data = json.loads(data)
 
-    for invoice in data['invoice']:
-        invoice_fixed_data = invoice['invoice_fixed_data']
-        variables = {
-            "tax_number_field": "tax_number",
-            "tax_number_value": invoice['tax_number'],
-            "cat_producto_servicio_field":'cat_producto_servicio',
-            # "producto_servicio_value": invoice['invoice_details']['cat_producto_servicio_id'] ---
+    for invoice in data.get('invoice', []):
+        for invoice_detail in invoice.get('invoice_details', []):
+            validate_invoice_detail(invoice_detail, session, errors)
 
-        }
-        selected_validations = ['tax_number','product_service']
-
-
-        processed_config = ConfigLoader.process_config(validations_config, variables, selected_validations)
-
-        validator = Validator(processed_config, model_map)
-        validation_errors, validated_data = validator.validate(variables, session)
-        tax_number, tax_percentage, cat_tax_id = validated_data['tax_number']['value']
-
-        invoice['IVA']=tax_percentage
-        invoice['tax_number']=tax_number
-        invoice['tax_value']=tax_number
-        invoice['iva_cat_taxes_id']=cat_tax_id
-
-
-
-    print(errors, 'errors')
-    print(data, 'data')
+        validate_invoice(invoice, session, errors)
 
     return errors, data

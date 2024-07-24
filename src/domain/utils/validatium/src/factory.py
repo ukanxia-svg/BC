@@ -29,6 +29,7 @@ class ValidationFactory:
             "distinct_results": validation_config.get('distinct_results', False)
         }
 
+
 def clean_record_value(value):
     if isinstance(value, dict) and value.get('error'):
         return ""
