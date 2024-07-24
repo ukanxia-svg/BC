@@ -4,7 +4,6 @@ from sqlalchemy import Table, MetaData, distinct
 from sqlalchemy.orm import aliased
 from sqlmodel import select, func
 
-from domain.entities.addendas.addendas import RegistersAddendasDetails, RegistersAddendasHeaders
 from domain.entities.catalogs.cat_conversion_type import cat_conversion_type
 from domain.entities.catalogs.cat_moneda_sat import CatMonedaSat
 from domain.entities.catalogs.cat_taxes import CatTaxes
