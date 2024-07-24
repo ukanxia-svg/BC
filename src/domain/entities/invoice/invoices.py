@@ -1,5 +1,5 @@
-from datetime import datetime
-from typing import TYPE_CHECKING, List
+from datetime import date, datetime
+from typing import TYPE_CHECKING, List, Optional
 
 from domain.utils.constants import SCHEMA_BILLING
 from ..base_entity import ModelBase
@@ -75,7 +75,6 @@ class Invoices(ModelBase, table=True):
     )
     created_by: str = Field(default=None)
     updated_by: str = Field(default=None)
-
     link_invoices_detail: list["InvoiceDetails"] = Relationship(
         back_populates="invoice_data_detail"
     )
@@ -99,3 +98,7 @@ class Invoices(ModelBase, table=True):
     link_invoice: List["InvoiceCuentaTerceros"] = Relationship(
         back_populates="invoice_cuenta"
     )
+    date_maturity: Optional[date] = Field(default=None)
+    date_block_customer: Optional[date] = Field(default=None)
+    date_printed: str = Field(default=None)
+    is_printed: bool = Field(default=False)

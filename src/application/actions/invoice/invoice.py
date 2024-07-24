@@ -1,7 +1,7 @@
 import logging
 from sqlalchemy.exc import IntegrityError
 import pendulum
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 from uuid_extensions import uuid7
 from domain.entities.addendas.addendas import (
@@ -17,6 +17,7 @@ from domain.entities.invoice.not_air_sales import NotAirSaleInvoices
 from domain.repositories.addendas.addendas import RegisterAddendasRepository
 from domain.repositories.catalogs.cat_object import CatObjectRepository
 from domain.repositories.catalogs.cat_tax_repository import CatTaxesRepository
+from domain.repositories.customer.customers import CustomerRepository
 from domain.repositories.flat_fees.flat_fee import FlatFeeRepository
 from domain.repositories.invoice.invoice_repository import InvoiceRepository
 from domain.repositories.cfdis.cfdis import CFDIRepository
@@ -29,6 +30,7 @@ from domain.entities.invoice.invoice_classification import InvoiceClassification
 from domain.utils.constants import TZ
 from domain.utils.data_sanitization_utils import deep_type_to_string, sanatize_data
 from domain.utils.replace_to_str import replace_to_str
+from domain.utils.response_message import ErrorMessage
 from domain.utils.status_enums import Facturas, FlatFee
 from domain.utils.validation_data import (
     validation_data,
@@ -86,6 +88,8 @@ def invoice_created(data, context):
     with SessionManager() as session_manager:
         repository = InvoiceRepository(Invoices, session_manager)
         register_addendas_repository = RegisterAddendasRepository(session_manager)
+        customer_repository = CustomerRepository(session_manager)
+
         email = context["email"]
 
         for global_invoice in data.get("invoice"):
@@ -105,12 +109,19 @@ def invoice_created(data, context):
 
             import_retained = global_invoice.get("import_retained")
             retained_discount = Decimal(0.0)
+            credit_days = customer_repository.get_credit_days(
+                global_invoice["invoice_fixed_data"]["customer_id"],
+                global_invoice["subsidiary_id"]
+            )
+            blocking_days = customer_repository.get_customer_blocking_date(
+                global_invoice["invoice_fixed_data"]["customer_id"],
+                global_invoice["subsidiary_id"]
+            )
 
-            if global_invoice.get("registers_addendas_headers"):
-                for register_header in global_invoice.get("registers_addendas_headers"):
-                    register_addendas_repository.add_header_register(
-                        RegistersAddendasHeaders(**register_header)
-                    )
+            if(blocking_days[1]):
+                blocking_days = blocking_days[0] + blocking_days[2]
+            else:
+                blocking_days = blocking_days[0]
 
             try:
                 data_invoice.customer_id = data_invoice_fixed.customer_id
@@ -121,6 +132,8 @@ def invoice_created(data, context):
                 data_invoice.created_by = email
                 data_invoice.updated_by = email
                 data_invoice.object_status_id = Facturas.EN_TRANSITO.value
+                data_invoice.date_maturity = data_invoice.date_invoice + timedelta(days=int(credit_days))
+                data_invoice.date_block_customer = data_invoice.date_invoice + timedelta(days=int(blocking_days))
 
                 discount = Decimal(0.0)
                 subtotal = Decimal(0.0)
@@ -175,14 +188,6 @@ def invoice_created(data, context):
                             subtotal += Decimal(detail_subtotal)
                             discount += Decimal(detail_discount)
 
-                            if details.get("registers_addendas_details"):
-                                for register_detail in details.get(
-                                    "registers_addendas_details"
-                                ):
-                                    register_addendas_repository.add_details_register(
-                                        RegistersAddendasDetails(**register_detail)
-                                    )
-
                 iva = float(subtotal) * tasa_iva
                 total = (
                     ((float(iva) + float(subtotal)) - float(discount))
@@ -236,6 +241,17 @@ def invoice_created(data, context):
                 if global_invoice.get("subsidiary_id") != Subsidiaries.NACIONAL:
                     local_billing(session_manager, global_invoice)
 
+                if global_invoice.get("registers_addendas_headers"):
+                    for register_header in global_invoice.get("registers_addendas_headers"):
+                        register_addendas_repository.add_header_register(
+                            RegistersAddendasHeaders(**register_header)
+                        )   
+                    
+                if global_invoice.get("registers_addendas_details"):
+                    for register_detail in global_invoice.get("registers_addendas_details"):
+                        register_addendas_repository.add_details_register(
+                            RegistersAddendasDetails(**register_detail)
+                        )
                 create_data_set_send(
                     global_invoice,
                     data_invoice,
@@ -688,7 +704,6 @@ def invoice_classification_insert(data, invoice_id, repository):
 
 
 def invoice_cuenta_terceros(data, invoice_id, invoice_detail_id, repository):
-
     try:
         if validate_cuenta_terceros(data):
             cuenta_tercero = InvoiceCuentaTerceros(**data)
@@ -703,7 +718,6 @@ def invoice_cuenta_terceros(data, invoice_id, invoice_detail_id, repository):
         return Ok(True)
     except Exception as e:
         return Err(f"Unexpected error: {str(e)}")
-
 
 @register_action("billing-collect.invoice.list.in")
 def invoices_list(data, context):
