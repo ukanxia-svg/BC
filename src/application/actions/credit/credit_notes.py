@@ -61,45 +61,39 @@ def create_credit_note(data, context):
             credit_note_repository.credit_note_add(credit_note)
 
             if data.get("credit_note_details"):
-                for detail in data.get("credit_note_details"):
-                    if validate_not_null_values(
-                        [
-                            detail.get("unit_price"),
-                            detail.get("quantity"),
-                            detail.get("subtotal"),
-                            detail.get("tax_rate"),
-                            detail.get("iva_amount"),
-                            detail.get("ieps_amount"),
+                for detail in data["credit_note_details"]:
+                    if all(
+                        detail.get(field) is not None
+                        for field in [
+                            "unit_price",
+                            "quantity",
+                            "subtotal",
+                            "iva_amount",
                         ]
                     ):
-                        detail["subtotal"] = detail.get("unit_price") * detail.get(
-                            "quantity"
-                        )
-                        subtotals += detail["subtotal"]
-                        detail["iva_amount"] = detail.get("subtotal") * data.get(
-                            "tax_rate"
-                        )
-                        tax_amounts += detail["iva_amount"]
-                        ieps_amount += detail["ieps_amount"]
-                        detail["total"] = detail.get("subtotal") + detail.get(
-                            "iva_amount"
-                        )
-                        totals += detail["total"]
+                        detail["subtotal"] = detail["unit_price"] * detail["quantity"]
+                        data["subtotal"] += detail["subtotal"]
 
-                        data["subtotal"] = subtotals
-                        data["iva_amount"] = tax_amounts
-                        data["ieps_amount"] = ieps_amount
-                        data["total"] = totals
+                        detail["iva_amount"] = detail["subtotal"] * (
+                            detail["iva_amount"] / 100
+                        )
+                        data["iva_amount"] += detail["iva_amount"]
 
-                    credit_note_detail_repository = CreditNoteDetailRepository(
-                        session_manager
-                    )
-                    credit_note_detail = CreditNoteDetail(**detail)
-                    credit_note_detail.created_by = email
-                    credit_note_detail.updated_by = email
-                    credit_note_detail_repository.credit_note_detail_add(
-                        credit_note_detail
-                    )
+                        data["ieps_amount"] += detail["ieps_amount"]
+
+                        detail["total"] = detail["subtotal"] + detail["iva_amount"]
+                        data["total"] += detail["total"]
+
+                        credit_note_detail_repository = CreditNoteDetailRepository(
+                            session_manager
+                        )
+                        credit_note_detail = CreditNoteDetail(**detail)
+                        credit_note_detail.created_by = email
+                        credit_note_detail.updated_by = email
+
+                        credit_note_detail_repository.credit_note_detail_add(
+                            credit_note_detail
+                        )
 
             if data.get("credit_note_invoices"):
                 for invoice_data in data.get("credit_note_invoices"):
@@ -171,6 +165,7 @@ def create_credit_note(data, context):
                 for cfdi_data in data.get("credit_note_cfdi_relationship"):
                     cfdi_relationship = CfdisRelationship(**cfdi_data)
                     cfdi_relationship.created_by = email
+                    cfdi_relationship.updated_by = email
                     repository_cfdi_relationship.cfdi_add_relationship(
                         cfdi_relationship
                     )

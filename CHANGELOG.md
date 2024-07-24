@@ -1,3 +1,33 @@
+## 0.66.0 (2024-07-24)
+
+### Feat
+
+- **changed-message-handler-version**: Ds message handler version is changed
+
+### Fix
+
+- **add-space**: space is added
+- **the-identation-is-modified**: The identation is modified in credit note details for
+
+### Refactor
+
+- **refact-credit-note-detail-insert**: The for is refactored to insert in credit note detail
+- **refactoring-in-credit-note**: credit note data storage refactoring
+
+## 0.65.0 (2024-07-24)
+
+## 0.64.0 (2024-07-24)
+
+### Feat
+
+- Days calculation for expiration
+
+### Fix
+
+- Deleted comments
+- Fix in insert invoice
+- Minor fixes
+
 ## 0.63.1 (2024-07-22)
 
 ### Fix

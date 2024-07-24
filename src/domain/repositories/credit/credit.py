@@ -83,6 +83,7 @@ class CreditNoteRepository:
             Company.short_name,
             CreditNoteFixedData.name,
             CreditNoteFixedData.short_name,
+            CreditNoteFixedData.formatted_folio,
             Invoices.folio,
             CatMonedaSat.c_moneda,
             CatMonedaSat.short_name,
@@ -240,6 +241,7 @@ class CreditNoteRepository:
                 CreditNote, credit_result["credit_note_id"]
             )
             credit_id = credit_result["credit_note_id"]
+
             if credit_instance:
                 credit_instance.credit_note_date = postmark_date
                 credit_instance.number = folio
