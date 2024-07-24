@@ -189,12 +189,12 @@ class CreditNoteRepository:
                 query = query.where(CreditNote.customer_id == filter.customer_id)
             if filter.date_init:
                 date = datetime.strptime(filter.date_init, "%d/%m/%Y").date()
-                query = query.where(CreditNote.created_at >= date)
+                query = query.where(CreditNote.credit_note_date >= date)
             if filter.date_end:
                 date = datetime.strptime(
                     filter.date_end + " 23:59:59.999999-0600", "%d/%m/%Y %H:%M:%S.%f%z"
                 )
-                query = query.where(CreditNote.created_at <= date)
+                query = query.where(CreditNote.credit_note_date <= date)
 
         result = self.session_manager.session.exec(query).all()
         return result

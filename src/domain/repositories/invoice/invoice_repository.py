@@ -562,13 +562,13 @@ class InvoiceRepository(BaseRepository):
 
         if filter.date_init:
             date_init = datetime.strptime(filter.date_init, "%d/%m/%Y")
-            query = query.where(Invoices.date_create >= date_init)
+            query = query.where(Invoices.date_invoice >= date_init)
 
         if filter.date_end:
             date_end = datetime.strptime(
                 filter.date_end + " 23:59:59.999999-0600", "%d/%m/%Y %H:%M:%S.%f%z"
             )
-            query = query.where(Invoices.date_create <= date_end)
+            query = query.where(Invoices.date_invoice <= date_end)
 
         raw_invoices = self.session.session.execute(query).all()
         invoices = []
