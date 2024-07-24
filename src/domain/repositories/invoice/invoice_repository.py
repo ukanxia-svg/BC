@@ -4,6 +4,7 @@ from sqlalchemy import Table, MetaData, distinct
 from sqlalchemy.orm import aliased
 from sqlmodel import select, func
 
+from domain.entities.addendas.addendas import RegistersAddendasDetails, RegistersAddendasHeaders
 from domain.entities.catalogs.cat_conversion_type import cat_conversion_type
 from domain.entities.catalogs.cat_moneda_sat import CatMonedaSat
 from domain.entities.catalogs.cat_taxes import CatTaxes
@@ -53,7 +54,6 @@ class InvoiceRepository(BaseRepository):
 
     def insert(self, data_entity):
         self.session_manager.session.add(data_entity)
-        self.session_manager.session.commit()
 
     def get_invoice_detail_by_invoice_id(self, invoice_id):
 
