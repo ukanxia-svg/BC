@@ -1,3 +1,17 @@
+## 0.66.3 (2024-07-24)
+
+### Fix
+
+- **add-space**: space is added
+- **change-change**: date change is changed
+- **delete-space**: space is deleted
+- **change-date**: date is changed
+- **merge**: Merge remote-tracking branch 'origin' into CU-86du5uu43-credit-notes-validations
+
+### Refactor
+
+- **filter-by-status**: invoices are filtered by status
+
 ## 0.66.2 (2024-07-24)
 
 ### Fix
