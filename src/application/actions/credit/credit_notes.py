@@ -191,10 +191,7 @@ def search_credit_note(data, context):
             match (data.get("action_type")):
                 case ActionTypes.CREDIT_NOTES_SEARCH.value:
                     filter = FilterCreditNotes(**data["filter_credit_notes"])
-                    is_filtered_search = False
-                    results = credit_note_repository.credit_note_search(
-                        filter, is_filtered_search
-                    )
+                    results = credit_note_repository.credit_note_search(filter)
 
                 case ActionTypes.CFDI_RELATIONSHIP_SEARCH.value:
                     filter = FilterBilling(**data["filter_billing"])

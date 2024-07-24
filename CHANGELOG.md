@@ -1,3 +1,22 @@
+## 0.66.2 (2024-07-24)
+
+### Fix
+
+- **merge**: Merge remote-tracking branch 'origin' into CU-86du5uuqj-credit-notes-refact-dates
+- **add-space**: space is added
+
+### Refactor
+
+- **change-date**: date is changed
+- **Refactor-dates**: Date are refactored
+
+## 0.66.1 (2024-07-24)
+
+### Fix
+
+- Useless import
+- Changed commit for relationship
+
 ## 0.66.0 (2024-07-24)
 
 ### Feat

@@ -55,7 +55,6 @@ class InvoiceRepository(BaseRepository):
 
     def insert(self, data_entity):
         self.session_manager.session.add(data_entity)
-        self.session_manager.session.commit()
 
     def get_invoice_detail_by_invoice_id(self, invoice_id):
 
@@ -566,11 +565,14 @@ class InvoiceRepository(BaseRepository):
         )
 
         if filter.date_init:
-            date_init = datetime.strptime(filter.date_init, "%d/%m/%Y").date()
-            query = query.where(Invoices.date_create >= str(date_init))
+            date_init = datetime.strptime(filter.date_init, "%d/%m/%Y")
+            query = query.where(Invoices.date_invoice >= date_init)
+
         if filter.date_end:
-            date_end = datetime.strptime(filter.date_end, "%d/%m/%Y").date()
-            query = query.where(Invoices.date_create <= str(date_end))
+            date_end = datetime.strptime(
+                filter.date_end + " 23:59:59.999999-0600", "%d/%m/%Y %H:%M:%S.%f%z"
+            )
+            query = query.where(Invoices.date_invoice <= date_end)
 
         raw_invoices = self.session.session.execute(query).all()
         invoices = []
