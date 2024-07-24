@@ -559,11 +559,14 @@ class InvoiceRepository(BaseRepository):
         )
 
         if filter.date_init:
-            date_init = datetime.strptime(filter.date_init, "%d/%m/%Y").date()
-            query = query.where(Invoices.date_create >= str(date_init))
+            date_init = datetime.strptime(filter.date_init, "%d/%m/%Y")
+            query = query.where(Invoices.date_create >= date_init)
+
         if filter.date_end:
-            date_end = datetime.strptime(filter.date_end, "%d/%m/%Y").date()
-            query = query.where(Invoices.date_create <= str(date_end))
+            date_end = datetime.strptime(
+                filter.date_end + " 23:59:59.999999-0600", "%d/%m/%Y %H:%M:%S.%f%z"
+            )
+            query = query.where(Invoices.date_create <= date_end)
 
         raw_invoices = self.session.session.execute(query).all()
         invoices = []
@@ -898,15 +901,18 @@ class InvoiceBalanceRepository:
             logging.error(f"get_relationship_payment_invoice_detail: {e}")
             return Err(ErrorMessage.INVOICE_BALANCE_NOT_FOUND.value)
 
+
 class InvoiceExternalsData:
-    
+
     def __init__(self, session) -> None:
         self.session_manager = session
-    
+
     def add_invoice_externals_data(self, data):
         self.session_manager.add(data)
         return data
 
     def get_invoice_externals_data(self, invoice_id):
-        query = select(InvoicesExternals).where(InvoicesExternals.invoice_id == invoice_id)
+        query = select(InvoicesExternals).where(
+            InvoicesExternals.invoice_id == invoice_id
+        )
         return self.session_manager.exec(query).one_or_none()
