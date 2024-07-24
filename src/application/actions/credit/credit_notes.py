@@ -228,6 +228,7 @@ def invoices_list(data, context):
             if not results:
                 return Ok([])
             results = deep_type_to_string(results)
+
             return Ok(results)
     except Exception as e:
         return Err(f"Unexpected error: {str(e)}")
