@@ -68,7 +68,6 @@ class CreditNoteRepository:
         ]
 
         query_builder = configure_query(filter, strategiesCreditNote, CreditNote)
-
         query_builder.add_select_columns(
             distinct(CreditNote.credit_note_id),
             CreditNote.number,
