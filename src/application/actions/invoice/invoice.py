@@ -12,7 +12,7 @@ from domain.entities.catalogs.cat_taxes import CatTaxes
 from domain.entities.catalogs.object_status import ObjectStatus
 from domain.entities.credit.credit import CfdisRelationship
 from domain.entities.invoice.flat_fee import FlatFees
-from domain.entities.invoice.invoice_externals import InvoicesExternals
+from domain.entities.invoice.invoice_externals import InvoicesExternals, HeaderInvoicesExternal, DetailInvoicesExternal, RelationInvoicesExternal
 from domain.entities.invoice.not_air_sales import NotAirSaleInvoices
 from domain.repositories.addendas.addendas import RegisterAddendasRepository
 from domain.repositories.catalogs.cat_object import CatObjectRepository
@@ -22,6 +22,7 @@ from domain.repositories.flat_fees.flat_fee import FlatFeeRepository
 from domain.repositories.invoice.invoice_repository import InvoiceRepository
 from domain.repositories.cfdis.cfdis import CFDIRepository
 from domain.repositories.not_air_sales.not_air_sales import NotAirSalesRepository
+from domain.repositories.invoice.invoice_repository import InvoiceExternalsData
 from domain.utils.constants import ErrorCode, Subsidiaries
 from result import Ok, Err
 from domain.utils.constants import TZ
@@ -77,6 +78,13 @@ from domain.entities.multi_pac.xml_set import (
 )
 from domain.utils.data_sanitization_utils import deep_type_to_string
 from domain.utils.response_message import ErrorMessage, OkMessage
+from infrastructure.no_sql_session import NoSQLSessionManager
+from domain.repositories.mongo.mongo_manager import MongoDBClient
+from domain.repositories.mongo.mongo_parce_uuid import parse_data, is_valid_uuid
+from datetime import datetime
+from bson.binary import Binary
+import uuid
+from domain.utils.constants import SCHEMA_BILLING
 
 USER_ACTIONS = "MJTH"
 
@@ -852,9 +860,36 @@ def get_taxes_by_subsidiary(filter: FilterBilling, context):
 @register_action("billing-collect.invoice-external.create.in")
 def invoice_external_created(data, context):
     try:
-        invoice_external_data = InvoicesExternals(**data)
-        print(invoice_external_data)
+        system_id = data['system_id']
+        header_data = data['headerInvoiceData']
+        detail_data_list = data['detailInvoiceData']
+        relation_data = data['relations']
+        request_id = context.get('request_id')
+        if is_valid_uuid(request_id):
+            request_id = Binary.from_uuid(uuid.UUID(request_id))
+        else:
+            return Err(ErrorMessage.REQUEST_INVOICE_NOT_FOUND.value)
         
-    except Exception as e:
-        logger.error(f"Unexpected error in validate_amount_to_relate: {e}")
-        return Err(ErrorMessage.UNEXPECTED_ERROR.value)
+        consolidated_data = {
+            "_id": request_id,
+            "system_id": system_id,
+            "created_by": context["email"],
+            "created_at": datetime.now(),
+            "updated_by": context["email"], 
+            "updated_at": datetime.now(),
+            "headerInvoiceData": header_data,
+            "detailInvoiceData": detail_data_list,
+            "relations": relation_data
+        }
+
+        with NoSQLSessionManager(SCHEMA_BILLING) as session_manager:
+            mongo_client = MongoDBClient(session_manager.db)
+            invoice_external_repository = InvoiceExternalsData(mongo_client)
+
+            invoice_external_repository.add_invoice_externals_data("consolidated_invoices", consolidated_data)
+
+            return Ok(OkMessage.SUCCESS.value)
+
+    except ValueError as e:
+        logger.error(f"ValueError in invoice_external_created: {str(e)}")
+        return Err(ErrorMessage.INVALID_DATA.value)

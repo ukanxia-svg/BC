@@ -44,6 +44,8 @@ from domain.strategies.invoice_strategy import InvoiceStrategy
 from domain.entities.catalogs.cat_series import CatSeries
 from domain.entities.companies.company import Company
 
+logger = logging.getLogger(__name__)
+
 
 class InvoiceRepository(BaseRepository):
     def __init__(self, model, session) -> None:
@@ -904,16 +906,8 @@ class InvoiceBalanceRepository:
 
 
 class InvoiceExternalsData:
+    def __init__(self, mongo_client) -> None:
+        self.mongo_client = mongo_client
 
-    def __init__(self, session) -> None:
-        self.session_manager = session
-
-    def add_invoice_externals_data(self, data):
-        self.session_manager.add(data)
-        return data
-
-    def get_invoice_externals_data(self, invoice_id):
-        query = select(InvoicesExternals).where(
-            InvoicesExternals.invoice_id == invoice_id
-        )
-        return self.session_manager.exec(query).one_or_none()
+    def add_invoice_externals_data(self, collection_name, data):
+        self.mongo_client.insert_document(collection_name, data)
