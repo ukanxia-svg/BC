@@ -1,3 +1,10 @@
+## 0.66.1 (2024-07-24)
+
+### Fix
+
+- Useless import
+- Changed commit for relationship
+
 ## 0.66.0 (2024-07-24)
 
 ### Feat
