@@ -1,3 +1,17 @@
+## 0.65.0 (2024-07-24)
+
+## 0.64.0 (2024-07-24)
+
+### Feat
+
+- Days calculation for expiration
+
+### Fix
+
+- Deleted comments
+- Fix in insert invoice
+- Minor fixes
+
 ## 0.63.1 (2024-07-22)
 
 ### Fix

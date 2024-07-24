@@ -40,7 +40,7 @@ class NotAirSalesRepository:
         ).join(
             CatMonedaSat, Contract.cat_moneda_sat_id == CatMonedaSat.cat_moneda_sat_id, isouter=True
         ).join(
-            Customers, Customers.customer_id == Contract.customer_id, isouter=True
+            Customers, Customers.customer_id == NotAirSales.customer_id, isouter=True
         ).join(
             CatTaxes, NotAirSales.iva_cat_taxes_id == CatTaxes.cat_tax_id, isouter=True
         ).join(
@@ -48,7 +48,7 @@ class NotAirSalesRepository:
         ).where(
             NotAirSales.object_status_id == NotAir.ACTIVO.value
         ).where(
-            NotAirSaleDetails.is_invoiced == False
+            NotAirSaleDetails.is_billed == False
         ).where(
             NotAirSaleDetails.date_not_air_sale_detail.between(date_init, date_end)
         ).where(
