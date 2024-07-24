@@ -531,6 +531,10 @@ class InvoiceRepository(BaseRepository):
                 Invoices.object_status_id == ObjectStatus.object_status_id,
                 isouter=True,
             )
+            .where(
+                (Invoices.object_status_id == Facturas.PENDIENTE_DE_PAGO.value)
+                | (Invoices.object_status_id == Facturas.PAGADA_PARCIALMENTE.value)
+            )
             .join(
                 CatStatus,
                 ObjectStatus.cat_status_id == CatStatus.cat_status_id,
@@ -899,15 +903,18 @@ class InvoiceBalanceRepository:
             logging.error(f"get_relationship_payment_invoice_detail: {e}")
             return Err(ErrorMessage.INVOICE_BALANCE_NOT_FOUND.value)
 
+
 class InvoiceExternalsData:
-    
+
     def __init__(self, session) -> None:
         self.session_manager = session
-    
+
     def add_invoice_externals_data(self, data):
         self.session_manager.add(data)
         return data
 
     def get_invoice_externals_data(self, invoice_id):
-        query = select(InvoicesExternals).where(InvoicesExternals.invoice_id == invoice_id)
+        query = select(InvoicesExternals).where(
+            InvoicesExternals.invoice_id == invoice_id
+        )
         return self.session_manager.exec(query).one_or_none()
