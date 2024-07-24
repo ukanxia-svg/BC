@@ -97,6 +97,7 @@ class CreditNoteRepository:
         )
 
         query = query_builder.build()
+
         if filter.company_id:
             query = query.where(CreditNote.company_id == filter.company_id)
         if filter.credit_note_folio_start:
