@@ -1,12 +1,13 @@
-from typing import TYPE_CHECKING, Optional
+from typing import TYPE_CHECKING, Optional, ForwardRef
 from sqlmodel import Field, Relationship
 from ..base_entity import ModelBase
 from domain.utils.constants import SCHEMA_BILLING
 import uuid
 
 if TYPE_CHECKING:
-    from src.domain.entities.invoice.invoices import Invoices
-
+    from domain.entities.invoice.invoices import Invoices
+else:
+    Invoices = ForwardRef('Invoices')
 
 class CatMonedaSat(ModelBase, table=True):
     __tablename__ = "cat_moneda_sat"
@@ -19,4 +20,4 @@ class CatMonedaSat(ModelBase, table=True):
     long_name: Optional[str] = Field(default=None, max_length=252)
     object_status_id: Optional[uuid.UUID]
 
-    link_moneda_sat : list["Invoices"] = Relationship(back_populates="cat_moneda_sat")
+    link_moneda_sat : Optional[ForwardRef("Invoices")] = Relationship(back_populates="cat_moneda_sat")

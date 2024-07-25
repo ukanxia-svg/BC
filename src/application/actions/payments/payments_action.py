@@ -1,22 +1,28 @@
+import logging
 from result import Ok, Err
-from domain.utils.constants import ErrorCode, TZ
-from collections import namedtuple
-
-from uuid_extensions import uuid7
+from domain.entities.invoice.invoices import Invoices
+from domain.repositories.base_repository import BaseRepository
+from domain.repositories.invoice.invoice_repository import (
+    InvoiceBalanceRepository,
+)
+from domain.repositories.promissory_note.promissorynotes_repository import (
+    InvoicePromissoryNoteRepository,
+    PromissoryNoteRepository,
+)
+from domain.utils.constants import CatConversionType, ErrorCode, TZ, Subsidiaries
 
 from domain.entities.payments.payments import Payment
-from domain.entities.payments.bank_deposit import BankDeposit
 from domain.entities.catalogs.cat_banking_institutions import CatBankingInstitution
-from domain.entities.payments.payment_bank_deposit import PaymentBankDeposit
+from domain.entities.promissory_note.promissory_notes import (
+    PromissoryNote as ePromissoryNote,
+)
 from domain.utils.constants import DecimalsLimits
-from domain.utils.status_enums import Pagos
+from domain.utils.status_enums import Facturas, Pagos, PromissoryNote
 
 from infrastructure.session_manager import SessionManager
 from domain.repositories.payments.payments import (
-    BankDepositRepository,
     PaymentRepository,
     CatBankingInstitutionRepository,
-    PaymentBankDepositRepository,
     CatTaxesRepository,
     RelationshipPaymentInvoiceRepository,
 )
@@ -34,122 +40,7 @@ from domain.utils.validations_requests import (
 import pendulum
 
 
-def payment_bank_deposit_create_in(information):
-    data = information
-
-    with SessionManager() as session_manager:
-
-        institution = CatBankingInstitutionRepository(
-            session_manager
-        ).get_banking_institution_id(data["Banco"])
-        if institution == None:
-            return Err(ErrorCode.NOT_VALID_BANK)
-
-        bank_deposit_data = {
-            "bank_deposit_id": uuid7(),
-            "bankfeed_payment_id": "adlasdl211231-1231230",
-            "cat_banking_institution_id": institution.cat_banking_institution_id,
-            "subsidiary_id": "d9a17510-6e58-49f4-a7b4-31a6c7ba15c6",
-            "concept": data.get("Concepto"),
-            "bank_account": data.get("Cuenta bancaria"),
-            "bank_link": data.get("Cuenta puente"),
-            "bank_deposit_date": data.get("Fecha pago"),
-            "serial_number": data.get("serial_number"),
-            "cat_formapago_sat_id": "f7e34e67-4f6d-45ca-90c6-ea80c0 a33810",
-            "total_amount": data.get("Importe"),
-            "cat_moneda_sat_id": "17e2b120-9cbc-4ba5-ab6c-31b93e556a16",
-            "reference_bankfeed": "17e2d125-95bc-4bb5-ab6c-31b93e556a16",
-            "exchange_type": 200,
-            "customers_reference_key": None,
-            "object_status_id": "asdasdasd-asd-asd123-asd123",
-            "user_create": "DS-BILLING",
-            "create_date": datetime.now(),
-            "enterprise_id": "asdasdasd-asd-asd123-asd123",
-        }
-        data_bank_deposit = BankDeposit(**bank_deposit_data)
-
-        payment_data = {
-            "payment_id": uuid7(),
-            "customer_id": None,
-            "subsidiary_id": bank_deposit_data.get("subsidiary_id"),
-            "total_amount": bank_deposit_data.get("total_amount"),
-            "subtotal_amount": None,
-            "iva": None,
-            "iva_amount": 0,
-            "bank_account": bank_deposit_data["bank_account"],
-            "bank_link": bank_deposit_data.get("bank_link"),
-            "cat_formatopago_sat_id": bank_deposit_data["cat_formapago_sat_id"],
-            "cat_institutions_id": bank_deposit_data["cat_institutions_id"],
-            "cat_moneda_sat_id": bank_deposit_data[""],
-            "customers_reference_key": None,
-            "reference_bankfeed": None,
-            "object_status_id": "17e2b120-9cbc-4ba5-ab6c-31b93e556a16",
-            "user_create": "DS-BILLING",
-            "create_date": datetime.now(),
-            "user_update": "DS-BILLING",
-            "update_date": datetime.now(),
-        }
-        data_payment = Payment(**payment_data)
-
-        payment_bank_deposit_data = {
-            "payment_bank_deposit_id": uuid7(),
-            "payment_id": payment_data.get("payment_id"),
-            "bank_deposit_id": bank_deposit_data.get("bank_deposit_id"),
-            "object_status_id": "17e2b120-9cbc-4ba5-ab6c-31b93e556a16",
-            "user_create": "DS-BILLING",
-            "create_date": datetime.now(),
-            "user_update": "DS-BILLING",
-            "update_date": datetime.now(),
-        }
-        data_payment_bank_deposit = PaymentBankDeposit(**payment_bank_deposit_data)
-
-        bank_deposit_repository = BankDepositRepository(session_manager)
-        bank_deposit_repository.deposit_add(data_bank_deposit)
-
-        payment_repository = PaymentRepository(session_manager)
-        payment_repository.payment_add(data_payment)
-
-        payment_bank_deposit_repository = PaymentBankDepositRepository(session_manager)
-        payment_bank_deposit_repository.payment_bank_add(data_payment_bank_deposit)
-
-    return Ok("payment created successfully")
-
-
-def payment_bank_payment_create_in(information):
-    information["payment_id"] = uuid7()
-    information["user_create"] = "DS-BILLING"
-    information["create_date"] = datetime.now()
-
-    dataPayment = Payment(**information)
-
-    with SessionManager() as session_manager:
-        payment_repository = PaymentRepository(session_manager)
-        payment_repository.payment_add(dataPayment)
-
-    return Ok("Payment created")
-
-
-def associate_payment_in(information):
-    with SessionManager() as session_manager:
-        bank_deposit_repository = PaymentBankDepositRepository(session_manager)
-
-        # 1 - add
-        # 0 - delete
-        if information["action_id"] == "1":
-            information["payment_bank_deposit_id"] = uuid7()
-            information["user_create"] = "DS-BILLING"
-            information["create_date"] = datetime.now()
-
-            dataBankDeposit = PaymentBankDeposit(**information)
-
-            bank_deposit_repository.payment_bank_add(dataBankDeposit)
-        else:
-            if information.get("payment_bank_deposit_id"):
-                bank_deposit_repository.payment_bank_delete(
-                    information["payment_bank_deposit_id"]
-                )
-
-    return Ok("Payment associated")
+logger = logging.getLogger(__name__)
 
 
 @register_action("billing-collect-payment-customer-add-in")
@@ -201,10 +92,10 @@ def payment_create_in(information, context):
     with SessionManager() as session_manager:
         data_payment = Payment(**information)
         tax = CatTaxesRepository(session_manager).get_cat_taxes(data_payment.cat_tax_id)
-        tax_amount = data_payment.total_amount * tax.tax_number
-        data_payment.subtotal_amount = data_payment.total_amount - tax_amount
-        data_payment.object_status_id = "018ef37c-244c-7c98-9730-cd609b2e57ac"
-        data_payment.subsidiary_id = "a6c95600-4146-431d-afe8-5fa5a6048725"
+        tax_amount = data_payment.subtotal_amount * tax.tax_number
+        data_payment.total_amount = data_payment.subtotal_amount + tax_amount
+        data_payment.object_status_id = Pagos.CREADO_COPAN.value
+        data_payment.subsidiary_id = Subsidiaries.NACIONAL.value
         payment_repository = PaymentRepository(session_manager)
         payment_repository.payment_add(data_payment)
 
@@ -484,7 +375,7 @@ def create_relationship_payment_invoice(payload_data, context):
                                 invoice.invoice_id, data.payments_list[0].payment_id
                             )
 
-                            if payment_invoice_model is None:
+                            if len(payment_invoice_model) == 0:
 
                                 payment_invoice_row = {
                                     "payment_invoice_id": invoice.payment_invoice_id,
@@ -500,12 +391,12 @@ def create_relationship_payment_invoice(payload_data, context):
                                     "cat_conversion_type_id": (
                                         data.conversion_type_id
                                         if data.exist_exchange_rate == True
-                                        else None
+                                        else CatConversionType.SIN_CAMBIOS.value
                                     ),
                                     "exchange_rate": (
                                         invoice.exchange_rate
                                         if data.exist_exchange_rate == True
-                                        else None
+                                        else 1
                                     ),
                                     "reference_bankfeed": data.payments_list[
                                         0
@@ -618,7 +509,7 @@ def create_relationship_payment_invoice(payload_data, context):
                                 data.invoices_list[0].invoice_id, payment.payment_id
                             )
 
-                            if payment_invoice_model is None:
+                            if len(payment_invoice_model) == 0:
 
                                 payment_invoice_row = {
                                     "payment_invoice_id": payment.payment_invoice_id,
@@ -632,12 +523,12 @@ def create_relationship_payment_invoice(payload_data, context):
                                     "cat_conversion_type_id": (
                                         data.conversion_type_id
                                         if data.exist_exchange_rate == True
-                                        else None
+                                        else CatConversionType.SIN_CAMBIOS.value
                                     ),
                                     "exchange_rate": (
                                         data.invoices_list[0].exchange_rate
                                         if data.exist_exchange_rate == True
-                                        else None
+                                        else 1
                                     ),
                                     "reference_bankfeed": payment.reference_bankfeed,
                                     "tax_id": payment.tax_id,
@@ -941,3 +832,152 @@ def cal_exchange_rate_invoice(invoice, data):
         operation_result = invoice.amount_relate_invoice
 
     return operation_result
+
+
+def calc_invoice_balance(session, invoice_id):
+
+    balance, total_invoice = InvoiceBalanceRepository(session).calc_invoice_balance(
+        invoice_id
+    )
+
+    return balance, total_invoice
+
+
+def update_object_status(session, model, document_id, object_status_id):
+
+    document = (
+        BaseRepository(model, session).get_by_id(document_id, "payment_id")
+        if model == Payment
+        else BaseRepository(model, session).get_by_id(document_id, "invoice_id")
+    )
+
+    document.object_status_id = object_status_id
+
+    BaseRepository(model, session).add(document)
+
+
+def calc_payment_balance(session, payment_id):
+
+    balance = RelationshipPaymentInvoiceRepository(
+        session
+    ).get_relationship_payment_payment_id(payment_id)
+
+    balance = round(balance, 2) if balance else 0
+
+    return balance
+
+
+@register_action("billing-collect.payment-invoice.disapply.in")
+def delete_relationship_payment_invoice(data, context):
+
+    payment_invoices = data["payment_invoice"]
+    subsidiary_id = data["subsidiary_id"]
+    payment_id = data["payment_id"]
+    object_status_id = PromissoryNote.PARCIALMENTE.value
+    try:
+        session = SessionManager().session
+        with session.begin():
+
+            for ids in payment_invoices:
+                payment_invoice_result = RelationshipPaymentInvoiceRepository(
+                    session
+                ).get_relationship_payment_invoice_id(ids)
+
+                if payment_invoice_result.contract_id:
+                    invoice_promissory_note = InvoicePromissoryNoteRepository(
+                        session
+                    ).get_invoice_promissory_note(payment_invoice_result.invoice_id)
+
+                    if invoice_promissory_note:
+                        for item in invoice_promissory_note:
+                            InvoicePromissoryNoteRepository(
+                                session
+                            ).promissory_note_delete(item)
+
+                            promissory_note_balance = PromissoryNoteRepository(
+                                session
+                            ).get_balance_promissory_note(
+                                item.invoice_promissory_note_id,
+                            )
+
+                            promissory_note_temporal = ePromissoryNote()
+
+                            if float(promissory_note_balance.balance) == 0:
+                                object_status_id = PromissoryNote.TOTALMENTE.value
+                            else:
+                                promissory_note_temporal = PromissoryNoteRepository(
+                                    session
+                                ).get_promissory_note_id(
+                                    invoice_promissory_note.promissory_note_id
+                                )
+
+                                if (
+                                    promissory_note_temporal.amount
+                                    == promissory_note_balance.balance
+                                ):
+                                    object_status_id = PromissoryNote.PENDIENTE.value
+
+                            promissory_note_temporal.object_status_id = object_status_id
+                            PromissoryNoteRepository(session).promissory_note_add(
+                                promissory_note_temporal
+                            )
+
+                RelationshipPaymentInvoiceRepository(session).payment_invoice_delete(
+                    ids
+                )
+
+                invoice_balance, total_invoice = calc_invoice_balance(
+                    session, payment_invoice_result.invoice_id
+                )
+
+                if invoice_balance == 0:
+                    object_status_id = Facturas.PAGADA.value
+                else:
+                    if (
+                        invoice_balance != total_invoice
+                        and subsidiary_id == Subsidiaries.NACIONAL.value
+                    ):
+                        object_status_id = Facturas.PAGADA_PARCIALMENTE.value
+                    else:
+                        object_status_id = Facturas.PENDIENTE_DE_PAGO.value
+
+                update_object_status(
+                    session,
+                    Invoices,
+                    payment_invoice_result.invoice_id,
+                    object_status_id,
+                )
+
+            payment_balance = calc_payment_balance(session, payment_id)
+
+            if payment_balance == 0:
+                object_status_id = Pagos.TOTALMENTE_APLICADO_COPAN.value
+            elif payment_invoice_result.total_amount == payment_balance:
+                object_status_id = Pagos.SIN_APLICAR_COPAN.value
+            else:
+                object_status_id = Pagos.PARCIALMENTE_APLICADO_COPAN.value
+
+            update_object_status(session, Payment, payment_id, object_status_id)
+
+        return Ok(OkMessage.SUCCESSFUL_OPERATION.value)
+    except Exception as e:
+        logger.error(f"Action: delete_relationship_payment_invoice: {e}")
+        return Err(ErrorMessage.PAYMENT_COULD_NOT_BE_RELEASED.value)
+
+
+@register_action("billing-collect.payment-invoice-detail.list.in")
+def get_payment_invoice_list(data, context):
+    payment_id = data["payment_id"]
+    result = {}
+    try:
+        session = SessionManager().session
+        with session.begin():
+            payment_invoice = RelationshipPaymentInvoiceRepository(
+                session
+            ).get_relationship_payment_invoice_detail(payment_id)
+
+            return Ok(payment_invoice)
+
+    except Exception as e:
+        logger.error(f"get_payment_invoice_list: {e}")
+        return Err(ErrorMessage.PAYMENT_NO_FOUND.value)

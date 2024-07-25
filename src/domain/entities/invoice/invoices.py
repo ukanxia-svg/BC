@@ -1,5 +1,5 @@
-from datetime import datetime
-from typing import TYPE_CHECKING, List
+from datetime import date, datetime
+from typing import TYPE_CHECKING, List, Optional
 
 from domain.utils.constants import SCHEMA_BILLING
 from ..base_entity import ModelBase
@@ -43,15 +43,9 @@ class Invoices(ModelBase, table=True):
     total: str = Field(default=None)
     iva_amount: str = Field(default=None)
     ieps_amount: str = Field(default=None)
-    ieps_cat_taxes_id: uuid.UUID = Field(
-        default=None, foreign_key=f"{SCHEMA_BILLING}.cat_taxes.cat_tax_id"
-    )
     amount_retained: str = Field(default=None)
     type_retained: str = Field(default=None)
     iva_amount_withheld: str = Field(default=None)
-    withheld_iva_cat_taxes_id: uuid.UUID = Field(
-        default=None, foreign_key=f"{SCHEMA_BILLING}.cat_taxes.cat_tax_id"
-    )
     iva_cat_taxes_id: uuid.UUID = Field(
         default=None, foreign_key=f"{SCHEMA_BILLING}.cat_taxes.cat_tax_id"
     )
@@ -81,7 +75,6 @@ class Invoices(ModelBase, table=True):
     )
     created_by: str = Field(default=None)
     updated_by: str = Field(default=None)
-
     link_invoices_detail: list["InvoiceDetails"] = Relationship(
         back_populates="invoice_data_detail"
     )
@@ -105,3 +98,7 @@ class Invoices(ModelBase, table=True):
     link_invoice: List["InvoiceCuentaTerceros"] = Relationship(
         back_populates="invoice_cuenta"
     )
+    date_maturity: Optional[date] = Field(default=None)
+    date_block_customer: Optional[date] = Field(default=None)
+    date_printed: str = Field(default=None)
+    is_printed: bool = Field(default=False)

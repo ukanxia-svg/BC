@@ -1,12 +1,18 @@
 
-import sqlmodel
-from domain.entities.customers.customers import CustomerAccounts, Customers
+from sqlalchemy import update
+from domain.entities.customers.customers import CustomerAccounts, Customers, SubsidiaryCustomerClassBlockDays, SubsidiaryCustomerCreditDays
 from domain.entities.customers.customer_address import CustomerAddress
 from domain.entities.customers.customer_names import CustomerNames
 from domain.entities.customers.customer_name_regimenfiscal import (
     CustomerNameRegimenFiscal,
 )
 from domain.entities.customers.shared_customers import SharedCustomers
+from domain.entities.catalogs.cat_countries import CatCountries
+from domain.entities.catalogs.cat_states import CatStates
+from domain.entities.catalogs.cat_cities import CatCities
+from domain.entities.catalogs.cat_municipalities import CatMunicipalities
+from domain.entities.catalogs.cat_zips import CatZips
+from domain.entities.catalogs.cat_neighborhoods import CatNeighborhoods
 from domain.entities.filter import FilterBilling, UpdateCustomer
 from domain.entities.catalogs.cat_regimenfiscal_sat import CatRegimenfiscalSat
 from domain.entities.customers.customer_address_preference import CustomerAddressPreference
@@ -16,8 +22,7 @@ from datetime import datetime
 from typing import List, Optional
 from collections import defaultdict
 from sqlalchemy.orm import selectinload, aliased
-
-import uuid
+from sqlalchemy.orm.exc import NoResultFound
 
 class CustomerRepository:
     def __init__(self, session_manager) -> None:
@@ -137,7 +142,6 @@ class CustomerRepository:
         customers = self.session_manager.session.exec(query).all()
         return customers
 
-    
     def search_customers(self, name: Optional[str] = None) -> List[dict]:
         query = (select(
                 Customers, 
@@ -245,7 +249,6 @@ class CustomerRepository:
 
         return formatted_results
 
-
     def get_customer_by_id(self, customer_id: str):
         query = select(Customers).where(Customers.customer_id == customer_id)
         return self.session_manager.session.exec(query).one()
@@ -342,35 +345,153 @@ class CustomerRepository:
 
     def search_or_list_customers(self, filters: FilterBilling) -> List[dict]:
         ca_subquery = (
-            select(CustomerAddress.customer_name_id, CustomerAddress.zip_code)
+            select(CustomerAddress.customer_name_id, CustomerAddress.street, CustomerAddress.customer_address_id, CustomerAddress.neighborhood, CustomerAddress.outdoor_number, CustomerAddress.zip_code)
             .join(CustomerAddressPreference, CustomerAddress.customer_address_id == CustomerAddressPreference.customer_address_id)
             .where(CustomerAddressPreference.subsidiary_id == filters.subsidiary_id)
             .subquery()
         )
 
         crs_subquery = (
-        select( CustomerNameRegimenFiscal.customer_name_id, CatRegimenfiscalSat.name.label("preferend_regimen_fiscal_name"))
+            select(
+                CustomerNameRegimenFiscal.customer_name_id,
+                CatRegimenfiscalSat.cat_regimenfiscal_sat_id,
+                CatRegimenfiscalSat.name.label('regimen_fiscal_name'),
+                CatRegimenfiscalSat.regimenfiscal_sat.label('regimen_fiscal_sat')
+            )
             .join(CatRegimenfiscalSat, CatRegimenfiscalSat.cat_regimenfiscal_sat_id == CustomerNameRegimenFiscal.cat_regimenfiscal_sat_id)
             .where(CustomerNameRegimenFiscal.is_preference == True)
             .subquery()
         )
 
+        combined_regimenes_subquery = (
+            select(
+                CustomerNameRegimenFiscal.customer_name_id,
+                func.json_build_object(
+                    'regimen_fiscal_preference', func.json_build_object(
+                        'cat_regimenfiscal_sat_id', crs_subquery.c.cat_regimenfiscal_sat_id,
+                        'regimen_fiscal_name', crs_subquery.c.regimen_fiscal_name,
+                        'regimen_fiscal_sat', crs_subquery.c.regimen_fiscal_sat
+                    ),
+                    'all_regimen_fiscals', func.array_agg(
+                        func.json_build_object(
+                            'regimen_fiscal_sat_id', CatRegimenfiscalSat.cat_regimenfiscal_sat_id,
+                            'regimen_fiscal_name', CatRegimenfiscalSat.name,
+                            'regimen_fiscal_sat', CatRegimenfiscalSat.regimenfiscal_sat
+                        )
+                    )
+                ).label("regimenes_fiscales")
+            )
+            .join(crs_subquery, crs_subquery.c.customer_name_id == CustomerNameRegimenFiscal.customer_name_id)
+            .join(CatRegimenfiscalSat, CatRegimenfiscalSat.cat_regimenfiscal_sat_id == CustomerNameRegimenFiscal.cat_regimenfiscal_sat_id)
+            .group_by(CustomerNameRegimenFiscal.customer_name_id, crs_subquery.c.cat_regimenfiscal_sat_id, crs_subquery.c.regimen_fiscal_name, crs_subquery.c.regimen_fiscal_sat)
+            .subquery()
+        )
+
         query = (
-            select(Customers.customer_id, Customers.name, Customers.short_name, Customers.object_status_id, CustomerNames.rfc, CustomerNames.customer_name, ca_subquery.c.zip_code, crs_subquery.c.preferend_regimen_fiscal_name)
+            select(
+                Customers.customer_id,
+                Customers.name,
+                Customers.short_name,
+                Customers.object_status_id,
+                CustomerNames.customer_name_id,
+                CustomerNames.rfc,
+                CustomerNames.customer_name,
+                ca_subquery.c.zip_code,
+                ca_subquery.c.street,
+                ca_subquery.c.neighborhood,
+                ca_subquery.c.outdoor_number,
+                ca_subquery.c.customer_address_id,
+                combined_regimenes_subquery.c.regimenes_fiscales
+            )
             .join(SharedCustomers, SharedCustomers.customer_id == Customers.customer_id)
             .join(CustomerNames, CustomerNames.customer_id == Customers.customer_id)
             .join(CustomerNamesPreferences, CustomerNamesPreferences.customer_name_id == CustomerNames.customer_name_id)
             .outerjoin(ca_subquery, ca_subquery.c.customer_name_id == CustomerNames.customer_name_id)
-            .outerjoin(crs_subquery, crs_subquery.c.customer_name_id == CustomerNames.customer_name_id)
+            .outerjoin(combined_regimenes_subquery, combined_regimenes_subquery.c.customer_name_id == CustomerNames.customer_name_id)
             .where(CustomerNamesPreferences.subsidiary_id == filters.subsidiary_id)
         )
 
         results = self.session_manager.session.exec(query).all()
         customers_preference = []
         for result in results:
-            customers_preference.append({"customer_id": result.customer_id, "name": result.name, "short_name": result.short_name ,"customer_name": result.customer_name, "rfc": result.rfc, "zip_code": result.zip_code, "regimen_fiscal": result.preferend_regimen_fiscal_name}) 
+            customers_preference.append({"customer_id": result.customer_id, "customer_address_id": result.customer_address_id, "customer_name_id": result.customer_name_id, "name": result.name, "short_name": result.short_name ,"customer_name": result.customer_name, "rfc": result.rfc, "street": result.street, "neighborhood": result.neighborhood, "outdoor_number": result.outdoor_number ,"zip_code": result.zip_code, "regimenes_fiscales": result.regimenes_fiscales }) 
         return customers_preference
     
+    def get_customers_names_by_id(self, customer_id: str) -> List[dict]:
+        query = select(CustomerNames).where(CustomerNames.customer_id == customer_id)
+        results = self.session_manager.session.exec(query).all()
+        customers_names = []
+        for result in results:
+            customers_names.append({"customer_id": result.customer_id, "customer_name_id": result.customer_name_id ,"customer_name": result.customer_name, "rfc": result.rfc }) 
+        return customers_names
+    
+    def get_addresses_by_customer_name_id(self, customer_name_id: str) -> List[dict]:
+        query = select(CustomerAddress).where(CustomerAddress.customer_name_id == customer_name_id)
+        results = self.session_manager.session.exec(query).all()
+        addresses = []
+        for result in results:
+            addresses.append({"customer_address_id": result.customer_address_id, "street": result.street, "zip_code": result.zip_code, "locality": result.locality, "borough": result.borough, "outdoor_number": result.outdoor_number, "indoor_number": result.indoor_number, "neighborhood": result.neighborhood, "country": result.country, "state": result.state }) 
+        return addresses
+    
+    def get_credit_days(self, customer_id, subsidiary_id):
+        query = select(
+            SubsidiaryCustomerCreditDays.credit_days
+        ).join(
+            Customers, 
+            and_(
+                Customers.cat_customer_classification_id == SubsidiaryCustomerCreditDays.cat_customer_classification_id,
+                SubsidiaryCustomerCreditDays.subsidiary_id == subsidiary_id
+            )
+        ).where(
+            Customers.customer_id == customer_id
+        )
+
+        try:
+            results = self.session_manager.session.exec(query).one()
+        except NoResultFound:
+            results = 0
+
+        return results
+    
+    def get_customer_blocking_date(self, customer_id, subsidiary_id):
+        query = select(
+            SubsidiaryCustomerClassBlockDays.block_days.label("block_days"),
+            Customers.customer_diamond.label("is_diamond"),
+            SubsidiaryCustomerClassBlockDays.customer_diamond_days.label("diamond_days")
+        ).join(
+            Customers,
+            and_(
+                Customers.cat_customer_classification_id == SubsidiaryCustomerClassBlockDays.cat_customer_classification_id,
+                SubsidiaryCustomerClassBlockDays.subsidiary_id == subsidiary_id
+            )
+        ).where(
+            Customers.customer_id == customer_id
+        )
+
+        try:
+            results = self.session_manager.session.exec(query).one()
+        except NoResultFound:
+            results = [0, 0, 0]
+
+        return results
+    
+    def update_customer(self, data: Customers):
+        query = update(Customers).where(Customers.customer_id == data.customer_id).values(
+            name = data.name,
+            short_name = data.short_name,
+            long_name = data.long_name,
+            rfc = data.rfc,
+            zip_code = data.zip_code,
+            object_status_id = data.object_status_id,
+            subsidiary_id = data.subsidiary_id,
+            created_by = data.created_by,
+            updated_by = data.updated_by,
+            updated_at = data.updated_at,
+            created_at = data.created_at
+        )
+        self.session_manager.session.execute(query)
+        self.session_manager.session.flush() 
+        
 class CustomerNameRepository:
     def __init__(self, session_manager) -> None:
         self.session_manager = session_manager
@@ -378,8 +499,19 @@ class CustomerNameRepository:
     def customer_name_add(self, customer_name: CustomerNames):
         self.session_manager.session.add(customer_name)
         self.session_manager.session.flush()
-
-
+    
+    def customer_name_update(self, customer_name: CustomerNames):
+        query = update(CustomerNames).where(CustomerNames.customer_name_id == customer_name.customer_name_id).values(
+            customer_id = customer_name.customer_id,
+            customer_name = customer_name.customer_name,
+            object_status_id = customer_name.object_status_id,
+            subsidiary_id = customer_name.subsidiary_id,
+            rfc = customer_name.rfc,
+            updated_by = customer_name.updated_by,
+            updated_at = customer_name.updated_at
+        )
+        self.session_manager.session.execute(query)
+        self.session_manager.session.flush()
 
 class CustomerNameRegimenRepository:
     def __init__(self, session_manager) -> None:
@@ -388,27 +520,136 @@ class CustomerNameRegimenRepository:
     def customer_regimen_add(self, customer_name_regimen: CustomerNameRegimenFiscal):
         self.session_manager.session.add(customer_name_regimen)
 
+    def customer_regimen_update(self, customer_name_regimen: CustomerNameRegimenFiscal):
+        query = update(CustomerNameRegimenFiscal).where(CustomerNameRegimenFiscal.customer_name_id == customer_name_regimen.customer_name_id).values(
+            cat_regimenfiscal_sat_id = customer_name_regimen.cat_regimenfiscal_sat_id,
+            object_status_id = customer_name_regimen.object_status_id,
+            is_preference = customer_name_regimen.is_preference,
+            updated_by = customer_name_regimen.updated_by,
+            updated_at = customer_name_regimen.updated_at,
+        )
+        self.session_manager.session.execute(query)
+        self.session_manager.session.flush()
+
 
 class CustomerAddressRepository:
     def __init__(self, session_manager) -> None:
         self.session_manager = session_manager
 
+    def fill_customer_address_name_fields(self, customer_address: CustomerAddress):
+        query = select(CatCountries).where(CatCountries.cat_country_id == customer_address.cat_country_id)
+        country = self.session_manager.session.exec(query).one()
+        customer_address.country = country.name
+
+        query = select(CatStates).where(CatStates.cat_state_id == customer_address.cat_state_id)
+        state = self.session_manager.session.exec(query).one()
+        customer_address.state = state.name
+
+        query = select(CatCities).where(CatCities.cat_city_id == customer_address.cat_city_id)
+        city = self.session_manager.session.exec(query).one()
+        customer_address.borough = city.name
+
+        query = select(CatMunicipalities).where(CatMunicipalities.cat_municipality_id == customer_address.cat_municipality_id)
+        municipality = self.session_manager.session.exec(query).one()
+        customer_address.locality = municipality.name
+
+        query = select(CatZips).where(CatZips.cat_zip_id == customer_address.cat_zip_id)
+        zip_code = self.session_manager.session.exec(query).one()
+        customer_address.zip_code = zip_code.zip_code
+
+        query = select(CatNeighborhoods).where(CatNeighborhoods.cat_neighborhood_id == customer_address.cat_neighborhood_id)
+        neighborhood = self.session_manager.session.exec(query).one()
+        customer_address.neighborhood = neighborhood.name
+
+        return customer_address
+
     def customer_address_add(self, customer_address: CustomerAddress):
         self.session_manager.session.add(customer_address)
+    
+    def customer_address_update(self, customer_address: CustomerAddress):
+        query = update(CustomerAddress).where(CustomerAddress.customer_address_id == customer_address.customer_address_id).values(
+            borough = customer_address.borough,
+            cat_city_id = customer_address.cat_city_id,
+            cat_country_id = customer_address.cat_country_id,
+            cat_customer_address_type_id = customer_address.cat_customer_address_type_id,
+            cat_municipality_id = customer_address.cat_municipality_id,
+            cat_neighborhood_id = customer_address.cat_neighborhood_id,
+            cat_region_id = customer_address.cat_region_id,
+            cat_state_id = customer_address.cat_state_id,
+            cat_zip_id = customer_address.cat_zip_id,
+            country = customer_address.country,
+            customer_name_id = customer_address.customer_name_id,
+            indoor_number = customer_address.indoor_number,
+            locality = customer_address.locality,
+            neighborhood = customer_address.neighborhood,
+            object_status_id = customer_address.object_status_id,
+            outdoor_number = customer_address.outdoor_number,
+            state = customer_address.state,
+            street = customer_address.street,
+            updated_at = customer_address.updated_at,
+            updated_by = customer_address.updated_by,
+            zip_code = customer_address.zip_code
+        )
+        self.session_manager.session.execute(query)
+        self.session_manager.session.flush()
 
 class CustomerNamesPreferencesRepository:
     def __init__(self, session_manager) -> None:
         self.session_manager = session_manager
 
     def customer_name_preference_add(self, customer_name_preferences: CustomerNamesPreferences):
-        self.session_manager.session.add(customer_name_preferences)
+        query = select(CustomerNamesPreferences).where(
+            and_(
+                CustomerNamesPreferences.customer_name_id == customer_name_preferences.customer_name_id,
+                CustomerNamesPreferences.subsidiary_id == customer_name_preferences.subsidiary_id
+            )
+        )
+        exist_customer_name_preference = self.session_manager.session.exec(query).one_or_none()
+        if exist_customer_name_preference:
+            query = update(CustomerNamesPreferences).where(
+                and_(
+                    CustomerNamesPreferences.customer_name_id == customer_name_preferences.customer_name_id,
+                    CustomerNamesPreferences.subsidiary_id == customer_name_preferences.subsidiary_id
+                )
+            ).values(
+                customer_id = customer_name_preferences.customer_id,
+                customer_name_id = customer_name_preferences.customer_name_id,
+                subsidiary_id = customer_name_preferences.subsidiary_id,
+                updated_by = customer_name_preferences.updated_by,
+                updated_at = customer_name_preferences.updated_at
+            )
+            self.session_manager.session.execute(query)
+        else:
+            self.session_manager.session.add(customer_name_preferences)
 
 class CustomerAddressPreferenceRepository:
     def __init__(self, session_manager) -> None:
         self.session_manager = session_manager
 
     def customer_adress_preference_add(self, customer_address_preference: CustomerAddressPreference):
-        self.session_manager.session.add(customer_address_preference)
+        query = select(CustomerAddressPreference).where(
+            and_(
+                CustomerAddressPreference.customer_address_id == customer_address_preference.customer_address_id,
+                CustomerAddressPreference.subsidiary_id == customer_address_preference.subsidiary_id
+            )
+        )
+        exist_customer_address_preference = self.session_manager.session.exec(query).one_or_none()
+        if exist_customer_address_preference:
+            query = update(CustomerAddressPreference).where(
+                and_(
+                    CustomerAddressPreference.customer_address_id == customer_address_preference.customer_address_id,
+                    CustomerAddressPreference.subsidiary_id == customer_address_preference.subsidiary_id
+                )
+            ).values(
+                customer_name_id = customer_address_preference.customer_name_id,
+                customer_address_id = customer_address_preference.customer_address_id,
+                subsidiary_id = customer_address_preference.subsidiary_id,
+                updated_by = customer_address_preference.updated_by,
+                updated_at = customer_address_preference.updated_at
+            )
+            self.session_manager.session.execute(query)
+        else:
+            self.session_manager.session.add(customer_address_preference)
 
 
 class CustomerAccountRepository:
@@ -417,3 +658,18 @@ class CustomerAccountRepository:
     
     def customer_accounts_add(self, customer_account: CustomerAccounts):
         self.session_manager.session.add(customer_account)
+
+    def customer_accounts_update(self, customer_account: CustomerAccounts):
+        query = update(CustomerAccounts).where(CustomerAccounts.customer_account_id == customer_account.customer_account_id).values(
+            customer_id = customer_account.customer_id,
+            account_group_sap_id = customer_account.account_group_sap_id,
+        )
+        self.session_manager.session.execute(query)
+
+class SharedCustomerRepository:
+    def __init__(self, session_manager) -> None:
+        self.session_manager = session_manager
+
+    def shared_customer_add(self, shared_customer: SharedCustomers):
+        self.session_manager.session.add(shared_customer)
+        self.session_manager.session.flush()

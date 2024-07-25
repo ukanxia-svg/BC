@@ -48,13 +48,13 @@ def get_control_types(data, context):
 
         return Ok(formatted_results)
             
-@register_action("billing-collect.addendas.add.in")
+@register_action("billing-collect.addendas.create.in")
 def create_new_addenda(data, context):
     with SessionManager() as session_manager:
         addenda_repository = AddendasRepository(session_manager)
         controls_repository = ControlsForAddendaRepository(session_manager)            
 
-        proxy = StatusProxy()                
+        proxy = StatusProxy()               
         data["object_status_id"] = proxy.buscar_por_nombre(
             "GENERICO", data["object_status_id"]
         )
@@ -76,6 +76,7 @@ def create_new_addenda(data, context):
                 controlRef = ControlsForAddenda(**control)
                 controlRef.control_position = "detail"
                 controls_repository.controls_for_addenda_add(controlRef)
+                
         return Ok("Addenda created successfully")
 
 @register_action("billing-collect.addenda.update.in")
@@ -124,9 +125,8 @@ def get_addenda_controls_by_client(data, context):
             )
 
             formatted_results = [
-                replace_to_str(
                     {column: getattr(result, column) for column in result._fields}
-                )
+                
                 for result in results
             ]
         

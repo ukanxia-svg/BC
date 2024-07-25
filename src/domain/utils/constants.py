@@ -1,15 +1,15 @@
 import os
-from enum import Enum
+from enum import Enum, unique
 from collections import namedtuple
 
 Information: namedtuple = namedtuple("Information", ["data", "context"])
 DB_SECRET_NAME = os.environ["DB_SECRET_NAME"]
+S3_BUCKET_CREDIT_NOTES = os.environ["S3_BUCKET_CREDIT_NOTES"]
 
 TZ = os.environ.get("TZ", "America/Mexico_City")
 MAX_ROWS = int(os.environ.get("MAX_ROWS", 50))
 
 SCHEMA_BILLING = "BILLING-COLLECT"
-
 
 class Order(Enum):
     ASC = 1
@@ -118,3 +118,22 @@ class CatTypeTaxes(Enum):
     IEPS_TAX_ID = "018fa26e-64d4-724c-b82a-364ff6ec3ee2"
     IVA_RETENIDO_TAX_ID = "018ef8ab-ad43-7d2c-a3a7-860a065c77d2"
     IVA_TAX_ID = "018ef8ab-ad43-77a9-8b3d-d9c4536e50f9"
+
+
+@unique
+class Subsidiaries(Enum):
+    NACIONAL = ("31fc25be-24aa-4bff-bae5-4db14d1705d4", "NACIONAL")
+
+    def __new__(cls, id, descripcion):
+        obj = object.__new__(cls)
+        obj._value_ = id
+        obj.descripcion = descripcion
+        return obj
+
+
+WITHOUT_FOLIO = "S/F"
+
+
+@unique
+class CatConversionType(Enum):
+    SIN_CAMBIOS = "757a4227-f681-412c-9014-51447849708c"
