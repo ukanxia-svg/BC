@@ -1,3 +1,9 @@
+## 0.66.4 (2024-07-25)
+
+### Refactor
+
+- **remove-unnecessary-code-in-function**: Unnecessary code in fuction are removed
+
 ## 0.66.3 (2024-07-24)
 
 ### Fix
