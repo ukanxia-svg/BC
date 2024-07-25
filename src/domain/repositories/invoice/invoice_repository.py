@@ -46,6 +46,7 @@ from domain.entities.companies.company import Company
 
 logger = logging.getLogger(__name__)
 
+
 class InvoiceRepository(BaseRepository):
     def __init__(self, model, session) -> None:
         super().__init__(model, session)
@@ -54,7 +55,6 @@ class InvoiceRepository(BaseRepository):
 
     def insert(self, data_entity):
         self.session_manager.session.add(data_entity)
-        self.session_manager.session.commit()
 
     def get_invoice_detail_by_invoice_id(self, invoice_id):
 
@@ -532,6 +532,10 @@ class InvoiceRepository(BaseRepository):
                 Invoices.object_status_id == ObjectStatus.object_status_id,
                 isouter=True,
             )
+            .where(
+                (Invoices.object_status_id == Facturas.PENDIENTE_DE_PAGO.value)
+                | (Invoices.object_status_id == Facturas.PAGADA_PARCIALMENTE.value)
+            )
             .join(
                 CatStatus,
                 ObjectStatus.cat_status_id == CatStatus.cat_status_id,
@@ -561,11 +565,14 @@ class InvoiceRepository(BaseRepository):
         )
 
         if filter.date_init:
-            date_init = datetime.strptime(filter.date_init, "%d/%m/%Y").date()
-            query = query.where(Invoices.date_create >= str(date_init))
+            date_init = datetime.strptime(filter.date_init, "%d/%m/%Y")
+            query = query.where(Invoices.date_invoice >= date_init)
+
         if filter.date_end:
-            date_end = datetime.strptime(filter.date_end, "%d/%m/%Y").date()
-            query = query.where(Invoices.date_create <= str(date_end))
+            date_end = datetime.strptime(
+                filter.date_end + " 23:59:59.999999-0600", "%d/%m/%Y %H:%M:%S.%f%z"
+            )
+            query = query.where(Invoices.date_invoice <= date_end)
 
         raw_invoices = self.session.session.execute(query).all()
         invoices = []
@@ -900,9 +907,10 @@ class InvoiceBalanceRepository:
             logging.error(f"get_relationship_payment_invoice_detail: {e}")
             return Err(ErrorMessage.INVOICE_BALANCE_NOT_FOUND.value)
 
+
 class InvoiceExternalsData:
     def __init__(self, mongo_client) -> None:
         self.mongo_client = mongo_client
-    
+
     def add_invoice_externals_data(self, collection_name, data):
         self.mongo_client.insert_document(collection_name, data)
