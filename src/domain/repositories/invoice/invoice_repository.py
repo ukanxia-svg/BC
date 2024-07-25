@@ -578,9 +578,6 @@ class InvoiceRepository(BaseRepository):
         invoices = []
         for item in raw_invoices:
             invoice_dict = item._asdict()
-            invoice_dict["subtotal"] = float(invoice_dict["subtotal"])
-            invoice_dict["total"] = float(invoice_dict["total"])
-            invoice_dict["iva_amount"] = float(invoice_dict["iva_amount"])
             invoices.append(invoice_dict)
 
         if len(invoices) > 0:
