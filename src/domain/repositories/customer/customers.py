@@ -632,3 +632,14 @@ class SharedCustomerRepository:
     def shared_customer_add(self, shared_customer: SharedCustomers):
         self.session_manager.session.add(shared_customer)
         self.session_manager.session.flush()
+
+    def shared_customer_update(self, shared_customer: SharedCustomers):
+        query = update(SharedCustomers).where(SharedCustomers.shared_customer_id == shared_customer.shared_customer_id).values(
+            customer_id = shared_customer.customer_id,
+            subsidiary_id = shared_customer.subsidiary_id,
+            object_status_id = shared_customer.object_status_id,
+            updated_by = shared_customer.updated_by,
+            updated_at = shared_customer.updated_at
+        )
+        self.session_manager.session.execute(query)
+        self.session_manager.session.flush()
