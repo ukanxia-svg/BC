@@ -25,6 +25,8 @@ def search_contract_and_balance_get_list_action(_filterContract, context):
 
     with SessionManager() as session_manager:
         contract_repo = ContractRepository(session_manager)
+
         search_results = contract_repo.search_contracts_and_balance(filters)
 
         return Ok(deep_type_to_string(search_results))
+    

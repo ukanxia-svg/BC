@@ -37,6 +37,5 @@ class InvoiceDetails(ModelBase, table=True):
 
     invoice_data_detail: "Invoices" = Relationship(back_populates="link_invoices_detail")
     productos_servicios: "CatProductosServiciosSat" = Relationship(back_populates="link_productos_servicios")
-    # invoice_data_detail: List["Invoices"] = Relationship(back_populates="link_invoices_detail")
     link_invoices_cuenta_terceos_detail: list["InvoiceCuentaTerceros"] = Relationship(back_populates="invoice_cuenta_terceros_detail")
     link_invoice_detai_flight_plan: list["FlightPlan"] = Relationship(back_populates="invoice_detail_data_flight_plan")
