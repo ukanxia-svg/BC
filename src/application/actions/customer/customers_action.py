@@ -212,26 +212,11 @@ def customer_name_preference_create(information, context):
 def customer_address_create(information, context):
     with SessionManager() as session_manager:
         customer_address = information
-        campos_conservar = {
-            'customer_address_id',
-            'object_status_id',
-            'customer_name_id',
-            'cat_region_id',
-            'cat_state_id',
-            'cat_city_id',
-            'cat_municipality_id',
-            'cat_zip_id',
-            'cat_neighborhood_id',
-            'created_by',
-            'created_at',
-            'updated_by',
-            'updated_at',
-        }
-        new_customer_address = {k: v for k, v in customer_address.items() if k in campos_conservar}
-        new_customer_address['indoor_number'] = customer_address['numinside']
-        new_customer_address['outdoor_number'] = customer_address['numoutside']
-        data_customer_address = CustomerAddress(**new_customer_address)
+        customer_address['indoor_number'] = customer_address.pop('numinside')
+        customer_address['outdoor_number'] = customer_address.pop('numoutside')
+        data_customer_address = CustomerAddress(**customer_address)
         customer_address_repository = CustomerAddressRepository(session_manager)
+        data_customer_address = customer_address_repository.fill_customer_address_name_fields(data_customer_address)
         customer_address_repository.customer_address_add(data_customer_address)
     return Ok("customer address created")
 
@@ -240,20 +225,11 @@ def customer_address_create(information, context):
 def customer_address_update(information, context):
     with SessionManager() as session_manager:
         customer_address = information
-        campos_conservar = {
-            'customer_address_id',
-            'object_status_id',
-            'customer_name_id',
-            'created_by',
-            'created_at',
-            'updated_by',
-            'updated_at',
-        }
-        new_customer_address = {k: v for k, v in customer_address.items() if k in campos_conservar}
-        new_customer_address['indoor_number'] = customer_address['numinside']
-        new_customer_address['outdoor_number'] = customer_address['numoutside']
-        data_customer_address = CustomerAddress(**new_customer_address)
+        customer_address['indoor_number'] = customer_address.pop('numinside')
+        customer_address['outdoor_number'] = customer_address.pop('numoutside')
+        data_customer_address = CustomerAddress(**customer_address)
         customer_address_repository = CustomerAddressRepository(session_manager)
+        data_customer_address = customer_address_repository.fill_customer_address_name_fields(data_customer_address)
         customer_address_repository.customer_address_update(data_customer_address)
     return Ok("customer address updated")
 

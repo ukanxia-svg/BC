@@ -1,3 +1,37 @@
+## 0.63.0 (2024-07-19)
+
+### Fix
+
+- **CU-86du551ex-facturas-externas-JoseErnestoSamano**: New version ds-protobus in requirements.txt
+- **CU-86du3haw7-relation-invoice-promissory-notes-JoseErnestoSamano**: Invoice External data
+
+## 0.62.0 (2024-07-19)
+
+### Feat
+
+- **added-amount_retained**: amount_retained is added
+- **Added-type_retained**: type_retained is added
+- **taxes**: IEPS and VAT are added to the invoices that are sent the credit notes frontend
+
+### Fix
+
+- **deleted-space**: space is deleted
+
+## 0.61.0 (2024-07-19)
+
+### Feat
+
+- se agregan catalogos y cambios en direcciones de clientes
+
+## 0.60.0 (2024-07-18)
+
+### Fix
+
+- **CU-86du3haw7-relation-invoice-promissory-notes-JoseErnestoSamano**: Cambio para nombrar bien el error en el evento
+- **CU-86du3haw7-relation-invoice-promissory-notes-JoseErnestoSamano**: se suben cambios para subir la nueva version de eks
+- Se agrega cambio para la actualizacion de la relacion factura pagare
+- Se agrega cambio para la actualizacion de la relacion factura pagare
+
 ## 0.59.1 (2024-07-17)
 
 ### Refactor

@@ -15,6 +15,7 @@ from domain.entities.catalogs.cat_taxes import CatTaxes
 from domain.entities.catalogs.object_status import ObjectStatus
 from domain.entities.credit.credit import CfdisRelationship
 from domain.entities.invoice.flat_fee import FlatFees
+from domain.entities.invoice.invoice_externals import InvoicesExternals
 from domain.entities.invoice.not_air_sales import NotAirSaleInvoices
 from domain.entities.contracts.balances_contracts import balances_contracts
 from domain.repositories.addendas.addendas import RegisterAddendasRepository
@@ -45,6 +46,7 @@ from domain.repositories.catalogs.cat_sansa_rates_repository import (
     CatSansaRatesRepository,
 )
 from domain.entities.invoice.invoices import Invoices
+from domain.entities.invoice.invoice_externals import InvoicesExternals
 from domain.entities.catalogs.cat_sansa_airplanes import CatSansaAirplanes
 from domain.entities.catalogs.cat_sansa_rates import CatSansaRates
 from domain.entities.invoice.invoice_details import InvoiceDetails
@@ -77,9 +79,7 @@ from domain.entities.multi_pac.xml_set import (
     RelatedCFDI,
 )
 from domain.utils.data_sanitization_utils import deep_type_to_string
-from ds_security_validation.utils import Utils
-import json
-import os
+from domain.utils.response_message import ErrorMessage, OkMessage
 
 USER_ACTIONS = "MJTH"
 
@@ -881,3 +881,13 @@ def get_taxes_by_subsidiary(filter: FilterBilling, context):
         ]
 
         return Ok(formatted_results)
+    
+@register_action("billing-collect.invoice-external.create.in")
+def invoice_external_created(data, context):
+    try:
+        invoice_external_data = InvoicesExternals(**data)
+        print(invoice_external_data)
+        
+    except Exception as e:
+        logger.error(f"Unexpected error in validate_amount_to_relate: {e}")
+        return Err(ErrorMessage.UNEXPECTED_ERROR.value)
