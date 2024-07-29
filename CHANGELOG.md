@@ -1,3 +1,13 @@
+## 0.67.0 (2024-07-29)
+
+### Feat
+
+- se agraga nueva version de protobus 1.37.2
+
+### Fix
+
+- actualizacion de guardado de cliente
+
 ## 0.66.4 (2024-07-25)
 
 ### Refactor
