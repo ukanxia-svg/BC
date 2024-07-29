@@ -22,6 +22,9 @@ from domain.strategies.catalogs.cat_moneda_credit_notes_sat_strategy import (
     CatMonedaCreditNotesSATStrategy,
 )
 from domain.entities.catalogs.cat_moneda_sat import CatMonedaSat
+from domain.strategies.catalogs.cat_regimenfiscal_sat_credit_notes_strategy import (
+    CatRegimenfiscalSatCreditNotesStrategy,
+)
 from domain.strategies.catalogs.cat_tax_strategy import CatTaxStrategy
 from domain.strategies.catalogs.companies_stratergy import CompanyStratergy
 from domain.strategies.catalogs.object_status_join_strategy import (
@@ -69,23 +72,24 @@ class CreditNoteRepository:
 
         query_builder = configure_query(filter, strategiesCreditNote, CreditNote)
         query_builder.add_select_columns(
-            distinct(CreditNote.credit_note_id),
+            distinct(CreditNote.credit_note_id).label("id"),
             CreditNote.number,
-            CreditNote.credit_note_date,
+            CreditNote.credit_note_date.label("fecha"),
             CreditNote.created_at,
             CreditNote.iva_cat_taxes_id,
             CreditNote.iva_amount,
-            CatStatus.name,
             CreditNote.company_id,
+            CreditNote.object_status_id,
+            CatStatus.name.label("estatus"),
             Company.company_id,
-            Company.name,
-            Company.short_name,
-            CreditNoteFixedData.name,
-            CreditNoteFixedData.short_name,
-            CreditNoteFixedData.formatted_folio,
-            Invoices.folio,
-            CatMonedaSat.c_moneda,
-            CatMonedaSat.short_name,
+            Company.name.label("compañia"),
+            Company.short_name.label("short_name_compañia"),
+            CreditNoteFixedData.name.label("cliente_name"),
+            CreditNoteFixedData.short_name.label("cliente_short_name"),
+            CreditNoteFixedData.formatted_folio.label("folio_NC"),
+            Invoices.folio.label("folio_factura"),
+            CatMonedaSat.c_moneda.label("moneda_simbolo"),
+            CatMonedaSat.short_name.label("moneda"),
             CatMonedaSat.cat_moneda_sat_id,
             CatTaxes.tax_percentage.label("iva_tax_percentage"),
             CreditNoteDetail.withheld_iva_cat_taxes_id,
@@ -140,38 +144,26 @@ class CreditNoteRepository:
         return self.session_manager.session.execute(query).all()
 
     def credit_note_cfdi_search(self, filter: FilterBilling, isAFilteredSearch):
-        query = (
-            select(
-                CreditNote.credit_note_id,
-                CreditNote.number,
-                CreditNote.credit_note_date,
-                CreditNote.object_status_id,
-                Invoices.folio,
-                CatRegimenfiscalSat.short_name,
-                CreditNoteFixedData.rfc,
-            )
-            .join(
-                CreditNoteInvoice,
-                CreditNote.credit_note_id == CreditNoteInvoice.credit_note_id,
-                isouter=True,
-            )
-            .join(
-                CreditNoteFixedData,
-                CreditNote.credit_note_id == CreditNoteFixedData.credit_note_id,
-                isouter=True,
-            )
-            .join(
-                CatRegimenfiscalSat,
-                CreditNoteFixedData.cat_regimenfiscal_sat_id
-                == CatRegimenfiscalSat.cat_regimenfiscal_sat_id,
-                isouter=True,
-            )
-            .join(
-                Invoices,
-                Invoices.invoice_id == CreditNoteInvoice.invoice_id,
-                isouter=True,
-            )
+        strategiesCreditNote = [
+            CreditNoteInvoiceStrategy(),
+            CombinedStatusJoinStrategy(),
+            CatRegimenfiscalSatCreditNotesStrategy(),
+        ]
+
+        query_builder = configure_query(filter, strategiesCreditNote, CreditNote)
+        query_builder.add_select_columns(
+            distinct(CreditNote.credit_note_id).label("id"),
+            CreditNote.number,
+            CreditNote.credit_note_date.label("fecha"),
+            Invoices.folio.label("folio_factura"),
+            CatRegimenfiscalSat.short_name.label("regimen_fiscal"),
+            CreditNoteFixedData.rfc,
+            CreditNoteFixedData.name.label("cliente"),
+            CatStatus.name.label("estatus"),
+            CreditNoteFixedData.formatted_folio.label("folio_NC"),
         )
+
+        query = query_builder.build()
 
         if isAFilteredSearch:
             if filter.company_id:
