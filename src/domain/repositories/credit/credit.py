@@ -137,12 +137,6 @@ class CreditNoteRepository:
                 ElectronicPostmark.uuid_postmark == filter.uuid_postmark
             )
 
-        from sqlalchemy.dialects import postgresql
-
-        compiled_stmt = query.compile(
-            dialect=postgresql.dialect(), compile_kwargs={"literal_binds": True}
-        )
-
         return self.session_manager.session.execute(query).all()
 
     def credit_note_cfdi_search(self, filter: FilterBilling, isAFilteredSearch):
@@ -195,8 +189,7 @@ class CreditNoteRepository:
                 )
                 query = query.where(CreditNote.credit_note_date <= date)
 
-        result = self.session_manager.session.exec(query).all()
-        return result
+        return self.session_manager.session.execute(query).all()
 
     def get_tipo_relacion_by_document_type(self, cat_document_type_id):
         query = (
