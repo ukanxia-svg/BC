@@ -1,3 +1,14 @@
+## 0.69.0 (2024-07-29)
+
+### Feat
+
+- **Fields-are-deleted**: Fields are deleted when creating a credit note
+- **status**: Status funcionality in credit memo and invoices
+
+### Fix
+
+- **deleted-import**: import is deleted
+
 ## 0.68.0 (2024-07-29)
 
 ### BREAKING CHANGE
