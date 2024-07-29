@@ -1,3 +1,13 @@
+## 0.68.0 (2024-07-29)
+
+### BREAKING CHANGE
+
+- Se actualizan los UUID en el archivo de status_enums a la nueva version V7
+
+### Fix
+
+- **CU-86du83jd8-Actualizacion-Status-JoseErnestoSamano**: Actualizacion de UUID
+
 ## 0.67.0 (2024-07-29)
 
 ### Feat
