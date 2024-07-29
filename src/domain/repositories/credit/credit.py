@@ -141,12 +141,6 @@ class CreditNoteRepository:
                 ElectronicPostmark.uuid_postmark == filter.uuid_postmark
             )
 
-        from sqlalchemy.dialects import postgresql
-
-        compiled_stmt = query.compile(
-            dialect=postgresql.dialect(), compile_kwargs={"literal_binds": True}
-        )
-
         return self.session_manager.session.execute(query).all()
 
     def credit_note_cfdi_search(self, filter: FilterBilling, isAFilteredSearch):
@@ -186,12 +180,6 @@ class CreditNoteRepository:
                     filter.date_end + " 23:59:59.999999-0600", "%d/%m/%Y %H:%M:%S.%f%z"
                 )
                 query = query.where(CreditNote.credit_note_date <= date)
-
-        from sqlalchemy.dialects import postgresql
-
-        compiled_stmt = query.compile(
-            dialect=postgresql.dialect(), compile_kwargs={"literal_binds": True}
-        )
 
         return self.session_manager.session.execute(query).all()
 
