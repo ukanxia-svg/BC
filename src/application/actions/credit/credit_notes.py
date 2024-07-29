@@ -58,6 +58,8 @@ def create_credit_note(data, context):
             credit_note = CreditNote(**data)
             credit_note.created_by = email
             credit_note.updated_by = email
+            credit_note.subtotal = float(credit_note.subtotal)
+
             credit_note_repository.credit_note_add(credit_note)
 
             if data.get("credit_note_details"):
@@ -71,14 +73,18 @@ def create_credit_note(data, context):
                             "iva_amount",
                         ]
                     ):
+                        data["ieps_amount"] = float(data.get("ieps_amount", 0))
+                        ieps_amount = float(detail.get("ieps_amount", 0))
+
                         detail["subtotal"] = detail["unit_price"] * detail["quantity"]
-                        data["subtotal"] += detail["subtotal"]
+                        data["subtotal"] = float(data["subtotal"]) + detail["subtotal"]
 
                         detail["iva_amount"] = detail["subtotal"] * (
                             detail["iva_amount"] / 100
                         )
                         data["iva_amount"] += detail["iva_amount"]
 
+                        detail["ieps_amount"] = ieps_amount
                         data["ieps_amount"] += detail["ieps_amount"]
 
                         detail["total"] = detail["subtotal"] + detail["iva_amount"]
