@@ -4,21 +4,21 @@ from enum import Enum, unique
 @unique
 class Facturas(Enum):
     PENDIENTE_DE_ENTREGA = (
-        "c62fa341-b45c-425f-b023-1e89a56d6b76",
+        "01905186-4fee-7ba1-8ec8-404b54f2030b",
         "PENDIENTE DE ENTREGA",
     )
-    EN_TRANSITO = ("219f527d-e27a-4453-bd06-8bf12fa04e39", "EN TRANSITO")
-    PENDIENTE_DE_PAGO = ("89a35c35-ce32-4743-8783-f4ffd24bcdd2", "PENDIENTE DE PAGO")
-    PAGADA = ("4dde4c7a-5779-44f6-a92b-1258c2b28d6d", "PAGADA")
-    CANCELADO = ("d608e606-1a09-4a92-92d9-d31c0c3e6b40", "CANCELADO")
+    EN_TRANSITO = ("01905186-4fef-7df6-ac0b-435efd5823c3", "EN TRANSITO")
+    PENDIENTE_DE_PAGO = ("01905186-4fee-7300-89a0-3be98fa67dc8", "PENDIENTE DE PAGO")
+    PAGADA = ("01905186-4fef-74aa-b57c-d7ecb9f20929", "PAGADA")
+    CANCELADO = ("01905186-a604-7d83-a83e-57d97a90d9bb", "CANCELADO")
     PAGADA_PARCIALMENTE = (
-        "6ca952f5-7472-423b-a231-c610a909cf51",
+        "01905186-4ff0-755f-b7a7-91e0d83e8bcd",
         "PAGADA PARCIALMENTE",
     )
-    ENV_CANCELACION = ("c92e7fd4-7b73-450d-a583-36ee6e7aa7dc", "ENV CANCELACION")
-    SUSTITUCION = ("f1fbf235-9687-444d-9460-c29418475509", "SUSTITUCION")
+    ENV_CANCELACION = ("01905186-4fed-7323-903e-9b08483d3a40", "ENV CANCELACION")
+    SUSTITUCION = ("01905186-a603-7ac8-b17a-11454d04fdee", "SUSTITUCION")
     CANCELADA_POR_SUSTITUCION = (
-        "2aa991da-aa95-4035-bf01-358a82480590",
+        "01905186-4ff0-7a24-ab50-9c8a2b72e86d",
         "CANCELADA POR SUSTITUCION",
     )
 
@@ -31,13 +31,13 @@ class Facturas(Enum):
 
 @unique
 class Pagos(Enum):
-    PROYECTADO = ("df459210-c83b-4025-ad1e-0aad16de5fee", "PROYECTADO")
-    FACTURADO = ("fe4dda0c-4d66-4319-8736-47a4811cd9b5", "FACTURADO")
-    CANCELADO_PARCIAL = ("6cb8ca38-c92d-4c8f-956d-b32f736633db", "CANCELADO PARCIAL")
-    CANCELADO_TOTAL = ("501b38a7-c42a-49f0-af6a-48d266cd5ce4", "CANCELADO TOTAL")
-    PAGADO_PARCIAL = ("cec97987-ac1d-42dd-82ed-c9eda74fdd5b", "PAGADO PARCIAL")
-    PAGADO_TOTAL = ("3ec334eb-c13e-4fb7-be56-821f6cb98f53", "PAGADO TOTAL")
-    DESCUENTOS = ("9ecbe94d-c83c-417b-8823-54c4fa4ac981", "DESCUENTOS")
+    PROYECTADO = ("01905186-4fee-7758-9615-3bcb8258e58e", "PROYECTADO")
+    FACTURADO = ("01905186-a605-7703-ae53-e29ec2a1976e", "FACTURADO")
+    CANCELADO_PARCIAL = ("01905186-a604-7211-b263-710a423fdcab", "CANCELADO PARCIAL")
+    CANCELADO_TOTAL = ("01905186-4fee-7532-be0c-44dedaad28c4", "CANCELADO TOTAL")
+    PAGADO_PARCIAL = ("01905186-4fef-73f5-9592-85a650883d39", "PAGADO PARCIAL")
+    PAGADO_TOTAL = ("01905186-a602-74ea-9b68-598c47c80bfe", "PAGADO TOTAL")
+    DESCUENTOS = ("01905186-a60a-778e-8b8f-966c68d3b15b", "DESCUENTOS") 
     "GAVV"
     CREADO_COPAN = ("018ef37c-244c-7c98-9730-cd609b2e57ac", "CREADO")
     SIN_APLICAR_COPAN = ("018ef37c-426d-7221-a76b-45d3cdfcc882", "SIN APLICAR")
@@ -61,22 +61,22 @@ class Pagos(Enum):
 @unique
 class NotasDeCredito(Enum):
     PENDIENTE_DE_RELACIONAR = (
-        "2751f9cf-790f-47f4-8545-b1e79b6b3d0a",
+        "01905186-4fee-7913-b4b4-c5e7047b1f16",
         "PENDIENTE DE RELACIONAR",
     )
-    RELACIONADA = ("d0692322-7ddb-4fe7-a53a-eeb72105f7be", "RELACIONADA")
-    CANCELADO = ("7ef7b079-73ad-4310-a632-8777b099faf9", "CANCELADO")
+    RELACIONADA = ("01905186-4fee-7c2a-bc31-69ce96109639", "RELACIONADA")
+    CANCELADO = ("01905186-4fef-74f2-8912-787b5d224238", "CANCELADO")
     PARCIALMENTE_APLICADO = (
-        "4b53be52-9fb4-432e-918a-62920cf8cb14",
+        "01905186-4fef-746f-96ba-dffe32e8adc8",
         "PARCIALMENTE APLICADO",
     )
     ENV_CANCELACION = ("4bad05fe-bc2a-4088-8353-44ca185f5c05", "ENV CANCELACION")
     PAGADO_PARCIALMENTE = (
-        "68fa745f-cad9-42ac-b5bd-3ed01139e4f2",
+        "01905186-4fed-7996-88e8-803b26c04b8b",
         "PAGADO PARCIALMENTE",
     )
-    POR_APLICAR = ("bf3b8507-1027-4b17-911e-2c6c0ad60638", "POR APLICAR")
-    PAGADO_TOTALMENTE = ("687d0bd6-d0ba-4d84-951c-bdcc9d951c05", "PAGADO TOTALMENTE")
+    POR_APLICAR = ("01905186-a603-7811-9213-949b752b6b76", "POR APLICAR")
+    PAGADO_TOTALMENTE = ("01905186-a603-7627-a2ef-ee4ee4e3950f", "PAGADO TOTALMENTE")
 
     def __new__(cls, id, descripcion):
         obj = object.__new__(cls)
@@ -87,8 +87,8 @@ class NotasDeCredito(Enum):
 
 @unique
 class Generico(Enum):
-    INACTIVO = ("744deee0-304c-48c7-a21d-d2a9d6623813", "INACTIVO")
-    ACTIVO = ("fa81c17a-8a85-4329-9b07-3612251ccfbf", "ACTIVO")
+    INACTIVO = ("01905186-a603-73e8-b0ea-71a7c933178a", "INACTIVO")
+    ACTIVO = ("01905186-4ff0-7041-93a3-404eff394ff9", "ACTIVO")
 
     def __new__(cls, id, descripcion):
         obj = object.__new__(cls)
@@ -99,10 +99,10 @@ class Generico(Enum):
 
 @unique
 class DocumentTypes(Enum):
-    FACTURA = ("b2f7834e-f9f0-4a3e-a8c5-5b5cd4295450",)
-    NOTA_CREDITO = "24b38e50-44fc-41d6-ad36-93cc01d87fee"
-    RECIBO = "47c6cc04-69cd-4018-9896-fdd97dee0bb7"
-    PAGO = "efd90bf5-2f12-481e-9b4e-04b639285221"
+    FACTURA = ("019051c3-b390-7e3a-bf88-1eb4b8bd424d",)
+    NOTA_CREDITO = "019051c3-b390-7c16-b831-b7bd3c09d360"
+    RECIBO = "019051c3-b390-706d-a25f-29a45cca9203"
+    PAGO = "019051c3-b390-7982-b6e0-2707a9a42fc1"
 
     def __new__(cls, id):
         obj = object.__new__(cls)
@@ -111,8 +111,8 @@ class DocumentTypes(Enum):
 
 @unique
 class FlatFee(Enum):
-    ACTIVO = "819800ff-bf03-4b7f-a714-0ce1a4c3793c"
-    FACTURADO = "1856a567-f38c-44fe-81df-96105fcc66fc"
+    ACTIVO = "01905186-4ff0-7187-813a-03e7eaa3e482"
+    FACTURADO = "01905186-4fef-7459-be01-a3de30307799"
 
     def __new__(cls, id):
         obj = object.__new__(cls)
@@ -133,10 +133,10 @@ class NotAir(Enum):
 
 @unique
 class PromissoryNote(Enum):
-    PENDIENTE = ("a7b45b7c-c9ce-445d-827f-26ee620933a3", "PENDIENTE")
-    PARCIALMENTE = ("10722dff-83b7-4e0d-bb7b-12cc289d4d3c", "PARCIALMENTE")
-    TOTALMENTE = ("b23d2b48-3531-451d-98bf-aab8dc354387", "TOTALMENTE")
-    SALDADO = ("e8c04549-f3b8-44a7-b2ac-32fad1cf1656", "SALDADO")
+    PENDIENTE = ("01905186-4fee-7316-b2e3-05673d1437b8", "PENDIENTE")
+    PARCIALMENTE = ("01905186-4ff0-7ece-84f3-65ab113a7ea7", "PARCIALMENTE")
+    TOTALMENTE = ("01905186-a604-74f2-a939-01a45e19b64f", "TOTALMENTE")
+    SALDADO = ("01905186-4ff0-7c46-8ff5-e4cb9fe41ac4", "SALDADO")
 
     def __new__(cls, id, descripcion):
         obj = object.__new__(cls)
