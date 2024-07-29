@@ -1,7 +1,7 @@
 import logging
 from sqlalchemy.exc import IntegrityError
 import pendulum
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 from uuid_extensions import uuid7
 from domain.entities.addendas.addendas import (
@@ -12,14 +12,17 @@ from domain.entities.catalogs.cat_taxes import CatTaxes
 from domain.entities.catalogs.object_status import ObjectStatus
 from domain.entities.credit.credit import CfdisRelationship
 from domain.entities.invoice.flat_fee import FlatFees
+from domain.entities.invoice.invoice_externals import InvoicesExternals, HeaderInvoicesExternal, DetailInvoicesExternal, RelationInvoicesExternal
 from domain.entities.invoice.not_air_sales import NotAirSaleInvoices
 from domain.repositories.addendas.addendas import RegisterAddendasRepository
 from domain.repositories.catalogs.cat_object import CatObjectRepository
 from domain.repositories.catalogs.cat_tax_repository import CatTaxesRepository
+from domain.repositories.customer.customers import CustomerRepository
 from domain.repositories.flat_fees.flat_fee import FlatFeeRepository
 from domain.repositories.invoice.invoice_repository import InvoiceRepository
 from domain.repositories.cfdis.cfdis import CFDIRepository
 from domain.repositories.not_air_sales.not_air_sales import NotAirSalesRepository
+from domain.repositories.invoice.invoice_repository import InvoiceExternalsData
 from domain.utils.constants import ErrorCode, Subsidiaries
 from result import Ok, Err
 from domain.utils.constants import TZ
@@ -28,6 +31,7 @@ from domain.entities.invoice.invoice_classification import InvoiceClassification
 from domain.utils.constants import TZ
 from domain.utils.data_sanitization_utils import deep_type_to_string, sanatize_data
 from domain.utils.replace_to_str import replace_to_str
+from domain.utils.response_message import ErrorMessage
 from domain.utils.status_enums import Facturas, FlatFee
 from domain.utils.validation_data import (
     validation_data,
@@ -40,6 +44,7 @@ from domain.repositories.catalogs.cat_sansa_rates_repository import (
     CatSansaRatesRepository,
 )
 from domain.entities.invoice.invoices import Invoices
+from domain.entities.invoice.invoice_externals import InvoicesExternals
 from domain.entities.catalogs.cat_sansa_airplanes import CatSansaAirplanes
 from domain.entities.catalogs.cat_sansa_rates import CatSansaRates
 from domain.entities.invoice.invoice_details import InvoiceDetails
@@ -72,6 +77,14 @@ from domain.entities.multi_pac.xml_set import (
     RelatedCFDI,
 )
 from domain.utils.data_sanitization_utils import deep_type_to_string
+from domain.utils.response_message import ErrorMessage, OkMessage
+from infrastructure.no_sql_session import NoSQLSessionManager
+from domain.repositories.mongo.mongo_manager import MongoDBClient
+from domain.repositories.mongo.mongo_parce_uuid import parse_data, is_valid_uuid
+from datetime import datetime
+from bson.binary import Binary
+import uuid
+from domain.utils.constants import SCHEMA_BILLING
 
 USER_ACTIONS = "MJTH"
 
@@ -83,6 +96,8 @@ def invoice_created(data, context):
     with SessionManager() as session_manager:
         repository = InvoiceRepository(Invoices, session_manager)
         register_addendas_repository = RegisterAddendasRepository(session_manager)
+        customer_repository = CustomerRepository(session_manager)
+
         email = context["email"]
 
         for global_invoice in data.get("invoice"):
@@ -102,12 +117,19 @@ def invoice_created(data, context):
 
             import_retained = global_invoice.get("import_retained")
             retained_discount = Decimal(0.0)
+            credit_days = customer_repository.get_credit_days(
+                global_invoice["invoice_fixed_data"]["customer_id"],
+                global_invoice["subsidiary_id"]
+            )
+            blocking_days = customer_repository.get_customer_blocking_date(
+                global_invoice["invoice_fixed_data"]["customer_id"],
+                global_invoice["subsidiary_id"]
+            )
 
-            if global_invoice.get("registers_addendas_headers"):
-                for register_header in global_invoice.get("registers_addendas_headers"):
-                    register_addendas_repository.add_header_register(
-                        RegistersAddendasHeaders(**register_header)
-                    )
+            if(blocking_days[1]):
+                blocking_days = blocking_days[0] + blocking_days[2]
+            else:
+                blocking_days = blocking_days[0]
 
             try:
                 data_invoice.customer_id = data_invoice_fixed.customer_id
@@ -118,6 +140,8 @@ def invoice_created(data, context):
                 data_invoice.created_by = email
                 data_invoice.updated_by = email
                 data_invoice.object_status_id = Facturas.EN_TRANSITO.value
+                data_invoice.date_maturity = data_invoice.date_invoice + timedelta(days=int(credit_days))
+                data_invoice.date_block_customer = data_invoice.date_invoice + timedelta(days=int(blocking_days))
 
                 discount = Decimal(0.0)
                 subtotal = Decimal(0.0)
@@ -172,14 +196,6 @@ def invoice_created(data, context):
                             subtotal += Decimal(detail_subtotal)
                             discount += Decimal(detail_discount)
 
-                            if details.get("registers_addendas_details"):
-                                for register_detail in details.get(
-                                    "registers_addendas_details"
-                                ):
-                                    register_addendas_repository.add_details_register(
-                                        RegistersAddendasDetails(**register_detail)
-                                    )
-
                 iva = float(subtotal) * tasa_iva
                 total = (
                     ((float(iva) + float(subtotal)) - float(discount))
@@ -233,6 +249,17 @@ def invoice_created(data, context):
                 if global_invoice.get("subsidiary_id") != Subsidiaries.NACIONAL:
                     local_billing(session_manager, global_invoice)
 
+                if global_invoice.get("registers_addendas_headers"):
+                    for register_header in global_invoice.get("registers_addendas_headers"):
+                        register_addendas_repository.add_header_register(
+                            RegistersAddendasHeaders(**register_header)
+                        )   
+                    
+                if global_invoice.get("registers_addendas_details"):
+                    for register_detail in global_invoice.get("registers_addendas_details"):
+                        register_addendas_repository.add_details_register(
+                            RegistersAddendasDetails(**register_detail)
+                        )
                 create_data_set_send(
                     global_invoice,
                     data_invoice,
@@ -685,7 +712,6 @@ def invoice_classification_insert(data, invoice_id, repository):
 
 
 def invoice_cuenta_terceros(data, invoice_id, invoice_detail_id, repository):
-
     try:
         if validate_cuenta_terceros(data):
             cuenta_tercero = InvoiceCuentaTerceros(**data)
@@ -700,7 +726,6 @@ def invoice_cuenta_terceros(data, invoice_id, invoice_detail_id, repository):
         return Ok(True)
     except Exception as e:
         return Err(f"Unexpected error: {str(e)}")
-
 
 @register_action("billing-collect.invoice.list.in")
 def invoices_list(data, context):
@@ -835,8 +860,36 @@ def get_taxes_by_subsidiary(filter: FilterBilling, context):
 @register_action("billing-collect.invoice-external.create.in")
 def invoice_external_created(data, context):
     try:
-        invoice_external_data = InvoiceExternal(**data)
+        system_id = data['system_id']
+        header_data = data['headerInvoiceData']
+        detail_data_list = data['detailInvoiceData']
+        relation_data = data['relations']
+        request_id = context.get('request_id')
+        if is_valid_uuid(request_id):
+            request_id = Binary.from_uuid(uuid.UUID(request_id))
+        else:
+            return Err(ErrorMessage.REQUEST_INVOICE_NOT_FOUND.value)
+        
+        consolidated_data = {
+            "_id": request_id,
+            "system_id": system_id,
+            "created_by": context["email"],
+            "created_at": datetime.now(),
+            "updated_by": context["email"], 
+            "updated_at": datetime.now(),
+            "headerInvoiceData": header_data,
+            "detailInvoiceData": detail_data_list,
+            "relations": relation_data
+        }
 
-    except Exception as e:
-        logger.error(f"Unexpected error in validate_amount_to_relate: {e}")
-        return Err(ErrorMessage.UNEXPECTED_ERROR.value)       
+        with NoSQLSessionManager(SCHEMA_BILLING) as session_manager:
+            mongo_client = MongoDBClient(session_manager.db)
+            invoice_external_repository = InvoiceExternalsData(mongo_client)
+
+            invoice_external_repository.add_invoice_externals_data("consolidated_invoices", consolidated_data)
+
+            return Ok(OkMessage.SUCCESS.value)
+
+    except ValueError as e:
+        logger.error(f"ValueError in invoice_external_created: {str(e)}")
+        return Err(ErrorMessage.INVALID_DATA.value)

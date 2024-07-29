@@ -1,6 +1,6 @@
 
 from sqlalchemy import update
-from domain.entities.customers.customers import CustomerAccounts, Customers
+from domain.entities.customers.customers import CustomerAccounts, Customers, SubsidiaryCustomerClassBlockDays, SubsidiaryCustomerCreditDays
 from domain.entities.customers.customer_address import CustomerAddress
 from domain.entities.customers.customer_names import CustomerNames
 from domain.entities.customers.customer_name_regimenfiscal import (
@@ -22,8 +22,7 @@ from datetime import datetime
 from typing import List, Optional
 from collections import defaultdict
 from sqlalchemy.orm import selectinload, aliased
-
-import uuid
+from sqlalchemy.orm.exc import NoResultFound
 
 class CustomerRepository:
     def __init__(self, session_manager) -> None:
@@ -433,6 +432,48 @@ class CustomerRepository:
         for result in results:
             addresses.append({"customer_address_id": result.customer_address_id, "street": result.street, "zip_code": result.zip_code, "locality": result.locality, "borough": result.borough, "outdoor_number": result.outdoor_number, "indoor_number": result.indoor_number, "neighborhood": result.neighborhood, "country": result.country, "state": result.state }) 
         return addresses
+    
+    def get_credit_days(self, customer_id, subsidiary_id):
+        query = select(
+            SubsidiaryCustomerCreditDays.credit_days
+        ).join(
+            Customers, 
+            and_(
+                Customers.cat_customer_classification_id == SubsidiaryCustomerCreditDays.cat_customer_classification_id,
+                SubsidiaryCustomerCreditDays.subsidiary_id == subsidiary_id
+            )
+        ).where(
+            Customers.customer_id == customer_id
+        )
+
+        try:
+            results = self.session_manager.session.exec(query).one()
+        except NoResultFound:
+            results = 0
+
+        return results
+    
+    def get_customer_blocking_date(self, customer_id, subsidiary_id):
+        query = select(
+            SubsidiaryCustomerClassBlockDays.block_days.label("block_days"),
+            Customers.customer_diamond.label("is_diamond"),
+            SubsidiaryCustomerClassBlockDays.customer_diamond_days.label("diamond_days")
+        ).join(
+            Customers,
+            and_(
+                Customers.cat_customer_classification_id == SubsidiaryCustomerClassBlockDays.cat_customer_classification_id,
+                SubsidiaryCustomerClassBlockDays.subsidiary_id == subsidiary_id
+            )
+        ).where(
+            Customers.customer_id == customer_id
+        )
+
+        try:
+            results = self.session_manager.session.exec(query).one()
+        except NoResultFound:
+            results = [0, 0, 0]
+
+        return results
     
     def update_customer(self, data: Customers):
         query = update(Customers).where(Customers.customer_id == data.customer_id).values(
