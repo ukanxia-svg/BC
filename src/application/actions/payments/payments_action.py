@@ -38,6 +38,7 @@ from domain.utils.validations_requests import (
     parse_request_payment_invoice_list,
 )
 import pendulum
+from domain.utils.status_enums import Pagos
 
 
 logger = logging.getLogger(__name__)
@@ -114,7 +115,7 @@ def partial_payment_create_in(information, context):
 
     for payment_info in payments_data:
         if "payment_id" in payment_info and len(payment_info) == 1:
-            update_data = {"object_status_id": "018ef37d-828a-7207-af1f-0c3aaa54db39"}
+            update_data = {"object_status_id": Pagos.ASOCIADO_COPAN.value}
             update = {payment_info["payment_id"]: update_data}
         else:
             tax = tax_repository.get_cat_taxes(payment_info.get("cat_tax_id"))
@@ -127,7 +128,7 @@ def partial_payment_create_in(information, context):
                     "subtotal_amount": subtotal_amount,
                     "tax_amount": tax_amount,
                     "subsidiary_id": "a6c95600-4146-431d-afe8-5fa5a6048725",
-                    "object_status_id": "018ef37c-426d-7221-a76b-45d3cdfcc882",
+                    "object_status_id": Pagos.SIN_APLICAR_COPAN.value,
                 }
             )
 
@@ -156,20 +157,6 @@ def get_payment_list(filters, context):
         return Ok(payments)
     except Exception as e:
         return Err(f"Unexpected error: {str(e)}")
-
-
-@register_action("billing-collect.payment.debug.in")
-@session_transaction
-def debug_payment(payment_info, context):
-    session = context.get("session")
-    payment_dict = payment_info.copy()
-    payment_dict.update(
-        {
-            "object_status_id": "018ef37c-938e-7ad0-9528-50c28ead6377",
-        }
-    )
-    PaymentRepository(session).update_payment(payment_dict)
-    return Ok("Debug created")
 
 
 @register_action("billing-collect.payment.disassociate.in")

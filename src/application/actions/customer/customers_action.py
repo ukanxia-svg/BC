@@ -39,11 +39,6 @@ def customer_create_in(information, context):
         usuario = context["email"]
         customer = information['customer']
 
-        if 'zip' in customer:
-            customer['zip_code'] = customer.pop('zip')
-
-        information['customer'] = customer
-
         json = CustomerRegister(**information)
      
         for item in json.customer_accounts:
@@ -67,6 +62,16 @@ def customer_create_in(information, context):
         data_customer_account.updated_at = pendulum.now(tz=TZ) 
         customer_account_repository.customer_accounts_add(data_customer_account)
 
+        if 'shared_customer' in information:
+            shared_customer = information['shared_customer']
+            shared_customer_repository = SharedCustomerRepository(session_manager)
+            shared_customer = SharedCustomers(**shared_customer)
+            shared_customer.created_by = usuario
+            shared_customer.updated_by = usuario
+            shared_customer.created_at = pendulum.now(tz=TZ)
+            shared_customer.updated_at = pendulum.now(tz=TZ)
+            shared_customer_repository.shared_customer_add(shared_customer)
+
         return Ok("Customer created")
 
 # cliente actualizado
@@ -75,18 +80,14 @@ def customer_update(information, context):
     with SessionManager() as session_manager:
         usuario = context["email"]
         customer = information['customer']
-        customer_repository = CustomerRepository(session_manager)
-
-        if 'zip' in customer:
-            customer['zip_code'] = customer.pop('zip')
-
-        information['customer'] = customer
-
+        shared_customer = information['shared_customer']
+        
         json = CustomerRegister(**information)
      
         for item in json.customer_accounts:
             lista_customer_accounts = item
 
+        customer_repository = CustomerRepository(session_manager)
         customer = deep_type_to_string(json.customer)
      
         data_customer = Customers(**customer)
@@ -96,12 +97,21 @@ def customer_update(information, context):
         data_customer.created_by = usuario
         data_customer.updated_at = pendulum.now(tz=TZ)
         customer_repository.update_customer(data_customer)
+
         customer_account_repository = CustomerAccountRepository(session_manager)
         data_customer_account.created_by = usuario
         data_customer_account.updated_by = usuario
         data_customer_account.created_at = pendulum.now(tz=TZ)
         data_customer_account.updated_at = pendulum.now(tz=TZ) 
         customer_account_repository.customer_accounts_update(data_customer_account)
+
+        shared_customer_repository = SharedCustomerRepository(session_manager)
+        shared_customer = SharedCustomers(**shared_customer)
+        shared_customer.created_by = usuario
+        shared_customer.updated_by = usuario
+        shared_customer.created_at = pendulum.now(tz=TZ)
+        shared_customer.updated_at = pendulum.now(tz=TZ)
+        shared_customer_repository.shared_customer_update(shared_customer)
 
     return Ok("Customer updated")
 
