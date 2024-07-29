@@ -49,9 +49,6 @@ def create_credit_note(data, context):
     try:
         with SessionManager() as session_manager:
             email = context["email"]
-            subtotals = 0
-            tax_amounts = 0
-            totals = 0
             ieps_amount = 0
 
             credit_note_repository = CreditNoteRepository(session_manager)
