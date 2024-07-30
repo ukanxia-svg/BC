@@ -652,12 +652,10 @@ class CustomerAccountRepository:
     def customer_accounts_add(self, customer_account: CustomerAccounts):
         self.session_manager.session.add(customer_account)
 
-    def customer_accounts_update(self, customer_account: CustomerAccounts):
-        query = update(CustomerAccounts).where(CustomerAccounts.customer_account_id == customer_account.customer_account_id).values(
-            customer_id = customer_account.customer_id,
-            account_group_sap_id = customer_account.account_group_sap_id,
-        )
+    def customer_accounts_delete(self, customer_id: str):
+        query = delete(CustomerAccounts).where(CustomerAccounts.customer_id == customer_id)
         self.session_manager.session.execute(query)
+        self.session_manager.session.flush()
 
 class SharedCustomerRepository:
     def __init__(self, session_manager) -> None:
