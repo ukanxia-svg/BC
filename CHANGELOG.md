@@ -1,3 +1,20 @@
+## 0.69.1 (2024-07-30)
+
+### Fix
+
+- **CU-86du7qhw7_Actulizacion-entidades-bankdeposit_SAMP**: Actualizacion de entidades bankdeposit
+
+## 0.69.0 (2024-07-29)
+
+### Feat
+
+- **Fields-are-deleted**: Fields are deleted when creating a credit note
+- **status**: Status funcionality in credit memo and invoices
+
+### Fix
+
+- **deleted-import**: import is deleted
+
 ## 0.68.0 (2024-07-29)
 
 ### BREAKING CHANGE
