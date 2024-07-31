@@ -1,3 +1,10 @@
+## 0.69.2 (2024-07-31)
+
+### Fix
+
+- carga de customer accounts
+- correccion en relacion de razon social con regimenes ficales
+
 ## 0.69.1 (2024-07-30)
 
 ### Fix
