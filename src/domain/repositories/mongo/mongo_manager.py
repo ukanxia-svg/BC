@@ -30,9 +30,9 @@ class MongoManger:
         
         if filter:
             pipeline.append(
-               {
-                   "$match" : self.get_filters(filter)
-               }
+                {
+                    "$match" : self.get_filters(filter)
+                }
             )
         
         if pagination.field_order:
@@ -60,4 +60,10 @@ class MongoManger:
         list = result.try_next()
         return list
 
-        
+class MongoDBClient:
+    def __init__(self, db):
+        self.db = db
+
+    def insert_document(self, collection_name, document):
+        collection = self.db[collection_name]
+        collection.insert_one(document)

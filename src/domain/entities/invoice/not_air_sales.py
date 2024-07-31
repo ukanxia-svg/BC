@@ -53,7 +53,7 @@ class NotAirSaleDetails(ModelBase, table=True):
     detail_number: Optional[int] = Field(default=0)
     name: Optional[str] = Field(default=None)
     not_air_sale_amount: Optional[float] = Field(default=None)
-    not_air_sale_profit: Optional[float] = Field(default=0)
+    not_air_sale_profit_amount: Optional[float] = Field(default=0)
     date_not_air_sale_detail: Optional[datetime.datetime] = Field(default=None)
     is_billed: Optional[bool] = Field(default=False)
     object_status_id: Optional[uuid.UUID] = Field(

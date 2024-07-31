@@ -1,3 +1,97 @@
+## 0.66.4 (2024-07-25)
+
+### Refactor
+
+- **remove-unnecessary-code-in-function**: Unnecessary code in fuction are removed
+
+## 0.66.3 (2024-07-24)
+
+### Fix
+
+- **add-space**: space is added
+- **change-change**: date change is changed
+- **delete-space**: space is deleted
+- **change-date**: date is changed
+- **merge**: Merge remote-tracking branch 'origin' into CU-86du5uu43-credit-notes-validations
+
+### Refactor
+
+- **filter-by-status**: invoices are filtered by status
+
+## 0.66.2 (2024-07-24)
+
+### Fix
+
+- **merge**: Merge remote-tracking branch 'origin' into CU-86du5uuqj-credit-notes-refact-dates
+- **add-space**: space is added
+
+### Refactor
+
+- **change-date**: date is changed
+- **Refactor-dates**: Date are refactored
+
+## 0.66.1 (2024-07-24)
+
+### Fix
+
+- Useless import
+- Changed commit for relationship
+
+## 0.66.0 (2024-07-24)
+
+### Feat
+
+- **changed-message-handler-version**: Ds message handler version is changed
+
+### Fix
+
+- **add-space**: space is added
+- **the-identation-is-modified**: The identation is modified in credit note details for
+
+### Refactor
+
+- **refact-credit-note-detail-insert**: The for is refactored to insert in credit note detail
+- **refactoring-in-credit-note**: credit note data storage refactoring
+
+## 0.65.0 (2024-07-24)
+
+## 0.64.0 (2024-07-24)
+
+### Feat
+
+- Days calculation for expiration
+
+### Fix
+
+- Deleted comments
+- Fix in insert invoice
+- Minor fixes
+
+## 0.63.1 (2024-07-22)
+
+### Fix
+
+- Actualización de archivo build.yaml
+
+## 0.63.0 (2024-07-19)
+
+### Fix
+
+- **CU-86du551ex-facturas-externas-JoseErnestoSamano**: New version ds-protobus in requirements.txt
+- **CU-86du3haw7-relation-invoice-promissory-notes-JoseErnestoSamano**: Invoice External data
+
+## 0.62.0 (2024-07-19)
+
+### Feat
+
+- **added-amount_retained**: amount_retained is added
+- **Added-type_retained**: type_retained is added
+- **taxes**: IEPS and VAT are added to the invoices that are sent the credit notes frontend
+
+### Fix
+
+- **deleted-space**: space is deleted
+
 ## 0.61.0 (2024-07-19)
 
 ### Feat
