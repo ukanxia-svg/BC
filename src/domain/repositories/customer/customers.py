@@ -1,5 +1,5 @@
 
-from sqlalchemy import update
+from sqlalchemy import delete, update
 from domain.entities.customers.customers import CustomerAccounts, Customers, SubsidiaryCustomerClassBlockDays, SubsidiaryCustomerCreditDays
 from domain.entities.customers.customer_address import CustomerAddress
 from domain.entities.customers.customer_names import CustomerNames
@@ -520,17 +520,10 @@ class CustomerNameRegimenRepository:
     def customer_regimen_add(self, customer_name_regimen: CustomerNameRegimenFiscal):
         self.session_manager.session.add(customer_name_regimen)
 
-    def customer_regimen_update(self, customer_name_regimen: CustomerNameRegimenFiscal):
-        query = update(CustomerNameRegimenFiscal).where(CustomerNameRegimenFiscal.customer_name_id == customer_name_regimen.customer_name_id).values(
-            cat_regimenfiscal_sat_id = customer_name_regimen.cat_regimenfiscal_sat_id,
-            object_status_id = customer_name_regimen.object_status_id,
-            is_preference = customer_name_regimen.is_preference,
-            updated_by = customer_name_regimen.updated_by,
-            updated_at = customer_name_regimen.updated_at,
-        )
+    def customer_regimen_delete(self, customer_name_id: str):
+        query = delete(CustomerNameRegimenFiscal).where(CustomerNameRegimenFiscal.customer_name_id == customer_name_id)
         self.session_manager.session.execute(query)
         self.session_manager.session.flush()
-
 
 class CustomerAddressRepository:
     def __init__(self, session_manager) -> None:
@@ -659,12 +652,10 @@ class CustomerAccountRepository:
     def customer_accounts_add(self, customer_account: CustomerAccounts):
         self.session_manager.session.add(customer_account)
 
-    def customer_accounts_update(self, customer_account: CustomerAccounts):
-        query = update(CustomerAccounts).where(CustomerAccounts.customer_account_id == customer_account.customer_account_id).values(
-            customer_id = customer_account.customer_id,
-            account_group_sap_id = customer_account.account_group_sap_id,
-        )
+    def customer_accounts_delete(self, customer_id: str):
+        query = delete(CustomerAccounts).where(CustomerAccounts.customer_id == customer_id)
         self.session_manager.session.execute(query)
+        self.session_manager.session.flush()
 
 class SharedCustomerRepository:
     def __init__(self, session_manager) -> None:
