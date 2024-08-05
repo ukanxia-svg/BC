@@ -6,9 +6,6 @@ from domain.entities.catalogs.cat_claveunidad_sat import CatClaveunidadSat
 from domain.entities.catalogs.cat_formapago_sat import CatFormaPagoSat
 from domain.entities.catalogs.cat_metodopago_sat import CatMetodoPagoSat
 from domain.entities.catalogs.cat_moneda_sat import CatMonedaSat
-from domain.entities.catalogs.cat_productos_servicios_sat import (
-    CatProductosServiciosSat,
-)
 from domain.entities.catalogs.cat_regimenfiscal_sat import CatRegimenfiscalSat
 from domain.entities.catalogs.cat_taxes import CatTaxes
 from domain.entities.companies.company import Company
@@ -32,7 +29,7 @@ from domain.repositories.invoice.invoice_repository import (
     InvoiceRepository,
 )
 from domain.utils.data_sanitization_utils import deep_type_to_string
-from domain.utils.replace_to_str import replace_none, replace_to_str
+from domain.utils.replace_to_str import replace_to_str
 from domain.utils.response_message import OkMessage
 from domain.utils.status_enums import Facturas, NotasDeCredito
 from infrastructure import session_manager
@@ -210,10 +207,170 @@ def create_credit_note(data, context):
                 data.get("credit_note_fixed_data"),
             )
 
+            create_data_set_send(
+                credit_note,
+                data.get("credit_note_details"),
+                data.get("credit_note_fixed_data"),
+            )
+
             return Ok(OkMessage.SUCCESSFUL_OPERATION.value)
     except Exception as e:
         logger.error(e)
         return Err(ErrorCode.UNEXPECTED_ERROR.value)
+
+
+def create_data_set_send(credit_note, credit_note_details, credit_note_fixed_data):
+    try:
+        regimen_fiscal_id = credit_note_fixed_data.get("cat_regimenfiscal_sat_id")
+        regimen_fiscal_entity = session_manager.session.get(
+            CatRegimenfiscalSat, regimen_fiscal_id
+        )
+
+        moneda_id = credit_note_fixed_data.get("moneda_sat_id")
+        moneda_entity = session_manager.session.get(CatMonedaSat, moneda_id)
+
+        iva_id = credit_note.get("iva_cat_taxes_id")
+        iva_entity = session_manager.session.get(CatTaxes, iva_id)
+
+        forma_pago_id = credit_note.get("cat_formapago_sat_id")
+        forma_pago_entity = session_manager.session.get(CatFormaPagoSat, forma_pago_id)
+
+        metodo_pago_id = credit_note.get("cat_metodopago_sat_id")
+        metodo_pago_entity = session_manager.session.get(
+            CatMetodoPagoSat, metodo_pago_id
+        )
+
+        clave_unidad_id = credit_note.get("cat_claveunidad_sat_id")
+        clave_unidad_entity = session_manager.session.get(
+            CatClaveunidadSat, clave_unidad_id
+        )
+
+        producto_servicio_id = credit_note.get("cat_claveunidad_sat_id")
+        producto_servicio_entity = session_manager.session.get(
+            CatClaveunidadSat, producto_servicio_id
+        )
+
+        company_ids = credit_note.get("company_id")
+        company_entity = session_manager.session.get(Company, company_ids)
+        regimen_fiscal_id_company = company_entity.regimen_fiscal_id
+        regimen_fiscal_entity_company = session_manager.session.get(
+            CatRegimenfiscalSat, regimen_fiscal_id_company
+        )
+
+        header = HeaderCreditNote(
+            total=str(credit_note.total),
+            tipoDocumento=credit_note.credit_note_id,
+            tipo_cambio=str(credit_note.exchange_rate),
+            subtotal=str(credit_note.subtotal),
+            observaciones=credit_note_details.description,
+            moneda=moneda_entity.short_name,
+            procesoId=str(1),
+            iva=str(round(float(credit_note.iva_amount), 2)),
+            sociedad=company_entity.society,
+            ivapct=str(float(iva_entity.tax_number)),
+            cfdiTipoRelacion=regimen_fiscal_entity.description,
+            totaldeTrasladosImpLoc=str(round(float(credit_note.iva_amount), 2)),
+            totaldeRetencionesImpLoc=str(
+                round(float(credit_note_details.iva_amount_withheld), 2)
+            ),
+            cfdiFormaPago=forma_pago_entity.name,
+            cfdiMetodoPago=metodo_pago_entity.name,
+            id_direccion_emision="",
+            regimen_fiscal_emisor=regimen_fiscal_entity_company.name,
+            lugar_expedicion=credit_note_fixed_data.zip_code or "",
+            num_cta_pago="",
+            impuestos=ImpuestosCreditNote(
+                totalImpuestosTrasladados=str(round(float(credit_note.iva_amount), 2)),
+                codigoMultiple="TrasladoConcepto",
+                traslado=[
+                    TrasladoCreditNote(
+                        cfdiImporte=str(
+                            float(credit_note_details.unit_price)
+                            * float(credit_note_details.unit_price)
+                        ),
+                        cfdiBase="",
+                        cfdiTasaOCuota="",
+                        CodigoMultiple="TrasladoConcepto",
+                        cfdiImpuesto="",
+                    )
+                ],
+            ),
+        )
+
+        client = Client(
+            name=credit_note_fixed_data.name,
+            short_name=credit_note_fixed_data.short_name,
+            rfc=credit_note_fixed_data.rfc,
+            email="",
+            idExterior="",
+            usocfdi_sat=credit_note_fixed_data.usocfdi_sat,
+            domicilio=Domicilio(
+                colonia=credit_note_fixed_data.locality,
+                codigo_postal=credit_note_fixed_data.zip_code,
+                calle=credit_note_fixed_data.street,
+                numero_exterior=credit_note_fixed_data.outdoor_number,
+                numero_interior=credit_note_fixed_data.indoor_number,
+                pais=credit_note_fixed_data.country,
+                estado=credit_note_fixed_data.state,
+                localidad=credit_note_fixed_data.locality,
+                municipio=credit_note_fixed_data.borough,
+            ),
+        )
+
+        emisor = Emisor(RI=company_entity.ri)
+
+        body = BodyCreditNote(
+            comentario=credit_note.comments,
+            descripcion=credit_note_details.description,
+            cfdiClaveUnidad=clave_unidad_entity.description,
+            cfdiClaveProdServ=producto_servicio_entity.descripcion,
+            u_x0020_de_x0020_M=clave_unidad_entity.description,
+            renglon=str(1),
+            precio_unitario=credit_note_details.unit_price,
+            cantidad=credit_note_details.quantity,
+            concepto=credit_note_details.description,
+            importe=str(
+                float(credit_note_details.unit_price)
+                * float(credit_note_details.unit_price)
+            ),
+            traslado=[
+                Traslado(
+                    cfdiTipoFactor="Tasa",
+                    cfdiImpuesto="",
+                    cfdiBase="",
+                    cfdiImporte="",
+                    cfdiTasaOCuota="",
+                    codigoMultiple="TrasladoConcepto",
+                )
+            ],
+        )
+
+        cfdi_relacionado = CfdiRelacionado(
+            cfdiUUID="", codigoMultiple="TrasladoConcepto"
+        )
+
+        final_result = {
+            "header": header,
+            "client": client,
+            "emisor": emisor,
+            "body": body,
+            "cfdiRelacionado": cfdi_relacionado,
+        }
+
+        xml_set = XmlSetCreditNote(**final_result)
+        print("------------------------")
+        print(deep_type_to_string(xml_set.model_dump()))
+        logger.info(f"{deep_type_to_string(xml_set.model_dump())}")
+
+        print("------------------------")
+
+        DOMAIN_EVENTS["billing-collect.credit-note.create.in"][0]["data"] = (
+            deep_type_to_string(xml_set.model_dump())
+        )
+
+    except Exception as e:
+        logger.error(f"Unexpected error: {str(e)}")
+        return Err(f"Unexpected error: {str(e)}")
 
 
 def create_data_set_send(credit_note, credit_note_details, credit_note_fixed_data):
