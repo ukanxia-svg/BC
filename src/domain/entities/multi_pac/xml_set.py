@@ -104,7 +104,16 @@ class Header(BaseModel):
     retencion: Optional[List[Retencion]] = Field(default=[], alias='retencion')
     related_cfdi: Optional[List[RelatedCFDI]]= Field (default=[], alias="related_cfdi")
 
+class ElectronicPostmarkSend(BaseModel):
+    electronic_postmark_id : str = Field(None, alias="electronic_postmark_id")
+    cfdi_id : str = Field(None, alias="cfdi_id")
+    country : str = Field(None, alias="country")
+    operation_type : str = Field(None, alias="operation_type")
+    tracking_folio : str = Field(None, alias="tracking_folio")
+    document_name : str = Field(None, alias="document_name")
+    
+
 class XmlSet(BaseModel):
-    cfdi_id: str = Field(None, alias='cfdi_id')
     header: Optional[Header] = Field(None, alias='header')
     body: Optional[List[Body]] = Field(None, alias='body')
+    electronic_postmark : Optional[ElectronicPostmarkSend] = Field(None, alias="electronic_postmark")

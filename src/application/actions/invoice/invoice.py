@@ -1,9 +1,10 @@
 import logging
+import random
 from sqlalchemy.exc import IntegrityError
 import pendulum
 from datetime import date, datetime, timedelta
 from decimal import Decimal
-from uuid_extensions import uuid7
+from uuid_extensions import uuid7, uuid7str
 from domain.entities.addendas.addendas import (
     RegistersAddendasDetails,
     RegistersAddendasHeaders,
@@ -11,7 +12,8 @@ from domain.entities.addendas.addendas import (
 from domain.entities.catalogs.cat_taxes import CatTaxes
 from domain.entities.catalogs.object_status import ObjectStatus
 from domain.entities.credit.credit import CfdisRelationship
-from domain.entities.invoice.flat_fee import FlatFees
+from domain.entities.invoice.electronic_postmark import ElectronicPostmark
+# from domain.entities.invoice.flat_fee import FlatFElectronicPostmarkees
 from domain.entities.invoice.invoice_externals import InvoicesExternals, HeaderInvoicesExternal, DetailInvoicesExternal, RelationInvoicesExternal
 from domain.entities.invoice.not_air_sales import NotAirSaleInvoices
 from domain.repositories.addendas.addendas import RegisterAddendasRepository
@@ -32,7 +34,7 @@ from domain.utils.constants import TZ
 from domain.utils.data_sanitization_utils import deep_type_to_string, sanatize_data
 from domain.utils.replace_to_str import replace_to_str
 from domain.utils.response_message import ErrorMessage
-from domain.utils.status_enums import Facturas, FlatFee
+from domain.utils.status_enums import DocumentTypes, Facturas, FlatFee
 from domain.utils.validation_data import (
     validation_data,
     validate_cuenta_terceros,
@@ -75,8 +77,10 @@ from domain.entities.multi_pac.xml_set import (
     Retencion,
     Traslado,
     RelatedCFDI,
-    AddendaValue
+    AddendaValue,
+    ElectronicPostmarkSend
 )
+
 from domain.utils.data_sanitization_utils import deep_type_to_string
 from domain.utils.response_message import ErrorMessage, OkMessage
 from infrastructure.no_sql_session import NoSQLSessionManager
@@ -84,7 +88,7 @@ from domain.repositories.mongo.mongo_manager import MongoDBClient
 from domain.repositories.mongo.mongo_parce_uuid import parse_data, is_valid_uuid
 from datetime import datetime
 from bson.binary import Binary
-import uuid
+# import uuid
 from domain.utils.constants import SCHEMA_BILLING
 
 USER_ACTIONS = "MJTH"
@@ -118,19 +122,19 @@ def invoice_created(data, context):
 
             import_retained = global_invoice.get("import_retained")
             retained_discount = Decimal(0.0)
-            credit_days = customer_repository.get_credit_days(
-                global_invoice["invoice_fixed_data"]["customer_id"],
-                global_invoice["subsidiary_id"]
-            )
-            blocking_days = customer_repository.get_customer_blocking_date(
-                global_invoice["invoice_fixed_data"]["customer_id"],
-                global_invoice["subsidiary_id"]
-            )
+            # credit_days = "customer_repository.get_credit_days("
+            #     # global_invoice["invoice_fixed_data"]["customer_id"],
+            #     # global_invoice["subsidiary_id"]
+            # # )"
+            # blocking_days = "customer_repository.get_customer_blocking_date("
+            #     # global_invoice["invoice_fixed_data"]["customer_id"],
+            #     # global_invoice["subsidiary_id"]
+            # )"
 
-            if(blocking_days[1]):
-                blocking_days = blocking_days[0] + blocking_days[2]
-            else:
-                blocking_days = blocking_days[0]
+            # if(blocking_days[1]):
+            #     blocking_days = blocking_days[0] + blocking_days[2]
+            # else:
+            #     blocking_days = blocking_days[0]
 
             try:
                 data_invoice.customer_id = data_invoice_fixed.customer_id
@@ -141,8 +145,8 @@ def invoice_created(data, context):
                 data_invoice.created_by = email
                 data_invoice.updated_by = email
                 data_invoice.object_status_id = Facturas.EN_TRANSITO.value
-                data_invoice.date_maturity = data_invoice.date_invoice + timedelta(days=int(credit_days))
-                data_invoice.date_block_customer = data_invoice.date_invoice + timedelta(days=int(blocking_days))
+                # data_invoice.date_maturity = data_invoice.date_invoice + timedelta(days=int(credit_days))
+                # data_invoice.date_block_customer = data_invoice.date_invoice + timedelta(days=int(blocking_days))
 
                 discount = Decimal(0.0)
                 subtotal = Decimal(0.0)
@@ -261,15 +265,16 @@ def invoice_created(data, context):
                         register_addendas_repository.add_details_register(
                             RegistersAddendasDetails(**register_detail)
                         )
-                create_data_set_send(
+                tracking =  create_data_set_send(
                     global_invoice,
                     data_invoice,
                     data_invoice_details,
                     data_invoice_fixed,
                     general_public_info,
+                    repository
                 )
 
-                return Ok("invoice created successful")
+                return Ok(f"invoice created successful: {str(tracking)}")
             except Exception as e:
                 return Err(f"Unexpected error: {str(e)}")
 
@@ -290,7 +295,7 @@ def local_billing(session_manager, invoice):
                 not_air_sale_invoice.get("not_air_sale_detail_id")
             )
 
-def create_data_set_send(data, data_invoice, data_invoice_details, data_invoice_fixed, data_general_public):
+def create_data_set_send(data, data_invoice, data_invoice_details, data_invoice_fixed, data_general_public, repository):
   
     try:
         fixed_data_set = FixedData(
@@ -550,7 +555,39 @@ def create_data_set_send(data, data_invoice, data_invoice_details, data_invoice_
                 )
                 header_set.addenda_header.append(addenda_to_head)
 
-        xml_set = XmlSet(header=header_set, body=body_set, cfdi_id=data_invoice.invoice_id)
+        electronic_next_val = repository.get_tracking_folio_next()
+        
+
+        tracking_folio =  int(electronic_next_val)
+        uuid_postmark = uuid7str()
+        date_now = datetime.now()
+        date_formatted = date_now.strftime('%Y%m%d')
+        hour_formatted = date_now.strftime('%H%M%S')
+
+
+        electronic_postmark_data = ElectronicPostmark(
+            electronic_postmark_id = uuid_postmark,
+            cfdi_id = data_invoice.invoice_id,
+            postmark_backup_id   =uuid_postmark,
+            country = "MEX",
+            operation_type = "ALTA",
+            tracking_folio=tracking_folio,
+            document_name= "00" + str(tracking_folio)+"_1_Factura_"+ date_formatted + "_" + hour_formatted,
+            object_status_id=Generico.ACTIVO.value,
+            cat_document_type_id= DocumentTypes.FACTURA.value
+        )
+        repository.insert(electronic_postmark_data)
+
+        electronic_postmark_transfer = ElectronicPostmarkSend(
+            cfdi_id=electronic_postmark_data.cfdi_id,
+            electronic_postmark_id = str(replace_to_str(uuid_postmark)),
+            country = electronic_postmark_data.country,
+            operation_type = electronic_postmark_data.operation_type,
+            tracking_folio = str(electronic_postmark_data.tracking_folio),
+            document_name = electronic_postmark_data.document_name
+        )
+
+        xml_set = XmlSet(header=header_set, body=body_set, electronic_postmark=electronic_postmark_transfer)
         print("------------------------") 
         logger.info(f"{deep_type_to_string(xml_set.model_dump())}")
         print("------------------------")
@@ -558,6 +595,7 @@ def create_data_set_send(data, data_invoice, data_invoice_details, data_invoice_
         DOMAIN_EVENTS["billing-collect.invoice.create.in"][0]["data"] = (
             deep_type_to_string(xml_set.model_dump())
         )
+        return electronic_next_val
 
     except Exception as e:
         logger.error(f"Unexpected error: {str(e)}")
