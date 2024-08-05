@@ -1,5 +1,4 @@
 import logging
-import random
 from sqlalchemy.exc import IntegrityError
 import pendulum
 from datetime import date, datetime, timedelta
@@ -13,7 +12,7 @@ from domain.entities.catalogs.cat_taxes import CatTaxes
 from domain.entities.catalogs.object_status import ObjectStatus
 from domain.entities.credit.credit import CfdisRelationship
 from domain.entities.invoice.electronic_postmark import ElectronicPostmark
-# from domain.entities.invoice.flat_fee import FlatFElectronicPostmarkees
+from domain.entities.invoice.flat_fee import FlatFElectronicPostmarkees
 from domain.entities.invoice.invoice_externals import InvoicesExternals, HeaderInvoicesExternal, DetailInvoicesExternal, RelationInvoicesExternal
 from domain.entities.invoice.not_air_sales import NotAirSaleInvoices
 from domain.repositories.addendas.addendas import RegisterAddendasRepository
@@ -88,7 +87,6 @@ from domain.repositories.mongo.mongo_manager import MongoDBClient
 from domain.repositories.mongo.mongo_parce_uuid import parse_data, is_valid_uuid
 from datetime import datetime
 from bson.binary import Binary
-# import uuid
 from domain.utils.constants import SCHEMA_BILLING
 
 USER_ACTIONS = "MJTH"
@@ -122,19 +120,19 @@ def invoice_created(data, context):
 
             import_retained = global_invoice.get("import_retained")
             retained_discount = Decimal(0.0)
-            # credit_days = "customer_repository.get_credit_days("
-            #     # global_invoice["invoice_fixed_data"]["customer_id"],
-            #     # global_invoice["subsidiary_id"]
-            # # )"
-            # blocking_days = "customer_repository.get_customer_blocking_date("
-            #     # global_invoice["invoice_fixed_data"]["customer_id"],
-            #     # global_invoice["subsidiary_id"]
-            # )"
-
-            # if(blocking_days[1]):
-            #     blocking_days = blocking_days[0] + blocking_days[2]
-            # else:
-            #     blocking_days = blocking_days[0]
+            credit_days = customer_repository.get_credit_days(
+                 global_invoice["invoice_fixed_data"]["customer_id"],
+                 global_invoice["subsidiary_id"]
+             )
+            blocking_days = customer_repository.get_customer_blocking_date(
+                 global_invoice["invoice_fixed_data"]["customer_id"],
+                 global_invoice["subsidiary_id"]
+             )
+ 
+            if(blocking_days[1]):
+                 blocking_days = blocking_days[0] + blocking_days[2]
+            else:
+                 blocking_days = blocking_days[0]
 
             try:
                 data_invoice.customer_id = data_invoice_fixed.customer_id
@@ -145,8 +143,8 @@ def invoice_created(data, context):
                 data_invoice.created_by = email
                 data_invoice.updated_by = email
                 data_invoice.object_status_id = Facturas.EN_TRANSITO.value
-                # data_invoice.date_maturity = data_invoice.date_invoice + timedelta(days=int(credit_days))
-                # data_invoice.date_block_customer = data_invoice.date_invoice + timedelta(days=int(blocking_days))
+                data_invoice.date_maturity = data_invoice.date_invoice + timedelta(days=int(credit_days))
+                data_invoice.date_block_customer = data_invoice.date_invoice + timedelta(days=int(blocking_days))
 
                 discount = Decimal(0.0)
                 subtotal = Decimal(0.0)
