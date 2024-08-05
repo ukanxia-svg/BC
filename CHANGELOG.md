@@ -1,3 +1,53 @@
+## 0.69.3 (2024-08-05)
+
+### Refactor
+
+- **changed-description-cc**: cc description changed to cost_center_description
+
+## 0.69.2 (2024-07-31)
+
+### Fix
+
+- carga de customer accounts
+- correccion en relacion de razon social con regimenes ficales
+
+## 0.69.1 (2024-07-30)
+
+### Fix
+
+- **CU-86du7qhw7_Actulizacion-entidades-bankdeposit_SAMP**: Actualizacion de entidades bankdeposit
+
+## 0.69.0 (2024-07-29)
+
+### Feat
+
+- **Fields-are-deleted**: Fields are deleted when creating a credit note
+- **status**: Status funcionality in credit memo and invoices
+
+### Fix
+
+- **deleted-import**: import is deleted
+
+## 0.68.0 (2024-07-29)
+
+### BREAKING CHANGE
+
+- Se actualizan los UUID en el archivo de status_enums a la nueva version V7
+
+### Fix
+
+- **CU-86du83jd8-Actualizacion-Status-JoseErnestoSamano**: Actualizacion de UUID
+
+## 0.67.0 (2024-07-29)
+
+### Feat
+
+- se agraga nueva version de protobus 1.37.2
+
+### Fix
+
+- actualizacion de guardado de cliente
+
 ## 0.66.4 (2024-07-25)
 
 ### Refactor

@@ -1,9 +1,6 @@
 from domain.strategies.query_strategy import QueryStrategy
-
-from domain.entities.catalogs.cat_invoice_subcategories import CatInvoiceSubTypes
 from domain.entities.catalogs.cat_status import CatStatus
 from domain.entities.catalogs.object_status import ObjectStatus
-from domain.strategies.query_strategy import QueryStrategy
 
 
 class CombinedStatusJoinStrategy(QueryStrategy):
