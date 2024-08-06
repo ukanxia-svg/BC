@@ -298,3 +298,11 @@ class CompanyRepository(BaseRepository):
         query = select(Company.issuing_company_id).where(Company.company_id == company_id)
 
         return self.session_manager.session.exec(query).one()
+    
+    def company_add(self, company: Company):
+        self.session_manager.session.add(company)
+        self.session_manager.session.flush()
+
+    def company_product_add(self, company_product: CompanyProducts):
+        self.session_manager.session.add(company_product)
+        self.session_manager.session.flush()
