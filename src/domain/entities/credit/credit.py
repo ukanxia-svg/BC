@@ -103,7 +103,7 @@ class CreditNote(ModelBase, table=True):
     subsidiary_id: Optional[uuid.UUID] = Field(default=None)
     object_status_id: Optional[uuid.UUID] = Field(default=None)
     cost_center: Optional[str] = Field(default=None)
-    description_cc: Optional[str] = Field(default=None)
+    cost_center_description: Optional[str] = Field(default=None)
     subject_id: Optional[uuid.UUID] = Field(
         default=None,
         foreign_key=f"{SCHEMA_BILLING}.subjects.subject_id",
