@@ -87,8 +87,8 @@ class NotasDeCredito(Enum):
 
 @unique
 class Generico(Enum):
-    INACTIVO = ("744deee0-304c-48c7-a21d-d2a9d6623813", "INACTIVO")
-    ACTIVO = ("fa81c17a-8a85-4329-9b07-3612251ccfbf", "ACTIVO")
+    INACTIVO = ("01905186-a603-73e8-b0ea-71a7c933178a", "INACTIVO")
+    ACTIVO = ("01905186-4ff0-7041-93a3-404eff394ff9", "ACTIVO")
 
     def __new__(cls, id, descripcion):
         obj = object.__new__(cls)
@@ -99,10 +99,10 @@ class Generico(Enum):
 
 @unique
 class DocumentTypes(Enum):
-    FACTURA = ("b2f7834e-f9f0-4a3e-a8c5-5b5cd4295450",)
-    NOTA_CREDITO = "24b38e50-44fc-41d6-ad36-93cc01d87fee"
-    RECIBO = "47c6cc04-69cd-4018-9896-fdd97dee0bb7"
-    PAGO = "efd90bf5-2f12-481e-9b4e-04b639285221"
+    FACTURA = ("019051c3-b390-7e3a-bf88-1eb4b8bd424d",)
+    NOTA_CREDITO = "019051c3-b390-7c16-b831-b7bd3c09d360"
+    RECIBO = "019051c3-b390-706d-a25f-29a45cca9203"
+    PAGO = "019051c3-b390-7982-b6e0-2707a9a42fc1"
 
     def __new__(cls, id):
         obj = object.__new__(cls)
