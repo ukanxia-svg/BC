@@ -18,6 +18,7 @@ from domain.entities.invoice.flat_fee import FlatFees
 from domain.entities.invoice.invoice_externals import InvoicesExternals
 from domain.entities.invoice.not_air_sales import NotAirSaleInvoices
 from domain.entities.contracts.balances_contracts import balances_contracts
+from domain.entities.filter import FilterContract
 from domain.repositories.addendas.addendas import RegisterAddendasRepository
 from domain.repositories.catalogs.cat_object import CatObjectRepository
 from domain.repositories.catalogs.cat_tax_repository import CatTaxesRepository
@@ -101,9 +102,9 @@ def invoice_created(data, context):
             exchange_rate = global_invoice.get("exchange_rate")
             general_public_info = global_invoice.get("general_public")
             data_invoice_details = global_invoice.get("invoice_details")
-            # data_invoice_classification = InvoiceClassification(
-            #     **global_invoice.get("invoice_classification")
-            # )
+            data_invoice_classification = InvoiceClassification(
+                **global_invoice.get("invoice_classification")
+            )
             data_general_public = None
             amount_retained = 0
             type_retained = None
@@ -187,22 +188,6 @@ def invoice_created(data, context):
                                         RegistersAddendasDetails(**register_detail)
                                     )
 
-                for contract in global_invoice.get("contracts"):
-                    if global_invoice.get("contracts"):
-                        data_invoice_contracts = global_invoice.get("contracts")
-                        for contracts in data_invoice_contracts:
-                            contract_id = contracts.get('contract_id')
-                            amount_to_bill = contracts.get('amount_to_bill')
-                            
-                            available_to_bill = validate_balance_contract(contract_id, amount_to_bill, session_manager)
-
-                            if available_to_bill == False:
-                                return Err("Contract can not be invoiced")
-                            else:
-                                data_balance_repository =  ContractRepository(session_manager)
-                                data_balance_repository.update_invoiced_amount_balance_contract(contract_id, amount_to_bill)
-
-                
                 iva = float(subtotal) * tasa_iva
                 total = (
                     ((float(iva) + float(subtotal)) - float(discount))
@@ -218,6 +203,34 @@ def invoice_created(data, context):
                 data_invoice.type_retained = type_retained
                 repository.insert(data_invoice)
 
+                if global_invoice.get("contracts"):
+                    data_invoice_contracts = global_invoice.get("contracts")
+                    for contracts in data_invoice_contracts:
+                        contract_invoice_id = contracts.get('contract_invoice_id')
+                        invoice_id = contracts.get('invoice_id')
+                        contract_id = contracts.get('contract_id')
+                        amount_to_bill = contracts.get('amount_to_bill')
+                        percentage = contracts.get('percentage')
+                        contract_total_related = contracts.get('total_amount')
+                        contract_subtotal_related = amount_to_bill
+                        object_status_id = contracts.get('object_status_id')
+                        
+                        available_to_bill, failed_contract_name = validate_balance_contract(contract_id, amount_to_bill, session_manager)
+
+                        if available_to_bill is False:
+                            raise Exception (f'{ErrorCode.CONTRACT_BALANCE_ERROR.value}' + ' {}'.format(failed_contract_name))
+                        else:
+                            contract_repository =  ContractRepository(session_manager)
+                            contract_repository.update_invoiced_amount_balance_contract(contract_id, amount_to_bill)                           
+
+                            iva = float(contract_subtotal_related) * tasa_iva
+                            contract_total_related = (float(iva) + float(contract_subtotal_related))                           
+
+                            claves_contract_invoice = ['contract_invoice_id','invoice_id','contract_id', 'amount_to_bill','percentage','total_amount','subtotal_amount', 'object_status_id']
+                            valores_contract_invoice = [contract_invoice_id,invoice_id, contract_id,amount_to_bill, percentage, contract_total_related, contract_subtotal_related, object_status_id]
+                            diccionario_contract_invoice = deep_type_to_string(dict(zip(claves_contract_invoice, valores_contract_invoice)))
+                            contract_repository.contract_invoice_add(ContractsInvoice(**diccionario_contract_invoice))
+                            
                 cfdi_repository = CFDIRepository(session_manager)
                 proxy = StatusProxy()
 
@@ -248,10 +261,10 @@ def invoice_created(data, context):
                     data_general_public.updated_by = email
                     repository.insert(data_general_public)
 
-                # if data_invoice_classification:
-                #     invoice_classification_insert(
-                #         data_invoice_classification, data_invoice.invoice_id, repository
-                #     )
+                if data_invoice_classification:
+                    invoice_classification_insert(
+                        data_invoice_classification, data_invoice.invoice_id, repository
+                    )
 
                 if global_invoice.get("subsidiary_id") != Subsidiaries.NACIONAL:
                     local_billing(session_manager, global_invoice)
@@ -266,34 +279,34 @@ def invoice_created(data, context):
 
                 return Ok("invoice created successful")
             except Exception as e:
-                return Err(f"Unexpected error: {str(e)}")
+                raise Exception(f'{ErrorCode.INVOICE_CREATE_ERROR.value}')
 
 def validate_balance_contract(contract_id, amount_to_bill, pSession_manager):
 
-        has_balance = True
+        has_balance = False
         data_balance_repository =  ContractRepository(pSession_manager)
         data_balance = data_balance_repository.get_contract_invoiced_amount(contract_id)
 
         if data_balance:
             for data_balance_item in data_balance:
+                contract_name = data_balance_item.get('contract_name')
                 contract_amount = data_balance_item.get('contract_amount')
                 invoiced_amount = data_balance_item.get('invoiced_amount') 
                 overbill_authorization = data_balance_item.get('overbill_authorization')
                 overbill_ammount = data_balance_item.get('overbill_amount')
         
-        if float(amount_to_bill) < float(contract_amount):
+        if overbill_authorization is True:
             available_amount = float(contract_amount) - float(invoiced_amount)
-            if float(amount_to_bill) < float(available_amount):
-                has_balance= True                
-            else:
-                if overbill_authorization == True:
-                    available_amount = available_amount + int(overbill_ammount)
-                    if float(amount_to_bill) < float(available_amount):
-                        has_balance= True
-                    else: 
-                        has_balance = False      
-                    
-        return has_balance
+            total_available_amount = float(available_amount) + float(overbill_ammount)
+            if float(total_available_amount) >= float(amount_to_bill):
+                has_balance = True
+            
+        else:
+            available_amount = float(contract_amount) - float(invoiced_amount)
+            if float(amount_to_bill) <= float(available_amount):
+                has_balance= True
+        
+        return has_balance, contract_name
 
 def local_billing(session_manager, invoice):
     if invoice.get("flat_fees"):
