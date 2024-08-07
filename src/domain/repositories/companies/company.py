@@ -1,5 +1,8 @@
-from sqlalchemy import MetaData
+from sqlalchemy import MetaData, update
 from sqlalchemy.orm import joinedload
+from domain.entities.catalogs.cat_object import CatObjects
+from domain.entities.catalogs.cat_status import CatStatus
+from domain.entities.catalogs.object_status import ObjectStatus
 from domain.entities.companies.company import Company
 from domain.entities.companies.products import Products
 from domain.entities.companies.company_products import CompanyProducts
@@ -306,3 +309,59 @@ class CompanyRepository(BaseRepository):
     def company_product_add(self, company_product: CompanyProducts):
         self.session_manager.session.add(company_product)
         self.session_manager.session.flush()
+
+    def company_update(self, company: Company):
+        query = update(Company).where(Company.company_id == company.company_id).values(
+            name=company.name,
+            short_name=company.short_name,
+            long_name=company.long_name,
+            object_status_id=company.object_status_id,
+            created_by=company.created_by,
+            updated_by=company.updated_by,
+            society=company.society,
+            zip_code=company.zip_code,
+            issuing_company_id=company.issuing_company_id,
+            ri=company.ri,
+            regimen_fiscal_id=company.regimen_fiscal_id,
+        )
+        self.session_manager.session.flush()
+
+    def company_product_update(self, company_id: str, company_products: List[dict]):
+        query = select(CompanyProducts).where(CompanyProducts.company_id == company_id)
+        original_company_products = self.session_manager.session.execute(query).scalars().all()
+        original_ids = [str(company_product.company_product_id) for company_product in original_company_products]
+        incoming_ids = [str(company_product["company_product_id"]) for company_product in company_products]
+
+        update_company_products = [company_product for company_product in original_company_products if str(company_product.company_product_id) in incoming_ids]
+        new_company_products = [CompanyProducts(**company_product) for company_product in company_products if company_product["company_product_id"] not in original_ids]
+        deactivated_company_products = [company_product for company_product in original_company_products if str(company_product.company_product_id) not in incoming_ids]
+
+        for company_product in update_company_products:
+            query = update(CompanyProducts).where(CompanyProducts.company_product_id == company_product.company_product_id).values(
+                company_id=company_id,
+                product_id=company_product.product_id,
+            )
+            self.session_manager.session.execute(query)
+            self.session_manager.session.flush()
+        
+        query = (
+            select(ObjectStatus)
+            .join(
+                CatObjects, CatObjects.cat_object_id == ObjectStatus.cat_object_id
+            )
+            .join(CatStatus, CatStatus.cat_status_id == ObjectStatus.cat_status_id)
+            .where(CatObjects.name == 'GENERICO')
+            .where(CatStatus.name == 'INACTIVO')
+            .order_by(CatObjects.cat_object_id)
+        )
+        generic_inactive_status = self.session_manager.session.execute(query).scalar_one()
+        for company_product in deactivated_company_products:
+            query = update(CompanyProducts).where(CompanyProducts.company_product_id == company_product.company_product_id).values(
+                object_status_id=generic_inactive_status.object_status_id
+            )
+            self.session_manager.session.execute(query)
+            self.session_manager.session.flush()
+
+        for company_product in new_company_products:
+            company_product.company_id = company_id
+            self.company_product_add(company_product)

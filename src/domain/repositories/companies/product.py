@@ -1,3 +1,4 @@
+from typing import List
 from sqlalchemy import MetaData, select, update
 from domain.entities.catalogs.cat_object import CatObjects
 from domain.entities.catalogs.cat_status import CatStatus
@@ -32,7 +33,7 @@ class ProductsRepository(BaseRepository):
         self.session_manager.session.execute(query)
         self.session_manager.session.flush()
 
-    def company_products_update(self, product_id: str, company_products: list):
+    def company_products_update(self, product_id: str, company_products: List[dict]):
         query = select(CompanyProducts).where(CompanyProducts.product_id == product_id)
         original_company_products = self.session_manager.session.execute(query).scalars().all()
         original_ids = [str(company_product.company_product_id) for company_product in original_company_products]
@@ -45,7 +46,7 @@ class ProductsRepository(BaseRepository):
         for company_product in update_company_products:
             query = update(CompanyProducts).where(CompanyProducts.company_product_id == company_product.company_product_id).values(
                 company_id=company_product.company_id,
-                product_id=company_product.product_id,
+                product_id=product_id,
             )
             self.session_manager.session.execute(query)
             self.session_manager.session.flush()
