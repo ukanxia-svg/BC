@@ -5,12 +5,8 @@ from sqlalchemy.exc import IntegrityError
 import pendulum
 from datetime import date, datetime, timedelta
 from decimal import Decimal
-<<<<<<< HEAD
 from sqlmodel import Session
 from uuid_extensions import uuid7
-=======
-from uuid_extensions import uuid7, uuid7str
->>>>>>> dev
 from domain.entities.addendas.addendas import (
     RegistersAddendasDetails,
     RegistersAddendasHeaders,
@@ -32,11 +28,8 @@ from domain.repositories.flat_fees.flat_fee import FlatFeeRepository
 from domain.repositories.invoice.invoice_repository import InvoiceRepository
 from domain.repositories.cfdis.cfdis import CFDIRepository
 from domain.repositories.not_air_sales.not_air_sales import NotAirSalesRepository
-<<<<<<< HEAD
 from domain.repositories.Contract.contract import ContractRepository
-=======
 from domain.repositories.invoice.invoice_repository import InvoiceExternalsData
->>>>>>> dev
 from domain.utils.constants import ErrorCode, Subsidiaries
 from result import Ok, Err
 from domain.utils.constants import TZ
