@@ -91,7 +91,6 @@ def get_subsidiary_id(data, context):
     
 @register_action("system.company.created")
 def create_company(information, context):
-    print("---> create_company")
     try:
         with SessionManager() as session_manager:
             usuario = context["email"]
@@ -117,7 +116,6 @@ def create_company(information, context):
     
 @register_action("system.company.updated")
 def update_company(information, context):
-    print("---> update_company")
     try:
         with SessionManager() as session_manager:
             usuario = context["email"]
