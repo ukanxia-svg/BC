@@ -3,6 +3,7 @@ __pycache__/
 *.py[cod]
 *$py.class
 
+.idea
 # Carpeta de entorno virtual de Python (por ejemplo, virtualenv o venv)
 venv/
 env/
