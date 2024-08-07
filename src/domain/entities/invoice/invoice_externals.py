@@ -1,20 +1,20 @@
-from datetime import datetime
-from typing import TYPE_CHECKING, List
-
+from uuid_extensions import uuid7
 from domain.utils.constants import SCHEMA_BILLING
 from ..base_entity import ModelBase
-from sqlmodel import Field, Relationship
+from sqlmodel import Field
 import uuid
+
 
 class InvoicesExternals(ModelBase, table=True):
     __tablename__ = "invoices_externals_data"
     __table_args__ = {"schema": SCHEMA_BILLING, "extend_existing": True}
-    system_id: uuid.UUID = Field(primary_key=True, default=None)
+    system_id: uuid.UUID = Field(default_factory=uuid7, primary_key=True)
+
 
 class HeaderInvoicesExternal(ModelBase, table=True):
     __tablename__ = "header_invoice_data"
     __table_args__ = {"schema": SCHEMA_BILLING, "extend_existing": True}
-    header_id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    header_id: uuid.UUID = Field(default_factory=uuid7, primary_key=True)
     ri_emisor: int = Field(default=None)
     cliente_id: uuid.UUID = Field(default=None)
     direccion_id: uuid.UUID = Field(default=None)
@@ -34,10 +34,11 @@ class HeaderInvoicesExternal(ModelBase, table=True):
     tasaIva_id: uuid.UUID = Field(default=None)
     poliza_id: uuid.UUID = Field(default=None)
 
+
 class DetailInvoicesExternal(ModelBase, table=True):
     __tablename__ = "detail_invoice_data"
     __table_args__ = {"schema": SCHEMA_BILLING, "extend_existing": True}
-    detail_id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    detail_id: uuid.UUID = Field(default_factory=uuid7, primary_key=True)
     concepto: str = Field(default=None)
     cantidad: int = Field(default=None)
     preciounitario: float = Field(default=None)
@@ -51,8 +52,9 @@ class DetailInvoicesExternal(ModelBase, table=True):
     caRegimenfiscal: uuid.UUID = Field(default=None)
     caCp: float = Field(default=None)
 
+
 class RelationInvoicesExternal(ModelBase, table=True):
     __tablename__ = "relation_invoice_data"
     __table_args__ = {"schema": SCHEMA_BILLING, "extend_existing": True}
-    relation_id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    relation_id: uuid.UUID = Field(default_factory=uuid7, primary_key=True)
     retationtype_id: uuid.UUID = Field(default=None)

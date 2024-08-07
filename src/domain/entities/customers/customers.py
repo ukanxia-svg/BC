@@ -50,7 +50,6 @@ class Customers(ModelBase, table=True):
     cie_sap: str = Field(default=None, max_length=255)
     subsidiary_id: str = Field(default=None, foreign_key=f"{SCHEMA_BILLING}.subsidiaries.subsidiary_id")
     object_status_id: uuid.UUID = Field(default=None, foreign_key=f"{SCHEMA_BILLING}.object_status.object_status_id")
-
     link_customer_name: List["CustomerNames"] = Relationship(
         back_populates="customer_data_customer_name"
     )
@@ -66,12 +65,14 @@ class Customers(ModelBase, table=True):
     link_subsidiary: "Subsidiaries" = Relationship(
         back_populates="link_customers"
     )
+    cat_customer_classification_id: Optional[uuid.UUID] = Field(default=None)
+    customer_diamond: Optional[int] = Field(default=0)
 
 class BaseEntity(Base):
     __table_args__ = {"schema": SCHEMA_BILLING, "extend_existing": True}
     created_by: Optional[str] = Field(default=None)
     updated_by: Optional[str] = Field(default=None)
-    created_at: datetime.datetime = Field(default= None) #pendulum.now(tz=TZ)
+    created_at: datetime.datetime = Field(default= None)
     updated_at: datetime.datetime = Field(default=None)
 class BaseCatalogEntity(BaseEntity):
     name: Optional[str] = Field(default=None)
@@ -112,9 +113,34 @@ class CustomerRegister(Base):
     contacts: List[Contacts]
     customer_contacts: List[CustomerContacts]
     customer_accounts: List[CustomerAccounts]
+    
+class SubsidiaryCustomerCreditDays(ModelBase, table=True):
+    __tablename__ = "subsidiary_customer_class_credit_days"
+    __table_args__ = {"schema": SCHEMA_BILLING, "extend_existing": True }
+    __primary_key__ = "subsidiary_customer_class_credit_day_id"
+    subsidiary_customer_class_credit_day_id: uuid.UUID = Field(default=None, primary_key=True)
+    subsidiary_id: uuid.UUID = Field(
+        default=None,
+        foreign_key=f"{SCHEMA_BILLING}.subsidiaries.subsidiary_id"
+    )
+    cat_customer_classification_id: Optional[uuid.UUID] = Field(
+        default=None,
+        foreign_key= f"{SCHEMA_BILLING}.cat_customer_classification.cat_customer_classification_id"    
+    )
+    credit_days: Optional[int] = Field(default=0)
 
-
-    # link_shared_customers: list["SharedCustomers"] = Relationship(back_populates="link_customers")
-    # link_subsidiary: "Subsidiaries" = Relationship(
-    #     back_populates="link_customers"
-    # )
+class SubsidiaryCustomerClassBlockDays(ModelBase, table=True):
+    __tablename__ = "subsidiary_customer_class_block_days"
+    __table_args__ = {"schema": SCHEMA_BILLING, "extend_existing": True }
+    __primary_key__ = "subsidiary_customer_class_credit_day_id"
+    subsidiary_customer_class_block_day_id: uuid.UUID = Field(default=None, primary_key=True)
+    subsidiary_id: uuid.UUID = Field(
+        default=None,
+        foreign_key=f"{SCHEMA_BILLING}.subsidiaries.subsidiary_id"
+    )
+    cat_customer_classification_id: uuid.UUID = Field(
+        default=None,
+        foreign_key=f"{SCHEMA_BILLING}.cat_customer_classification.cat_customer_classification_id"    
+    )
+    block_days: Optional[int] = Field(default=0)
+    customer_diamond_days: Optional[int] = Field(default=0)

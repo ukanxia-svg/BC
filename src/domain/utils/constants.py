@@ -11,7 +11,6 @@ MAX_ROWS = int(os.environ.get("MAX_ROWS", 50))
 
 SCHEMA_BILLING = "BILLING-COLLECT"
 
-
 class Order(Enum):
     ASC = 1
     DESC = 0

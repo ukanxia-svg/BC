@@ -1,8 +1,8 @@
 import logging
 from result import Err
-from sqlalchemy import Table, MetaData, distinct
+from sqlalchemy import Table, MetaData, distinct, text
 from sqlalchemy.orm import aliased
-from sqlmodel import select, func
+from sqlmodel import Session, select, func
 
 from domain.entities.catalogs.cat_conversion_type import cat_conversion_type
 from domain.entities.catalogs.cat_moneda_sat import CatMonedaSat
@@ -43,6 +43,8 @@ from domain.utils.query_builder import QueryBuilder, apply_strategies
 from domain.strategies.invoice_strategy import InvoiceStrategy
 from domain.entities.catalogs.cat_series import CatSeries
 from domain.entities.companies.company import Company
+
+logger = logging.getLogger(__name__)
 
 
 class InvoiceRepository(BaseRepository):
@@ -530,6 +532,10 @@ class InvoiceRepository(BaseRepository):
                 Invoices.object_status_id == ObjectStatus.object_status_id,
                 isouter=True,
             )
+            .where(
+                (Invoices.object_status_id == Facturas.PENDIENTE_DE_PAGO.value)
+                | (Invoices.object_status_id == Facturas.PAGADA_PARCIALMENTE.value)
+            )
             .join(
                 CatStatus,
                 ObjectStatus.cat_status_id == CatStatus.cat_status_id,
@@ -559,19 +565,19 @@ class InvoiceRepository(BaseRepository):
         )
 
         if filter.date_init:
-            date_init = datetime.strptime(filter.date_init, "%d/%m/%Y").date()
-            query = query.where(Invoices.date_create >= str(date_init))
+            date_init = datetime.strptime(filter.date_init, "%d/%m/%Y")
+            query = query.where(Invoices.date_invoice >= date_init)
+
         if filter.date_end:
-            date_end = datetime.strptime(filter.date_end, "%d/%m/%Y").date()
-            query = query.where(Invoices.date_create <= str(date_end))
+            date_end = datetime.strptime(
+                filter.date_end + " 23:59:59.999999-0600", "%d/%m/%Y %H:%M:%S.%f%z"
+            )
+            query = query.where(Invoices.date_invoice <= date_end)
 
         raw_invoices = self.session.session.execute(query).all()
         invoices = []
         for item in raw_invoices:
             invoice_dict = item._asdict()
-            invoice_dict["subtotal"] = float(invoice_dict["subtotal"])
-            invoice_dict["total"] = float(invoice_dict["total"])
-            invoice_dict["iva_amount"] = float(invoice_dict["iva_amount"])
             invoices.append(invoice_dict)
 
         if len(invoices) > 0:
@@ -797,6 +803,15 @@ class InvoiceRepository(BaseRepository):
         query_builder.add_condition_if_present(Invoices.invoice_id, invoice_id)
         query = query_builder.build()
         return query
+    
+    def get_tracking_folio_next(self):
+        try:
+                result = self.session_manager.session.execute(text('SELECT nextval(\'"BILLING-COLLECT"."SEQ_ELECTRONIC_POSTMARK"\');'))
+                next_val = result.fetchone()[0]
+                return next_val
+        except Exception as e:
+            logger.error(f"Unexpected error: {str(e)}")
+            return None
 
 
 class InvoiceFixDataRepository(BaseRepository):
@@ -898,15 +913,10 @@ class InvoiceBalanceRepository:
             logging.error(f"get_relationship_payment_invoice_detail: {e}")
             return Err(ErrorMessage.INVOICE_BALANCE_NOT_FOUND.value)
 
-class InvoiceExternalsData:
-    
-    def __init__(self, session) -> None:
-        self.session_manager = session
-    
-    def add_invoice_externals_data(self, data):
-        self.session_manager.add(data)
-        return data
 
-    def get_invoice_externals_data(self, invoice_id):
-        query = select(InvoicesExternals).where(InvoicesExternals.invoice_id == invoice_id)
-        return self.session_manager.exec(query).one_or_none()
+class InvoiceExternalsData:
+    def __init__(self, mongo_client) -> None:
+        self.mongo_client = mongo_client
+
+    def add_invoice_externals_data(self, collection_name, data):
+        self.mongo_client.insert_document(collection_name, data)

@@ -1,6 +1,6 @@
 
-from sqlalchemy import update
-from domain.entities.customers.customers import CustomerAccounts, Customers
+from sqlalchemy import delete, update
+from domain.entities.customers.customers import CustomerAccounts, Customers, SubsidiaryCustomerClassBlockDays, SubsidiaryCustomerCreditDays
 from domain.entities.customers.customer_address import CustomerAddress
 from domain.entities.customers.customer_names import CustomerNames
 from domain.entities.customers.customer_name_regimenfiscal import (
@@ -22,8 +22,7 @@ from datetime import datetime
 from typing import List, Optional
 from collections import defaultdict
 from sqlalchemy.orm import selectinload, aliased
-
-import uuid
+from sqlalchemy.orm.exc import NoResultFound
 
 class CustomerRepository:
     def __init__(self, session_manager) -> None:
@@ -434,6 +433,48 @@ class CustomerRepository:
             addresses.append({"customer_address_id": result.customer_address_id, "street": result.street, "zip_code": result.zip_code, "locality": result.locality, "borough": result.borough, "outdoor_number": result.outdoor_number, "indoor_number": result.indoor_number, "neighborhood": result.neighborhood, "country": result.country, "state": result.state }) 
         return addresses
     
+    def get_credit_days(self, customer_id, subsidiary_id):
+        query = select(
+            SubsidiaryCustomerCreditDays.credit_days
+        ).join(
+            Customers, 
+            and_(
+                Customers.cat_customer_classification_id == SubsidiaryCustomerCreditDays.cat_customer_classification_id,
+                SubsidiaryCustomerCreditDays.subsidiary_id == subsidiary_id
+            )
+        ).where(
+            Customers.customer_id == customer_id
+        )
+
+        try:
+            results = self.session_manager.session.exec(query).one()
+        except NoResultFound:
+            results = 0
+
+        return results
+    
+    def get_customer_blocking_date(self, customer_id, subsidiary_id):
+        query = select(
+            SubsidiaryCustomerClassBlockDays.block_days.label("block_days"),
+            Customers.customer_diamond.label("is_diamond"),
+            SubsidiaryCustomerClassBlockDays.customer_diamond_days.label("diamond_days")
+        ).join(
+            Customers,
+            and_(
+                Customers.cat_customer_classification_id == SubsidiaryCustomerClassBlockDays.cat_customer_classification_id,
+                SubsidiaryCustomerClassBlockDays.subsidiary_id == subsidiary_id
+            )
+        ).where(
+            Customers.customer_id == customer_id
+        )
+
+        try:
+            results = self.session_manager.session.exec(query).one()
+        except NoResultFound:
+            results = [0, 0, 0]
+
+        return results
+    
     def update_customer(self, data: Customers):
         query = update(Customers).where(Customers.customer_id == data.customer_id).values(
             name = data.name,
@@ -479,17 +520,10 @@ class CustomerNameRegimenRepository:
     def customer_regimen_add(self, customer_name_regimen: CustomerNameRegimenFiscal):
         self.session_manager.session.add(customer_name_regimen)
 
-    def customer_regimen_update(self, customer_name_regimen: CustomerNameRegimenFiscal):
-        query = update(CustomerNameRegimenFiscal).where(CustomerNameRegimenFiscal.customer_name_id == customer_name_regimen.customer_name_id).values(
-            cat_regimenfiscal_sat_id = customer_name_regimen.cat_regimenfiscal_sat_id,
-            object_status_id = customer_name_regimen.object_status_id,
-            is_preference = customer_name_regimen.is_preference,
-            updated_by = customer_name_regimen.updated_by,
-            updated_at = customer_name_regimen.updated_at,
-        )
+    def customer_regimen_delete(self, customer_name_id: str):
+        query = delete(CustomerNameRegimenFiscal).where(CustomerNameRegimenFiscal.customer_name_id == customer_name_id)
         self.session_manager.session.execute(query)
         self.session_manager.session.flush()
-
 
 class CustomerAddressRepository:
     def __init__(self, session_manager) -> None:
@@ -618,12 +652,10 @@ class CustomerAccountRepository:
     def customer_accounts_add(self, customer_account: CustomerAccounts):
         self.session_manager.session.add(customer_account)
 
-    def customer_accounts_update(self, customer_account: CustomerAccounts):
-        query = update(CustomerAccounts).where(CustomerAccounts.customer_account_id == customer_account.customer_account_id).values(
-            customer_id = customer_account.customer_id,
-            account_group_sap_id = customer_account.account_group_sap_id,
-        )
+    def customer_accounts_delete(self, customer_id: str):
+        query = delete(CustomerAccounts).where(CustomerAccounts.customer_id == customer_id)
         self.session_manager.session.execute(query)
+        self.session_manager.session.flush()
 
 class SharedCustomerRepository:
     def __init__(self, session_manager) -> None:
@@ -631,4 +663,15 @@ class SharedCustomerRepository:
 
     def shared_customer_add(self, shared_customer: SharedCustomers):
         self.session_manager.session.add(shared_customer)
+        self.session_manager.session.flush()
+
+    def shared_customer_update(self, shared_customer: SharedCustomers):
+        query = update(SharedCustomers).where(SharedCustomers.shared_customer_id == shared_customer.shared_customer_id).values(
+            customer_id = shared_customer.customer_id,
+            subsidiary_id = shared_customer.subsidiary_id,
+            object_status_id = shared_customer.object_status_id,
+            updated_by = shared_customer.updated_by,
+            updated_at = shared_customer.updated_at
+        )
+        self.session_manager.session.execute(query)
         self.session_manager.session.flush()
