@@ -1,3 +1,10 @@
+## 0.70.1 (2024-08-07)
+
+### Fix
+
+- **CU-86du83jd8-Actualizacion-Status-JoseErnestoSamano**: Se actualiza un archivo y se quita una funcion ya no necesaria
+- **CU-86du83jd8-Actualizacion-Status-JoseErnestoSamano**: Se actualiza el evento para retornar los valores de TAX en invoice
+
 ## 0.70.0 (2024-08-06)
 
 ### Feat

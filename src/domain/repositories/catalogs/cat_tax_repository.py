@@ -64,6 +64,11 @@ class CatTaxesRepository(BaseRepository):
             SubsidiaryTaxes.subsidiary_id == filter.get("subsidiary_id")
         ).where(
             SubsidiaryTaxes.object_status_id == filter.get("object_status_id")
-        ).select_from(SubsidiaryTaxes)
-
+        )
+        
+        cat_type_tax_id = filter.get("cat_type_tax_id")
+        if cat_type_tax_id:
+            query = query.where(CatTaxes.cat_type_tax_id == cat_type_tax_id)
+        
+        query = query.select_from(SubsidiaryTaxes)
         return self.session.session.execute(query).all()
