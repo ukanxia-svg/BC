@@ -1,6 +1,4 @@
 import logging
-import sys
-from sqlalchemy import create_engine, null
 from sqlalchemy.exc import IntegrityError
 import pendulum
 from datetime import date, datetime, timedelta
@@ -44,7 +42,7 @@ from domain.utils.validation_data import (
     validate_cuenta_terceros,
     validate_invoice_classification,
 )
-from infrastructure.session_manager import CONNECTION_STRING, SessionManager
+from infrastructure.session_manager import SessionManager
 
 from domain.repositories.catalogs.cat_sansa_rates_repository import (
     CatSansaRatesRepository,

@@ -89,7 +89,7 @@ class CustomerRepository:
 
                 query_regimen = (
                     select(CustomerNameRegimenFiscal, CatRegimenfiscalSat)
-                    .join(CatRegimenfiscalSat, CustomerNameRegimenFiscal.regimenfiscal_id == CatRegimenfiscalSat.cat_regimenfiscal_sat_id)
+                    .join(CatRegimenfiscalSat, CustomerNameRegimenFiscal.cat_regimenfiscal_id == CatRegimenfiscalSat.cat_regimenfiscal_sat_id)
                     .where(CustomerNameRegimenFiscal.customer_name_id == name.customer_name_id)
                 )
                 regimen_results = self.session_manager.session.exec(query_regimen).all()
@@ -151,7 +151,7 @@ class CustomerRepository:
             ).join(CustomerNames, Customers.customer_id == CustomerNames.customer_id)
             .join(CustomerAddress, CustomerNames.customer_name_id == CustomerAddress.customer_name_id)
             .join(CustomerNameRegimenFiscal, CustomerNames.customer_name_id == CustomerNameRegimenFiscal.customer_name_id)
-            .join(CatRegimenfiscalSat, CustomerNameRegimenFiscal.regimenfiscal_id == CatRegimenfiscalSat.cat_regimenfiscal_sat_id)
+            .join(CatRegimenfiscalSat, CustomerNameRegimenFiscal.cat_regimenfiscal_id == CatRegimenfiscalSat.cat_regimenfiscal_sat_id)
         ).order_by(Customers.name).limit(5)
         if not name:
             results= self.session_manager.session.exec(query).all()
@@ -358,7 +358,7 @@ class CustomerRepository:
                 CatRegimenfiscalSat.name.label('regimen_fiscal_name'),
                 CatRegimenfiscalSat.regimenfiscal_sat.label('regimen_fiscal_sat')
             )
-            .join(CatRegimenfiscalSat, CatRegimenfiscalSat.cat_regimenfiscal_sat_id == CustomerNameRegimenFiscal.regimenfiscal_id)
+            .join(CatRegimenfiscalSat, CatRegimenfiscalSat.cat_regimenfiscal_sat_id == CustomerNameRegimenFiscal.cat_regimenfiscal_id)
             .where(CustomerNameRegimenFiscal.is_preference == True)
             .subquery()
         )
@@ -382,7 +382,7 @@ class CustomerRepository:
                 ).label("regimenes_fiscales")
             )
             .join(crs_subquery, crs_subquery.c.customer_name_id == CustomerNameRegimenFiscal.customer_name_id)
-            .join(CatRegimenfiscalSat, CatRegimenfiscalSat.cat_regimenfiscal_sat_id == CustomerNameRegimenFiscal.regimenfiscal_id)
+            .join(CatRegimenfiscalSat, CatRegimenfiscalSat.cat_regimenfiscal_sat_id == CustomerNameRegimenFiscal.cat_regimenfiscal_id)
             .group_by(CustomerNameRegimenFiscal.customer_name_id, crs_subquery.c.cat_regimenfiscal_sat_id, crs_subquery.c.regimen_fiscal_name, crs_subquery.c.regimen_fiscal_sat)
             .subquery()
         )

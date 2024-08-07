@@ -1,19 +1,12 @@
-from typing import Optional
-from sqlalchemy import create_engine, null, update
-from sqlmodel import Session, select, and_
+from sqlalchemy import update
+from sqlmodel import select
 from domain.entities.contracts.contracts import Contract
 from domain.entities.contracts.balances_contracts import balances_contracts
 from domain.entities.catalogs.cat_taxes import CatTaxes
 from domain.entities.catalogs.cat_moneda_sat import CatMonedaSat  
 
 from domain.entities.filter import FilterContract
-import os
-import json
-from sqlmodel import Session, create_engine
-from ds_security_validation.utils import Utils
 from domain.entities.invoice import contract_invoice
-from domain.utils.data_sanitization_utils import deep_type_to_string
-from infrastructure.session_manager import CONNECTION_STRING
 class ContractRepository:
     def __init__(self, session_manager) -> None:
         self.session_manager = session_manager
