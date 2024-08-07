@@ -1,3 +1,9 @@
+## 0.70.0 (2024-08-06)
+
+### Feat
+
+- **se-agrega-proceso-electronic-postmark**: se agrega proceso electronic postmark
+
 ## 0.69.3 (2024-08-05)
 
 ### Refactor
