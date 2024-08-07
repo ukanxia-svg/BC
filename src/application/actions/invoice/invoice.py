@@ -5,8 +5,7 @@ from sqlalchemy.exc import IntegrityError
 import pendulum
 from datetime import date, datetime, timedelta
 from decimal import Decimal
-from sqlmodel import Session
-from uuid_extensions import uuid7
+from uuid_extensions import uuid7, uuid7str
 from domain.entities.addendas.addendas import (
     RegistersAddendasDetails,
     RegistersAddendasHeaders,
