@@ -102,9 +102,9 @@ def invoice_created(data, context):
             exchange_rate = global_invoice.get("exchange_rate")
             general_public_info = global_invoice.get("general_public")
             data_invoice_details = global_invoice.get("invoice_details")
-            data_invoice_classification = InvoiceClassification(
-                **global_invoice.get("invoice_classification")
-            )
+            # data_invoice_classification = InvoiceClassification(
+            #     **global_invoice.get("invoice_classification")
+            # )
             data_general_public = None
             amount_retained = 0
             type_retained = None
@@ -261,10 +261,10 @@ def invoice_created(data, context):
                     data_general_public.updated_by = email
                     repository.insert(data_general_public)
 
-                if data_invoice_classification:
-                    invoice_classification_insert(
-                        data_invoice_classification, data_invoice.invoice_id, repository
-                    )
+                # if data_invoice_classification:
+                #     invoice_classification_insert(
+                #         data_invoice_classification, data_invoice.invoice_id, repository
+                #     )
 
                 if global_invoice.get("subsidiary_id") != Subsidiaries.NACIONAL:
                     local_billing(session_manager, global_invoice)
