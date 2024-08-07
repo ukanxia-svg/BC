@@ -72,32 +72,3 @@ class CatTaxesRepository(BaseRepository):
         
         query = query.select_from(SubsidiaryTaxes)
         return self.session.session.execute(query).all()
-    
-    def get_tax_by_type_tax_id(self, cat_type_tax_id):
-        query = select(
-            CatTaxes.cat_tax_id,
-            CatTaxes.cat_type_tax_id,
-            CatTaxes.name,
-            CatTaxes.tax_number,
-            CatTaxes.tax_percentage,
-            CatTaxes.short_name,
-            CatTaxes.long_name,
-            CatTaxes.object_status_id
-        ).where(
-            CatTaxes.cat_type_tax_id == cat_type_tax_id
-        )
-
-        result = self.session.session.execute(query).all()
-
-        keys = [
-            "cat_tax_id",
-            "cat_type_tax_id",
-            "name",
-            "tax_number",
-            "tax_percentage",
-            "short_name",
-            "long_name",
-            "object_status_id"
-        ]
-        
-        return [dict(zip(keys, row)) for row in result]
