@@ -397,6 +397,10 @@ def create_relationship_payment_invoice(payload_data, context):
                                     ),
                                 }
 
+                                payment_invoice_row = calc_retention(
+                                    payment_invoice_row, session
+                                )
+
                                 relationship_payment_invoice.create_relationship_payment_invoice(
                                     payment_invoice_row
                                 )
@@ -526,6 +530,10 @@ def create_relationship_payment_invoice(payload_data, context):
                                         data.payment_invoice_relation_date
                                     ),
                                 }
+
+                                payment_invoice_row = calc_retention(
+                                    payment_invoice_row
+                                )
 
                                 relationship_payment_invoice.create_relationship_payment_invoice(
                                     payment_invoice_row
@@ -968,3 +976,26 @@ def get_payment_invoice_list(data, context):
     except Exception as e:
         logger.error(f"get_payment_invoice_list: {e}")
         return Err(ErrorMessage.PAYMENT_NO_FOUND.value)
+
+
+def calc_retention(data, session):
+    payment_invoice_row = data
+    try:
+        print("-----------------------------------------")
+        print("------------------", payment_invoice_row)
+        print("------------------", payment_invoice_row.get("invoice_id"))
+
+        invoice_data = RelationshipPaymentInvoiceRepository(
+            session
+        ).get_invoice_retention(payment_invoice_row.get("invoice_id"))
+
+        print("------------------", invoice_data)
+
+        if invoice_data:
+            if invoice_data.retention > 0:
+                retencion_pago = 0
+
+        return payment_invoice_row
+
+    except Exception as e:
+        return payment_invoice_row

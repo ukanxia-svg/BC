@@ -11,6 +11,7 @@ MAX_ROWS = int(os.environ.get("MAX_ROWS", 50))
 
 SCHEMA_BILLING = "BILLING-COLLECT"
 
+
 class Order(Enum):
     ASC = 1
     DESC = 0
@@ -122,7 +123,7 @@ class CatTypeTaxes(Enum):
 
 @unique
 class Subsidiaries(Enum):
-    NACIONAL = ("31fc25be-24aa-4bff-bae5-4db14d1705d4", "NACIONAL")
+    NACIONAL = ("019055d0-7a3c-7972-87f3-b52706b4fc67", "NACIONAL")
 
     def __new__(cls, id, descripcion):
         obj = object.__new__(cls)

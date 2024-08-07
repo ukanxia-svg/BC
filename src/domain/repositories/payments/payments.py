@@ -1055,3 +1055,18 @@ class RelationshipPaymentInvoiceRepository:
         except Exception as e:
             logging.error(f"get_relationship_payment_invoice_detail: {e}")
             raise ErrorMessage.PAYMENT_NO_FOUND.value
+
+    def get_invoice_retention(self, invoice):
+        query = (
+            select(
+                CatTaxes.tax_number,
+                Invoice.subtotal,
+                Invoice.iva_amount,
+                Invoice.total,
+                Invoice.iva_amount_withheld.label("retention"),
+            )
+            .join(CatTaxes, CatTaxes.cat_tax_id == Invoice.iva_cat_taxes_id)
+            .where(Invoice.invoice_id == invoice)
+        )
+
+        return self.session.exec(query).one_or_none()
