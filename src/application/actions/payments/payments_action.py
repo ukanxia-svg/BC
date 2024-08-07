@@ -981,7 +981,6 @@ def get_payment_invoice_list(data, context):
 def calc_retention(data, session):
     payment_invoice_row = data
     try:
-        print("-----------------------------------------")
         print("------------------", payment_invoice_row)
         print("------------------", payment_invoice_row.get("invoice_id"))
 
