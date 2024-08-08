@@ -1,3 +1,22 @@
+## 0.70.1 (2024-08-07)
+
+### Fix
+
+- **CU-86du83jd8-Actualizacion-Status-JoseErnestoSamano**: Se actualiza un archivo y se quita una funcion ya no necesaria
+- **CU-86du83jd8-Actualizacion-Status-JoseErnestoSamano**: Se actualiza el evento para retornar los valores de TAX en invoice
+
+## 0.70.0 (2024-08-06)
+
+### Feat
+
+- **se-agrega-proceso-electronic-postmark**: se agrega proceso electronic postmark
+
+## 0.69.3 (2024-08-05)
+
+### Refactor
+
+- **changed-description-cc**: cc description changed to cost_center_description
+
 ## 0.69.2 (2024-07-31)
 
 ### Fix

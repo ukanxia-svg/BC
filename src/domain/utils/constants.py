@@ -17,8 +17,8 @@ class Order(Enum):
 
 
 class CatDocumentTypes(Enum):
-    FACTURA = "4548a43c-b672-4f57-aa57-9b61d4ae5451"
-    NOTA_DE_CREDITO = "afaa13d2-48b3-4b1e-8814-4c1e8a5be552"
+    FACTURA = "019051c3-b390-7e3a-bf88-1eb4b8bd424d"
+    NOTA_DE_CREDITO = "019051c3-b390-7c16-b831-b7bd3c09d360"
 
 
 class ErrorCode(Enum):
@@ -122,7 +122,7 @@ class CatTypeTaxes(Enum):
 
 @unique
 class Subsidiaries(Enum):
-    NACIONAL = ("31fc25be-24aa-4bff-bae5-4db14d1705d4", "NACIONAL")
+    NACIONAL = ("019055d0-7a3c-7972-87f3-b52706b4fc67", "NACIONAL")
 
     def __new__(cls, id, descripcion):
         obj = object.__new__(cls)

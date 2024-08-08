@@ -1,8 +1,8 @@
 import logging
 from result import Err
-from sqlalchemy import Table, MetaData, distinct
+from sqlalchemy import Table, MetaData, distinct, text
 from sqlalchemy.orm import aliased
-from sqlmodel import select, func
+from sqlmodel import Session, select, func
 
 from domain.entities.catalogs.cat_conversion_type import cat_conversion_type
 from domain.entities.catalogs.cat_moneda_sat import CatMonedaSat
@@ -803,6 +803,15 @@ class InvoiceRepository(BaseRepository):
         query_builder.add_condition_if_present(Invoices.invoice_id, invoice_id)
         query = query_builder.build()
         return query
+    
+    def get_tracking_folio_next(self):
+        try:
+                result = self.session_manager.session.execute(text('SELECT nextval(\'"BILLING-COLLECT"."SEQ_ELECTRONIC_POSTMARK"\');'))
+                next_val = result.fetchone()[0]
+                return next_val
+        except Exception as e:
+            logger.error(f"Unexpected error: {str(e)}")
+            return None
 
 
 class InvoiceFixDataRepository(BaseRepository):
