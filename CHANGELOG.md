@@ -1,3 +1,9 @@
+## 0.70.2 (2024-08-08)
+
+### Fix
+
+- **payments-bug**: payments bug is fixed
+
 ## 0.70.1 (2024-08-07)
 
 ### Fix
