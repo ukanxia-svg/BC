@@ -6,6 +6,7 @@ from domain.entities.catalogs.object_status import ObjectStatus
 from domain.entities.companies.company_products import CompanyProducts
 from domain.entities.companies.products import Products
 from domain.repositories.base_repository import BaseRepository
+from domain.utils.status_enums import Generico
 
 
 class ProductsRepository(BaseRepository):
@@ -51,20 +52,9 @@ class ProductsRepository(BaseRepository):
             self.session_manager.session.execute(query)
             self.session_manager.session.flush()
             
-        query = (
-            select(ObjectStatus)
-            .join(
-                CatObjects, CatObjects.cat_object_id == ObjectStatus.cat_object_id
-            )
-            .join(CatStatus, CatStatus.cat_status_id == ObjectStatus.cat_status_id)
-            .where(CatObjects.name == 'GENERICO')
-            .where(CatStatus.name == 'INACTIVO')
-            .order_by(CatObjects.cat_object_id)
-        )
-        generic_inactive_status = self.session_manager.session.execute(query).scalar_one()
         for company_product in deactivated_company_products:
             query = update(CompanyProducts).where(CompanyProducts.company_product_id == company_product.company_product_id).values(
-                object_status_id=generic_inactive_status.object_status_id
+                object_status_id=Generico.INACTIVO.value
             )
             self.session_manager.session.execute(query)
             self.session_manager.session.flush()

@@ -34,7 +34,6 @@ def create_product(information, context):
     
 @register_action("system.product.updated")
 def update_product(information, context):
-    print("---> update_product")
     try:
         with SessionManager() as session_manager:
             usuario = context["email"]

@@ -7,6 +7,8 @@ from domain.entities.companies.subsidiary import Subsidiaries
 from domain.repositories.base_repository import BaseRepository
 from sqlalchemy import MetaData, select, update
 
+from domain.utils.status_enums import Generico
+
 
 class SubsidiariesRepository(BaseRepository):
     def __init__(self, model, session):
@@ -56,20 +58,9 @@ class SubsidiariesRepository(BaseRepository):
             self.session_manager.session.execute(query)
             self.session_manager.session.flush()
         
-        query = (
-            select(ObjectStatus)
-            .join(
-                CatObjects, CatObjects.cat_object_id == ObjectStatus.cat_object_id
-            )
-            .join(CatStatus, CatStatus.cat_status_id == ObjectStatus.cat_status_id)
-            .where(CatObjects.name == 'GENERICO')
-            .where(CatStatus.name == 'INACTIVO')
-            .order_by(CatObjects.cat_object_id)
-        )
-        generic_inactive_status = self.session_manager.session.execute(query).scalar_one()
         for product in deactivated_products:
             query = update(CompanyProductSubsidiary).where(CompanyProductSubsidiary.company_product_id == product.company_product_id).values(
-                object_status_id=generic_inactive_status.object_status_id
+                object_status_id=Generico.INACTIVO.value
             )
             self.session_manager.session.execute(query)
             self.session_manager.session.flush()
