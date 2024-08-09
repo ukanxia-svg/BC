@@ -45,6 +45,9 @@ class BaseRepository:
             self.session.refresh(entity)
         return entity
 
+    def get_data_by_id(self, model, entity_id):
+        return self.session.get(model, entity_id)
+
     def update(self, entity):
         self.session.merge(entity)
 

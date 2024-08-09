@@ -4,25 +4,27 @@ from pydantic import BaseModel
 from sqlmodel import Field
 
 
+from typing import List, Optional
+from pydantic import BaseModel, Field
+
+
 class TrasladoCreditNote(BaseModel):
-    cfdiImporte: str = Field(None, alias="cfdi_importe")
-    cfdiBase: str = Field(None, alias="cfdi_base")
-    cfdiTasaOCuota: str = Field(None, alias="cfdi_tasa_cuota")
-    CodigoMultiple: str = Field(None, alias="cfdi_codigo_multiple")
-    cfdiImpuesto: str = Field(None, alias="cfdi_impuesto")
+    cfdiImporte: str
+    cfdiBase: str
+    cfdiTasaOCuota: str
+    CodigoMultiple: str
+    cfdiImpuesto: str
 
 
 class ImpuestosCreditNote(BaseModel):
-    totalImpuestosTrasladados: str = Field(None, alias="total_impuestos_trasladados")
-    codigoMultiple: str = Field(None, alias="codigo_multiple")
-    traslado: Optional[List[TrasladoCreditNote]] = Field(default=[], alias="traslado")
+    totalImpuestosTrasladados: str
+    codigoMultiple: str
+    traslado: List[TrasladoCreditNote]
 
 
 class HeaderCreditNote(BaseModel):
     total: str = Field(None, alias="total")
-    tipoDocumento: uuid.UUID = Field(
-        primary_key=True, default=None, alias="tipo_documento"
-    )
+    tipoDocumento: uuid.UUID = Field(None, alias="tipo_documento")
     tipo_cambio: str = Field(None, alias="tipo_cambio")
     subtotal: str = Field(None, alias="subtotal")
     observaciones: str = Field(None, alias="observaciones")
@@ -40,9 +42,7 @@ class HeaderCreditNote(BaseModel):
     regimen_fiscal_emisor: str = Field(None, alias="regimen_fiscal_emisor")
     lugar_expedicion: str = Field(None, alias="lugar_expedicion")
     num_cta_pago: str = Field(None, alias="num_cta_pago")
-    impuestos: Optional[List[ImpuestosCreditNote]] = Field(
-        default=[], alias="impuestos"
-    )
+    impuestos: Optional[ImpuestosCreditNote] = Field(None, alias="impuestos")
 
 
 class Domicilio(BaseModel):
@@ -72,12 +72,12 @@ class Emisor(BaseModel):
 
 
 class Traslado(BaseModel):
-    cfdiTipoFactor: str = Field(None, alias="cfdi_tipo_factor")
-    cfdiImpuesto: str = Field(None, alias="cfdi_impuesto")
-    cfdiBase: str = Field(None, alias="cfdi_base")
-    cfdiImporte: str = Field(None, alias="cfdi_importe")
-    cfdiTasaOCuota: str = Field(None, alias="cfdi_tasa_cuota")
-    codigoMultiple: str = Field(None, alias="codigo_multiple")
+    cfdiTipoFactor: Optional[str] = Field(None, alias="cfdi_tipo_factor")
+    cfdiImpuesto: Optional[str] = Field(None, alias="cfdi_impuesto")
+    cfdiBase: Optional[str] = Field(None, alias="cfdi_base")
+    cfdiImporte: Optional[str] = Field(None, alias="cfdi_importe")
+    cfdiTasaOCuota: Optional[str] = Field(None, alias="cfdi_tasa_cuota")
+    codigoMultiple: Optional[str] = Field(None, alias="codigo_multiple")
 
 
 class BodyCreditNote(BaseModel):
@@ -103,5 +103,5 @@ class XmlSetCreditNote(BaseModel):
     header: Optional[HeaderCreditNote] = Field(None, alias="header")
     client: Optional[Client] = Field(None, alias="client")
     emisor: Optional[Emisor] = Field(None, alias="emisor")
-    body: Optional[Traslado] = Field(None, alias="body")
+    body: Optional[BodyCreditNote] = Field(None, alias="body")
     cfdiRelacionado: Optional[CfdiRelacionado] = Field(None, alias="cfdi_relacionado")
