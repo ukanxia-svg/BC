@@ -1,107 +1,124 @@
 from typing import List, Optional
-import uuid
-from pydantic import BaseModel
-from sqlmodel import Field
+from sqlmodel import Field, SQLModel
 
 
-from typing import List, Optional
-from pydantic import BaseModel, Field
+class DataGeneralCreditNotes(SQLModel):
+    meses: Optional[str] = Field(default=None)
+    perioricidad: Optional[str] = Field(default=None)
+    year: Optional[str] = Field(default=None)
 
 
-class TrasladoCreditNote(BaseModel):
-    cfdiImporte: str
-    cfdiBase: str
-    cfdiTasaOCuota: str
-    CodigoMultiple: str
-    cfdiImpuesto: str
+# Message: FixedData
+class FixedData(SQLModel):
+    estado: Optional[str] = Field(default=None)
+    colonia: Optional[str] = Field(default=None)
+    codigo_postal: Optional[str] = Field(default=None)
+    calle: Optional[str] = Field(default=None)
+    localidad: Optional[str] = Field(default=None)
+    municipio: Optional[str] = Field(default=None)
+    numero_interior: Optional[str] = Field(default=None)
+    numero_exterior: Optional[str] = Field(default=None)
+    pais: Optional[str] = Field(default=None)
+    regimen_fiscal: Optional[str] = Field(default=None)
+    usocfdi_sat: Optional[str] = Field(default=None)
+    name: Optional[str] = Field(default=None)
+    rfc: Optional[str] = Field(default=None)
+    short_name: Optional[str] = Field(default=None)
+    email: Optional[str] = Field(default=None)
+    id_exterior: Optional[str] = Field(default=None)
 
 
-class ImpuestosCreditNote(BaseModel):
-    totalImpuestosTrasladados: str
-    codigoMultiple: str
-    traslado: List[TrasladoCreditNote]
+class TrasladoCreditNote(SQLModel):
+    tasa_cuota: Optional[str] = Field(default=None)
+    importe: Optional[str] = Field(default=None)
+    base: Optional[str] = Field(default=None)
+    impuesto: Optional[str] = Field(default=None)
+    cfdi_impuesto: Optional[str] = Field(default=None)
+    factor: Optional[str] = Field(default=None)
+    codigo_multiple: Optional[str] = Field(default=None)
 
 
-class HeaderCreditNote(BaseModel):
-    total: str = Field(None, alias="total")
-    tipoDocumento: uuid.UUID = Field(None, alias="tipo_documento")
-    tipo_cambio: str = Field(None, alias="tipo_cambio")
-    subtotal: str = Field(None, alias="subtotal")
-    observaciones: str = Field(None, alias="observaciones")
-    moneda: str = Field(None, alias="moneda")
-    procesoId: str = Field(None, alias="procesoId")
-    iva: str = Field(None, alias="iva")
-    sociedad: str = Field(None, alias="sociedad")
-    ivapct: str = Field(None, alias="ivapct")
-    cfdiTipoRelacion: str = Field(None, alias="cfdi_tipo_relacion")
-    totaldeTrasladosImpLoc: str = Field(None, alias="total_traslados")
-    totaldeRetencionesImpLoc: str = Field(None, alias="total_retenidos")
-    cfdiFormaPago: str = Field(None, alias="cfdi_forma_pago")
-    cfdiMetodoPago: str = Field(None, alias="cfdi_metodo_pago")
-    id_direccion_emision: str = Field(None, alias="id_direccion_emision")
-    regimen_fiscal_emisor: str = Field(None, alias="regimen_fiscal_emisor")
-    lugar_expedicion: str = Field(None, alias="lugar_expedicion")
-    num_cta_pago: str = Field(None, alias="num_cta_pago")
-    impuestos: Optional[ImpuestosCreditNote] = Field(None, alias="impuestos")
+class RetencionCreditNote(SQLModel):
+    tasa_cuota: Optional[str] = Field(default=None)
+    importe: Optional[str] = Field(default=None)
+    base: Optional[str] = Field(default=None)
+    impuesto: Optional[str] = Field(default=None)
+    cfdi_impuesto: Optional[str] = Field(default=None)
+    factor: Optional[str] = Field(default=None)
+    codigo_multiple: Optional[str] = Field(default=None)
 
 
-class Domicilio(BaseModel):
-    colonia: str = Field(None, alias="colonia")
-    codigo_postal: str = Field(None, alias="codigo_postal")
-    calle: str = Field(None, alias="calle")
-    numero_exterior: str = Field(None, alias="numero_exterior")
-    numero_interior: str = Field(None, alias="numero_interior")
-    pais: str = Field(None, alias="pais")
-    estado: str = Field(None, alias="estado")
-    localidad: str = Field(None, alias="localidad")
-    municipio: str = Field(None, alias="municipio")
+class CfdiRelacionado(SQLModel):
+    uuid_postmark: Optional[str] = Field(default=None)
+    relation_type: Optional[str] = Field(default=None)
 
 
-class Client(BaseModel):
-    name: str = Field(None, alias="nombre")
-    short_name: str = Field(None, alias="nombre_comercial")
-    rfc: str = Field(None, alias="rfc")
-    email: str = Field(None, alias="email")
-    idExterior: str = Field(None, alias="id_exterior")
-    usocfdi_sat: str = Field(None, alias="uso_cfdi_sat")
-    domicilio: Optional[List[Domicilio]] = Field(default=[], alias="domicilio")
+class HeaderCreditNote(SQLModel):
+    total: Optional[str] = Field(default=None)
+    tipo_documento: Optional[str] = Field(default=None)
+    tipo_cambio: Optional[str] = Field(default=None)
+    subtotal: Optional[str] = Field(default=None)
+    observaciones: Optional[str] = Field(default=None)
+    moneda: Optional[str] = Field(default=None)
+    procesoId: Optional[str] = Field(default=None)
+    iva: Optional[str] = Field(default=None)
+    sociedad: Optional[str] = Field(default=None)
+    ivapct: Optional[str] = Field(default=None)
+    forma_pago: Optional[str] = Field(default=None)
+    metodo_pago: Optional[str] = Field(default=None)
+    id_direccion_emision: Optional[str] = Field(default=None)
+    regimen_fiscal_emisor: Optional[str] = Field(default=None)
+    lugar_expedicion: Optional[str] = Field(default=None)
+    num_cta_pago: Optional[str] = Field(default=None)
+    ri: Optional[str] = Field(default=None)
+    residencia_fiscal: Optional[str] = Field(default=None)
+    id_externo: Optional[str] = Field(default=None)
+    total_traslados: Optional[str] = Field(default=None)
+    total_retenidos: Optional[str] = Field(default=None)
+    incluir_domicilio_pdf: Optional[str] = Field(default=None)
+    data_general_data: DataGeneralCreditNotes
+    fixed_data: FixedData
+    translado: Optional[List[TrasladoCreditNote]] = Field(None, alias="traslado")
+    retencion: Optional[List[RetencionCreditNote]] = Field(None, alias="retencion")
+    related_cfdi: Optional[List[CfdiRelacionado]] = Field(None, alias="related_cfdi")
 
 
-class Emisor(BaseModel):
-    ri: str = Field(None, alias="RI")
+class RetencionConcept(SQLModel):
+    tasa_cuota: Optional[str] = Field(default=None)
+    importe: Optional[str] = Field(default=None)
+    base: Optional[str] = Field(default=None)
+    impuesto: Optional[str] = Field(default=None)
+    factor: Optional[str] = Field(default=None)
+    codigo_multiple: Optional[str] = Field(default=None)
 
 
-class Traslado(BaseModel):
-    cfdiTipoFactor: Optional[str] = Field(None, alias="cfdi_tipo_factor")
-    cfdiImpuesto: Optional[str] = Field(None, alias="cfdi_impuesto")
-    cfdiBase: Optional[str] = Field(None, alias="cfdi_base")
-    cfdiImporte: Optional[str] = Field(None, alias="cfdi_importe")
-    cfdiTasaOCuota: Optional[str] = Field(None, alias="cfdi_tasa_cuota")
-    codigoMultiple: Optional[str] = Field(None, alias="codigo_multiple")
+class TrasladoConcept(SQLModel):
+    tasa_cuota: Optional[str] = Field(default=None)
+    importe: Optional[str] = Field(default=None)
+    base: Optional[str] = Field(default=None)
+    impuesto: Optional[str] = Field(default=None)
+    factor: Optional[str] = Field(default=None)
+    codigo_multiple: Optional[str] = Field(default=None)
 
 
-class BodyCreditNote(BaseModel):
-    comentario: str = Field(None, alias="comentario")
-    descripcion: str = Field(None, alias="descripcion")
-    cfdiClaveUnidad: str = Field(None, alias="cfdi_clave_unidad")
-    cfdiClaveProdServ: str = Field(None, alias="cfdi_clave_prod_serv")
-    u_x0020_de_x0020_M: str = Field(None, alias="U_x0020_de_x0020_M")
-    renglon: str = Field(None, alias="renglon")
-    precio_unitario: str = Field(None, alias="precio_unitario")
-    cantidad: str = Field(None, alias="cantidad")
-    concepto: str = Field(None, alias="concepto")
-    importe: str = Field(None, alias="importe")
-    traslado: Optional[List[Traslado]] = Field(None, alias="traslado")
+class BodyCreditNote(SQLModel):
+    objeto_impuesto: Optional[str] = Field(default=None)
+    comentario: Optional[str] = Field(default=None)
+    cuenta_predial: Optional[str] = Field(default=None)
+    cantidad: Optional[str] = Field(default=None)
+    concepto: Optional[str] = Field(default=None)
+    importe: Optional[str] = Field(default=None)
+    precio_unitario: Optional[str] = Field(default=None)
+    unidad_medida_m_u: Optional[str] = Field(default=None)
+    producto_servicio: Optional[str] = Field(default=None)
+    unidad_medida: Optional[str] = Field(default=None)
+    descripcion: Optional[str] = Field(default=None)
+    renglon: Optional[str] = Field(default=None)
+    traslado: Optional[List[RetencionConcept]] = Field(None, alias="traslado")
+    retencion: Optional[List[TrasladoConcept]] = Field(None, alias="retencion")
 
 
-class CfdiRelacionado(BaseModel):
-    cfdiUUID: str = Field(None, alias="cfdi_UUID")
-    codigoMultiple: str = Field(None, alias="codigo_multiple")
-
-
-class XmlSetCreditNote(BaseModel):
-    header: Optional[HeaderCreditNote] = Field(None, alias="header")
-    client: Optional[Client] = Field(None, alias="client")
-    emisor: Optional[Emisor] = Field(None, alias="emisor")
-    body: Optional[BodyCreditNote] = Field(None, alias="body")
-    cfdiRelacionado: Optional[CfdiRelacionado] = Field(None, alias="cfdi_relacionado")
+class XmlSetCreditNote(SQLModel):
+    credit_note_id: Optional[str] = Field(default=None)
+    header: HeaderCreditNote
+    body: Optional[List[BodyCreditNote]] = Field(None, alias="traslado")
