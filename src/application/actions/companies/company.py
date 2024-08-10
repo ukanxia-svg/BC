@@ -101,7 +101,7 @@ def create_company(information, context):
             repository = CompanyRepository(Company, session_manager)
             repository.company_add(data_company)
 
-            company_products = information["company_products"]
+            company_products = information.get("company_products", [])
             company_id = company["company_id"]
             company_product_repo = CompanyRepository(CompanyProducts, session_manager)
             for company_product in company_products:
@@ -126,7 +126,7 @@ def update_company(information, context):
             repository = CompanyRepository(Company, session_manager)
             repository.company_update(data_company)
 
-            company_products = information["company_products"]
+            company_products = information.get("company_products", [])
             company_product_repo = CompanyRepository(CompanyProducts, session_manager)
             company_id = data_company.company_id
             company_product_repo.company_product_update(company_id, company_products)

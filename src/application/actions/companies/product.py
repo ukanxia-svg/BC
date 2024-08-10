@@ -15,7 +15,7 @@ def create_product(information, context):
         with SessionManager() as session_manager:
             usuario = context["email"]
             product = information["product"]
-            company_products = information["company_products"]
+            company_products = information.get("company_products", [])
 
             data_product = Products(**product)
             data_product.created_by = usuario
@@ -38,7 +38,7 @@ def update_product(information, context):
         with SessionManager() as session_manager:
             usuario = context["email"]
             product = information["product"]
-            company_products = information["company_products"]
+            company_products = information.get("company_products", [])
             
             data_product = Products(**product)
             data_product.updated_by = usuario

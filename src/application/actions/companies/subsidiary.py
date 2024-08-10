@@ -35,7 +35,7 @@ def create_subsidiary_with_producs(information, context):
             repo_subsidiary = SubsidiariesRepository(Subsidiaries, session_manager)
             repo_subsidiary.subsidiary_add(data_subsidiary)
 
-            products = information["products"]
+            products = information.get("products", [])
             for product in products:
                 product = CompanyProductSubsidiary(**product)
                 repo_subsidiary.subsiadiary_add_product(data_subsidiary, product)    
@@ -72,7 +72,7 @@ def update_subsidiary_with_producs(information, context):
             repo_subsidiary = SubsidiariesRepository(Subsidiaries, session_manager)
             repo_subsidiary.subsidiary_update(data_subsidiary)
 
-            subsidiary_products = information["products"]
+            subsidiary_products = information.get("products", [])
             data_subsidiary_products = [CompanyProductSubsidiary(**product) for product in subsidiary_products]
             repo_subsidiary.subsidiary_product_update(data_subsidiary.subsidiary_id, data_subsidiary_products)
 
