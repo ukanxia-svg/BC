@@ -1,3 +1,9 @@
+## 0.71.1 (2024-08-10)
+
+### Fix
+
+- correcciones de replica de system
+
 ## 0.71.0 (2024-08-09)
 
 ### Feat
