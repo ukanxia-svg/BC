@@ -9,3 +9,4 @@ class CompanyProducts(ModelBase, table=True):
     company_product_id: uuid.UUID = Field(primary_key=True, default=None)
     company_id: uuid.UUID = Field(default=None, foreign_key=f"{SCHEMA_BILLING}.companies.company_id")
     product_id: uuid.UUID = Field(default=None, foreign_key=f"{SCHEMA_BILLING}.products.product_id")
+    object_status_id: uuid.UUID = Field(default=None, foreign_key=f"{SCHEMA_BILLING}.object_status.object_status_id")

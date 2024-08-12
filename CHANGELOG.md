@@ -1,3 +1,34 @@
+## 0.71.1 (2024-08-10)
+
+### Fix
+
+- correcciones de replica de system
+
+## 0.71.0 (2024-08-09)
+
+### Feat
+
+- se agregan sucursales, con relacion compañia-producto-sucursal
+- se replican compañias, con su relacion con productos, actualizacion y creacion
+- se replica la creacion/actualizacion de productos con compañias asociadas
+
+### Fix
+
+- modificaciones para obtener estatus genericos
+
+## 0.70.2 (2024-08-08)
+
+### Fix
+
+- **payments-bug**: payments bug is fixed
+
+## 0.70.1 (2024-08-07)
+
+### Fix
+
+- **CU-86du83jd8-Actualizacion-Status-JoseErnestoSamano**: Se actualiza un archivo y se quita una funcion ya no necesaria
+- **CU-86du83jd8-Actualizacion-Status-JoseErnestoSamano**: Se actualiza el evento para retornar los valores de TAX en invoice
+
 ## 0.70.0 (2024-08-06)
 
 ### Feat

@@ -803,12 +803,14 @@ class InvoiceRepository(BaseRepository):
         query_builder.add_condition_if_present(Invoices.invoice_id, invoice_id)
         query = query_builder.build()
         return query
-    
+
     def get_tracking_folio_next(self):
         try:
-                result = self.session_manager.session.execute(text('SELECT nextval(\'"BILLING-COLLECT"."SEQ_ELECTRONIC_POSTMARK"\');'))
-                next_val = result.fetchone()[0]
-                return next_val
+            result = self.session_manager.session.execute(
+                text('SELECT nextval(\'"BILLING-COLLECT"."SEQ_ELECTRONIC_POSTMARK"\');')
+            )
+            next_val = result.fetchone()[0]
+            return next_val
         except Exception as e:
             logger.error(f"Unexpected error: {str(e)}")
             return None
@@ -867,6 +869,7 @@ class InvoiceBalanceRepository:
             )
 
             total_invoice = self.session_manager.exec(total_invoice).one_or_none()
+            total_payment = 0
 
             if payment_invoice_related:
 
@@ -902,11 +905,11 @@ class InvoiceBalanceRepository:
 
                     total_payment += total_relationship
 
-                balance = round(
-                    float(total_invoice)
-                    - (float(total_payment) + float(credit_note_related)),
-                    2,
-                )
+            balance = round(
+                float(total_invoice)
+                - (float(total_payment) + float(credit_note_related)),
+                2,
+            )
 
             return balance, total_invoice
         except Exception as e:
