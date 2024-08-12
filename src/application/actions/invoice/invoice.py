@@ -87,7 +87,7 @@ from domain.utils.data_sanitization_utils import deep_type_to_string
 from domain.utils.response_message import ErrorMessage, OkMessage
 from infrastructure.no_sql_session import NoSQLSessionManager
 from domain.repositories.mongo.mongo_manager import MongoDBClient
-from domain.repositories.mongo.mongo_parce_uuid import parse_data, is_valid_uuid
+from domain.repositories.mongo.mongo_parce_uuid import is_valid_uuid
 from datetime import datetime
 from bson.binary import Binary
 from domain.utils.constants import SCHEMA_BILLING
