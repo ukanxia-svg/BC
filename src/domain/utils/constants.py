@@ -36,6 +36,8 @@ class ErrorCode(Enum):
     NOT_VALID_INVOICE_CLASSIFICATION = "node invoice classification is not valid"
     CASE_NOT_VALID = "case is not valid"
     MISSING_ARGUMENTS = "there are missing arguments in request"
+    INVOICE_CREATE_ERROR = 'The invoice was not created'
+    CONTRACT_BALANCE_ERROR = 'unable to attach the contract'
 
 
 class ActionTypes(Enum):
