@@ -114,6 +114,8 @@ class DecimalsLimits(Enum):
     LEFT_LIMIT_ALLOWED_FOR_EXCHANGE_RATE = float("-0.5")
     RIGHT_LIMIT_ALLOWED_FOR_EXCHANGE_RATE = float("0.5")
 
+    NUMBER_FOR_RETENTION = float("0.05")
+
 
 class CatTypeTaxes(Enum):
     IEPS_TAX_ID = "018fa26e-64d4-724c-b82a-364ff6ec3ee2"
@@ -137,4 +139,4 @@ WITHOUT_FOLIO = "S/F"
 
 @unique
 class CatConversionType(Enum):
-    SIN_CAMBIOS = "757a4227-f681-412c-9014-51447849708c"
+    SIN_CAMBIOS = "0190604c-2521-7b4a-b634-e054b004692c"

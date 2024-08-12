@@ -1,5 +1,6 @@
 import logging
 from result import Ok, Err
+from domain.entities.catalogs.cat_taxes import CatTaxes
 from domain.entities.invoice.invoices import Invoices
 from domain.repositories.base_repository import BaseRepository
 from domain.repositories.invoice.invoice_repository import (
@@ -981,20 +982,52 @@ def get_payment_invoice_list(data, context):
 def calc_retention(data, session):
     payment_invoice_row = data
     try:
-        print("------------------", payment_invoice_row)
-        print("------------------", payment_invoice_row.get("invoice_id"))
 
         invoice_data = RelationshipPaymentInvoiceRepository(
             session
         ).get_invoice_retention(payment_invoice_row.get("invoice_id"))
 
-        print("------------------", invoice_data)
-
         if invoice_data:
             if invoice_data.retention > 0:
-                retencion_pago = 0
+                retention_invoice = round(
+                    float(invoice_data.retention) / float(invoice_data.subtotal), 2
+                )
+
+                if retention_invoice >= DecimalsLimits.NUMBER_FOR_RETENTION.value:
+                    percentage_retention = 0.06
+                elif retention_invoice < DecimalsLimits.NUMBER_FOR_RETENTION.value:
+                    percentage_retention = 0.03
+
+                tax_retention = CatTaxesRepository(session).get_by_number(
+                    percentage_retention
+                )
+
+                print(f"------------------ {tax_retention}")
+
+                # OBTENEMOS LA TASA DE IVA Y RESTAMOS LA RETENCIóN PARA QUE ESE CALCULADO SE DIVIDA ENTRE EL MONTO DEL PAGO
+                tax_amount_calculate = (
+                    float(invoice_data.tax_number) - percentage_retention
+                ) + 1
+
+                # Se obtiene el subtotal del pago
+                subtotal_payment = round(
+                    float(payment_invoice_row.get("amount_related"))
+                    / tax_amount_calculate,
+                    2,
+                )
+
+                # Calculando el monto de retención
+                amonto_retention = subtotal_payment * percentage_retention
+
+                # Calcular el monto IVA
+                amount_tax = round((subtotal_payment * invoice_data.tax_number), 3)
+
+                total_amount = round(
+                    (subtotal_payment + amount_tax) - amonto_retention, 3
+                )
 
         return payment_invoice_row
 
     except Exception as e:
+        logger.error(f"calc_retention: {e}")
         return payment_invoice_row

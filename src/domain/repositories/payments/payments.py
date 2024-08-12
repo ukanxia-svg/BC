@@ -1,10 +1,11 @@
 # from fastapi import Query
 from math import ceil
-from sqlmodel import select, func, text, asc, desc
+from sqlmodel import select, func, text, asc, desc, and_
 from domain.entities.catalogs.cat_formapago_sat import CatFormaPagoSat
 from domain.entities.catalogs.cat_moneda_sat import CatMonedaSat
 from domain.entities.catalogs.cat_status import CatStatus
 from domain.entities.catalogs.cat_taxes import CatTaxes
+from domain.entities.catalogs.cat_type_tax import CatTypeTax
 from domain.entities.catalogs.object_status import ObjectStatus
 from domain.entities.catalogs.cat_status import CatStatus
 from domain.entities.catalogs.cat_conversion_type import cat_conversion_type
@@ -287,6 +288,21 @@ class CatTaxesRepository:
     def get_cat_taxes(self, id: str):
         query = select(CatTaxes).where(CatTaxes.cat_tax_id == id)
         return self.session_manager.session.exec(query).one()
+
+    def get_by_number(self, tax_number):
+        query = (
+            select(CatTaxes.cat_tax_id)
+            .join(
+                CatTypeTax,
+                and_(
+                    CatTypeTax.cat_type_tax_id == CatTaxes.cat_type_tax_id,
+                    CatTypeTax.name == "RETENIDO",
+                ),
+            )
+            .where(CatTaxes.tax_number == tax_number)
+        )
+
+        return self.session_manager.exec(query).first()
 
 
 class RelationshipPaymentInvoiceRepository:
