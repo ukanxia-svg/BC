@@ -273,8 +273,8 @@ def create_data_set_send(
         importe_ieps = 0.0
         retencion = []
         retencionConcept = []
-
         generalPublic = None
+
         if (
             credit_note_general_public is not None
             and credit_note_general_public.general_public_id
