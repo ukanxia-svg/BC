@@ -240,10 +240,10 @@ def invoice_created(data, context):
                             iva = float(contract_subtotal_related) * tasa_iva
                             contract_total_related = (float(iva) + float(contract_subtotal_related))                           
 
-                            claves_contract_invoice = ['contract_invoice_id','invoice_id','contract_id', 'amount_to_bill','percentage','total_amount','subtotal_amount', 'object_status_id']
-                            valores_contract_invoice = [contract_invoice_id,invoice_id, contract_id,amount_to_bill, percentage, contract_total_related, contract_subtotal_related, object_status_id]
-                            diccionario_contract_invoice = deep_type_to_string(dict(zip(claves_contract_invoice, valores_contract_invoice)))
-                            contract_repository.contract_invoice_add(ContractsInvoice(**diccionario_contract_invoice))
+                            keys_contract_invoice = ['contract_invoice_id','invoice_id','contract_id', 'amount_to_bill','percentage','total_amount','subtotal_amount', 'object_status_id']
+                            values_contract_invoice = [contract_invoice_id,invoice_id, contract_id,amount_to_bill, percentage, contract_total_related, contract_subtotal_related, object_status_id]
+                            dictionary_contract_invoice = deep_type_to_string(dict(zip(keys_contract_invoice, values_contract_invoice)))
+                            contract_repository.contract_invoice_add(ContractsInvoice(**dictionary_contract_invoice))
 
                 cfdi_repository = CFDIRepository(session_manager)
                 proxy = StatusProxy()
