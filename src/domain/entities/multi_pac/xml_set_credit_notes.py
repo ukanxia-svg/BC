@@ -76,8 +76,8 @@ class HeaderCreditNote(SQLModel):
     total_traslados: Optional[str] = Field(default=None)
     total_retenidos: Optional[str] = Field(default=None)
     incluir_domicilio_pdf: Optional[str] = Field(default=None)
-    data_general_data: DataGeneralCreditNotes
-    fixed_data: FixedData
+    data_general_data: Optional[DataGeneralCreditNotes] = None
+    fixed_data: Optional[FixedData]
     translado: Optional[List[TrasladoCreditNote]] = Field(None, alias="traslado")
     retencion: Optional[List[RetencionCreditNote]] = Field(None, alias="retencion")
     related_cfdi: Optional[List[CfdiRelacionado]] = Field(None, alias="related_cfdi")
@@ -121,4 +121,4 @@ class BodyCreditNote(SQLModel):
 class XmlSetCreditNote(SQLModel):
     credit_note_id: Optional[str] = Field(default=None)
     header: HeaderCreditNote
-    body: Optional[List[BodyCreditNote]] = Field(None, alias="traslado")
+    body: Optional[List[BodyCreditNote]] = Field(None, alias="body")
