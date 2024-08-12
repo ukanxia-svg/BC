@@ -144,6 +144,3 @@ class ContractRepository:
     
     def contract_invoice_add(self, entity: contract_invoice):
         self.session_manager.session.add(entity)
-        
-
-#
