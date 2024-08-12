@@ -79,7 +79,7 @@ class ContractRepository:
                 "cat_moneda_sat_id": contract.cat_moneda_sat_id,
                 "cat_moneda_short_name": contract.cat_moneda_name, 
                 "overbill_authorization": bool(contract.overbill_authorization),
-                "overbill_amount": str(contract.overbill_amount),     
+                "overbill_amount": contract.overbill_amount,     
             }
             for contract in results
         ]

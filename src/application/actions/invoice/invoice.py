@@ -280,7 +280,7 @@ def invoice_created(data, context):
                         data_invoice_classification, data_invoice.invoice_id, repository
                     )
 
-                if global_invoice.get("subsidiary_id") != Subsidiaries.NACIONAL:
+                if global_invoice.get("subsidiary_id") != Subsidiaries.NACIONAL.value:
                     local_billing(session_manager, global_invoice)
 
                 if global_invoice.get("registers_addendas_headers"):
@@ -980,7 +980,7 @@ def invoices_details_insert(
             discount = float(details.get("discount"))
             subtotal = float(quantity) * float(unit_price)
             iva = float(subtotal) * float(tasa_iva)
-            tasa_iva_witheld = details.get("iva_amount_withheld")
+            tasa_iva_witheld = details.get("iva_amount_withheld", 0)
             tasa_iva_ieps = details.get("ieps_amount")
             iva_ieps = float(subtotal) * float(tasa_iva_ieps)
             iva_witheld = float(tasa_iva_witheld) * float(subtotal)
