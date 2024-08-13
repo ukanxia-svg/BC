@@ -440,7 +440,7 @@ def create_data_set_send(
                 related_cfdi.append(
                     CfdiRelacionado(
                         uuid_postmark=electronic_postmark_entity.uuid_postmark,
-                        relation_type=relation_type_entity.description,
+                        relation_type=relation_type_entity.tiporelacion_sat,
                     )
                 )
 
@@ -459,7 +459,7 @@ def create_data_set_send(
                 related_cfdi.append(
                     CfdiRelacionado(
                         uuid_postmark=electronicPostmark_entity,
-                        relation_type=relation_type_entity.description,
+                        relation_type=relation_type_entity.tiporelacion_sat,
                     )
                 )
 
