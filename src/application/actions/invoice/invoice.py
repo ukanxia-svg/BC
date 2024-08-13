@@ -20,6 +20,8 @@ from domain.repositories.catalogs.cat_tax_repository import CatTaxesRepository
 from domain.repositories.customer.customers import CustomerRepository
 from domain.repositories.flat_fees.flat_fee import FlatFeeRepository
 from domain.repositories.invoice.invoice_repository import InvoiceRepository
+from domain.repositories.catalogs.subsidiary_repository import SubsidiaryRepository
+
 from domain.repositories.cfdis.cfdis import CFDIRepository
 from domain.repositories.not_air_sales.not_air_sales import NotAirSalesRepository
 from domain.repositories.invoice.invoice_repository import InvoiceExternalsData
@@ -743,6 +745,41 @@ def invoices_list(data, context):
             f"Error de integridad de datos: {e}", stack_info=True, exc_info=True
         )
         return Err(ErrorCode.ERROR_INTEGRITY.value)
+    
+# @register_action("billing-collect.invoice.list.all.in")
+# def invoices_list(data, context):
+#     try:
+#         with SessionManager() as session_manager:
+#             repository = InvoiceRepository(Invoices, session_manager)
+#             filter = FilterBilling(**data)
+#             if filter.action_type == "credit_notes_filtered":
+#                 return Ok(repository.get_invoices_for_credit_notes(filter))
+
+#         return Ok(repository.get_invoices_by_filters(filter))
+
+#     except IntegrityError as e:
+#         logger.error(
+#             f"Error de integridad de datos: {e}", stack_info=True, exc_info=True
+#         )
+#         return Err(ErrorCode.ERROR_INTEGRITY.value)
+    
+
+# @register_action("billing-collect.invoice.list.all.in")
+# def invoices_list(data, context):
+#     try:
+#         with SessionManager() as session_manager:
+#             repository = SubsidiaryRepository(Invoices, session_manager)
+#             filter = FilterBilling(**data)
+#             if filter.action_type == "subsidiaries_filtered":
+#                 return Ok(repository.get_ (filter))
+
+#         return Ok(repository.get_invoices_by_filters(filter))
+
+#     except IntegrityError as e:
+#         logger.error(
+#             f"Error de integridad de datos: {e}", stack_info=True, exc_info=True
+#         )
+#         return Err(ErrorCode.ERROR_INTEGRITY.value)
 
 
 @register_action("billing-collect.status-by-object.list.in")
@@ -751,7 +788,7 @@ def status_by_object_list(data, context):
         with SessionManager() as session_manager:
             repository = CatObjectRepository(ObjectStatus, session_manager)
             filter = FilterStatusByObject(**data)
-
+            print('AQUI ---->', filter)
         return Ok(repository.get_status_by_objects(filter))
 
     except IntegrityError as e:
@@ -893,3 +930,4 @@ def invoice_external_created(data, context):
     except ValueError as e:
         logger.error(f"ValueError in invoice_external_created: {str(e)}")
         return Err(ErrorMessage.INVALID_DATA.value)
+    

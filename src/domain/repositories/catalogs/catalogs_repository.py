@@ -22,12 +22,25 @@ class CatalogsRepository:
         for catalog in catalogs['filter']:
             model_class_name = catalog['model_class']
             status = catalog['status']
+            subsidiary_id = catalog['subsidiary_id']
 
             model_class = MODEL_MAP.get(model_class_name)
 
             if model_class:
-                query = select(model_class).where(model_class.object_status_id == status)
+                query = select(model_class)
+
+                if 'status' in catalog: 
+                    status = catalog['status']
+                    query = query.where(model_class.object_status_id == status)
+
+                if 'subsidiary_id' in catalog:
+                    subsidiary_id = catalog['subsidiary_id']
+                    query = query.where(model_class.subsidiary_id == subsidiary_id)
+              
+
+                print("Query: ", query)
                 intances = self.session_manager.session.exec(query).all()
                 results[model_class_name] = [instance.model_dump() for instance in intances]
-
+                
+        
         return results
