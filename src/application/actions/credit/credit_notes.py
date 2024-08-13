@@ -18,7 +18,7 @@ from domain.entities.companies.company import Company
 from domain.entities.invoice.electronic_postmark import ElectronicPostmark
 from domain.entities.invoice.general_public import GeneralPublic
 from domain.entities.invoice.invoices import Invoices
-from domain.entities.multi_pac.xml_set import ElectronicPostmarkSend
+from domain.entities.multi_pac.xml_set import ElectronicPostmarkSend, FixedData
 from domain.entities.multi_pac.xml_set_credit_notes import (
     BodyCreditNote,
     DataGeneralCreditNotes,
@@ -426,34 +426,40 @@ def create_data_set_send(
                 )
 
         for invoice in credit_note_invoices:
-            uuid_id = invoice.get("invoice_id")
+            relation_type_id = credit_note.cat_tiporelacion_sat_id
+            relation_type_entity = repository.get_data_by_id(
+                CatTiporelacionSat, relation_type_id
+            )
 
-            if uuid_id:
-                electronic_postmark_entity = repository.get_data_by_id(
-                    ElectronicPostmark, uuid_id
-                )
-
-                if (
-                    electronic_postmark_entity
-                    and electronic_postmark_entity.uuid_postmark
-                ):
-                    related_cfdi.append(
-                        CfdiRelacionado(
-                            uuid_postmark=electronic_postmark_entity.uuid_postmark,
-                            relation_type="",
-                        )
-                    )
-
-        if credit_note_cfdi_relationship:
-            for creditNote in credit_note_cfdi_relationship:
-                relation_type_id = creditNote.get("cfdi_relationship_id")
-                relation_type_entity = repository.get_data_by_id(
-                    CatTiporelacionSat, relation_type_id
+            cfdi_id = invoice.get("invoice_id")
+            if cfdi_id:
+                electronic_postmark_entity = repository.get_data_by_cfdi_id(
+                    ElectronicPostmark, cfdi_id
                 )
 
                 related_cfdi.append(
                     CfdiRelacionado(
-                        uuid_postmark="", relation_type=relation_type_entity.description
+                        uuid_postmark=electronic_postmark_entity.uuid_postmark,
+                        relation_type=relation_type_entity.description,
+                    )
+                )
+
+        if credit_note_cfdi_relationship:
+            for creditNote in credit_note_cfdi_relationship:
+                relation_type_id = creditNote.get("cat_tiporelacion_sat_id")
+                relation_type_entity = repository.get_data_by_id(
+                    CatTiporelacionSat, relation_type_id
+                )
+
+                cfdi_id = credit_note.credit_note_id
+                electronicPostmark_entity = repository.get_data_by_cfdi_id(
+                    ElectronicPostmark, cfdi_id
+                )
+
+                related_cfdi.append(
+                    CfdiRelacionado(
+                        uuid_postmark=electronicPostmark_entity,
+                        relation_type=relation_type_entity.description,
                     )
                 )
 
