@@ -1,3 +1,13 @@
+## 0.72.0 (2024-08-13)
+
+### Feat
+
+- evento de salida de payments
+
+### Fix
+
+- actializacion de version de protobus 2.14.0
+
 ## 0.71.2 (2024-08-12)
 
 ### Fix
