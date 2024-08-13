@@ -746,40 +746,23 @@ def invoices_list(data, context):
         )
         return Err(ErrorCode.ERROR_INTEGRITY.value)
     
-# @register_action("billing-collect.invoice.list.all.in")
-# def invoices_list(data, context):
-#     try:
-#         with SessionManager() as session_manager:
-#             repository = InvoiceRepository(Invoices, session_manager)
-#             filter = FilterBilling(**data)
-#             if filter.action_type == "credit_notes_filtered":
-#                 return Ok(repository.get_invoices_for_credit_notes(filter))
 
-#         return Ok(repository.get_invoices_by_filters(filter))
+@register_action("billing-collect.invoice.list.all.in")
+def invoices_list(data, context):
+    try:
+        with SessionManager() as session_manager:
+            repository = SubsidiaryRepository(Invoices, session_manager)
+            filter = FilterBilling(**data)
+            if filter.action_type == "subsidiaries_filtered":
+                return Ok(repository.get_ (filter))
 
-#     except IntegrityError as e:
-#         logger.error(
-#             f"Error de integridad de datos: {e}", stack_info=True, exc_info=True
-#         )
-#         return Err(ErrorCode.ERROR_INTEGRITY.value)
-    
+        return Ok(repository.get_invoices_by_filters(filter))
 
-# @register_action("billing-collect.invoice.list.all.in")
-# def invoices_list(data, context):
-#     try:
-#         with SessionManager() as session_manager:
-#             repository = SubsidiaryRepository(Invoices, session_manager)
-#             filter = FilterBilling(**data)
-#             if filter.action_type == "subsidiaries_filtered":
-#                 return Ok(repository.get_ (filter))
-
-#         return Ok(repository.get_invoices_by_filters(filter))
-
-#     except IntegrityError as e:
-#         logger.error(
-#             f"Error de integridad de datos: {e}", stack_info=True, exc_info=True
-#         )
-#         return Err(ErrorCode.ERROR_INTEGRITY.value)
+    except IntegrityError as e:
+        logger.error(
+            f"Error de integridad de datos: {e}", stack_info=True, exc_info=True
+        )
+        return Err(ErrorCode.ERROR_INTEGRITY.value)
 
 
 @register_action("billing-collect.status-by-object.list.in")

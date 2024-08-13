@@ -15,7 +15,6 @@ def get_catalog_list(data, context):
     try:
         with SessionManager() as session_manager:
             repository = CatalogsRepository(session_manager)
-            print('DATA FROM PYTHON BILLING', repository.listCatalogs, 'or', data)
             return Ok(repository.listCatalogs(data))
 
     except IntegrityError as e:
