@@ -10,7 +10,13 @@ from domain.repositories.promissory_note.promissorynotes_repository import (
     InvoicePromissoryNoteRepository,
     PromissoryNoteRepository,
 )
-from domain.utils.constants import CatConversionType, ErrorCode, TZ, Subsidiaries
+from domain.utils.constants import (
+    CatConversionType,
+    CatDocumentTypes,
+    ErrorCode,
+    TZ,
+    Subsidiaries,
+)
 
 from domain.entities.payments.payments import Payment
 from domain.entities.catalogs.cat_banking_institutions import CatBankingInstitution
@@ -120,15 +126,15 @@ def partial_payment_create_in(information, context):
             update = {payment_info["payment_id"]: update_data}
         else:
             tax = tax_repository.get_cat_taxes(payment_info.get("cat_tax_id"))
-            tax_amount = payment_info.get("total_amount") * tax.tax_number
-            subtotal_amount = payment_info.get("total_amount") - tax_amount
+            tax_amount = round((payment_info.get("total_amount") * tax.tax_number), 2)
+            subtotal_amount = round((payment_info.get("total_amount") - tax_amount), 2)
 
             payment_dict = payment_info.copy()
             payment_dict.update(
                 {
                     "subtotal_amount": subtotal_amount,
                     "tax_amount": tax_amount,
-                    "subsidiary_id": "a6c95600-4146-431d-afe8-5fa5a6048725",
+                    "subsidiary_id": Subsidiaries.NACIONAL.value,
                     "object_status_id": Pagos.SIN_APLICAR_COPAN.value,
                 }
             )
@@ -287,6 +293,7 @@ def get_payments_to_relate(_filterspaymentinvoice, context):
                     sap_reference=payment.reference_bankfeed,
                     payment_status=payment.payment_status,
                     object_status_id=payment.object_status_id,
+                    financial_expense_apply=payment.financial_expense_apply,
                 )
             )
 
@@ -320,6 +327,10 @@ def create_relationship_payment_invoice(payload_data, context):
             relationship_payment_invoice = RelationshipPaymentInvoiceRepository(session)
 
             if len(data.invoices_list) >= len(data.payments_list):
+
+                financial_expense = float(data.payments_list[0].financial_expense)
+
+                invoice_len = len(data.invoices_list)
 
                 for invoice in data.invoices_list:
 
@@ -402,6 +413,14 @@ def create_relationship_payment_invoice(payload_data, context):
                                     payment_invoice_row, session
                                 )
 
+                                payment_invoice_row, financial_expense = (
+                                    calc_financial_expense(
+                                        payment_invoice_row,
+                                        financial_expense,
+                                        invoice_len,
+                                    )
+                                )
+
                                 relationship_payment_invoice.create_relationship_payment_invoice(
                                     payment_invoice_row
                                 )
@@ -459,7 +478,10 @@ def create_relationship_payment_invoice(payload_data, context):
 
             else:
 
+                financial_expense = 0
                 for payment in data.payments_list:
+
+                    financial_expense = float(payment.financial_expense)
 
                     payment_date_timestamp = pendulum.parse(
                         payment.payment_date, strict=False
@@ -533,7 +555,16 @@ def create_relationship_payment_invoice(payload_data, context):
                                 }
 
                                 payment_invoice_row = calc_retention(
-                                    payment_invoice_row
+                                    payment_invoice_row, session
+                                )
+
+                                payment_invoice_row, financial_expense = (
+                                    calc_financial_expense(
+                                        payment_invoice_row,
+                                        financial_expense,
+                                        0,
+                                        CatDocumentTypes.PAGO.name,
+                                    )
                                 )
 
                                 relationship_payment_invoice.create_relationship_payment_invoice(
@@ -1002,8 +1033,6 @@ def calc_retention(data, session):
                     percentage_retention
                 )
 
-                print(f"------------------ {tax_retention}")
-
                 # OBTENEMOS LA TASA DE IVA Y RESTAMOS LA RETENCIóN PARA QUE ESE CALCULADO SE DIVIDA ENTRE EL MONTO DEL PAGO
                 tax_amount_calculate = (
                     float(invoice_data.tax_number) - percentage_retention
@@ -1026,8 +1055,58 @@ def calc_retention(data, session):
                     (subtotal_payment + amount_tax) - amonto_retention, 3
                 )
 
+                payment_invoice_row["amount_total"] = total_amount
+                payment_invoice_row["amount_tax"] = amount_tax
+                payment_invoice_row["amount_retention"] = amonto_retention
+                payment_invoice_row["tax_id"] = str(tax_retention)
+
         return payment_invoice_row
 
     except Exception as e:
         logger.error(f"calc_retention: {e}")
         return payment_invoice_row
+
+
+def calc_financial_expense(data, financial_expense, doc_len, doc_type=None):
+    try:
+
+        subtotal = float(data.get("amount_related"))
+
+        new_subtotal = float(subtotal - financial_expense)
+
+        if doc_type == CatDocumentTypes.PAGO.name:
+
+            if new_subtotal < 0:
+                logger.error(
+                    f"calc_financial_expense: financial_expense_exceeds_subtotal: sub {subtotal}, GF={financial_expense}"
+                )
+                return Err(ErrorCode.FINANCIAL_EXPENSE_EXCEEDS.value)
+
+            data["amount_related"] = float(subtotal - financial_expense)
+            data["financial_expense"] = financial_expense
+
+            return data, financial_expense
+
+        if new_subtotal < 0 and doc_len == 1:
+            logger.error(
+                f"calc_financial_expense: financial_expense_exceeds_subtotal: sub {subtotal}, GF={financial_expense}"
+            )
+            return Err(ErrorCode.FINANCIAL_EXPENSE_EXCEEDS.value)
+
+        new_financial_expense = financial_expense
+        if doc_len > 1:
+            if financial_expense >= subtotal:
+                new_financial_expense = subtotal
+                financial_expense = financial_expense - subtotal
+
+        if financial_expense > 0:
+            financial_expense = new_financial_expense - subtotal
+
+        data["amount_related"] = float(subtotal - new_financial_expense)
+        data["financial_expense"] = new_financial_expense
+
+        return data, financial_expense
+
+    except Exception as e:
+        logger.error(f"calc_financial_expense: {e}")
+        return Err(ErrorCode.FINANCIAL_EXPENSE_EXCEEDS.value)

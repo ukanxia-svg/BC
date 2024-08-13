@@ -43,6 +43,7 @@ class ResponsePayment(BaseModel):
     sap_reference: Optional[str] = Field(default=None)
     payment_status: Optional[str] = Field(default=None)
     object_status_id: uuid.UUID = Field(default=None)
+    financial_expense_apply: Optional[bool] = Field(default=False)
 
 
 class Pagination(BaseModel):

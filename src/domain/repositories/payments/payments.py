@@ -508,6 +508,7 @@ class RelationshipPaymentInvoiceRepository:
                 Payment.customer_id,
                 Payment.object_status_id,
                 Payment.reference_bankfeed,
+                Payment.financial_expense_apply,
                 CatStatus.name,
                 CatMonedaSat.c_moneda.label("currency_symbol"),
                 CatMonedaSat.short_name.label("currency_name"),

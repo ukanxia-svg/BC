@@ -20,6 +20,7 @@ class Order(Enum):
 class CatDocumentTypes(Enum):
     FACTURA = "019051c3-b390-7e3a-bf88-1eb4b8bd424d"
     NOTA_DE_CREDITO = "019051c3-b390-7c16-b831-b7bd3c09d360"
+    PAGO = "019051c3-b390-7982-b6e0-2707a9a42fc1"
 
 
 class ErrorCode(Enum):
@@ -37,6 +38,7 @@ class ErrorCode(Enum):
     NOT_VALID_INVOICE_CLASSIFICATION = "node invoice classification is not valid"
     CASE_NOT_VALID = "case is not valid"
     MISSING_ARGUMENTS = "there are missing arguments in request"
+    FINANCIAL_EXPENSE_EXCEEDS = "financial_expense_exceeds_subtotal"
 
 
 class ActionTypes(Enum):
