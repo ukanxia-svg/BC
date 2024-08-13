@@ -32,6 +32,10 @@ class BaseRepository:
         self.session = session
         self.model = model
 
+    def insert(self, obj):
+        self.session.add(obj)
+        self.session.commit()
+
     def add(self, entity):
         self.session.add(entity)
 

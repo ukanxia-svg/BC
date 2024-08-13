@@ -18,10 +18,10 @@ from domain.entities.companies.company import Company
 from domain.entities.invoice.electronic_postmark import ElectronicPostmark
 from domain.entities.invoice.general_public import GeneralPublic
 from domain.entities.invoice.invoices import Invoices
+from domain.entities.multi_pac.xml_set import ElectronicPostmarkSend
 from domain.entities.multi_pac.xml_set_credit_notes import (
     BodyCreditNote,
     DataGeneralCreditNotes,
-    FixedData,
     HeaderCreditNote,
     RetencionConcept,
     RetencionCreditNote,
@@ -29,6 +29,9 @@ from domain.entities.multi_pac.xml_set_credit_notes import (
     TrasladoCreditNote,
     XmlSetCreditNote,
     CfdiRelacionado,
+)
+from domain.repositories.electronic_postmark.electronic_postmark import (
+    generate_electronic_postmark_data,
 )
 from domain.repositories.general_public.general_public import GeneralPublicRepository
 from domain.repositories.invoice.invoice_repository import (
@@ -38,7 +41,7 @@ from domain.repositories.invoice.invoice_repository import (
 from domain.utils.data_sanitization_utils import deep_type_to_string
 from domain.utils.replace_to_str import replace_to_str
 from domain.utils.response_message import OkMessage
-from domain.utils.status_enums import Facturas, NotasDeCredito
+from domain.utils.status_enums import DocumentTypes, Facturas, NotasDeCredito
 from infrastructure import session_manager
 from infrastructure.session_manager import SessionManager
 from application.actions.custom_action import register_action
@@ -506,8 +509,30 @@ def create_data_set_send(
             retencion=retencionConcept,
         )
 
+        data_electronic_postmark, electronic_next_val = (
+            generate_electronic_postmark_data(
+                credit_note.credit_note_id, DocumentTypes.NOTA_CREDITO.value, repository
+            )
+        )
+
+        electronic_postmark = ElectronicPostmark(
+            electronic_postmark_id=data_electronic_postmark["electronic_postmark_id"],
+            cfdi_id=data_electronic_postmark["cfdi_id"],
+            postmark_backup_id=data_electronic_postmark["postmark_backup_id"],
+            tracking_folio=data_electronic_postmark["tracking_folio"],
+            cat_document_type_id=data_electronic_postmark["cat_document_type_id"],
+        )
+
+        repository.insert(electronic_postmark)
+
+        electronic_postmark_transfer = ElectronicPostmarkSend(
+            cfdi_id=data_electronic_postmark["cfdi_id"],
+            electronic_postmark_id=data_electronic_postmark["electronic_postmark_id"],
+            tracking_folio=data_electronic_postmark["tracking_folio"],
+        )
+
         final_result = {
-            "credit_note_id": credit_note.credit_note_id,
+            "electronic_postmark": electronic_postmark_transfer,
             "header": header,
             "body": [body],
         }
@@ -522,6 +547,7 @@ def create_data_set_send(
         DOMAIN_EVENTS["billing-collect.credit-note.create.in"][0]["data"] = (
             deep_type_to_string(xml_set.model_dump())
         )
+        return electronic_next_val
 
     except Exception as e:
         logger.error(f"Unexpected error: {str(e)}")

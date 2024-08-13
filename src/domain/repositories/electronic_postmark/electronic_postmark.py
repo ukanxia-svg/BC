@@ -1,6 +1,9 @@
+import logging
 import pendulum
+from sqlalchemy import text
 from domain.entities.credit.credit import CfdisRelationship
 from sqlmodel import select
+from uuid_extensions import uuid7
 from domain.entities.invoice.electronic_postmark import ElectronicPostmark
 from domain.entities.credit.credit import CreditNote, CreditNoteFixedData
 from domain.strategies.credit_note_strategy import CreditNoteStrategy
@@ -21,6 +24,8 @@ from domain.repositories.invoice.invoice_repository import (
     InvoiceRepository,
     InvoiceFixDataRepository,
 )
+
+logger = logging.getLogger(__name__)
 
 
 class ElectronicPostmarkRepository:
@@ -82,3 +87,31 @@ class ElectronicPostmarkRepository:
                 )
                 for data in formatted_folios:
                     credit_note_fixed_repository.update_by_postmark(data)
+
+
+def generate_electronic_postmark_data(id, document_type_id, repository):
+    electronic_next_val = get_tracking_folio_next(repository)
+    tracking_folio = int(electronic_next_val)
+    uuid_postmark = uuid7()
+
+    data_electronic_postmark = {
+        "electronic_postmark_id": str(uuid_postmark),
+        "cfdi_id": str(id),
+        "postmark_backup_id": str(uuid_postmark),
+        "tracking_folio": str(tracking_folio),
+        "cat_document_type_id": str(document_type_id),
+    }
+
+    return data_electronic_postmark, electronic_next_val
+
+
+def get_tracking_folio_next(self):
+    try:
+        result = self.session.execute(
+            text('SELECT nextval(\'"BILLING-COLLECT"."SEQ_ELECTRONIC_POSTMARK"\');')
+        )
+        next_val = result.fetchone()[0]
+        return next_val
+    except Exception as e:
+        logger.error(f"Unexpected error: {str(e)}")
+        return None

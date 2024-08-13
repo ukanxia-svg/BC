@@ -118,7 +118,15 @@ class BodyCreditNote(SQLModel):
     retencion: Optional[List[TrasladoConcept]] = Field(None, alias="retencion")
 
 
+class ElectronicPostmarkSendCreditNote(SQLModel):
+    electronic_postmark_id: str = Field(None, alias="electronic_postmark_id")
+    cfdi_id: str = Field(None, alias="cfdi_id")
+    tracking_folio: str = Field(None, alias="tracking_folio")
+
+
 class XmlSetCreditNote(SQLModel):
-    credit_note_id: Optional[str] = Field(default=None)
+    electronic_postmark: Optional[ElectronicPostmarkSendCreditNote] = Field(
+        None, alias="electronic_postmark"
+    )
     header: HeaderCreditNote
     body: Optional[List[BodyCreditNote]] = Field(None, alias="body")
