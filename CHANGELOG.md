@@ -1,3 +1,29 @@
+## 0.72.0 (2024-08-13)
+
+### Feat
+
+- evento de salida de payments
+
+### Fix
+
+- actializacion de version de protobus 2.14.0
+
+## 0.71.2 (2024-08-12)
+
+### Fix
+
+- Se genera el PR de Validaciones Contracts
+- :bug: Correccion merge
+- :bug: correccion de merge
+- :bug: Correccion de validaciones en la creacion de facturas
+- Se corrigen errores del Merge de Validaciones de Contracts. Tarea Finalizada.
+- Correccion de errores del Merge en validacion de Contracts. Tarea Finalizada
+- Se corrigieron errores del merge de validaciones del contrats. Tarea finalizada.
+- correccion de merge. Tarea Validaciones Contracts completada.
+- Se corrigen errores, se ajustaron las validaciones de contracts y se termina la tarea.
+- Se ajustaron las validaciones de contracts y se termina la tarea
+- Se terminan las validaciones de contratos y sobregiro
+
 ## 0.71.1 (2024-08-10)
 
 ### Fix

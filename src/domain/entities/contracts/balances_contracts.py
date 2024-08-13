@@ -19,6 +19,4 @@ class balances_contracts(ModelBase, table=True):
     payment_amount:  Optional[int] = Field(default=None)
     settled_amount:  Optional[int] = Field(default=None)
     final_balance_estimated: Optional[int] = Field(default=None)
- 
-
- 
+    

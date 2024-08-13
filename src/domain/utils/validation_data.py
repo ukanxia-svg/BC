@@ -75,7 +75,6 @@ def validate_invoice_classification(data):
         if (
             data.cat_invoice_type_id
             and data.cat_invoice_subcategory_id
-            and data.cat_invoice_operation_class_id
             and data.cat_payment_invoice_id
         ):
             return True

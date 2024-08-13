@@ -1,13 +1,12 @@
-from typing import Optional
-from sqlmodel import select, and_
+from sqlalchemy import update
+from sqlmodel import select
 from domain.entities.contracts.contracts import Contract
 from domain.entities.contracts.balances_contracts import balances_contracts
 from domain.entities.catalogs.cat_taxes import CatTaxes
 from domain.entities.catalogs.cat_moneda_sat import CatMonedaSat  
 
 from domain.entities.filter import FilterContract
-
-
+from domain.entities.invoice import contract_invoice
 class ContractRepository:
     def __init__(self, session_manager) -> None:
         self.session_manager = session_manager
@@ -34,19 +33,36 @@ class ContractRepository:
         ]
 
         return formatted_results
+    
+  
+    
+    def search_contracts_and_balance(self, filters: FilterContract):        
 
-
-    def search_contracts_and_balance(self, filters: FilterContract):
-        query = select(Contract.contract_id, Contract.short_name, Contract.object_status_id, 
-                       balances_contracts.contract_amount, balances_contracts.invoiced_amount, balances_contracts.payment_amount, balances_contracts.settled_amount, 
-                       balances_contracts.final_balance_estimated, CatTaxes.cat_tax_id, CatTaxes.short_name.label('cat_tax_name'), CatMonedaSat.cat_moneda_sat_id, CatMonedaSat.short_name.label('cat_moneda_name')).join(
-                       balances_contracts, Contract.contract_id == balances_contracts.contract_id).join(
-                       CatTaxes, Contract.cat_tax_id == CatTaxes.cat_tax_id).join(
-                       CatMonedaSat, Contract.cat_moneda_sat_id == CatMonedaSat.cat_moneda_sat_id).where(
-                       Contract.customer_id == filters.customer_id and Contract.company_id == filters.company_id)
+        query = (
+        select(
+            Contract.contract_id,
+            Contract.short_name,
+            Contract.object_status_id,
+            Contract.overbill_authorization,
+            Contract.overbill_amount,
+            balances_contracts.contract_amount,
+            balances_contracts.invoiced_amount,
+            balances_contracts.payment_amount,
+            balances_contracts.settled_amount,
+            balances_contracts.final_balance_estimated,
+            CatTaxes.cat_tax_id,
+            CatTaxes.short_name.label('cat_tax_name'),
+            CatMonedaSat.cat_moneda_sat_id,
+            CatMonedaSat.short_name.label('cat_moneda_name')
+        )
+        .join(balances_contracts, Contract.contract_id == balances_contracts.contract_id, isouter=True)
+        .join(CatTaxes, Contract.cat_tax_id == CatTaxes.cat_tax_id, isouter=True)
+        .join(CatMonedaSat, Contract.cat_moneda_sat_id == CatMonedaSat.cat_moneda_sat_id)
+        .where(Contract.customer_id == filters.customer_id)
+        .where(Contract.company_id == filters.company_id)
+        )
 
         results = self.session_manager.session.exec(query).all()
-
 
         formatted_results = [
             {
@@ -61,12 +77,70 @@ class ContractRepository:
                 "cat_tax_id": contract.cat_tax_id,
                 "cat_tax_short_name": contract.cat_tax_name,
                 "cat_moneda_sat_id": contract.cat_moneda_sat_id,
-                "cat_moneda_short_name": contract.cat_moneda_name,      
+                "cat_moneda_short_name": contract.cat_moneda_name, 
+                "overbill_authorization": bool(contract.overbill_authorization),
+                "overbill_amount": contract.overbill_amount,     
             }
             for contract in results
         ]
 
         return formatted_results
+
+    def search_contracts_to_bill_by_contract_id(self, filters: FilterContract):        
+
+        query = (
+        select(
+            Contract.contract_id,
+            Contract.short_name,
+            CatTaxes.cat_tax_id,
+            CatTaxes.short_name.label('cat_tax_name'),
+            CatMonedaSat.cat_moneda_sat_id,
+            CatMonedaSat.short_name.label('cat_moneda_name')
+        )
+        .join(balances_contracts, Contract.contract_id == balances_contracts.contract_id, isouter=True)
+        .join(CatTaxes, Contract.cat_tax_id == CatTaxes.cat_tax_id, isouter=True)
+        .join(CatMonedaSat, Contract.cat_moneda_sat_id == CatMonedaSat.cat_moneda_sat_id)
+        .where(Contract.contract_id == filters.contract_id)
+        )
+
+        results = self.session_manager.session.exec(query).all()
+
+        formatted_results = [
+            {
+                "contract_id": str(contract.contract_id),
+                "name": contract.short_name,
+                "cat_tax_id": contract.cat_tax_id,
+                "cat_tax_short_name": contract.cat_tax_name,
+                "cat_moneda_sat_id": contract.cat_moneda_sat_id,
+                "cat_moneda_short_name": contract.cat_moneda_name  
+            }
+            for contract in results
+        ]
+
+        return formatted_results
+
+
+    def get_contract_invoiced_amount(self, contract_id):
+        query = select(balances_contracts.contract_amount, balances_contracts.invoiced_amount, Contract.overbill_authorization, Contract.overbill_amount, Contract.short_name).join(
+            Contract, Contract.contract_id == balances_contracts.contract_id).where(
+                        balances_contracts.contract_id == contract_id)
+
+        results = self.session_manager.session.exec(query).all()
+        formatted_results = [
+            {               
+                "contract_amount": balance.contract_amount,
+                "invoiced_amount": balance.invoiced_amount,
+                "overbill_authorization": bool(balance.overbill_authorization),
+                "overbill_amount": balance.overbill_amount,
+                "contract_name": balance.short_name,
+            }
+            for balance in results
+        ]
+        return formatted_results
+
+    def update_invoiced_amount_balance_contract(self, contract_id, amount_to_bill):
+        query = update(balances_contracts).where(balances_contracts.contract_id == contract_id).values(invoiced_amount = balances_contracts.invoiced_amount +  amount_to_bill)
+        self.session_manager.session.execute(query)
     
-
-
+    def contract_invoice_add(self, entity: contract_invoice):
+        self.session_manager.session.add(entity)
