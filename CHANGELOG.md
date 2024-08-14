@@ -1,3 +1,10 @@
+## 0.73.1 (2024-08-14)
+
+### Fix
+
+- **se-actualiza-requirements**: se actualiza ds-protobus
+- **se-añade-dominio-de-evento-para-invoices**: se añade dominio de evento para events_manager
+
 ## 0.73.0 (2024-08-14)
 
 ### Feat
