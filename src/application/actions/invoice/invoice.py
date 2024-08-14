@@ -91,6 +91,7 @@ from domain.repositories.mongo.mongo_parce_uuid import is_valid_uuid
 from datetime import datetime
 from bson.binary import Binary
 from domain.utils.constants import SCHEMA_BILLING
+import uuid
 
 USER_ACTIONS = "MJTH"
 

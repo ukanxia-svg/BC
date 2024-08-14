@@ -138,4 +138,4 @@ WITHOUT_FOLIO = "S/F"
 
 @unique
 class CatConversionType(Enum):
-    SIN_CAMBIOS = "757a4227-f681-412c-9014-51447849708c"
+    SIN_CAMBIOS = "0190604c-2521-7b4a-b634-e054b004692c"

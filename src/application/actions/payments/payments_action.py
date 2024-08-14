@@ -400,6 +400,7 @@ def create_relationship_payment_invoice(payload_data, context):
                                 relationship_payment_invoice.create_relationship_payment_invoice(
                                     payment_invoice_row
                                 )
+                                
 
                             else:
 
@@ -530,6 +531,7 @@ def create_relationship_payment_invoice(payload_data, context):
                                 relationship_payment_invoice.create_relationship_payment_invoice(
                                     payment_invoice_row
                                 )
+                                
 
                             else:
                                 raise Exception(

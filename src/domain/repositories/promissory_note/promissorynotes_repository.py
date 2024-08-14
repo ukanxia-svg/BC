@@ -488,6 +488,15 @@ class PromissoryNoteRepository:
         except Exception as e:
             logger.error(f"{ErrorMessage.UNEXPECTED_ERROR.value}: {e}")
             return None
+        
+    def get_contracts_invoice_id(self, invoice_id):
+        try:
+            query = select(ContractInvoice.contract_id).where(ContractInvoice.invoice_id == invoice_id)
+            contracts = self.session_manager.session.exec(query).all()
+            return contracts
+        except Exception as e:
+            logger.error(f"{ErrorMessage.UNEXPECTED_ERROR.value}: {e}")
+            return None
 
 class InvoicePromissoryNoteRepository:
     def __init__(self, session_manager) -> None:
