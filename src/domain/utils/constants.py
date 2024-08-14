@@ -11,6 +11,7 @@ MAX_ROWS = int(os.environ.get("MAX_ROWS", 50))
 
 SCHEMA_BILLING = "BILLING-COLLECT"
 
+
 class Order(Enum):
     ASC = 1
     DESC = 0
@@ -19,6 +20,7 @@ class Order(Enum):
 class CatDocumentTypes(Enum):
     FACTURA = "019051c3-b390-7e3a-bf88-1eb4b8bd424d"
     NOTA_DE_CREDITO = "019051c3-b390-7c16-b831-b7bd3c09d360"
+    PAGO = "019051c3-b390-7982-b6e0-2707a9a42fc1"
 
 
 class ErrorCode(Enum):
@@ -36,8 +38,9 @@ class ErrorCode(Enum):
     NOT_VALID_INVOICE_CLASSIFICATION = "node invoice classification is not valid"
     CASE_NOT_VALID = "case is not valid"
     MISSING_ARGUMENTS = "there are missing arguments in request"
-    INVOICE_CREATE_ERROR = 'The invoice was not created'
-    CONTRACT_BALANCE_ERROR = 'unable to attach the contract'
+    INVOICE_CREATE_ERROR = "The invoice was not created"
+    CONTRACT_BALANCE_ERROR = "unable to attach the contract"
+    FINANCIAL_EXPENSE_EXCEEDS = "financial_expense_exceeds_subtotal"
 
 
 class ActionTypes(Enum):
@@ -114,6 +117,8 @@ class DecimalsLimits(Enum):
 
     LEFT_LIMIT_ALLOWED_FOR_EXCHANGE_RATE = float("-0.5")
     RIGHT_LIMIT_ALLOWED_FOR_EXCHANGE_RATE = float("0.5")
+
+    NUMBER_FOR_RETENTION = float("0.05")
 
 
 class CatTypeTaxes(Enum):
