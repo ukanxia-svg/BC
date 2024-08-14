@@ -1,3 +1,18 @@
+## 0.73.0 (2024-08-14)
+
+### Feat
+
+- **CU-86duaqfkp_Validacion_Retencion_SAMP**: Validacion del Gasto Financiero
+- **CU-86duaqfkp_Validacion_Retencion_SAMP**: Validacion retencion aplicación pago factura
+
+### Fix
+
+- **CU-86duaqfkp_Validacion_Retencion_SAMP**: Ajuste al query get_tax_by_subsidiary
+- **CU-86duaqfkp_Validacion_Retencion_SAMP**: merge dev
+- **CU-86duaqfkp_Validacion_Retencion_SAMP**: merge hacia dev
+- **CU-86duaqfkp_Validacion_Retencion_SAMP**: variables calculo retención
+- **CU-86duaqfkp_Validacion_Retencion_SAMP**: merge cambios dev
+
 ## 0.72.0 (2024-08-13)
 
 ### Feat
