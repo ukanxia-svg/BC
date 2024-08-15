@@ -43,7 +43,6 @@ from domain.utils.data_sanitization_utils import deep_type_to_string
 from domain.utils.replace_to_str import replace_to_str
 from domain.utils.response_message import OkMessage
 from domain.utils.status_enums import DocumentTypes, Facturas, NotasDeCredito
-from infrastructure import session_manager
 from infrastructure.session_manager import SessionManager
 from application.actions.custom_action import register_action
 from domain.entities.filter import FilterCreditNotes, FilterBilling
@@ -214,7 +213,7 @@ def create_credit_note(data, context):
                     CreditNote.credit_note_id == data.get("credit_note_id")
                 )
                 credit_note = session_manager.session.exec(credit_note_query).one()
-                credit_note.object_status_id = NotasDeCredito.ENV_CANCELACION.value
+                credit_note.object_status_id = NotasDeCredito.POR_APLICAR.value
                 session_manager.session.add(credit_note)
 
             create_data_set_send(
