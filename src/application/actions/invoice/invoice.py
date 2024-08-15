@@ -3,7 +3,7 @@ from sqlalchemy.exc import IntegrityError
 import pendulum
 from datetime import date, datetime, timedelta
 from decimal import Decimal
-from uuid_extensions import uuid7, uuid7str
+from uuid_extensions import uuid7
 from domain.entities.addendas.addendas import (
     RegistersAddendasDetails,
     RegistersAddendasHeaders,
@@ -697,12 +697,9 @@ def create_data_set_send(
         )
 
         electronic_postmark_transfer = ElectronicPostmarkSend(
-            cfdi_id=electronic_postmark_data.cfdi_id,
-            electronic_postmark_id=str(replace_to_str(uuid_postmark)),
-            country=electronic_postmark_data.country,
-            operation_type=electronic_postmark_data.operation_type,
-            tracking_folio=str(electronic_postmark_data.tracking_folio),
-            document_name=electronic_postmark_data.document_name,
+            cfdi_id=data_electronic_postmark["cfdi_id"],
+            electronic_postmark_id=data_electronic_postmark["electronic_postmark_id"],
+            tracking_folio=data_electronic_postmark["tracking_folio"],
         )
 
         xml_set = XmlSet(

@@ -1,6 +1,21 @@
 import logging
 from result import Ok, Err
 from sqlmodel import select
+from application.events_manager import DOMAIN_EVENTS
+from domain.entities.catalogs.cat_claveunidad_sat import CatClaveunidadSat
+from domain.entities.catalogs.cat_formapago_sat import CatFormaPagoSat
+from domain.entities.catalogs.cat_meses_sat import CatMesesSat
+from domain.entities.catalogs.cat_metodopago_sat import CatMetodoPagoSat
+from domain.entities.catalogs.cat_moneda_sat import CatMonedaSat
+from domain.entities.catalogs.cat_periodicidad_sat import CatPeriodicidadSat
+from domain.entities.catalogs.cat_productos_servicios_sat import (
+    CatProductosServiciosSat,
+)
+from domain.entities.catalogs.cat_regimenfiscal_sat import CatRegimenfiscalSat
+from domain.entities.catalogs.cat_taxes import CatTaxes
+from domain.entities.catalogs.cat_tiporelacion_sat import CatTiporelacionSat
+from domain.entities.companies.company import Company
+from domain.entities.invoice.electronic_postmark import ElectronicPostmark
 from domain.entities.invoice.general_public import GeneralPublic
 from domain.entities.invoice.invoices import Invoices
 from domain.entities.multi_pac.xml_set_credit_notes import (
@@ -27,7 +42,7 @@ from domain.repositories.invoice.invoice_repository import (
 from domain.utils.data_sanitization_utils import deep_type_to_string
 from domain.utils.replace_to_str import replace_to_str
 from domain.utils.response_message import OkMessage
-from domain.utils.status_enums import Facturas, NotasDeCredito
+from domain.utils.status_enums import DocumentTypes, Facturas, NotasDeCredito
 from infrastructure.session_manager import SessionManager
 from application.actions.custom_action import register_action
 from domain.entities.filter import FilterCreditNotes, FilterBilling
@@ -47,6 +62,7 @@ from domain.repositories.credit.credit import (
     CreditNoteInvoiceRepository,
 )
 from domain.repositories.cfdis.cfdis import CFDIRepository
+from domain.repositories.base_repository import BaseRepository
 
 
 logger = logging.getLogger(__name__)
@@ -197,7 +213,7 @@ def create_credit_note(data, context):
                     CreditNote.credit_note_id == data.get("credit_note_id")
                 )
                 credit_note = session_manager.session.exec(credit_note_query).one()
-                credit_note.object_status_id = NotasDeCredito.ENV_CANCELACION.value
+                credit_note.object_status_id = NotasDeCredito.POR_APLICAR.value
                 session_manager.session.add(credit_note)
 
             create_data_set_send(
