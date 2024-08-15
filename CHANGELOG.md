@@ -1,3 +1,9 @@
+## 0.73.2 (2024-08-15)
+
+### Fix
+
+- :bug: Se agregar el tax number para hacer los calculos en el front end
+
 ## 0.73.1 (2024-08-14)
 
 ### Fix
