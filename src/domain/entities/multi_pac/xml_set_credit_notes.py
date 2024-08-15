@@ -8,8 +8,7 @@ class DataGeneralCreditNotes(SQLModel):
     year: Optional[str] = Field(default=None)
 
 
-# Message: FixedData
-class FixedData(SQLModel):
+class FixedDataCreditNote(SQLModel):
     estado: Optional[str] = Field(default=None)
     colonia: Optional[str] = Field(default=None)
     codigo_postal: Optional[str] = Field(default=None)
@@ -77,7 +76,7 @@ class HeaderCreditNote(SQLModel):
     total_retenidos: Optional[str] = Field(default=None)
     incluir_domicilio_pdf: Optional[str] = Field(default=None)
     data_general_data: Optional[DataGeneralCreditNotes] = None
-    fixed_data: Optional[FixedData]
+    fixed_data: Optional[FixedDataCreditNote]
     translado: Optional[List[TrasladoCreditNote]] = Field(None, alias="traslado")
     retencion: Optional[List[RetencionCreditNote]] = Field(None, alias="retencion")
     related_cfdi: Optional[List[CfdiRelacionado]] = Field(None, alias="related_cfdi")

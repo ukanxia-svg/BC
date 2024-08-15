@@ -27,7 +27,7 @@ from domain.repositories.catalogs.cat_object import CatObjectRepository
 from domain.repositories.catalogs.cat_tax_repository import CatTaxesRepository
 from domain.repositories.customer.customers import CustomerRepository
 from domain.repositories.electronic_postmark.electronic_postmark import (
-    generate_electronic_postmark_data,
+    ElectronicPostmarkRepository,
 )
 from domain.repositories.flat_fees.flat_fee import FlatFeeRepository
 from domain.repositories.invoice.invoice_repository import InvoiceRepository
@@ -112,6 +112,7 @@ def invoice_created(data, context):
         repository = InvoiceRepository(Invoices, session_manager)
         register_addendas_repository = RegisterAddendasRepository(session_manager)
         customer_repository = CustomerRepository(session_manager)
+        electronic_postmark_repository = ElectronicPostmarkRepository(session_manager)
 
         email = context["email"]
 
@@ -353,6 +354,7 @@ def invoice_created(data, context):
                     data_invoice_fixed,
                     general_public_info,
                     repository,
+                    electronic_postmark_repository,
                 )
 
                 return Ok(f"invoice created successful: {str(tracking)}")
@@ -413,6 +415,7 @@ def create_data_set_send(
     data_invoice_fixed,
     data_general_public,
     repository,
+    electronic_postmark_repository,
 ):
 
     try:
@@ -685,21 +688,13 @@ def create_data_set_send(
 
         electronic_next_val = repository.get_tracking_folio_next()
 
+        id = data_invoice.invoice_id
+        document_type_id = DocumentTypes.FACTURA.value
         data_electronic_postmark, electronic_next_val = (
-            generate_electronic_postmark_data(
-                data_invoice.invoice_id, DocumentTypes.FACTURA.value, repository
+            electronic_postmark_repository.generate_electronic_postmark_data(
+                id, document_type_id
             )
         )
-
-        electronic_postmark = ElectronicPostmark(
-            electronic_postmark_id=data_electronic_postmark["electronic_postmark_id"],
-            cfdi_id=data_electronic_postmark["cfdi_id"],
-            postmark_backup_id=data_electronic_postmark["postmark_backup_id"],
-            tracking_folio=data_electronic_postmark["tracking_folio"],
-            cat_document_type_id=data_electronic_postmark["cat_document_type_id"],
-        )
-
-        repository.insert(electronic_postmark)
 
         electronic_postmark_transfer = ElectronicPostmarkSend(
             cfdi_id=data_electronic_postmark["cfdi_id"],

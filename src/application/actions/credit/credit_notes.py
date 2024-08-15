@@ -18,10 +18,11 @@ from domain.entities.companies.company import Company
 from domain.entities.invoice.electronic_postmark import ElectronicPostmark
 from domain.entities.invoice.general_public import GeneralPublic
 from domain.entities.invoice.invoices import Invoices
-from domain.entities.multi_pac.xml_set import ElectronicPostmarkSend, FixedData
 from domain.entities.multi_pac.xml_set_credit_notes import (
     BodyCreditNote,
     DataGeneralCreditNotes,
+    ElectronicPostmarkSendCreditNote,
+    FixedDataCreditNote,
     HeaderCreditNote,
     RetencionConcept,
     RetencionCreditNote,
@@ -31,7 +32,7 @@ from domain.entities.multi_pac.xml_set_credit_notes import (
     CfdiRelacionado,
 )
 from domain.repositories.electronic_postmark.electronic_postmark import (
-    generate_electronic_postmark_data,
+    ElectronicPostmarkRepository,
 )
 from domain.repositories.general_public.general_public import GeneralPublicRepository
 from domain.repositories.invoice.invoice_repository import (
@@ -85,6 +86,9 @@ def create_credit_note(data, context):
 
             credit_note_repository = CreditNoteRepository(session_manager)
             repository = BaseRepository(model=None, session=session_manager.session)
+            electronic_postmark_repository = ElectronicPostmarkRepository(
+                session_manager
+            )
             credit_note = CreditNote(**data)
             credit_note.created_by = email
             credit_note.updated_by = email
@@ -221,6 +225,7 @@ def create_credit_note(data, context):
                 data.get("credit_note_cfdi_relationship"),
                 data.get("credit_note_general_public"),
                 repository,
+                electronic_postmark_repository,
             )
 
             return Ok(OkMessage.SUCCESSFUL_OPERATION.value)
@@ -237,6 +242,7 @@ def create_data_set_send(
     credit_note_cfdi_relationship,
     credit_note_general_public,
     repository,
+    electronic_postmark_repository,
 ):
     try:
         regimen_fiscal_id = credit_note_fixed_data.get("cat_regimenfiscal_sat_id")
@@ -276,7 +282,7 @@ def create_data_set_send(
         importe_ieps = 0.0
         retencion = []
         retencionConcept = []
-        generalPublic = None
+        generalPublic = {}
 
         if (
             credit_note_general_public is not None
@@ -315,7 +321,7 @@ def create_data_set_send(
             "municipio": credit_note_fixed_data.get("borough", ""),
         }
 
-        client = FixedData(**client_fixed_data)
+        client = FixedDataCreditNote(**client_fixed_data)
 
         for detail in credit_note_details:
             clave_unidad_id = detail["cat_claveunidad_sat_id"]
@@ -491,10 +497,8 @@ def create_data_set_send(
             "translado": impuestos,
             "retencion": retencion,
             "related_cfdi": related_cfdi,
+            "data_general_data": generalPublic,
         }
-
-        if generalPublic is not None:
-            header_data["data_general_data"] = generalPublic
 
         header = HeaderCreditNote(**header_data)
 
@@ -515,23 +519,16 @@ def create_data_set_send(
             retencion=retencionConcept,
         )
 
+        id = credit_note.credit_note_id
+        document_type_id = DocumentTypes.NOTA_CREDITO.value
+
         data_electronic_postmark, electronic_next_val = (
-            generate_electronic_postmark_data(
-                credit_note.credit_note_id, DocumentTypes.NOTA_CREDITO.value, repository
+            electronic_postmark_repository.generate_electronic_postmark_data(
+                id, document_type_id
             )
         )
 
-        electronic_postmark = ElectronicPostmark(
-            electronic_postmark_id=data_electronic_postmark["electronic_postmark_id"],
-            cfdi_id=data_electronic_postmark["cfdi_id"],
-            postmark_backup_id=data_electronic_postmark["postmark_backup_id"],
-            tracking_folio=data_electronic_postmark["tracking_folio"],
-            cat_document_type_id=data_electronic_postmark["cat_document_type_id"],
-        )
-
-        repository.insert(electronic_postmark)
-
-        electronic_postmark_transfer = ElectronicPostmarkSend(
+        electronic_postmark_transfer = ElectronicPostmarkSendCreditNote(
             cfdi_id=data_electronic_postmark["cfdi_id"],
             electronic_postmark_id=data_electronic_postmark["electronic_postmark_id"],
             tracking_folio=data_electronic_postmark["tracking_folio"],
