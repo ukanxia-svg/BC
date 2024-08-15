@@ -52,6 +52,7 @@ class ContractRepository:
             balances_contracts.final_balance_estimated,
             CatTaxes.cat_tax_id,
             CatTaxes.short_name.label('cat_tax_name'),
+            CatTaxes.tax_number,
             CatMonedaSat.cat_moneda_sat_id,
             CatMonedaSat.short_name.label('cat_moneda_name')
         )
@@ -79,7 +80,8 @@ class ContractRepository:
                 "cat_moneda_sat_id": contract.cat_moneda_sat_id,
                 "cat_moneda_short_name": contract.cat_moneda_name, 
                 "overbill_authorization": bool(contract.overbill_authorization),
-                "overbill_amount": contract.overbill_amount,     
+                "overbill_amount": contract.overbill_amount,
+                "tax_number": contract.tax_number
             }
             for contract in results
         ]
