@@ -1,4 +1,4 @@
-from sqlmodel import select
+from sqlmodel import select, and_
 from domain.entities.catalogs.cat_status import CatStatus
 from domain.entities.catalogs.cat_taxes import CatTaxes
 from domain.entities.catalogs.cat_type_tax import CatTypeTax
@@ -6,7 +6,9 @@ from domain.entities.catalogs.cat_type_tax import CatTypeTax
 from domain.entities.catalogs.subsidiary_taxes import SubsidiaryTaxes
 from domain.strategies.catalogs.cat_type_taxes_strategy import CatTypeTaxeStrategy
 from domain.utils.query_builder import QueryBuilder
+from domain.utils.status_enums import Generico
 from ..base_repository import BaseRepository
+
 
 class CatTaxesRepository(BaseRepository):
     def __init__(self, model, session):
@@ -47,28 +49,35 @@ class CatTaxesRepository(BaseRepository):
 
         results = self.session.execute(query).mappings().all()
         return results
-    
+
     def get_tax_by_subsidiary(self, filter):
-        query = select(
-            CatTaxes.cat_tax_id,
-            CatTaxes.cat_type_tax_id,
-            CatTaxes.tax_number,
-            CatTaxes.tax_percentage,
-            CatTaxes.name,
-            CatTaxes.short_name,
-            CatTaxes.long_name,
-            CatTaxes.object_status_id
-        ).join(
-            CatTaxes, CatTaxes.cat_tax_id == SubsidiaryTaxes.cat_tax_id
-        ).where(
-            SubsidiaryTaxes.subsidiary_id == filter.get("subsidiary_id")
-        ).where(
-            SubsidiaryTaxes.object_status_id == filter.get("object_status_id")
+
+        object_status_id = (
+            filter.object_status_id
+            if filter.object_status_id
+            else Generico.ACTIVO.value
         )
-        
-        cat_type_tax_id = filter.get("cat_type_tax_id")
-        if cat_type_tax_id:
-            query = query.where(CatTaxes.cat_type_tax_id == cat_type_tax_id)
-        
-        query = query.select_from(SubsidiaryTaxes)
+        query = (
+            select(
+                CatTaxes.cat_tax_id,
+                CatTaxes.cat_type_tax_id,
+                CatTaxes.tax_number,
+                CatTaxes.tax_percentage,
+                CatTaxes.name,
+                CatTaxes.short_name,
+                CatTaxes.long_name,
+                CatTaxes.object_status_id,
+            )
+            .join(SubsidiaryTaxes, CatTaxes.cat_tax_id == SubsidiaryTaxes.cat_tax_id)
+            .where(
+                and_(
+                    SubsidiaryTaxes.subsidiary_id == filter.subsidiary_id,
+                    SubsidiaryTaxes.object_status_id == object_status_id,
+                )
+            )
+        )
+
+        if filter.cat_type_tax_id:
+            query = query.where(CatTaxes.cat_type_tax_id == filter.cat_type_tax_id)
+
         return self.session.session.execute(query).all()
