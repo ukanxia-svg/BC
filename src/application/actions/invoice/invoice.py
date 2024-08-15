@@ -959,7 +959,8 @@ def get_policy_name_by_classification(_filterpolicybyclassification, context):
         return Ok(filter_results)
     
 @register_action("billing-collect.tax-by-subsidiary.get.in")
-def get_taxes_by_subsidiary(filter: FilterBilling, context):
+def get_taxes_by_subsidiary(filter, context):
+    filter = FilterBilling(**filter)
     with SessionManager() as session_manager:
         cat_tax_repository = CatTaxesRepository(CatTaxes, session_manager)
 

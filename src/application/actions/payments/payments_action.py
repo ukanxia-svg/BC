@@ -1,5 +1,6 @@
 import logging
 from result import Ok, Err
+from application.actions.promissory_note.promissory_note_action import process_invoice_promissory_note
 from domain.entities.catalogs.cat_taxes import CatTaxes
 from domain.entities.invoice.invoices import Invoices
 from domain.repositories.base_repository import BaseRepository
@@ -313,7 +314,6 @@ def get_payments_to_relate(_filterspaymentinvoice, context):
 
 @register_action("billing-collect.relationship-payment-invoice.create.in")
 def create_relationship_payment_invoice(payload_data, context):
-
     data = parse_request_create_payment_invoice(payload_data)
 
     if isinstance(data, Err):
@@ -323,13 +323,12 @@ def create_relationship_payment_invoice(payload_data, context):
     with session.begin():
 
         try:
-
             relationship_payment_invoice = RelationshipPaymentInvoiceRepository(session)
+            promissory_note_repository = PromissoryNoteRepository(session)
 
             if len(data.invoices_list) >= len(data.payments_list):
 
                 financial_expense = float(data.payments_list[0].financial_expense)
-
                 invoice_len = len(data.invoices_list)
 
                 for invoice in data.invoices_list:
@@ -400,14 +399,16 @@ def create_relationship_payment_invoice(payload_data, context):
                                     "reference_bankfeed": data.payments_list[
                                         0
                                     ].reference_bankfeed,
-                                    "tax_id": invoice.tax_id,
+                                    "tax_id": invoice.tax_id if invoice.tax_id is not None else None,
                                     "cat_moneda_sat_id": data.currency_id,
                                     "created_by": data.created_by,
                                     "updated_by": data.created_by,
-                                    "payment_invoice_relation_date": formatted_date(
-                                        data.payment_invoice_relation_date
-                                    ),
+                                    "payment_invoice_relation_date": formatted_date(data.payment_invoice_relation_date),
                                 }
+                                
+                                if payment_invoice_row["tax_id"] is None:
+                                    raise Exception("El campo tax_id no puede ser None. Se necesita un UUID válido.")
+
 
                                 payment_invoice_row = calc_retention(
                                     payment_invoice_row, session
@@ -424,8 +425,12 @@ def create_relationship_payment_invoice(payload_data, context):
                                 relationship_payment_invoice.create_relationship_payment_invoice(
                                     payment_invoice_row
                                 )
-                                
 
+                                contracts = promissory_note_repository.get_contracts_invoice_id(invoice.invoice_id)
+                                if contracts:
+                                    for contract in contracts:
+                                        print(f"Contrato relacionado encontrado: {contract}")
+                                        
                             else:
 
                                 raise Exception(
@@ -571,7 +576,11 @@ def create_relationship_payment_invoice(payload_data, context):
                                 relationship_payment_invoice.create_relationship_payment_invoice(
                                     payment_invoice_row
                                 )
-                                
+
+                                contracts = promissory_note_repository.get_contracts_invoice_id(data.invoices_list[0].invoice_id)
+                                if contracts:
+                                    for contract in contracts:
+                                        print(f"Contrato relacionado encontrado: {contract}")
 
                             else:
                                 raise Exception(
@@ -627,6 +636,7 @@ def create_relationship_payment_invoice(payload_data, context):
 
             relationship_payment_invoice.apply_rollback()
             return Err(f"{e}")
+
 
 
 def verify_incoming_amount_in_invoices(

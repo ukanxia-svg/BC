@@ -74,52 +74,66 @@ def promissory_note_related(data, context):
 def invoice_promissory_note_add(data, context):
     try:
         with SessionManager() as session_manager:
-            invoice_promissory_note = InvoicePromissoryNote(**data)
-            usuario = context["email"]
-            promissory_note_repository = PromissoryNoteRepository(session_manager)
+            result = process_invoice_promissory_note(data, session_manager, context)
+            if isinstance(result, Err):
+                return result
+            return Ok(OkMessage.SUCCESSFUL_OPERATION.value)
+    except Exception as e:
+        logger.error(f"{ErrorMessage.UNEXPECTED_ERROR.value}: {e}")
+        return Err(ErrorMessage.UNEXPECTED_ERROR.value)
+    
+def process_invoice_promissory_note(data, session_manager, context):
+    try:
+        invoice_promissory_note = InvoicePromissoryNote(**data)
+        usuario = context["email"]
+        promissory_note_repository = PromissoryNoteRepository(session_manager)
 
-            date_str = data['invoice_promissory_note_date']
-            invoice_promissory_date = datetime.strptime(date_str, "%d/%m/%Y")
+        date_str = data['invoice_promissory_note_date']
+        invoice_promissory_date = datetime.strptime(date_str, "%d/%m/%Y")
 
-            existing_promissory_note = promissory_note_repository.promissory_get_by_invoice_promissory(data['invoice_id'], data['promissory_note_id'])
-            sum_related_amount_by_amount = promissory_note_repository.promissory_note_get_by_id(data['promissory_note_id'])
-            
-            for result in sum_related_amount_by_amount:
-                applied_amount = float(result.total_amount_promisory_note) if result.total_amount_promisory_note else 0.0
-                amount = float(result.amount) if result.amount else 0.0
-                if (applied_amount + float(data['related_amount'])) <= amount:
-                    validate_amount_to_relate(session_manager, promissory_note_repository, data)
-                else:
-                    logger.error(f"{ErrorMessage.AMOUNT_TO_RELATE_EXCEED.value}")
-                    return Err(ErrorMessage.AMOUNT_TO_RELATE_EXCEED.value)
+        existing_promissory_note = promissory_note_repository.promissory_get_by_invoice_promissory(
+            data['invoice_id'], data['promissory_note_id']
+        )
+        sum_related_amount_by_amount = promissory_note_repository.promissory_note_get_by_id(data['promissory_note_id'])
 
-            availability_invoice_promissory = promissory_note_repository.availability_invoice_promissory(data['invoice_id'], data['related_amount'])
-
-            if not availability_invoice_promissory:
+        for result in sum_related_amount_by_amount:
+            applied_amount = float(result.total_amount_promisory_note) if result.total_amount_promisory_note else 0.0
+            amount = float(result.amount) if result.amount else 0.0
+            if (applied_amount + float(data['related_amount'])) <= amount:
+                validate_amount_to_relate(session_manager, promissory_note_repository, data)
+            else:
+                logger.error(f"{ErrorMessage.AMOUNT_TO_RELATE_EXCEED.value}")
                 return Err(ErrorMessage.AMOUNT_TO_RELATE_EXCEED.value)
 
-            if existing_promissory_note:
-                updated_data = {
-                    'related_amount': data['related_amount'],
-                    'updated_by': usuario,
-                    'updated_at': pendulum.now(tz=TZ)
-                }
-                if not promissory_note_repository.invoice_promissory_note_update(existing_promissory_note, updated_data):
-                    return Err(ErrorMessage.UNEXPECTED_ERROR.value)
-            else:
-                invoice_promissory_note.invoice_promissory_note_date = invoice_promissory_date
-                invoice_promissory_note.invoice_promissory_note_user = usuario
-                invoice_promissory_note.created_by = usuario
-                invoice_promissory_note.created_at = pendulum.now(tz=TZ)
-                invoice_promissory_note.updated_by = usuario
-                invoice_promissory_note.updated_at = pendulum.now(tz=TZ)
-                promissory_note_repository.promissory_note_add(invoice_promissory_note)
+        availability_invoice_promissory = promissory_note_repository.availability_invoice_promissory(
+            data['invoice_id'], data['related_amount']
+        )
 
-            if not update_status_promissory_notes(session_manager, promissory_note_repository, invoice_promissory_note.promissory_note_id):
-                logger.error(f"{ErrorMessage.UNEXPECTED_ERROR.value}")
+        if not availability_invoice_promissory:
+            return Err(ErrorMessage.AMOUNT_TO_RELATE_EXCEED.value)
+
+        if existing_promissory_note:
+            updated_data = {
+                'related_amount': data['related_amount'],
+                'updated_by': usuario,
+                'updated_at': pendulum.now(tz=TZ)
+            }
+            if not promissory_note_repository.invoice_promissory_note_update(existing_promissory_note, updated_data):
                 return Err(ErrorMessage.UNEXPECTED_ERROR.value)
+        else:
+            invoice_promissory_note.invoice_promissory_note_date = invoice_promissory_date
+            invoice_promissory_note.invoice_promissory_note_user = usuario
+            invoice_promissory_note.created_by = usuario
+            invoice_promissory_note.created_at = pendulum.now(tz=TZ)
+            invoice_promissory_note.updated_by = usuario
+            invoice_promissory_note.updated_at = pendulum.now(tz=TZ)
+            promissory_note_repository.promissory_note_add(invoice_promissory_note)
 
-            return Ok(OkMessage.SUCCESSFUL_OPERATION.value)
+        if not update_status_promissory_notes(session_manager, promissory_note_repository, invoice_promissory_note.promissory_note_id):
+            logger.error(f"{ErrorMessage.UNEXPECTED_ERROR.value}")
+            return Err(ErrorMessage.UNEXPECTED_ERROR.value)
+
+        return Ok(True)
 
     except Exception as e:
         logger.error(f"{ErrorMessage.UNEXPECTED_ERROR.value}: {e}")
