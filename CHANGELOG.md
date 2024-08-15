@@ -1,3 +1,16 @@
+## 0.73.3 (2024-08-15)
+
+### Fix
+
+- se corrige palabra object en entidad contracts_invoice
+- Se verifica y ajusta actualizaciones de electronic_postmark Factura-Nota
+
+## 0.73.2 (2024-08-15)
+
+### Fix
+
+- :bug: Se agregar el tax number para hacer los calculos en el front end
+
 ## 0.73.1 (2024-08-14)
 
 ### Fix

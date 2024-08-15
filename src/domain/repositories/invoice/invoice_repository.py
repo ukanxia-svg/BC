@@ -817,7 +817,7 @@ class InvoiceFixDataRepository(BaseRepository):
         )
         updated_data = self.session_manager.session.exec(query).one()
 
-        updated_data.formatted_folio = data.formatted_folio
+        updated_data.formatted_folio = data.InvoiceFixData.formatted_folio
 
         self.session_manager.session.add(data.InvoiceFixData)
         self.session_manager.session.commit()
