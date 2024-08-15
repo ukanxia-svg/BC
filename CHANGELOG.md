@@ -1,3 +1,51 @@
+## 0.74.0 (2024-08-15)
+
+### Feat
+
+- **Electronic-postmark-insertion-refactoring**: Electronic postmark insertion in credit notes and invoices is refactored
+- **search-for-uuid_posmark-and-type_relation_sat**: search for uuid_posmark and type_relation_sat
+- **credit-note-json**: credit note json for ds-multipac
+- **process**: process
+- **You-see-the-JSON-in-the-terminal**: You see the JSON in the terminal
+- **json-process**: Credit note json updates are saved for ds-multipac
+- **json-xmml**: credit notes json xml
+- **merge**: merge
+
+### Fix
+
+- **merge**: Merge remote-tracking branch 'origin' into CU-86du5hna3-credit-notes-xml
+- **merge**: Merge remote-tracking branch 'origin' into CU-86du5hna3-credit-notes-xml
+- **merge**: Merge remote-tracking branch 'origin' into CU-86du5hna3-credit-notes-xml
+- **added-space**: space is added
+
+### Refactor
+
+- **undated-ds-protobus-version**: ds-protobus version is updated
+- **updated-create-credit-note**: create credit note is updated
+- **refact-atributtes-in-json**: json atributtes are refacted
+- **updated-json**: updated json
+- **electronic-postmark-insert**: Refactoring the code for the insertion to electronic postmark
+
+## 0.73.3 (2024-08-15)
+
+### Fix
+
+- se corrige palabra object en entidad contracts_invoice
+- Se verifica y ajusta actualizaciones de electronic_postmark Factura-Nota
+
+## 0.73.2 (2024-08-15)
+
+### Fix
+
+- :bug: Se agregar el tax number para hacer los calculos en el front end
+
+## 0.73.1 (2024-08-14)
+
+### Fix
+
+- **se-actualiza-requirements**: se actualiza ds-protobus
+- **se-añade-dominio-de-evento-para-invoices**: se añade dominio de evento para events_manager
+
 ## 0.73.0 (2024-08-14)
 
 ### Feat

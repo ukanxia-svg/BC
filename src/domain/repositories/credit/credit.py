@@ -68,6 +68,7 @@ class CreditNoteRepository:
             CatTaxStrategy(),
             CreditNoteInvoiceStrategy(),
             CreditNoteFixedDataStrategy(),
+            CatRegimenfiscalSatCreditNotesStrategy(),
         ]
 
         query_builder = configure_query(filter, strategiesCreditNote, CreditNote)
@@ -81,12 +82,12 @@ class CreditNoteRepository:
             CreditNote.company_id,
             CreditNote.object_status_id,
             CatStatus.name.label("estatus"),
-            Company.company_id,
             Company.name.label("compañia"),
             Company.short_name.label("short_name_compañia"),
             CreditNoteFixedData.name.label("cliente_name"),
             CreditNoteFixedData.short_name.label("cliente_short_name"),
             CreditNoteFixedData.formatted_folio.label("folio_NC"),
+            CreditNoteFixedData.domicilio.label("domicilio"),
             Invoices.folio.label("folio_factura"),
             CatMonedaSat.c_moneda.label("moneda_simbolo"),
             CatMonedaSat.short_name.label("moneda"),
@@ -98,6 +99,7 @@ class CreditNoteRepository:
             CreditNoteDetail.ieps_cat_taxes_id,
             ElectronicPostmark.tracking_folio,
             ElectronicPostmark.uuid_postmark,
+            CatRegimenfiscalSat.short_name.label("regimen_fiscal"),
         )
 
         query = query_builder.build()
@@ -140,6 +142,8 @@ class CreditNoteRepository:
             query = query.where(
                 ElectronicPostmark.uuid_postmark == filter.uuid_postmark
             )
+        if filter.credit_note_id != None:
+            query = query.where(CreditNote.credit_note_id == filter.credit_note_id)
 
         return self.session_manager.session.execute(query).all()
 

@@ -7,7 +7,7 @@ from result import Ok, Err
 
 from domain.utils.replace_to_str import replace_to_str
 
-@register_action("billing-collect.electronic-postmark.update.in")
+@register_action("ds-multipac.electronic-document.answer.out")
 def update_electronic_postmark(data, context):
     with SessionManager() as session_manager:
 
@@ -19,10 +19,15 @@ def update_electronic_postmark(data, context):
                 ElectronicPostmark(**{
                     "document_name": data.get("document_name"),
                     "uuid_postmark": data.get("uuid_postmark"),
-                    "postmark_date": data.get("postmark_date")
+                    "postmark_date": data.get("postmark_date"),
+                    "send_date": data.get("send_date"),
+                    "last_answer_date": data.get("last_answer_date"),
+                    "postmark": data.get("postmark"),
+                    "error": data.get("error")
                 }),
                 data.get("folio")
             )
             return Ok("Postmark updated successfully")
         else:
             return Err(ErrorCode.MISSING_ARGUMENTS.value)
+        
