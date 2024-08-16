@@ -1,3 +1,17 @@
+## 0.75.0 (2024-08-16)
+
+### Feat
+
+- Refactored get customers
+
+### Fix
+
+- Redone old validation
+
+### Refactor
+
+- Last validation redone
+
 ## 0.74.3 (2024-08-16)
 
 ### Fix
