@@ -686,8 +686,6 @@ def create_data_set_send(
                 )
                 header_set.addenda_header.append(addenda_to_head)
 
-        electronic_next_val = repository.get_tracking_folio_next()
-
         id = data_invoice.invoice_id
         document_type_id = DocumentTypes.FACTURA.value
         data_electronic_postmark, electronic_next_val = (
