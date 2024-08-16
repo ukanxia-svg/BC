@@ -804,17 +804,6 @@ class InvoiceRepository(BaseRepository):
         query = query_builder.build()
         return query
 
-    def get_tracking_folio_next(self):
-        try:
-            result = self.session_manager.session.execute(
-                text('SELECT nextval(\'"BILLING-COLLECT"."SEQ_ELECTRONIC_POSTMARK"\');')
-            )
-            next_val = result.fetchone()[0]
-            return next_val
-        except Exception as e:
-            logger.error(f"Unexpected error: {str(e)}")
-            return None
-
 
 class InvoiceFixDataRepository(BaseRepository):
     def __init__(self, model, session) -> None:
@@ -828,7 +817,7 @@ class InvoiceFixDataRepository(BaseRepository):
         )
         updated_data = self.session_manager.session.exec(query).one()
 
-        updated_data.formatted_folio = data.formatted_folio
+        updated_data.formatted_folio = data.InvoiceFixData.formatted_folio
 
         self.session_manager.session.add(data.InvoiceFixData)
         self.session_manager.session.commit()

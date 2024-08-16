@@ -7,7 +7,6 @@ CONNECTION_STRING = None
 
 
 class SessionManager:
-
     def __init__(self) -> None:
         global CONNECTION_STRING
         if CONNECTION_STRING is None:
