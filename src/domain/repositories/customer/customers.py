@@ -1,6 +1,4 @@
-
-from sqlalchemy import UUID, cast, delete, update
-from domain.entities.companies.subsidiary import Subsidiaries
+from sqlalchemy import delete, update
 from domain.entities.customers.customers import CustomerAccounts, Customers, SubsidiaryCustomerClassBlockDays, SubsidiaryCustomerCreditDays
 from domain.entities.customers.customer_address import CustomerAddress
 from domain.entities.customers.customer_names import CustomerNames
@@ -19,10 +17,8 @@ from domain.entities.catalogs.cat_regimenfiscal_sat import CatRegimenfiscalSat
 from domain.entities.customers.customer_address_preference import CustomerAddressPreference
 from domain.entities.customers.customer_names_preference import CustomerNamesPreferences
 from sqlmodel import func, or_, select, and_
-from datetime import datetime
 from typing import List, Optional
-from collections import defaultdict
-from sqlalchemy.orm import selectinload, aliased
+from sqlalchemy.orm import selectinload
 from sqlalchemy.orm.exc import NoResultFound
 
 class CustomerRepository:
@@ -127,26 +123,23 @@ class CustomerRepository:
             Customers
         ).join(
             SharedCustomers, SharedCustomers.customer_id == Customers.customer_id
-        ).join(
-            Subsidiaries, Subsidiaries.subsidiary_id == cast(Customers.subsidiary_id, UUID)
         ).where(
-            cast(Customers.subsidiary_id, UUID) == filters.subsidiary_id
+            SharedCustomers.subsidiary_id == filters.subsidiary_id
         )
         
-        if(filters.name):
-            query = query.where(Customers.name == filters.name) 
-        if(filters.rfc):
-            query = query.where(Customers.rfc == filters.rfc)
-        if(filters.short_name):
-            query = query.where(Customers.short_name == filters.short_name)
-        if(filters.long_name):
-            query = query.where(Customers.long_name == filters.long_name)
-        if(filters.zip_code):
-            query = query.where(Customers.zip_code == filters.zip_code)
-        if(filters.sap_reference):
-            query = query.where(Customers.sap_reference == filters.sap_reference)
-        if(filters.cie_sap):
-            query = query.where(Customers.cie_sap == filters.cie_sap)
+        if(filters.search_customer):
+            query = query.where(
+                or_(
+                    func.upper(Customers.name).like(filters.search_customer),
+                    func.upper(Customers.rfc).like(filters.search_customer),
+                    func.upper(Customers.short_name).like(filters.search_customer),
+                    func.upper(Customers.long_name).like(filters.search_customer),
+                    func.upper(Customers.zip_code).like(filters.search_customer),
+                    func.upper(Customers.sap_reference).like(filters.search_customer),
+                    func.upper(Customers.cie_sap).like(filters.search_customer),
+                    func.upper(Customers.subsidiary_id).like(filters.search_customer)
+                )
+            )
 
         customers = self.session_manager.session.exec(query).all()
         return customers
