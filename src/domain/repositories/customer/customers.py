@@ -128,16 +128,17 @@ class CustomerRepository:
         )
         
         if(filters.search_customer):
+            search_pattern = f"%{filters.search_customer.upper()}%"
             query = query.where(
                 or_(
-                    func.upper(Customers.name).like(filters.search_customer),
-                    func.upper(Customers.rfc).like(filters.search_customer),
-                    func.upper(Customers.short_name).like(filters.search_customer),
-                    func.upper(Customers.long_name).like(filters.search_customer),
-                    func.upper(Customers.zip_code).like(filters.search_customer),
-                    func.upper(Customers.sap_reference).like(filters.search_customer),
-                    func.upper(Customers.cie_sap).like(filters.search_customer),
-                    func.upper(Customers.subsidiary_id).like(filters.search_customer)
+                    func.upper(Customers.name).like(search_pattern),
+                    func.upper(Customers.rfc).like(search_pattern),
+                    func.upper(Customers.short_name).like(search_pattern),
+                    func.upper(Customers.long_name).like(search_pattern),
+                    func.upper(Customers.zip_code).like(search_pattern),
+                    func.upper(Customers.sap_reference).like(search_pattern),
+                    func.upper(Customers.cie_sap).like(search_pattern),
+                    func.upper(Customers.subsidiary_id).like(search_pattern)
                 )
             )
 
