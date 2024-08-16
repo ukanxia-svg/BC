@@ -1,3 +1,10 @@
+## 0.74.3 (2024-08-16)
+
+### Fix
+
+- **CU-86duaqfkp_Validacion_Retencion_SAMP**: Merge dev
+- **CU-86duaqfkp_Validacion_Retencion_SAMP**: Se añaden las validaciones para la aplicación del Gasto financiero
+
 ## 0.74.2 (2024-08-16)
 
 ### Refactor

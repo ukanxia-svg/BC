@@ -1018,11 +1018,12 @@ def get_policy_name_by_classification(_filterpolicybyclassification, context):
 
 
 @register_action("billing-collect.tax-by-subsidiary.get.in")
-def get_taxes_by_subsidiary(filter: FilterBilling, context):
+def get_taxes_by_subsidiary(filter, context):
+    filter_taxes = FilterBilling(**filter)
     with SessionManager() as session_manager:
         cat_tax_repository = CatTaxesRepository(CatTaxes, session_manager)
 
-        results = cat_tax_repository.get_tax_by_subsidiary(filter)
+        results = cat_tax_repository.get_tax_by_subsidiary(filter_taxes)
         formatted_results = [
             replace_to_str(
                 {column: getattr(result, column) for column in result._fields}
