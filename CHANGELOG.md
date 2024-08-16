@@ -1,3 +1,11 @@
+## 0.74.1 (2024-08-16)
+
+### Fix
+
+- **fixed-credit-note-list**: credit note list is created
+- **merge**: Merge remote-tracking branch 'origin' into CU-86du91hg7-credit-notes-quick-view
+- **merge**: merge
+
 ## 0.74.0 (2024-08-15)
 
 ### Feat
