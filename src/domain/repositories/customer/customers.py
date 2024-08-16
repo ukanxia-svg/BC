@@ -1,5 +1,6 @@
 
-from sqlalchemy import delete, update
+from sqlalchemy import UUID, cast, delete, update
+from domain.entities.companies.subsidiary import Subsidiaries
 from domain.entities.customers.customers import CustomerAccounts, Customers, SubsidiaryCustomerClassBlockDays, SubsidiaryCustomerCreditDays
 from domain.entities.customers.customer_address import CustomerAddress
 from domain.entities.customers.customer_names import CustomerNames
@@ -120,24 +121,32 @@ class CustomerRepository:
             result_list.append(customer_dict)
 
         return result_list
-
-    def apply_customer_filters(self, search_customer: Optional[str] = None):
-        query = select(Customers)
-
-        if search_customer:
-            search_pattern = f"%{search_customer.upper()}%"
-            query = query.where(
-                or_(
-                    func.upper(Customers.name).like(search_pattern),
-                    func.upper(Customers.rfc).like(search_pattern),
-                    func.upper(Customers.short_name).like(search_pattern),
-                    func.upper(Customers.long_name).like(search_pattern),
-                    func.upper(Customers.zip_code).like(search_pattern),
-                    func.upper(Customers.sap_reference).like(search_pattern),
-                    func.upper(Customers.cie_sap).like(search_pattern),
-                    func.upper(Customers.subsidiary_id).like(search_pattern)
-                )
-            )
+    
+    def apply_customer_filters(self, filters: FilterBilling = None):
+        query = select(
+            Customers
+        ).join(
+            SharedCustomers, SharedCustomers.customer_id == Customers.customer_id
+        ).join(
+            Subsidiaries, Subsidiaries.subsidiary_id == cast(Customers.subsidiary_id, UUID)
+        ).where(
+            cast(Customers.subsidiary_id, UUID) == filters.subsidiary_id
+        )
+        
+        if(filters.name):
+            query = query.where(Customers.name == filters.name) 
+        if(filters.rfc):
+            query = query.where(Customers.rfc == filters.rfc)
+        if(filters.short_name):
+            query = query.where(Customers.short_name == filters.short_name)
+        if(filters.long_name):
+            query = query.where(Customers.long_name == filters.long_name)
+        if(filters.zip_code):
+            query = query.where(Customers.zip_code == filters.zip_code)
+        if(filters.sap_reference):
+            query = query.where(Customers.sap_reference == filters.sap_reference)
+        if(filters.cie_sap):
+            query = query.where(Customers.cie_sap == filters.cie_sap)
 
         customers = self.session_manager.session.exec(query).all()
         return customers

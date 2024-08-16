@@ -22,15 +22,20 @@ class NotAirSalesRepository:
 
         query = select(
             NotAirSales.not_air_sale_id,
+            NotAirSales.cat_not_air_sale_type_id,
             NotAirSaleDetails.not_air_sale_detail_id.label("id"),
             Customers.name.label("customer_name"),
             Contract.short_name,
+            Contract.contract_id,
             CatMonedaSat.name.label("currency_name"),
+            CatMonedaSat.cat_moneda_sat_id,
             NotAirSaleDetails.not_air_sale_amount,
             CatTaxes.tax_number,
+            CatTaxes.cat_tax_id,
             NotAirSaleDetails.name.label("details_name"),
             NotAirSaleDetails.date_not_air_sale_detail,
-            CatNotAirSaleTypes.is_billable
+            CatNotAirSaleTypes.is_billable,
+            CatNotAirSaleTypes.name.label("sale_type_name")
         ).select_from(
             NotAirSales
         ).join(
@@ -38,7 +43,7 @@ class NotAirSalesRepository:
         ).join(
             Contract, NotAirSales.contract_id == Contract.contract_id, isouter=True
         ).join(
-            CatMonedaSat, Contract.cat_moneda_sat_id == CatMonedaSat.cat_moneda_sat_id, isouter=True
+            CatMonedaSat, NotAirSales.cat_moneda_sat_id == CatMonedaSat.cat_moneda_sat_id, isouter=True
         ).join(
             Customers, Customers.customer_id == NotAirSales.customer_id, isouter=True
         ).join(
