@@ -89,7 +89,7 @@ class PaymentRepository:
     def payment_add(self, payment: Payment):
         self.session.session.add(payment)
 
-    def link_customer(self, _filterupdate: UpdateCustomer):
+    def link_customer(self, _filterupdate: dict):
 
         query = select(Payment).where(Payment.payment_id == _filterupdate["payment_id"])
         payment = self.session.session.exec(query).one()
@@ -100,15 +100,15 @@ class PaymentRepository:
         payment.tax_amount = None
         payment.financial_expense = None
 
-        if _filterupdate.associate:
-            payment.customer_id = _filterupdate.customer_id
-            payment.subtotal_amount = _filterupdate.subtotal_amount
-            payment.cat_tax_id = _filterupdate.tax_id
-            payment.tax_amount = _filterupdate.tax_amount
-            payment.financial_expense = _filterupdate.financial_expense
+        if _filterupdate["associate"] == 1:
+            payment.customer_id = _filterupdate["customer_id"]
+            payment.subtotal_amount = _filterupdate["subtotal_amount"]
+            payment.cat_tax_id = _filterupdate["tax_id"]
+            payment.tax_amount = _filterupdate["tax_amount"]
+            payment.financial_expense = _filterupdate["financial_expense"]
 
-        self.session_manager.session.add(payment)
-        self.session_manager.session.commit()
+        self.session.session.add(payment)
+        self.session.session.commit()
 
     def bulk_insert_partials(self, data):
         self.session.bulk_insert_mappings(Payment, data)
@@ -249,7 +249,7 @@ class PaymentRepository:
 
     def get_payment_id(self, id: str):
         query = select(Payment).where(Payment.payment_id == id)
-        return self.session_manager.session.exec(query).one()
+        return self.session.session.exec(query).one()
 
 
 class PaymentBankDepositRepository:

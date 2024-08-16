@@ -51,7 +51,7 @@ from domain.utils.status_enums import Pagos
 logger = logging.getLogger(__name__)
 
 
-@register_action("billing-collect-payment-customer-add-in")
+@register_action("billing-collect.payment-customer.add.in")
 def associate_customer_in(information, context):
     filters = UpdateCustomer(**information)
     with SessionManager() as session_manager:
