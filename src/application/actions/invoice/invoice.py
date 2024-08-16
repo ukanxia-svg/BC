@@ -3,7 +3,7 @@ from sqlalchemy.exc import IntegrityError
 import pendulum
 from datetime import date, datetime, timedelta
 from decimal import Decimal
-from uuid_extensions import uuid7, uuid7str
+from uuid_extensions import uuid7
 from domain.entities.addendas.addendas import (
     RegistersAddendasDetails,
     RegistersAddendasHeaders,
@@ -26,6 +26,9 @@ from domain.repositories.addendas.addendas import RegisterAddendasRepository
 from domain.repositories.catalogs.cat_object import CatObjectRepository
 from domain.repositories.catalogs.cat_tax_repository import CatTaxesRepository
 from domain.repositories.customer.customers import CustomerRepository
+from domain.repositories.electronic_postmark.electronic_postmark import (
+    ElectronicPostmarkRepository,
+)
 from domain.repositories.flat_fees.flat_fee import FlatFeeRepository
 from domain.repositories.invoice.invoice_repository import InvoiceRepository
 from domain.repositories.cfdis.cfdis import CFDIRepository
@@ -109,6 +112,7 @@ def invoice_created(data, context):
         repository = InvoiceRepository(Invoices, session_manager)
         register_addendas_repository = RegisterAddendasRepository(session_manager)
         customer_repository = CustomerRepository(session_manager)
+        electronic_postmark_repository = ElectronicPostmarkRepository(session_manager)
 
         email = context["email"]
 
@@ -350,6 +354,7 @@ def invoice_created(data, context):
                     data_invoice_fixed,
                     general_public_info,
                     repository,
+                    electronic_postmark_repository,
                 )
 
                 return Ok(f"invoice created successful: {str(tracking)}")
@@ -410,6 +415,7 @@ def create_data_set_send(
     data_invoice_fixed,
     data_general_public,
     repository,
+    electronic_postmark_repository,
 ):
 
     try:
@@ -680,39 +686,18 @@ def create_data_set_send(
                 )
                 header_set.addenda_header.append(addenda_to_head)
 
-        electronic_next_val = repository.get_tracking_folio_next()
-
-        tracking_folio = int(electronic_next_val)
-        uuid_postmark = uuid7str()
-        date_now = datetime.now()
-        date_formatted = date_now.strftime("%Y%m%d")
-        hour_formatted = date_now.strftime("%H%M%S")
-
-        electronic_postmark_data = ElectronicPostmark(
-            electronic_postmark_id=uuid_postmark,
-            cfdi_id=data_invoice.invoice_id,
-            postmark_backup_id=uuid_postmark,
-            country="MEX",
-            operation_type="ALTA",
-            tracking_folio=tracking_folio,
-            document_name="00"
-            + str(tracking_folio)
-            + "_1_Factura_"
-            + date_formatted
-            + "_"
-            + hour_formatted,
-            object_status_id=Generico.ACTIVO.value,
-            cat_document_type_id=DocumentTypes.FACTURA.value,
+        id = data_invoice.invoice_id
+        document_type_id = DocumentTypes.FACTURA.value
+        data_electronic_postmark, electronic_next_val = (
+            electronic_postmark_repository.generate_electronic_postmark_data(
+                id, document_type_id
+            )
         )
-        repository.insert(electronic_postmark_data)
 
         electronic_postmark_transfer = ElectronicPostmarkSend(
-            cfdi_id=electronic_postmark_data.cfdi_id,
-            electronic_postmark_id=str(replace_to_str(uuid_postmark)),
-            country=electronic_postmark_data.country,
-            operation_type=electronic_postmark_data.operation_type,
-            tracking_folio=str(electronic_postmark_data.tracking_folio),
-            document_name=electronic_postmark_data.document_name,
+            cfdi_id=data_electronic_postmark["cfdi_id"],
+            electronic_postmark_id=data_electronic_postmark["electronic_postmark_id"],
+            tracking_folio=data_electronic_postmark["tracking_folio"],
         )
 
         xml_set = XmlSet(
