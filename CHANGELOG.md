@@ -1,3 +1,9 @@
+## 0.74.2 (2024-08-16)
+
+### Refactor
+
+- **deleted-error-line**: error line is deleted
+
 ## 0.74.1 (2024-08-16)
 
 ### Fix
