@@ -1,3 +1,9 @@
+## 0.76.0 (2024-08-17)
+
+### Feat
+
+- eventos de salida de pagos y postmark
+
 ## 0.75.0 (2024-08-16)
 
 ### Feat
