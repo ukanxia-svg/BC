@@ -1,13 +1,26 @@
 import pendulum
+from sqlalchemy import case
+from sqlalchemy.orm import aliased
+from domain.entities.catalogs.cat_claveunidad_sat import CatClaveunidadSat
+from domain.entities.catalogs.cat_formapago_sat import CatFormaPagoSat
+from domain.entities.catalogs.cat_metodopago_sat import CatMetodoPagoSat
+from domain.entities.catalogs.cat_productos_servicios_sat import (
+    CatProductosServiciosSat,
+)
 from domain.entities.catalogs.cat_regimenfiscal_sat import CatRegimenfiscalSat
 from domain.entities.catalogs.cat_status import CatStatus
 from domain.entities.catalogs.cat_taxes import CatTaxes
+from domain.entities.catalogs.cat_usocfdi_sat import CatUsocfdiSat
+from domain.entities.catalogs.object_status import ObjectStatus
+from domain.entities.catalogs.subjects import Subjects
+from domain.entities.companies.subsidiary import Subsidiaries
 from domain.entities.credit.credit import (
     CreditNote,
     CreditNoteDetail,
     CreditNoteFixedData,
     CreditNoteInvoice,
 )
+from domain.entities.customers.customer_names import CustomerNames
 from domain.entities.customers.customers import Customers
 from domain.entities.filter import FilterCreditNotes, FilterBilling
 from domain.entities.invoice.electronic_postmark import ElectronicPostmark
@@ -17,21 +30,12 @@ from domain.entities.catalogs.cat_tiporelacion_sat import CatTiporelacionSat
 from domain.entities.credit.tiporelacion_document_type import TiporelacionDocumentType
 from sqlmodel import select, distinct, func
 from datetime import datetime
-from domain.strategies.catalogs.cat_custumers import CatCustomerStratergy
-from domain.strategies.catalogs.cat_moneda_credit_notes_sat_strategy import (
-    CatMonedaCreditNotesSATStrategy,
-)
 from domain.entities.catalogs.cat_moneda_sat import CatMonedaSat
 from domain.strategies.catalogs.cat_regimenfiscal_sat_credit_notes_strategy import (
     CatRegimenfiscalSatCreditNotesStrategy,
 )
-from domain.strategies.catalogs.cat_tax_strategy import CatTaxStrategy
-from domain.strategies.catalogs.companies_stratergy import CompanyStratergy
 from domain.strategies.catalogs.object_status_join_strategy import (
     CombinedStatusJoinStrategy,
-)
-from domain.strategies.credit_note_fixed_data_strategy import (
-    CreditNoteFixedDataStrategy,
 )
 from domain.strategies.credit_note_invoice_strategy import CreditNoteInvoiceStrategy
 from domain.utils.constants import TZ
@@ -39,7 +43,7 @@ from domain.utils.query_builder import QueryBuilder, apply_strategies, configure
 from domain.strategies.credit_note_strategy import CreditNoteStrategy
 from domain.entities.catalogs.cat_series import CatSeries
 from domain.entities.companies.company import Company
-from domain.utils.status_enums import NotasDeCredito
+from domain.utils.status_enums import DocumentTypes, NotasDeCredito
 
 
 class CreditNoteRepository:
@@ -60,51 +64,179 @@ class CreditNoteRepository:
         self.session_manager.session.add(creditNote)
 
     def credit_note_search(self, filter: FilterCreditNotes):
-        strategiesCreditNote = [
-            CompanyStratergy(),
-            CatMonedaCreditNotesSATStrategy(),
-            CombinedStatusJoinStrategy(),
-            CatCustomerStratergy(),
-            CatTaxStrategy(),
-            CreditNoteInvoiceStrategy(),
-            CreditNoteFixedDataStrategy(),
-            CatRegimenfiscalSatCreditNotesStrategy(),
-        ]
+        CatTaxesIva = aliased(CatTaxes, name="cat_taxes_iva")
+        CatTaxesIeps = aliased(CatTaxes, name="cat_taxes_ieps")
+        CatTaxesWithheldIva = aliased(CatTaxes, name="cat_taxes_withheld_iva")
 
-        query_builder = configure_query(filter, strategiesCreditNote, CreditNote)
-        query_builder.add_select_columns(
-            distinct(CreditNote.credit_note_id).label("id"),
-            CreditNote.number,
-            CreditNote.credit_note_date.label("fecha"),
-            CreditNote.created_at,
-            CreditNote.iva_cat_taxes_id,
-            CreditNote.iva_amount,
-            CreditNote.company_id,
-            CreditNote.object_status_id,
-            CatStatus.name.label("estatus"),
-            Company.name.label("compañia"),
-            Company.short_name.label("short_name_compañia"),
-            CreditNoteFixedData.name.label("cliente_name"),
-            CreditNoteFixedData.short_name.label("cliente_short_name"),
-            CreditNoteFixedData.formatted_folio.label("folio_NC"),
-            CreditNoteFixedData.domicilio.label("domicilio"),
-            Invoices.folio.label("folio_factura"),
-            CatMonedaSat.c_moneda.label("moneda_simbolo"),
-            CatMonedaSat.short_name.label("moneda"),
-            CatMonedaSat.cat_moneda_sat_id,
-            CatTaxes.tax_percentage.label("iva_tax_percentage"),
-            CreditNoteDetail.withheld_iva_cat_taxes_id,
-            CatTaxes.name.label("iva_retenido_name"),
-            CreditNote.iva_amount_withheld,
-            CreditNoteDetail.ieps_cat_taxes_id,
-            ElectronicPostmark.tracking_folio,
-            ElectronicPostmark.uuid_postmark,
-            CatRegimenfiscalSat.short_name.label("regimen_fiscal"),
+        document_type = DocumentTypes.NOTA_CREDITO.value
+
+        query = (
+            select(
+                CreditNote.credit_note_id.label("id"),
+                CreditNote.number,
+                CreditNote.credit_note_date.label("fecha"),
+                CreditNote.created_at,
+                CreditNote.iva_amount,
+                CreditNote.company_id,
+                CreditNote.object_status_id,
+                CreditNote.credit_note_date,
+                CreditNote.exchange_rate,
+                CreditNote.subtotal,
+                CreditNote.total,
+                CreditNote.amount_retained,
+                CreditNote.cost_center,
+                CreditNote.comments,
+                CreditNote.cost_center_description,
+                Subjects.name.label("motivos"),
+                CatSeries.long_name.label("serie"),
+                CatStatus.name.label("estatus"),
+                Company.name.label("company"),
+                Company.short_name.label("short_name_company"),
+                # func.coalesce(CustomerNames.rfc, '').label('rfc_company'),
+                CreditNoteFixedData.name.label("cliente_name"),
+                CreditNoteFixedData.short_name.label("cliente_short_name"),
+                CreditNoteFixedData.formatted_folio.label("folio_NC"),
+                CreditNoteFixedData.rfc.label("rfc_client"),
+                CreditNoteFixedData.domicilio,
+                CreditNoteInvoice.subtotal_related,
+                CatUsocfdiSat.name.label("uso_fdi"),
+                Invoices.subtotal.label("subtotal_factura"),
+                Invoices.total.label("total_factura"),
+                CatRegimenfiscalSat.name.label("regimen_fiscal"),
+                CatMonedaSat.c_moneda.label("moneda_simbolo"),
+                CatMonedaSat.short_name.label("moneda"),
+                CatMonedaSat.cat_moneda_sat_id,
+                CatTaxes.tax_percentage.label("iva_tax_percentage"),
+                CreditNoteDetail.withheld_iva_cat_taxes_id,
+                CreditNoteDetail.description,
+                CatTaxes.name.label("iva_retenido_name"),
+                CreditNote.iva_amount_withheld,
+                CreditNoteDetail.ieps_amount,
+                ElectronicPostmark.tracking_folio,
+                ElectronicPostmark.uuid_postmark,
+                Subsidiaries.name.label("subsidiary"),
+                CatFormaPagoSat.name.label("forma_pago"),
+                CatMetodoPagoSat.name.label("metodo_pago"),
+                CatProductosServiciosSat.descripcion.label("producto_servicio"),
+                CatClaveunidadSat.description.label("clave_unidad"),
+                CreditNote.iva_cat_taxes_id,
+                CreditNoteDetail.ieps_cat_taxes_id,
+                CreditNoteDetail.withheld_iva_cat_taxes_id,
+                CatMonedaSat.short_name.label("cat_moneda_sat_name"),
+                CatTaxesIva.tax_number.label("iva_number"),
+                CatTaxesIva.tax_percentage.label("iva_percentage"),
+                CatTaxesIeps.tax_number.label("ieps_number"),
+                CatTaxesIeps.tax_percentage.label("ieps_percentage"),
+                CatTaxesWithheldIva.tax_number.label("withheld_iva_number"),
+                CatTaxesWithheldIva.tax_percentage.label("withheld_iva_percentage"),
+            )
+            .join(Company, CreditNote.company_id == Company.company_id)
+            # .join(
+            #     CustomerNames, Company.company_id == CustomerNames.company_id, isouter=True
+            # )
+            .join(
+                CatMonedaSat,
+                CreditNote.moneda_sat_id == CatMonedaSat.cat_moneda_sat_id,
+            )
+            .join(
+                ObjectStatus,
+                CreditNote.object_status_id == ObjectStatus.object_status_id,
+            )
+            .join(
+                CatStatus,
+                ObjectStatus.cat_status_id == CatStatus.cat_status_id,
+            )
+            .join(Customers, CreditNote.customer_id == Customers.customer_id)
+            .join(
+                CreditNoteInvoice,
+                CreditNote.credit_note_id == CreditNoteInvoice.credit_note_id,
+            )
+            .join(
+                Invoices,
+                CreditNoteInvoice.invoice_id == Invoices.invoice_id,
+            )
+            .join(
+                ElectronicPostmark,
+                (CreditNote.credit_note_id == ElectronicPostmark.cfdi_id)
+                & (CreditNote.cat_document_type_id == document_type),
+                isouter=True,
+            )
+            .join(
+                CreditNoteFixedData,
+                CreditNote.credit_note_id == CreditNoteFixedData.credit_note_id,
+                isouter=True,
+            )
+            .join(
+                CatRegimenfiscalSat,
+                CreditNoteFixedData.cat_regimenfiscal_sat_id
+                == CatRegimenfiscalSat.cat_regimenfiscal_sat_id,
+                isouter=True,
+            )
+            .join(
+                CatUsocfdiSat,
+                CreditNoteFixedData.cat_usocfdi_sat_id
+                == CatUsocfdiSat.cat_usocfdi_sat_id,
+                isouter=True,
+            )
+            .join(
+                CreditNoteDetail,
+                CreditNote.credit_note_id == CreditNoteDetail.credit_note_id,
+                isouter=True,
+            )
+            .join(
+                CatProductosServiciosSat,
+                CreditNoteDetail.cat_producto_servicio_id
+                == CatProductosServiciosSat.cat_producto_servicio_id,
+                isouter=True,
+            )
+            .join(
+                CatClaveunidadSat,
+                CreditNoteDetail.cat_claveunidad_sat_id
+                == CatClaveunidadSat.cat_claveunidad_sat_id,
+                isouter=True,
+            )
+            .join(
+                Subsidiaries,
+                CreditNote.subsidiary_id == Subsidiaries.subsidiary_id,
+                isouter=True,
+            )
+            .join(
+                CatFormaPagoSat,
+                CreditNote.cat_formapago_sat_id == CatFormaPagoSat.cat_formapago_sat_id,
+                isouter=True,
+            )
+            .join(
+                Subjects,
+                CreditNote.subject_id == Subjects.subject_id,
+                isouter=True,
+            )
+            .join(
+                CatSeries,
+                CreditNote.cat_serie_id == CatSeries.cat_serie_id,
+                isouter=True,
+            )
+            .join(
+                CatMetodoPagoSat,
+                CreditNote.cat_metodopago_sat_id
+                == CatMetodoPagoSat.cat_metodopago_sat_id,
+                isouter=True,
+            )
+            .join(CatTaxes, CreditNote.iva_cat_taxes_id == CatTaxes.cat_tax_id)
+            .outerjoin(
+                CatTaxesIva, CreditNote.iva_cat_taxes_id == CatTaxesIva.cat_tax_id
+            )
+            .outerjoin(
+                CatTaxesIeps,
+                CreditNoteDetail.ieps_cat_taxes_id == CatTaxesIeps.cat_tax_id,
+            )
+            .outerjoin(
+                CatTaxesWithheldIva,
+                CreditNoteDetail.withheld_iva_cat_taxes_id
+                == CatTaxesWithheldIva.cat_tax_id,
+            )
         )
 
-        query = query_builder.build()
-
-        if filter.company_id:
+        if filter.company_id is not None:
             query = query.where(CreditNote.company_id == filter.company_id)
         if filter.credit_note_folio_start:
             query = query.where(CreditNote.number >= filter.credit_note_folio_start)
@@ -156,7 +288,7 @@ class CreditNoteRepository:
 
         query_builder = configure_query(filter, strategiesCreditNote, CreditNote)
         query_builder.add_select_columns(
-            distinct(CreditNote.credit_note_id).label("id"),
+            CreditNote.credit_note_id.label("id"),
             CreditNote.number,
             CreditNote.credit_note_date.label("fecha"),
             Invoices.folio.label("folio_factura"),

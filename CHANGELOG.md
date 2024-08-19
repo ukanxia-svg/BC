@@ -1,3 +1,64 @@
+## 0.77.2 (2024-08-19)
+
+### Refactor
+
+- **Electronic-postmark-join-is-changed**: Electronic postmak join is changed
+- **Refactoring-of-credit-note-queries**: Credit note queries are improved
+
+## 0.77.1 (2024-08-19)
+
+### Fix
+
+- **CU-86dudx0nq_Calculo_Gasto_financiero_SAMP**: Merge de dev
+- **CU-86dudx0nq_Calculo_Gasto_financiero_SAMP**: se corrige el coalesce para gasto financiero y calculo del subtotal
+
+## 0.77.0 (2024-08-19)
+
+### Feat
+
+- actualizacion ds-protobus 2.22.0
+
+## 0.76.0 (2024-08-17)
+
+### Feat
+
+- eventos de salida de pagos y postmark
+
+## 0.75.0 (2024-08-16)
+
+### Feat
+
+- Refactored get customers
+
+### Fix
+
+- Redone old validation
+
+### Refactor
+
+- Last validation redone
+
+## 0.74.3 (2024-08-16)
+
+### Fix
+
+- **CU-86duaqfkp_Validacion_Retencion_SAMP**: Merge dev
+- **CU-86duaqfkp_Validacion_Retencion_SAMP**: Se añaden las validaciones para la aplicación del Gasto financiero
+
+## 0.74.2 (2024-08-16)
+
+### Refactor
+
+- **deleted-error-line**: error line is deleted
+
+## 0.74.1 (2024-08-16)
+
+### Fix
+
+- **fixed-credit-note-list**: credit note list is created
+- **merge**: Merge remote-tracking branch 'origin' into CU-86du91hg7-credit-notes-quick-view
+- **merge**: merge
+
 ## 0.74.0 (2024-08-15)
 
 ### Feat

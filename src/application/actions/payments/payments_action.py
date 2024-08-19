@@ -54,7 +54,7 @@ from domain.utils.status_enums import Pagos
 logger = logging.getLogger(__name__)
 
 
-@register_action("billing-collect-payment-customer-add-in")
+@register_action("billing-collect.payment-customer.add.in")
 def associate_customer_in(information, context):
     filters = UpdateCustomer(**information)
     with SessionManager() as session_manager:
@@ -279,7 +279,8 @@ def get_payments_to_relate(_filterspaymentinvoice, context):
                     amount=payment.subtotal_amount,
                     amount_related=payment.amount_related,
                     amount_to_relate=(
-                        payment.subtotal_amount - float(payment.amount_related)
+                        (payment.subtotal_amount + payment.financial_expense)
+                        - float(payment.amount_related)
                         if payment.amount_related
                         else payment.subtotal_amount
                     ),
@@ -334,10 +335,6 @@ def create_relationship_payment_invoice(payload_data, context):
                 invoice_len = len(data.invoices_list)
 
                 for invoice in data.invoices_list:
-
-                    payment_date_timestamp = pendulum.parse(
-                        data.payments_list[0].payment_date, strict=False
-                    )
 
                     invoice_amount_available, amount_to_relate_invoice = (
                         verify_result_invoice(
@@ -422,6 +419,8 @@ def create_relationship_payment_invoice(payload_data, context):
                                         payment_invoice_row,
                                         financial_expense,
                                         invoice_len,
+                                        CatDocumentTypes.FACTURA.name,
+                                        session,
                                     )
                                 )
 
@@ -534,6 +533,9 @@ def create_relationship_payment_invoice(payload_data, context):
                 relationship_payment_invoice.update_only_payment(
                     data, payment_amount_available
                 )
+
+                relationship_payment_invoice.Update_GF(data.payments_list)
+
                 relationship_payment_invoice.store_data()
 
                 return Ok({"status": OkMessage.SUCCESSFUL_OPERATION.name})
@@ -626,6 +628,7 @@ def create_relationship_payment_invoice(payload_data, context):
                                         financial_expense,
                                         0,
                                         CatDocumentTypes.PAGO.name,
+                                        session,
                                     )
                                 )
 
@@ -710,6 +713,9 @@ def create_relationship_payment_invoice(payload_data, context):
                 relationship_payment_invoice.update_only_invoice(
                     data, invoice_amount_available
                 )
+
+                relationship_payment_invoice.Update_GF(data.payments_list)
+
                 relationship_payment_invoice.store_data()
 
                 return Ok({"status": OkMessage.SUCCESSFUL_OPERATION.name})
@@ -965,11 +971,11 @@ def calc_invoice_balance(session, invoice_id):
 
 def update_object_status(session, model, document_id, object_status_id):
 
-    document = (
-        BaseRepository(model, session).get_by_id(document_id, "payment_id")
-        if model == Payment
-        else BaseRepository(model, session).get_by_id(document_id, "invoice_id")
-    )
+    if model == Payment:
+        document = BaseRepository(model, session).get_by_id(document_id, "payment_id")
+        document.financial_expense_apply = False
+    else:
+        document = BaseRepository(model, session).get_by_id(document_id, "invoice_id")
 
     document.object_status_id = object_status_id
 
@@ -1068,16 +1074,9 @@ def delete_relationship_payment_invoice(data, context):
                     object_status_id,
                 )
 
-            payment_balance = calc_payment_balance(session, payment_id)
-
-            if payment_balance == 0:
-                object_status_id = Pagos.TOTALMENTE_APLICADO_COPAN.value
-            elif payment_invoice_result.total_amount == payment_balance:
-                object_status_id = Pagos.SIN_APLICAR_COPAN.value
-            else:
-                object_status_id = Pagos.PARCIALMENTE_APLICADO_COPAN.value
-
-            update_object_status(session, Payment, payment_id, object_status_id)
+            update_object_status(
+                session, Payment, payment_id, Pagos.SIN_APLICAR_COPAN.value
+            )
 
         return Ok(OkMessage.SUCCESSFUL_OPERATION.value)
     except Exception as e:
@@ -1160,46 +1159,63 @@ def calc_retention(data, session):
         return payment_invoice_row
 
 
-def calc_financial_expense(data, financial_expense, doc_len, doc_type=None):
+def calc_financial_expense(
+    data, financial_expense_received, doc_len, doc_type, session
+):
     try:
 
-        subtotal = float(data.get("amount_related"))
+        financial_expense_calc = financial_expense_exist(
+            data.get("payment_id"), session
+        )
 
-        new_subtotal = float(subtotal - financial_expense)
+        financial_expense = (
+            0
+            if financial_expense_calc == financial_expense_received
+            else (financial_expense_received - financial_expense_calc)
+        )
+
+        subtotal = float(data.get("amount_related"))
+        new_subtotal = float(subtotal + financial_expense_received) - financial_expense
 
         if doc_type == CatDocumentTypes.PAGO.name:
-
             if new_subtotal < 0:
                 logger.error(
                     f"calc_financial_expense: financial_expense_exceeds_subtotal: sub {subtotal}, GF={financial_expense}"
                 )
                 return Err(ErrorCode.FINANCIAL_EXPENSE_EXCEEDS.value)
-
-            data["amount_related"] = float(subtotal - financial_expense)
             data["financial_expense"] = financial_expense
-
             return data, financial_expense
-
         if new_subtotal < 0 and doc_len == 1:
             logger.error(
                 f"calc_financial_expense: financial_expense_exceeds_subtotal: sub {subtotal}, GF={financial_expense}"
             )
             return Err(ErrorCode.FINANCIAL_EXPENSE_EXCEEDS.value)
-
         new_financial_expense = financial_expense
         if doc_len > 1:
             if financial_expense >= subtotal:
                 new_financial_expense = subtotal
                 financial_expense = financial_expense - subtotal
-
         if financial_expense > 0:
             financial_expense = new_financial_expense - subtotal
-
-        data["amount_related"] = float(subtotal - new_financial_expense)
         data["financial_expense"] = new_financial_expense
-
         return data, financial_expense
 
     except Exception as e:
         logger.error(f"calc_financial_expense: {e}")
+        return Err(ErrorCode.FINANCIAL_EXPENSE_EXCEEDS.value)
+
+
+def financial_expense_exist(payment_id, session):
+    try:
+
+        financial_expense = RelationshipPaymentInvoiceRepository(session).Validate_GF(
+            payment_id
+        )
+
+        financial_expense = financial_expense if financial_expense else 0
+
+        return financial_expense
+
+    except Exception as e:
+        logger.error(f"financial_expense_exist: {e}")
         return Err(ErrorCode.FINANCIAL_EXPENSE_EXCEEDS.value)
