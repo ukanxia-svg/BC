@@ -1157,3 +1157,4 @@ class RelationshipPaymentInvoiceRepository:
 
         except Exception as e:
             logging.error(f"validate_GF: {e}")
+            raise ErrorMessage.PAYMENT_NO_FOUND.value
