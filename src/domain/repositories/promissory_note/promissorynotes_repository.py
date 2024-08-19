@@ -1,4 +1,5 @@
 import logging
+
 from result import Err
 from sqlalchemy import func
 from sqlmodel import select
