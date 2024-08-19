@@ -1,3 +1,10 @@
+## 0.77.1 (2024-08-19)
+
+### Fix
+
+- **CU-86dudx0nq_Calculo_Gasto_financiero_SAMP**: Merge de dev
+- **CU-86dudx0nq_Calculo_Gasto_financiero_SAMP**: se corrige el coalesce para gasto financiero y calculo del subtotal
+
 ## 0.77.0 (2024-08-19)
 
 ### Feat
