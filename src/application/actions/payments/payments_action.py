@@ -1082,7 +1082,7 @@ def calc_financial_expense(
         )
 
         subtotal = float(data.get("amount_related"))
-        new_subtotal = float(subtotal - financial_expense)
+        new_subtotal = float(subtotal + financial_expense_received) - financial_expense
 
         if doc_type == CatDocumentTypes.PAGO.name:
             if new_subtotal < 0:
@@ -1090,7 +1090,6 @@ def calc_financial_expense(
                     f"calc_financial_expense: financial_expense_exceeds_subtotal: sub {subtotal}, GF={financial_expense}"
                 )
                 return Err(ErrorCode.FINANCIAL_EXPENSE_EXCEEDS.value)
-            data["amount_related"] = float(subtotal - financial_expense)
             data["financial_expense"] = financial_expense
             return data, financial_expense
         if new_subtotal < 0 and doc_len == 1:
@@ -1105,7 +1104,6 @@ def calc_financial_expense(
                 financial_expense = financial_expense - subtotal
         if financial_expense > 0:
             financial_expense = new_financial_expense - subtotal
-        data["amount_related"] = float(subtotal - new_financial_expense)
         data["financial_expense"] = new_financial_expense
         return data, financial_expense
 
