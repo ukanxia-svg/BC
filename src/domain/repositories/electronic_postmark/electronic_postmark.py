@@ -1,6 +1,9 @@
+import logging
 import pendulum
+from sqlalchemy import text
 from domain.entities.credit.credit import CfdisRelationship
 from sqlmodel import select
+from uuid_extensions import uuid7
 from domain.entities.invoice.electronic_postmark import ElectronicPostmark
 from domain.entities.credit.credit import CreditNote, CreditNoteFixedData
 from domain.strategies.credit_note_strategy import CreditNoteStrategy
@@ -21,6 +24,8 @@ from domain.repositories.invoice.invoice_repository import (
     InvoiceRepository,
     InvoiceFixDataRepository,
 )
+
+logger = logging.getLogger(__name__)
 
 
 class ElectronicPostmarkRepository:
@@ -54,8 +59,7 @@ class ElectronicPostmarkRepository:
             case DocumentTypes.FACTURA.value:
                 invoice_repository = InvoiceRepository(Invoices, self.session_manager)
                 invoice_fixed_data_repository = InvoiceFixDataRepository(
-                    InvoiceFixData,
-                    self.session_manager
+                    InvoiceFixData, self.session_manager
                 )
                 query = invoice_repository.invoice_update_by_postmark(
                     result_dict["cfdi_id"], data.postmark_date, folio
@@ -88,4 +92,42 @@ class ElectronicPostmarkRepository:
                 for data in formatted_folios:
                     credit_note_fixed_repository.update_by_postmark(data)
 
-       
+    def get_tracking_folio_next(self):
+        try:
+            result = self.session_manager.session.execute(
+                text('SELECT nextval(\'"BILLING-COLLECT"."SEQ_ELECTRONIC_POSTMARK"\');')
+            )
+            next_val = result.fetchone()[0]
+            return next_val
+        except Exception as e:
+            logger.error(f"Unexpected error: {str(e)}")
+        return None
+
+    def generate_electronic_postmark_data(self, id, document_type_id):
+        electronic_next_val = self.get_tracking_folio_next()
+        if electronic_next_val is None:
+            raise ValueError("Failed to get the next tracking folio value")
+
+        tracking_folio = int(electronic_next_val)
+        uuid_postmark = uuid7()
+
+        data_electronic_postmark = {
+            "electronic_postmark_id": str(uuid_postmark),
+            "cfdi_id": str(id),
+            "postmark_backup_id": str(uuid_postmark),
+            "tracking_folio": str(tracking_folio),
+            "cat_document_type_id": str(document_type_id),
+        }
+
+        electronic_postmark = ElectronicPostmark(
+            electronic_postmark_id=data_electronic_postmark["electronic_postmark_id"],
+            cfdi_id=data_electronic_postmark["cfdi_id"],
+            postmark_backup_id=data_electronic_postmark["postmark_backup_id"],
+            tracking_folio=data_electronic_postmark["tracking_folio"],
+            cat_document_type_id=data_electronic_postmark["cat_document_type_id"],
+        )
+
+        self.session_manager.session.add(electronic_postmark)
+        self.session_manager.session.commit()
+
+        return data_electronic_postmark, electronic_next_val

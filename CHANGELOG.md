@@ -1,3 +1,79 @@
+## 0.76.0 (2024-08-17)
+
+### Feat
+
+- eventos de salida de pagos y postmark
+
+## 0.75.0 (2024-08-16)
+
+### Feat
+
+- Refactored get customers
+
+### Fix
+
+- Redone old validation
+
+### Refactor
+
+- Last validation redone
+
+## 0.74.3 (2024-08-16)
+
+### Fix
+
+- **CU-86duaqfkp_Validacion_Retencion_SAMP**: Merge dev
+- **CU-86duaqfkp_Validacion_Retencion_SAMP**: Se añaden las validaciones para la aplicación del Gasto financiero
+
+## 0.74.2 (2024-08-16)
+
+### Refactor
+
+- **deleted-error-line**: error line is deleted
+
+## 0.74.1 (2024-08-16)
+
+### Fix
+
+- **fixed-credit-note-list**: credit note list is created
+- **merge**: Merge remote-tracking branch 'origin' into CU-86du91hg7-credit-notes-quick-view
+- **merge**: merge
+
+## 0.74.0 (2024-08-15)
+
+### Feat
+
+- **Electronic-postmark-insertion-refactoring**: Electronic postmark insertion in credit notes and invoices is refactored
+- **search-for-uuid_posmark-and-type_relation_sat**: search for uuid_posmark and type_relation_sat
+- **credit-note-json**: credit note json for ds-multipac
+- **process**: process
+- **You-see-the-JSON-in-the-terminal**: You see the JSON in the terminal
+- **json-process**: Credit note json updates are saved for ds-multipac
+- **json-xmml**: credit notes json xml
+- **merge**: merge
+
+### Fix
+
+- **merge**: Merge remote-tracking branch 'origin' into CU-86du5hna3-credit-notes-xml
+- **merge**: Merge remote-tracking branch 'origin' into CU-86du5hna3-credit-notes-xml
+- **merge**: Merge remote-tracking branch 'origin' into CU-86du5hna3-credit-notes-xml
+- **added-space**: space is added
+
+### Refactor
+
+- **undated-ds-protobus-version**: ds-protobus version is updated
+- **updated-create-credit-note**: create credit note is updated
+- **refact-atributtes-in-json**: json atributtes are refacted
+- **updated-json**: updated json
+- **electronic-postmark-insert**: Refactoring the code for the insertion to electronic postmark
+
+## 0.73.3 (2024-08-15)
+
+### Fix
+
+- se corrige palabra object en entidad contracts_invoice
+- Se verifica y ajusta actualizaciones de electronic_postmark Factura-Nota
+
 ## 0.73.2 (2024-08-15)
 
 ### Fix

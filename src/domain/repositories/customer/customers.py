@@ -1,4 +1,3 @@
-
 from sqlalchemy import delete, update
 from domain.entities.customers.customers import CustomerAccounts, Customers, SubsidiaryCustomerClassBlockDays, SubsidiaryCustomerCreditDays
 from domain.entities.customers.customer_address import CustomerAddress
@@ -18,10 +17,8 @@ from domain.entities.catalogs.cat_regimenfiscal_sat import CatRegimenfiscalSat
 from domain.entities.customers.customer_address_preference import CustomerAddressPreference
 from domain.entities.customers.customer_names_preference import CustomerNamesPreferences
 from sqlmodel import func, or_, select, and_
-from datetime import datetime
 from typing import List, Optional
-from collections import defaultdict
-from sqlalchemy.orm import selectinload, aliased
+from sqlalchemy.orm import selectinload
 from sqlalchemy.orm.exc import NoResultFound
 
 class CustomerRepository:
@@ -120,12 +117,18 @@ class CustomerRepository:
             result_list.append(customer_dict)
 
         return result_list
-
-    def apply_customer_filters(self, search_customer: Optional[str] = None):
-        query = select(Customers)
-
-        if search_customer:
-            search_pattern = f"%{search_customer.upper()}%"
+    
+    def apply_customer_filters(self, filters: FilterBilling = None):
+        query = select(
+            Customers
+        ).join(
+            SharedCustomers, SharedCustomers.customer_id == Customers.customer_id
+        ).where(
+            SharedCustomers.subsidiary_id == filters.subsidiary_id
+        )
+        
+        if(filters.search_customer):
+            search_pattern = f"%{filters.search_customer.upper()}%"
             query = query.where(
                 or_(
                     func.upper(Customers.name).like(search_pattern),
