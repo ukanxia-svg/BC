@@ -1,3 +1,10 @@
+## 0.77.2 (2024-08-19)
+
+### Refactor
+
+- **Electronic-postmark-join-is-changed**: Electronic postmak join is changed
+- **Refactoring-of-credit-note-queries**: Credit note queries are improved
+
 ## 0.77.1 (2024-08-19)
 
 ### Fix
