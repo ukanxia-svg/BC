@@ -1,4 +1,5 @@
 import pendulum
+from sqlalchemy import case
 from sqlalchemy.orm import aliased
 from domain.entities.catalogs.cat_claveunidad_sat import CatClaveunidadSat
 from domain.entities.catalogs.cat_formapago_sat import CatFormaPagoSat
@@ -42,7 +43,7 @@ from domain.utils.query_builder import QueryBuilder, apply_strategies, configure
 from domain.strategies.credit_note_strategy import CreditNoteStrategy
 from domain.entities.catalogs.cat_series import CatSeries
 from domain.entities.companies.company import Company
-from domain.utils.status_enums import NotasDeCredito
+from domain.utils.status_enums import DocumentTypes, NotasDeCredito
 
 
 class CreditNoteRepository:
@@ -66,6 +67,8 @@ class CreditNoteRepository:
         CatTaxesIva = aliased(CatTaxes, name="cat_taxes_iva")
         CatTaxesIeps = aliased(CatTaxes, name="cat_taxes_ieps")
         CatTaxesWithheldIva = aliased(CatTaxes, name="cat_taxes_withheld_iva")
+
+        document_type = DocumentTypes.NOTA_CREDITO.value
 
         query = (
             select(
@@ -154,7 +157,9 @@ class CreditNoteRepository:
             )
             .join(
                 ElectronicPostmark,
-                CreditNote.credit_note_id == ElectronicPostmark.cfdi_id,
+                (CreditNote.credit_note_id == ElectronicPostmark.cfdi_id)
+                & (CreditNote.cat_document_type_id == document_type),
+                isouter=True,
             )
             .join(
                 CreditNoteFixedData,
