@@ -23,9 +23,10 @@ def update_electronic_postmark(data, context):
                     "send_date": data.get("send_date"),
                     "last_answer_date": data.get("last_answer_date"),
                     "postmark": data.get("postmark"),
-                    "error": data.get("error")
+                    "error": data.get("error")                    
                 }),
-                data.get("folio")
+                data.get("folio"),
+                context.get("email")
             )
             return Ok("Postmark updated successfully")
         else:

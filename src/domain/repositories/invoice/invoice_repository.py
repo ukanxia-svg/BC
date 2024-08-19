@@ -1,4 +1,5 @@
 import logging
+import pendulum
 from result import Err
 from sqlalchemy import Table, MetaData, distinct, text
 from sqlalchemy.orm import aliased
@@ -36,7 +37,7 @@ from domain.entities.filter import (
     FilterInvoiceForCFDIRelationship,
     FilterPolicyByClassification,
 )
-from domain.utils.constants import SCHEMA_BILLING
+from domain.utils.constants import SCHEMA_BILLING, TZ
 from datetime import datetime
 
 from domain.utils.query_builder import QueryBuilder, apply_strategies
@@ -821,7 +822,7 @@ class InvoiceFixDataRepository(BaseRepository):
         super().__init__(model, session)
         self.session_manager = session
 
-    def update_by_postmark(self, data):
+    def update_by_postmark(self, data, user):
         query = select(InvoiceFixData).where(
             InvoiceFixData.invoice_fixed_data_id
             == data.InvoiceFixData.invoice_fixed_data_id
@@ -829,6 +830,9 @@ class InvoiceFixDataRepository(BaseRepository):
         updated_data = self.session_manager.session.exec(query).one()
 
         updated_data.formatted_folio = data.InvoiceFixData.formatted_folio
+        updated_data.updated_by = user
+        updated_data.updated_at = pendulum.now(tz=TZ)
+
 
         self.session_manager.session.add(data.InvoiceFixData)
         self.session_manager.session.commit()

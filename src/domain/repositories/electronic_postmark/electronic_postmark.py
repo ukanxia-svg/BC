@@ -27,7 +27,7 @@ class ElectronicPostmarkRepository:
     def __init__(self, session_manager) -> None:
         self.session_manager = session_manager
 
-    def electronic_postmark_update(self, data: ElectronicPostmark, folio):
+    def electronic_postmark_update(self, data: ElectronicPostmark, folio, user):
         table = ElectronicPostmark
         query_builder = QueryBuilder(table)
         conditions = [(ElectronicPostmark.document_name, data.document_name)]
@@ -47,6 +47,8 @@ class ElectronicPostmarkRepository:
             result_instance.last_answer_date = str(data.last_answer_date)
             result_instance.postmark = str(data.postmark)
             result_instance.error = str(data.error)
+            result_instance.updated_at = pendulum.now(tz=TZ)
+            result_instance.updated_by = user
 
         match replace_to_str(result_instance.cat_document_type_id):
             case DocumentTypes.FACTURA.value:
@@ -67,14 +69,14 @@ class ElectronicPostmarkRepository:
                     fixed_datas, result_instance.cat_document_type_id
                 )
                 for data in formatted_folios:
-                    invoice_fixed_data_repository.update_by_postmark(data)
+                    invoice_fixed_data_repository.update_by_postmark(data, user)
             case DocumentTypes.NOTA_CREDITO.value:
                 credit_note_repository = CreditNoteRepository(self.session_manager)
                 credit_note_fixed_repository = CreditNoteFixedDataRepository(
                     self.session_manager
                 )
                 query = credit_note_repository.update_by_postmark(
-                    result_dict["cfdi_id"], data.postmark_date, folio
+                    result_dict["cfdi_id"], data.postmark_date, folio, user
                 )
 
                 fixed_datas = (
