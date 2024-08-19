@@ -3,7 +3,7 @@ import json
 from uuid_extensions import uuid7
 
 
-def build_invoice_data(records):
+def build_invoice_data(recordsx):
     invoice_data = []
 
     for record in records:
@@ -123,21 +123,21 @@ def build_invoice_data(records):
 # Ejemplo de uso:
 records = [
     {
-        "ID": "PRODOP",
-        "RFC": "EPR-150122-BWA",
+        "ID": "Jorge",
+        "RFC": "XAXX010101000",
         "OBSERVACIONES": "ALQUILER PLANTA GENERADORA ENERGIA, LQCM, COMPLEMENTO MAYO 2024",
         "TASA_IVA": "0.16",
         "CC": "2497",
         "MONEDA": "MXN",
         "FORMA": "99",
-        "RI": "0500",
+        "RI": "500",
         "AREA": "GCTER",
         "TIPOCAMBIO": "1",
-        "TIPOINGRESO": "FIL",
+        "TIPOINGRESO": "demo",
         "TIPOFACT": "NOXXX",
         "SUBTIPOFACT": "SPIXXX",
         "CLASEOPERACION": "GAFSXXX",
-        "CP": "11223",
+        "CP": "64410",
         "SOLICITAFACT": "1120400",
         "USO": "G03",
         "MPAGO": "PPD",
@@ -147,7 +147,7 @@ records = [
                 "CANTIDAD": "1",
                 "PRECIOUNITARIO": "29480",
                 "DESCUENTO": "0",
-                "PRODUCTO": "721536000000",
+                "PRODUCTO": "14111704",
                 "MEDIDA": "H87",
                 "CONCEPTO": "ALQUILER PLANTA GENERADORA ENERGIA, LQCM, COMPLEMENTO MAYO 2024"
             }

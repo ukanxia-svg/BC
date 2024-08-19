@@ -1,3 +1,6 @@
+import json
+from decimal import Decimal, InvalidOperation
+
 from sqlalchemy.sql import operators
 
 from domain.entities.catalogs.cat_claveunidad_sat import CatClaveunidadSat
@@ -16,21 +19,15 @@ from domain.entities.catalogs.cat_productos_servicios_sat import (
 from domain.entities.catalogs.cat_regimenfiscal_sat import CatRegimenfiscalSat
 from domain.entities.catalogs.cat_series import CatSeries
 from domain.entities.catalogs.cat_taxes import CatTaxes
-from domain.entities.catalogs.cat_tiporelacion_sat import CatTiporelacionSat
 from domain.entities.catalogs.cat_usocfdi_sat import CatUsocfdiSat
 from domain.entities.companies.company import Company
 from domain.entities.customers.customer_address import CustomerAddress
 from domain.entities.customers.customer_names import CustomerNames
 from domain.entities.customers.customers import Customers
-from domain.entities.invoice.electronic_postmark import ElectronicPostmark
-from domain.entity_config import MODEL_MAP
 from domain.repositories.base_repository import BaseRepository, criteria_with_operators
 from domain.utils.business_constants import Business_constants
-from domain.utils.constants import ErrorCode
 from domain.utils.data_sanitization_utils import sanatize_data
 
-from decimal import Decimal, InvalidOperation
-import json
 
 def validate_public_general(record, session, errors):
     rfc = record.get("RFC")
@@ -43,6 +40,7 @@ def validate_public_general(record, session, errors):
         record["IO_PERIODICIDAD"] = ""
         record["IO_MONTH"] = ""
 
+
 def validate_quantity(record):
     quantity = record.get("CANTIDAD")
     if quantity:
@@ -53,6 +51,7 @@ def validate_quantity(record):
                 "code": "INVALID_QUANTITY"
             }
 
+
 def validate_price(record):
     price = record.get("PRECIOUNITARIO")
     if price:
@@ -62,6 +61,7 @@ def validate_price(record):
                 "value": price,
                 "code": "DISCOUNT_GREATER_THAN_PRICE"
             }
+
 
 def validate_discount(record):
     discount = record.get("DESCUENTO")
@@ -81,6 +81,7 @@ def validate_discount(record):
                 "code": "INVALID_DISCOUNT_VALUE"
             }
 
+
 def validate_observations(record):
     observations = record.get("OBSERVACIONES")
     if observations and len(observations) > 250:
@@ -89,6 +90,7 @@ def validate_observations(record):
             "value": observations,
             "code": "OBSERVATIONS_TOO_LONG"
         }
+
 
 def validate_concept(record):
     concept = record.get("CONCEPTO")
@@ -99,8 +101,10 @@ def validate_concept(record):
             "code": "OBSERVATIONS_TOO_LONG"
         }
 
+
 def validate_exchange_rate(record):
     pass
+
 
 def validate_rfc(record):
     rfc = record.get("RFC")
@@ -119,6 +123,7 @@ def validate_rfc(record):
             "code": "RFC_NOT_STRING"
         }
 
+
 def validate_product(record, session, errors):
     product_id = record.get("PRODUCTO")
     if product_id:
@@ -136,10 +141,12 @@ def validate_product(record, session, errors):
                 "code": "PRODUCT_NOT_FOUND"
             }
 
+
 def clean_record_value(value):
     if isinstance(value, dict) and value.get('error'):
         return ""
     return value
+
 
 def validate(
         session,
@@ -169,7 +176,10 @@ def validate(
     result = sanatize_data(result)
     return result
 
+
 def validate_field(field_name, record, session, errors, data):
+    if field_name=='RFC':
+        print('x')
     field_validations = {
         "RFC": {
             "model": CustomerNames,
@@ -471,6 +481,7 @@ def validate_field(field_name, record, session, errors, data):
                             data[update_target][json_field] = str(res[result_field])
                         else:
                             data[json_field] = str(res[result_field])
+
 
 def batch_validation(session, data, errors):
     if isinstance(data, str):

@@ -3,7 +3,6 @@ from sqlalchemy.orm import aliased
 from domain.utils.validatium.src.factory import ValidationFactory
 
 
-
 class Validator:
     def __init__(self, validations_config, model_map):
         self.validations_config = validations_config
@@ -17,6 +16,8 @@ class Validator:
         return query
 
     def validate_field(self, field_name, variables, session, errors, data, validation_config):
+        if field_name=='customer_with_name_address':
+            print(field_name)
         validation = ValidationFactory.create_validation(validation_config, variables)
         model = self.model_map[validation['model']]
         criteria = validation.get('criteria', {})
