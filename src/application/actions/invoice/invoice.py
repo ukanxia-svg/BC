@@ -59,7 +59,7 @@ from domain.repositories.flat_fees.flat_fee import FlatFeeRepository
 from domain.repositories.invoice.invoice_repository import InvoiceRepository
 from domain.repositories.mongo.mongo_parce_uuid import is_valid_uuid
 from domain.repositories.not_air_sales.not_air_sales import NotAirSalesRepository
-from domain.utils.batch_billing.build.build_with_id_invoices import build_with_id_invoices
+from domain.utils.batch_billing.build_invoice.build_with_id_invoices import build_with_id_invoices
 from domain.utils.batch_billing.extract.extract_info2 import build_invoices
 from domain.utils.business_constants import Business_constants
 from domain.utils.constants import ErrorCode, Subsidiaries
