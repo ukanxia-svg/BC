@@ -430,62 +430,7 @@ def create_relationship_payment_invoice(payload_data, context):
 
                                 contracts = promissory_note_repository.get_contracts_invoice_id(invoice.invoice_id)
                                 if contracts:
-                                    for contract in contracts:
-                                        customer_id = UUID(data.customer_id)
-                                        company_id = UUID(data.company_id)
-                                        
-                                        promissory_notes = relationship_payment_invoice.promissory_note_list_by_contract_customer_company(
-                                            contract_id=contract,
-                                            customer_id=data.customer_id,
-                                            company_id=data.company_id
-                                        )
-                                        
-                                        amount_related_finaly = amount_related
-                                        
-                                        for promissory_note in promissory_notes:
-                                            if amount_related_finaly == 0:
-                                                return
-
-                                            balance = float(promissory_note.get('balance'))
-                                            
-                                            if float(amount_related_finaly) > balance:
-                                                amount_related_finaly = balance
-                                            elif float(amount_related_finaly) < balance:
-                                                amount_related_finaly = float(amount_related_finaly)
-
-                                            invoice_promissory_note_data = {
-                                                "invoice_promissory_note_id": str(uuid7()),
-                                                "invoice_id": invoice.invoice_id,
-                                                "promissory_note_id": promissory_note.get('promissory_note_id'),
-                                                "contract_id": contract,
-                                                "related_amount": amount_related_finaly,
-                                                "cat_tax_id": invoice.tax_id,
-                                                "related_tax_amount": amount_related_finaly * float(promissory_note.get('tax_percentage', 0)) / 100,
-                                                "invoice_promissory_note_date": data.payment_invoice_relation_date,
-                                                "invoice_promissory_note_user": data.created_by,
-                                                "exchange_rate_amount": invoice.exchange_rate
-                                            }
-                                            
-                                            invoice_promissory_note_data = InvoicePromissoryNote(**invoice_promissory_note_data)
-
-                                            relationship_payment_invoice.insert_invoice_promissory_notes(invoice_promissory_note_data)
-
-                                            new_balance = balance - amount_related_finaly
-                                            
-                                            object_status_id = PromissoryNote.PARCIALMENTE.value
-                                            
-                                            if new_balance == 0:
-                                                object_status_id = PromissoryNote.TOTALMENTE.value
-                                                
-                                            relationship_payment_invoice.update_promissory_notes_object_status(
-                                                promissory_note.get('promissory_note_id'), 
-                                                object_status_id
-                                            )
-                                            
-                                            amount_related_finaly = float(amount_related) - amount_related_finaly
-
-                                            if amount_related_finaly == 0:
-                                                return
+                                    process_promissory_notes_for_contracts(contracts, amount_related, invoice, data, relationship_payment_invoice)
 
                             else:
                                 raise Exception(
@@ -638,33 +583,7 @@ def create_relationship_payment_invoice(payload_data, context):
 
                                 contracts = promissory_note_repository.get_contracts_invoice_id(invoice.invoice_id)
                                 if contracts:
-                                    for contract in contracts:
-                                        customer_id = UUID(data.customer_id)
-                                        company_id = UUID(data.company_id)
-                                        
-                                        promissory_notes = relationship_payment_invoice.promissory_note_list_by_contract_customer_company(
-                                            contract_id=contract,
-                                            customer_id=data.customer_id,
-                                            company_id=data.company_id
-                                        )
-                                        for promissory_note in promissory_notes:
-                                            print(f"Promissory Note ID: {promissory_note.get('promissory_note_id')}")
-                                            print(f"Consecutive: {promissory_note.get('consecutive')}")
-                                            print(f"Amount: {promissory_note.get('amount')}")
-                                            print(f"Related Amount: {promissory_note.get('related_amount')}")
-                                            print(f"Balance: {promissory_note.get('balance')}")
-                                            print(f"Customer ID: {promissory_note.get('customer_id')}")
-                                            print(f"Customer Short Name: {promissory_note.get('customer_short_name')}")
-                                            print(f"Contract ID: {promissory_note.get('contract_id')}")
-                                            print(f"Contract Short Name: {promissory_note.get('contract_short_name')}")
-                                            print(f"Settled: {promissory_note.get('settled')}")
-                                            print(f"Tax Amount: {promissory_note.get('tax_amount')}")
-                                            print(f"Tax ID: {promissory_note.get('tax_id')}")
-                                            print(f"Tax Percentage: {promissory_note.get('tax_percentage')}")
-                                            print(f"Object Status ID: {promissory_note.get('object_status_id')}")
-                                            print(f"Status Name: {promissory_note.get('status_name')}")
-                                            
-                                        print(f"Promissory Notes: {promissory_notes}")
+                                    process_promissory_notes_for_contracts(contracts, amount_related, invoice, data, relationship_payment_invoice)
 
                             else:
                                 raise Exception(
@@ -724,6 +643,65 @@ def create_relationship_payment_invoice(payload_data, context):
             relationship_payment_invoice.apply_rollback()
             return Err(f"{e}")
 
+def process_promissory_notes_for_contracts(contracts, amount_related, invoice, data, relationship_payment_invoice):
+    for contract in contracts:
+        customer_id = UUID(data.customer_id)
+        company_id = UUID(data.company_id)
+        
+        promissory_notes = relationship_payment_invoice.promissory_note_list_by_contract_customer_company(
+            contract_id=contract,
+            customer_id=data.customer_id,
+            company_id=data.company_id
+        )
+        
+        amount_related_finaly = amount_related
+        
+        for promissory_note in promissory_notes:
+            if amount_related_finaly == 0:
+                return
+
+            balance = float(promissory_note.get('balance'))
+            
+            if float(amount_related_finaly) > balance:
+                amount_related_finaly = balance
+            elif float(amount_related_finaly) < balance:
+                amount_related_finaly = float(amount_related_finaly)
+                
+            formatted_date = datetime.strptime(data.payment_invoice_relation_date, "%d/%m/%Y").strftime("%Y-%m-%d")
+
+            invoice_promissory_note_data = {
+                "invoice_promissory_note_id": str(uuid7()),
+                "invoice_id": invoice.invoice_id,
+                "promissory_note_id": promissory_note.get('promissory_note_id'),
+                "contract_id": contract,
+                "related_amount": amount_related_finaly,
+                "cat_tax_id": invoice.tax_id,
+                "related_tax_amount": amount_related_finaly * float(promissory_note.get('tax_percentage', 0)) / 100,
+                "invoice_promissory_note_date": formatted_date,
+                "invoice_promissory_note_user": data.created_by,
+                "exchange_rate_amount": invoice.exchange_rate
+            }
+            
+            invoice_promissory_note_data = InvoicePromissoryNote(**invoice_promissory_note_data)
+
+            relationship_payment_invoice.insert_invoice_promissory_notes(invoice_promissory_note_data)
+
+            new_balance = balance - amount_related_finaly
+            
+            object_status_id = PromissoryNote.PARCIALMENTE.value
+            
+            if new_balance == 0:
+                object_status_id = PromissoryNote.TOTALMENTE.value
+                
+            relationship_payment_invoice.update_promissory_notes_object_status(
+                promissory_note.get('promissory_note_id'), 
+                object_status_id
+            )
+            
+            amount_related_finaly = float(amount_related) - amount_related_finaly
+
+            if amount_related_finaly == 0:
+                return
 
 
 def verify_incoming_amount_in_invoices(
