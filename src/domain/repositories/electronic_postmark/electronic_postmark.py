@@ -1,4 +1,6 @@
+import datetime
 import logging
+import time
 import pendulum
 from sqlalchemy import text
 from domain.entities.credit.credit import CfdisRelationship
@@ -26,8 +28,6 @@ from domain.repositories.invoice.invoice_repository import (
 )
 
 logger = logging.getLogger(__name__)
-
-
 class ElectronicPostmarkRepository:
     def __init__(self, session_manager) -> None:
         self.session_manager = session_manager
@@ -35,7 +35,8 @@ class ElectronicPostmarkRepository:
     def electronic_postmark_update(self, data: ElectronicPostmark, folio, user):
         table = ElectronicPostmark
         query_builder = QueryBuilder(table)
-        conditions = [(ElectronicPostmark.document_name, data.document_name)]
+
+        conditions = [(ElectronicPostmark.electronic_postmark_id, data.electronic_postmark_id)]
         for column, value in conditions:
             query_builder.add_condition_if_present(column, value)
         query = query_builder.build()
@@ -45,15 +46,38 @@ class ElectronicPostmarkRepository:
             ElectronicPostmark, result_dict["electronic_postmark_id"]
         )
 
-        if result_instance:
-            result_instance.uuid_postmark = data.uuid_postmark
-            result_instance.postmark_date = str(data.postmark_date)
-            result_instance.send_date = str(data.send_date)
-            result_instance.last_answer_date = str(data.last_answer_date)
-            result_instance.postmark = str(data.postmark)
-            result_instance.error = str(data.error)
-            result_instance.updated_at = pendulum.now(tz=TZ)
-            result_instance.updated_by = user
+        try:
+            stamped = False
+            if not data.error or data.error is None or data.error == '':
+                stamped = True
+            else:    
+                result_instance.error = str(data.error)
+
+            if stamped is True:
+                if result_instance:
+                    result_instance.document_name = str(data.document_name)
+                    result_instance.send_date = "9999-01-01" if not data.send_date or data.send_date is None else data.send_date
+                    result_instance.last_answer_date = "9999-01-01" if not data.last_answer_date or data.last_answer_date is None else data.last_answer_date
+                    result_instance.cat_document_type_id = "" if not data.cat_document_type_id or data.cat_document_type_id is None else data.cat_document_type_id
+                    result_instance.country = str(data.country)
+                    result_instance.operation_type = data.operation_type
+                    result_instance.uuid_postmark = str(data.uuid_postmark)
+                    result_instance.postmark_date = "9999-01-01" if not data.postmark_date or data.postmark_date is 'None' else data.postmark_date
+                    result_instance.updated_at = pendulum.now(tz=TZ)
+                    result_instance.updated_by = user
+            else:
+                if result_instance:
+                    result_instance.document_name = str(data.document_name)
+                    result_instance.send_date = "9999-01-01" if not data.send_date or data.send_date is None else data.send_date
+                    result_instance.last_answer_date = "9999-01-01" if not data.last_answer_date or data.last_answer_date is None else data.last_answer_date
+                    result_instance.cat_document_type_id = str(data.cat_document_type_id)
+                    result_instance.error = "" if not data.error or data.error is None else str(data.error)
+                    result_instance.country = str(data.country)
+                    result_instance.operation_type = data.operation_type
+                    result_instance.updated_at = pendulum.now(tz=TZ)
+                    result_instance.updated_by = user
+        except Exception as e:
+            logger.error(f"Unexpected error: {str(e)}")
 
         match replace_to_str(result_instance.cat_document_type_id):
             case DocumentTypes.FACTURA.value:
@@ -61,36 +85,39 @@ class ElectronicPostmarkRepository:
                 invoice_fixed_data_repository = InvoiceFixDataRepository(
                     InvoiceFixData, self.session_manager
                 )
-                query = invoice_repository.invoice_update_by_postmark(
-                    result_dict["cfdi_id"], data.postmark_date, folio
-                )
+                if not data.error or data.error is not None:
+                    if not folio or folio is not None:
+                        query = invoice_repository.invoice_update_by_postmark(
+                            result_dict["cfdi_id"], result_instance.postmark_date, folio, user
+                        )
 
-                fixed_datas = (
-                    self.session_manager.session.execute(query).mappings().all()
-                )
+                    fixed_datas = (
+                        self.session_manager.session.execute(query).mappings().all()
+                    )
 
-                formatted_folios = set_formatted_folio(
-                    fixed_datas, result_instance.cat_document_type_id
-                )
-                for data in formatted_folios:
-                    invoice_fixed_data_repository.update_by_postmark(data, user)
+                    formatted_folios = set_formatted_folio(
+                        fixed_datas, result_instance.cat_document_type_id
+                    )
+                    for data in formatted_folios:
+                        invoice_fixed_data_repository.update_by_postmark(data, user)
             case DocumentTypes.NOTA_CREDITO.value:
-                credit_note_repository = CreditNoteRepository(self.session_manager)
-                credit_note_fixed_repository = CreditNoteFixedDataRepository(
-                    self.session_manager
-                )
-                query = credit_note_repository.update_by_postmark(
-                    result_dict["cfdi_id"], data.postmark_date, folio, user
-                )
+                if not data.error or data.error is not None:
+                    credit_note_repository = CreditNoteRepository(self.session_manager)
+                    credit_note_fixed_repository = CreditNoteFixedDataRepository(
+                        self.session_manager
+                    )
+                    query = credit_note_repository.update_by_postmark(
+                        result_dict["cfdi_id"], result_instance.postmark_date, folio, user
+                    )
 
-                fixed_datas = (
-                    self.session_manager.session.execute(query).mappings().all()
-                )
-                formatted_folios = set_formatted_folio(
-                    fixed_datas, result_instance.cat_document_type_id
-                )
-                for data in formatted_folios:
-                    credit_note_fixed_repository.update_by_postmark(data)
+                    fixed_datas = (
+                        self.session_manager.session.execute(query).mappings().all()
+                    )
+                    formatted_folios = set_formatted_folio(
+                        fixed_datas, result_instance.cat_document_type_id
+                    )
+                    for data in formatted_folios:
+                        credit_note_fixed_repository.update_by_postmark(data)
 
     def get_tracking_folio_next(self):
         try:

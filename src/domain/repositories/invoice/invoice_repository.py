@@ -759,7 +759,7 @@ class InvoiceRepository(BaseRepository):
             for policy in results
         ]
 
-    def invoice_update_by_postmark(self, cfdi_id, postmark_date, folio):
+    def invoice_update_by_postmark(self, cfdi_id, postmark_date, folio, user):
         table = Invoices
         query_builder = QueryBuilder(table)
         query_builder.add_select_columns(Invoices.invoice_id, Invoices)
@@ -776,6 +776,18 @@ class InvoiceRepository(BaseRepository):
             if invoice_instance:
                 invoice_instance.date_invoice = postmark_date
                 invoice_instance.folio = folio
+                invoice_instance.updated_at = pendulum.now(tz=TZ)
+                invoice_instance.updated_by = user
+
+        self.session_manager.session.commit()
+        query = query_builder.build()
+
+        query = select(InvoiceFixData).where(InvoiceFixData.invoice_id == cfdi_id)
+        results = self.session_manager.session.exec(query).all()
+        for invoice_fixed_data_result in results:
+            if invoice_fixed_data_result:
+                invoice_fixed_data_result.updated_at = pendulum.now(tz=TZ)
+                invoice_fixed_data_result.updated_by = user
 
         self.session_manager.session.commit()
         query = query_builder.build()
@@ -819,9 +831,6 @@ class InvoiceFixDataRepository(BaseRepository):
         updated_data = self.session_manager.session.exec(query).one()
 
         updated_data.formatted_folio = data.InvoiceFixData.formatted_folio
-        updated_data.updated_by = user
-        updated_data.updated_at = pendulum.now(tz=TZ)
-
 
         self.session_manager.session.add(data.InvoiceFixData)
         self.session_manager.session.commit()

@@ -7,26 +7,27 @@ from infrastructure.session_manager import SessionManager
 from domain.entities.invoice.electronic_postmark import ElectronicPostmark
 from result import Ok, Err
 
-from domain.utils.replace_to_str import replace_to_str
-
 @register_action("ds-multipac.electronic-document.answer.out")
 def update_electronic_postmark(data, context):
     try:
         with SessionManager() as session_manager:
-            if(data.get("document_name") and data.get("uuid_postmark") and
-            data.get("postmark_date") and data.get("folio")):
+            if(data.get("tracking_folio") and data.get("electronic_postmark_id")):
                 electronic_postmark_repository = ElectronicPostmarkRepository(session_manager)
                 electronic_postmark_repository.electronic_postmark_update(
                     ElectronicPostmark(**{
+                        "electronic_postmark_id": data.get("electronic_postmark_id"),
                         "document_name": data.get("document_name"),
                         "uuid_postmark": data.get("uuid_postmark"),
                         "postmark_date": data.get("postmark_date"),
+                        "tracking_folio": data.get("tracking_folio"),
+                        "country": data.get("country"),
+                        "operation_type": data.get("operation_type"),
                         "send_date": data.get("send_date"),
                         "last_answer_date": data.get("last_answer_date"),
-                        "postmark": data.get("postmark"),
+                        "cat_document_type_id": data.get("cat_document_type_id"),
                         "error": data.get("error")                    
                     }),
-                    data.get("folio"),
+                data.get("folio"),
                 context.get("email")
                 )
                 DOMAIN_EVENTS["ds-multipac.electronic-document.answer.out"][0]["data"] = data
