@@ -1,3 +1,23 @@
+## 0.77.2 (2024-08-19)
+
+### Refactor
+
+- **Electronic-postmark-join-is-changed**: Electronic postmak join is changed
+- **Refactoring-of-credit-note-queries**: Credit note queries are improved
+
+## 0.77.1 (2024-08-19)
+
+### Fix
+
+- **CU-86dudx0nq_Calculo_Gasto_financiero_SAMP**: Merge de dev
+- **CU-86dudx0nq_Calculo_Gasto_financiero_SAMP**: se corrige el coalesce para gasto financiero y calculo del subtotal
+
+## 0.77.0 (2024-08-19)
+
+### Feat
+
+- actualizacion ds-protobus 2.22.0
+
 ## 0.76.0 (2024-08-17)
 
 ### Feat

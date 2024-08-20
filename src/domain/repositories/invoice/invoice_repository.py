@@ -474,7 +474,7 @@ class InvoiceRepository(BaseRepository):
 
         query = (
             select(
-                distinct(Invoices.invoice_id).label("invoice_id"),
+                Invoices.invoice_id.label("invoice_id"),
                 Invoices.folio,
                 Invoices.customer_id,
                 Invoices.object_status_id,
@@ -490,12 +490,8 @@ class InvoiceRepository(BaseRepository):
                 Invoices.ieps_amount,
                 Invoices.iva_amount_withheld,
                 Invoices.iva_cat_taxes_id,
-                func.coalesce(InvoiceDetails.ieps_cat_taxes_id, None).label(
-                    "ieps_cat_taxes_id"
-                ),
-                func.coalesce(InvoiceDetails.withheld_iva_cat_taxes_id, None).label(
-                    "withheld_iva_cat_taxes_id"
-                ),
+                InvoiceDetails.ieps_cat_taxes_id,
+                InvoiceDetails.withheld_iva_cat_taxes_id,
                 Invoices.cat_metodopago_sat_id,
                 Invoices.cat_formapago_sat_id,
                 Invoices.cat_moneda_sat_id,
