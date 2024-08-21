@@ -57,7 +57,7 @@ class PromissoryNoteRepository:
             logger.error(f"{ErrorMessage.UNEXPECTED_ERROR.value}: {e}")
             return None
     
-    def promissory_note_get_by_id(self, promissory_note_id):
+    def total_related_amount_promissory_notes(self, promissory_note_id):
         try:
             total_related_amount = (
                 select(

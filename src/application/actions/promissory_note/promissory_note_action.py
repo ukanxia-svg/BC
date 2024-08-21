@@ -89,14 +89,14 @@ def process_invoice_promissory_note(data, session_manager, context):
         promissory_note_repository = PromissoryNoteRepository(session_manager)
 
         date_str = data['invoice_promissory_note_date']
-        invoice_promissory_date = datetime.strptime(date_str, "%d/%m/%Y")
+        date_related_promissory_notes = datetime.strptime(date_str, "%d/%m/%Y")
 
         existing_promissory_note = promissory_note_repository.promissory_get_by_invoice_promissory(
             data['invoice_id'], data['promissory_note_id']
         )
-        sum_related_amount_by_amount = promissory_note_repository.promissory_note_get_by_id(data['promissory_note_id'])
+        total_related_amount_promissory_notes = promissory_note_repository.total_related_amount_promissory_notes(data['promissory_note_id'])
 
-        for result in sum_related_amount_by_amount:
+        for result in total_related_amount_promissory_notes:
             applied_amount = float(result.total_amount_promisory_note) if result.total_amount_promisory_note else 0.0
             amount = float(result.amount) if result.amount else 0.0
             if (applied_amount + float(data['related_amount'])) <= amount:
@@ -121,7 +121,7 @@ def process_invoice_promissory_note(data, session_manager, context):
             if not promissory_note_repository.invoice_promissory_note_update(existing_promissory_note, updated_data):
                 return Err(ErrorMessage.UNEXPECTED_ERROR.value)
         else:
-            invoice_promissory_note.invoice_promissory_note_date = invoice_promissory_date
+            invoice_promissory_note.invoice_promissory_note_date = date_related_promissory_notes
             invoice_promissory_note.invoice_promissory_note_user = usuario
             invoice_promissory_note.created_by = usuario
             invoice_promissory_note.created_at = pendulum.now(tz=TZ)
