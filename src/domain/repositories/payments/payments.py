@@ -513,7 +513,7 @@ class RelationshipPaymentInvoiceRepository:
                 Payment.payment_id,
                 Payment.total_amount,
                 Payment.subtotal_amount,
-                Payment.financial_expense,
+                func.coalesce(Payment.financial_expense, 0).label("financial_expense"),
                 Payment.company_id,
                 Payment.payment_date,
                 Payment.customer_id,
