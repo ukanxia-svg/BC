@@ -417,7 +417,6 @@ def create_data_set_send(
     repository,
     electronic_postmark_repository,
 ):
-
     try:
         fixed_data_set = FixedData(
             estado=data_invoice_fixed.state,
