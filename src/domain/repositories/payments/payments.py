@@ -669,6 +669,7 @@ class RelationshipPaymentInvoiceRepository:
                     CatTaxes.tax_percentage,
                     ObjectStatus.object_status_id,
                     CatStatus.name.label("status_name"),
+                    ePromissoryNote.expiration_date,
                 )
                 .join(amount_related_promissory_note, ePromissoryNote.promissory_note_id == amount_related_promissory_note.c.promissory_note_id, isouter=True)
                 .join(Contract, Contract.contract_id == ePromissoryNote.contract_id)
@@ -676,6 +677,7 @@ class RelationshipPaymentInvoiceRepository:
                 .join(CatTaxes, CatTaxes.cat_tax_id == ePromissoryNote.tax_id, isouter=True)
                 .join(ObjectStatus, ObjectStatus.object_status_id == ePromissoryNote.object_status_id)
                 .join(CatStatus, CatStatus.cat_status_id == ObjectStatus.cat_status_id)
+                .order_by(ePromissoryNote.expiration_date.asc())
             )
 
             if company_id:
@@ -703,6 +705,7 @@ class RelationshipPaymentInvoiceRepository:
                     "tax_percentage": float(result.tax_percentage) if result.tax_percentage else None,
                     "object_status_id": str(result.object_status_id),
                     "status_name": result.status_name,
+                    "expiration_date": result.expiration_date
                 }
                 for result in results
             ]

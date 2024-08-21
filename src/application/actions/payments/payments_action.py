@@ -581,10 +581,10 @@ def create_relationship_payment_invoice(payload_data, context):
                                     payment_invoice_row
                                 )
 
-                                contracts = promissory_note_repository.get_contracts_invoice_id(invoice.invoice_id)
+                                contracts = promissory_note_repository.get_contracts_invoice_id(data.invoices_list[0].invoice_id)
                                 if contracts:
-                                    process_promissory_notes_for_contracts(contracts, amount_related, invoice, data, relationship_payment_invoice)
-
+                                    process_promissory_notes_for_contracts(contracts, payment.amount_relate_payment, data.invoices_list[0], data, relationship_payment_invoice)
+        
                             else:
                                 raise Exception(
                                     ErrorMessage.RELATIONSHIP_ALREADY_EXISTS.name
@@ -654,12 +654,15 @@ def process_promissory_notes_for_contracts(contracts, amount_related, invoice, d
             company_id=data.company_id
         )
         
-        amount_related_finaly = amount_related
+        new_amount_related = amount_related
         
         for promissory_note in promissory_notes:
-            if amount_related_finaly == 0:
+            
+            if new_amount_related:
+                amount_related_finaly = new_amount_related
+            elif new_amount_related == 0:
                 return
-
+                
             balance = float(promissory_note.get('balance'))
             
             if float(amount_related_finaly) > balance:
@@ -698,9 +701,12 @@ def process_promissory_notes_for_contracts(contracts, amount_related, invoice, d
                 object_status_id
             )
             
-            amount_related_finaly = float(amount_related) - amount_related_finaly
+            
+            new_amount_related_finaly = float(new_amount_related) - amount_related_finaly
+            
+            new_amount_related = new_amount_related_finaly
 
-            if amount_related_finaly == 0:
+            if new_amount_related == 0:
                 return
 
 
