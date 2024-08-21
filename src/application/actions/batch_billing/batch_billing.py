@@ -40,9 +40,9 @@ def batch_billing_build(data, context):
         # build_invoices(session, json.loads(build_invoice_data(data_dict["data"])), errors)
         # build_invoices(session, build_with_id_invoices(), errors)
 
-        result = process_invoice_data(data2, context)
-        if isinstance(result, Err):
-            return result
+        #result = process_invoice_data(data2, context)
+        #if isinstance(result, Err):
+            #return result
 
         return Ok(OkMessage.SUCCESSFUL_OPERATION.value)
 

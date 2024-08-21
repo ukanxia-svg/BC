@@ -38,6 +38,13 @@ from domain.utils.constants import ErrorCode
 from domain.utils.data_sanitization_utils import sanatize_data
 
 
+def is_numeric(value):
+    try:
+        float(value)
+        return True
+    except ValueError:
+        return False
+
 def validation_data(attribute_list, data):
     try:
         for attribute in attribute_list:

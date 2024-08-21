@@ -1,5 +1,6 @@
 import json
 from decimal import Decimal, InvalidOperation
+from typing import re
 
 from sqlalchemy.sql import operators
 
@@ -10,9 +11,11 @@ from domain.entities.catalogs.cat_invoice_operation_class import (
 )
 from domain.entities.catalogs.cat_invoice_subcategories import CatInvoiceSubTypes
 from domain.entities.catalogs.cat_invoicing_types import CatInvoicingTypes
+from domain.entities.catalogs.cat_meses_sat import CatMesesSat
 from domain.entities.catalogs.cat_metodopago_sat import CatMetodoPagoSat
 from domain.entities.catalogs.cat_moneda_sat import CatMonedaSat
 from domain.entities.catalogs.cat_payment_invoice import CatPaymentInvoice
+from domain.entities.catalogs.cat_periodicidad_sat import CatPeriodicidadSat
 from domain.entities.catalogs.cat_productos_servicios_sat import (
     CatProductosServiciosSat,
 )
@@ -27,12 +30,46 @@ from domain.entities.customers.customers import Customers
 from domain.repositories.base_repository import BaseRepository, criteria_with_operators
 from domain.utils.business_constants import Business_constants
 from domain.utils.data_sanitization_utils import sanatize_data
+from domain.utils.validation_data import is_numeric
+
+def validate_missing_fields(record, errors):
+    if 'OBSERVACIONES' not in record:
+        errors['OBSERVACIONES'] = {
+            "error": True,
+            "code": "MISSING_OBSERVACIONES"
+        }
+    if 'CONCEPTO' not in record:
+        errors['CONCEPTO'] = {
+            "error": True,
+            "code": "MISSING_CONCEPTO"
+        }
+
+
+def validate_contrato_based_on_cc(record, errors):
+    cc = record.get('CC')
+    contrato = record.get('CONTRATO')
+
+    if cc in [None, '0']:
+        if not contrato:
+            errors['CONTRATO'] = {
+                "error": True,
+                "code": "CONTRATO_REQUIRED"
+            }
+    else:
+        record.pop('CONTRATO', None)
 
 
 def validate_public_general(record, session, errors):
-    rfc = record.get("RFC")
+    rfc = record.get('RFC')
     if rfc == Business_constants.RFC_GENERAL_PUBLIC:
-        validate_field("IO_YEAR", record, session, errors, record)
+        io_year = record.get('IO_YEAR')
+        if isinstance(io_year, str) and re.fullmatch(r'\d{4}', io_year):
+            pass
+        else:
+            errors["IO_YEAR"] = {
+                "error": True,
+                "code": "INVALID_IO_YEAR"
+            }
         validate_field("IO_PERIODICIDAD", record, session, errors, record)
         validate_field("IO_MONTH", record, session, errors, record)
     else:
@@ -44,42 +81,51 @@ def validate_public_general(record, session, errors):
 def validate_quantity(record):
     quantity = record.get("CANTIDAD")
     if quantity:
-        if int(quantity) <= 0:
+        if not is_numeric(quantity):
             record["CANTIDAD"] = {
                 "error": True,
-                "value": quantity,
+                "code": "INVALID_QUANTITY_TYPE"
+            }
+        elif int(quantity) <= 0:
+            record["CANTIDAD"] = {
+                "error": True,
                 "code": "INVALID_QUANTITY"
             }
-
 
 def validate_price(record):
     price = record.get("PRECIOUNITARIO")
     if price:
-        if int(price) < 0:
+        if not is_numeric(price):
             record["PRECIOUNITARIO"] = {
                 "error": True,
-                "value": price,
-                "code": "DISCOUNT_GREATER_THAN_PRICE"
+                "code": "INVALID_PRICE_TYPE"
             }
-
+        elif int(price) < 0:
+            record["PRECIOUNITARIO"] = {
+                "error": True,
+                "code": "INVALID_PRICE"
+            }
 
 def validate_discount(record):
     discount = record.get("DESCUENTO")
     price = record.get("PRECIOUNITARIO")
-    if discount and price:
-        try:
-            if Decimal(discount) > Decimal(price):
+
+    if isinstance(discount, dict):
+        return
+
+    if discount:
+        if price and not isinstance(price, dict) and is_numeric(price):
+            try:
+                if Decimal(discount) > Decimal(price):
+                    record["DESCUENTO"] = {
+                        "error": True,
+                        "code": "DISCOUNT_GREATER_THAN_PRICE"
+                    }
+            except InvalidOperation:
                 record["DESCUENTO"] = {
                     "error": True,
-                    "value": discount,
-                    "code": "DISCOUNT_GREATER_THAN_PRICE"
+                    "code": "INVALID_DISCOUNT_VALUE"
                 }
-        except InvalidOperation:
-            record["DESCUENTO"] = {
-                "error": True,
-                "value": discount,
-                "code": "INVALID_DISCOUNT_VALUE"
-            }
 
 
 def validate_observations(record):
@@ -87,7 +133,6 @@ def validate_observations(record):
     if observations and len(observations) > 250:
         record["OBSERVACIONES"] = {
             "error": True,
-            "value": observations,
             "code": "OBSERVATIONS_TOO_LONG"
         }
 
@@ -97,7 +142,6 @@ def validate_concept(record):
     if concept and len(concept) > 2000:
         record["CONCEPTO"] = {
             "error": True,
-            "value": concept,
             "code": "OBSERVATIONS_TOO_LONG"
         }
 
@@ -432,27 +476,20 @@ def validate_field(field_name, record, session, errors, data):
 
             ],
         },
-        # "IO_YEAR": {
-        #     "model": ,
-        #     "criteria": {"year_field": (operators.eq, clean_record_value(record.get("IO_YEAR")))},
-        #     "joins": None,
-        #     "additional_criteria": None,
-        #     "required": True,
-        # },
-        # "IO_PERIODICIDAD": {
-        #     "model":
-        #     "criteria": {"periodicity_field": (operators.eq, clean_record_value(record.get("IO_PERIODICIDAD")))},
-        #     "joins": None,
-        #     "additional_criteria": None,
-        #     "required": True,
-        # },
-        # "IO_MONTH": {
-        #     "model":
-        #     "criteria": {"month_field": (operators.eq, clean_record_value(record.get("IO_MONTH")))},
-        #     "joins": None,
-        #     "additional_criteria": None,
-        #     "required": True,
-        # },
+        "IO_PERIODICIDAD": {
+            "model": CatPeriodicidadSat,
+            "criteria": {"periodicidad_sat": (operators.eq, clean_record_value(record.get("IO_PERIODICIDAD")))},
+            "joins": None,
+            "additional_criteria": None,
+            "required": True,
+        },
+        "IO_MONTH": {
+            "model":CatMesesSat,
+            "criteria": {"meses_sat": (operators.eq, clean_record_value(record.get("IO_MONTH")))},
+            "joins": None,
+            "additional_criteria": None,
+            "required": True,
+        },
     }
 
     validation = field_validations.get(field_name)
@@ -494,6 +531,8 @@ def batch_validation(session, data, errors):
         validate_public_general(record, session, record_errors)
 
         for field_name in list(record.keys()):
+            if field_name in ["IO_PERIODICIDAD", "IO_MONTH"]:
+                continue
             if field_name == "BatchInvoiceDetailData":
                 for detail in record["BatchInvoiceDetailData"]:
                     detail_errors = {}
@@ -519,6 +558,10 @@ def batch_validation(session, data, errors):
         validate_rfc(record)
         validate_observations(record)
         validate_exchange_rate(record)
+
+        validate_missing_fields(record, record_errors)
+        validate_contrato_based_on_cc(record, record_errors)
+        validate_public_general(record, session, record_errors)
 
         if record_errors:
             updates.append((record, record_errors))

@@ -10,14 +10,10 @@ class ValidationFactory:
             for key, config in validation_config['search_criteria'].items():
                 operator_func = getattr(operators, config['operator'])
                 field_value = variables.get(config['field_value'].strip('{{ ').strip(' }}'), config['field_value'])
-                print(f"Field value for {key}: {field_value}")  # Añadido para depurar
+                print(f"Field value for {key}: {field_value}")
                 criteria[key] = (operator_func, clean_record_value(field_value))
         joins = validation_config.get('joins', [])
         additional_criteria = validation_config.get('additional_criteria', {})
-
-        # Depuración de criterios
-        print(f"Creating validation for model: {validation_config['model']}")
-        print(f"Search criteria: {criteria}")
 
         return {
             "model": validation_config['model'],
