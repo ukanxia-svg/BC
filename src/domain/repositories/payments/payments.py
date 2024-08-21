@@ -1,6 +1,5 @@
 # from fastapi import Query
 from math import ceil
-import traceback
 from sqlmodel import select, func, text, asc, desc, and_
 from domain.entities.catalogs.cat_formapago_sat import CatFormaPagoSat
 from domain.entities.catalogs.cat_moneda_sat import CatMonedaSat
@@ -22,14 +21,9 @@ from domain.entities.payments.bank_deposit import BankDeposit
 from domain.entities.catalogs.cat_banking_institutions import CatBankingInstitution
 from domain.entities.payments.payment_bank_deposit import PaymentBankDeposit
 from domain.entities.filter import FilterBilling, UpdateCustomer
-from domain.entities.customers.customers import Customers
 from datetime import datetime
 from sqlalchemy import MetaData, Table
 from domain.entities.filter import FilterPaymentInvoice
-from domain.entities.promissory_note.invoice_promissory_note import (
-    InvoicePromissoryNote,
-)
-from domain.entities.promissory_note.promissory_notes import PromissoryNote as ePromissoryNote
 from domain.utils.paginate import paginate
 from domain.utils.requests import RequestRPaymentInvoice
 import logging
