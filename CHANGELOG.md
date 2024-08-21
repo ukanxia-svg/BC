@@ -1,3 +1,10 @@
+## 0.78.1 (2024-08-21)
+
+### Fix
+
+- **CU-86dudx0nq_Calculo_Gasto_financiero_SAMP**: Resolve merge conflicts
+- **CU-86dudx0nq_Calculo_Gasto_financiero_SAMP**: Ajustes calculo del gasto financiero
+
 ## 0.78.0 (2024-08-21)
 
 ### Fix
