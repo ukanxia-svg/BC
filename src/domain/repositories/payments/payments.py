@@ -641,80 +641,6 @@ class RelationshipPaymentInvoiceRepository:
 
         return starting, ending
 
-    def promissory_note_list_by_contract_customer_company(self, contract_id=None, customer_id=None, company_id=None):
-        try:
-            amount_related_promissory_note = (
-                select(
-                    InvoicePromissoryNote.promissory_note_id,
-                    func.sum(InvoicePromissoryNote.related_amount).label("related_amount"),
-                )
-                .group_by(InvoicePromissoryNote.promissory_note_id)
-                .subquery()
-            )
-
-            query = (
-                select(
-                    ePromissoryNote.promissory_note_id,
-                    ePromissoryNote.consecutive,
-                    ePromissoryNote.amount,
-                    amount_related_promissory_note.c.related_amount,
-                    (ePromissoryNote.amount - amount_related_promissory_note.c.related_amount).label("balance"),
-                    Customers.customer_id,
-                    Customers.short_name.label("customer_short_name"),
-                    Contract.contract_id,
-                    Contract.short_name.label("contract_short_name"),
-                    ePromissoryNote.settled,
-                    ePromissoryNote.tax_amount,
-                    ePromissoryNote.tax_id,
-                    CatTaxes.tax_percentage,
-                    ObjectStatus.object_status_id,
-                    CatStatus.name.label("status_name"),
-                    ePromissoryNote.expiration_date,
-                )
-                .join(amount_related_promissory_note, ePromissoryNote.promissory_note_id == amount_related_promissory_note.c.promissory_note_id, isouter=True)
-                .join(Contract, Contract.contract_id == ePromissoryNote.contract_id)
-                .join(Customers, Customers.customer_id == Contract.customer_id)
-                .join(CatTaxes, CatTaxes.cat_tax_id == ePromissoryNote.tax_id, isouter=True)
-                .join(ObjectStatus, ObjectStatus.object_status_id == ePromissoryNote.object_status_id)
-                .join(CatStatus, CatStatus.cat_status_id == ObjectStatus.cat_status_id)
-                .order_by(ePromissoryNote.expiration_date.asc())
-            )
-
-            if company_id:
-                query = query.where(Contract.company_id == company_id)
-            if customer_id:
-                query = query.where(Customers.customer_id == customer_id)
-            if contract_id:
-                query = query.where(Contract.contract_id == contract_id)
-
-            results = self.session.exec(query).all()
-            formatted_results = [
-                {
-                    "promissory_note_id": str(result.promissory_note_id),
-                    "consecutive": result.consecutive,
-                    "amount": float(result.amount),
-                    "related_amount": float(result.related_amount) if result.related_amount else 0,
-                    "balance": float(result.balance) if result.related_amount else float(result.amount),
-                    "customer_id": str(result.customer_id),
-                    "customer_short_name": result.customer_short_name,
-                    "contract_id": str(result.contract_id),
-                    "contract_short_name": result.contract_short_name,
-                    "settled": result.settled,
-                    "tax_amount": float(result.tax_amount),
-                    "tax_id": str(result.tax_id),
-                    "tax_percentage": float(result.tax_percentage) if result.tax_percentage else None,
-                    "object_status_id": str(result.object_status_id),
-                    "status_name": result.status_name,
-                    "expiration_date": result.expiration_date
-                }
-                for result in results
-            ]
-            return formatted_results
-        except Exception as e:
-            logger.error(f"Error en la función 'promissory_note_list_by_contract_customer_company': {e}")
-            logger.error(traceback.format_exc())
-            return []
-    
     def create_relationship_payment_invoice(self, payment_invoice_row: dict):
 
         try:
@@ -1235,21 +1161,3 @@ class RelationshipPaymentInvoiceRepository:
         except Exception as e:
             logging.error(f"validate_GF: {e}")
             raise ErrorMessage.PAYMENT_NO_FOUND.value
-
-    
-    def insert_invoice_promissory_notes(self, payment_invoice_promissory_note):
-        self.session.add(payment_invoice_promissory_note)
-
-    def update_promissory_notes_object_status(self, promissory_note_id, new_status_id):
-        try:
-            promissory_note = (
-                self.session.query(ePromissoryNote)
-                .filter_by(promissory_note_id=promissory_note_id)
-                .first()
-            )
-
-            if promissory_note:
-                promissory_note.object_status_id = new_status_id
-                self.session.add(promissory_note)
-        except Exception as e:
-            raise e

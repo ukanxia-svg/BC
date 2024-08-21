@@ -328,6 +328,7 @@ def create_relationship_payment_invoice(payload_data, context):
         try:
             relationship_payment_invoice = RelationshipPaymentInvoiceRepository(session)
             promissory_note_repository = PromissoryNoteRepository(session)
+            relation_invoice_promissory_notes = InvoicePromissoryNoteRepository(session)
 
             if len(data.invoices_list) >= len(data.payments_list):
 
@@ -430,7 +431,7 @@ def create_relationship_payment_invoice(payload_data, context):
 
                                 contracts = promissory_note_repository.get_contracts_invoice_id(invoice.invoice_id)
                                 if contracts:
-                                    process_promissory_notes_for_contracts(contracts, amount_related, invoice, data, relationship_payment_invoice)
+                                    process_promissory_notes_for_contracts(contracts, amount_related, invoice, data, relation_invoice_promissory_notes)
 
                             else:
                                 raise Exception(
@@ -583,7 +584,7 @@ def create_relationship_payment_invoice(payload_data, context):
 
                                 contracts = promissory_note_repository.get_contracts_invoice_id(data.invoices_list[0].invoice_id)
                                 if contracts:
-                                    process_promissory_notes_for_contracts(contracts, payment.amount_relate_payment, data.invoices_list[0], data, relationship_payment_invoice)
+                                    process_promissory_notes_for_contracts(contracts, payment.amount_relate_payment, data.invoices_list[0], data, relation_invoice_promissory_notes)
         
                             else:
                                 raise Exception(
@@ -645,9 +646,7 @@ def create_relationship_payment_invoice(payload_data, context):
 
 def process_promissory_notes_for_contracts(contracts, amount_related, invoice, data, relationship_payment_invoice):
     for contract in contracts:
-        customer_id = UUID(data.customer_id)
-        company_id = UUID(data.company_id)
-        
+                
         promissory_notes = relationship_payment_invoice.promissory_note_list_by_contract_customer_company(
             contract_id=contract,
             customer_id=data.customer_id,
