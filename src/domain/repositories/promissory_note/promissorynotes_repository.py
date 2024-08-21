@@ -1,4 +1,6 @@
 import logging
+import traceback
+
 from result import Err
 from sqlalchemy import func
 from sqlmodel import select
@@ -57,7 +59,7 @@ class PromissoryNoteRepository:
             logger.error(f"{ErrorMessage.UNEXPECTED_ERROR.value}: {e}")
             return None
 
-    def promissory_note_get_by_id(self, promissory_note_id):
+    def total_related_amount_promissory_notes(self, promissory_note_id):
         try:
             total_related_amount = (
                 select(
@@ -685,6 +687,17 @@ class PromissoryNoteRepository:
             logger.error(f"{ErrorMessage.UNEXPECTED_ERROR.value}: {e}")
             return None
 
+    def get_contracts_invoice_id(self, invoice_id):
+        try:
+            query = select(ContractInvoice.contract_id).where(
+                ContractInvoice.invoice_id == invoice_id
+            )
+            contracts = self.session_manager.exec(query).all()
+            return contracts
+        except Exception as e:
+            self.logger.error(f"{ErrorMessage.UNEXPECTED_ERROR.value}: {e}")
+            return None
+
 
 class InvoicePromissoryNoteRepository:
     def __init__(self, session_manager) -> None:
@@ -715,6 +728,130 @@ class InvoicePromissoryNoteRepository:
         invoice_promissory_note = self.session_manager.session.exec(query).all()
 
         return invoice_promissory_note
+
+    def promissory_note_list_by_contract_customer_company(
+        self, contract_id=None, customer_id=None, company_id=None
+    ):
+        try:
+            amount_related_promissory_note = (
+                select(
+                    InvoicePromissoryNote.promissory_note_id,
+                    func.sum(InvoicePromissoryNote.related_amount).label(
+                        "related_amount"
+                    ),
+                )
+                .group_by(InvoicePromissoryNote.promissory_note_id)
+                .subquery()
+            )
+
+            query = (
+                select(
+                    ePromissoryNote.promissory_note_id,
+                    ePromissoryNote.consecutive,
+                    ePromissoryNote.amount,
+                    amount_related_promissory_note.c.related_amount,
+                    (
+                        ePromissoryNote.amount
+                        - amount_related_promissory_note.c.related_amount
+                    ).label("balance"),
+                    Customers.customer_id,
+                    Customers.short_name.label("customer_short_name"),
+                    Contract.contract_id,
+                    Contract.short_name.label("contract_short_name"),
+                    ePromissoryNote.settled,
+                    ePromissoryNote.tax_amount,
+                    ePromissoryNote.tax_id,
+                    CatTaxes.tax_percentage,
+                    ObjectStatus.object_status_id,
+                    CatStatus.name.label("status_name"),
+                    ePromissoryNote.expiration_date,
+                )
+                .join(
+                    amount_related_promissory_note,
+                    ePromissoryNote.promissory_note_id
+                    == amount_related_promissory_note.c.promissory_note_id,
+                    isouter=True,
+                )
+                .join(Contract, Contract.contract_id == ePromissoryNote.contract_id)
+                .join(Customers, Customers.customer_id == Contract.customer_id)
+                .join(
+                    CatTaxes,
+                    CatTaxes.cat_tax_id == ePromissoryNote.tax_id,
+                    isouter=True,
+                )
+                .join(
+                    ObjectStatus,
+                    ObjectStatus.object_status_id == ePromissoryNote.object_status_id,
+                )
+                .join(CatStatus, CatStatus.cat_status_id == ObjectStatus.cat_status_id)
+                .order_by(ePromissoryNote.expiration_date.asc())
+            )
+
+            if company_id:
+                query = query.where(Contract.company_id == company_id)
+            if customer_id:
+                query = query.where(Customers.customer_id == customer_id)
+            if contract_id:
+                query = query.where(Contract.contract_id == contract_id)
+
+            promissory_notes_list = self.session_manager.exec(query).all()
+            formatted_results = [
+                {
+                    "promissory_note_id": str(promissory_note.promissory_note_id),
+                    "consecutive": promissory_note.consecutive,
+                    "amount": float(promissory_note.amount),
+                    "related_amount": (
+                        float(promissory_note.related_amount)
+                        if promissory_note.related_amount
+                        else 0
+                    ),
+                    "balance": (
+                        float(promissory_note.balance)
+                        if promissory_note.related_amount
+                        else float(promissory_note.amount)
+                    ),
+                    "customer_id": str(promissory_note.customer_id),
+                    "customer_short_name": promissory_note.customer_short_name,
+                    "contract_id": str(promissory_note.contract_id),
+                    "contract_short_name": promissory_note.contract_short_name,
+                    "settled": promissory_note.settled,
+                    "tax_amount": float(promissory_note.tax_amount),
+                    "tax_id": str(promissory_note.tax_id),
+                    "tax_percentage": (
+                        float(promissory_note.tax_percentage)
+                        if promissory_note.tax_percentage
+                        else None
+                    ),
+                    "object_status_id": str(promissory_note.object_status_id),
+                    "status_name": promissory_note.status_name,
+                    "expiration_date": promissory_note.expiration_date,
+                }
+                for promissory_note in promissory_notes_list
+            ]
+            return formatted_results
+        except Exception as e:
+            logger.error(
+                f"Error en la función 'promissory_note_list_by_contract_customer_company': {e}"
+            )
+            logger.error(traceback.format_exc())
+            return []
+
+    def insert_invoice_promissory_notes(self, payment_invoice_promissory_note):
+        self.session_manager.add(payment_invoice_promissory_note)
+
+    def update_promissory_notes_object_status(self, promissory_note_id, new_status_id):
+        try:
+            promissory_note = (
+                self.session_manager.query(ePromissoryNote)
+                .filter_by(promissory_note_id=promissory_note_id)
+                .first()
+            )
+
+            if promissory_note:
+                promissory_note.object_status_id = new_status_id
+                self.session_manager.add(promissory_note)
+        except Exception as e:
+            raise e
 
     def get_balance_promissory_note(self, promissory_note_id):
 
