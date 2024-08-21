@@ -656,9 +656,9 @@ def process_promissory_notes_for_contracts(contracts, amount_related, invoice, d
         
         for promissory_note in promissory_notes:
             
-            if new_amount_related:
-                amount_related_finaly = new_amount_related
-            elif new_amount_related == 0:
+            amount_related_finaly = new_amount_related
+            
+            if new_amount_related == 0:
                 return
                 
             balance = float(promissory_note.get('balance'))
@@ -668,7 +668,7 @@ def process_promissory_notes_for_contracts(contracts, amount_related, invoice, d
             elif float(amount_related_finaly) < balance:
                 amount_related_finaly = float(amount_related_finaly)
                 
-            formatted_date = datetime.strptime(data.payment_invoice_relation_date, "%d/%m/%Y").strftime("%Y-%m-%d")
+            related_invoice_promissory_note_date = datetime.strptime(data.payment_invoice_relation_date, "%d/%m/%Y").strftime("%Y-%m-%d")
 
             invoice_promissory_note_data = {
                 "invoice_promissory_note_id": str(uuid7()),
@@ -678,7 +678,7 @@ def process_promissory_notes_for_contracts(contracts, amount_related, invoice, d
                 "related_amount": amount_related_finaly,
                 "cat_tax_id": invoice.tax_id,
                 "related_tax_amount": amount_related_finaly * float(promissory_note.get('tax_percentage', 0)) / 100,
-                "invoice_promissory_note_date": formatted_date,
+                "invoice_promissory_note_date": related_invoice_promissory_note_date,
                 "invoice_promissory_note_user": data.created_by,
                 "exchange_rate_amount": invoice.exchange_rate
             }
