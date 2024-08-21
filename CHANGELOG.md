@@ -1,3 +1,9 @@
+## 0.79.0 (2024-08-21)
+
+### Fix
+
+- **src/application/actions/custom_action.py**: fixes duplication problems
+
 ## 0.78.1 (2024-08-21)
 
 ### Fix
