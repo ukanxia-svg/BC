@@ -876,7 +876,10 @@ class RelationshipPaymentInvoiceRepository:
 
             stmt = select(
                 Payment.payment_id,
-                func.coalesce((Payment.subtotal_amount + Payment.financial_expense), 0),
+                (
+                    func.coalesce(Payment.subtotal_amount, 0)
+                    + func.coalesce(Payment.financial_expense, 0)
+                ),
                 func.coalesce(
                     (stmt_amount_related_payments.c.amount_related),
                     0,
@@ -1154,3 +1157,4 @@ class RelationshipPaymentInvoiceRepository:
 
         except Exception as e:
             logging.error(f"validate_GF: {e}")
+            raise ErrorMessage.PAYMENT_NO_FOUND.value
