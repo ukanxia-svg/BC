@@ -1005,7 +1005,7 @@ def get_invoice_relationship_search_cfdi(filter, context):
 
     except Exception as e:
         logger.error(f"Error executing action {event}: {e}", exc_info=True)
-        return Err(ErrorCode.INVALID_DATA)
+        return Err(ErrorCode.INVALID_DATA.value)
 
 
 @register_action("billing-collect.policy-by-clasification.search.in")
