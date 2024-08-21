@@ -412,6 +412,7 @@ class CustomerRepository:
             .outerjoin(ca_subquery, ca_subquery.c.customer_name_id == CustomerNames.customer_name_id)
             .outerjoin(combined_regimenes_subquery, combined_regimenes_subquery.c.customer_name_id == CustomerNames.customer_name_id)
             .where(CustomerNamesPreferences.subsidiary_id == filters.subsidiary_id)
+            .where(SharedCustomers.subsidiary_id == filters.subsidiary_id)
         )
 
         results = self.session_manager.session.exec(query).all()
