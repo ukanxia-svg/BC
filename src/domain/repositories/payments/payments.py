@@ -46,7 +46,6 @@ from domain.utils.constants import SCHEMA_BILLING
 from domain.utils.query_builder import QueryBuilder, configure_query
 import pendulum
 
-logger = logging.getLogger(__name__)
 class BankfeedPaymentRepository:
 
     def __init__(self, session_manager) -> None:

@@ -20,7 +20,6 @@ from domain.utils.constants import (
     TZ,
     Subsidiaries,
 )
-from uuid import UUID
 from domain.entities.payments.payments import Payment
 from domain.entities.catalogs.cat_banking_institutions import CatBankingInstitution
 from domain.entities.promissory_note.promissory_notes import (
