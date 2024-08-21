@@ -1,3 +1,22 @@
+## 0.78.0 (2024-08-21)
+
+### Fix
+
+- **CU-86ducexnz-Ajustes-Pagos-JoseErnestoSamano**: Se suben cambios para la validacion de pago-factura e insertar pagares
+- **CU-86ducexnz-Ajustes-Pagos-JoseErnestoSamano**: Se suben cambios para la validacion de pago-factura e insertar pagares
+- **CU-86ducexnz-Ajustes-Pagos-JoseErnestoSamano**: Se suben cambios para la validacion de pago-factura e insertar pagares
+- **CU-86ducexnz-Ajustes-Pagos-JoseErnestoSamano**: Se suben cambios para la validacion de pago-factura e insertar pagares
+- **CU-86ducexnz-Ajustes-Pagos-JoseErnestoSamano**: Se suben cambios para la validacion de pago-factura e insertar pagares
+- **CU-86ducexnz-Ajustes-Pagos-JoseErnestoSamano**: Se acrualizan los cambios mencionados en aws
+- **CU-86ducexnz-Ajustes-Pagos-JoseErnestoSamano**: Se suben las correcciones mencionadas en aws
+- **CU-86ducexnz-Ajustes-Pagos-JoseErnestoSamano**: Se suben cambios para la validacion de pago-factura e insertar pagares
+- **CU-86ducexnz-Ajustes-Pagos-JoseErnestoSamano**: Se suben cambios de la validacion para la insercion en pagares
+- **CU-86ducexnz-Ajustes-Pagos-JoseErnestoSamano**: Se actualizan los cambios para el evento de insertar pago factura
+- **CU-86ducexnz-Ajustes-Pagos-JoseErnestoSamano**: Se sjben cambios de la validacion e insercion de facura pagare en pagos
+- **CU-86ducexnz-Ajustes-Pagos-JoseErnestoSamano**: Se agrega la vlidacion y la insercion de un pagare en relacion pagos y facturas
+- **CU-86ducexnz-Ajustes-Pagos-JoseErnestoSamano**: Se guardan cambios en mi rama
+- **CU-86du83jd8-Actualizacion-Status-JoseErnestoSamano**: Se realiza cambio de rama
+
 ## 0.77.2 (2024-08-19)
 
 ### Refactor
