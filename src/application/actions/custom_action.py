@@ -23,8 +23,7 @@ def register_action(name=None):
 
     def decorator(func):
         if name in ACTION_MAP:
-            # Opción para eliminar la acción previa
-            del ACTION_MAP[name]
+            raise ValueError(f"Action '{name}' is already registered")
         ACTION_MAP[name] = func
         return func
 
