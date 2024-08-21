@@ -574,27 +574,27 @@ class InvoicePromissoryNoteRepository:
             if contract_id:
                 query = query.where(Contract.contract_id == contract_id)
 
-            results = self.session_manager.exec(query).all()
+            promissory_notes_list = self.session_manager.exec(query).all()
             formatted_results = [
                 {
-                    "promissory_note_id": str(result.promissory_note_id),
-                    "consecutive": result.consecutive,
-                    "amount": float(result.amount),
-                    "related_amount": float(result.related_amount) if result.related_amount else 0,
-                    "balance": float(result.balance) if result.related_amount else float(result.amount),
-                    "customer_id": str(result.customer_id),
-                    "customer_short_name": result.customer_short_name,
-                    "contract_id": str(result.contract_id),
-                    "contract_short_name": result.contract_short_name,
-                    "settled": result.settled,
-                    "tax_amount": float(result.tax_amount),
-                    "tax_id": str(result.tax_id),
-                    "tax_percentage": float(result.tax_percentage) if result.tax_percentage else None,
-                    "object_status_id": str(result.object_status_id),
-                    "status_name": result.status_name,
-                    "expiration_date": result.expiration_date
+                    "promissory_note_id": str(promissory_note.promissory_note_id),
+                    "consecutive": promissory_note.consecutive,
+                    "amount": float(promissory_note.amount),
+                    "related_amount": float(promissory_note.related_amount) if promissory_note.related_amount else 0,
+                    "balance": float(promissory_note.balance) if promissory_note.related_amount else float(promissory_note.amount),
+                    "customer_id": str(promissory_note.customer_id),
+                    "customer_short_name": promissory_note.customer_short_name,
+                    "contract_id": str(promissory_note.contract_id),
+                    "contract_short_name": promissory_note.contract_short_name,
+                    "settled": promissory_note.settled,
+                    "tax_amount": float(promissory_note.tax_amount),
+                    "tax_id": str(promissory_note.tax_id),
+                    "tax_percentage": float(promissory_note.tax_percentage) if promissory_note.tax_percentage else None,
+                    "object_status_id": str(promissory_note.object_status_id),
+                    "status_name": promissory_note.status_name,
+                    "expiration_date": promissory_note.expiration_date
                 }
-                for result in results
+                for promissory_note in promissory_notes_list
             ]
             return formatted_results
         except Exception as e:

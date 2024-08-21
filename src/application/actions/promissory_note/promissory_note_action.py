@@ -133,8 +133,6 @@ def process_invoice_promissory_note(data, session_manager, context):
             logger.error(f"{ErrorMessage.UNEXPECTED_ERROR.value}")
             return Err(ErrorMessage.UNEXPECTED_ERROR.value)
 
-        return Ok(True)
-
     except Exception as e:
         logger.error(f"{ErrorMessage.UNEXPECTED_ERROR.value}: {e}")
         return Err(ErrorMessage.UNEXPECTED_ERROR.value)
