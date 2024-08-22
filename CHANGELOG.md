@@ -1,3 +1,9 @@
+## 0.80.0 (2024-08-22)
+
+### Feat
+
+- **Change-requirements-version**: Requirements version is changed
+
 ## 0.79.2 (2024-08-22)
 
 ### Fix
