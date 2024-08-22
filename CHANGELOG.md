@@ -1,3 +1,9 @@
+## 0.79.2 (2024-08-22)
+
+### Fix
+
+- **Fixed-success-response**: Success response is changed
+
 ## 0.79.1 (2024-08-22)
 
 ### Fix
