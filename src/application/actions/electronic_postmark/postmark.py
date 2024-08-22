@@ -1,4 +1,5 @@
 from venv import logger
+
 from application.actions.custom_action import register_action
 from application.events_manager import DOMAIN_EVENTS
 from domain.repositories.electronic_postmark.electronic_postmark import ElectronicPostmarkRepository
@@ -30,8 +31,15 @@ def update_electronic_postmark(data, context):
                 data.get("folio"),
                 context.get("email")
                 )
-                DOMAIN_EVENTS["ds-multipac.electronic-document.answer.out"][0]["data"] = data
-                return Ok("Postmark updated successfully")
+                error = data.get("error")
+                error = ''
+                if not error and error == '':
+                    DOMAIN_EVENTS["ds-multipac.electronic-document.answer.out"][0]["data"] = data
+                    return Ok("Postmark updated successfully")
+                else:
+                    raise Exception(f"{ErrorCode.ERROR_MASSAGE_POSTMARK_STAMPED.value}")
+
+                
             else:
                 return Err(ErrorCode.MISSING_ARGUMENTS.value)
     except Exception as e:

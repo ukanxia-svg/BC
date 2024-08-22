@@ -371,8 +371,6 @@ class CreditNoteRepository:
                 credit_instance.updated_by = user
                 credit_instance.updated_at = pendulum.now(tz=TZ)
 
-        self.session_manager.session.commit()
-        self.session_manager.session.flush()
         query = query_builder.build()
 
         table = CreditNoteFixedData
@@ -383,19 +381,13 @@ class CreditNoteRepository:
         query_builder.add_condition_if_present(CreditNoteFixedData.credit_note_id, cfdi_id)
         query = query_builder.build()
 
+        query = select(CreditNoteFixedData).where(CreditNoteFixedData.credit_note_id == credit_result["credit_note_id"])
+        results = self.session_manager.session.exec(query).all()
+        for invoice_fixed_data_result in results:
+            if invoice_fixed_data_result:
+                invoice_fixed_data_result.updated_at = pendulum.now(tz=TZ)
+                invoice_fixed_data_result.updated_by = user        
 
-        credit_note_fixed_data_results = self.session_manager.session.execute(query).mappings().all()
-        for credit_note_fixed_data_result in credit_note_fixed_data_results:
-            credit_note_fixed_data_instance = self.session_manager.session.get(
-            CreditNoteFixedData, credit_note_fixed_data_result['credit_note_id']
-            )
-            
-        if credit_note_fixed_data_instance:
-            credit_note_fixed_data_instance.updated_by = user
-            credit_note_fixed_data_instance.updated_at = pendulum.now(tz=TZ)
-        
-
-        self.session_manager.session.commit()
         query = query_builder.build()
 
         apply_strategies(query_builder, strategies, table)

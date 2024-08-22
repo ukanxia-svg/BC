@@ -41,6 +41,7 @@ class ErrorCode(Enum):
     INVOICE_CREATE_ERROR = "The invoice was not created"
     CONTRACT_BALANCE_ERROR = "unable to attach the contract"
     FINANCIAL_EXPENSE_EXCEEDS = "financial_expense_exceeds_subtotal"
+    ERROR_MASSAGE_POSTMARK_STAMPED = "There was an error, the invoice was not stamped"
 
 
 class ActionTypes(Enum):

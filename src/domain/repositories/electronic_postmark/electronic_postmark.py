@@ -9,7 +9,7 @@ from uuid_extensions import uuid7
 from domain.entities.invoice.electronic_postmark import ElectronicPostmark
 from domain.entities.credit.credit import CreditNote, CreditNoteFixedData
 from domain.strategies.credit_note_strategy import CreditNoteStrategy
-from domain.utils.constants import TZ
+from domain.utils.constants import TZ, ErrorCode
 from domain.utils.query_builder import QueryBuilder, apply_strategies
 from domain.entities.invoice.invoices import Invoices
 from domain.entities.catalogs.cat_series import CatSeries
@@ -31,11 +31,11 @@ logger = logging.getLogger(__name__)
 class ElectronicPostmarkRepository:
     def __init__(self, session_manager) -> None:
         self.session_manager = session_manager
-
+    
     def electronic_postmark_update(self, data: ElectronicPostmark, folio, user):
         table = ElectronicPostmark
         query_builder = QueryBuilder(table)
-
+        #data.electronic_postmark_id = '066bf854-aedb-7cb8-8000-caa3a05f446f'
         conditions = [(ElectronicPostmark.electronic_postmark_id, data.electronic_postmark_id)]
         for column, value in conditions:
             query_builder.add_condition_if_present(column, value)
@@ -45,10 +45,11 @@ class ElectronicPostmarkRepository:
         result_instance = self.session_manager.session.get(
             ElectronicPostmark, result_dict["electronic_postmark_id"]
         )
-
+        
         try:
             stamped = False
-            if not data.error or data.error is None or data.error == '':
+            data.error = ''
+            if not data.error and data.error == '':
                 stamped = True
             else:    
                 result_instance.error = str(data.error)
@@ -78,47 +79,53 @@ class ElectronicPostmarkRepository:
                     result_instance.updated_by = user
         except Exception as e:
             logger.error(f"Unexpected error: {str(e)}")
+        #result_instance.cat_document_type_id = '019051c3-b390-7c16-b831-b7bd3c09d360'
+        result_instance.cat_document_type_id = '019051c3-b390-7e3a-bf88-1eb4b8bd424d'
+        try:
+            match replace_to_str(result_instance.cat_document_type_id):
+                
+                case DocumentTypes.FACTURA.value:
+                    if stamped is True:
+                        invoice_repository = InvoiceRepository(Invoices, self.session_manager)
+                        invoice_fixed_data_repository = InvoiceFixDataRepository(
+                            InvoiceFixData, self.session_manager
+                        )
+                      
+                        if folio or folio is not None:
+                            query = invoice_repository.invoice_update_by_postmark(
+                                result_dict["cfdi_id"], result_instance.postmark_date, folio, user
+                            )
 
-        match replace_to_str(result_instance.cat_document_type_id):
-            case DocumentTypes.FACTURA.value:
-                invoice_repository = InvoiceRepository(Invoices, self.session_manager)
-                invoice_fixed_data_repository = InvoiceFixDataRepository(
-                    InvoiceFixData, self.session_manager
-                )
-                if not data.error or data.error is not None:
-                    if not folio or folio is not None:
-                        query = invoice_repository.invoice_update_by_postmark(
+                        fixed_datas = (
+                            self.session_manager.session.execute(query).mappings().all()
+                        )
+
+                        formatted_folios = set_formatted_folio(
+                            fixed_datas, result_instance.cat_document_type_id
+                        )
+                        for data in formatted_folios:
+                            invoice_fixed_data_repository.update_by_postmark(data, user)
+                case DocumentTypes.NOTA_CREDITO.value:
+                    if stamped is True:
+                        credit_note_repository = CreditNoteRepository(self.session_manager)
+                        credit_note_fixed_repository = CreditNoteFixedDataRepository(
+                            self.session_manager
+                        )
+                        query = credit_note_repository.update_by_postmark(
                             result_dict["cfdi_id"], result_instance.postmark_date, folio, user
                         )
 
-                    fixed_datas = (
-                        self.session_manager.session.execute(query).mappings().all()
-                    )
-
-                    formatted_folios = set_formatted_folio(
-                        fixed_datas, result_instance.cat_document_type_id
-                    )
-                    for data in formatted_folios:
-                        invoice_fixed_data_repository.update_by_postmark(data, user)
-            case DocumentTypes.NOTA_CREDITO.value:
-                if not data.error or data.error is not None:
-                    credit_note_repository = CreditNoteRepository(self.session_manager)
-                    credit_note_fixed_repository = CreditNoteFixedDataRepository(
-                        self.session_manager
-                    )
-                    query = credit_note_repository.update_by_postmark(
-                        result_dict["cfdi_id"], result_instance.postmark_date, folio, user
-                    )
-
-                    fixed_datas = (
-                        self.session_manager.session.execute(query).mappings().all()
-                    )
-                    formatted_folios = set_formatted_folio(
-                        fixed_datas, result_instance.cat_document_type_id
-                    )
-                    for data in formatted_folios:
-                        credit_note_fixed_repository.update_by_postmark(data)
-
+                        fixed_datas = (
+                            self.session_manager.session.execute(query).mappings().all()
+                        )
+                        formatted_folios = set_formatted_folio(
+                            fixed_datas, result_instance.cat_document_type_id
+                        )
+                        for data in formatted_folios:
+                            credit_note_fixed_repository.update_by_postmark(data)
+        except Exception as e:
+            logger.error(f"Unexpected error: {str(e)}") 
+        
     def get_tracking_folio_next(self):
         try:
             result = self.session_manager.session.execute(
