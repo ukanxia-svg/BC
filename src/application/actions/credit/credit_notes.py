@@ -546,6 +546,7 @@ def create_data_set_send(
         DOMAIN_EVENTS["billing-collect.credit-note.create.in"][0]["data"] = (
             deep_type_to_string(xml_set.model_dump())
         )
+
         return electronic_next_val
     except Exception as e:
         logger.error(f"Unexpected error: {str(e)}")
