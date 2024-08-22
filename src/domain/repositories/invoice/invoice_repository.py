@@ -874,7 +874,10 @@ class InvoiceBalanceRepository:
                 for payment_invoice in payment_invoice_related:
 
                     total_relationship = round(
-                        payment_invoice.amount_related,  # + tax_amount + gasto financiero - retención
+                        (
+                            payment_invoice.amount_related
+                            + payment_invoice.financial_expense
+                        ),
                         2,
                     )
 

@@ -99,6 +99,7 @@ from domain.repositories.mongo.mongo_parce_uuid import is_valid_uuid
 from datetime import datetime
 from bson.binary import Binary
 from domain.utils.constants import SCHEMA_BILLING
+import uuid
 
 USER_ACTIONS = "MJTH"
 
@@ -1004,7 +1005,7 @@ def get_invoice_relationship_search_cfdi(filter, context):
 
     except Exception as e:
         logger.error(f"Error executing action {event}: {e}", exc_info=True)
-        return Err(ErrorCode.INVALID_DATA)
+        return Err(ErrorCode.INVALID_DATA.value)
 
 
 @register_action("billing-collect.policy-by-clasification.search.in")

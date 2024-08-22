@@ -24,9 +24,6 @@ from domain.entities.filter import FilterBilling, UpdateCustomer
 from datetime import datetime
 from sqlalchemy import MetaData, Table
 from domain.entities.filter import FilterPaymentInvoice
-from domain.entities.promissory_note.invoice_promissory_note import (
-    InvoicePromissoryNote,
-)
 from domain.utils.paginate import paginate
 from domain.utils.requests import RequestRPaymentInvoice
 import logging
@@ -48,7 +45,6 @@ from domain.strategies.catalogs.object_status_join_strategy import (
 from domain.utils.constants import SCHEMA_BILLING
 from domain.utils.query_builder import QueryBuilder, configure_query
 import pendulum
-
 
 class BankfeedPaymentRepository:
 
@@ -513,7 +509,7 @@ class RelationshipPaymentInvoiceRepository:
                 Payment.payment_id,
                 Payment.total_amount,
                 Payment.subtotal_amount,
-                Payment.financial_expense,
+                func.coalesce(Payment.financial_expense, 0).label("financial_expense"),
                 Payment.company_id,
                 Payment.payment_date,
                 Payment.customer_id,

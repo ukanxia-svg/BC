@@ -19,7 +19,7 @@ class Payment(ModelBase, table=True):
     subtotal_amount: Optional[float] = Field(default=None)
     cat_tax_id: Optional[uuid.UUID] = Field(default=None)
     tax_amount: Optional[int] = Field(default=None)
-    financial_expense: Optional[float] = Field(default=None)
+    financial_expense: Optional[float] = Field(default=0)
     serial_number: Optional[str] = Field(default=None)
     description: Optional[str] = Field(default=None)
     bank_account: Optional[str] = Field(default=None)
