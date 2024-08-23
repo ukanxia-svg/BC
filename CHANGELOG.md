@@ -1,3 +1,14 @@
+## 0.80.1 (2024-08-23)
+
+### Fix
+
+- Tarea postmarked completada. Ajustes de Metodos
+- Se completa tarea postmark y campo formatted_folio
+- Tarea electronic_postmark y validaciones evento. Falta formatted_folio
+- Se atienden bugs de electronic_postmark v1 en dev
+- se corrigen errores del merge en action electronic_postmark
+- se complementan campos updated_by y updated_at
+
 ## 0.80.0 (2024-08-22)
 
 ### Feat
