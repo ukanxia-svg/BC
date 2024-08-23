@@ -25,7 +25,7 @@ def update_electronic_postmark(data, context):
                 context.get("email")
                 )
 
-                return data_to_domains(data, electronic_postmark_repository)
+                return data_for_event_domain(data, electronic_postmark_repository)
             
             else:
                 return Err(ErrorCode.MISSING_ARGUMENTS.value)
@@ -34,34 +34,43 @@ def update_electronic_postmark(data, context):
         return Err(ErrorCode.INTERNAL_ERROR.value)
         
     
-def data_to_domains(data, electronic_postmark_repository):
+def data_for_event_domain(data, electronic_postmark_repository):
     try:
-        if data.get("error") is None or data.get("error") == '':
-            logger.info(f"postmarked:{data}")
-        
-            formatted_folio = electronic_postmark_repository.get_postmarked_document(data.get("cfdi_id"))
-            data_to_send = ElectronicDocumentPostmarked(
-                electronic_postmark_id = data.get("electronic_postmark_id"),
-                document_name = data.get("document_name"),
-                folio = data.get("folio"),
-                serie = data.get("serie"),
-                document_type = data.get("serie"),
-                send_date = data.get("send_date"),
-                last_answer_date = data.get("last_answer_date"),
-                cfdi_id = data.get("cfdi_id"),
-                cat_document_type_id = data.get("cat_document_type_id"),
-                uuid_postmark = data.get("uuid_postmark"),
-                tracking_folio = data.get("tracking_folio"),
-                country = data.get("country"),
-                operation_type = data.get("operation_type"),
-                formatted_folio = formatted_folio['formatted_folio']
-            )
-            logger.info(f"json_salida:{data_to_send.model_dump()}")
+        electronic_postmark_id = data.get("electronic_postmark_id") if data.get("electronic_postmark_id") else None #electronic_postmark_id FACTURA
+        electronic_postmark_id = '066bf854-aedb-7cb8-8000-caa3a05f446f' #electronic_postmark_id NOTA
+        uuid_postmark = data.get("uuid_postmark") if data.get("uuid_postmark") else None
 
-            DOMAIN_EVENTS["ds-multipac.electronic-document.answer.out"][0]["data"] = (deep_type_to_string(data_to_send.model_dump()))
-            return Ok("Postmark updated successfully")
+        if electronic_postmark_id != None and electronic_postmark_id != '' and uuid_postmark != None and uuid_postmark != '':
+            formatted_folio, error = electronic_postmark_repository.get_postmarked_document(electronic_postmark_id, uuid_postmark)
+
+            if error is None or error == '' or uuid_postmark is None or uuid_postmark == '':
+                logger.info(f"postmarked:{data}")
+                if electronic_postmark_id:                
+
+                    data_to_send = ElectronicDocumentPostmarked(
+                        electronic_postmark_id = data.get("electronic_postmark_id"),
+                        document_name = data.get("document_name"),
+                        folio = data.get("folio"),
+                        serie = data.get("serie"),
+                        document_type = data.get("serie"),
+                        send_date = data.get("send_date"),
+                        last_answer_date = data.get("last_answer_date"),
+                        cfdi_id = data.get("cfdi_id"),
+                        cat_document_type_id = data.get("cat_document_type_id"),
+                        uuid_postmark = data.get("uuid_postmark"),
+                        tracking_folio = data.get("tracking_folio"),
+                        country = data.get("country"),
+                        operation_type = data.get("operation_type"),
+                        formatted_folio = formatted_folio['formatted_folio']
+                )
+                logger.info(f"json_salida:{data_to_send.model_dump()}")
+
+                DOMAIN_EVENTS["ds-multipac.electronic-document.answer.out"][0]["data"] = (deep_type_to_string(data_to_send.model_dump()))
+                return Ok("Postmark updated successfully")
+            else:
+                raise Exception(f"{ErrorCode.ERROR_MESSAGE_POSTMARK_STAMPED.value}")
         else:
-            raise Exception(f"{ErrorCode.ERROR_MASSAGE_POSTMARK_STAMPED.value}")
+            raise Exception(f"{ErrorCode.ERROR_MESSAGE_POSTMARK_STAMPED.value}")
     
     except Exception as e:
         logger.error(f"{str(e)}")
