@@ -32,6 +32,10 @@ class BaseRepository:
         self.session = session
         self.model = model
 
+    def insert(self, obj):
+        self.session.add(obj)
+        self.session.commit()
+
     def add(self, entity):
         self.session.add(entity)
 
@@ -44,6 +48,12 @@ class BaseRepository:
         if entity:
             self.session.refresh(entity)
         return entity
+
+    def get_data_by_id(self, model, entity_id):
+        return self.session.get(model, entity_id)
+
+    def get_data_by_cfdi_id(self, model, cfdi_id):
+        return self.session.query(model).filter(model.cfdi_id == cfdi_id).first()
 
     def update(self, entity):
         self.session.merge(entity)

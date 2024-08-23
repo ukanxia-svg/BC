@@ -13,11 +13,13 @@ class FilterBilling(BaseModel):
     customer_id: Optional[uuid.UUID] = Field(default=None)
     customer_ids: Optional[str] = Field(default=None)
     company_id: Optional[uuid.UUID] = Field(default=None)
+    cie_sap: Optional[str] = Field(default=None)
     subsidiary_id: Optional[uuid.UUID] = Field(default=None)
     date_init: Optional[str] = Field(default=None)
     date_end: Optional[str] = Field(default=None)
     reference_bankfeed: Optional[str] = Field(default=None)
     short_name: Optional[str] = Field(default=None)
+    long_name: Optional[str] = Field(default=None)
     name: Optional[str] = Field(default=None)
     rfc: Optional[str] = Field(default=None)
     zip_code: Optional[str] = Field(default=None)
@@ -42,6 +44,7 @@ class FilterBilling(BaseModel):
     status: Optional[str] = Field(default=None)
     object_status_id: Optional[uuid.UUID] = Field(default=None)
     contract_id: Optional[uuid.UUID] = Field(default=None)
+    cat_type_tax_id: Optional[uuid.UUID] = Field(default=None)
 
 class UpdateCustomer(BaseModel):
     associate: Optional[bool] = Field(default=0)

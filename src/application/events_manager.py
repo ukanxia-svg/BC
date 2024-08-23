@@ -1,6 +1,29 @@
 DOMAIN_EVENTS = {
-    "billing-collect.invoice.create.in" : [{
-        "event": "billing-collect.invoice.created.out",
-        "data" : ""
-    }]
+    "billing-collect.invoice.create.in": [
+        {"event": "billing-collect.invoice.created.out", "data": ""},
+        "billing-collect.invoice.created",
+    ],
+    "billing-collect.credit-note.create.in": [
+        {"event": "billing-collect.credit-note.created.out", "data": ""},
+        "billing-collect.credit-note.created",
+    ],
+    "billing-collect.payment.create.in": ["billing-collect.payment.created.out"],
+    "billing-collect.relationship-payment-invoice.create.in": [
+        "billing-collect.relationship-payment-invoice.created.out"
+    ],
+    "billing-collect.payment-customer.add.in": [
+        "billing-collect.payment-customer.added.out"
+    ],
+    "billing-collect.partial-payment.create.in": [
+        "billing-collect.partial-payment.created.out"
+    ],
+    "billing-collect.payment.disassociate.in": [
+        "billing-collect.payment.disassociated.out"
+    ],
+    "billing-collect.payment-invoice.disapply.in": [
+        "billing-collect.payment-invoice.disapplied.out"
+    ],
+    "ds-multipac.electronic-document.answer.out": [
+        {"event": "billing-collect.postmarked.out", "data": ""}
+    ],
 }

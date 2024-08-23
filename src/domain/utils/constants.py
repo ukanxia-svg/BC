@@ -11,14 +11,16 @@ MAX_ROWS = int(os.environ.get("MAX_ROWS", 50))
 
 SCHEMA_BILLING = "BILLING-COLLECT"
 
+
 class Order(Enum):
     ASC = 1
     DESC = 0
 
 
 class CatDocumentTypes(Enum):
-    FACTURA = "4548a43c-b672-4f57-aa57-9b61d4ae5451"
-    NOTA_DE_CREDITO = "afaa13d2-48b3-4b1e-8814-4c1e8a5be552"
+    FACTURA = "019051c3-b390-7e3a-bf88-1eb4b8bd424d"
+    NOTA_DE_CREDITO = "019051c3-b390-7c16-b831-b7bd3c09d360"
+    PAGO = "019051c3-b390-7982-b6e0-2707a9a42fc1"
 
 
 class ErrorCode(Enum):
@@ -36,6 +38,9 @@ class ErrorCode(Enum):
     NOT_VALID_INVOICE_CLASSIFICATION = "node invoice classification is not valid"
     CASE_NOT_VALID = "case is not valid"
     MISSING_ARGUMENTS = "there are missing arguments in request"
+    INVOICE_CREATE_ERROR = "The invoice was not created"
+    CONTRACT_BALANCE_ERROR = "unable to attach the contract"
+    FINANCIAL_EXPENSE_EXCEEDS = "financial_expense_exceeds_subtotal"
 
 
 class ActionTypes(Enum):
@@ -72,6 +77,7 @@ class Catalogs(Enum):
     CAT_BANKING_INSTITUTIONS = "CatBankingInstitution"
     CAT_PRODUCTS = "CatProductosServiciosSat"
     CAT_SERIES = "CatSeries"
+    CAT_SUBSIDIARY_INVOICE_TYPES = "SubsidiaryInvoiceTypes"
 
 
 INVOICE_STATUS_CREATED = "219f527d-e27a-4453-bd06-8bf12fa04e39"
@@ -113,6 +119,8 @@ class DecimalsLimits(Enum):
     LEFT_LIMIT_ALLOWED_FOR_EXCHANGE_RATE = float("-0.5")
     RIGHT_LIMIT_ALLOWED_FOR_EXCHANGE_RATE = float("0.5")
 
+    NUMBER_FOR_RETENTION = float("0.05")
+
 
 class CatTypeTaxes(Enum):
     IEPS_TAX_ID = "018fa26e-64d4-724c-b82a-364ff6ec3ee2"
@@ -122,7 +130,7 @@ class CatTypeTaxes(Enum):
 
 @unique
 class Subsidiaries(Enum):
-    NACIONAL = ("31fc25be-24aa-4bff-bae5-4db14d1705d4", "NACIONAL")
+    NACIONAL = ("019055d0-7a3c-7972-87f3-b52706b4fc67", "NACIONAL")
 
     def __new__(cls, id, descripcion):
         obj = object.__new__(cls)
@@ -136,4 +144,4 @@ WITHOUT_FOLIO = "S/F"
 
 @unique
 class CatConversionType(Enum):
-    SIN_CAMBIOS = "757a4227-f681-412c-9014-51447849708c"
+    SIN_CAMBIOS = "0190604c-2521-7b4a-b634-e054b004692c"

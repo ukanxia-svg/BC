@@ -22,5 +22,5 @@ class ContractsInvoice(ModelBase, table=True):
     subtotal_amount: Optional[float] = Field(default=None),
     object_status_id: uuid.UUID = Field(
         default=None,
-        foreign_key=f"{SCHEMA_BILLING}.objec_status.object_status_id"
+        foreign_key=f"{SCHEMA_BILLING}.object_status.object_status_id"
     )
