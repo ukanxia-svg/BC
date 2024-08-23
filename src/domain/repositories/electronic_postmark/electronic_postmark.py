@@ -35,7 +35,6 @@ class ElectronicPostmarkRepository:
     def electronic_postmark_update(self, data: ElectronicPostmark, folio, user):
         table = ElectronicPostmark
         query_builder = QueryBuilder(table)
-        #data.electronic_postmark_id = '066bf854-aedb-7cb8-8000-caa3a05f446f'
         conditions = [(ElectronicPostmark.electronic_postmark_id, data.electronic_postmark_id)]
         for column, value in conditions:
             query_builder.add_condition_if_present(column, value)
@@ -47,45 +46,46 @@ class ElectronicPostmarkRepository:
         )
         
         try:
-            stamped = False
-            data.error = ''
-            if not data.error and data.error == '':
-                stamped = True
+            postmarket = False
+            if data.error is None or data.error == '':
+                postmarket = True
             else:    
                 result_instance.error = str(data.error)
 
-            if stamped is True:
+            if postmarket is True:
                 if result_instance:
                     result_instance.document_name = str(data.document_name)
-                    result_instance.send_date = "9999-01-01" if not data.send_date or data.send_date is None else data.send_date
-                    result_instance.last_answer_date = "9999-01-01" if not data.last_answer_date or data.last_answer_date is None else data.last_answer_date
-                    result_instance.cat_document_type_id = "" if not data.cat_document_type_id or data.cat_document_type_id is None else data.cat_document_type_id
+                    result_instance.send_date = "9999-01-01" if not data.send_date or data.send_date == None else data.send_date
+                    result_instance.last_answer_date = "9999-01-01" if not data.last_answer_date or data.last_answer_date == None else data.last_answer_date
+                    result_instance.cat_document_type_id = "" if not data.cat_document_type_id or data.cat_document_type_id == None else data.cat_document_type_id
                     result_instance.country = str(data.country)
                     result_instance.operation_type = data.operation_type
                     result_instance.uuid_postmark = str(data.uuid_postmark)
-                    result_instance.postmark_date = "9999-01-01" if not data.postmark_date or data.postmark_date is 'None' else data.postmark_date
+                    result_instance.postmark_date = "9999-01-01" if not data.postmark_date or data.postmark_date == 'None' else data.postmark_date
                     result_instance.updated_at = pendulum.now(tz=TZ)
                     result_instance.updated_by = user
             else:
                 if result_instance:
                     result_instance.document_name = str(data.document_name)
-                    result_instance.send_date = "9999-01-01" if not data.send_date or data.send_date is None else data.send_date
-                    result_instance.last_answer_date = "9999-01-01" if not data.last_answer_date or data.last_answer_date is None else data.last_answer_date
+                    result_instance.send_date = "9999-01-01" if not data.send_date or data.send_date == None else data.send_date
+                    result_instance.last_answer_date = "9999-01-01" if not data.last_answer_date or data.last_answer_date == None else data.last_answer_date
                     result_instance.cat_document_type_id = str(data.cat_document_type_id)
-                    result_instance.error = "" if not data.error or data.error is None else str(data.error)
+                    result_instance.error = "" if not data.error or data.error == None else str(data.error)
                     result_instance.country = str(data.country)
                     result_instance.operation_type = data.operation_type
                     result_instance.updated_at = pendulum.now(tz=TZ)
                     result_instance.updated_by = user
+
+                    raise Exception(f"{ErrorCode.ERROR_MASSAGE_POSTMARK_STAMPED.value}")
+
         except Exception as e:
             logger.error(f"Unexpected error: {str(e)}")
-        #result_instance.cat_document_type_id = '019051c3-b390-7c16-b831-b7bd3c09d360'
-        result_instance.cat_document_type_id = '019051c3-b390-7e3a-bf88-1eb4b8bd424d'
+ 
         try:
             match replace_to_str(result_instance.cat_document_type_id):
                 
                 case DocumentTypes.FACTURA.value:
-                    if stamped is True:
+                    if postmarket is True:
                         invoice_repository = InvoiceRepository(Invoices, self.session_manager)
                         invoice_fixed_data_repository = InvoiceFixDataRepository(
                             InvoiceFixData, self.session_manager
@@ -106,7 +106,7 @@ class ElectronicPostmarkRepository:
                         for data in formatted_folios:
                             invoice_fixed_data_repository.update_by_postmark(data, user)
                 case DocumentTypes.NOTA_CREDITO.value:
-                    if stamped is True:
+                    if postmarket is True:
                         credit_note_repository = CreditNoteRepository(self.session_manager)
                         credit_note_fixed_repository = CreditNoteFixedDataRepository(
                             self.session_manager
@@ -121,11 +121,45 @@ class ElectronicPostmarkRepository:
                         formatted_folios = set_formatted_folio(
                             fixed_datas, result_instance.cat_document_type_id
                         )
+
                         for data in formatted_folios:
                             credit_note_fixed_repository.update_by_postmark(data)
         except Exception as e:
             logger.error(f"Unexpected error: {str(e)}") 
         
+    def get_postmarked_document(self, cfdi_id):
+        try:
+            table = ElectronicPostmark
+            query_builder = QueryBuilder(table)
+            query_builder.add_select_columns(ElectronicPostmark.cat_document_type_id, ElectronicPostmark)
+            query_builder.add_condition_if_present(ElectronicPostmark.cfdi_id, cfdi_id)
+            query = query_builder.build()
+            electronic_postark_results = self.session_manager.session.execute(query).mappings().all()
+
+            for invoice_fixed_data_result in electronic_postark_results:
+                if invoice_fixed_data_result:
+                    cat_document_type_id = invoice_fixed_data_result['cat_document_type_id']
+                    match replace_to_str(cat_document_type_id):
+                        case DocumentTypes.FACTURA.value:
+                            table = InvoiceFixData
+                            query_builder = QueryBuilder(table)
+                            query_builder.add_select_columns(InvoiceFixData.formatted_folio, InvoiceFixData)
+                            query_builder.add_condition_if_present(InvoiceFixData.invoice_id, cfdi_id)
+                            query = query_builder.build()
+                            invoice_formatted_folio_results = self.session_manager.session.execute(query).mappings().one()
+                            return invoice_formatted_folio_results
+
+                        case DocumentTypes.NOTA_CREDITO.value:
+                            table = CreditNoteFixedData
+                            query_builder = QueryBuilder(table)
+                            query_builder.add_select_columns(CreditNoteFixedData.formatted_folio, CreditNoteFixedData)
+                            query_builder.add_condition_if_present(CreditNoteFixedData.credit_note_id, cfdi_id)
+                            query = query_builder.build()
+                            credit_note_formatted_folio_results = self.session_manager.session.execute(query).mappings().one()
+                            return credit_note_formatted_folio_results
+        except Exception as e:
+            logger.error(f"Unexpected error: {str(e)}") 
+                
     def get_tracking_folio_next(self):
         try:
             result = self.session_manager.session.execute(
@@ -165,3 +199,6 @@ class ElectronicPostmarkRepository:
         self.session_manager.session.commit()
 
         return data_electronic_postmark, electronic_next_val
+    
+
+    
