@@ -1,3 +1,26 @@
+## 0.80.0 (2024-08-22)
+
+### Feat
+
+- **Change-requirements-version**: Requirements version is changed
+
+## 0.79.2 (2024-08-22)
+
+### Fix
+
+- **Fixed-success-response**: Success response is changed
+
+## 0.79.1 (2024-08-22)
+
+### Fix
+
+- **added-space**: space is added
+- **deleted-spaces**: spaces are deleted
+- **changed-return**: return is changed
+- **deleted-space**: space ps deleted
+- **changed-ivapct**: ivapct is changed
+- **Correct-output-json-of-credit-notes**: output json of credit notes is corrected
+
 ## 0.79.0 (2024-08-21)
 
 ### Fix

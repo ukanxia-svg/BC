@@ -216,7 +216,7 @@ def create_credit_note(data, context):
                 credit_note.object_status_id = NotasDeCredito.POR_APLICAR.value
                 session_manager.session.add(credit_note)
 
-            create_data_set_send(
+            tracking = create_data_set_send(
                 credit_note,
                 data.get("credit_note_details"),
                 data.get("credit_note_fixed_data"),
@@ -227,7 +227,7 @@ def create_credit_note(data, context):
                 electronic_postmark_repository,
             )
 
-            return Ok(OkMessage.SUCCESSFUL_OPERATION.value)
+            return Ok(f"{OkMessage.CREDIT_NOTE_SUCCESS.value}: {str(tracking)}")
     except Exception as e:
         logger.error(e)
         return Err(ErrorCode.UNEXPECTED_ERROR.value)
@@ -283,14 +283,13 @@ def create_data_set_send(
         retencionConcept = []
         generalPublic = {}
 
-        if (
-            credit_note_general_public is not None
-            and credit_note_general_public.general_public_id
+        if credit_note_general_public is not None and credit_note_general_public.get(
+            "general_public_id"
         ):
-            meses_id = credit_note_general_public.cat_meses_sat_id
+            meses_id = credit_note_general_public.get("cat_meses_sat_id")
             meses_entity = repository.get_data_by_id(CatMesesSat, meses_id)
 
-            perioricidad_id = credit_note_general_public.cat_periodicidad_sat_id
+            perioricidad_id = credit_note_general_public.get("cat_periodicidad_sat_id")
             perioricidad_entity = repository.get_data_by_id(
                 CatPeriodicidadSat, perioricidad_id
             )
@@ -298,7 +297,7 @@ def create_data_set_send(
             generalPublic = DataGeneralCreditNotes(
                 meses=meses_entity.short_name,
                 perioricidad=perioricidad_entity.periodicidad_sat,
-                year=credit_note_general_public.year,
+                year=credit_note_general_public.get("year"),
             )
 
         client_fixed_data = {
@@ -470,7 +469,6 @@ def create_data_set_send(
 
         header_data = {
             "total": str(credit_note.total),
-            "tipo_documento": credit_note.credit_note_id,
             "tipo_cambio": str(credit_note.exchange_rate),
             "subtotal": str(credit_note.subtotal),
             "observaciones": description,
@@ -478,7 +476,7 @@ def create_data_set_send(
             "procesoId": str(1),
             "iva": str(round(float(credit_note.iva_amount), 2)),
             "sociedad": company_entity.society,
-            "ivapct": str(float(iva_entity.tax_number)),
+            "ivapct": str(float(iva_entity.tax_percentage)),
             "forma_pago": forma_pago_entity.formapago_sat,
             "metodo_pago": metodo_pago_entity.short_name,
             "id_direccion_emision": "",
@@ -543,14 +541,13 @@ def create_data_set_send(
         print("------------------------")
         print(deep_type_to_string(xml_set.model_dump()))
         logger.info(f"{deep_type_to_string(xml_set.model_dump())}")
-
         print("------------------------")
 
         DOMAIN_EVENTS["billing-collect.credit-note.create.in"][0]["data"] = (
             deep_type_to_string(xml_set.model_dump())
         )
-        return electronic_next_val
 
+        return electronic_next_val
     except Exception as e:
         logger.error(f"Unexpected error: {str(e)}")
         return Err(f"Unexpected error: {str(e)}")
