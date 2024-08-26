@@ -266,10 +266,6 @@ def get_payments_to_relate(_filterspaymentinvoice, context):
 
         for payment in payments_result["payments"]:
 
-            payment_date_timestamp = pendulum.parse(
-                str(payment.payment_date), strict=False
-            )
-
             payments.append(
                 ResponsePayment(
                     payment_date=str(payment.payment_date),
@@ -278,7 +274,7 @@ def get_payments_to_relate(_filterspaymentinvoice, context):
                     amount=payment.subtotal_amount,
                     amount_related=payment.amount_related,
                     amount_to_relate=(
-                        (payment.subtotal_amount + payment.financial_expense)
+                        float(payment.subtotal_amount + payment.financial_expense)
                         - float(payment.amount_related)
                         if payment.amount_related
                         else payment.subtotal_amount
@@ -1002,33 +998,35 @@ def delete_relationship_payment_invoice(data, context):
                                 session
                             ).promissory_note_delete(item)
 
-                            promissory_note_balance = PromissoryNoteRepository(
+                            promissory_note_balance = InvoicePromissoryNoteRepository(
                                 session
                             ).get_balance_promissory_note(
                                 item.invoice_promissory_note_id,
                             )
 
-                            promissory_note_temporal = ePromissoryNote()
+                            promissory_note_temporal = InvoicePromissoryNoteRepository(
+                                session
+                            ).get_promissory_note_id(item.promissory_note_id)
 
-                            if float(promissory_note_balance.balance) == 0:
-                                object_status_id = PromissoryNote.TOTALMENTE.value
-                            else:
-                                promissory_note_temporal = PromissoryNoteRepository(
-                                    session
-                                ).get_promissory_note_id(
-                                    invoice_promissory_note.promissory_note_id
+                            object_status_id = PromissoryNote.PENDIENTE.value
+
+                            if promissory_note_balance:
+                                object_status_id = (
+                                    PromissoryNote.TOTALMENTE.value
+                                    if promissory_note_balance.balance == 0
+                                    else (
+                                        PromissoryNote.PARCIALMENTE.value
+                                        if promissory_note_balance.balance
+                                        != promissory_note_temporal.amount
+                                        else PromissoryNote.PENDIENTE.value
+                                    )
                                 )
 
-                                if (
-                                    promissory_note_temporal.amount
-                                    == promissory_note_balance.balance
-                                ):
-                                    object_status_id = PromissoryNote.PENDIENTE.value
-
                             promissory_note_temporal.object_status_id = object_status_id
-                            PromissoryNoteRepository(session).promissory_note_add(
-                                promissory_note_temporal
-                            )
+
+                            InvoicePromissoryNoteRepository(
+                                session
+                            ).promissory_note_add(promissory_note_temporal)
 
                 RelationshipPaymentInvoiceRepository(session).payment_invoice_delete(
                     ids
@@ -1146,18 +1144,16 @@ def calc_financial_expense(
 ):
     try:
 
-        financial_expense_calc = financial_expense_exist(
+        financial_expense_applied = financial_expense_exist(
             data.get("payment_id"), session
         )
 
-        financial_expense = (
-            0
-            if financial_expense_calc == financial_expense_received
-            else (financial_expense_received - financial_expense_calc)
+        financial_expense_balance = (
+            financial_expense_received - financial_expense_applied
         )
 
         subtotal = float(data.get("amount_related"))
-        new_subtotal = float(subtotal + financial_expense_received) - financial_expense
+        new_subtotal = float(subtotal - financial_expense_balance)
 
         if doc_type == CatDocumentTypes.PAGO.name:
             if new_subtotal < 0:
@@ -1165,22 +1161,25 @@ def calc_financial_expense(
                     f"calc_financial_expense: financial_expense_exceeds_subtotal: sub {subtotal}, GF={financial_expense}"
                 )
                 return Err(ErrorCode.FINANCIAL_EXPENSE_EXCEEDS.value)
-            data["financial_expense"] = financial_expense
-            return data, financial_expense
+            data["amount_related"] = new_subtotal
+            data["financial_expense"] = financial_expense_balance
+            return data, financial_expense_balance
         if new_subtotal < 0 and doc_len == 1:
             logger.error(
                 f"calc_financial_expense: financial_expense_exceeds_subtotal: sub {subtotal}, GF={financial_expense}"
             )
             return Err(ErrorCode.FINANCIAL_EXPENSE_EXCEEDS.value)
-        new_financial_expense = financial_expense
+
+        new_financial_expense = financial_expense_balance
+
         if doc_len > 1:
-            if financial_expense >= subtotal:
+            if financial_expense_balance >= subtotal:
                 new_financial_expense = subtotal
-                financial_expense = financial_expense - subtotal
-        if financial_expense > 0:
-            financial_expense = new_financial_expense - subtotal
+                new_subtotal = 0
+
+        data["amount_related"] = new_subtotal
         data["financial_expense"] = new_financial_expense
-        return data, financial_expense
+        return data, financial_expense_balance
 
     except Exception as e:
         logger.error(f"calc_financial_expense: {e}")

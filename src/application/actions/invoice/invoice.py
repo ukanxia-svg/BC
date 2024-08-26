@@ -418,7 +418,6 @@ def create_data_set_send(
     repository,
     electronic_postmark_repository,
 ):
-
     try:
         fixed_data_set = FixedData(
             estado=data_invoice_fixed.state,
@@ -445,7 +444,7 @@ def create_data_set_send(
             moneda=replace_none(data.get("moneda_value"), ""),
             iva=replace_none(str(round(float(data_invoice.iva_amount), 2)), ""),
             sociedad="",
-            ivapct=replace_none(str(float(data.get("tax_number"))), ""),
+            ivapct=replace_none(str(float(data.get("tax_value"))), ""),
             descuento=replace_none(str(data_invoice.discount), ""),
             forma_pago=replace_none(data.get("forma_pago_value"), ""),
             metodo_pago=replace_none(data.get("metodo_pago_value"), ""),
