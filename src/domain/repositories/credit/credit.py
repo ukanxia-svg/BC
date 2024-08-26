@@ -259,7 +259,7 @@ class CreditNoteRepository:
                 Customers.short_name.in_(filter.client_short_names.split(","))
             )
         if filter.status != None:
-            query = query.where(filter.status == CatStatus.object_status_id)
+            query = query.where(filter.status == ObjectStatus.object_status_id)
         if filter.subtotal_start != None:
             query = query.where(CreditNote.subtotal >= filter.subtotal_start)
         if filter.subtotal_end != None:
