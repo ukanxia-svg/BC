@@ -54,7 +54,7 @@ from domain.repositories.catalogs.cat_sansa_rates_repository import (
 )
 from domain.repositories.catalogs.cat_tax_repository import CatTaxesRepository
 from domain.repositories.catalogs.cat_series_repository import CatSeriesRepository
-from domain.entities.invoice.subsidiary_invoice_types import SubsidiaryInvoiceTypes
+from domain.entities.catalogs.subsidiary_invoice_types import SubsidiaryInvoiceTypes
 
 MODEL_MAP = {
     "CatInvoicingTypes": CatInvoicingTypes,

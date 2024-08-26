@@ -31,7 +31,6 @@ from domain.repositories.electronic_postmark.electronic_postmark import (
 )
 from domain.repositories.flat_fees.flat_fee import FlatFeeRepository
 from domain.repositories.invoice.invoice_repository import InvoiceRepository
-from domain.repositories.catalogs.subsidiary_repository import SubsidiaryRepository
 
 from domain.repositories.cfdis.cfdis import CFDIRepository
 from domain.repositories.not_air_sales.not_air_sales import NotAirSalesRepository
@@ -945,7 +944,6 @@ def status_by_object_list(data, context):
         with SessionManager() as session_manager:
             repository = CatObjectRepository(ObjectStatus, session_manager)
             filter = FilterStatusByObject(**data)
-            print('AQUI ---->', filter)
         return Ok(repository.get_status_by_objects(filter))
 
     except IntegrityError as e:

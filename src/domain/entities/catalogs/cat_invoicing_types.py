@@ -23,6 +23,5 @@ class CatInvoicingTypes(ModelBase, table=True):
     )
     subsidiary_invoice_types: List["SubsidiaryInvoiceTypes"] = Relationship(
         back_populates="cat_invoice_type",
-        # primaryjoin="SubsidiaryInvoiceTypes.cat_invoice_type_id==CatInvoicingTypes.cat_invoice_type_id"
     )
 
