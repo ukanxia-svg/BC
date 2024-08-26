@@ -167,6 +167,18 @@ def get_payment_list(filters, context):
     except Exception as e:
         return Err(f"Unexpected error: {str(e)}")
 
+@register_action("billing-collect.payment.debug.in")
+@session_transaction
+def debug_payment(payment_info, context):
+    session = context.get("session")
+    payment_dict = payment_info.copy()
+    payment_dict.update(
+        {
+            "object_status_id": Pagos.CANCELADO_TOTAL.value,
+        }
+    )
+    PaymentRepository(session).update_payment(payment_dict)
+    return Ok("Debug created")
 
 @register_action("billing-collect.payment.disassociate.in")
 @session_transaction
