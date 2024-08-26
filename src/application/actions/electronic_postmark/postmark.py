@@ -41,7 +41,7 @@ def data_for_event_domain(data, electronic_postmark_repository):
         uuid_postmark = data.get("uuid_postmark") if data.get("uuid_postmark") else None
 
         if electronic_postmark_id != None and electronic_postmark_id != '' and uuid_postmark != None and uuid_postmark != '':
-            formatted_folio, error = electronic_postmark_repository.get_postmarked_document(electronic_postmark_id, uuid_postmark)
+            formatted_folio, error = electronic_postmark_repository.get_postmarked_document(electronic_postmark_id)
 
             if error is None or error == '' or uuid_postmark is None or uuid_postmark == '':
                 logger.info(f"postmarked:{data}")
