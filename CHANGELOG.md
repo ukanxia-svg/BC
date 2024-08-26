@@ -1,3 +1,9 @@
+## 0.80.3 (2024-08-26)
+
+### Fix
+
+- Se quitan parametros sobrantes. Tarea Postmark.
+
 ## 0.80.2 (2024-08-26)
 
 ### Fix
