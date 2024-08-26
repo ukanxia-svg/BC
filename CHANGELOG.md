@@ -1,3 +1,9 @@
+## 0.80.2 (2024-08-26)
+
+### Fix
+
+- se cambia ds-protobus a 2.32.1. Campo formatted-folio de postmark.
+
 ## 0.80.1 (2024-08-23)
 
 ### Fix
