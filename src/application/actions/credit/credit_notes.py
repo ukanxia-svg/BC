@@ -476,7 +476,7 @@ def create_data_set_send(
             "procesoId": str(1),
             "iva": str(round(float(credit_note.iva_amount), 2)),
             "sociedad": company_entity.society,
-            "ivapct": str(float(iva_entity.tax_percentage)),
+            "ivapct": str(iva_entity.tax_percentage),
             "forma_pago": forma_pago_entity.formapago_sat,
             "metodo_pago": metodo_pago_entity.short_name,
             "id_direccion_emision": "",
