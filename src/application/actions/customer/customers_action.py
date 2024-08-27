@@ -294,7 +294,7 @@ def get_addresses_by_customer_name_id(data, context):
     
 
 @register_action("billing-collect.customer-regimen-fiscal-by-customer-name-id.list.in")
-def get_addresses_by_customer_name_id(data, context):
+def get_customer_regimen_fiscal_by_customer_name_id(data, context):
     with SessionManager() as session_manager:
         filters = UpdateCustomer(**data)
         customer_name_repo = CustomerRepository(session_manager)
