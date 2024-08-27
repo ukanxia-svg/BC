@@ -36,7 +36,7 @@ class ElectronicPostmarkRepository:
     def electronic_postmark_update(self, data: ElectronicPostmark, folio, user):
         table = ElectronicPostmark
         query_builder = QueryBuilder(table)
-
+        
         conditions = [(ElectronicPostmark.electronic_postmark_id, data.electronic_postmark_id)]
         for column, value in conditions:
             query_builder.add_condition_if_present(column, value)
