@@ -1,10 +1,11 @@
 # from fastapi import Query
 from math import ceil
-from sqlmodel import select, func, text, asc, desc
+from sqlmodel import select, func, text, asc, desc, and_
 from domain.entities.catalogs.cat_formapago_sat import CatFormaPagoSat
 from domain.entities.catalogs.cat_moneda_sat import CatMonedaSat
 from domain.entities.catalogs.cat_status import CatStatus
 from domain.entities.catalogs.cat_taxes import CatTaxes
+from domain.entities.catalogs.cat_type_tax import CatTypeTax
 from domain.entities.catalogs.object_status import ObjectStatus
 from domain.entities.catalogs.cat_status import CatStatus
 from domain.entities.catalogs.cat_conversion_type import cat_conversion_type
@@ -23,9 +24,6 @@ from domain.entities.filter import FilterBilling, UpdateCustomer
 from datetime import datetime
 from sqlalchemy import MetaData, Table
 from domain.entities.filter import FilterPaymentInvoice
-from domain.entities.promissory_note.invoice_promissory_note import (
-    InvoicePromissoryNote,
-)
 from domain.utils.paginate import paginate
 from domain.utils.requests import RequestRPaymentInvoice
 import logging
@@ -47,7 +45,6 @@ from domain.strategies.catalogs.object_status_join_strategy import (
 from domain.utils.constants import SCHEMA_BILLING
 from domain.utils.query_builder import QueryBuilder, configure_query
 import pendulum
-
 
 class BankfeedPaymentRepository:
 
@@ -88,7 +85,7 @@ class PaymentRepository:
     def payment_add(self, payment: Payment):
         self.session.session.add(payment)
 
-    def link_customer(self, _filterupdate: UpdateCustomer):
+    def link_customer(self, _filterupdate: dict):
 
         query = select(Payment).where(Payment.payment_id == _filterupdate["payment_id"])
         payment = self.session.session.exec(query).one()
@@ -99,15 +96,15 @@ class PaymentRepository:
         payment.tax_amount = None
         payment.financial_expense = None
 
-        if _filterupdate.associate:
-            payment.customer_id = _filterupdate.customer_id
-            payment.subtotal_amount = _filterupdate.subtotal_amount
-            payment.cat_tax_id = _filterupdate.tax_id
-            payment.tax_amount = _filterupdate.tax_amount
-            payment.financial_expense = _filterupdate.financial_expense
+        if _filterupdate["associate"] == 1:
+            payment.customer_id = _filterupdate["customer_id"]
+            payment.subtotal_amount = _filterupdate["subtotal_amount"]
+            payment.cat_tax_id = _filterupdate["tax_id"]
+            payment.tax_amount = _filterupdate["tax_amount"]
+            payment.financial_expense = _filterupdate["financial_expense"]
 
-        self.session_manager.session.add(payment)
-        self.session_manager.session.commit()
+        self.session.session.add(payment)
+        self.session.session.commit()
 
     def bulk_insert_partials(self, data):
         self.session.bulk_insert_mappings(Payment, data)
@@ -248,7 +245,7 @@ class PaymentRepository:
 
     def get_payment_id(self, id: str):
         query = select(Payment).where(Payment.payment_id == id)
-        return self.session_manager.session.exec(query).one()
+        return self.session.session.exec(query).one()
 
 
 class PaymentBankDepositRepository:
@@ -288,6 +285,21 @@ class CatTaxesRepository:
         query = select(CatTaxes).where(CatTaxes.cat_tax_id == id)
         return self.session_manager.session.exec(query).one()
 
+    def get_by_number(self, tax_number):
+        query = (
+            select(CatTaxes.cat_tax_id)
+            .join(
+                CatTypeTax,
+                and_(
+                    CatTypeTax.cat_type_tax_id == CatTaxes.cat_type_tax_id,
+                    CatTypeTax.name == "RETENIDO",
+                ),
+            )
+            .where(CatTaxes.tax_number == tax_number)
+        )
+
+        return self.session_manager.exec(query).first()
+
 
 class RelationshipPaymentInvoiceRepository:
     def __init__(self, session) -> None:
@@ -319,14 +331,19 @@ class RelationshipPaymentInvoiceRepository:
         stmt_amount_related_invoice = (
             select(
                 PaymentInvoice.invoice_id,
-                func.sum(
-                    (
-                        text(
-                            "(SELECT CASE WHEN cat_conversion_type.operation='*' THEN payment_invoice.amount_related / payment_invoice.exchange_rate WHEN cat_conversion_type.operation='/' THEN payment_invoice.amount_related * payment_invoice.exchange_rate ELSE payment_invoice.amount_related END)"
+                func.coalesce(
+                    func.sum(
+                        (
+                            text(
+                                "(SELECT CASE WHEN cat_conversion_type.operation='*' THEN payment_invoice.amount_related / payment_invoice.exchange_rate WHEN cat_conversion_type.operation='/' THEN payment_invoice.amount_related * payment_invoice.exchange_rate ELSE payment_invoice.amount_related END)"
+                            )
                         )
-                    )
+                    ),
+                    0,
                 ).label("amount_related"),
-                # func.sum(PaymentInvoice.amount_related ).label("amount_related"),
+                func.coalesce(func.sum(PaymentInvoice.financial_expense), 0).label(
+                    "financial_expense"
+                ),
             )
             .select_from(PaymentInvoice)
             .join(
@@ -357,9 +374,10 @@ class RelationshipPaymentInvoiceRepository:
                 Company.name.label("company_name"),
                 CatTaxes.short_name,
                 CatTaxes.cat_tax_id.label("tax_id"),
-                func.coalesce(stmt_amount_related_invoice.c.amount_related, 0).label(
-                    "amount_related"
-                ),
+                (
+                    stmt_amount_related_invoice.c.amount_related
+                    + stmt_amount_related_invoice.c.financial_expense
+                ).label("amount_related"),
                 CatStatus.name.label("invoice_status"),
             )
             .select_from(Invoice)
@@ -468,7 +486,12 @@ class RelationshipPaymentInvoiceRepository:
         stmt_amount_related_payment = (
             select(
                 PaymentInvoice.payment_id,
-                func.sum(PaymentInvoice.amount_related).label("amount_related"),
+                func.coalesce(func.sum(PaymentInvoice.amount_related), 0).label(
+                    "amount_related"
+                ),
+                func.coalesce(func.sum(PaymentInvoice.financial_expense), 0).label(
+                    "financial_expense_related"
+                ),
             )
             .select_from(PaymentInvoice)
             .join(
@@ -486,12 +509,13 @@ class RelationshipPaymentInvoiceRepository:
                 Payment.payment_id,
                 Payment.total_amount,
                 Payment.subtotal_amount,
-                Payment.financial_expense,
+                func.coalesce(Payment.financial_expense, 0).label("financial_expense"),
                 Payment.company_id,
                 Payment.payment_date,
                 Payment.customer_id,
                 Payment.object_status_id,
                 Payment.reference_bankfeed,
+                Payment.financial_expense_apply,
                 CatStatus.name,
                 CatMonedaSat.c_moneda.label("currency_symbol"),
                 CatMonedaSat.short_name.label("currency_name"),
@@ -499,9 +523,10 @@ class RelationshipPaymentInvoiceRepository:
                 CatTaxes.short_name,
                 CatTaxes.cat_tax_id.label("tax_id"),
                 CatStatus.name.label("payment_status"),
-                func.coalesce(stmt_amount_related_payment.c.amount_related, 0).label(
-                    "amount_related"
-                ),
+                (
+                    stmt_amount_related_payment.c.amount_related
+                    + stmt_amount_related_payment.c.financial_expense_related
+                ).label("amount_related"),
                 func.coalesce(Payment.retention, 0).label("retention"),
             )
             .select_from(Payment)
@@ -788,7 +813,9 @@ class RelationshipPaymentInvoiceRepository:
                             )
                         )
                     ).label("amount_related"),
-                    # func.sum(PaymentInvoice.amount_related ).label("amount_related"),
+                    func.sum(PaymentInvoice.financial_expense).label(
+                        "financial_expense"
+                    ),
                 )
                 .select_from(PaymentInvoice)
                 .join(
@@ -804,7 +831,8 @@ class RelationshipPaymentInvoiceRepository:
             stmt = select(
                 Invoice.invoice_id,
                 func.coalesce(Invoice.subtotal, 0),
-                func.coalesce(stmt_amount_related_invoices.c.amount_related, 0),
+                func.coalesce(stmt_amount_related_invoices.c.amount_related, 0)
+                + func.coalesce(stmt_amount_related_invoices.c.financial_expense, 0),
             ).join(
                 stmt_amount_related_invoices,
                 Invoice.invoice_id == stmt_amount_related_invoices.c.invoice_id,
@@ -834,6 +862,9 @@ class RelationshipPaymentInvoiceRepository:
                 select(
                     PaymentInvoice.payment_id,
                     func.sum(PaymentInvoice.amount_related).label("amount_related"),
+                    func.sum(PaymentInvoice.financial_expense).label(
+                        "financial_expense_related"
+                    ),
                 )
                 .group_by(PaymentInvoice.payment_id)
                 .subquery()
@@ -841,8 +872,18 @@ class RelationshipPaymentInvoiceRepository:
 
             stmt = select(
                 Payment.payment_id,
-                func.coalesce(Payment.subtotal_amount, 0),
-                func.coalesce(stmt_amount_related_payments.c.amount_related, 0),
+                (
+                    func.coalesce(Payment.subtotal_amount, 0)
+                    + func.coalesce(Payment.financial_expense, 0)
+                ),
+                func.coalesce(
+                    (stmt_amount_related_payments.c.amount_related),
+                    0,
+                )
+                + func.coalesce(
+                    (stmt_amount_related_payments.c.financial_expense_related),
+                    0,
+                ),
             ).join(
                 stmt_amount_related_payments,
                 Payment.payment_id == stmt_amount_related_payments.c.payment_id,
@@ -857,7 +898,11 @@ class RelationshipPaymentInvoiceRepository:
 
                 raise Exception(f"{ErrorMessage.PAYMENT_NO_FOUND.value} {payment_id}")
 
-            payment_id, subtotal_payment, amount_total_payment = result
+            (
+                payment_id,
+                subtotal_payment,
+                amount_total_payment,
+            ) = result
 
             return subtotal_payment, amount_total_payment
 
@@ -928,8 +973,6 @@ class RelationshipPaymentInvoiceRepository:
                 select(
                     PaymentInvoice.payment_id,
                     func.sum(PaymentInvoice.amount_related).label("total_related"),
-                    # func.sum(PaymentInvoice.amount_tax),
-                    # func.sum(PaymentInvoice.retention))
                 )
                 .group_by(PaymentInvoice.payment_id)
                 .subquery()
@@ -939,10 +982,7 @@ class RelationshipPaymentInvoiceRepository:
                     func.coalesce(payment_invoice_related.c.total_related, 0).label(
                         "total_related"
                     ),
-                    func.coalesce(Payment.total_amount, 0).label("total_amount"),
-                    func.coalesce(Payment.financial_expense, 0).label(
-                        "financial_expense"
-                    ),
+                    func.coalesce(Payment.subtotal_amount, 0).label("subtotal_amount"),
                 )
                 .join(
                     payment_invoice_related,
@@ -955,9 +995,7 @@ class RelationshipPaymentInvoiceRepository:
             result = self.session.exec(query).one_or_none()
 
             if result:
-                balance = float(result.total_amount) - (
-                    float(result.total_related) + float(result.financial_expense)
-                )
+                balance = float(result.subtotal_amount) - float(result.total_related)
 
             return balance
 
@@ -973,8 +1011,11 @@ class RelationshipPaymentInvoiceRepository:
             invoice_related_amount = (
                 select(
                     PaymentInvoice.invoice_id.label("id"),
-                    func.sum(PaymentInvoice.amount_related).label(
+                    func.coalesce(func.sum(PaymentInvoice.amount_related), 0).label(
                         "invoice_related_amount"
+                    ),
+                    func.coalesce(func.sum(PaymentInvoice.financial_expense), 0).label(
+                        "financial_expense"
                     ),
                 )
                 .group_by(PaymentInvoice.invoice_id)
@@ -991,9 +1032,10 @@ class RelationshipPaymentInvoiceRepository:
                     CatTaxes.tax_percentage.label("tax_percentage"),
                     Invoice.total.label("total"),
                     Invoice.subtotal.label("subtotal"),
-                    invoice_related_amount.c.invoice_related_amount.label(
-                        "invoice_related_amount"
-                    ),
+                    (
+                        invoice_related_amount.c.invoice_related_amount
+                        + invoice_related_amount.c.financial_expense
+                    ).label("invoice_related_amount"),
                 )
                 .join(PaymentInvoice, PaymentInvoice.invoice_id == Invoice.invoice_id)
                 .join(InvoiceFixData, Invoice.invoice_id == InvoiceFixData.invoice_id)
@@ -1054,4 +1096,61 @@ class RelationshipPaymentInvoiceRepository:
 
         except Exception as e:
             logging.error(f"get_relationship_payment_invoice_detail: {e}")
+            raise ErrorMessage.PAYMENT_NO_FOUND.value
+
+    def get_invoice_retention(self, invoice):
+        query = (
+            select(
+                CatTaxes.tax_number,
+                Invoice.subtotal,
+                Invoice.iva_amount,
+                Invoice.total,
+                Invoice.iva_amount_withheld.label("retention"),
+            )
+            .join(CatTaxes, CatTaxes.cat_tax_id == Invoice.iva_cat_taxes_id)
+            .where(Invoice.invoice_id == invoice)
+        )
+
+        return self.session.exec(query).one_or_none()
+
+    def Update_GF(self, payments):
+        try:
+
+            for payment in payments:
+
+                get_GF_relation = (
+                    select(func.coalesce(func.sum(PaymentInvoice.financial_expense), 0))
+                    .where(PaymentInvoice.payment_id == payment.payment_id)
+                    .group_by(PaymentInvoice.payment_id)
+                )
+
+                result = self.session.exec(get_GF_relation).one_or_none()
+
+                if float(payment.financial_expense) == result:
+                    query = select(Payment).where(
+                        Payment.payment_id == payment.payment_id
+                    )
+
+                    payment_data = self.session.exec(query).one_or_none()
+
+                    if payment_data:
+                        payment_data.financial_expense_apply = True
+                        self.session.add(payment_data)
+
+        except Exception as e:
+            logging.error(f"validate_GF: {e}")
+
+    def Validate_GF(self, payment):
+        try:
+            get_GF_relation = (
+                select(func.coalesce(func.sum(PaymentInvoice.financial_expense), 0))
+                .where(PaymentInvoice.payment_id == payment)
+                .group_by(PaymentInvoice.payment_id)
+            )
+
+            result = self.session.exec(get_GF_relation).one_or_none()
+            return result
+
+        except Exception as e:
+            logging.error(f"validate_GF: {e}")
             raise ErrorMessage.PAYMENT_NO_FOUND.value

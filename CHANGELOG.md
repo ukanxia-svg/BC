@@ -1,3 +1,341 @@
+## 0.80.5 (2024-08-27)
+
+### Fix
+
+- :bug: Actualizacion de version de protobus en requirements
+- :bug: correccion archivo make file
+- :bug: correccion de nombre
+- :bug: archivo make
+- :bug: Servicios de clientes para facturacion y notas de credito
+- :bug: Correccion cliente preferente por subsidiary
+
+## 0.80.4 (2024-08-27)
+
+### Fix
+
+- Se quitan datos de prueba y se corrige funcionalidad. Tarea Postmark.
+
+## 0.80.3 (2024-08-26)
+
+### Fix
+
+- Se quitan parametros sobrantes. Tarea Postmark.
+
+## 0.80.2 (2024-08-26)
+
+### Fix
+
+- se cambia ds-protobus a 2.32.1. Campo formatted-folio de postmark.
+
+## 0.80.1 (2024-08-23)
+
+### Fix
+
+- Tarea postmarked completada. Ajustes de Metodos
+- Se completa tarea postmark y campo formatted_folio
+- Tarea electronic_postmark y validaciones evento. Falta formatted_folio
+- Se atienden bugs de electronic_postmark v1 en dev
+- se corrigen errores del merge en action electronic_postmark
+- se complementan campos updated_by y updated_at
+
+## 0.80.0 (2024-08-22)
+
+### Feat
+
+- **Change-requirements-version**: Requirements version is changed
+
+## 0.79.2 (2024-08-22)
+
+### Fix
+
+- **Fixed-success-response**: Success response is changed
+
+## 0.79.1 (2024-08-22)
+
+### Fix
+
+- **added-space**: space is added
+- **deleted-spaces**: spaces are deleted
+- **changed-return**: return is changed
+- **deleted-space**: space ps deleted
+- **changed-ivapct**: ivapct is changed
+- **Correct-output-json-of-credit-notes**: output json of credit notes is corrected
+
+## 0.79.0 (2024-08-21)
+
+### Fix
+
+- **src/application/actions/custom_action.py**: fixes duplication problems
+
+## 0.78.1 (2024-08-21)
+
+### Fix
+
+- **CU-86dudx0nq_Calculo_Gasto_financiero_SAMP**: Resolve merge conflicts
+- **CU-86dudx0nq_Calculo_Gasto_financiero_SAMP**: Ajustes calculo del gasto financiero
+
+## 0.78.0 (2024-08-21)
+
+### Fix
+
+- **CU-86ducexnz-Ajustes-Pagos-JoseErnestoSamano**: Se suben cambios para la validacion de pago-factura e insertar pagares
+- **CU-86ducexnz-Ajustes-Pagos-JoseErnestoSamano**: Se suben cambios para la validacion de pago-factura e insertar pagares
+- **CU-86ducexnz-Ajustes-Pagos-JoseErnestoSamano**: Se suben cambios para la validacion de pago-factura e insertar pagares
+- **CU-86ducexnz-Ajustes-Pagos-JoseErnestoSamano**: Se suben cambios para la validacion de pago-factura e insertar pagares
+- **CU-86ducexnz-Ajustes-Pagos-JoseErnestoSamano**: Se suben cambios para la validacion de pago-factura e insertar pagares
+- **CU-86ducexnz-Ajustes-Pagos-JoseErnestoSamano**: Se acrualizan los cambios mencionados en aws
+- **CU-86ducexnz-Ajustes-Pagos-JoseErnestoSamano**: Se suben las correcciones mencionadas en aws
+- **CU-86ducexnz-Ajustes-Pagos-JoseErnestoSamano**: Se suben cambios para la validacion de pago-factura e insertar pagares
+- **CU-86ducexnz-Ajustes-Pagos-JoseErnestoSamano**: Se suben cambios de la validacion para la insercion en pagares
+- **CU-86ducexnz-Ajustes-Pagos-JoseErnestoSamano**: Se actualizan los cambios para el evento de insertar pago factura
+- **CU-86ducexnz-Ajustes-Pagos-JoseErnestoSamano**: Se sjben cambios de la validacion e insercion de facura pagare en pagos
+- **CU-86ducexnz-Ajustes-Pagos-JoseErnestoSamano**: Se agrega la vlidacion y la insercion de un pagare en relacion pagos y facturas
+- **CU-86ducexnz-Ajustes-Pagos-JoseErnestoSamano**: Se guardan cambios en mi rama
+- **CU-86du83jd8-Actualizacion-Status-JoseErnestoSamano**: Se realiza cambio de rama
+
+## 0.77.2 (2024-08-19)
+
+### Refactor
+
+- **Electronic-postmark-join-is-changed**: Electronic postmak join is changed
+- **Refactoring-of-credit-note-queries**: Credit note queries are improved
+
+## 0.77.1 (2024-08-19)
+
+### Fix
+
+- **CU-86dudx0nq_Calculo_Gasto_financiero_SAMP**: Merge de dev
+- **CU-86dudx0nq_Calculo_Gasto_financiero_SAMP**: se corrige el coalesce para gasto financiero y calculo del subtotal
+
+## 0.77.0 (2024-08-19)
+
+### Feat
+
+- actualizacion ds-protobus 2.22.0
+
+## 0.76.0 (2024-08-17)
+
+### Feat
+
+- eventos de salida de pagos y postmark
+
+## 0.75.0 (2024-08-16)
+
+### Feat
+
+- Refactored get customers
+
+### Fix
+
+- Redone old validation
+
+### Refactor
+
+- Last validation redone
+
+## 0.74.3 (2024-08-16)
+
+### Fix
+
+- **CU-86duaqfkp_Validacion_Retencion_SAMP**: Merge dev
+- **CU-86duaqfkp_Validacion_Retencion_SAMP**: Se añaden las validaciones para la aplicación del Gasto financiero
+
+## 0.74.2 (2024-08-16)
+
+### Refactor
+
+- **deleted-error-line**: error line is deleted
+
+## 0.74.1 (2024-08-16)
+
+### Fix
+
+- **fixed-credit-note-list**: credit note list is created
+- **merge**: Merge remote-tracking branch 'origin' into CU-86du91hg7-credit-notes-quick-view
+- **merge**: merge
+
+## 0.74.0 (2024-08-15)
+
+### Feat
+
+- **Electronic-postmark-insertion-refactoring**: Electronic postmark insertion in credit notes and invoices is refactored
+- **search-for-uuid_posmark-and-type_relation_sat**: search for uuid_posmark and type_relation_sat
+- **credit-note-json**: credit note json for ds-multipac
+- **process**: process
+- **You-see-the-JSON-in-the-terminal**: You see the JSON in the terminal
+- **json-process**: Credit note json updates are saved for ds-multipac
+- **json-xmml**: credit notes json xml
+- **merge**: merge
+
+### Fix
+
+- **merge**: Merge remote-tracking branch 'origin' into CU-86du5hna3-credit-notes-xml
+- **merge**: Merge remote-tracking branch 'origin' into CU-86du5hna3-credit-notes-xml
+- **merge**: Merge remote-tracking branch 'origin' into CU-86du5hna3-credit-notes-xml
+- **added-space**: space is added
+
+### Refactor
+
+- **undated-ds-protobus-version**: ds-protobus version is updated
+- **updated-create-credit-note**: create credit note is updated
+- **refact-atributtes-in-json**: json atributtes are refacted
+- **updated-json**: updated json
+- **electronic-postmark-insert**: Refactoring the code for the insertion to electronic postmark
+
+## 0.73.3 (2024-08-15)
+
+### Fix
+
+- se corrige palabra object en entidad contracts_invoice
+- Se verifica y ajusta actualizaciones de electronic_postmark Factura-Nota
+
+## 0.73.2 (2024-08-15)
+
+### Fix
+
+- :bug: Se agregar el tax number para hacer los calculos en el front end
+
+## 0.73.1 (2024-08-14)
+
+### Fix
+
+- **se-actualiza-requirements**: se actualiza ds-protobus
+- **se-añade-dominio-de-evento-para-invoices**: se añade dominio de evento para events_manager
+
+## 0.73.0 (2024-08-14)
+
+### Feat
+
+- **CU-86duaqfkp_Validacion_Retencion_SAMP**: Validacion del Gasto Financiero
+- **CU-86duaqfkp_Validacion_Retencion_SAMP**: Validacion retencion aplicación pago factura
+
+### Fix
+
+- **CU-86duaqfkp_Validacion_Retencion_SAMP**: Ajuste al query get_tax_by_subsidiary
+- **CU-86duaqfkp_Validacion_Retencion_SAMP**: merge dev
+- **CU-86duaqfkp_Validacion_Retencion_SAMP**: merge hacia dev
+- **CU-86duaqfkp_Validacion_Retencion_SAMP**: variables calculo retención
+- **CU-86duaqfkp_Validacion_Retencion_SAMP**: merge cambios dev
+
+## 0.72.0 (2024-08-13)
+
+### Feat
+
+- evento de salida de payments
+
+### Fix
+
+- actializacion de version de protobus 2.14.0
+
+## 0.71.2 (2024-08-12)
+
+### Fix
+
+- Se genera el PR de Validaciones Contracts
+- :bug: Correccion merge
+- :bug: correccion de merge
+- :bug: Correccion de validaciones en la creacion de facturas
+- Se corrigen errores del Merge de Validaciones de Contracts. Tarea Finalizada.
+- Correccion de errores del Merge en validacion de Contracts. Tarea Finalizada
+- Se corrigieron errores del merge de validaciones del contrats. Tarea finalizada.
+- correccion de merge. Tarea Validaciones Contracts completada.
+- Se corrigen errores, se ajustaron las validaciones de contracts y se termina la tarea.
+- Se ajustaron las validaciones de contracts y se termina la tarea
+- Se terminan las validaciones de contratos y sobregiro
+
+## 0.71.1 (2024-08-10)
+
+### Fix
+
+- correcciones de replica de system
+
+## 0.71.0 (2024-08-09)
+
+### Feat
+
+- se agregan sucursales, con relacion compañia-producto-sucursal
+- se replican compañias, con su relacion con productos, actualizacion y creacion
+- se replica la creacion/actualizacion de productos con compañias asociadas
+
+### Fix
+
+- modificaciones para obtener estatus genericos
+
+## 0.70.2 (2024-08-08)
+
+### Fix
+
+- **payments-bug**: payments bug is fixed
+
+## 0.70.1 (2024-08-07)
+
+### Fix
+
+- **CU-86du83jd8-Actualizacion-Status-JoseErnestoSamano**: Se actualiza un archivo y se quita una funcion ya no necesaria
+- **CU-86du83jd8-Actualizacion-Status-JoseErnestoSamano**: Se actualiza el evento para retornar los valores de TAX en invoice
+
+## 0.70.0 (2024-08-06)
+
+### Feat
+
+- **se-agrega-proceso-electronic-postmark**: se agrega proceso electronic postmark
+
+## 0.69.3 (2024-08-05)
+
+### Refactor
+
+- **changed-description-cc**: cc description changed to cost_center_description
+
+## 0.69.2 (2024-07-31)
+
+### Fix
+
+- carga de customer accounts
+- correccion en relacion de razon social con regimenes ficales
+
+## 0.69.1 (2024-07-30)
+
+### Fix
+
+- **CU-86du7qhw7_Actulizacion-entidades-bankdeposit_SAMP**: Actualizacion de entidades bankdeposit
+
+## 0.69.0 (2024-07-29)
+
+### Feat
+
+- **Fields-are-deleted**: Fields are deleted when creating a credit note
+- **status**: Status funcionality in credit memo and invoices
+
+### Fix
+
+- **deleted-import**: import is deleted
+
+## 0.68.0 (2024-07-29)
+
+### BREAKING CHANGE
+
+- Se actualizan los UUID en el archivo de status_enums a la nueva version V7
+
+### Fix
+
+- **CU-86du83jd8-Actualizacion-Status-JoseErnestoSamano**: Actualizacion de UUID
+
+## 0.67.0 (2024-07-29)
+
+### Feat
+
+- se agraga nueva version de protobus 1.37.2
+
+### Fix
+
+- actualizacion de guardado de cliente
+
+## 0.66.4 (2024-07-25)
+
+### Refactor
+
+- **remove-unnecessary-code-in-function**: Unnecessary code in fuction are removed
+
 ## 0.66.3 (2024-07-24)
 
 ### Fix

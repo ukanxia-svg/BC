@@ -1,8 +1,9 @@
 import logging
+import pendulum
 from result import Err
-from sqlalchemy import Table, MetaData, distinct
+from sqlalchemy import Table, MetaData, distinct, text
 from sqlalchemy.orm import aliased
-from sqlmodel import select, func
+from sqlmodel import Session, select, func
 
 from domain.entities.catalogs.cat_conversion_type import cat_conversion_type
 from domain.entities.catalogs.cat_moneda_sat import CatMonedaSat
@@ -36,7 +37,7 @@ from domain.entities.filter import (
     FilterInvoiceForCFDIRelationship,
     FilterPolicyByClassification,
 )
-from domain.utils.constants import SCHEMA_BILLING
+from domain.utils.constants import SCHEMA_BILLING, TZ
 from datetime import datetime
 
 from domain.utils.query_builder import QueryBuilder, apply_strategies
@@ -54,7 +55,7 @@ class InvoiceRepository(BaseRepository):
         self.session_manager = session
 
     def insert(self, data_entity):
-        self.session_manager.session.add(data_entity)
+        self.session_manager.session.add(data_entity) 
 
     def get_invoice_detail_by_invoice_id(self, invoice_id):
 
@@ -473,7 +474,7 @@ class InvoiceRepository(BaseRepository):
 
         query = (
             select(
-                distinct(Invoices.invoice_id).label("invoice_id"),
+                Invoices.invoice_id.label("invoice_id"),
                 Invoices.folio,
                 Invoices.customer_id,
                 Invoices.object_status_id,
@@ -489,12 +490,8 @@ class InvoiceRepository(BaseRepository):
                 Invoices.ieps_amount,
                 Invoices.iva_amount_withheld,
                 Invoices.iva_cat_taxes_id,
-                func.coalesce(InvoiceDetails.ieps_cat_taxes_id, None).label(
-                    "ieps_cat_taxes_id"
-                ),
-                func.coalesce(InvoiceDetails.withheld_iva_cat_taxes_id, None).label(
-                    "withheld_iva_cat_taxes_id"
-                ),
+                InvoiceDetails.ieps_cat_taxes_id,
+                InvoiceDetails.withheld_iva_cat_taxes_id,
                 Invoices.cat_metodopago_sat_id,
                 Invoices.cat_formapago_sat_id,
                 Invoices.cat_moneda_sat_id,
@@ -578,9 +575,6 @@ class InvoiceRepository(BaseRepository):
         invoices = []
         for item in raw_invoices:
             invoice_dict = item._asdict()
-            invoice_dict["subtotal"] = float(invoice_dict["subtotal"])
-            invoice_dict["total"] = float(invoice_dict["total"])
-            invoice_dict["iva_amount"] = float(invoice_dict["iva_amount"])
             invoices.append(invoice_dict)
 
         if len(invoices) > 0:
@@ -760,8 +754,7 @@ class InvoiceRepository(BaseRepository):
             }
             for policy in results
         ]
-
-    def invoice_update_by_postmark(self, cfdi_id, postmark_date, folio):
+    def invoice_update_by_postmark(self, cfdi_id, postmark_date, folio, user):
         table = Invoices
         query_builder = QueryBuilder(table)
         query_builder.add_select_columns(Invoices.invoice_id, Invoices)
@@ -778,6 +771,18 @@ class InvoiceRepository(BaseRepository):
             if invoice_instance:
                 invoice_instance.date_invoice = postmark_date
                 invoice_instance.folio = folio
+                invoice_instance.updated_at = pendulum.now(tz=TZ)
+                invoice_instance.updated_by = user
+
+        self.session_manager.session.commit()
+        query = query_builder.build()
+
+        query = select(InvoiceFixData).where(InvoiceFixData.invoice_id == cfdi_id)
+        results = self.session_manager.session.exec(query).all()
+        for invoice_fixed_data_result in results:
+            if invoice_fixed_data_result:
+                invoice_fixed_data_result.updated_at = pendulum.now(tz=TZ)
+                invoice_fixed_data_result.updated_by = user
 
         self.session_manager.session.commit()
         query = query_builder.build()
@@ -813,14 +818,14 @@ class InvoiceFixDataRepository(BaseRepository):
         super().__init__(model, session)
         self.session_manager = session
 
-    def update_by_postmark(self, data):
+    def update_by_postmark(self, data, user):
         query = select(InvoiceFixData).where(
             InvoiceFixData.invoice_fixed_data_id
             == data.InvoiceFixData.invoice_fixed_data_id
         )
         updated_data = self.session_manager.session.exec(query).one()
 
-        updated_data.formatted_folio = data.formatted_folio
+        updated_data.formatted_folio = data.InvoiceFixData.formatted_folio
 
         self.session_manager.session.add(data.InvoiceFixData)
         self.session_manager.session.commit()
@@ -861,13 +866,17 @@ class InvoiceBalanceRepository:
             )
 
             total_invoice = self.session_manager.exec(total_invoice).one_or_none()
+            total_payment = 0
 
             if payment_invoice_related:
 
                 for payment_invoice in payment_invoice_related:
 
                     total_relationship = round(
-                        payment_invoice.amount_related,  # + tax_amount + gasto financiero - retención
+                        (
+                            payment_invoice.amount_related
+                            + payment_invoice.financial_expense
+                        ),
                         2,
                     )
 
@@ -896,11 +905,11 @@ class InvoiceBalanceRepository:
 
                     total_payment += total_relationship
 
-                balance = round(
-                    float(total_invoice)
-                    - (float(total_payment) + float(credit_note_related)),
-                    2,
-                )
+            balance = round(
+                float(total_invoice)
+                - (float(total_payment) + float(credit_note_related)),
+                2,
+            )
 
             return balance, total_invoice
         except Exception as e:

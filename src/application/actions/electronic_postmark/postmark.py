@@ -1,28 +1,76 @@
+from venv import logger
+
 from application.actions.custom_action import register_action
+from application.events_manager import DOMAIN_EVENTS
+from domain.entities.electronic_postmark.electronic_postmark_entities import ElectronicDocumentPostmarked
 from domain.repositories.electronic_postmark.electronic_postmark import ElectronicPostmarkRepository
 from domain.utils.constants import ErrorCode
+from domain.utils.data_sanitization_utils import deep_type_to_string
 from infrastructure.session_manager import SessionManager
 from domain.entities.invoice.electronic_postmark import ElectronicPostmark
 from result import Ok, Err
 
-from domain.utils.replace_to_str import replace_to_str
-
-@register_action("billing-collect.electronic-postmark.update.in")
+@register_action("ds-multipac.electronic-document.answer.out")
 def update_electronic_postmark(data, context):
-    with SessionManager() as session_manager:
+    try:
+        with SessionManager() as session_manager:
+            logger.info(data)
 
-        if(data.get("document_name") and data.get("uuid_postmark") and
-           data.get("postmark_date") and data.get("folio")):
-            electronic_postmark_repository = ElectronicPostmarkRepository(session_manager)
+            if(data.get("tracking_folio") and data.get("electronic_postmark_id")):
+                electronic_postmark_repository = ElectronicPostmarkRepository(session_manager)
 
-            electronic_postmark_repository.electronic_postmark_update(
-                ElectronicPostmark(**{
-                    "document_name": data.get("document_name"),
-                    "uuid_postmark": data.get("uuid_postmark"),
-                    "postmark_date": data.get("postmark_date")
-                }),
-                data.get("folio")
-            )
-            return Ok("Postmark updated successfully")
+                electronic_postmark_repository.electronic_postmark_update(
+                    ElectronicPostmark(**data),
+                data.get("folio"),
+                context.get("email")
+                )
+
+                return data_for_event_domain(data, electronic_postmark_repository)
+            
+            else:
+                return Err(ErrorCode.MISSING_ARGUMENTS.value)
+    except Exception as e:
+        logger.error(f" Error: {e}, event: ds-multipac.electronic-document.answer.out")
+        return Err(ErrorCode.INTERNAL_ERROR.value)
+        
+    
+def data_for_event_domain(data, electronic_postmark_repository):
+    try:
+        electronic_postmark_id = data.get("electronic_postmark_id") if data.get("electronic_postmark_id") else None
+        uuid_postmark = data.get("uuid_postmark") if data.get("uuid_postmark") else None
+
+        if electronic_postmark_id != None and electronic_postmark_id != '' and uuid_postmark != None and uuid_postmark != '':
+            formatted_folio, error = electronic_postmark_repository.get_postmarked_document(electronic_postmark_id)
+
+            if error is None or error == '' or uuid_postmark is None or uuid_postmark == '':
+                logger.info(f"postmarked:{data}")
+                if electronic_postmark_id:                
+
+                    data_to_send = ElectronicDocumentPostmarked(
+                        electronic_postmark_id = data.get("electronic_postmark_id"),
+                        document_name = data.get("document_name"),
+                        folio = data.get("folio"),
+                        serie = data.get("serie"),
+                        document_type = data.get("serie"),
+                        send_date = data.get("send_date"),
+                        last_answer_date = data.get("last_answer_date"),
+                        cfdi_id = data.get("cfdi_id"),
+                        cat_document_type_id = data.get("cat_document_type_id"),
+                        uuid_postmark = data.get("uuid_postmark"),
+                        tracking_folio = data.get("tracking_folio"),
+                        country = data.get("country"),
+                        operation_type = data.get("operation_type"),
+                        formatted_folio = formatted_folio['formatted_folio']
+                )
+                logger.info(f"json_salida:{data_to_send.model_dump()}")
+
+                DOMAIN_EVENTS["ds-multipac.electronic-document.answer.out"][0]["data"] = (deep_type_to_string(data_to_send.model_dump()))
+                return Ok("Postmark updated successfully")
+            else:
+                raise Exception(f"{ErrorCode.ERROR_MESSAGE_POSTMARK_STAMPED.value}")
         else:
-            return Err(ErrorCode.MISSING_ARGUMENTS.value)
+            raise Exception(f"{ErrorCode.ERROR_MESSAGE_POSTMARK_STAMPED.value}")
+    
+    except Exception as e:
+        logger.error(f"{str(e)}")
+        return Err(f"{ErrorCode.UNEXPECTED_ERROR.value}: {str(e)}")

@@ -66,7 +66,7 @@ class Customers(ModelBase, table=True):
         back_populates="link_customers"
     )
     cat_customer_classification_id: Optional[uuid.UUID] = Field(default=None)
-    customer_diamond: Optional[int] = Field(default=None)
+    customer_diamond: Optional[int] = Field(default=0)
 
 class BaseEntity(Base):
     __table_args__ = {"schema": SCHEMA_BILLING, "extend_existing": True}

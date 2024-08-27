@@ -35,3 +35,5 @@ class Contract(ModelBase, table=True):
     year: Optional[str] = Field(default=None)
     amount: Optional[int] = Field(default=None)
     comments: Optional[str] = Field(default=None)
+    overbill_authorization: Optional[bool] = Field(default=None)
+    overbill_amount: Optional[int] = Field(default=None)
