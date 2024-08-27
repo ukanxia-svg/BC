@@ -1,3 +1,9 @@
+## 0.80.4 (2024-08-27)
+
+### Fix
+
+- Se quitan datos de prueba y se corrige funcionalidad. Tarea Postmark.
+
 ## 0.80.3 (2024-08-26)
 
 ### Fix
