@@ -36,8 +36,7 @@ def update_electronic_postmark(data, context):
     
 def data_for_event_domain(data, electronic_postmark_repository):
     try:
-        electronic_postmark_id = data.get("electronic_postmark_id") if data.get("electronic_postmark_id") else None #electronic_postmark_id FACTURA
-        electronic_postmark_id = '066bf854-aedb-7cb8-8000-caa3a05f446f' #electronic_postmark_id NOTA
+        electronic_postmark_id = data.get("electronic_postmark_id") if data.get("electronic_postmark_id") else None
         uuid_postmark = data.get("uuid_postmark") if data.get("uuid_postmark") else None
 
         if electronic_postmark_id != None and electronic_postmark_id != '' and uuid_postmark != None and uuid_postmark != '':
