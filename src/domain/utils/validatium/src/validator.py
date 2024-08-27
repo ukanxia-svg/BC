@@ -16,7 +16,7 @@ class Validator:
         return query
 
     def validate_field(self, field_name, variables, session, errors, data, validation_config):
-        if field_name=='customer_with_name_address':
+        if field_name=='clave_unidad':
             print(field_name)
         validation = ValidationFactory.create_validation(validation_config, variables)
         model = self.model_map[validation['model']]

@@ -16,7 +16,6 @@ ACTION_MAP = {
     "search.in": search_entities,
 }
 
-
 def register_action(name=None):
     if name is None:
         raise ValueError("Action name must be provided")

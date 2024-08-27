@@ -1,6 +1,6 @@
 import json
 from decimal import Decimal, InvalidOperation
-from typing import re
+import re
 
 from sqlalchemy.sql import operators
 
@@ -32,31 +32,85 @@ from domain.utils.business_constants import Business_constants
 from domain.utils.data_sanitization_utils import sanatize_data
 from domain.utils.validation_data import is_numeric
 
-def validate_missing_fields(record, errors):
-    if 'OBSERVACIONES' not in record:
-        errors['OBSERVACIONES'] = {
-            "error": True,
-            "code": "MISSING_OBSERVACIONES"
-        }
-    if 'CONCEPTO' not in record:
-        errors['CONCEPTO'] = {
-            "error": True,
-            "code": "MISSING_CONCEPTO"
-        }
+def validate_main_record_fields(record, errors):
+    fields_to_validate = [
+        "RFC", "ID", "TASA_IVA", "MONEDA", "RI", "TIPOINGRESO", "TIPOFACT",
+        "SUBTIPOFACT", "CLASEOPERACION", "CP", "USO", "MPAGO", "SERIE",
+        "OBSERVACIONES","FORMA","AREA","SOLICITAFACT"
+    ]
+
+    for field in fields_to_validate:
+        if field not in record or not record[field]:
+            errors[field] = {
+                "error": True,
+                "code": f"MISSING_{field}"
+            }
+
+def validate_batch_invoice_details(record, errors):
+    detail_fields_to_validate = ["CANTIDAD", "PRECIOUNITARIO", "DESCUENTO", "PRODUCTO", "MEDIDA"]
+
+    # Validar si BatchInvoiceDetailData no existe o no es una lista válida
+    if 'BatchInvoiceDetailData' not in record or not isinstance(record['BatchInvoiceDetailData'], list):
+        errors['BatchInvoiceDetailData'] = []
+        missing_detail_errors = {field: {"error": True, "code": f"MISSING_{field}"} for field in detail_fields_to_validate}
+        errors['BatchInvoiceDetailData'].append(missing_detail_errors)
+    else:
+        # Validar si los campos faltan en cada objeto de BatchInvoiceDetailData
+        for detail in record['BatchInvoiceDetailData']:
+            detail_errors = {}
+            for field in detail_fields_to_validate:
+                if field not in detail or not detail[field]:
+                    detail_errors[field] = {
+                        "error": True,
+                        "code": f"MISSING_{field}"
+                    }
+
+            if detail_errors:
+                if 'BatchInvoiceDetailData' not in errors:
+                    errors['BatchInvoiceDetailData'] = []
+                errors['BatchInvoiceDetailData'].append(detail_errors)
+
 
 
 def validate_contrato_based_on_cc(record, errors):
     cc = record.get('CC')
     contrato = record.get('CONTRATO')
 
-    if cc in [None, '0']:
-        if not contrato:
+    if not cc or cc.strip() == '':
+        # Si CC está vacío o no existe, CONTRATO es obligatorio
+        if not contrato or contrato.strip() == '':
             errors['CONTRATO'] = {
                 "error": True,
                 "code": "CONTRATO_REQUIRED"
             }
     else:
-        record.pop('CONTRATO', None)
+        # Si CC tiene un valor, podemos eliminar CONTRATO si es que existe y está vacío
+        if not contrato or contrato.strip() == '':
+            record.pop('CONTRATO', None)
+
+
+def validate_tipocambio(record, errors):
+    moneda = record.get('MONEDA')
+    tipocambio = record.get('TIPOCAMBIO')
+
+    if moneda == 'MXN':
+        if tipocambio != '1':
+            errors['TIPOCAMBIO'] = {
+                "error": True,
+                "code": "TIPOCAMBIO_MUST_BE_ONE_FOR_MXN"
+            }
+    else:
+        try:
+            if not tipocambio or float(tipocambio) <= 0:
+                errors['TIPOCAMBIO'] = {
+                    "error": True,
+                    "code": "TIPOCAMBIO_REQUIRED_FOR_NON_MXN"
+                }
+        except ValueError:
+            errors['TIPOCAMBIO'] = {
+                "error": True,
+                "code": "TIPOCAMBIO_MUST_BE_NUMERIC"
+            }
 
 
 def validate_public_general(record, session, errors):
@@ -153,21 +207,22 @@ def validate_exchange_rate(record):
 def validate_rfc(record):
     rfc = record.get("RFC")
     if rfc and isinstance(rfc, str):
-        rfc_sin_guiones = rfc.replace("-", "")
-        if len(rfc_sin_guiones) not in [12, 13]:
+        rfc_cleaned = rfc.replace("-", "")
+        # Expresiones regulares para validar RFC de personas físicas y morales
+        rfc_regex = re.compile(r'^(?:[A-ZÑ&]{3}|[A-ZÑ&]{4})\d{6}(?:[0-9A-Z]{3})$')
+
+        if not rfc_regex.match(rfc_cleaned):
             record["RFC"] = {
                 "error": True,
-                "code": "INVALID_RFC_LENGTH"
+                "code": "INVALID_RFC_FORMAT"
             }
         else:
-            record["RFC"] = rfc_sin_guiones
-    elif not isinstance(rfc, str):
+            record["RFC"] = rfc_cleaned  # RFC válido y limpio sin guiones
+    else:
         record["RFC"] = {
             "error": True,
             "code": "RFC_NOT_STRING"
         }
-
-
 def validate_product(record, session, errors):
     product_id = record.get("PRODUCTO")
     if product_id:
@@ -222,8 +277,6 @@ def validate(
 
 
 def validate_field(field_name, record, session, errors, data):
-    if field_name=='RFC':
-        print('x')
     field_validations = {
         "RFC": {
             "model": CustomerNames,
@@ -238,7 +291,7 @@ def validate_field(field_name, record, session, errors, data):
                 "short_name": (operators.eq, clean_record_value(record.get("ID"))),
                 "object_status_id": (
                     operators.eq,
-                    "fa81c17a-8a85-4329-9b07-3612251ccfbf",
+                    "01905186-4ff0-7041-93a3-404eff394ff9",
                 ),
             },
             "joins": None,
@@ -251,7 +304,7 @@ def validate_field(field_name, record, session, errors, data):
                 "tax_number": (operators.eq, clean_record_value(record.get("TASA_IVA"))),
                 "object_status_id": (
                     operators.eq,
-                    "fa81c17a-8a85-4329-9b07-3612251ccfbf",
+                    "01905186-4ff0-7041-93a3-404eff394ff9",
                 ),
             },
             "joins": None,
@@ -264,7 +317,7 @@ def validate_field(field_name, record, session, errors, data):
                 "short_name": (operators.eq, clean_record_value(record.get("MONEDA"))),
                 "object_status_id": (
                     operators.eq,
-                    "fa81c17a-8a85-4329-9b07-3612251ccfbf",
+                    "01905186-4ff0-7041-93a3-404eff394ff9",
                 ),
             },
             "joins": None,
@@ -277,7 +330,7 @@ def validate_field(field_name, record, session, errors, data):
                 "formapago_sat": (operators.eq, clean_record_value(record.get("FORMA"))),
                 "object_status_id": (
                     operators.eq,
-                    "fa81c17a-8a85-4329-9b07-3612251ccfbf",
+                    "01905186-4ff0-7041-93a3-404eff394ff9",
                 ),
             },
             "joins": None,
@@ -302,7 +355,7 @@ def validate_field(field_name, record, session, errors, data):
                 "short_name": (operators.eq, clean_record_value(record.get("TIPOINGRESO"))),
                 "object_status_id": (
                     operators.eq,
-                    "fa81c17a-8a85-4329-9b07-3612251ccfbf",
+                    "01905186-4ff0-7041-93a3-404eff394ff9",
                 ),
             },
             "joins": None,
@@ -315,7 +368,7 @@ def validate_field(field_name, record, session, errors, data):
                 "short_name": (operators.eq, clean_record_value(record.get("TIPOFACT"))),
                 "object_status_id": (
                     operators.eq,
-                    "fa81c17a-8a85-4329-9b07-3612251ccfbf",
+                    "01905186-4ff0-7041-93a3-404eff394ff9",
                 ),
             },
             "joins": [
@@ -339,7 +392,7 @@ def validate_field(field_name, record, session, errors, data):
                 "short_name": (operators.eq, clean_record_value(record.get("SUBTIPOFACT"))),
                 "object_status_id": (
                     operators.eq,
-                    "fa81c17a-8a85-4329-9b07-3612251ccfbf",
+                    "01905186-4ff0-7041-93a3-404eff394ff9",
                 ),
             },
             "joins": None,
@@ -358,7 +411,7 @@ def validate_field(field_name, record, session, errors, data):
                 ),
                 "object_status_id": (
                     operators.eq,
-                    "fa81c17a-8a85-4329-9b07-3612251ccfbf",
+                    "01905186-4ff0-7041-93a3-404eff394ff9",
                 ),
             },
             "joins": None,
@@ -391,7 +444,7 @@ def validate_field(field_name, record, session, errors, data):
                 "usocfdi_sat": (operators.eq, clean_record_value(record.get("USO"))),
                 "object_status_id": (
                     operators.eq,
-                    "fa81c17a-8a85-4329-9b07-3612251ccfbf",
+                    "01905186-4ff0-7041-93a3-404eff394ff9",
                 ),
             },
             "joins": None,
@@ -405,7 +458,7 @@ def validate_field(field_name, record, session, errors, data):
                 "short_name": (operators.eq, clean_record_value(record.get("MPAGO"))),
                 "object_status_id": (
                     operators.eq,
-                    "fa81c17a-8a85-4329-9b07-3612251ccfbf",
+                    "01905186-4ff0-7041-93a3-404eff394ff9",
                 ),
             },
             "joins": None,
@@ -421,7 +474,7 @@ def validate_field(field_name, record, session, errors, data):
                 "short_name": (operators.eq, clean_record_value(record.get("SERIE"))),
                 "object_status_id": (
                     operators.eq,
-                    "fa81c17a-8a85-4329-9b07-3612251ccfbf",
+                    "01905186-4ff0-7041-93a3-404eff394ff9",
                 ),
             },
             "joins": None,
@@ -449,7 +502,7 @@ def validate_field(field_name, record, session, errors, data):
                 "claveunidad_sat": (operators.eq, clean_record_value(record.get("MEDIDA"))),
                 "object_status_id": (
                     operators.eq,
-                    "fa81c17a-8a85-4329-9b07-3612251ccfbf",
+                    "01905186-4ff0-7041-93a3-404eff394ff9",
                 ),
             },
             "joins": None,
@@ -465,7 +518,7 @@ def validate_field(field_name, record, session, errors, data):
                 "regimenfiscal_sat": (operators.eq, clean_record_value(record.get("REGIMEN_CA"))),
                 "object_status_id": (
                     operators.eq,
-                    "fa81c17a-8a85-4329-9b07-3612251ccfbf",
+                    "01905186-4ff0-7041-93a3-404eff394ff9",
                 ),
             },
             "joins": None,
@@ -519,7 +572,6 @@ def validate_field(field_name, record, session, errors, data):
                         else:
                             data[json_field] = str(res[result_field])
 
-
 def batch_validation(session, data, errors):
     if isinstance(data, str):
         data = json.loads(data)
@@ -528,6 +580,7 @@ def batch_validation(session, data, errors):
         record_errors = {}
         updates = []
 
+        # Validaciones específicas de tu lógica previa
         validate_public_general(record, session, record_errors)
 
         for field_name in list(record.keys()):
@@ -555,11 +608,18 @@ def batch_validation(session, data, errors):
             else:
                 validate_field(field_name, record, session, record_errors, record)
 
+        # Validaciones adicionales
         validate_rfc(record)
         validate_observations(record)
         validate_exchange_rate(record)
 
-        validate_missing_fields(record, record_errors)
+        # Validar campos del registro principal
+        validate_main_record_fields(record, record_errors)
+
+        # Validar los detalles de BatchInvoiceDetailData
+        validate_batch_invoice_details(record, record_errors)
+
+        # Otras validaciones específicas
         validate_contrato_based_on_cc(record, record_errors)
         validate_public_general(record, session, record_errors)
 

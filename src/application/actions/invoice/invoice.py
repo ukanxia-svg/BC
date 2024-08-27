@@ -93,14 +93,14 @@ def invoice_created(data, context):
 def process_invoice_data(data, context):
     try:
         # Valida el JSON
-        is_valid, validation_errors = validate_json(data)
-
-        if is_valid:
-            print("Todos los campos con datos son válidos.")
-        else:
-            print("Hay campos con datos que están vacíos o nulos:")
-            for error in validation_errors:
-                print(error)
+        # is_valid, validation_errors = validate_json(data)
+        #
+        # if is_valid:
+        #     print("Todos los campos con datos son válidos.")
+        # else:
+        #     print("Hay campos con datos que están vacíos o nulos:")
+        #     for error in validation_errors:
+        #         print(error)
 
         if not validate_json(data):
             raise ValueError("JSON inválido: contiene campos vacíos o nulos")
@@ -180,31 +180,29 @@ def process_invoice_data(data, context):
                             repository,
                     ):
                         for details in data_invoice_details:
-                            detail_quantity = details.get("quantity")
-                            detail_unit_price = details.get("unit_price")
-                            detail_discount = replace_none(details.get("discount", "0"))
-                            detail_tasa_iva_witheld = replace_none(
-                                details.get("iva_amount_withheld", "0")
-                            )
-                            detail_tasa_iva_ieps = replace_none(
-                                details.get("ieps_amount"), "0"
-                            )
+                            # Obtener y asegurar que todos los valores numéricos sean tratados correctamente
+                            detail_quantity = details.get("quantity", "0") or "0"
+                            detail_unit_price = details.get("unit_price", "0") or "0"
+                            detail_discount = replace_none(details.get("discount", "0"), "0")
 
-                            detail_subtotal = Decimal(detail_quantity) * Decimal(
-                                detail_unit_price
-                            )
-                            detial_calculated_iva_witheld = Decimal(
-                                detail_tasa_iva_witheld
-                            ) * Decimal(detail_subtotal)
-                            detail_calculated_iva_ieps = Decimal(
-                                detail_tasa_iva_ieps
-                            ) * Decimal(detail_subtotal)
+                            # Obtener valores de IVA retenido y IEPS, garantizando que sean adecuados para los cálculos
+                            iva_amount_withheld = details.get("iva_amount_withheld", "0") or "0"
+                            detail_tasa_iva_witheld = replace_none(iva_amount_withheld, "0")
 
-                            invoice_calculated_iva_witheld += (
-                                detial_calculated_iva_witheld
-                            )
+                            ieps_amount = details.get("ieps_amount", "0") or "0"
+                            detail_tasa_iva_ieps = replace_none(ieps_amount, "0")
+
+                            # Cálculo del subtotal para cada detalle
+                            detail_subtotal = Decimal(detail_quantity) * Decimal(detail_unit_price)
+
+                            # Cálculos de los impuestos retenidos y contribuidos
+                            detail_calculated_iva_witheld = Decimal(detail_tasa_iva_witheld) * detail_subtotal
+                            detail_calculated_iva_ieps = Decimal(detail_tasa_iva_ieps) * detail_subtotal
+
+                            # Acumulando los valores calculados a los totales de la factura
+                            invoice_calculated_iva_witheld += detail_calculated_iva_witheld
                             invoice_calculated_iva_ieps += detail_calculated_iva_ieps
-                            subtotal += Decimal(detail_subtotal)
+                            subtotal += detail_subtotal
                             discount += Decimal(detail_discount)
 
                 iva = float(subtotal) * tasa_iva
@@ -310,10 +308,10 @@ def create_data_set_send(data, data_invoice, data_invoice_details, data_invoice_
             calle=data_invoice_fixed.street,
             localidad=data_invoice_fixed.locality,
             municipio=data_invoice_fixed.borough,
-            numero_interior=data_invoice_fixed.indoor_number,
+            numero_interior=data_invoice_fixed.indoor_number,# NONE
             numero_exterior=data_invoice_fixed.outdoor_number,
             pais=data_invoice_fixed.country,
-            regimen_fiscal=data.get("invoice_fixed_data").get("regimen_fiscal_value"),
+            regimen_fiscal=data.get("invoice_fixed_data").get("regimen_fiscal_value"),#NONE
             usocfdi_sat=data.get("invoice_fixed_data").get("usocfdi_sat"),
             name=data_invoice_fixed.name,
             rfc=data_invoice_fixed.rfc,

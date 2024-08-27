@@ -3,7 +3,7 @@ import json
 from uuid_extensions import uuid7
 
 
-def build_invoice_data(recordsx):
+def build_invoice_data(records):
     invoice_data = []
 
     for record in records:
@@ -35,7 +35,7 @@ def build_invoice_data(recordsx):
             "cat_metodopago_sat_id": "",
             "metodo_pago_value": record.get("MPAGO", ""),
             "company_id": record.get("RI", ""),
-            "subsidiary_id": "",
+            "subsidiary_id": "019055d0-7a3c-7972-87f3-b52706b4fc67",
             "product_id": "",
             "regimen_fiscal_emisor_value": "",
             "cost_center": record.get("CC", ""),
@@ -119,40 +119,40 @@ def build_invoice_data(recordsx):
 
     return json.dumps({"invoice": invoice_data}, indent=4)
 
-
-# Ejemplo de uso:
-records = [
-    {
-        "ID": "Jorge",
-        "RFC": "XAXX010101000",
-        "OBSERVACIONES": "ALQUILER PLANTA GENERADORA ENERGIA, LQCM, COMPLEMENTO MAYO 2024",
-        "TASA_IVA": "0.16",
-        "CC": "2497",
-        "MONEDA": "MXN",
-        "FORMA": "99",
-        "RI": "500",
-        "AREA": "GCTER",
-        "TIPOCAMBIO": "1",
-        "TIPOINGRESO": "demo",
-        "TIPOFACT": "NOXXX",
-        "SUBTIPOFACT": "SPIXXX",
-        "CLASEOPERACION": "GAFSXXX",
-        "CP": "64410",
-        "SOLICITAFACT": "1120400",
-        "USO": "G03",
-        "MPAGO": "PPD",
-        "SERIE": "AZ",
-        "BatchInvoiceDetailData": [
-            {
-                "CANTIDAD": "1",
-                "PRECIOUNITARIO": "29480",
-                "DESCUENTO": "0",
-                "PRODUCTO": "14111704",
-                "MEDIDA": "H87",
-                "CONCEPTO": "ALQUILER PLANTA GENERADORA ENERGIA, LQCM, COMPLEMENTO MAYO 2024"
-            }
-        ]
-    }
-]
-
-print(build_invoice_data(records))
+#
+# # Ejemplo de uso:
+# records = [
+#     {
+#         "ID": "Jorge",
+#         "RFC": "XAXX010101000",
+#         "OBSERVACIONES": "ALQUILER PLANTA GENERADORA ENERGIA, LQCM, COMPLEMENTO MAYO 2024",
+#         "TASA_IVA": "0.16",
+#         "CC": "2497",
+#         "MONEDA": "MXN",
+#         "FORMA": "99",
+#         "RI": "500",
+#         "AREA": "GCTER",
+#         "TIPOCAMBIO": "1",
+#         "TIPOINGRESO": "demo",
+#         "TIPOFACT": "NOXXX",
+#         "SUBTIPOFACT": "SPIXXX",
+#         "CLASEOPERACION": "GAFSXXX",
+#         "CP": "64410",
+#         "SOLICITAFACT": "1120400",
+#         "USO": "G03",
+#         "MPAGO": "PPD",
+#         "SERIE": "AZ",
+#         "BatchInvoiceDetailData": [
+#             {
+#                 "CANTIDAD": "1",
+#                 "PRECIOUNITARIO": "29480",
+#                 "DESCUENTO": "0",
+#                 "PRODUCTO": "14111704",
+#                 "MEDIDA": "H87",
+#                 "CONCEPTO": "ALQUILER PLANTA GENERADORA ENERGIA, LQCM, COMPLEMENTO MAYO 2024"
+#             }
+#         ]
+#     }
+# ]
+#
+# print(build_invoice_data(records))

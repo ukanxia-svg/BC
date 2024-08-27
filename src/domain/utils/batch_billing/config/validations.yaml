@@ -37,6 +37,7 @@ validations:
       - CustomerNames.customer_id
       - CustomerAddressPreference.customer_address_id
       - Customers.name
+      - Customers.short_name
       - Customers.rfc
 
   #

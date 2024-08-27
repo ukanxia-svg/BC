@@ -228,7 +228,7 @@ def validate_field(field_name, record, session, errors, data):
                 "short_name": (operators.eq, clean_record_value(record.get("short_name"))),
                 "object_status_id": (
                     operators.eq,
-                    "fa81c17a-8a85-4329-9b07-3612251ccfbf",
+                    "01905186-4ff0-7041-93a3-404eff394ff9",
                 ),
             },
             "joins": None,
@@ -276,7 +276,7 @@ def validate_field(field_name, record, session, errors, data):
                 "tax_number": (operators.eq, clean_record_value(record.get("tax_number"))),
                 "object_status_id": (
                     operators.eq,
-                    "fa81c17a-8a85-4329-9b07-3612251ccfbf",
+                    "01905186-4ff0-7041-93a3-404eff394ff9",
                 ),
             },
             "joins": None,
@@ -310,7 +310,7 @@ def validate_field(field_name, record, session, errors, data):
                 "claveunidad_sat": (operators.eq, clean_record_value(record.get("clave_unidad_value"))),
                 "object_status_id": (
                     operators.eq,
-                    "fa81c17a-8a85-4329-9b07-3612251ccfbf",
+                    "01905186-4ff0-7041-93a3-404eff394ff9",
                 ),
             },
             "joins": None,
@@ -329,7 +329,7 @@ def validate_field(field_name, record, session, errors, data):
                 "short_name": (operators.eq, clean_record_value(record.get("moneda_value"))),
                 "object_status_id": (
                     operators.eq,
-                    "fa81c17a-8a85-4329-9b07-3612251ccfbf",
+                    "01905186-4ff0-7041-93a3-404eff394ff9",
                 ),
             },
             "joins": None,
@@ -342,7 +342,7 @@ def validate_field(field_name, record, session, errors, data):
                 "formapago_sat": (operators.eq, clean_record_value(record.get("forma_pago_value"))),
                 "object_status_id": (
                     operators.eq,
-                    "fa81c17a-8a85-4329-9b07-3612251ccfbf",
+                    "01905186-4ff0-7041-93a3-404eff394ff9",
                 ),
             },
             "joins": None,
@@ -374,7 +374,7 @@ def validate_field(field_name, record, session, errors, data):
                 "short_name": (operators.eq, clean_record_value(record.get("TIPOINGRESO"))),
                 "object_status_id": (
                     operators.eq,
-                    "fa81c17a-8a85-4329-9b07-3612251ccfbf",
+                    "01905186-4ff0-7041-93a3-404eff394ff9",
                 ),
             },
             "joins": None,
@@ -387,7 +387,7 @@ def validate_field(field_name, record, session, errors, data):
                 "short_name": (operators.eq, clean_record_value(record.get("cat_invoice_type_id"))),
                 "object_status_id": (
                     operators.eq,
-                    "fa81c17a-8a85-4329-9b07-3612251ccfbf",
+                    "01905186-4ff0-7041-93a3-404eff394ff9",
                 ),
             },
             "joins": None,
@@ -401,7 +401,7 @@ def validate_field(field_name, record, session, errors, data):
                 "short_name": (operators.eq, clean_record_value(record.get("cat_invoice_subcategory_id"))),
                 "object_status_id": (
                     operators.eq,
-                    "fa81c17a-8a85-4329-9b07-3612251ccfbf",
+                    "01905186-4ff0-7041-93a3-404eff394ff9",
                 ),
             },
             "joins": None,
@@ -420,7 +420,7 @@ def validate_field(field_name, record, session, errors, data):
                 ),
                 "object_status_id": (
                     operators.eq,
-                    "fa81c17a-8a85-4329-9b07-3612251ccfbf",
+                    "01905186-4ff0-7041-93a3-404eff394ff9",
                 ),
             },
             "joins": None,
@@ -453,7 +453,7 @@ def validate_field(field_name, record, session, errors, data):
                 "usocfdi_sat": (operators.eq, clean_record_value(record.get("usocfdi_sat"))),
                 "object_status_id": (
                     operators.eq,
-                    "fa81c17a-8a85-4329-9b07-3612251ccfbf",
+                    "01905186-4ff0-7041-93a3-404eff394ff9",
                 ),
             },
             "joins": None,
@@ -467,7 +467,7 @@ def validate_field(field_name, record, session, errors, data):
                 "short_name": (operators.eq, clean_record_value(record.get("metodo_pago_value"))),
                 "object_status_id": (
                     operators.eq,
-                    "fa81c17a-8a85-4329-9b07-3612251ccfbf",
+                    "01905186-4ff0-7041-93a3-404eff394ff9",
                 ),
             },
             "joins": None,
@@ -483,7 +483,7 @@ def validate_field(field_name, record, session, errors, data):
                 "short_name": (operators.eq, clean_record_value(record.get("SERIE"))),
                 "object_status_id": (
                     operators.eq,
-                    "fa81c17a-8a85-4329-9b07-3612251ccfbf",
+                    "01905186-4ff0-7041-93a3-404eff394ff9",
                 ),
             },
             "joins": None,
@@ -494,7 +494,7 @@ def validate_field(field_name, record, session, errors, data):
         #     "model": CatTaxes,
         #     "criteria": {
         #         "tax_number": (operators.eq, clean_record_value(record.get("withheld_iva_cat_taxes_id"))),
-        #         "object_status_id": (operators.eq, "fa81c17a-8a85-4329-9b07-3612251ccfbf"),
+        #         "object_status_id": (operators.eq, "01905186-4ff0-7041-93a3-404eff394ff9"),
         #     },
         #     "joins": None,
         #     "additional_criteria": None,
@@ -513,7 +513,7 @@ def validate_field(field_name, record, session, errors, data):
                 "tiporelacion_sat": (operators.eq, clean_record_value(record.get("TIPORELACION"))),
                 "object_status_id": (
                     operators.eq,
-                    "fa81c17a-8a85-4329-9b07-3612251ccfbf",
+                    "01905186-4ff0-7041-93a3-404eff394ff9",
                 ),
             },
             "joins": None,
@@ -526,7 +526,7 @@ def validate_field(field_name, record, session, errors, data):
                 "tax_number": (operators.eq, clean_record_value(record.get("TASA_IEPS"))),
                 "object_status_id": (
                     operators.eq,
-                    "fa81c17a-8a85-4329-9b07-3612251ccfbf",
+                    "01905186-4ff0-7041-93a3-404eff394ff9",
                 ),
             },
             "joins": None,
@@ -539,7 +539,7 @@ def validate_field(field_name, record, session, errors, data):
         #         "regimenfiscal_sat": (operators.eq, clean_record_value(record.get("regimen_fiscal_value"))),
         #         "object_status_id": (
         #             operators.eq,
-        #             "fa81c17a-8a85-4329-9b07-3612251ccfbf",
+        #             "01905186-4ff0-7041-93a3-404eff394ff9",
         #         ),
         #     },
         #     "joins": None,
@@ -552,7 +552,7 @@ def validate_field(field_name, record, session, errors, data):
                 "short_name": (operators.eq, clean_record_value(record.get("TIPOFACT"))),
                 "object_status_id": (
                     operators.eq,
-                    "fa81c17a-8a85-4329-9b07-3612251ccfbf",
+                    "01905186-4ff0-7041-93a3-404eff394ff9",
                 ),
             },
             "joins": [
@@ -589,8 +589,6 @@ def validate_field(field_name, record, session, errors, data):
     )
 
     if result is not None:
-        if field_name == "tax_number":
-            print("de,p")
         update_target = validation.get("update_target", None)
         if "update_fields" in validation:
             for res in result:

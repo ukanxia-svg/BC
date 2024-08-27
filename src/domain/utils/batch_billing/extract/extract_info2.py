@@ -173,7 +173,7 @@ def validate_invoice(invoice, session, errors):
             'customer_name_id': str(customer_name_id),
             'customer_id': str(customer_id),
             'customer_address_id': str(customer_address_id),
-            'name': name,
+            'short_name': name,
             'rfc': rfc
         })
 
