@@ -572,18 +572,17 @@ class InvoiceRepository(BaseRepository):
             query = query.where(Invoices.date_invoice <= date_end)
 
         raw_invoices = self.session.session.execute(query).all()
+
         invoices = []
         for item in raw_invoices:
             invoice_dict = item._asdict()
             invoices.append(invoice_dict)
-
         if len(invoices) > 0:
             updated_invoices = []
             for item in invoices:
                 balance, total = InvoiceBalanceRepository(
                     self.session.session
                 ).calc_invoice_balance(item.get("invoice_id"))
-
                 if balance > 0:
                     item["balance"] = balance
                     updated_invoices.append(item)
