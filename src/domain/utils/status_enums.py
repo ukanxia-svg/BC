@@ -56,6 +56,30 @@ class Pagos(Enum):
         obj._value_ = id
         obj.descripcion = descripcion
         return obj
+    
+
+@unique
+class PagosCopan(Enum):
+    CREADO = ("018ef37c-244c-7c98-9730-cd609b2e57ac", "CREADO")
+    SIN_APLICAR = ("018ef37c-426d-7221-a76b-45d3cdfcc882", "SIN APLICAR")
+    PARCIALMENTE_APLICADO = ("018ef37c-5798-7b8d-aa85-c643deb7bc01", "PARCIALMENTE APLICADO")
+    TOTALMENTE_APLICADO = ("018ef37c-6af1-7c93-b664-c4561428bcb5", "TOTALMENTE APLICADO")
+    PAGARE_TOTALMENTE_APLICADO = ("018ef37c-8100-7d2c-972a-11df8274cd60", "TOTALMENTE APLICADO (PAGARE)")
+    CANCELADO = ("018ef37c-938e-7ad0-9528-50c28ead6377", "CANCELADO")
+    ASOCIADO_EN_OTRA_ESTACION = ("018ef37c-a3e5-7f5d-9869-9d0fae207aa8", "ASOCIADO EN OTRA ESTACION")
+    EN_PRESTAMO = ("018ef37c-bbc4-7e24-a6a3-e8cd6ae8a7a3", "EN PRESTAMO")
+    CANCELADO_POR_OTRO_DOCUMENTO = ("018ef37d-4cd3-76d8-8a30-b413506189f4", "CANCELADO POR OTRO DOCUMENTO")
+    DEPURADO = ("018ef37d-61ac-7ba3-8f28-3d2680364a76", "DEPURADO")
+    NO_ASOCIADO = ("018ef37d-71de-7d2d-ad0e-33a925a765b2", "NO ASOCIADO")
+    ASOCIADO = ("018ef37d-828a-7207-af1f-0c3aaa54db39", "ASOCIADO")
+    PARCIALMENTE_TRANSFERIDO = ("018ef37d-a207-7169-8dc0-0c90a7ff5544", "PARCIALMENTE TRANSFERIDO")
+    TOTALMENTE_TRANSFERIDO = ("018ef37d-b626-7c71-8915-1a834a5cdcc0", "TOTALMENTE TRANSFERIDO")
+
+    def __new__(cls, id, descripcion):
+        obj = object.__new__(cls)
+        obj._value_ = id
+        obj.descripcion = descripcion
+        return obj
 
 
 @unique

@@ -26,7 +26,7 @@ from domain.entities.promissory_note.promissory_notes import (
     PromissoryNote as ePromissoryNote,
 )
 from domain.utils.constants import DecimalsLimits
-from domain.utils.status_enums import Facturas, Pagos, PromissoryNote
+from domain.utils.status_enums import Facturas, Pagos, PromissoryNote, PagosCopan
 
 from infrastructure.session_manager import SessionManager
 from domain.repositories.payments.payments import (
@@ -174,7 +174,7 @@ def debug_payment(payment_info, context):
     payment_dict = payment_info.copy()
     payment_dict.update(
         {
-            "object_status_id": Pagos.CANCELADO_TOTAL.value,
+            "object_status_id": PagosCopan.CANCELADO.value,
         }
     )
     PaymentRepository(session).update_payment(payment_dict)
