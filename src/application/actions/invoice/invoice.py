@@ -99,6 +99,7 @@ from domain.repositories.mongo.mongo_parce_uuid import is_valid_uuid
 from datetime import datetime
 from bson.binary import Binary
 from domain.utils.constants import SCHEMA_BILLING
+import uuid
 
 USER_ACTIONS = "MJTH"
 
@@ -417,7 +418,6 @@ def create_data_set_send(
     repository,
     electronic_postmark_repository,
 ):
-
     try:
         fixed_data_set = FixedData(
             estado=data_invoice_fixed.state,
@@ -444,7 +444,7 @@ def create_data_set_send(
             moneda=replace_none(data.get("moneda_value"), ""),
             iva=replace_none(str(round(float(data_invoice.iva_amount), 2)), ""),
             sociedad="",
-            ivapct=replace_none(str(float(data.get("tax_number"))), ""),
+            ivapct=replace_none(str(float(data.get("tax_value"))), ""),
             descuento=replace_none(str(data_invoice.discount), ""),
             forma_pago=replace_none(data.get("forma_pago_value"), ""),
             metodo_pago=replace_none(data.get("metodo_pago_value"), ""),
@@ -1004,7 +1004,7 @@ def get_invoice_relationship_search_cfdi(filter, context):
 
     except Exception as e:
         logger.error(f"Error executing action {event}: {e}", exc_info=True)
-        return Err(ErrorCode.INVALID_DATA)
+        return Err(ErrorCode.INVALID_DATA.value)
 
 
 @register_action("billing-collect.policy-by-clasification.search.in")

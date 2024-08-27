@@ -1,4 +1,5 @@
 import logging
+import pendulum
 from result import Err
 from sqlalchemy import Table, MetaData, distinct, text
 from sqlalchemy.orm import aliased
@@ -36,7 +37,7 @@ from domain.entities.filter import (
     FilterInvoiceForCFDIRelationship,
     FilterPolicyByClassification,
 )
-from domain.utils.constants import SCHEMA_BILLING
+from domain.utils.constants import SCHEMA_BILLING, TZ
 from datetime import datetime
 
 from domain.utils.query_builder import QueryBuilder, apply_strategies
@@ -54,7 +55,7 @@ class InvoiceRepository(BaseRepository):
         self.session_manager = session
 
     def insert(self, data_entity):
-        self.session_manager.session.add(data_entity)
+        self.session_manager.session.add(data_entity) 
 
     def get_invoice_detail_by_invoice_id(self, invoice_id):
 
@@ -753,8 +754,7 @@ class InvoiceRepository(BaseRepository):
             }
             for policy in results
         ]
-
-    def invoice_update_by_postmark(self, cfdi_id, postmark_date, folio):
+    def invoice_update_by_postmark(self, cfdi_id, postmark_date, folio, user):
         table = Invoices
         query_builder = QueryBuilder(table)
         query_builder.add_select_columns(Invoices.invoice_id, Invoices)
@@ -771,6 +771,18 @@ class InvoiceRepository(BaseRepository):
             if invoice_instance:
                 invoice_instance.date_invoice = postmark_date
                 invoice_instance.folio = folio
+                invoice_instance.updated_at = pendulum.now(tz=TZ)
+                invoice_instance.updated_by = user
+
+        self.session_manager.session.commit()
+        query = query_builder.build()
+
+        query = select(InvoiceFixData).where(InvoiceFixData.invoice_id == cfdi_id)
+        results = self.session_manager.session.exec(query).all()
+        for invoice_fixed_data_result in results:
+            if invoice_fixed_data_result:
+                invoice_fixed_data_result.updated_at = pendulum.now(tz=TZ)
+                invoice_fixed_data_result.updated_by = user
 
         self.session_manager.session.commit()
         query = query_builder.build()
@@ -806,7 +818,7 @@ class InvoiceFixDataRepository(BaseRepository):
         super().__init__(model, session)
         self.session_manager = session
 
-    def update_by_postmark(self, data):
+    def update_by_postmark(self, data, user):
         query = select(InvoiceFixData).where(
             InvoiceFixData.invoice_fixed_data_id
             == data.InvoiceFixData.invoice_fixed_data_id
@@ -861,7 +873,10 @@ class InvoiceBalanceRepository:
                 for payment_invoice in payment_invoice_related:
 
                     total_relationship = round(
-                        payment_invoice.amount_related,  # + tax_amount + gasto financiero - retención
+                        (
+                            payment_invoice.amount_related
+                            + payment_invoice.financial_expense
+                        ),
                         2,
                     )
 

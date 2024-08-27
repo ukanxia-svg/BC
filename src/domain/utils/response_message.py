@@ -3,6 +3,7 @@ from enum import Enum
 
 class OkMessage(Enum):
     SUCCESSFUL_OPERATION = "SUCCESSFUL_OPERATION"
+    CREDIT_NOTE_SUCCESS = "Credit note was created successfully"
 
 
 class ErrorMessage(Enum):

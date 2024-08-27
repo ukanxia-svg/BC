@@ -39,6 +39,7 @@ from domain.strategies.catalogs.object_status_join_strategy import (
 )
 from domain.strategies.credit_note_invoice_strategy import CreditNoteInvoiceStrategy
 from domain.utils.constants import TZ
+from domain.utils.data_sanitization_utils import deep_type_to_string
 from domain.utils.query_builder import QueryBuilder, apply_strategies, configure_query
 from domain.strategies.credit_note_strategy import CreditNoteStrategy
 from domain.entities.catalogs.cat_series import CatSeries
@@ -349,7 +350,7 @@ class CreditNoteRepository:
 
         return formatted_relations if results else None
 
-    def update_by_postmark(self, cfdi_id, postmark_date, folio):
+    def update_by_postmark(self, cfdi_id, postmark_date, folio, user):
         table = CreditNote
         query_builder = QueryBuilder(table)
         query_builder.add_select_columns(CreditNote.credit_note_id, CreditNote)
@@ -367,13 +368,27 @@ class CreditNoteRepository:
             if credit_instance:
                 credit_instance.credit_note_date = postmark_date
                 credit_instance.number = folio
+                credit_instance.updated_by = user
+                credit_instance.updated_at = pendulum.now(tz=TZ)
 
-        self.session_manager.session.commit()
         query = query_builder.build()
 
         table = CreditNoteFixedData
         strategies = [CreditNoteStrategy()]
         query_builder = QueryBuilder(table)
+
+        query_builder.add_select_columns(CreditNoteFixedData.credit_note_id, CreditNoteFixedData)
+        query_builder.add_condition_if_present(CreditNoteFixedData.credit_note_id, cfdi_id)
+        query = query_builder.build()
+
+        query = select(CreditNoteFixedData).where(CreditNoteFixedData.credit_note_id == credit_result["credit_note_id"])
+        results = self.session_manager.session.exec(query).all()
+        for invoice_fixed_data_result in results:
+            if invoice_fixed_data_result:
+                invoice_fixed_data_result.updated_at = pendulum.now(tz=TZ)
+                invoice_fixed_data_result.updated_by = user        
+
+        query = query_builder.build()
 
         apply_strategies(query_builder, strategies, table)
         query_builder.add_join(
@@ -394,6 +409,9 @@ class CreditNoteRepository:
         )
         query_builder.add_condition_if_present(CreditNote.credit_note_id, credit_id)
         query = query_builder.build()
+
+
+
         return query
 
 

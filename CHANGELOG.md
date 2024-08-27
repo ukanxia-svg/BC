@@ -1,3 +1,87 @@
+## 0.80.4 (2024-08-27)
+
+### Fix
+
+- Se quitan datos de prueba y se corrige funcionalidad. Tarea Postmark.
+
+## 0.80.3 (2024-08-26)
+
+### Fix
+
+- Se quitan parametros sobrantes. Tarea Postmark.
+
+## 0.80.2 (2024-08-26)
+
+### Fix
+
+- se cambia ds-protobus a 2.32.1. Campo formatted-folio de postmark.
+
+## 0.80.1 (2024-08-23)
+
+### Fix
+
+- Tarea postmarked completada. Ajustes de Metodos
+- Se completa tarea postmark y campo formatted_folio
+- Tarea electronic_postmark y validaciones evento. Falta formatted_folio
+- Se atienden bugs de electronic_postmark v1 en dev
+- se corrigen errores del merge en action electronic_postmark
+- se complementan campos updated_by y updated_at
+
+## 0.80.0 (2024-08-22)
+
+### Feat
+
+- **Change-requirements-version**: Requirements version is changed
+
+## 0.79.2 (2024-08-22)
+
+### Fix
+
+- **Fixed-success-response**: Success response is changed
+
+## 0.79.1 (2024-08-22)
+
+### Fix
+
+- **added-space**: space is added
+- **deleted-spaces**: spaces are deleted
+- **changed-return**: return is changed
+- **deleted-space**: space ps deleted
+- **changed-ivapct**: ivapct is changed
+- **Correct-output-json-of-credit-notes**: output json of credit notes is corrected
+
+## 0.79.0 (2024-08-21)
+
+### Fix
+
+- **src/application/actions/custom_action.py**: fixes duplication problems
+
+## 0.78.1 (2024-08-21)
+
+### Fix
+
+- **CU-86dudx0nq_Calculo_Gasto_financiero_SAMP**: Resolve merge conflicts
+- **CU-86dudx0nq_Calculo_Gasto_financiero_SAMP**: Ajustes calculo del gasto financiero
+
+## 0.78.0 (2024-08-21)
+
+### Fix
+
+- **CU-86ducexnz-Ajustes-Pagos-JoseErnestoSamano**: Se suben cambios para la validacion de pago-factura e insertar pagares
+- **CU-86ducexnz-Ajustes-Pagos-JoseErnestoSamano**: Se suben cambios para la validacion de pago-factura e insertar pagares
+- **CU-86ducexnz-Ajustes-Pagos-JoseErnestoSamano**: Se suben cambios para la validacion de pago-factura e insertar pagares
+- **CU-86ducexnz-Ajustes-Pagos-JoseErnestoSamano**: Se suben cambios para la validacion de pago-factura e insertar pagares
+- **CU-86ducexnz-Ajustes-Pagos-JoseErnestoSamano**: Se suben cambios para la validacion de pago-factura e insertar pagares
+- **CU-86ducexnz-Ajustes-Pagos-JoseErnestoSamano**: Se acrualizan los cambios mencionados en aws
+- **CU-86ducexnz-Ajustes-Pagos-JoseErnestoSamano**: Se suben las correcciones mencionadas en aws
+- **CU-86ducexnz-Ajustes-Pagos-JoseErnestoSamano**: Se suben cambios para la validacion de pago-factura e insertar pagares
+- **CU-86ducexnz-Ajustes-Pagos-JoseErnestoSamano**: Se suben cambios de la validacion para la insercion en pagares
+- **CU-86ducexnz-Ajustes-Pagos-JoseErnestoSamano**: Se actualizan los cambios para el evento de insertar pago factura
+- **CU-86ducexnz-Ajustes-Pagos-JoseErnestoSamano**: Se sjben cambios de la validacion e insercion de facura pagare en pagos
+- **CU-86ducexnz-Ajustes-Pagos-JoseErnestoSamano**: Se agrega la vlidacion y la insercion de un pagare en relacion pagos y facturas
+- **CU-86ducexnz-Ajustes-Pagos-JoseErnestoSamano**: Se guardan cambios en mi rama
+- **CU-86du83jd8-Actualizacion-Status-JoseErnestoSamano**: Se realiza cambio de rama
+
 ## 0.77.2 (2024-08-19)
 
 ### Refactor

@@ -24,7 +24,7 @@ class ContractRepository:
         formatted_results = [
             {
                 "contract_id": str(contract.contract_id),
-                "name": contract.name,
+                "name": contract.short_name,
                 "long_name": contract.long_name,
                 "contract_year": contract.year,
                 "customer_id": str(contract.customer_id),
