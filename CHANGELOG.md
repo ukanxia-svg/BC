@@ -1,3 +1,15 @@
+## 0.81.0 (2024-08-28)
+
+### Feat
+
+- adición de types y modificación de CatalogsRepository
+- adición de types y modificación de CatalogsRepository
+
+### Fix
+
+- Fixes in CatalogRepository, deleted commented files
+- fixes en Catalog Repository, agregado de Entity, links en CatInvoicingTypes, agregado de SubsidiaryInvoiceTypes
+
 ## 0.80.5 (2024-08-27)
 
 ### Fix
