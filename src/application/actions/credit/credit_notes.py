@@ -92,7 +92,6 @@ def create_credit_note(data, context):
             credit_note.created_by = email
             credit_note.updated_by = email
             credit_note.subtotal = float(credit_note.subtotal)
-
             credit_note_repository.credit_note_add(credit_note)
 
             if data.get("credit_note_details"):
@@ -562,14 +561,12 @@ def search_credit_note(data, context):
                 case ActionTypes.CREDIT_NOTES_SEARCH.value:
                     filter = FilterCreditNotes(**data["filter_credit_notes"])
                     results = credit_note_repository.credit_note_search(filter)
-
                 case ActionTypes.CFDI_RELATIONSHIP_SEARCH.value:
                     filter = FilterBilling(**data["filter_billing"])
                     is_filtered_search = True
                     results = credit_note_repository.credit_note_cfdi_search(
                         filter, is_filtered_search
                     )
-
                 case _:
                     return Err(ErrorCode.CASE_NOT_VALID.value)
 
