@@ -6,6 +6,7 @@ import uuid
 
 if TYPE_CHECKING:
     from domain.entities.invoice.invoice_classification import InvoiceClassification
+    from domain.entities.catalogs.subsidiary_invoice_types import SubsidiaryInvoiceTypes
 
 class CatInvoicingTypes(ModelBase, table=True):
     __tablename__ = "cat_invoice_types"
@@ -19,5 +20,8 @@ class CatInvoicingTypes(ModelBase, table=True):
 
     link_invoices_type: list["InvoiceClassification"] = Relationship(
         back_populates="invoice_type"
+    )
+    subsidiary_invoice_types: List["SubsidiaryInvoiceTypes"] = Relationship(
+        back_populates="cat_invoice_type",
     )
 

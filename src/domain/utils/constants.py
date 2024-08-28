@@ -78,6 +78,7 @@ class Catalogs(Enum):
     CAT_BANKING_INSTITUTIONS = "CatBankingInstitution"
     CAT_PRODUCTS = "CatProductosServiciosSat"
     CAT_SERIES = "CatSeries"
+    CAT_SUBSIDIARY_INVOICE_TYPES = "SubsidiaryInvoiceTypes"
 
 
 INVOICE_STATUS_CREATED = "219f527d-e27a-4453-bd06-8bf12fa04e39"
