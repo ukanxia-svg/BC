@@ -1,3 +1,13 @@
+## 0.81.1 (2024-08-28)
+
+### Fix
+
+- **added-spaces**: spaces are added
+- **changed-iva-name**: iva name is changed
+- **finished-bugs**: bugs solution are finished
+- **balance**: Invoices with a balance less than 0 are not displayed
+- **list-and-status-proccess-fixed**: list and status process fixes
+
 ## 0.81.0 (2024-08-28)
 
 ### Feat
