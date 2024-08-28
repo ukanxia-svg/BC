@@ -355,11 +355,19 @@ class RelationshipPaymentInvoiceRepository:
             .group_by(PaymentInvoice.invoice_id)
             .subquery()
         )
+        
+        stmt_contract_invoice = (
+            select(
+                ContractInvoice.invoice_id.label("invoice_id"),
+                Contract.short_name.label("contract_name"),
+            )
+            .join(Contract, Contract.contract_id == ContractInvoice.contract_id)
+        ).group_by(ContractInvoice.invoice_id, Contract.short_name).subquery()
 
         stmt_invoices = (
             select(
                 Invoice.invoice_id,
-                Invoice.folio,
+                InvoiceFixData.formatted_folio.label("folio"),
                 Invoice.subtotal,
                 Invoice.total,
                 Invoice.observations,
@@ -379,6 +387,7 @@ class RelationshipPaymentInvoiceRepository:
                     + stmt_amount_related_invoice.c.financial_expense
                 ).label("amount_related"),
                 CatStatus.name.label("invoice_status"),
+                func.coalesce(stmt_contract_invoice.c.contract_name, 'S/C').label("contract_name"),
             )
             .select_from(Invoice)
             .join(Company, Invoice.company_id == Company.company_id, isouter=True)
@@ -398,6 +407,16 @@ class RelationshipPaymentInvoiceRepository:
             .join(
                 stmt_amount_related_invoice,
                 Invoice.invoice_id == stmt_amount_related_invoice.c.invoice_id,
+                isouter=True,
+            )
+            .join(
+                stmt_contract_invoice,
+                Invoice.invoice_id == stmt_contract_invoice.c.invoice_id,
+                isouter=True,
+            )
+            .join( 
+                InvoiceFixData,
+                Invoice.invoice_id == InvoiceFixData.invoice_id,
                 isouter=True,
             )
         )
