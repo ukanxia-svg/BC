@@ -1,3 +1,43 @@
+## 0.80.5 (2024-08-27)
+
+### Fix
+
+- :bug: Actualizacion de version de protobus en requirements
+- :bug: correccion archivo make file
+- :bug: correccion de nombre
+- :bug: archivo make
+- :bug: Servicios de clientes para facturacion y notas de credito
+- :bug: Correccion cliente preferente por subsidiary
+
+## 0.80.4 (2024-08-27)
+
+### Fix
+
+- Se quitan datos de prueba y se corrige funcionalidad. Tarea Postmark.
+
+## 0.80.3 (2024-08-26)
+
+### Fix
+
+- Se quitan parametros sobrantes. Tarea Postmark.
+
+## 0.80.2 (2024-08-26)
+
+### Fix
+
+- se cambia ds-protobus a 2.32.1. Campo formatted-folio de postmark.
+
+## 0.80.1 (2024-08-23)
+
+### Fix
+
+- Tarea postmarked completada. Ajustes de Metodos
+- Se completa tarea postmark y campo formatted_folio
+- Tarea electronic_postmark y validaciones evento. Falta formatted_folio
+- Se atienden bugs de electronic_postmark v1 en dev
+- se corrigen errores del merge en action electronic_postmark
+- se complementan campos updated_by y updated_at
+
 ## 0.80.0 (2024-08-22)
 
 ### Feat
