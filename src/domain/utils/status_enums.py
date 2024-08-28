@@ -167,3 +167,16 @@ class PromissoryNote(Enum):
         obj._value_ = id
         obj.descripcion = descripcion
         return obj
+
+@unique
+class StatusClient(Enum):
+    ACTIVO = ("01905186-4fed-7080-aeee-9c71a939f69a", "ACTIVO")
+    INACTIVO = ("01905186-4fed-7478-807c-2f5e35522279", "INACTIVO")
+    CARTERA_VENCIDA = ("01905186-4fee-7af4-bb96-4383724d4f0e", "CARTERA VENCIDA")
+    PROSPECTO = ("01905186-4fef-7bde-8192-64827ea08900", "PROSPECTO")
+
+    def __new__(cls, id, descripcion):
+        obj = object.__new__(cls)
+        obj._value_ = id
+        obj.descripcion = descripcion
+        return obj
