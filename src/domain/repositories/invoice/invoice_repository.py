@@ -16,7 +16,6 @@ from domain.utils.response_message import ErrorMessage
 from domain.entities.catalogs.cat_taxes import CatTaxes
 from domain.entities.contracts.contracts import Contract
 from utils.ModelsResponses.invoice import InvoicesOutput
-from domain.utils.status_enums import Facturas, Generico
 from domain.entities.catalogs.cat_status import CatStatus
 from domain.entities.customers.customers import Customers
 from domain.entities.catalogs.cat_series import CatSeries
@@ -28,11 +27,11 @@ from domain.entities.invoice.invoice_details import InvoiceDetails
 from domain.entities.invoice.invoice_fix_data import InvoiceFixData
 from domain.entities.invoice.billing_policy_setup import PolicySetup
 from domain.utils.query_builder import QueryBuilder, apply_strategies
+from domain.utils.status_enums import Facturas, Generico, NotasDeCredito
 from domain.entities.contracts.contracts_invoice import ContractsInvoice
 from domain.entities.invoice.electronic_postmark import ElectronicPostmark
 from domain.repositories.credit.credit import CreditNoteInvoice, CreditNote
 from domain.entities.catalogs.cat_conversion_type import cat_conversion_type
-from domain.utils.constants import InvoicesObjectStatus, CreditNoteObjectStatus
 from domain.entities.promissory_note.invoice_promissory_note import (
     InvoicePromissoryNote,
 )
@@ -813,7 +812,7 @@ class InvoiceRepository(BaseRepository):
         payment_invoice = select(Invoices).join(PaymentInvoice, PaymentInvoice.invoice_id == Invoices.invoice_id)
         credit_note_invoice = select(Invoices).join(CreditNoteInvoice, CreditNoteInvoice.invoice_id == Invoices.invoice_id).\
             join(CreditNote, (CreditNote.credit_note_id == CreditNoteInvoice.credit_note_id) &
-                              (CreditNote.object_status_id == CreditNoteObjectStatus.CANCELADA.value))
+                              (CreditNote.object_status_id == NotasDeCredito.CANCELADO.value))
         
         union_subquery = payment_invoice.union_all(credit_note_invoice).subquery()
         
@@ -821,9 +820,9 @@ class InvoiceRepository(BaseRepository):
             .join(Customers, Customers.customer_id == union_subquery.c.customer_id)\
             .where(
             union_subquery.c.object_status_id.in_([
-        InvoicesObjectStatus.PAGADA.value, 
-        InvoicesObjectStatus.PAGADA_PARCIALMENTE.value, 
-        InvoicesObjectStatus.PENDIENTE_DE_PAGO.value
+        Facturas.PAGADA.value, 
+        Facturas.PAGADA_PARCIALMENTE.value, 
+        Facturas.PENDIENTE_DE_PAGO.value
         ]))
         return [item._asdict() for item in self.session_manager.session.execute(final_query).all()]
 
