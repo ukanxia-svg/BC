@@ -146,3 +146,16 @@ WITHOUT_FOLIO = "S/F"
 @unique
 class CatConversionType(Enum):
     SIN_CAMBIOS = "0190604c-2521-7b4a-b634-e054b004692c"
+
+
+
+class InvoicesObjectStatus(Enum):
+    PENDIENTE_DE_PAGO = '01905186-4fee-7300-89a0-3be98fa67dc8'
+    PAGADA_PARCIALMENTE = '01905186-4ff0-755f-b7a7-91e0d83e8bcd'
+    PAGADA = '01905186-4fef-74aa-b57c-d7ecb9f20929'
+
+
+
+class CreditNoteObjectStatus(Enum):
+    CANCELADA = '01905186-a603-7811-9213-949b752b6b76'
+    
