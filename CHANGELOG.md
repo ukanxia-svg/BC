@@ -1,3 +1,9 @@
+## 0.81.3 (2024-08-30)
+
+### Fix
+
+- **CU-86dufpn1a-Correccion-Pagos-JoseErnestoSamano**: Se actualiza la version de ds-protobus en requirements.txt
+
 ## 0.81.2 (2024-08-30)
 
 ### Fix
