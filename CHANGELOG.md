@@ -1,3 +1,10 @@
+## 0.81.4 (2024-08-30)
+
+### Fix
+
+- :bug: merge se actualiza version de protobus
+- :bug: Se actualiza version de protobus y se agregan campos en el servicio de customer
+
 ## 0.81.3 (2024-08-30)
 
 ### Fix
