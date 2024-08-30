@@ -141,7 +141,7 @@ class PaymentRepository:
 
         self.session.commit()
 
-    def get_payment_list(self, filter_billing, cursor_id=None, limit=2000000):
+    def get_payment_list(self, filter_billing, cursor_id=None, limit=50):
         payment_table = Payment
 
         customers_table = self.create_table("customers")
