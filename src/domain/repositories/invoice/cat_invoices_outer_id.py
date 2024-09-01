@@ -12,5 +12,4 @@ class CatInvoicesOuterIdRepository:
             statement = select(CatInvoicesOuterId.invoice_outer_id_value).where(CatInvoicesOuterId.company_id==company_id 
                                                         and CatInvoicesOuterId.customer_id==customer_id)
             result= self.session_manager.session.exec(statement).first()
-
             return result if result else cie_sap
