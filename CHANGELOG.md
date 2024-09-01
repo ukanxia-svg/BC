@@ -1,3 +1,29 @@
+## 0.81.4 (2024-08-30)
+
+### Fix
+
+- :bug: merge se actualiza version de protobus
+- :bug: Se actualiza version de protobus y se agregan campos en el servicio de customer
+
+## 0.81.3 (2024-08-30)
+
+### Fix
+
+- **CU-86dufpn1a-Correccion-Pagos-JoseErnestoSamano**: Se actualiza la version de ds-protobus en requirements.txt
+
+## 0.81.2 (2024-08-30)
+
+### Fix
+
+- **CU-86dufpn1a-Correccion-Pagos-JoseErnestoSamano**: Se suben cambios para el paginado
+- **CU-86dufpn1a-Correccion-Pagos-JoseErnestoSamano**: Se resuelven conflictos con dev
+- **CU-86dufpn1a-Correccion-Pagos-JoseErnestoSamano**: Se suben los cambios para Pagos
+- **CU-86dufpn1a-Correccion-Pagos-JoseErnestoSamano**: se resuelven conflictos con el merge de dev
+- **CU-86dufpn1a-Correccion-Pagos-JoseErnestoSamano**: se suben cambios para pagos
+- **CU-86ducexnz-Ajustes-Pagos-JoseErnestoSamano**: Se suben cambios agregando el depurador de pagos
+- **CU-86ducexnz-Ajustes-Pagos-JoseErnestoSamano**: se sube nueva version de requirements.txt
+- **CU-86ducexnz-Ajustes-Pagos-JoseErnestoSamano**: se resuelven conflictos para correr el worker
+
 ## 0.81.1 (2024-08-28)
 
 ### Fix

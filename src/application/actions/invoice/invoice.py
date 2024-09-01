@@ -298,7 +298,6 @@ def invoice_created(data, context):
                             )
 
                 cfdi_repository = CFDIRepository(session_manager)
-                proxy = StatusProxy()
 
                 if global_invoice.get("related_cfdis"):
                     for relationship in global_invoice["related_cfdis"]:
