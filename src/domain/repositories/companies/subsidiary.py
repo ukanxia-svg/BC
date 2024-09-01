@@ -80,7 +80,7 @@ class SubsidiariesRepository(BaseRepository):
                     zip_code, cp):
         if rfc != Business_constants.RFC_GENERAL_PUBLIC:
             return cp
-        if comapany_id == CompaniesTypes.company_one.value: 
+        if comapany_id == CompaniesTypes.TV_PALMAS.value: 
                 if subsidiary_id == SubsidiariesTypes.NACIONAL.value:
                     return zip_code 
                 return self.get_subsidiary_zip_code(subsidiary_id)
