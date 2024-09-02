@@ -45,6 +45,7 @@ from domain.utils.data_sanitization_utils import deep_type_to_string, sanatize_d
 from domain.utils.replace_to_str import replace_to_str
 from domain.utils.response_message import ErrorMessage
 from domain.utils.status_enums import DocumentTypes, Facturas, FlatFee
+from domain.utils.validate_json import validate_json
 from domain.utils.validation_data import (
     validation_data,
     validate_cuenta_terceros,
@@ -108,266 +109,281 @@ logger = logging.getLogger(__name__)
 
 @register_action("billing-collect.invoice.create.in")
 def invoice_created(data, context):
+    process_invoice_data(data, context)
 
-    with SessionManager() as session_manager:
-        repository = InvoiceRepository(Invoices, session_manager)
-        register_addendas_repository = RegisterAddendasRepository(session_manager)
-        customer_repository = CustomerRepository(session_manager)
-        electronic_postmark_repository = ElectronicPostmarkRepository(session_manager)
 
-        email = context["email"]
+def process_invoice_data(data, context):
+    try:
+        if not validate_json(data):
+            raise ValueError("JSON inválido: contiene campos vacíos o nulos")
 
-        for global_invoice in data.get("invoice"):
-            data_invoice = Invoices(**global_invoice)
-            data_invoice_fixed = InvoiceFixData(
-                **global_invoice.get("invoice_fixed_data")
-            )
-            exchange_rate = global_invoice.get("exchange_rate")
-            general_public_info = global_invoice.get("general_public")
-            data_invoice_details = global_invoice.get("invoice_details")
-            data_invoice_classification = InvoiceClassification(
-                **global_invoice.get("invoice_classification")
-            )
-            data_general_public = None
-            amount_retained = 0
-            type_retained = None
+        with SessionManager() as session_manager:
+            repository = InvoiceRepository(Invoices, session_manager)
+            register_addendas_repository = RegisterAddendasRepository(session_manager)
+            customer_repository = CustomerRepository(session_manager)
+            electronic_postmark_repository = ElectronicPostmarkRepository(session_manager)
 
-            import_retained = global_invoice.get("import_retained")
-            retained_discount = Decimal(0.0)
-            credit_days = customer_repository.get_credit_days(
-                global_invoice["invoice_fixed_data"]["customer_id"],
-                global_invoice["subsidiary_id"],
-            )
-            blocking_days = customer_repository.get_customer_blocking_date(
-                global_invoice["invoice_fixed_data"]["customer_id"],
-                global_invoice["subsidiary_id"],
-            )
+            email = context["email"]
 
-            if blocking_days[1]:
-                blocking_days = blocking_days[0] + blocking_days[2]
-            else:
-                blocking_days = blocking_days[0]
-
-            try:
-                data_invoice.customer_id = data_invoice_fixed.customer_id
-                data_invoice.date_invoice = pendulum.now(tz=TZ)
-                data_invoice.date_create = pendulum.now(tz=TZ)
-                data_invoice.date_upgrade = pendulum.now(tz=TZ)
-                data_invoice.is_electronic = True
-                data_invoice.created_by = email
-                data_invoice.updated_by = email
-                data_invoice.object_status_id = Facturas.EN_TRANSITO.value
-                data_invoice.date_maturity = data_invoice.date_invoice + timedelta(
-                    days=int(credit_days)
-                )
-                data_invoice.date_block_customer = (
-                    data_invoice.date_invoice + timedelta(days=int(blocking_days))
-                )
-
-                discount = Decimal(0.0)
-                subtotal = Decimal(0.0)
-                if import_retained:
-                    amount_retained = float(import_retained.get("amount_retained", 0))
-                    type_retained = import_retained.get("type_retained", "fixed")
-                    retained_discount = import_retained_calculations(
-                        amount_retained, type_retained, subtotal
+            for global_invoice in data.get("invoice"):
+                try:
+                    data_invoice = Invoices(**global_invoice)
+                    data_invoice_fixed = InvoiceFixData(
+                        **global_invoice.get("invoice_fixed_data")
                     )
-                    subtotal -= Decimal(retained_discount)
-                total = Decimal(0.0)
-                iva = Decimal(0.0)
-                tasa_iva = global_invoice.get("tax_number")
-                tasa_iva = float(tasa_iva)
-                invoice_calculated_iva_witheld = Decimal(0.0)
-                invoice_calculated_iva_ieps = Decimal(0.0)
+                    exchange_rate = global_invoice.get("exchange_rate")
+                    general_public_info = global_invoice.get("general_public")
+                    data_invoice_details = global_invoice.get("invoice_details")
+                    data_invoice_classification = InvoiceClassification(
+                        **global_invoice.get("invoice_classification")
+                    )
+                    data_general_public = None
+                    amount_retained = 0
+                    type_retained = None
 
-                if data_invoice_details:
-                    if invoices_details_insert(
-                        data_invoice_details,
-                        email,
-                        data_invoice.invoice_id,
-                        tasa_iva,
-                        exchange_rate,
-                        repository,
-                    ):
-                        for details in data_invoice_details:
-                            detail_quantity = details.get("quantity")
-                            detail_unit_price = details.get("unit_price")
-                            detail_discount = replace_none(details.get("discount", "0"))
-                            detail_tasa_iva_witheld = replace_none(
-                                details.get("iva_amount_withheld", "0")
-                            )
-                            detail_tasa_iva_ieps = replace_none(
-                                details.get("ieps_amount"), "0"
-                            )
+                    import_retained = global_invoice.get("import_retained")
+                    retained_discount = Decimal(0.0)
+                    credit_days = customer_repository.get_credit_days(
+                        global_invoice["invoice_fixed_data"]["customer_id"],
+                        global_invoice["subsidiary_id"],
+                    )
+                    blocking_days = customer_repository.get_customer_blocking_date(
+                        global_invoice["invoice_fixed_data"]["customer_id"],
+                        global_invoice["subsidiary_id"],
+                    )
 
-                            detail_subtotal = Decimal(detail_quantity) * Decimal(
-                                detail_unit_price
-                            )
-                            detial_calculated_iva_witheld = Decimal(
-                                detail_tasa_iva_witheld
-                            ) * Decimal(detail_subtotal)
-                            detail_calculated_iva_ieps = Decimal(
-                                detail_tasa_iva_ieps
-                            ) * Decimal(detail_subtotal)
+                    if blocking_days[1]:
+                        blocking_days = blocking_days[0] + blocking_days[2]
+                    else:
+                        blocking_days = blocking_days[0]
 
-                            invoice_calculated_iva_witheld += (
-                                detial_calculated_iva_witheld
-                            )
-                            invoice_calculated_iva_ieps += detail_calculated_iva_ieps
-                            subtotal += Decimal(detail_subtotal)
-                            discount += Decimal(detail_discount)
+                    data_invoice.customer_id = data_invoice_fixed.customer_id
+                    data_invoice.date_invoice = pendulum.now(tz=TZ)
+                    data_invoice.date_create = pendulum.now(tz=TZ)
+                    data_invoice.date_upgrade = pendulum.now(tz=TZ)
+                    data_invoice.is_electronic = True
+                    data_invoice.created_by = email
+                    data_invoice.updated_by = email
+                    data_invoice.object_status_id = Facturas.EN_TRANSITO.value
+                    data_invoice.date_maturity = data_invoice.date_invoice + timedelta(
+                        days=int(credit_days)
+                    )
+                    data_invoice.date_block_customer = (
+                            data_invoice.date_invoice + timedelta(days=int(blocking_days))
+                    )
 
-                iva = float(subtotal) * tasa_iva
-                total = (
-                    ((float(iva) + float(subtotal)) - float(discount))
-                    - float(invoice_calculated_iva_witheld)
-                ) + float(invoice_calculated_iva_ieps)
-                data_invoice.subtotal = str(float(subtotal))
-                data_invoice.total = str(float(total))
-                data_invoice.iva_amount = str(float(iva))
-                data_invoice.discount = discount
-                data_invoice.iva_amount_withheld = invoice_calculated_iva_witheld
-                data_invoice.ieps_amount = invoice_calculated_iva_ieps
-                data_invoice.amount_retained = str(float(amount_retained))
-                data_invoice.type_retained = type_retained
-                repository.insert(data_invoice)
-
-                if global_invoice.get("contracts"):
-                    data_invoice_contracts = global_invoice.get("contracts")
-                    for contracts in data_invoice_contracts:
-                        contract_invoice_id = contracts.get("contract_invoice_id")
-                        invoice_id = contracts.get("invoice_id")
-                        contract_id = contracts.get("contract_id")
-                        amount_to_bill = contracts.get("amount_to_bill")
-                        percentage = contracts.get("percentage")
-                        contract_total_related = contracts.get("total_amount")
-                        contract_subtotal_related = amount_to_bill
-                        object_status_id = contracts.get("object_status_id")
-
-                        available_to_bill, failed_contract_name = (
-                            validate_balance_contract(
-                                contract_id, amount_to_bill, session_manager
-                            )
+                    discount = Decimal(0.0)
+                    subtotal = Decimal(0.0)
+                    if import_retained:
+                        amount_retained = float(import_retained.get("amount_retained", 0))
+                        type_retained = import_retained.get("type_retained", "fixed")
+                        retained_discount = import_retained_calculations(
+                            amount_retained, type_retained, subtotal
                         )
+                        subtotal -= Decimal(retained_discount)
+                    total = Decimal(0.0)
+                    iva = Decimal(0.0)
+                    tasa_iva = global_invoice.get("tax_number")
+                    tasa_iva = float(tasa_iva)
+                    invoice_calculated_iva_witheld = Decimal(0.0)
+                    invoice_calculated_iva_ieps = Decimal(0.0)
 
-                        if available_to_bill is False:
-                            raise Exception(
-                                f"{ErrorCode.CONTRACT_BALANCE_ERROR.value}"
-                                + " {}".format(failed_contract_name)
-                            )
-                        else:
-                            contract_repository = ContractRepository(session_manager)
-                            contract_repository.update_invoiced_amount_balance_contract(
-                                contract_id, amount_to_bill
-                            )
+                    if data_invoice_details:
+                        if invoices_details_insert(
+                                data_invoice_details,
+                                email,
+                                data_invoice.invoice_id,
+                                tasa_iva,
+                                exchange_rate,
+                                repository,
+                        ):
+                            for details in data_invoice_details:
+                                detail_quantity = details.get("quantity", "0") or "0"
+                                detail_unit_price = details.get("unit_price", "0") or "0"
+                                detail_discount = replace_none(details.get("discount", "0"), "0")
 
-                            iva = float(contract_subtotal_related) * tasa_iva
-                            contract_total_related = float(iva) + float(
-                                contract_subtotal_related
-                            )
+                                iva_amount_withheld = details.get("iva_amount_withheld", "0") or "0"
+                                detail_tasa_iva_witheld = replace_none(iva_amount_withheld, "0")
 
-                            keys_contract_invoice = [
-                                "contract_invoice_id",
-                                "invoice_id",
-                                "contract_id",
-                                "amount_to_bill",
-                                "percentage",
-                                "total_amount",
-                                "subtotal_amount",
-                                "object_status_id",
-                            ]
-                            values_contract_invoice = [
-                                contract_invoice_id,
-                                invoice_id,
-                                contract_id,
-                                amount_to_bill,
-                                percentage,
-                                contract_total_related,
-                                contract_subtotal_related,
-                                object_status_id,
-                            ]
-                            dictionary_contract_invoice = deep_type_to_string(
-                                dict(
-                                    zip(keys_contract_invoice, values_contract_invoice)
+                                ieps_amount = details.get("ieps_amount", "0") or "0"
+                                detail_tasa_iva_ieps = replace_none(ieps_amount, "0")
+
+                                detail_subtotal = Decimal(detail_quantity) * Decimal(
+                                    detail_unit_price
+                                )
+                                detail_calculated_iva_witheld = Decimal(
+                                    detail_tasa_iva_witheld
+                                ) * Decimal(detail_subtotal)
+                                detail_calculated_iva_ieps = Decimal(
+                                    detail_tasa_iva_ieps
+                                ) * Decimal(detail_subtotal)
+
+                                invoice_calculated_iva_witheld += detail_calculated_iva_witheld
+                                invoice_calculated_iva_ieps += detail_calculated_iva_ieps
+                                subtotal += Decimal(detail_subtotal)
+                                discount += Decimal(detail_discount)
+
+                    iva = float(subtotal) * tasa_iva
+                    total = (
+                                    ((float(iva) + float(subtotal)) - float(discount))
+                                    - float(invoice_calculated_iva_witheld)
+                            ) + float(invoice_calculated_iva_ieps)
+
+                    data_invoice.subtotal = str(float(subtotal))
+                    data_invoice.total = str(float(total))
+                    data_invoice.iva_amount = str(float(iva))
+                    data_invoice.discount = discount
+                    data_invoice.iva_amount_withheld = invoice_calculated_iva_witheld
+                    data_invoice.ieps_amount = invoice_calculated_iva_ieps
+                    data_invoice.amount_retained = str(float(amount_retained))
+                    data_invoice.type_retained = type_retained
+                    repository.insert(data_invoice)
+
+                    if global_invoice.get("contracts"):
+                        for contracts in global_invoice.get("contracts"):
+                            contract_invoice_id = contracts.get("contract_invoice_id")
+                            invoice_id = contracts.get("invoice_id")
+                            contract_id = contracts.get("contract_id")
+                            amount_to_bill = contracts.get("amount_to_bill")
+                            percentage = contracts.get("percentage")
+                            contract_total_related = contracts.get("total_amount")
+                            contract_subtotal_related = amount_to_bill
+                            object_status_id = contracts.get("object_status_id")
+
+                            available_to_bill, failed_contract_name = (
+                                validate_balance_contract(
+                                    contract_id, amount_to_bill, session_manager
                                 )
                             )
-                            contract_repository.contract_invoice_add(
-                                ContractsInvoice(**dictionary_contract_invoice)
+
+                            if available_to_bill is False:
+                                raise Exception(
+                                    f"{ErrorCode.CONTRACT_BALANCE_ERROR.value}"
+                                    + " {}".format(failed_contract_name)
+                                )
+                            else:
+                                contract_repository = ContractRepository(session_manager)
+                                contract_repository.update_invoiced_amount_balance_contract(
+                                    contract_id, amount_to_bill
+                                )
+
+                                iva = float(contract_subtotal_related) * tasa_iva
+                                contract_total_related = float(iva) + float(
+                                    contract_subtotal_related
+                                )
+
+                                keys_contract_invoice = [
+                                    "contract_invoice_id",
+                                    "invoice_id",
+                                    "contract_id",
+                                    "amount_to_bill",
+                                    "percentage",
+                                    "total_amount",
+                                    "subtotal_amount",
+                                    "object_status_id",
+                                ]
+                                values_contract_invoice = [
+                                    contract_invoice_id,
+                                    invoice_id,
+                                    contract_id,
+                                    amount_to_bill,
+                                    percentage,
+                                    contract_total_related,
+                                    contract_subtotal_related,
+                                    object_status_id,
+                                ]
+                                dictionary_contract_invoice = deep_type_to_string(
+                                    dict(
+                                        zip(keys_contract_invoice, values_contract_invoice)
+                                    )
+                                )
+                                contract_repository.contract_invoice_add(
+                                    ContractsInvoice(**dictionary_contract_invoice)
+                                )
+
+                    if global_invoice.get("related_cfdis"):
+                        for relationship in global_invoice["related_cfdis"]:
+                            relationship["object_status_id"] = Generico.ACTIVO.value
+                            relationship["created_by"] = email
+                            cfdi_repository.cfdi_add_relationship(
+                                CfdisRelationship(**relationship)
                             )
 
-                cfdi_repository = CFDIRepository(session_manager)
-                proxy = StatusProxy()
+                    data_invoice_fixed.created_by = email
+                    data_invoice_fixed.updated_by = email
+                    data_invoice_fixed.invoice_id = data_invoice.invoice_id
+                    repository.insert(data_invoice_fixed)
 
-                if global_invoice.get("related_cfdis"):
-                    for relationship in global_invoice["related_cfdis"]:
-                        relationship["object_status_id"] = Generico.ACTIVO.value
-                        relationship["created_by"] = email
-                        cfdi_repository.cfdi_add_relationship(
-                            CfdisRelationship(**relationship)
+                    if (
+                            data_invoice_fixed.rfc == Business_constants.RFC_GENERAL_PUBLIC
+                            and general_public_info
+                    ):
+                        attribute_list = ["year"]
+                        if not validation_data(attribute_list, general_public_info):
+                            raise ValueError(f"Missing attribute: {str(attribute_list)}")
+                        data_general_public = GeneralPublic(**general_public_info)
+
+                    if data_general_public:
+                        data_general_public.document_id = data_invoice.invoice_id
+                        data_general_public.created_by = email
+                        data_general_public.updated_by = email
+                        repository.insert(data_general_public)
+
+                    if data_invoice_classification:
+                        invoice_classification_insert(
+                            data_invoice_classification, data_invoice.invoice_id, repository
                         )
 
-                data_invoice_fixed.created_by = email
-                data_invoice_fixed.updated_by = email
-                data_invoice_fixed.invoice_id = data_invoice.invoice_id
-                repository.insert(data_invoice_fixed)
+                    if global_invoice.get("subsidiary_id") != Subsidiaries.NACIONAL.value:
+                        local_billing(session_manager, global_invoice)
 
-                if (
-                    data_invoice_fixed.rfc == Business_constants.RFC_GENERAL_PUBLIC
-                    and general_public_info
-                ):
-                    attribute_list = ["year"]
-                    if validation_data(attribute_list, general_public_info) == False:
-                        return Err(f"Missing attribute: {str(attribute_list)}")
-                    data_general_public = GeneralPublic(**general_public_info)
-                if data_general_public:
-                    data_general_public.document_id = data_invoice.invoice_id
-                    data_general_public.created_by = email
-                    data_general_public.updated_by = email
-                    repository.insert(data_general_public)
+                    if global_invoice.get("registers_addendas_headers"):
+                        for register_header in global_invoice.get(
+                                "registers_addendas_headers"
+                        ):
+                            register_addendas_repository.add_header_register(
+                                RegistersAddendasHeaders(**register_header)
+                            )
 
-                if data_invoice_classification:
-                    invoice_classification_insert(
-                        data_invoice_classification, data_invoice.invoice_id, repository
+                    if global_invoice.get("registers_addendas_details"):
+                        for register_detail in global_invoice.get(
+                                "registers_addendas_details"
+                        ):
+                            register_addendas_repository.add_details_register(
+                                RegistersAddendasDetails(**register_detail)
+                            )
+
+                    tracking = create_data_set_send(
+                        global_invoice,
+                        data_invoice,
+                        data_invoice_details,
+                        data_invoice_fixed,
+                        general_public_info,
+                        repository,
+                        electronic_postmark_repository,
                     )
+                    return Ok(f"invoice created successful: {str(tracking)}")
 
-                if global_invoice.get("subsidiary_id") != Subsidiaries.NACIONAL.value:
-                    local_billing(session_manager, global_invoice)
+                except Exception as e:
+                    raise Exception(f"Error processing invoice: {str(e)}")
 
-                if global_invoice.get("registers_addendas_headers"):
-                    for register_header in global_invoice.get(
-                        "registers_addendas_headers"
-                    ):
-                        register_addendas_repository.add_header_register(
-                            RegistersAddendasHeaders(**register_header)
-                        )
-
-                if global_invoice.get("registers_addendas_details"):
-                    for register_detail in global_invoice.get(
-                        "registers_addendas_details"
-                    ):
-                        register_addendas_repository.add_details_register(
-                            RegistersAddendasDetails(**register_detail)
-                        )
-                tracking = create_data_set_send(
-                    global_invoice,
-                    data_invoice,
-                    data_invoice_details,
-                    data_invoice_fixed,
-                    general_public_info,
-                    repository,
-                    electronic_postmark_repository,
-                )
-
-                return Ok(f"invoice created successful: {str(tracking)}")
-            except Exception as e:
-                raise Exception(f"{ErrorCode.INVOICE_CREATE_ERROR.value}")
+    except Exception as e:
+        raise Exception(f"{ErrorCode.INVOICE_CREATE_ERROR.value}: {str(e)}")
 
 
-def validate_balance_contract(contract_id, amount_to_bill, pSession_manager):
-
+def validate_balance_contract(value, amount_to_bill, pSession_manager, field_name='contract_id'):
     has_balance = False
     data_balance_repository = ContractRepository(pSession_manager)
-    data_balance = data_balance_repository.get_contract_invoiced_amount(contract_id)
+
+    if field_name != 'contract_id':
+        contract_id = data_balance_repository.search_contract_id(field_name, value)
+        if contract_id is None:
+            raise ValueError(f"No se encontró ningún contrato con {field_name} = {value}")
+        print("Contract ID encontrado:", contract_id)
+    else:
+        contract_id = value
+
+    data_balance = data_balance_repository.get_contract_invoiced_amount('contract_id', contract_id)
 
     if data_balance:
         for data_balance_item in data_balance:
@@ -410,25 +426,25 @@ def local_billing(session_manager, invoice):
 
 
 def create_data_set_send(
-    data,
-    data_invoice,
-    data_invoice_details,
-    data_invoice_fixed,
-    data_general_public,
-    repository,
-    electronic_postmark_repository,
+        data,
+        data_invoice,
+        data_invoice_details,
+        data_invoice_fixed,
+        data_general_public,
+        repository,
+        electronic_postmark_repository,
 ):
     try:
+
         fixed_data_set = FixedData(
-            estado=data_invoice_fixed.state,
-            colonia=data_invoice_fixed.locality,
+            estado=replace_none(data_invoice_fixed.state, ""),
             codigo_postal=data_invoice_fixed.cp,
             calle=data_invoice_fixed.street,
             localidad=data_invoice_fixed.locality,
             municipio=data_invoice_fixed.borough,
-            numero_interior=data_invoice_fixed.indoor_number,
+            numero_interior=replace_none(data_invoice_fixed.indoor_number),
             numero_exterior=data_invoice_fixed.outdoor_number,
-            pais=data_invoice_fixed.country,
+            pais=replace_none(data_invoice_fixed.country, ""),
             regimen_fiscal=data.get("invoice_fixed_data").get("regimen_fiscal_value"),
             usocfdi_sat=data.get("invoice_fixed_data").get("usocfdi_sat"),
             name=data_invoice_fixed.name,
@@ -503,8 +519,8 @@ def create_data_set_send(
                     importe_ieps = float(
                         float(details.get("ieps_amount"))
                         * (
-                            float(details.get("quantity"))
-                            * float(details.get("unit_price"))
+                                float(details.get("quantity"))
+                                * float(details.get("unit_price"))
                         )
                     )
                     traslado_ieps_body = Traslado(
@@ -547,8 +563,8 @@ def create_data_set_send(
                         float(
                             float(header_set.ivapct)
                             * (
-                                float(details.get("quantity"))
-                                * float(details.get("unit_price"))
+                                    float(details.get("quantity"))
+                                    * float(details.get("unit_price"))
                             )
                         ),
                         decimals,
@@ -563,7 +579,7 @@ def create_data_set_send(
             body = Body(
                 objeto_impuesto=replace_none(details.get("objeto_impuesto"), ""),
                 comentario=replace_none(details.get("description"), ""),
-                cuenta_predial=replace_none(details.get("cuenta_predial_numero"), ""),
+                cuenta_predial=replace_none(details.get("cuenta_predial_numero"), ''),
                 cantidad=replace_none(details.get("quantity"), ""),
                 concepto=replace_none(details.get("description"), ""),
                 importe=str(
@@ -729,7 +745,7 @@ def import_retained_calculations(amount_retained, type_retained, subtotal):
 
 
 def flight_plane_create(
-    data, email, invoice_id, detail: InvoiceDetails, iva, exchange_rate, repository
+        data, email, invoice_id, detail: InvoiceDetails, iva, exchange_rate, repository
 ):
     data_flight_plan = FlightPlan(**data)
     cat_sansa_rate_id = data.get("cat_sansa_rate_id")
@@ -780,12 +796,12 @@ def flight_plane_create(
         amount_overnight = fact_overnight * fact_rate_overnight
         amount_luggage = fact_baggage_pieces * fact_luggage
         amount_subtotal = (
-            amount_minuts_flight
-            + amount_await_minutes
-            + amount_baggage_kg
-            + amount_luggage
-            + amount_overnight
-        ) - float(fact_discount)
+                                  amount_minuts_flight
+                                  + amount_await_minutes
+                                  + amount_baggage_kg
+                                  + amount_luggage
+                                  + amount_overnight
+                          ) - float(fact_discount)
         amount_iva = amount_subtotal * 0.16
         amount_total = (amount_subtotal + amount_iva) * exchange_rate
 
@@ -807,7 +823,7 @@ def flight_plane_create(
 
 
 def invoices_details_insert(
-    data, email, invoice_id, tasa_iva, exchange_rate, repository
+        data, email, invoice_id, tasa_iva, exchange_rate, repository
 ):
     try:
 
@@ -818,13 +834,13 @@ def invoices_details_insert(
             discount = float(details.get("discount"))
             subtotal = float(quantity) * float(unit_price)
             iva = float(subtotal) * float(tasa_iva)
-            tasa_iva_witheld = details.get("iva_amount_withheld", 0)
-            tasa_iva_ieps = details.get("ieps_amount")
+            tasa_iva_witheld = float(details.get("iva_amount_withheld") or 0)
+            tasa_iva_ieps = float(details.get("ieps_amount") or 0)
             iva_ieps = float(subtotal) * float(tasa_iva_ieps)
             iva_witheld = float(tasa_iva_witheld) * float(subtotal)
             total = (
-                ((float(subtotal) + float(iva)) - discount) - iva_witheld
-            ) + iva_ieps
+                            ((float(subtotal) + float(iva)) - discount) - iva_witheld
+                    ) + iva_ieps
             invoice_detail_id = details.get("invoice_detail_id")
 
             detail = InvoiceDetails(
@@ -840,14 +856,14 @@ def invoices_details_insert(
                 cat_claveunidad_sat_id=details.get("cat_claveunidad_sat_id"),
                 cat_producto_servicio_id=details.get("cat_producto_servicio_id"),
                 description=details.get("description"),
-                cuenta_predial_numero=details.get("cuenta_predial_numero"),
+                cuenta_predial_numero=replace_none(details.get("cuenta_predial_numero"), None),
                 objeto_impuesto=details.get("objeto_impuesto"),
                 discount=discount,
                 iva_amount=iva,
                 iva_amount_withheld=iva_witheld,
-                withheld_iva_cat_taxes_id=details.get("withheld_iva_cat_taxes_id"),
+                withheld_iva_cat_taxes_id=replace_none(details.get("withheld_iva_cat_taxes_id", None), None),
                 ieps_amount=iva_ieps,
-                ieps_cat_taxes_id=details.get("ieps_cat_taxes_id"),
+                ieps_cat_taxes_id=replace_none(details.get("ieps_cat_taxes_id", None), None),
             )
             repository.insert(detail)
             if details.get("flight_plan"):
@@ -978,11 +994,11 @@ def get_invoice_relationship_search_cfdi(filter, context):
         event = context["event"]
 
         if not (
-            filter.get("date_invoice_init")
-            and filter.get("date_invoice_end")
-            and filter.get("customer_id")
-            and filter.get("company_id")
-            and filter.get("subsidiary_id")
+                filter.get("date_invoice_init")
+                and filter.get("date_invoice_end")
+                and filter.get("customer_id")
+                and filter.get("company_id")
+                and filter.get("subsidiary_id")
         ):
             return Err(ErrorCode.MISSING_ARGUMENTS.value)
 

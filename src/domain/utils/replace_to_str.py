@@ -17,5 +17,5 @@ def replace_to_str(data):
 
 
 def replace_none(data, replace=""):
-    """Replace None values with a specified value, default is an empty string."""
-    return replace if data is None else data
+    """Replace None or empty string values with a specified value."""
+    return replace if data is None or data == "" else data

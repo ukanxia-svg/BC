@@ -9,6 +9,7 @@ from domain.entities.catalogs.cat_metodopago_sat import CatMetodoPagoSat
 from domain.entities.catalogs.cat_moneda_sat import CatMonedaSat
 from domain.entities.catalogs.cat_payment_invoice import CatPaymentInvoice
 from domain.entities.catalogs.cat_productos_servicios_sat import CatProductosServiciosSat
+from domain.entities.catalogs.cat_regimenfiscal_sat import CatRegimenfiscalSat
 from domain.entities.catalogs.cat_series import CatSeries
 from domain.entities.catalogs.cat_taxes import CatTaxes
 from domain.entities.catalogs.cat_tiporelacion_sat import CatTiporelacionSat
@@ -17,6 +18,7 @@ from domain.entities.companies.company import Company
 from domain.entities.contracts.contracts import Contract
 from domain.entities.customers.customer_address import CustomerAddress
 from domain.entities.customers.customer_address_preference import CustomerAddressPreference
+from domain.entities.customers.customer_name_regimenfiscal import CustomerNameRegimenFiscal
 from domain.entities.customers.customer_names import CustomerNames
 from domain.entities.customers.customers import Customers
 from domain.entities.invoice.electronic_postmark import ElectronicPostmark
@@ -43,6 +45,8 @@ model_map = {
     "Contract": Contract,
     "CustomerAddress": CustomerAddress,
     "ElectronicPostmark": ElectronicPostmark,
+    "CustomerNameRegimenFiscal":CustomerNameRegimenFiscal,
+    "CatRegimenfiscalSat":CatRegimenfiscalSat
 }
 
 
@@ -92,14 +96,22 @@ def validate_invoice(invoice, session, errors):
         "short_name_value": invoice['invoice_fixed_data']["short_name"],
         "rfc_field_name": "rfc",
         "rfc_field_value": invoice_fixed_data["rfc"],
-        "cat_payment_invoice_field": "short_name",
-        "cat_payment_invoice_value": invoice["invoice_classification"]['cat_payment_invoice_id']
+        "cat_payment_invoice_field": "name",
+        "cat_payment_invoice_value": invoice["invoice_classification"]['cat_payment_invoice_id'],
+        "cat_invoice_operation_class_id_field": "short_name",
+        "cat_invoice_operation_class_id_value": invoice["invoice_classification"]['cat_invoice_operation_class_id'],
+        "cat_invoice_subcategory_id_field": "short_name",
+        "cat_invoice_subcategory_id_value": invoice["invoice_classification"]['cat_invoice_subcategory_id'],
+        "cat_invoice_type_id_field": "short_name",
+        "cat_invoice_type_id_value": invoice["invoice_classification"]['cat_invoice_type_id']
     }
     selected_validations = [
         'customer_rfc_with_name_address',
         'tax_number', 'forma_pago', 'cp',
         'usocfdi_sat', 'metodo_pago', 'ri', 'moneda',
-        'cat_payment_invoice'
+        'cat_payment_invoice','cat_invoice_type',
+        'cat_invoice_subcategory_id','cat_invoice_operation_class_id'
+
     ]
 
     validator = get_validator(variables, selected_validations, model_map)
@@ -108,6 +120,7 @@ def validate_invoice(invoice, session, errors):
     if validation_errors:
         errors.append(validation_errors)
     else:
+
         tax_number, tax_percentage, cat_tax_id = validated_data['tax_number']['value']
         invoice['IVA'] = tax_percentage
         invoice['tax_number'] = tax_number
@@ -156,17 +169,28 @@ def validate_invoice(invoice, session, errors):
             'company_id': company_id,
         })
 
-        customer_name_id, customer_id, customer_address_id, name = validated_data['customer_rfc_with_name_address'][
+        customer_name_id, customer_id, customer_address_id, name,cat_regimenfiscal_sat_id,regimenfiscal_sat = validated_data['customer_rfc_with_name_address'][
             'value']
         invoice['invoice_fixed_data'].update({
             'customer_name_id': customer_name_id,
             'customer_id': customer_id,
             'customer_address_id': customer_address_id,
-            'name': name
+            'name': name,
+            'regimen_fiscal_value':regimenfiscal_sat,
+            'cat_regimenfiscal_sat_id':cat_regimenfiscal_sat_id,
         })
 
+
         cat_payment_invoice_id = validated_data['cat_payment_invoice']['value'][0]
-        invoice["invoice_classification"].update({'cat_payment_invoice_id': cat_payment_invoice_id})
+        cat_invoice_type_id = validated_data['cat_invoice_type']['value'][0]
+        cat_invoice_subcategory_id = validated_data['cat_invoice_subcategory_id']['value'][0]
+        cat_invoice_operation_class_id = validated_data['cat_invoice_operation_class_id']['value'][0]
+        invoice["invoice_classification"].update({
+            'cat_payment_invoice_id': cat_payment_invoice_id,
+            'cat_invoice_type_id':cat_invoice_type_id,
+            'cat_invoice_subcategory_id':cat_invoice_subcategory_id,
+            'cat_invoice_operation_class_id':cat_invoice_operation_class_id
+        })
 
 
 def build_invoices(session, invoice_request, errors):

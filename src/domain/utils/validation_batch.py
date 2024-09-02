@@ -4,6 +4,7 @@ import re
 
 from sqlalchemy.sql import operators
 
+from application.actions.invoice.invoice import validate_balance_contract
 from domain.entities.catalogs.cat_claveunidad_sat import CatClaveunidadSat
 from domain.entities.catalogs.cat_formapago_sat import CatFormaPagoSat
 from domain.entities.catalogs.cat_invoice_operation_class import (
@@ -24,19 +25,23 @@ from domain.entities.catalogs.cat_series import CatSeries
 from domain.entities.catalogs.cat_taxes import CatTaxes
 from domain.entities.catalogs.cat_usocfdi_sat import CatUsocfdiSat
 from domain.entities.companies.company import Company
+from domain.entities.contracts.contracts import Contract
 from domain.entities.customers.customer_address import CustomerAddress
 from domain.entities.customers.customer_names import CustomerNames
 from domain.entities.customers.customers import Customers
 from domain.repositories.base_repository import BaseRepository, criteria_with_operators
 from domain.utils.business_constants import Business_constants
+from domain.utils.constants import ErrorCode
 from domain.utils.data_sanitization_utils import sanatize_data
 from domain.utils.validation_data import is_numeric
+from infrastructure.session_manager import SessionManager
+
 
 def validate_main_record_fields(record, errors):
     fields_to_validate = [
         "RFC", "ID", "TASA_IVA", "MONEDA", "RI", "TIPOINGRESO", "TIPOFACT",
         "SUBTIPOFACT", "CLASEOPERACION", "CP", "USO", "MPAGO", "SERIE",
-        "OBSERVACIONES","FORMA","AREA","SOLICITAFACT"
+        "OBSERVACIONES", "FORMA", "AREA", "SOLICITAFACT","CONTRATO"
     ]
 
     for field in fields_to_validate:
@@ -46,15 +51,18 @@ def validate_main_record_fields(record, errors):
                 "code": f"MISSING_{field}"
             }
 
-def validate_batch_invoice_details(record, errors):
+
+def validate_batch_invoice_details(record, errors, sm):
     detail_fields_to_validate = ["CANTIDAD", "PRECIOUNITARIO", "DESCUENTO", "PRODUCTO", "MEDIDA"]
 
     # Validar si BatchInvoiceDetailData no existe o no es una lista válida
     if 'BatchInvoiceDetailData' not in record or not isinstance(record['BatchInvoiceDetailData'], list):
         errors['BatchInvoiceDetailData'] = []
-        missing_detail_errors = {field: {"error": True, "code": f"MISSING_{field}"} for field in detail_fields_to_validate}
+        missing_detail_errors = {field: {"error": True, "code": f"MISSING_{field}"} for field in
+                                 detail_fields_to_validate}
         errors['BatchInvoiceDetailData'].append(missing_detail_errors)
     else:
+        subtotal_calculado = 0.0
         # Validar si los campos faltan en cada objeto de BatchInvoiceDetailData
         for detail in record['BatchInvoiceDetailData']:
             detail_errors = {}
@@ -65,11 +73,40 @@ def validate_batch_invoice_details(record, errors):
                         "code": f"MISSING_{field}"
                     }
 
+            # Calcular el subtotal del detalle
+            cantidad = float(detail.get("CANTIDAD", 0))
+            precio_unitario = float(detail.get("PRECIOUNITARIO", 0))
+            descuento = float(detail.get("DESCUENTO", 0))
+            subtotal_detalle = (cantidad * precio_unitario) - descuento
+            subtotal_calculado += subtotal_detalle
+
+            # Mostrar el subtotal de cada detalle
+            print(f"Subtotal del detalle con ID {detail.get('invoice_detail_id', 'N/A')}: {subtotal_detalle}")
+
             if detail_errors:
                 if 'BatchInvoiceDetailData' not in errors:
                     errors['BatchInvoiceDetailData'] = []
                 errors['BatchInvoiceDetailData'].append(detail_errors)
 
+        # Mostrar el subtotal total calculado
+        print(f"Subtotal total calculado: {subtotal_calculado}")
+        try:
+            with SessionManager() as session_manager:
+                available_to_bill, failed_contract_name = validate_balance_contract(
+                    record['CONTRATO'], subtotal_calculado, session_manager,'short_name'
+                )
+                print(available_to_bill, failed_contract_name)
+                if not available_to_bill:
+                    errors['CONTRATO'] = {
+                        "error": True,
+                        "code": "INSUFFICIENT_CONTRACT_BALANCE"
+                    }
+        except Exception as e:
+            errors['CONTRATO'] = {
+                "error": True,
+                "code": "CONTRACT_VALIDATION_FAILED",
+                "message": str(e)
+            }
 
 
 def validate_contrato_based_on_cc(record, errors):
@@ -146,6 +183,7 @@ def validate_quantity(record):
                 "code": "INVALID_QUANTITY"
             }
 
+
 def validate_price(record):
     price = record.get("PRECIOUNITARIO")
     if price:
@@ -159,6 +197,7 @@ def validate_price(record):
                 "error": True,
                 "code": "INVALID_PRICE"
             }
+
 
 def validate_discount(record):
     discount = record.get("DESCUENTO")
@@ -223,6 +262,8 @@ def validate_rfc(record):
             "error": True,
             "code": "RFC_NOT_STRING"
         }
+
+
 def validate_product(record, session, errors):
     product_id = record.get("PRODUCTO")
     if product_id:
@@ -352,7 +393,7 @@ def validate_field(field_name, record, session, errors, data):
         "TIPOINGRESO": {
             "model": CatPaymentInvoice,
             "criteria": {
-                "short_name": (operators.eq, clean_record_value(record.get("TIPOINGRESO"))),
+                "name": (operators.eq, clean_record_value(record.get("TIPOINGRESO"))),
                 "object_status_id": (
                     operators.eq,
                     "01905186-4ff0-7041-93a3-404eff394ff9",
@@ -420,6 +461,14 @@ def validate_field(field_name, record, session, errors, data):
             "update_fields": {
                 "cat_invoice_operation_class_id": "cat_invoice_operation_class_id"
             },
+        },
+        "CONTRATO":{
+            "model": Contract,
+            "criteria": {"short_name": (operators.eq, clean_record_value(record.get("CONTRATO")))},
+            "joins": None,
+            "additional_criteria": None,
+            "required": True,
+            "update_fields": {"short_name": "short_name"},
         },
         "CP": {
             "model": CustomerAddress,
@@ -537,7 +586,7 @@ def validate_field(field_name, record, session, errors, data):
             "required": True,
         },
         "IO_MONTH": {
-            "model":CatMesesSat,
+            "model": CatMesesSat,
             "criteria": {"meses_sat": (operators.eq, clean_record_value(record.get("IO_MONTH")))},
             "joins": None,
             "additional_criteria": None,
@@ -572,7 +621,8 @@ def validate_field(field_name, record, session, errors, data):
                         else:
                             data[json_field] = str(res[result_field])
 
-def batch_validation(session, data, errors):
+
+def  batch_validation(session, data, errors):
     if isinstance(data, str):
         data = json.loads(data)
 
@@ -617,7 +667,7 @@ def batch_validation(session, data, errors):
         validate_main_record_fields(record, record_errors)
 
         # Validar los detalles de BatchInvoiceDetailData
-        validate_batch_invoice_details(record, record_errors)
+        validate_batch_invoice_details(record, record_errors, session)
 
         # Otras validaciones específicas
         validate_contrato_based_on_cc(record, record_errors)

@@ -1,6 +1,7 @@
 import json
-
 from uuid_extensions import uuid7
+
+from domain.utils.business_constants import Business_constants
 
 
 def build_invoice_data(records):
@@ -16,6 +17,18 @@ def build_invoice_data(records):
             for detail in record.get("BatchInvoiceDetailData", [])
         )
         tax_value = subTotal * float(record.get("TASA_IVA", 0))
+
+        if record.get("RFC") != Business_constants.RFC_GENERAL_PUBLIC:
+            general_public = {}
+        else:
+            general_public = {
+                "general_public_id": str(uuid7()),
+                "cat_meses_sat_id": "",
+                "meses_value": record.get("IO_MONTH", ""),
+                "cat_periodicidad_sat_id": "",
+                "perioricidad_value": record.get("IO_PERIODICIDAD", ""),
+                "year": record.get("IO_YEAR", ""),
+            }
 
         invoice = {
             "invoice_id": str(uuid7()),
@@ -36,19 +49,11 @@ def build_invoice_data(records):
             "metodo_pago_value": record.get("MPAGO", ""),
             "company_id": record.get("RI", ""),
             "subsidiary_id": "019055d0-7a3c-7972-87f3-b52706b4fc67",
-            "product_id": "",
+            "product_id": "01905729-9ac2-7646-86b6-7bf465e01bba",
             "regimen_fiscal_emisor_value": "",
             "cost_center": record.get("CC", ""),
-            "general_public": {
-                "general_public_id": str(uuid7()),
-                "cat_meses_sat_id": "",
-                "meses_value": record.get("IO_MONTH", ""),
-                "cat_periodicidad_sat_id": "",
-                "perioricidad_value": record.get("IO_PERIODICIDAD", ""),
-                "year": record.get("IO_YEAR", ""),
-            },
-            "related_cfdis": [
-            ],
+            "general_public": general_public,
+            "related_cfdis": [],
             "invoice_fixed_data": {
                 "invoice_fixed_data_id": str(uuid7()),
                 "customer_id": "",
@@ -119,7 +124,6 @@ def build_invoice_data(records):
 
     return json.dumps({"invoice": invoice_data}, indent=4)
 
-#
 # # Ejemplo de uso:
 # records = [
 #     {
@@ -156,3 +160,7 @@ def build_invoice_data(records):
 # ]
 #
 # print(build_invoice_data(records))
+
+
+
+

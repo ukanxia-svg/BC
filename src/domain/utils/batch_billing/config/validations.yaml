@@ -8,6 +8,9 @@ validations:
     joins:
       - [ CustomerNames, CustomerNames.customer_id == Customers.customer_id ]
       - [ CustomerAddressPreference, CustomerAddressPreference.customer_name_id == CustomerNames.customer_name_id ]
+      - [ CustomerNameRegimenFiscal, CustomerNameRegimenFiscal.customer_name_id == CustomerNames.customer_name_id ]
+      - [ CatRegimenfiscalSat,CatRegimenfiscalSat.cat_regimenfiscal_sat_id == CustomerNameRegimenFiscal.cat_regimenfiscal_sat_id ]
+
     additional_criteria:
       model:
         Customers:
@@ -21,6 +24,8 @@ validations:
       - CustomerNames.customer_id
       - CustomerAddressPreference.customer_address_id
       - Customers.name
+      - CatRegimenfiscalSat.cat_regimenfiscal_sat_id
+      - CatRegimenfiscalSat.regimenfiscal_sat
 
   customer_with_name_address:
     model: Customers
@@ -178,63 +183,64 @@ validations:
     selected_columns:
       - Company.company_id
 
-  #  contrato:
-  #    model: Contract
-  #    search_criteria:
-  #      "{{ short_name }}":
-  #        operator: eq
-  #        field_value: "{{ contrato }}"
-  #    required: True
+  contrato:
+    model: Contract
+    search_criteria:
+      "{{ short_name }}":
+        operator: eq
+        field_value: "{{ contrato }}"
+    required: True
 
-  #  tipoingreso:
-  #    model: CatPaymentInvoice
-  #    search_criteria:
-  #      "{{ short_name }}":
-  #        operator: eq
-  #        field_value: "{{ tipoingreso }}"
-  #      "object_status_id":
-  #        operator: eq
-  #        field_value: "01905186-4ff0-7041-93a3-404eff394ff9"
-  #    required: True
+#    tipoingreso:
+#      model: CatPaymentInvoice
+#      search_criteria:
+#        "{{ short_name }}":
+#          operator: eq
+#          field_value: "{{ tipoingreso }}"
+#        "object_status_id":
+#          operator: eq
+#          field_value: "01905186-4ff0-7041-93a3-404eff394ff9"
+#      required: True
 
-  #  cat_invoice_type:
-  #    model: CatInvoicingTypes
-  #    search_criteria:
-  #      "{{ short_name }}":
-  #        operator: eq
-  #        field_value: "{{ cat_invoice_type_id }}"
-  #      "object_status_id":
-  #        operator: eq
-  #        field_value: "01905186-4ff0-7041-93a3-404eff394ff9"
-  #    required: True
-  #    update_fields:
-  #      "cat_invoice_type_id": "cat_invoice_type_id"
+  cat_invoice_type:
+    model: CatInvoicingTypes
+    search_criteria:
+      "{{ cat_invoice_type_id_field }}":
+        operator: eq
+        field_value: "{{ cat_invoice_type_id_value }}"
+      "object_status_id":
+        operator: eq
+        field_value: "01905186-4ff0-7041-93a3-404eff394ff9"
+    required: True
+    selected_columns:
+      - CatInvoicingTypes.cat_invoice_type_id
 
-  #  cat_invoice_subcategory_id:
-  #    model: CatInvoiceSubTypes
-  #    search_criteria:
-  #      "{{ short_name }}":
-  #        operator: eq
-  #        field_value: "{{ cat_invoice_subcategory_id }}"
-  #      "object_status_id":
-  #        operator: eq
-  #        field_value: "01905186-4ff0-7041-93a3-404eff394ff9"
-  #    required: True
-  #    update_fields:
-  #      "cat_invoice_subcategory_id": "cat_invoice_subcategory_id"
 
-  #  cat_invoice_operation_class_id:
-  #    model: CatInvoiceOperationClass
-  #    search_criteria:
-  #      "{{ short_name }}":
-  #        operator: eq
-  #        field_value: "{{ cat_invoice_operation_class_id }}"
-  #      "object_status_id":
-  #        operator: eq
-  #        field_value: "01905186-4ff0-7041-93a3-404eff394ff9"
-  #    required: True
-  #    update_fields:
-  #      "cat_invoice_operation_class_id": "cat_invoice_operation_class_id"
+  cat_invoice_subcategory_id:
+    model: CatInvoiceSubTypes
+    search_criteria:
+      "{{ cat_invoice_subcategory_id_field }}":
+        operator: eq
+        field_value: "{{ cat_invoice_subcategory_id_value }}"
+      "object_status_id":
+        operator: eq
+        field_value: "01905186-4ff0-7041-93a3-404eff394ff9"
+    required: True
+    selected_columns:
+      - CatInvoiceSubTypes.cat_invoice_subcategory_id
+
+  cat_invoice_operation_class_id:
+    model: CatInvoiceOperationClass
+    search_criteria:
+      "{{ cat_invoice_operation_class_id_field }}":
+        operator: eq
+        field_value: "{{ cat_invoice_operation_class_id_value }}"
+      "object_status_id":
+        operator: eq
+        field_value: "01905186-4ff0-7041-93a3-404eff394ff9"
+    required: True
+    selected_columns:
+      - CatInvoiceOperationClass.cat_invoice_operation_class_id
 
   cp:
     model: CustomerAddress
@@ -253,15 +259,6 @@ validations:
       - CustomerAddress.locality
       - CustomerAddress.borough
       - CustomerAddress.zip_code
-  #    update_fields:
-  #      "state": "state"
-  #      "street": "street"
-  #      "neighborhood": "neighborhood"
-  #      "outdoor_number": "outdoor_number"
-  #      "indoor_number": "indoor_number"
-  #      "country": "country"
-  #      "locality": "locality"
-  #      "borough": "borough"
 
   cat_regimenfiscal_sat:
     model: CatRegimenfiscalSat
@@ -366,3 +363,7 @@ validations:
 #      - [CatInvoiceSubTypes, CatInvoiceSubTypes.cat_invoice_type_id == CatInvoicingTypes.cat_invoice_type_id]
 #      - [CatInvoiceOperationClass, CatInvoiceOperationClass.cat_invoice_subcategory_id == CatInvoiceSubTypes.cat_invoice_subcategory_id]
 #    required: True
+
+
+#si el cliente no es publico generar mandar []
+#'cat_regimenfiscal_sat_id'

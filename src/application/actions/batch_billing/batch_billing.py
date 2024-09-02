@@ -2,7 +2,6 @@ import json
 
 from result import Err, Ok
 from application.actions.custom_action import register_action
-from domain.utils.batch_billing.build_invoice.build_with_id_invoices import build_with_id_invoices
 from domain.utils.batch_billing.extract.extract_info import build_invoices
 from domain.utils.build_invoice import build_invoice_data
 from domain.utils.response_message import OkMessage
@@ -36,10 +35,6 @@ def batch_billing_build(data, context):
         data_dict = json.loads(json.dumps(data))
         errors = []
         errors, data2 = build_invoices(session, json.loads(build_invoice_data(data_dict["data"])), errors)
-
-
-        # build_invoices(session, json.loads(build_invoice_data(data_dict["data"])), errors)
-        # build_invoices(session, build_with_id_invoices(), errors)
 
         result = process_invoice_data(data2, context)
         if isinstance(result, Err):

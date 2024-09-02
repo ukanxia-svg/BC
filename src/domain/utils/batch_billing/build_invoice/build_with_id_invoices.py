@@ -17,7 +17,7 @@ def build_with_id_invoices():
             "metodopago_id": "9a195059-f324-4753-bf8f-f638c83ffb7a",  # OK
             "formapago_id": "01905bd5-9692-7b48-9528-1d95fb8e3474",
             "centrocostos": "3030",  # ?????
-            "subsidiary_id": "019055d0-7a3c-7972-87f3-b52706b4fc67",#OK
+            "subsidiary_id": "019055d0-7a3c-7972-87f3-b52706b4fc67",  # OK
             "igYear": 2024,
             "igPeriodicidad_id": "019051f9-78f6-7f02-b583-dd614ca9e717",  # OK
             "igMonth_id": "019051ec-b99a-7100-855a-4090c1cbab51",  # OK
@@ -50,10 +50,7 @@ def build_with_id_invoices():
             ]
         }
     }
-    data = convert_invoice_data(data)
-    print('XD demo', data)
-
-    return data
+    return convert_invoice_data(data)
 
 
 def convert_invoice_data(original_request):
