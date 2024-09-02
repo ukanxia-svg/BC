@@ -62,7 +62,7 @@ class InvoiceRepository(BaseRepository):
         return current_invoice
 
     def insert(self, data_entity):
-        self.session_manager.session.add(data_entity) 
+        self.session_manager.session.add(data_entity)
 
     def get_invoice_detail_by_invoice_id(self, invoice_id):
 
@@ -581,19 +581,18 @@ class InvoiceRepository(BaseRepository):
             query = query.where(Invoices.date_invoice <= date_end)
 
         raw_invoices = self.session.session.execute(query).all()
+
         invoices = []
         for item in raw_invoices:
             invoice_dict = item._asdict()
             invoices.append(invoice_dict)
-
         if len(invoices) > 0:
             updated_invoices = []
             for item in invoices:
                 balance, total = InvoiceBalanceRepository(
                     self.session.session
                 ).calc_invoice_balance(item.get("invoice_id"))
-
-                if balance >= 0:
+                if balance > 0:
                     item["balance"] = balance
                     updated_invoices.append(item)
 
@@ -763,6 +762,7 @@ class InvoiceRepository(BaseRepository):
             }
             for policy in results
         ]
+
     def invoice_update_by_postmark(self, cfdi_id, postmark_date, folio, user):
         table = Invoices
         query_builder = QueryBuilder(table)

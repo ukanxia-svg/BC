@@ -26,7 +26,7 @@ from domain.entities.promissory_note.promissory_notes import (
     PromissoryNote as ePromissoryNote,
 )
 from domain.utils.constants import DecimalsLimits
-from domain.utils.status_enums import Facturas, Pagos, PromissoryNote
+from domain.utils.status_enums import Facturas, Pagos, PromissoryNote, PagosCopan
 
 from infrastructure.session_manager import SessionManager
 from domain.repositories.payments.payments import (
@@ -128,8 +128,8 @@ def partial_payment_create_in(information, context):
             update = {payment_info["payment_id"]: update_data}
         else:
             tax = tax_repository.get_cat_taxes(payment_info.get("cat_tax_id"))
-            tax_amount = round((payment_info.get("total_amount") * tax.tax_number), 2)
-            subtotal_amount = round((payment_info.get("total_amount") - tax_amount), 2)
+            subtotal_amount = payment_info.get("total_amount") / (1 + tax.tax_number)
+            tax_amount = payment_info.get("total_amount") - subtotal_amount
 
             payment_dict = payment_info.copy()
             payment_dict.update(
@@ -167,6 +167,18 @@ def get_payment_list(filters, context):
     except Exception as e:
         return Err(f"Unexpected error: {str(e)}")
 
+@register_action("billing-collect.payment.debug.in")
+@session_transaction
+def debug_payment(payment_info, context):
+    session = context.get("session")
+    payment_dict = payment_info.copy()
+    payment_dict.update(
+        {
+            "object_status_id": PagosCopan.CANCELADO.value,
+        }
+    )
+    PaymentRepository(session).update_payment(payment_dict)
+    return Ok("Debug created")
 
 @register_action("billing-collect.payment.disassociate.in")
 @session_transaction
@@ -229,6 +241,7 @@ def get_invoices_to_relate(_filterspaymentinvoice, context):
                     invoice_status=invoice.invoice_status,
                     object_status_id=invoice.object_status_id,
                     invoice_date=str(invoice.invoice_date),
+                    contract_name=invoice.contract_name,
                 )
             )
 

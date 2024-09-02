@@ -110,7 +110,7 @@ class CreditNoteRepository:
                 CatTaxes.tax_percentage.label("iva_tax_percentage"),
                 CreditNoteDetail.withheld_iva_cat_taxes_id,
                 CreditNoteDetail.description,
-                CatTaxes.name.label("iva_retenido_name"),
+                CatTaxes.name.label("iva_name"),
                 CreditNote.iva_amount_withheld,
                 CreditNoteDetail.ieps_amount,
                 ElectronicPostmark.tracking_folio,
@@ -260,7 +260,7 @@ class CreditNoteRepository:
                 Customers.short_name.in_(filter.client_short_names.split(","))
             )
         if filter.status != None:
-            query = query.where(filter.status == CatStatus.object_status_id)
+            query = query.where(filter.status == ObjectStatus.object_status_id)
         if filter.subtotal_start != None:
             query = query.where(CreditNote.subtotal >= filter.subtotal_start)
         if filter.subtotal_end != None:
@@ -377,16 +377,22 @@ class CreditNoteRepository:
         strategies = [CreditNoteStrategy()]
         query_builder = QueryBuilder(table)
 
-        query_builder.add_select_columns(CreditNoteFixedData.credit_note_id, CreditNoteFixedData)
-        query_builder.add_condition_if_present(CreditNoteFixedData.credit_note_id, cfdi_id)
+        query_builder.add_select_columns(
+            CreditNoteFixedData.credit_note_id, CreditNoteFixedData
+        )
+        query_builder.add_condition_if_present(
+            CreditNoteFixedData.credit_note_id, cfdi_id
+        )
         query = query_builder.build()
 
-        query = select(CreditNoteFixedData).where(CreditNoteFixedData.credit_note_id == credit_result["credit_note_id"])
+        query = select(CreditNoteFixedData).where(
+            CreditNoteFixedData.credit_note_id == credit_result["credit_note_id"]
+        )
         results = self.session_manager.session.exec(query).all()
         for invoice_fixed_data_result in results:
             if invoice_fixed_data_result:
                 invoice_fixed_data_result.updated_at = pendulum.now(tz=TZ)
-                invoice_fixed_data_result.updated_by = user        
+                invoice_fixed_data_result.updated_by = user
 
         query = query_builder.build()
 
@@ -409,8 +415,6 @@ class CreditNoteRepository:
         )
         query_builder.add_condition_if_present(CreditNote.credit_note_id, credit_id)
         query = query_builder.build()
-
-
 
         return query
 
