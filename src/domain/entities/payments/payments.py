@@ -32,3 +32,4 @@ class Payment(ModelBase, table=True):
     object_status_id: Optional[uuid.UUID] = Field(default=None)
     retention: Optional[int] = Field(default=None)
     financial_expense_apply: Optional[bool] = Field(default=False)
+    bank_deposit_id: Optional[uuid.UUID] = Field(default=None)
