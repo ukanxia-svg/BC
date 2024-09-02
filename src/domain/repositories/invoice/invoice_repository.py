@@ -10,6 +10,7 @@ from domain.entities.catalogs.cat_moneda_sat import CatMonedaSat
 from domain.entities.catalogs.cat_taxes import CatTaxes
 from domain.entities.contracts.contracts import Contract
 from domain.entities.contracts.contracts_invoice import ContractsInvoice
+from domain.entities.invoice.flat_fee import CatPeriodTypes, FlatFees
 from domain.entities.models import PaymentInvoice
 from domain.entities.promissory_note.invoice_promissory_note import (
     InvoicePromissoryNote,
