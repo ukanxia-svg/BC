@@ -420,7 +420,11 @@ class InvoiceRepository(BaseRepository):
         pendientes_count = self.session.session.exec(pendientes_count_query).one()
         total_count = self.session.session.exec(total_count_query).one()
 
-        query = select(Invoices)
+        query = select(Invoices, ElectronicPostmark.document_name).join(
+            ElectronicPostmark,
+            Invoices.invoice_id == ElectronicPostmark.cfdi_id,
+            isouter=True,
+        )
         if filters.company_id:
             query = query.where(Invoices.company_id.in_(filters.company_id.split(",")))
         if filters.status:
@@ -449,12 +453,13 @@ class InvoiceRepository(BaseRepository):
         results = self.session.session.exec(query).all()
 
         invoices_with_status = []
-        for result in results:
+        for result, document_name in results:
             output_fields = InvoicesOutput.model_fields.keys()
             output_dict = {
                 field_name: getattr(result, field_name) for field_name in output_fields
             }
             output_dict["status"] = result.status.cat_status.name
+            output_dict["document_name"] = document_name
             invoices_with_status.append(output_dict)
 
         data = {
