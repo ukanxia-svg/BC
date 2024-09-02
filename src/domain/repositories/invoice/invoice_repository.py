@@ -10,7 +10,6 @@ from domain.entities.catalogs.cat_moneda_sat import CatMonedaSat
 from domain.entities.catalogs.cat_taxes import CatTaxes
 from domain.entities.contracts.contracts import Contract
 from domain.entities.contracts.contracts_invoice import ContractsInvoice
-from domain.entities.invoice.flat_fee import CatPeriodTypes, FlatFees
 from domain.entities.models import PaymentInvoice
 from domain.entities.promissory_note.invoice_promissory_note import (
     InvoicePromissoryNote,
@@ -53,6 +52,14 @@ class InvoiceRepository(BaseRepository):
         super().__init__(model, session)
         self.metadata = MetaData()
         self.session_manager = session
+
+    def cancel_invoice(self, invoice_id):
+        query = select(Invoices).where(Invoices.invoice_id == invoice_id)
+
+        current_invoice = self.session_manager.session.exec(query).one()
+        current_invoice.object_status_id = Facturas.ENV_CANCELACION.value
+
+        return current_invoice
 
     def insert(self, data_entity):
         self.session_manager.session.add(data_entity)
@@ -421,6 +428,7 @@ class InvoiceRepository(BaseRepository):
         total_count = self.session.session.exec(total_count_query).one()
 
         query = select(Invoices)
+
         if filters.company_id:
             query = query.where(Invoices.company_id.in_(filters.company_id.split(",")))
         if filters.status:
@@ -455,6 +463,7 @@ class InvoiceRepository(BaseRepository):
                 field_name: getattr(result, field_name) for field_name in output_fields
             }
             output_dict["status"] = result.status.cat_status.name
+            output_dict["issuing_company_id"] = result.company.issuing_company_id
             invoices_with_status.append(output_dict)
 
         data = {

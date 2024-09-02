@@ -1102,3 +1102,23 @@ def invoice_external_created(data, context):
         logger.error(f"ValueError in invoice_external_created: {str(e)}")
         return Err(ErrorMessage.INVALID_DATA.value)
     
+@register_action("billing-collect.document.cancellation.in")
+def cancel_document(data, context):
+    with SessionManager() as session_manager:
+        invoice_repository = InvoiceRepository(Invoices, session_manager)
+        electronic_postmark_repository = ElectronicPostmarkRepository(session_manager)
+
+        invoice_repository.cancel_invoice(data.get("general_cancellation_data").get("invoice_uuid"))
+
+        electronic_postmark = electronic_postmark_repository.generate_electronic_postmark_data(
+            data.get("general_cancellation_data").get("electronic_postmark_id"),
+            data.get("interfactura_cancellation_data").get("typeDoc")
+        )
+
+        data["general_cancellation_data"]["tracking_folio"] = electronic_postmark[0]["tracking_folio"]
+
+        DOMAIN_EVENTS["billing-collect.document.cancellation.in"][0]["data"] = (
+            deep_type_to_string(data.model_dump())
+        )
+
+    return Ok(data)
