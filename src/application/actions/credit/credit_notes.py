@@ -197,8 +197,8 @@ def create_credit_note(data, context):
                 credit_note_fixed_data_repository.credit_note_fixed_data_add(
                     credit_note_fixed_data
                 )
-
                 repository_cfdi_relationship = CFDIRepository(session_manager)
+
             if data.get("credit_note_cfdi_relationship"):
                 for cfdi_data in data.get("credit_note_cfdi_relationship"):
                     cfdi_relationship = CfdisRelationship(**cfdi_data)
@@ -227,6 +227,7 @@ def create_credit_note(data, context):
             )
 
             return Ok(f"{OkMessage.CREDIT_NOTE_SUCCESS.value}: {str(tracking)}")
+
     except Exception as e:
         logger.error(e)
         return Err(ErrorCode.UNEXPECTED_ERROR.value)
