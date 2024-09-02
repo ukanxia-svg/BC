@@ -391,6 +391,19 @@ def validate_balance_contract(contract_id, amount_to_bill, pSession_manager):
 
     return has_balance, contract_name
 
+@register_action("billing-collect.business-areas-list.in")
+def invoice_created(data, context):
+
+    with SessionManager() as session_manager:
+        repository = InvoiceRepository(Invoices, session_manager)
+        customer_repository = CustomerRepository(session_manager)
+        electronic_postmark_repository = ElectronicPostmarkRepository(session_manager)
+
+
+
+
+
+
 
 def local_billing(session_manager, invoice):
     if invoice.get("flat_fees"):
