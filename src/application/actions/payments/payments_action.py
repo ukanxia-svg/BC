@@ -18,7 +18,7 @@ from domain.utils.constants import (
     CatDocumentTypes,
     ErrorCode,
     TZ,
-    SubsidiariesTypes,
+    Subsidiaries,
 )
 from domain.entities.payments.payments import Payment
 from domain.entities.catalogs.cat_banking_institutions import CatBankingInstitution
@@ -105,7 +105,7 @@ def payment_create_in(information, context):
         tax_amount = data_payment.subtotal_amount * tax.tax_number
         data_payment.total_amount = data_payment.subtotal_amount + tax_amount
         data_payment.object_status_id = Pagos.CREADO_COPAN.value
-        data_payment.subsidiary_id = SubsidiariesTypes.NACIONAL.value
+        data_payment.subsidiary_id = Subsidiaries.NACIONAL.value
         payment_repository = PaymentRepository(session_manager)
         payment_repository.payment_add(data_payment)
 
@@ -136,7 +136,7 @@ def partial_payment_create_in(information, context):
                 {
                     "subtotal_amount": subtotal_amount,
                     "tax_amount": tax_amount,
-                    "subsidiary_id": SubsidiariesTypes.NACIONAL.value,
+                    "subsidiary_id": Subsidiaries.NACIONAL.value,
                     "object_status_id": Pagos.SIN_APLICAR_COPAN.value,
                 }
             )
@@ -1054,7 +1054,7 @@ def delete_relationship_payment_invoice(data, context):
                 else:
                     if (
                         invoice_balance != total_invoice
-                        and subsidiary_id == SubsidiariesTypes.NACIONAL.value
+                        and subsidiary_id == Subsidiaries.NACIONAL.value
                     ):
                         object_status_id = Facturas.PAGADA_PARCIALMENTE.value
                     else:

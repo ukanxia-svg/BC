@@ -36,7 +36,7 @@ from domain.repositories.cfdis.cfdis import CFDIRepository
 from domain.repositories.not_air_sales.not_air_sales import NotAirSalesRepository
 from domain.repositories.Contract.contract import ContractRepository
 from domain.repositories.invoice.invoice_repository import InvoiceExternalsData
-from domain.utils.constants import ErrorCode, SubsidiariesTypes
+from domain.utils.constants import ErrorCode, Subsidiaries
 from result import Ok, Err
 from domain.utils.constants import TZ
 from domain.utils.business_constants import Business_constants
@@ -51,6 +51,7 @@ from domain.utils.validation_data import (
     validate_cuenta_terceros,
     validate_invoice_classification,
 )
+from domain.utils.get_zip_code import get_zipcode
 from infrastructure.session_manager import SessionManager
 
 from domain.repositories.catalogs.cat_sansa_rates_repository import (
@@ -331,7 +332,7 @@ def invoice_created(data, context):
                         data_invoice_classification, data_invoice.invoice_id, repository
                     )
 
-                if global_invoice.get("subsidiary_id") != SubsidiariesTypes.NACIONAL.value:
+                if global_invoice.get("subsidiary_id") != Subsidiaries.NACIONAL.value:
                     local_billing(session_manager, global_invoice)
 
                 if global_invoice.get("registers_addendas_headers"):
@@ -456,7 +457,8 @@ def create_data_set_send(
             regimen_fiscal_emisor=replace_none(
                 data.get("regimen_fiscal_emisor_value"), ""
             ),
-            domicilio_fiscal_receptor=replace_none(subsidiary_repository.get_zipcode(data_invoice_fixed.rfc,data.get("company_id"),
+            domicilio_fiscal_receptor=replace_none(get_zipcode(subsidiary_repository, 
+                                                               data_invoice_fixed.rfc,data.get("company_id"),
                                                                       data.get("subsidiary_id"),
                                                                       data.get("zip_code_company"),
                                                                       data_invoice_fixed.cp)),

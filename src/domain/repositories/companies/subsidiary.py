@@ -6,10 +6,8 @@ from domain.entities.companies.company_product_subsidiary import CompanyProductS
 from domain.entities.companies.subsidiary import Subsidiaries
 from domain.repositories.base_repository import BaseRepository
 from sqlalchemy import MetaData, select, update
-
 from domain.utils.status_enums import Generico
-from domain.utils.constants import SubsidiariesTypes, CompaniesTypes
-from domain.utils.business_constants import Business_constants
+
 
 class SubsidiariesRepository(BaseRepository):
     def __init__(self, model, session):
@@ -75,16 +73,6 @@ class SubsidiariesRepository(BaseRepository):
         statement = select(Subsidiaries.zip_code).where(Subsidiaries.subsidiary_id == subsidiary_id)
         result = self.session_manager.session.execute(statement).first()
         return result[0]
-    
-    def get_zipcode(self, rfc, comapany_id, subsidiary_id, 
-                    zip_code, cp):
-        if rfc != Business_constants.RFC_GENERAL_PUBLIC:
-            return cp
-        if comapany_id == CompaniesTypes.TV_PALMAS.value: 
-                if subsidiary_id == SubsidiariesTypes.NACIONAL.value:
-                    return zip_code 
-                return self.get_subsidiary_zip_code(subsidiary_id)
-        return zip_code
         
 
 

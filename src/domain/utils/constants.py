@@ -130,7 +130,7 @@ class CatTypeTaxes(Enum):
 
 
 @unique
-class SubsidiariesTypes(Enum):
+class Subsidiaries(Enum):
     NACIONAL = ("019055d0-7a3c-7972-87f3-b52706b4fc67", "NACIONAL")
 
     def __new__(cls, id, descripcion):
@@ -147,5 +147,5 @@ WITHOUT_FOLIO = "S/F"
 class CatConversionType(Enum):
     SIN_CAMBIOS = "0190604c-2521-7b4a-b634-e054b004692c"
 
-class CompaniesTypes(Enum):
-    TV_PALMAS = "01905be7-37c3-780e-b795-084690bfd8c3"
+class CatCompanies(Enum):
+    TVA = "01905be7-37c3-780e-b795-084690bfd8c3"
