@@ -1,3 +1,12 @@
+## 0.82.0 (2024-09-02)
+
+### Feat
+
+- **Se-atendieron-de-los-comments**: deL PR
+- **New-funcion**: for comicilio_fiscal and id_externo
+- **New-funcion-to-get-domicilio_fiscal-and-id_externo**: for xml invoice
+- **ADD-FUNCION-TO-GET-DOMICILIO_FISCAL-AND**: ID_EXTERNO
+
 ## 0.81.4 (2024-08-30)
 
 ### Fix
