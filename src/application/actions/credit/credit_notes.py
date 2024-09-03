@@ -225,9 +225,7 @@ def create_credit_note(data, context):
                 repository,
                 electronic_postmark_repository,
             )
-
             return Ok(f"{OkMessage.CREDIT_NOTE_SUCCESS.value}: {str(tracking)}")
-
     except Exception as e:
         logger.error(e)
         return Err(ErrorCode.UNEXPECTED_ERROR.value)
