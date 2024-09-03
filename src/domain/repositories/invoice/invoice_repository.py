@@ -62,10 +62,9 @@ class InvoiceRepository(BaseRepository):
         electronic_postmark = self.session_manager.session.exec(query).all()
 
         query = select(CatMotivocancelacionSat).where(
-            CatMotivocancelacionSat.cat_motivocancelacion_sat_id == data["interfactura_cancellation_data"]["cancellation_reason"]
+            CatMotivocancelacionSat.cat_motivocancelacion_sat_id == data["interfactura_cancellation_data"]["cancellation_reason_id"]
         )
         cat_motivo_cancelacion = self.session_manager.session.exec(query).one()
-        
         return {
             "uuid_postmark": electronic_postmark[0].uuid_postmark,
             "cat_motivo_cancelacion": cat_motivo_cancelacion.motivocancelacion_sat

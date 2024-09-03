@@ -1117,12 +1117,10 @@ def cancel_document(data, context):
 
         data["general_cancellation_data"]["tracking_folio"] = electronic_postmark[0]["tracking_folio"]
         data["interfactura_cancellation_data"]["uuid"] = result["uuid_postmark"]
-        data["interfactura_cancellation_data"]["cancellation_number"] = result["cat_motivo_cancelacion"]
+        data["interfactura_cancellation_data"]["cancellation_reason"] = result["cat_motivo_cancelacion"]
 
-        print("Data: ", data)
-        
         DOMAIN_EVENTS["billing-collect.document.cancellation.in"][0]["data"] = (
-            deep_type_to_string(data.model_dump())
+            deep_type_to_string(data)
         )
 
     return Ok(data)
