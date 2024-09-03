@@ -349,7 +349,7 @@ def create_data_set_send(
 
             impuestosConcept.append(
                 TrasladoConcept(
-                    tasa_cuota=str(float(iva_entity.tax_number)),
+                    tasa_cuota=str(iva_entity.tax_number),
                     importe=str(float(credit_note.subtotal)),
                     base=str(float(quantity * unit_price)),
                     impuesto="002",

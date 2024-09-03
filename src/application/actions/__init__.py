@@ -14,7 +14,7 @@ logger = logging.getLogger(__name__)
 
 
 def load_actions_from_directory(
-    directory="actions", exclude_files=["__init__.py", "high_level_functions.py"]
+    directory="actions", exclude_files=["__init__.py", "high_level_functions.py", "promissory_note_action.py"]
 ):
 
     src_directory = Path(os.path.dirname(os.path.dirname(os.path.realpath(__file__))))

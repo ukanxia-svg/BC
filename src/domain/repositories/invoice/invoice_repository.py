@@ -9,28 +9,29 @@ from sqlalchemy import Table, MetaData
 from ..base_repository import BaseRepository
 from domain.entities.filter import FilterBilling
 from domain.entities.models import PaymentInvoice
+from domain.entities.credit.credit import CreditNote
 from domain.entities.companies.company import Company
-from domain.entities.invoice.invoices import Invoices
 from domain.utils.constants import SCHEMA_BILLING, TZ
+from domain.entities.invoice.invoices import Invoices
 from domain.utils.response_message import ErrorMessage
 from domain.entities.catalogs.cat_taxes import CatTaxes
 from domain.entities.contracts.contracts import Contract
 from utils.ModelsResponses.invoice import InvoicesOutput
-from domain.entities.catalogs.cat_status import CatStatus
-from domain.entities.customers.customers import Customers
 from domain.entities.catalogs.cat_series import CatSeries
-from domain.utils.data_sanitization_utils import sanatize_data
+from domain.entities.customers.customers import Customers
+from domain.entities.catalogs.cat_status import CatStatus
 from domain.strategies.invoice_strategy import InvoiceStrategy
+from domain.utils.data_sanitization_utils import sanatize_data
+from domain.repositories.credit.credit import CreditNoteInvoice
 from domain.entities.catalogs.object_status import ObjectStatus
 from domain.entities.catalogs.cat_moneda_sat import CatMonedaSat
 from domain.entities.invoice.invoice_details import InvoiceDetails
 from domain.entities.invoice.invoice_fix_data import InvoiceFixData
 from domain.entities.invoice.billing_policy_setup import PolicySetup
 from domain.utils.query_builder import QueryBuilder, apply_strategies
-from domain.utils.status_enums import Facturas, Generico, NotasDeCredito
 from domain.entities.contracts.contracts_invoice import ContractsInvoice
+from domain.utils.status_enums import Facturas, Generico, NotasDeCredito
 from domain.entities.invoice.electronic_postmark import ElectronicPostmark
-from domain.repositories.credit.credit import CreditNoteInvoice, CreditNote
 from domain.entities.catalogs.cat_conversion_type import cat_conversion_type
 from domain.entities.promissory_note.invoice_promissory_note import (
     InvoicePromissoryNote,
@@ -40,7 +41,6 @@ from domain.entities.filter import (
     FilterPolicyByClassification,
 )
 
-
 logger = logging.getLogger(__name__)
 
 
@@ -49,6 +49,14 @@ class InvoiceRepository(BaseRepository):
         super().__init__(model, session)
         self.metadata = MetaData()
         self.session_manager = session
+
+    def cancel_invoice(self, invoice_id):
+        query = select(Invoices).where(Invoices.invoice_id == invoice_id)
+
+        current_invoice = self.session_manager.session.exec(query).one()
+        current_invoice.object_status_id = Facturas.ENV_CANCELACION.value
+
+        return current_invoice
 
     def insert(self, data_entity):
         self.session_manager.session.add(data_entity)
@@ -417,6 +425,7 @@ class InvoiceRepository(BaseRepository):
         total_count = self.session.session.exec(total_count_query).one()
 
         query = select(Invoices)
+
         if filters.company_id:
             query = query.where(Invoices.company_id.in_(filters.company_id.split(",")))
         if filters.status:
@@ -451,6 +460,7 @@ class InvoiceRepository(BaseRepository):
                 field_name: getattr(result, field_name) for field_name in output_fields
             }
             output_dict["status"] = result.status.cat_status.name
+            output_dict["issuing_company_id"] = result.company.issuing_company_id
             invoices_with_status.append(output_dict)
 
         data = {
