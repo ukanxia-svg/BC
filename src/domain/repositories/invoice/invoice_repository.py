@@ -1,49 +1,46 @@
 import logging
 import pendulum
 from result import Err
-from sqlalchemy import Table, MetaData, distinct, text
+from datetime import datetime
+from sqlmodel import select, func
 from sqlalchemy.orm import aliased
-from sqlmodel import Session, select, func
+from sqlalchemy import Table, MetaData
 
-from domain.entities.catalogs.cat_conversion_type import cat_conversion_type
-from domain.entities.catalogs.cat_moneda_sat import CatMonedaSat
+from ..base_repository import BaseRepository
+from domain.entities.filter import FilterBilling
 from domain.entities.catalogs.cat_motivocancelacion_sat import CatMotivocancelacionSat
+from domain.entities.models import PaymentInvoice
+from domain.entities.credit.credit import CreditNote
+from domain.entities.companies.company import Company
+from domain.utils.constants import SCHEMA_BILLING, TZ
+from domain.entities.invoice.invoices import Invoices
+from domain.utils.response_message import ErrorMessage
 from domain.entities.catalogs.cat_taxes import CatTaxes
 from domain.entities.contracts.contracts import Contract
+from utils.ModelsResponses.invoice import InvoicesOutput
+from domain.entities.catalogs.cat_series import CatSeries
+from domain.entities.customers.customers import Customers
+from domain.entities.catalogs.cat_status import CatStatus
+from domain.strategies.invoice_strategy import InvoiceStrategy
+from domain.utils.data_sanitization_utils import sanatize_data
+from domain.repositories.credit.credit import CreditNoteInvoice
+from domain.entities.catalogs.object_status import ObjectStatus
+from domain.entities.catalogs.cat_moneda_sat import CatMonedaSat
+from domain.entities.invoice.invoice_details import InvoiceDetails
+from domain.entities.invoice.invoice_fix_data import InvoiceFixData
+from domain.entities.invoice.billing_policy_setup import PolicySetup
+from domain.utils.query_builder import QueryBuilder, apply_strategies
 from domain.entities.contracts.contracts_invoice import ContractsInvoice
-from domain.entities.models import PaymentInvoice
+from domain.utils.status_enums import Facturas, Generico, NotasDeCredito
+from domain.entities.invoice.electronic_postmark import ElectronicPostmark
+from domain.entities.catalogs.cat_conversion_type import cat_conversion_type
 from domain.entities.promissory_note.invoice_promissory_note import (
     InvoicePromissoryNote,
 )
-from domain.utils.response_message import ErrorMessage
-from utils.ModelsResponses.invoice import InvoicesOutput
-from ..base_repository import BaseRepository
-from domain.entities.invoice.invoices import Invoices
-from domain.entities.invoice.invoice_details import InvoiceDetails
-from domain.repositories.credit.credit import CreditNoteInvoice
-from domain.entities.filter import FilterBilling
-from domain.entities.invoice.billing_policy_setup import PolicySetup
-from datetime import datetime
-from domain.entities.catalogs.cat_status import CatStatus
-from domain.entities.catalogs.object_status import ObjectStatus
-from domain.utils.status_enums import Facturas, Generico
-from domain.utils.data_sanitization_utils import sanatize_data
-
-from domain.entities.invoice.invoice_fix_data import InvoiceFixData
-from domain.entities.invoice.invoice_externals import InvoicesExternals
-from domain.entities.customers.customers import Customers
-from domain.entities.invoice.electronic_postmark import ElectronicPostmark
 from domain.entities.filter import (
     FilterInvoiceForCFDIRelationship,
     FilterPolicyByClassification,
 )
-from domain.utils.constants import SCHEMA_BILLING, TZ
-from datetime import datetime
-
-from domain.utils.query_builder import QueryBuilder, apply_strategies
-from domain.strategies.invoice_strategy import InvoiceStrategy
-from domain.entities.catalogs.cat_series import CatSeries
-from domain.entities.companies.company import Company
 
 logger = logging.getLogger(__name__)
 
@@ -833,6 +830,24 @@ class InvoiceRepository(BaseRepository):
         query_builder.add_condition_if_present(Invoices.invoice_id, invoice_id)
         query = query_builder.build()
         return query
+
+    def get_invoice_to_complement(self):
+        payment_invoice = select(Invoices).join(PaymentInvoice, PaymentInvoice.invoice_id == Invoices.invoice_id)
+        credit_note_invoice = select(Invoices).join(CreditNoteInvoice, CreditNoteInvoice.invoice_id == Invoices.invoice_id).\
+            join(CreditNote, (CreditNote.credit_note_id == CreditNoteInvoice.credit_note_id) &
+                              (CreditNote.object_status_id == NotasDeCredito.CANCELADO.value))
+        
+        union_subquery = payment_invoice.union_all(credit_note_invoice).subquery()
+        
+        final_query = select(union_subquery, Customers).distinct()\
+            .join(Customers, Customers.customer_id == union_subquery.c.customer_id)\
+            .where(
+            union_subquery.c.object_status_id.in_([
+        Facturas.PAGADA.value, 
+        Facturas.PAGADA_PARCIALMENTE.value, 
+        Facturas.PENDIENTE_DE_PAGO.value
+        ]))
+        return [item._asdict() for item in self.session_manager.session.execute(final_query).all()]
 
 
 class InvoiceFixDataRepository(BaseRepository):
