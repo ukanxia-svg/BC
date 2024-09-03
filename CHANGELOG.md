@@ -1,3 +1,15 @@
+## 0.84.0 (2024-09-03)
+
+### Feat
+
+- **se-añade-busqueda-para-polizas-que-pueden-cambiar-de-pago**: se añade un accion y una funcion en el repositorio
+
+### Fix
+
+- **actualizacion-de-ds-protobus**: actualizacion de ds-protobus
+- **merge-a-dev**: merge a dev
+- **correccion-de-status**: correcion de status
+
 ## 0.83.1 (2024-09-03)
 
 ### Fix
