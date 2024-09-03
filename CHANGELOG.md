@@ -1,3 +1,12 @@
+## 0.83.1 (2024-09-03)
+
+### Fix
+
+- **deleted-space**: space is deleted
+- **cz-c**: added import
+- **changed-space**: space is deleted
+- **decimals**: heder has 4 decimals and 2 details
+
 ## 0.83.0 (2024-09-02)
 
 ### Feat
