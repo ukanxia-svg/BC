@@ -1108,7 +1108,7 @@ def cancel_document(data, context):
         invoice_repository = InvoiceRepository(Invoices, session_manager)
         electronic_postmark_repository = ElectronicPostmarkRepository(session_manager)
 
-        invoice_repository.cancel_invoice(data.get("general_cancellation_data").get("invoice_uuid"))
+        result = invoice_repository.cancel_invoice(data)
 
         electronic_postmark = electronic_postmark_repository.generate_electronic_postmark_data(
             data.get("general_cancellation_data").get("electronic_postmark_id"),
@@ -1116,7 +1116,11 @@ def cancel_document(data, context):
         )
 
         data["general_cancellation_data"]["tracking_folio"] = electronic_postmark[0]["tracking_folio"]
+        data["interfactura_cancellation_data"]["uuid"] = result["uuid_postmark"]
+        data["interfactura_cancellation_data"]["cancellation_number"] = result["cat_motivo_cancelacion"]
 
+        print("Data: ", data)
+        
         DOMAIN_EVENTS["billing-collect.document.cancellation.in"][0]["data"] = (
             deep_type_to_string(data.model_dump())
         )

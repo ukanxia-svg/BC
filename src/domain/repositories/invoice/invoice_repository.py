@@ -7,6 +7,7 @@ from sqlmodel import Session, select, func
 
 from domain.entities.catalogs.cat_conversion_type import cat_conversion_type
 from domain.entities.catalogs.cat_moneda_sat import CatMonedaSat
+from domain.entities.catalogs.cat_motivocancelacion_sat import CatMotivocancelacionSat
 from domain.entities.catalogs.cat_taxes import CatTaxes
 from domain.entities.contracts.contracts import Contract
 from domain.entities.contracts.contracts_invoice import ContractsInvoice
@@ -53,13 +54,25 @@ class InvoiceRepository(BaseRepository):
         self.metadata = MetaData()
         self.session_manager = session
 
-    def cancel_invoice(self, invoice_id):
-        query = select(Invoices).where(Invoices.invoice_id == invoice_id)
+    def cancel_invoice(self, data):
+        invoice_id = data.get("general_cancellation_data").get("invoice_uuid")
 
+        query = select(Invoices).where(Invoices.invoice_id == invoice_id)
         current_invoice = self.session_manager.session.exec(query).one()
         current_invoice.object_status_id = Facturas.ENV_CANCELACION.value
 
-        return current_invoice
+        query = select(ElectronicPostmark).where(ElectronicPostmark.cfdi_id == invoice_id)
+        electronic_postmark = self.session_manager.session.exec(query).all()
+
+        query = select(CatMotivocancelacionSat).where(
+            CatMotivocancelacionSat.cat_motivocancelacion_sat_id == data["interfactura_cancellation_data"]["cancellation_reason"]
+        )
+        cat_motivo_cancelacion = self.session_manager.session.exec(query).one()
+        
+        return {
+            "uuid_postmark": electronic_postmark[0].uuid_postmark,
+            "cat_motivo_cancelacion": cat_motivo_cancelacion.motivocancelacion_sat
+        }
 
     def insert(self, data_entity):
         self.session_manager.session.add(data_entity)
@@ -407,7 +420,7 @@ class InvoiceRepository(BaseRepository):
         )
         results = self.session.session.execute(stmt).fetchall()
         return results
-
+    
     def get_invoices_by_filters(self, filters: FilterBilling):
         pagadas_statuses = [Facturas.PAGADA.value, Facturas.PAGADA_PARCIALMENTE.value]
         pendientes_statuses = [
