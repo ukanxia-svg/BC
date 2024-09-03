@@ -116,7 +116,7 @@ class Header(BaseModel):
     traslado: Optional[List[Traslado]] = Field(None, alias="traslado")
     retencion: Optional[List[Retencion]] = Field(default=[], alias="retencion")
     related_cfdi: Optional[List[RelatedCFDI]] = Field(default=[], alias="related_cfdi")
-
+    domicilio_fiscal_receptor: str = Field(None, alias="domicilio_fiscal_receptor")    
 
 class ElectronicPostmarkSend(BaseModel):
     electronic_postmark_id: str = Field(None, alias="electronic_postmark_id")

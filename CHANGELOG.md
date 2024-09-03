@@ -1,3 +1,39 @@
+## 0.84.0 (2024-09-03)
+
+### Feat
+
+- **se-añade-busqueda-para-polizas-que-pueden-cambiar-de-pago**: se añade un accion y una funcion en el repositorio
+
+### Fix
+
+- **actualizacion-de-ds-protobus**: actualizacion de ds-protobus
+- **merge-a-dev**: merge a dev
+- **correccion-de-status**: correcion de status
+
+## 0.83.1 (2024-09-03)
+
+### Fix
+
+- **deleted-space**: space is deleted
+- **cz-c**: added import
+- **changed-space**: space is deleted
+- **decimals**: heder has 4 decimals and 2 details
+
+## 0.83.0 (2024-09-02)
+
+### Feat
+
+- Document cancellation
+
+## 0.82.0 (2024-09-02)
+
+### Feat
+
+- **Se-atendieron-de-los-comments**: deL PR
+- **New-funcion**: for comicilio_fiscal and id_externo
+- **New-funcion-to-get-domicilio_fiscal-and-id_externo**: for xml invoice
+- **ADD-FUNCION-TO-GET-DOMICILIO_FISCAL-AND**: ID_EXTERNO
+
 ## 0.81.4 (2024-08-30)
 
 ### Fix
