@@ -59,14 +59,14 @@ class InvoiceRepository(BaseRepository):
         current_invoice.object_status_id = Facturas.ENV_CANCELACION.value
 
         query = select(ElectronicPostmark).where(ElectronicPostmark.cfdi_id == invoice_id)
-        electronic_postmark = self.session_manager.session.exec(query).all()
+        electronic_postmark = self.session_manager.session.exec(query).one()
 
         query = select(CatMotivocancelacionSat).where(
             CatMotivocancelacionSat.cat_motivocancelacion_sat_id == data["interfactura_cancellation_data"]["cancellation_reason_id"]
         )
         cat_motivo_cancelacion = self.session_manager.session.exec(query).one()
         return {
-            "uuid_postmark": electronic_postmark[0].uuid_postmark,
+            "uuid_postmark": electronic_postmark.uuid_postmark,
             "cat_motivo_cancelacion": cat_motivo_cancelacion.motivocancelacion_sat
         }
 
