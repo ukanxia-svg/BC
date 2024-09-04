@@ -10,7 +10,7 @@ from result import Ok, Err
 logger = logging.getLogger(__name__)
 
 
-@register_action("billing-collect.all-catalog.list.in")
+@register_action("billing-collect.all-catalogs.list.in")
 @session_transaction
 def get_catalog_list(data, context):
     try:
