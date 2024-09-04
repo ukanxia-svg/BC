@@ -1,3 +1,9 @@
+## 0.84.1 (2024-09-04)
+
+### Fix
+
+- **CU_Update-Requirements_SAMP**: Actualizacion de versión de protobus
+
 ## 0.84.0 (2024-09-03)
 
 ### Feat
