@@ -8,14 +8,29 @@ def build_invoice_data(records):
     invoice_data = []
 
     for record in records:
-        total = sum(
+        # Calculamos el subtotal sin IVA
+        subTotal = sum(
             float(detail.get("CANTIDAD", 0)) * float(detail.get("PRECIOUNITARIO", 0))
             for detail in record.get("BatchInvoiceDetailData", [])
         )
-        subTotal = sum(
-            float(detail.get("PRECIOUNITARIO", 0))
-            for detail in record.get("BatchInvoiceDetailData", [])
-        )
+
+        # Calculamos el IVA para cada detalle y luego el total
+        total = 0
+        for detail in record.get("BatchInvoiceDetailData", []):
+            precio_unitario = float(detail.get("PRECIOUNITARIO", 0))
+            cantidad = float(detail.get("CANTIDAD", 0))
+            descuento = float(detail.get("DESCUENTO", 0))  # Se considera el descuento
+            tasa_iva = float(record.get("TASA_IVA", 0))  # Se obtiene la tasa IVA de la cabecera
+
+            # Subtotal de la línea (sin IVA)
+            subtotal_linea = cantidad * precio_unitario - descuento
+
+            # IVA de la línea
+            iva_linea = subtotal_linea * tasa_iva
+
+            # Sumar subtotal de línea más IVA a total
+            total += subtotal_linea + iva_linea
+
         tax_value = subTotal * float(record.get("TASA_IVA", 0))
 
         if record.get("RFC") != Business_constants.RFC_GENERAL_PUBLIC:
@@ -32,8 +47,8 @@ def build_invoice_data(records):
 
         invoice = {
             "invoice_id": str(uuid7()),
-            "total": str(total),
-            "subTotal": str(subTotal),
+            "total": str(total),  # Total incluyendo IVA por detalle
+            "subtotal": str(subTotal),  # Subtotal sin IVA
             "exchange_rate": record.get("TIPOCAMBIO", ""),
             "observations": record.get("OBSERVACIONES", ""),
             "cat_moneda_sat_id": "",
@@ -49,7 +64,7 @@ def build_invoice_data(records):
             "metodo_pago_value": record.get("MPAGO", ""),
             "company_id": record.get("RI", ""),
             "subsidiary_id": "019055d0-7a3c-7972-87f3-b52706b4fc67",
-            "product_id": "01905729-9ac2-7646-86b6-7bf465e01bba",
+            "product_id": None,
             "regimen_fiscal_emisor_value": "",
             "cost_center": record.get("CC", ""),
             "general_public": general_public,
@@ -85,7 +100,10 @@ def build_invoice_data(records):
                 "cat_invoice_subcategory_id": record.get("SUBTIPOFACT", ""),
                 "cat_invoice_operation_class_id": record.get("CLASEOPERACION", ""),
                 "cat_payment_invoice_id": record.get("TIPOINGRESO", "")
-            }
+            },
+            "cat_serie_id": "",
+            "serie_value":  record.get("SERIE", ""),
+            "requesting_user":record.get("SOLICITAFACT","")
         }
 
         for child in record.get("BatchInvoiceDetailData", []):
@@ -109,12 +127,12 @@ def build_invoice_data(records):
                 "decimals": "",
                 "invoice_cuenta_terceros": {
                     "invoice_cuenta_terceros_id": str(uuid7()),
-                    "rfc":  record.get("RFC_CA", ""),
-                    "name":  record.get("RAZON_CA", ""),
-                    "cp":  record.get("CP_CA", ""),
-                    "address":  "",
-                    "cat_regimenfiscal_sat_id":  "",
-                    "regimen_fiscal_tercero_value":""
+                    "rfc": record.get("RFC_CA", ""),
+                    "name": record.get("RAZON_CA", ""),
+                    "cp": record.get("CP_CA", ""),
+                    "address": "",
+                    "cat_regimenfiscal_sat_id": "",
+                    "regimen_fiscal_tercero_value": ""
                 }
             }
 
@@ -123,6 +141,7 @@ def build_invoice_data(records):
         invoice_data.append(invoice)
 
     return json.dumps({"invoice": invoice_data}, indent=4)
+
 
 # # Ejemplo de uso:
 # records = [
@@ -160,7 +179,3 @@ def build_invoice_data(records):
 # ]
 #
 # print(build_invoice_data(records))
-
-
-
-

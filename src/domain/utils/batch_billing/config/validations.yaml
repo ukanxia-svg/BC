@@ -248,6 +248,15 @@ validations:
       "{{ zip_code_field }}":
         operator: eq
         field_value: "{{ zip_code_value }}"
+    joins:
+      - [ CustomerNames, CustomerNames.customer_name_id == CustomerAddress.customer_name_id ]
+    additional_criteria:
+      model:
+        CustomerNames:
+          search_criteria:
+            "{{ rfc_field_name }}":
+              operator: eq
+              field_value: "{{ rfc_field_value }}"
     required: True
     selected_columns:
       - CustomerAddress.state
@@ -309,16 +318,20 @@ validations:
     selected_columns:
       - CatPaymentInvoice.cat_payment_invoice_id
 
-#  serie:
-#    model: CatSeries
-#    search_criteria:
-#      "{{ short_name }}":
-#        operator: eq
-#        field_value: "{{ serie }}"
-#      "object_status_id":
-#        operator: eq
-#        field_value: "01905186-4ff0-7041-93a3-404eff394ff9"
-#    required: True
+  serie:
+    model: CatSeries
+    search_criteria:
+      "{{ cat_series_field }}":
+        operator: eq
+        field_value: "{{ cat_series_value }}"
+      "object_status_id":
+        operator: eq
+        field_value: "01905186-4ff0-7041-93a3-404eff394ff9"
+    required: True
+    selected_columns:
+      - CatSeries.short_name
+      - CatSeries.cat_serie_id
+
 
 #  uuid:
 #    model: ElectronicPostmark

@@ -145,6 +145,14 @@ class ContractRepository:
             field == value
         )
 
+        # Aquí simplemente usas el query sin .statement
+        from sqlalchemy.dialects import postgresql
+
+        compiled_stmt = query.compile(
+            dialect=postgresql.dialect(), compile_kwargs={"literal_binds": True}
+        )
+        print(str(compiled_stmt))
+
         results = self.session_manager.session.exec(query).all()
         formatted_results = [
             {

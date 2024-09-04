@@ -103,14 +103,17 @@ def validate_invoice(invoice, session, errors):
         "cat_invoice_subcategory_id_field": "short_name",
         "cat_invoice_subcategory_id_value": invoice["invoice_classification"]['cat_invoice_subcategory_id'],
         "cat_invoice_type_id_field": "short_name",
-        "cat_invoice_type_id_value": invoice["invoice_classification"]['cat_invoice_type_id']
+        "cat_invoice_type_id_value": invoice["invoice_classification"]['cat_invoice_type_id'],
+        "cat_series_field":"short_name",
+        "cat_series_value":invoice['serie_value']
+
     }
     selected_validations = [
         'customer_rfc_with_name_address',
         'tax_number', 'forma_pago', 'cp',
         'usocfdi_sat', 'metodo_pago', 'ri', 'moneda',
         'cat_payment_invoice','cat_invoice_type',
-        'cat_invoice_subcategory_id','cat_invoice_operation_class_id'
+        'cat_invoice_subcategory_id','cat_invoice_operation_class_id','serie'
 
     ]
 
@@ -122,14 +125,18 @@ def validate_invoice(invoice, session, errors):
     else:
 
         tax_number, tax_percentage, cat_tax_id = validated_data['tax_number']['value']
-        invoice['IVA'] = tax_percentage
-        invoice['tax_number'] = tax_number
+        invoice['IVA'] = tax_number
+        invoice['tax_number'] = tax_percentage
         invoice['tax_value'] = tax_number
         invoice['iva_cat_taxes_id'] = cat_tax_id
 
         cat_formapago_sat_id, formapago_sat = validated_data['forma_pago']['value']
         invoice['forma_pago_value'] = formapago_sat
         invoice['cat_formapago_sat_id'] = cat_formapago_sat_id
+
+        short_name, cat_serie_id = validated_data['serie']['value']
+        invoice['short_name'] = short_name
+        invoice['cat_serie_id'] = cat_serie_id
 
         state, street, neighborhood, outdoor_number, indoor_number, country, locality, borough,zip_code = validated_data['cp'][
             'value']

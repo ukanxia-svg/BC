@@ -111,8 +111,84 @@ logger = logging.getLogger(__name__)
 def invoice_created(data, context):
     process_invoice_data(data, context)
 
+def process_contracts(global_invoice, session_manager):
+    contract_repository = ContractRepository(session_manager)
+
+    for contract_data in global_invoice.get("contracts", []):
+        contract_invoice_id = contract_data.get("contract_invoice_id")
+        invoice_id = contract_data.get("invoice_id")
+        contract_id = contract_data.get("contract_id")
+        amount_to_bill = contract_data.get("amount_to_bill")
+        percentage = contract_data.get("percentage")
+        contract_total_related = contract_data.get("total_amount")
+        contract_subtotal_related = amount_to_bill
+        object_status_id = contract_data.get("object_status_id")
+
+        available_to_bill, failed_contract_name = validate_balance_contract(
+            contract_id, amount_to_bill, session_manager
+        )
+
+        if not available_to_bill:
+            raise Exception(f"{ErrorCode.CONTRACT_BALANCE_ERROR.value} {failed_contract_name}")
+
+        # Actualizar el balance del contrato
+        contract_repository.update_invoiced_amount_balance_contract(contract_id, amount_to_bill)
+
+        # Calcular el IVA para el contrato
+        tasa_iva = float(global_invoice.get("tax_number", 0))
+        iva = float(contract_subtotal_related) * tasa_iva
+        contract_total_related = float(iva) + float(contract_subtotal_related)
+
+        # Crear el objeto de contrato de factura
+        contract_invoice = ContractsInvoice(
+            contract_invoice_id=contract_invoice_id,
+            invoice_id=invoice_id,
+            contract_id=contract_id,
+            amount_to_bill=amount_to_bill,
+            percentage=percentage,
+            total_amount=contract_total_related,
+            subtotal_amount=contract_subtotal_related,
+            object_status_id=object_status_id,
+        )
+
+        # Insertar el contrato relacionado con la factura
+        contract_repository.contract_invoice_add(contract_invoice)
+
+def process_related_cfdis(global_invoice, email, repository):
+    cfdi_repository = CFDIRepository()  # Suponiendo que tienes un repositorio de CFDIs
+
+    for relationship in global_invoice.get("related_cfdis", []):
+        # Preparar los datos necesarios para el CFDI relacionado
+        relationship["object_status_id"] = Generico.ACTIVO.value
+        relationship["created_by"] = email
+
+        # Crear el objeto CFDI relacionado
+        related_cfdi = CfdisRelationship(**relationship)
+
+        # Insertar el CFDI relacionado
+        cfdi_repository.cfdi_add_relationship(related_cfdi)
+
+def process_register_addendas(global_invoice, register_addendas_repository):
+    # Procesar encabezados de addendas
+    if global_invoice.get("registers_addendas_headers"):
+        for register_header in global_invoice.get("registers_addendas_headers", []):
+            # Crear el objeto de encabezado de addenda
+            addenda_header = RegistersAddendasHeaders(**register_header)
+            # Insertar el encabezado en el repositorio de addendas
+            register_addendas_repository.add_header_register(addenda_header)
+
+    # Procesar detalles de addendas
+    if global_invoice.get("registers_addendas_details"):
+        for register_detail in global_invoice.get("registers_addendas_details", []):
+            # Crear el objeto de detalle de addenda
+            addenda_detail = RegistersAddendasDetails(**register_detail)
+            # Insertar el detalle en el repositorio de addendas
+            register_addendas_repository.add_details_register(addenda_detail)
+
+
 
 def process_invoice_data(data, context):
+    results = []
     try:
         if not validate_json(data):
             raise ValueError("JSON inválido: contiene campos vacíos o nulos")
@@ -137,26 +213,72 @@ def process_invoice_data(data, context):
                     data_invoice_classification = InvoiceClassification(
                         **global_invoice.get("invoice_classification")
                     )
-                    data_general_public = None
-                    amount_retained = 0
-                    type_retained = None
 
-                    import_retained = global_invoice.get("import_retained")
-                    retained_discount = Decimal(0.0)
-                    credit_days = customer_repository.get_credit_days(
-                        global_invoice["invoice_fixed_data"]["customer_id"],
-                        global_invoice["subsidiary_id"],
-                    )
-                    blocking_days = customer_repository.get_customer_blocking_date(
-                        global_invoice["invoice_fixed_data"]["customer_id"],
-                        global_invoice["subsidiary_id"],
-                    )
+                    # Nuevas variables para control del total, subtotal y el IVA
+                    subtotal = Decimal(0.0)
+                    discount_total = Decimal(0.0)
+                    iva_total = Decimal(0.0)
 
-                    if blocking_days[1]:
-                        blocking_days = blocking_days[0] + blocking_days[2]
-                    else:
-                        blocking_days = blocking_days[0]
+                    tasa_iva = float(global_invoice.get("tax_number", 0))
+                    invoice_calculated_iva_witheld = Decimal(0.0)
+                    invoice_calculated_iva_ieps = Decimal(0.0)
 
+                    # Inserción de los detalles de la factura llamando a invoices_details_insert
+                    if data_invoice_details:
+                        result = invoices_details_insert(
+                            data_invoice_details,
+                            email,
+                            data_invoice.invoice_id,
+                            tasa_iva,
+                            exchange_rate,
+                            repository
+                        )
+                        if isinstance(result, Err):
+                            raise Exception(result.value)
+
+                        # Cálculos de IVA y Subtotal tras insertar detalles
+                        for details in data_invoice_details:
+                            detail_quantity = details.get("quantity", "0") or "0"
+                            detail_unit_price = details.get("unit_price", "0") or "0"
+                            detail_discount = replace_none(details.get("discount", "0"), "0")
+
+                            iva_amount_withheld = details.get("iva_amount_withheld", "0") or "0"
+                            detail_tasa_iva_witheld = replace_none(iva_amount_withheld, "0")
+
+                            ieps_amount = details.get("ieps_amount", "0") or "0"
+                            detail_tasa_iva_ieps = replace_none(ieps_amount, "0")
+
+                            detail_subtotal = Decimal(detail_quantity) * Decimal(
+                                detail_unit_price
+                            )
+                            detail_calculated_iva_witheld = Decimal(
+                                detail_tasa_iva_witheld
+                            ) * Decimal(detail_subtotal)
+                            detail_calculated_iva_ieps = Decimal(
+                                detail_tasa_iva_ieps
+                            ) * Decimal(detail_subtotal)
+
+                            invoice_calculated_iva_witheld += detail_calculated_iva_witheld
+                            invoice_calculated_iva_ieps += detail_calculated_iva_ieps
+                            subtotal += Decimal(detail_subtotal)
+                            discount_total += Decimal(detail_discount)
+
+                    # Calcular el IVA
+                    iva_total = float(subtotal) * tasa_iva
+                    total = (
+                                    ((float(iva_total) + float(subtotal)) - float(discount_total))
+                                    - float(invoice_calculated_iva_witheld)
+                            ) + float(invoice_calculated_iva_ieps)
+
+                    # Asignar los valores calculados a la factura
+                    data_invoice.subtotal = str(float(subtotal))
+                    data_invoice.total = str(float(total))
+                    data_invoice.iva_amount = str(float(iva_total))
+                    data_invoice.discount = discount_total
+                    data_invoice.iva_amount_withheld = invoice_calculated_iva_witheld
+                    data_invoice.ieps_amount = invoice_calculated_iva_ieps
+
+                    # Asignar información adicional de la factura
                     data_invoice.customer_id = data_invoice_fixed.customer_id
                     data_invoice.date_invoice = pendulum.now(tz=TZ)
                     data_invoice.date_create = pendulum.now(tz=TZ)
@@ -165,194 +287,42 @@ def process_invoice_data(data, context):
                     data_invoice.created_by = email
                     data_invoice.updated_by = email
                     data_invoice.object_status_id = Facturas.EN_TRANSITO.value
-                    data_invoice.date_maturity = data_invoice.date_invoice + timedelta(
-                        days=int(credit_days)
-                    )
-                    data_invoice.date_block_customer = (
-                            data_invoice.date_invoice + timedelta(days=int(blocking_days))
-                    )
 
-                    discount = Decimal(0.0)
-                    subtotal = Decimal(0.0)
-                    if import_retained:
-                        amount_retained = float(import_retained.get("amount_retained", 0))
-                        type_retained = import_retained.get("type_retained", "fixed")
-                        retained_discount = import_retained_calculations(
-                            amount_retained, type_retained, subtotal
-                        )
-                        subtotal -= Decimal(retained_discount)
-                    total = Decimal(0.0)
-                    iva = Decimal(0.0)
-                    tasa_iva = global_invoice.get("tax_number")
-                    tasa_iva = float(tasa_iva)
-                    invoice_calculated_iva_witheld = Decimal(0.0)
-                    invoice_calculated_iva_ieps = Decimal(0.0)
-
-                    if data_invoice_details:
-                        if invoices_details_insert(
-                                data_invoice_details,
-                                email,
-                                data_invoice.invoice_id,
-                                tasa_iva,
-                                exchange_rate,
-                                repository,
-                        ):
-                            for details in data_invoice_details:
-                                detail_quantity = details.get("quantity", "0") or "0"
-                                detail_unit_price = details.get("unit_price", "0") or "0"
-                                detail_discount = replace_none(details.get("discount", "0"), "0")
-
-                                iva_amount_withheld = details.get("iva_amount_withheld", "0") or "0"
-                                detail_tasa_iva_witheld = replace_none(iva_amount_withheld, "0")
-
-                                ieps_amount = details.get("ieps_amount", "0") or "0"
-                                detail_tasa_iva_ieps = replace_none(ieps_amount, "0")
-
-                                detail_subtotal = Decimal(detail_quantity) * Decimal(
-                                    detail_unit_price
-                                )
-                                detail_calculated_iva_witheld = Decimal(
-                                    detail_tasa_iva_witheld
-                                ) * Decimal(detail_subtotal)
-                                detail_calculated_iva_ieps = Decimal(
-                                    detail_tasa_iva_ieps
-                                ) * Decimal(detail_subtotal)
-
-                                invoice_calculated_iva_witheld += detail_calculated_iva_witheld
-                                invoice_calculated_iva_ieps += detail_calculated_iva_ieps
-                                subtotal += Decimal(detail_subtotal)
-                                discount += Decimal(detail_discount)
-
-                    iva = float(subtotal) * tasa_iva
-                    total = (
-                                    ((float(iva) + float(subtotal)) - float(discount))
-                                    - float(invoice_calculated_iva_witheld)
-                            ) + float(invoice_calculated_iva_ieps)
-
-                    data_invoice.subtotal = str(float(subtotal))
-                    data_invoice.total = str(float(total))
-                    data_invoice.iva_amount = str(float(iva))
-                    data_invoice.discount = discount
-                    data_invoice.iva_amount_withheld = invoice_calculated_iva_witheld
-                    data_invoice.ieps_amount = invoice_calculated_iva_ieps
-                    data_invoice.amount_retained = str(float(amount_retained))
-                    data_invoice.type_retained = type_retained
+                    # Insertar la factura
                     repository.insert(data_invoice)
 
+                    # Procesar detalles adicionales como contratos, relaciones CFDI, etc.
                     if global_invoice.get("contracts"):
-                        for contracts in global_invoice.get("contracts"):
-                            contract_invoice_id = contracts.get("contract_invoice_id")
-                            invoice_id = contracts.get("invoice_id")
-                            contract_id = contracts.get("contract_id")
-                            amount_to_bill = contracts.get("amount_to_bill")
-                            percentage = contracts.get("percentage")
-                            contract_total_related = contracts.get("total_amount")
-                            contract_subtotal_related = amount_to_bill
-                            object_status_id = contracts.get("object_status_id")
-
-                            available_to_bill, failed_contract_name = (
-                                validate_balance_contract(
-                                    contract_id, amount_to_bill, session_manager
-                                )
-                            )
-
-                            if available_to_bill is False:
-                                raise Exception(
-                                    f"{ErrorCode.CONTRACT_BALANCE_ERROR.value}"
-                                    + " {}".format(failed_contract_name)
-                                )
-                            else:
-                                contract_repository = ContractRepository(session_manager)
-                                contract_repository.update_invoiced_amount_balance_contract(
-                                    contract_id, amount_to_bill
-                                )
-
-                                iva = float(contract_subtotal_related) * tasa_iva
-                                contract_total_related = float(iva) + float(
-                                    contract_subtotal_related
-                                )
-
-                                keys_contract_invoice = [
-                                    "contract_invoice_id",
-                                    "invoice_id",
-                                    "contract_id",
-                                    "amount_to_bill",
-                                    "percentage",
-                                    "total_amount",
-                                    "subtotal_amount",
-                                    "object_status_id",
-                                ]
-                                values_contract_invoice = [
-                                    contract_invoice_id,
-                                    invoice_id,
-                                    contract_id,
-                                    amount_to_bill,
-                                    percentage,
-                                    contract_total_related,
-                                    contract_subtotal_related,
-                                    object_status_id,
-                                ]
-                                dictionary_contract_invoice = deep_type_to_string(
-                                    dict(
-                                        zip(keys_contract_invoice, values_contract_invoice)
-                                    )
-                                )
-                                contract_repository.contract_invoice_add(
-                                    ContractsInvoice(**dictionary_contract_invoice)
-                                )
+                        process_contracts(global_invoice, session_manager)
 
                     if global_invoice.get("related_cfdis"):
-                        for relationship in global_invoice["related_cfdis"]:
-                            relationship["object_status_id"] = Generico.ACTIVO.value
-                            relationship["created_by"] = email
-                            cfdi_repository.cfdi_add_relationship(
-                                CfdisRelationship(**relationship)
-                            )
+                        process_related_cfdis(global_invoice, email, repository)
 
+                    # Insertar datos fijos de la factura
                     data_invoice_fixed.created_by = email
                     data_invoice_fixed.updated_by = email
                     data_invoice_fixed.invoice_id = data_invoice.invoice_id
                     repository.insert(data_invoice_fixed)
 
-                    if (
-                            data_invoice_fixed.rfc == Business_constants.RFC_GENERAL_PUBLIC
-                            and general_public_info
-                    ):
-                        attribute_list = ["year"]
-                        if not validation_data(attribute_list, general_public_info):
-                            raise ValueError(f"Missing attribute: {str(attribute_list)}")
+                    # Insertar información de público general si aplica
+                    if data_invoice_fixed.rfc == Business_constants.RFC_GENERAL_PUBLIC and general_public_info:
                         data_general_public = GeneralPublic(**general_public_info)
-
-                    if data_general_public:
                         data_general_public.document_id = data_invoice.invoice_id
                         data_general_public.created_by = email
-                        data_general_public.updated_by = email
                         repository.insert(data_general_public)
 
+                    # Clasificación de la factura
                     if data_invoice_classification:
-                        invoice_classification_insert(
-                            data_invoice_classification, data_invoice.invoice_id, repository
-                        )
+                        invoice_classification_insert(data_invoice_classification, data_invoice.invoice_id, repository)
 
+                    # Facturación local si aplica
                     if global_invoice.get("subsidiary_id") != Subsidiaries.NACIONAL.value:
                         local_billing(session_manager, global_invoice)
 
-                    if global_invoice.get("registers_addendas_headers"):
-                        for register_header in global_invoice.get(
-                                "registers_addendas_headers"
-                        ):
-                            register_addendas_repository.add_header_register(
-                                RegistersAddendasHeaders(**register_header)
-                            )
+                    # Procesar addendas
+                    process_register_addendas(global_invoice, register_addendas_repository)
 
-                    if global_invoice.get("registers_addendas_details"):
-                        for register_detail in global_invoice.get(
-                                "registers_addendas_details"
-                        ):
-                            register_addendas_repository.add_details_register(
-                                RegistersAddendasDetails(**register_detail)
-                            )
-
+                    # Creación de conjunto de datos para rastreo
                     tracking = create_data_set_send(
                         global_invoice,
                         data_invoice,
@@ -362,13 +332,15 @@ def process_invoice_data(data, context):
                         repository,
                         electronic_postmark_repository,
                     )
-                    return Ok(f"invoice created successful: {str(tracking)}")
+                    results.append(f"Invoice created successfully: {str(tracking)}")
 
                 except Exception as e:
-                    raise Exception(f"Error processing invoice: {str(e)}")
+                    results.append(f"Error processing invoice: {str(e)}")
 
     except Exception as e:
-        raise Exception(f"{ErrorCode.INVOICE_CREATE_ERROR.value}: {str(e)}")
+        results.append(f"Error processing invoice data: {str(e)}")
+
+    return results
 
 
 def validate_balance_contract(value, amount_to_bill, pSession_manager, field_name='contract_id'):

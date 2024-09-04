@@ -105,6 +105,15 @@ class BaseRepository:
         if distinct_results:
             query = query.distinct()
 
+        statement = query.statement
+
+        from sqlalchemy.dialects import postgresql
+
+        compiled_stmt = statement.compile(
+            dialect=postgresql.dialect(), compile_kwargs={"literal_binds": True}
+        )
+        print(str(compiled_stmt))
+
         result = query.all()
 
         return result
