@@ -18,7 +18,7 @@ def test_credit_note_add():
 
 
 def test_credit_note_search():
-    context = context_create("billing-collect.credit-note.filter.in")
+    context = context_create("billing-collect.credit-note.search.in")
     data = {
         "credit_note_folio": "12301",
         "date": "03/05/2024",

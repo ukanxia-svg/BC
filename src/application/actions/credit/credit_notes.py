@@ -546,7 +546,7 @@ def create_data_set_send(
         return Err(f"Unexpected error: {str(e)}")
 
 
-@register_action("billing-collect.filter-credit-note.in")
+@register_action("billing-collect.credit-note.search.in")
 def search_credit_note(data, context):
     try:
         with SessionManager() as session_manager:
