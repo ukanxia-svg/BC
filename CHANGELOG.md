@@ -1,3 +1,16 @@
+## 0.85.1 (2024-09-04)
+
+### Fix
+
+- **event-name**: billing-collect.credit-note.search.in is updated
+- **event-name**: billing-collect.all-catalog.list.in is updated
+- **event-name**: billing-collect.all-customer.list.in is updated
+- **event-name**: billing-collect.presigned-url-for-upload.get.in is updated
+- **event-name**: billing-collect.cat-series-by-company.search.in is updated
+- **event-name**: billing-collect.all-catalog.list.in is updated
+- **event-name**: billing-collect.all-customer.list.in is updated
+- **event-name**: billing-collect.presigned_url_for_upload.get.in is updated
+
 ## 0.85.0 (2024-09-04)
 
 ### Feat
