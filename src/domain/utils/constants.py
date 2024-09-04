@@ -78,6 +78,7 @@ class Catalogs(Enum):
     CAT_BANKING_INSTITUTIONS = "CatBankingInstitution"
     CAT_PRODUCTS = "CatProductosServiciosSat"
     CAT_SERIES = "CatSeries"
+    CAT_SUBSIDIARY_INVOICE_TYPES = "SubsidiaryInvoiceTypes"
 
 
 INVOICE_STATUS_CREATED = "219f527d-e27a-4453-bd06-8bf12fa04e39"
@@ -141,7 +142,12 @@ class Subsidiaries(Enum):
 
 WITHOUT_FOLIO = "S/F"
 
+WITHOUT_CONTRACT = "S/C"
+
 
 @unique
 class CatConversionType(Enum):
     SIN_CAMBIOS = "0190604c-2521-7b4a-b634-e054b004692c"
+
+class CatCompanies(Enum):
+    TVA = "01905be7-37c3-780e-b795-084690bfd8c3"

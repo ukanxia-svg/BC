@@ -22,17 +22,15 @@ from domain.entities.catalogs.cat_banking_institutions import CatBankingInstitut
 from domain.entities.payments.payment_bank_deposit import PaymentBankDeposit
 from domain.entities.filter import FilterBilling, UpdateCustomer
 from datetime import datetime
-from sqlalchemy import MetaData, Table
+from sqlalchemy import MetaData, Table, alias
 from domain.entities.filter import FilterPaymentInvoice
 from domain.utils.paginate import paginate
 from domain.utils.requests import RequestRPaymentInvoice
 import logging
-from domain.utils.constants import TZ, WITHOUT_FOLIO
+from domain.utils.constants import TZ, WITHOUT_FOLIO, WITHOUT_CONTRACT
 from sqlalchemy import Boolean
 from domain.utils.status_enums import Facturas, Pagos
 from domain.utils.response_message import ErrorMessage
-
-from sqlalchemy.dialects import postgresql
 
 from domain.strategies.catalogs.cat_formapago_sat_strategy import (
     CatFormaPagoSATStrategy,
@@ -141,7 +139,7 @@ class PaymentRepository:
 
         self.session.commit()
 
-    def get_payment_list(self, filter_billing, cursor_id=None, limit=2000000):
+    def get_payment_list(self, filter_billing, cursor_id=None, limit=100):
         payment_table = Payment
 
         customers_table = self.create_table("customers")
@@ -355,11 +353,19 @@ class RelationshipPaymentInvoiceRepository:
             .group_by(PaymentInvoice.invoice_id)
             .subquery()
         )
+        
+        stmt_contract_invoice = (
+            select(
+                ContractInvoice.invoice_id.label("invoice_id"),
+                Contract.short_name.label("contract_name"),
+            )
+            .join(Contract, Contract.contract_id == ContractInvoice.contract_id)
+        ).group_by(ContractInvoice.invoice_id, Contract.short_name).subquery()
 
         stmt_invoices = (
             select(
                 Invoice.invoice_id,
-                Invoice.folio,
+                InvoiceFixData.formatted_folio.label("folio"),
                 Invoice.subtotal,
                 Invoice.total,
                 Invoice.observations,
@@ -379,6 +385,7 @@ class RelationshipPaymentInvoiceRepository:
                     + stmt_amount_related_invoice.c.financial_expense
                 ).label("amount_related"),
                 CatStatus.name.label("invoice_status"),
+                func.coalesce(stmt_contract_invoice.c.contract_name, 'S/C').label("contract_name"),
             )
             .select_from(Invoice)
             .join(Company, Invoice.company_id == Company.company_id, isouter=True)
@@ -398,6 +405,16 @@ class RelationshipPaymentInvoiceRepository:
             .join(
                 stmt_amount_related_invoice,
                 Invoice.invoice_id == stmt_amount_related_invoice.c.invoice_id,
+                isouter=True,
+            )
+            .join(
+                stmt_contract_invoice,
+                Invoice.invoice_id == stmt_contract_invoice.c.invoice_id,
+                isouter=True,
+            )
+            .join( 
+                InvoiceFixData,
+                Invoice.invoice_id == InvoiceFixData.invoice_id,
                 isouter=True,
             )
         )
@@ -1007,20 +1024,12 @@ class RelationshipPaymentInvoiceRepository:
 
         try:
             result = []
+            subqueryCurrency = select(
+                CatMonedaSat.cat_moneda_sat_id, CatMonedaSat.short_name
+            ).subquery()
 
-            invoice_related_amount = (
-                select(
-                    PaymentInvoice.invoice_id.label("id"),
-                    func.coalesce(func.sum(PaymentInvoice.amount_related), 0).label(
-                        "invoice_related_amount"
-                    ),
-                    func.coalesce(func.sum(PaymentInvoice.financial_expense), 0).label(
-                        "financial_expense"
-                    ),
-                )
-                .group_by(PaymentInvoice.invoice_id)
-                .subquery()
-            )
+            currency_invoice = alias(subqueryCurrency, name="currency_invoice")
+            currency_payment = alias(subqueryCurrency, name="currency_payment")
 
             query = (
                 select(
@@ -1033,16 +1042,17 @@ class RelationshipPaymentInvoiceRepository:
                     Invoice.total.label("total"),
                     Invoice.subtotal.label("subtotal"),
                     (
-                        invoice_related_amount.c.invoice_related_amount
-                        + invoice_related_amount.c.financial_expense
+                        func.coalesce(PaymentInvoice.amount_related, 0)
+                        + func.coalesce(PaymentInvoice.financial_expense, 0)
                     ).label("invoice_related_amount"),
+                    func.coalesce(PaymentInvoice.exchange_rate, 1).label(
+                        "exchange_rate"
+                    ),
+                    currency_invoice.c.short_name.label("currency_invoice"),
+                    currency_payment.c.short_name.label("currency_payment"),
                 )
                 .join(PaymentInvoice, PaymentInvoice.invoice_id == Invoice.invoice_id)
                 .join(InvoiceFixData, Invoice.invoice_id == InvoiceFixData.invoice_id)
-                .join(
-                    invoice_related_amount,
-                    invoice_related_amount.c.id == Invoice.invoice_id,
-                )
                 .join(CatTaxes, CatTaxes.cat_tax_id == Invoice.iva_cat_taxes_id)
                 .join(
                     ContractInvoice,
@@ -1053,6 +1063,15 @@ class RelationshipPaymentInvoiceRepository:
                     Contract,
                     Contract.contract_id == ContractInvoice.contract_id,
                     isouter=True,
+                )
+                .join(
+                    currency_invoice,
+                    currency_invoice.c.cat_moneda_sat_id == Invoice.cat_moneda_sat_id,
+                )
+                .join(
+                    currency_payment,
+                    currency_payment.c.cat_moneda_sat_id
+                    == PaymentInvoice.cat_moneda_sat_id,
                 )
             )
 
@@ -1074,13 +1093,9 @@ class RelationshipPaymentInvoiceRepository:
                             "contract_short_name": (
                                 item.contract_short_name
                                 if item.contract_short_name
-                                else WITHOUT_FOLIO
+                                else WITHOUT_CONTRACT
                             ),
-                            "reference_bankfeed": (
-                                item.reference_bankfeed
-                                if item.reference_bankfeed
-                                else WITHOUT_FOLIO
-                            ),
+                            "reference_bankfeed": item.reference_bankfeed,
                             "tax_percentage": (item.tax_percentage),
                             "total": (item.total if item.total else 0),
                             "subtotal": (item.subtotal if item.subtotal else 0),
@@ -1089,6 +1104,9 @@ class RelationshipPaymentInvoiceRepository:
                                 if item.invoice_related_amount
                                 else 0
                             ),
+                            "exchange_rate": item.exchange_rate,
+                            "currency_invoice": item.currency_invoice,
+                            "currency_payment": item.currency_payment,
                         }
                     )
 

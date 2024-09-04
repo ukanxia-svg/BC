@@ -8,7 +8,7 @@ from math import ceil
 
 class ResponseInvoice(BaseModel):
     invoice_id: uuid.UUID = Field(default=None)
-    folio: Optional[Decimal] = Field(default=None)
+    folio: Optional[str] = Field(default=None)
     amount: Optional[Decimal] = Field(default=None)
     amount_related: Optional[Decimal] = Field(default=None)
     amount_to_relate: Optional[Decimal] = Field(default=None)
@@ -23,6 +23,7 @@ class ResponseInvoice(BaseModel):
     object_status_id: uuid.UUID = Field(default=None)
     invoice_status: Optional[str] = Field(default=None)
     invoice_date: Optional[str] = Field(default=None)
+    contract_name: Optional[str] = Field(default=None)
 
 
 class ResponsePayment(BaseModel):

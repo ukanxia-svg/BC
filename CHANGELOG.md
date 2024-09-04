@@ -1,3 +1,99 @@
+## 0.84.2 (2024-09-04)
+
+### Fix
+
+- **CU-86dufpn1a-Correccion-Pagos-JoseErnestoSamano**: Se suben cambios para la tabla de Detalle de relacion con pagos
+
+## 0.84.1 (2024-09-04)
+
+### Fix
+
+- **CU_Update-Requirements_SAMP**: Actualizacion de versión de protobus
+
+## 0.84.0 (2024-09-03)
+
+### Feat
+
+- **se-añade-busqueda-para-polizas-que-pueden-cambiar-de-pago**: se añade un accion y una funcion en el repositorio
+
+### Fix
+
+- **actualizacion-de-ds-protobus**: actualizacion de ds-protobus
+- **merge-a-dev**: merge a dev
+- **correccion-de-status**: correcion de status
+
+## 0.83.1 (2024-09-03)
+
+### Fix
+
+- **deleted-space**: space is deleted
+- **cz-c**: added import
+- **changed-space**: space is deleted
+- **decimals**: heder has 4 decimals and 2 details
+
+## 0.83.0 (2024-09-02)
+
+### Feat
+
+- Document cancellation
+
+## 0.82.0 (2024-09-02)
+
+### Feat
+
+- **Se-atendieron-de-los-comments**: deL PR
+- **New-funcion**: for comicilio_fiscal and id_externo
+- **New-funcion-to-get-domicilio_fiscal-and-id_externo**: for xml invoice
+- **ADD-FUNCION-TO-GET-DOMICILIO_FISCAL-AND**: ID_EXTERNO
+
+## 0.81.4 (2024-08-30)
+
+### Fix
+
+- :bug: merge se actualiza version de protobus
+- :bug: Se actualiza version de protobus y se agregan campos en el servicio de customer
+
+## 0.81.3 (2024-08-30)
+
+### Fix
+
+- **CU-86dufpn1a-Correccion-Pagos-JoseErnestoSamano**: Se actualiza la version de ds-protobus en requirements.txt
+
+## 0.81.2 (2024-08-30)
+
+### Fix
+
+- **CU-86dufpn1a-Correccion-Pagos-JoseErnestoSamano**: Se suben cambios para el paginado
+- **CU-86dufpn1a-Correccion-Pagos-JoseErnestoSamano**: Se resuelven conflictos con dev
+- **CU-86dufpn1a-Correccion-Pagos-JoseErnestoSamano**: Se suben los cambios para Pagos
+- **CU-86dufpn1a-Correccion-Pagos-JoseErnestoSamano**: se resuelven conflictos con el merge de dev
+- **CU-86dufpn1a-Correccion-Pagos-JoseErnestoSamano**: se suben cambios para pagos
+- **CU-86ducexnz-Ajustes-Pagos-JoseErnestoSamano**: Se suben cambios agregando el depurador de pagos
+- **CU-86ducexnz-Ajustes-Pagos-JoseErnestoSamano**: se sube nueva version de requirements.txt
+- **CU-86ducexnz-Ajustes-Pagos-JoseErnestoSamano**: se resuelven conflictos para correr el worker
+
+## 0.81.1 (2024-08-28)
+
+### Fix
+
+- **added-spaces**: spaces are added
+- **changed-iva-name**: iva name is changed
+- **finished-bugs**: bugs solution are finished
+- **balance**: Invoices with a balance less than 0 are not displayed
+- **list-and-status-proccess-fixed**: list and status process fixes
+
+## 0.81.0 (2024-08-28)
+
+### Feat
+
+- adición de types y modificación de CatalogsRepository
+- adición de types y modificación de CatalogsRepository
+
+### Fix
+
+- Fixes in CatalogRepository, deleted commented files
+- fixes en Catalog Repository, agregado de Entity, links en CatInvoicingTypes, agregado de SubsidiaryInvoiceTypes
+
 ## 0.80.5 (2024-08-27)
 
 ### Fix

@@ -26,4 +26,7 @@ DOMAIN_EVENTS = {
     "ds-multipac.electronic-document.answer.out": [
         {"event": "billing-collect.postmarked.out", "data": ""}
     ],
+    "billing-collect.document.cancellation.in": [
+        {"event": "billing-collect.document.cancellation.out", "data": ""}
+    ]
 }
