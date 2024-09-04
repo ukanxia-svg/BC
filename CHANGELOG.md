@@ -1,3 +1,14 @@
+## 0.85.0 (2024-09-04)
+
+### Feat
+
+- Document cancellation
+
+### Fix
+
+- Changed function to a better one
+- Updated json
+
 ## 0.84.2 (2024-09-04)
 
 ### Fix
