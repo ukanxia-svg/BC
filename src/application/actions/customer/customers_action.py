@@ -286,7 +286,7 @@ def search_customer_action(_filtersbilling, context):
         return Ok(formatted_results)
 
 
-@register_action("billing-collect.all-customer.list.in")
+@register_action("billing-collect.all-customers.list.in")
 def get_list_all_customers(data, context):
     with SessionManager() as session_manager:
         customer_repo = CustomerRepository(session_manager)
