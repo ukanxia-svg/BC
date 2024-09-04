@@ -142,6 +142,8 @@ class Subsidiaries(Enum):
 
 WITHOUT_FOLIO = "S/F"
 
+WITHOUT_CONTRACT = "S/C"
+
 
 @unique
 class CatConversionType(Enum):
