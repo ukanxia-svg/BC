@@ -10,7 +10,7 @@ from ds_security_validation.bucket import S3Bucket
 logger = logging.getLogger(__name__)
 
 
-@register_action("billing-collect.presigned_url_for_upload.get.in")
+@register_action("billing-collect.presigned-url-for-upload.get.in")
 def generate_presigned_url_for_upload(data, context):
     try:
         s3 = S3Bucket(S3_BUCKET_CREDIT_NOTES)
