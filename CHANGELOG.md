@@ -1,3 +1,9 @@
+## 0.85.2 (2024-09-04)
+
+### Fix
+
+- **changed-event-name**: event name is changed
+
 ## 0.85.1 (2024-09-04)
 
 ### Fix
