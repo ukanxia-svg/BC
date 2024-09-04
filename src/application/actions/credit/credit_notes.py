@@ -595,7 +595,7 @@ def invoices_list(data, context):
         return Err(f"Unexpected error: {str(e)}")
 
 
-@register_action("billing-collect.type-relationship-by-document.get")
+@register_action("billing-collect.type-relationship-by-document.get.in")
 def get_tipo_relacion_by_document_type(data, context):
     cat_document_type_id = data.get("cat_document_type_id")
     if not cat_document_type_id:
