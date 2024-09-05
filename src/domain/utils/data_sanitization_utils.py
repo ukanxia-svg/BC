@@ -1,6 +1,7 @@
-from datetime import datetime, date, time
 import uuid
 from decimal import Decimal
+from sqlmodel import SQLModel
+from datetime import datetime, date, time
 from collections.abc import Mapping, Iterable
 
 
@@ -13,6 +14,8 @@ def deep_type_to_string(data):
         if isinstance(data, bool):
             return data
         return str(data)
+    elif isinstance(data, SQLModel):
+        return {key: deep_type_to_string(value) for key, value in data.model_dump().items()}
     elif isinstance(data, Mapping):
         return {key: deep_type_to_string(value) for key, value in data.items()}
     elif isinstance(data, Iterable) and not isinstance(data, (str, bytes)):

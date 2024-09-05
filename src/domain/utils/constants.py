@@ -142,7 +142,12 @@ class Subsidiaries(Enum):
 
 WITHOUT_FOLIO = "S/F"
 
+WITHOUT_CONTRACT = "S/C"
+
 
 @unique
 class CatConversionType(Enum):
     SIN_CAMBIOS = "0190604c-2521-7b4a-b634-e054b004692c"
+
+class CatCompanies(Enum):
+    TVA = "01905be7-37c3-780e-b795-084690bfd8c3"
