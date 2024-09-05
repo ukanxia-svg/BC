@@ -25,7 +25,7 @@ def update_electronic_postmark(data, context):
                 context.get("email")
                 )
 
-                return data_for_event_domain(data, electronic_postmark_repository)
+                return data_for_event_domain(data, session_manager)
             
             else:
                 return Err(ErrorCode.MISSING_ARGUMENTS.value)
@@ -34,12 +34,14 @@ def update_electronic_postmark(data, context):
         return Err(ErrorCode.INTERNAL_ERROR.value)
         
     
-def data_for_event_domain(data, electronic_postmark_repository):
+def data_for_event_domain(data, session_manager):
     try:
         electronic_postmark_id = data.get("electronic_postmark_id") if data.get("electronic_postmark_id") else None
         uuid_postmark = data.get("uuid_postmark") if data.get("uuid_postmark") else None
 
         if electronic_postmark_id != None and electronic_postmark_id != '' and uuid_postmark != None and uuid_postmark != '':
+
+            electronic_postmark_repository = ElectronicPostmarkRepository(session_manager)
             formatted_folio, error = electronic_postmark_repository.get_postmarked_document(electronic_postmark_id)
 
             if error is None or error == '' or uuid_postmark is None or uuid_postmark == '':
