@@ -123,6 +123,15 @@ class PaymentRepository:
                 raise Exception(f"Warning: Payment with ID {payment_id} not found.")
         else:
             raise Exception("Warning: Payment ID not provided in payment data.")
+        
+    def has_invoices_for_payment(self, payment_id):
+        query = (
+            select(PaymentInvoice)
+            .where(PaymentInvoice.payment_id == payment_id)
+        )
+        result = self.session.exec(query).all()
+
+        return len(result) > 0
 
     def update_payment_object_status(self, updates):
         for payment_id, update_data in updates.items():
@@ -217,7 +226,7 @@ class PaymentRepository:
             Payment.cat_banking_institution_id,
             cat_banking_institution_table.c.name.label("cat_banking_institution_name"),
             Payment.cat_moneda_sat_id,
-            CatMonedaSat.long_name.label("cat_moneda_sat_name"),
+            CatMonedaSat.c_moneda.label("cat_moneda_sat_name"),
             Payment.customers_reference_key,
             Payment.reference_bankfeed,
             Payment.object_status_id,
