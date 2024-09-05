@@ -1,3 +1,39 @@
+## 0.85.3 (2024-09-05)
+
+### Fix
+
+- **CU-86dufpn1a-Correccion-Pagos-JoseErnestoSamano**: Se agrega la parte de la validacion de la depuraacion de Pagos y se agrega un cambio para que me devuelva la moneda correctamente
+
+## 0.85.2 (2024-09-04)
+
+### Fix
+
+- **changed-event-name**: event name is changed
+
+## 0.85.1 (2024-09-04)
+
+### Fix
+
+- **event-name**: billing-collect.credit-note.search.in is updated
+- **event-name**: billing-collect.all-catalog.list.in is updated
+- **event-name**: billing-collect.all-customer.list.in is updated
+- **event-name**: billing-collect.presigned-url-for-upload.get.in is updated
+- **event-name**: billing-collect.cat-series-by-company.search.in is updated
+- **event-name**: billing-collect.all-catalog.list.in is updated
+- **event-name**: billing-collect.all-customer.list.in is updated
+- **event-name**: billing-collect.presigned_url_for_upload.get.in is updated
+
+## 0.85.0 (2024-09-04)
+
+### Feat
+
+- Document cancellation
+
+### Fix
+
+- Changed function to a better one
+- Updated json
+
 ## 0.84.2 (2024-09-04)
 
 ### Fix
