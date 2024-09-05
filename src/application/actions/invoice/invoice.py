@@ -8,6 +8,7 @@ from domain.entities.addendas.addendas import (
     RegistersAddendasDetails,
     RegistersAddendasHeaders,
 )
+from domain.entities.catalogs.business_areas import BusinessAreas
 from domain.entities.catalogs.cat_taxes import CatTaxes
 from domain.entities.catalogs.object_status import ObjectStatus
 from domain.entities.credit.credit import CfdisRelationship
@@ -20,8 +21,6 @@ from domain.entities.invoice.invoice_externals import (
     RelationInvoicesExternal,
 )
 from domain.entities.invoice.not_air_sales import NotAirSaleInvoices
-from domain.entities.contracts.balances_contracts import balances_contracts
-from domain.entities.filter import FilterContract
 from domain.repositories.addendas.addendas import RegisterAddendasRepository
 from domain.repositories.catalogs.cat_object import CatObjectRepository
 from domain.repositories.catalogs.cat_tax_repository import CatTaxesRepository
@@ -31,7 +30,7 @@ from domain.repositories.electronic_postmark.electronic_postmark import (
 )
 from domain.repositories.flat_fees.flat_fee import FlatFeeRepository
 from domain.repositories.invoice.invoice_repository import InvoiceRepository
-
+from domain.repositories.business_areas.business_areas_repository import *
 from domain.repositories.cfdis.cfdis import CFDIRepository
 from domain.repositories.not_air_sales.not_air_sales import NotAirSalesRepository
 from domain.repositories.Contract.contract import ContractRepository
@@ -119,7 +118,7 @@ def invoice_created(data, context):
         email = context["email"]
 
         for global_invoice in data.get("invoice"):
-            data_invoice = Invoices(**global_invoice)
+            data_invoice = Invoices(**global_invoice)            
             data_invoice_fixed = InvoiceFixData(
                 **global_invoice.get("invoice_fixed_data")
             )
@@ -389,21 +388,7 @@ def validate_balance_contract(contract_id, amount_to_bill, pSession_manager):
             has_balance = True
 
     return has_balance, contract_name
-
-@register_action("billing-collect.business-areas-list.in")
-def invoice_created(data, context):
-
-    with SessionManager() as session_manager:
-        repository = InvoiceRepository(Invoices, session_manager)
-        customer_repository = CustomerRepository(session_manager)
-        electronic_postmark_repository = ElectronicPostmarkRepository(session_manager)
-
-
-
-
-
-
-
+    
 def local_billing(session_manager, invoice):
     if invoice.get("flat_fees"):
         flat_fees_repository = FlatFeeRepository(FlatFees, session_manager)
