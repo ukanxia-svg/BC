@@ -1,3 +1,11 @@
+## 0.85.4 (2024-09-05)
+
+### Fix
+
+- Se quito metodo mal colocado.
+- Se corrige error reporsitoryPostmark en action.
+- Se guardan cambios antes de bajar de dev.
+
 ## 0.85.3 (2024-09-05)
 
 ### Fix
