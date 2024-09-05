@@ -1,5 +1,3 @@
-
-
 from result import Err, Ok
 from sqlalchemy.exc import IntegrityError
 import logging
@@ -12,7 +10,8 @@ from infrastructure.session_manager import SessionManager
 
 logger = logging.getLogger(__name__)
 
-@register_action("billing-collect.cat-series.search.by.company.in")
+
+@register_action("billing-collect.cat-series-by-company.search.in")
 def get_catalog_list(data, context):
     try:
         with SessionManager() as session_manager:
@@ -21,5 +20,7 @@ def get_catalog_list(data, context):
         return Ok(repository.get_series_by_company(filters))
 
     except IntegrityError as e:
-        logger.error( f"Error de integridad de datos: {e}", stack_info=True, exc_info=True)
+        logger.error(
+            f"Error de integridad de datos: {e}", stack_info=True, exc_info=True
+        )
         return Err(ErrorCode.ERROR_INTEGRITY.value)
