@@ -36,6 +36,7 @@ from domain.repositories.payments.payments import (
     RelationshipPaymentInvoiceRepository,
 )
 from datetime import datetime
+from domain.entities.payments.bank_deposit import BankDeposit
 from domain.entities.filter import FilterBilling, UpdateCustomer
 from domain.utils.replace_to_str import replace_to_str
 from application.actions.custom_action import register_action
@@ -46,6 +47,7 @@ from domain.utils.validations_requests import (
     parse_request_create_payment_invoice,
     parse_request_payment_invoice_list,
 )
+from domain.repositories.payments.payments import BankDepositRepository
 import pendulum
 from domain.utils.status_enums import Pagos
 
@@ -100,12 +102,33 @@ def get_cat_banking_institution(information):
 @register_action("billing-collect.payment.create.in")
 def payment_create_in(information, context):
     with SessionManager() as session_manager:
+        data_bank_deposit = BankDeposit(**information)
         data_payment = Payment(**information)
+        usuario = context["email"]
         tax = CatTaxesRepository(session_manager).get_cat_taxes(data_payment.cat_tax_id)
         tax_amount = data_payment.subtotal_amount * tax.tax_number
         data_payment.total_amount = data_payment.subtotal_amount + tax_amount
         data_payment.object_status_id = Pagos.CREADO_COPAN.value
-        data_payment.subsidiary_id = Subsidiaries.NACIONAL.value
+        data_payment.subsidiary_id = context["subsidiary"] or Subsidiaries.NACIONAL.value
+        data_payment.created_by = usuario
+        data_payment.updated_by = usuario
+        data_payment.created_at = pendulum.now(tz=TZ)
+        data_payment.updated_at = pendulum.now(tz=TZ)
+        
+        data_bank_deposit.concept = data_payment.description
+        data_bank_deposit.bank_deposit_date = data_payment.payment_date
+        data_bank_deposit.object_status_id = Pagos.CREADO_COPAN.value
+        data_bank_deposit.subsidiary_id = context["subsidiary"] or Subsidiaries.NACIONAL.value
+        data_bank_deposit.exchange_type = 1
+        data_bank_deposit.created_by = usuario
+        data_bank_deposit.updated_by = usuario
+        data_bank_deposit.created_at = pendulum.now(tz=TZ)
+        data_bank_deposit.updated_at = pendulum.now(tz=TZ)
+        
+        banck_deposit_repository = BankDepositRepository(session_manager)
+        logger.info(f"bank_deposit: {data_bank_deposit}")
+        banck_deposit_repository.deposit_add(data_bank_deposit)
+        
         payment_repository = PaymentRepository(session_manager)
         payment_repository.payment_add(data_payment)
 
@@ -171,6 +194,13 @@ def get_payment_list(filters, context):
 @session_transaction
 def debug_payment(payment_info, context):
     session = context.get("session")
+    
+    payment_id = payment_info.get("payment_id")
+    has_invoices = PaymentRepository(session).has_invoices_for_payment(payment_id)
+    
+    if has_invoices:
+        return Err(f"Unexpected error: Payment has invoices")
+    
     payment_dict = payment_info.copy()
     payment_dict.update(
         {
