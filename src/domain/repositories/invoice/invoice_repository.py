@@ -1,6 +1,6 @@
 import logging
 import pendulum
-from result import Err
+from result import Err, Ok
 from datetime import datetime
 from sqlmodel import select, func
 from sqlalchemy.orm import aliased
@@ -54,22 +54,51 @@ class InvoiceRepository(BaseRepository):
     def cancel_invoice(self, data):
         invoice_id = data.get("general_cancellation_data").get("invoice_uuid")
 
+        query = select(ElectronicPostmark.uuid_postmark).where(ElectronicPostmark.cfdi_id == invoice_id)
+        electronic_postmark = self.session_manager.session.exec(query).first()
+
         query = select(Invoices).where(Invoices.invoice_id == invoice_id)
         current_invoice = self.session_manager.session.exec(query).one()
         current_invoice.object_status_id = Facturas.ENV_CANCELACION.value
-
-        query = select(ElectronicPostmark).where(ElectronicPostmark.cfdi_id == invoice_id)
-        electronic_postmark = self.session_manager.session.exec(query).one()
 
         query = select(CatMotivocancelacionSat).where(
             CatMotivocancelacionSat.cat_motivocancelacion_sat_id == data["interfactura_cancellation_data"]["cancellation_reason_id"]
         )
         cat_motivo_cancelacion = self.session_manager.session.exec(query).one()
+
         return {
-            "uuid_postmark": electronic_postmark.uuid_postmark,
+            "uuid_postmark": electronic_postmark,
             "cat_motivo_cancelacion": cat_motivo_cancelacion.motivocancelacion_sat
         }
+    
+    def check_invoice_usage(self, invoice_id):
+        query = select(
+            Invoices
+        ).where(
+            Invoices.invoice_id == invoice_id
+        )
+        current_invoice = self.session_manager.session.exec(query).all()
+        
+        query = select(
+            CreditNoteInvoice
+        ).where(
+            CreditNoteInvoice.invoice_id == invoice_id
+        )
+        appears_in_credit_notes = self.session_manager.session.exec(query).all()
 
+        query = select(
+            PaymentInvoice
+        ).where(
+            PaymentInvoice.invoice_id == invoice_id
+        )
+        appears_in_payments = self.session_manager.session.exec(query).all()
+
+        result = False
+        if(len(current_invoice)):
+            result = current_invoice[0].object_status_id == Facturas.PENDIENTE_DE_PAGO.value and len(appears_in_credit_notes) < 1 and len(appears_in_payments) < 1
+        
+        return Ok(result)
+            
     def insert(self, data_entity):
         self.session_manager.session.add(data_entity)
 

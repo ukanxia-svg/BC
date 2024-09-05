@@ -1026,7 +1026,6 @@ def get_invoice_relationship_search_cfdi(filter, context):
 
         with SessionManager() as session_manager:
             invoice_repo = InvoiceRepository(Invoices, session_manager)
-
             results = invoice_repo.get_relationship_cfdi_filter(filters)
 
             return Ok(results)
@@ -1034,7 +1033,6 @@ def get_invoice_relationship_search_cfdi(filter, context):
     except Exception as e:
         logger.error(f"Error executing action {event}: {e}", exc_info=True)
         return Err(ErrorCode.INVALID_DATA.value)
-
 
 @register_action("billing-collect.policy-by-clasification.search.in")
 def get_policy_name_by_classification(_filterpolicybyclassification, context):
@@ -1116,11 +1114,18 @@ def cancel_document(data, context):
         )
 
         data["general_cancellation_data"]["tracking_folio"] = electronic_postmark[0]["tracking_folio"]
-        data["interfactura_cancellation_data"]["uuid"] = result["uuid_postmark"]
-        data["interfactura_cancellation_data"]["cancellation_reason"] = result["cat_motivo_cancelacion"]
+        data["interfactura_cancellation_data"]["uuid"] = result["uuid_postmark"] if result["uuid_postmark"] else ""
+        data["interfactura_cancellation_data"]["cancellation_reason"] = result["cat_motivo_cancelacion"] if result["cat_motivo_cancelacion"] else ""
 
         DOMAIN_EVENTS["billing-collect.document.cancellation.in"][0]["data"] = (
             deep_type_to_string(data)
         )
 
     return Ok(data)
+
+@register_action("billing-collect.cfdi.is-used.in")
+def check_payment_usage(data, context):
+    with SessionManager() as session_manager:
+        invoice_repository = InvoiceRepository(Invoices, session_manager)
+
+        return invoice_repository.check_invoice_usage(data.get("invoice_id"))
