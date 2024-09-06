@@ -394,7 +394,6 @@ def validate_balance_contract(contract_id, amount_to_bill, pSession_manager):
 
     return has_balance, contract_name
 
-
 def local_billing(session_manager, invoice):
     if invoice.get("flat_fees"):
         flat_fees_repository = FlatFeeRepository(FlatFees, session_manager)

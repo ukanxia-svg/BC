@@ -1,3 +1,17 @@
+## 0.85.4 (2024-09-05)
+
+### Fix
+
+- Se quito metodo mal colocado.
+- Se corrige error reporsitoryPostmark en action.
+- Se guardan cambios antes de bajar de dev.
+
+## 0.85.3 (2024-09-05)
+
+### Fix
+
+- **CU-86dufpn1a-Correccion-Pagos-JoseErnestoSamano**: Se agrega la parte de la validacion de la depuraacion de Pagos y se agrega un cambio para que me devuelva la moneda correctamente
+
 ## 0.85.2 (2024-09-04)
 
 ### Fix
