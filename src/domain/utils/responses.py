@@ -1,9 +1,11 @@
 import uuid
-from typing import Optional
-from sqlmodel import SQLModel, Field
+from typing import Any, Dict, List, Optional, Type, TypeVar, Generic
+from sqlmodel import SQLModel, Field, Session, select, func
 from decimal import Decimal
 from pydantic import BaseModel
 from math import ceil
+
+T = TypeVar("T", bound=SQLModel)
 
 
 class ResponseInvoice(BaseModel):
@@ -72,3 +74,49 @@ class Pagination(BaseModel):
         self.prev_page = self.page - 1 if iterated_records > self.per_page else None
         self.has_next = not not self.next_page
         self.has_prev = not not self.prev_page
+
+class PaginationTest(BaseModel, Generic[T]):
+    total_records: Optional[int] = Field(default=0)
+    page: Optional[int] = Field(default=1)
+    per_page: Optional[int] = Field(default=10)
+    total_pages: Optional[int] = Field(default=0)
+    next_page: Optional[int] = Field(default=None)
+    prev_page: Optional[int] = Field(default=None)
+    has_next: Optional[bool] = Field(default=False)
+    has_prev: Optional[bool] = Field(default=False)
+    data: Optional[Dict[str, Any]] = Field(default_factory=dict)
+
+    def __init__(self, session: Session, model: Type[T], page: int = 1, per_page: int = 10, custom_data: Dict[str, Any] = None):
+        super().__init__()
+        self._session = session
+        self._model = model
+        self.page = page
+        self.per_page = per_page
+        self.data = custom_data or {}
+        self._initialize_pagination()
+
+    def _initialize_pagination(self):
+        offset = (self.page - 1) * self.per_page
+
+        self.total_records = self._session.exec(
+            select(func.count()).select_from(self._model)
+        ).one()
+
+        items = self._session.exec(
+            select(self._model).offset(offset).limit(self.per_page)
+        ).all()
+
+        self.data['items'] = items
+        self.make_pagination()
+
+    def make_pagination(self):
+        iterated_records = self.page * self.per_page
+        self.total_pages = (
+            ceil(self.total_records / self.per_page) if self.per_page > 0 else 0
+        )
+        self.next_page = (
+            self.page + 1 if iterated_records < self.total_records else None
+        )
+        self.prev_page = self.page - 1 if self.page > 1 else None
+        self.has_next = bool(self.next_page)
+        self.has_prev = bool(self.prev_page)

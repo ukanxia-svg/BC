@@ -37,6 +37,28 @@ from domain.entities.catalogs.cat_conversion_type import cat_conversion_type
 from domain.entities.promissory_note.invoice_promissory_note import (
     InvoicePromissoryNote,
 )
+<<<<<<< Updated upstream
+=======
+from domain.utils.response_message import ErrorMessage
+from domain.utils.responses import PaginationTest
+from utils.ModelsResponses.invoice import InvoicesOutput
+from ..base_repository import BaseRepository
+from domain.entities.invoice.invoices import Invoices
+from domain.entities.invoice.invoice_details import InvoiceDetails
+from domain.repositories.credit.credit import CreditNoteInvoice
+from domain.entities.filter import FilterBilling
+from domain.entities.invoice.billing_policy_setup import PolicySetup
+from datetime import datetime
+from domain.entities.catalogs.cat_status import CatStatus
+from domain.entities.catalogs.object_status import ObjectStatus
+from domain.utils.status_enums import Facturas, Generico
+from domain.utils.data_sanitization_utils import sanatize_data
+
+from domain.entities.invoice.invoice_fix_data import InvoiceFixData
+from domain.entities.invoice.invoice_externals import InvoicesExternals
+from domain.entities.customers.customers import Customers
+from domain.entities.invoice.electronic_postmark import ElectronicPostmark
+>>>>>>> Stashed changes
 from domain.entities.filter import (
     FilterInvoiceForCFDIRelationship,
     FilterPolicyByClassification,
@@ -424,29 +446,32 @@ class InvoiceRepository(BaseRepository):
             Facturas.PENDIENTE_DE_PAGO.value,
         ]
 
-        pagadas_count_query = select(func.count(Invoices.invoice_id)).where(
+        pagadas_count_query = select(func.count()).where(
             Invoices.object_status_id.in_(pagadas_statuses)
         )
-        pendientes_count_query = select(func.count(Invoices.invoice_id)).where(
+        pendientes_count_query = select(func.count()).where(
             Invoices.object_status_id.in_(pendientes_statuses)
         )
-        total_count_query = select(func.count(Invoices.company_id))
+        total_count_query = select(func.count())
 
         pagadas_count = self.session.session.exec(pagadas_count_query).one()
         pendientes_count = self.session.session.exec(pendientes_count_query).one()
         total_count = self.session.session.exec(total_count_query).one()
 
         query = select(Invoices)
-
-        if filters.company_id:
-            query = query.where(Invoices.company_id.in_(filters.company_id.split(",")))
-        if filters.status:
+        if filters.company_ids:
+            query = query.where(Invoices.company_id.in_(filters.company_ids))
+        if filters.object_status_ids:
             query = query.where(
-                Invoices.object_status_id.in_(filters.status.split(","))
+                Invoices.object_status_id.in_(filters.object_status_ids)
             )
-        if filters.customer_ids:
+        if filters.customers_ids:
             query = query.where(
-                Invoices.customer_id.in_(filters.customer_ids.split(","))
+                Invoices.customer_id.in_(filters.customers_ids)
+            )
+        if filters.coin_ids:
+            query = query.where(
+                Invoices.cat_moneda_sat_id.in_(filters.coin_ids)
             )
         if filters.date_init and filters.date_end:
             date_init = datetime.strptime(filters.date_init, "%d/%m/%Y").date()
@@ -475,7 +500,7 @@ class InvoiceRepository(BaseRepository):
             output_dict["issuing_company_id"] = result.company.issuing_company_id
             invoices_with_status.append(output_dict)
 
-        data = {
+        custom_data = {
             "invoices": invoices_with_status,
             "pending_invoices": pendientes_count,
             "paid_invoices": pagadas_count,
@@ -483,7 +508,25 @@ class InvoiceRepository(BaseRepository):
             "overdue_invoices": 0,
         }
 
-        return data
+        pagination = PaginationTest(
+            session=self.session.session,
+            model=query,
+            page=filters.page,
+            per_page=filters.max_rows,
+            custom_data=custom_data
+        )
+
+        return {
+            "total_records": pagination.total_records,
+            "page": pagination.page,
+            "per_page": pagination.per_page,
+            "total_pages": pagination.total_pages,
+            "next_page": pagination.next_page,
+            "prev_page": pagination.prev_page,
+            "has_next": pagination.has_next,
+            "has_prev": pagination.has_prev,
+            "data": pagination.data,
+        }
 
     def get_invoices_for_credit_notes(self, filter: FilterBilling):
         CatTaxesIva = aliased(CatTaxes, name="cat_taxes_iva")
