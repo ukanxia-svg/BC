@@ -83,16 +83,11 @@ class CatTaxesRepository(BaseRepository):
             query = query.where(CatTaxes.cat_type_tax_id == filter.cat_type_tax_id)
 
         return self.session.session.execute(query).all()
-        
-class CatTypeTaxRepository(BaseRepository):
     
-    def __init__(self, session_manager) -> None:
-        self.session_manager = session_manager
-        
     def get_tax_number(self, cat_tax_id):
         try:
             query = select(CatTaxes).where(CatTaxes.cat_tax_id == cat_tax_id)
-            tax_number = self.session_manager.session.exec(query).first()
+            tax_number = self.session.session.exec(query).first()
             return tax_number
         except Exception as e:
             logger.error(f"{ErrorMessage.UNEXPECTED_ERROR.value}: {e}")
