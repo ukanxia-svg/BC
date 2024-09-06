@@ -5,6 +5,7 @@ from application.actions.custom_action import register_action
 from domain.entities.filter import FilterPromissoryNote
 from domain.entities.promissory_note.invoice_promissory_note import InvoicePromissoryNote
 from domain.repositories.invoice.invoice_repository import InvoiceBalanceRepository
+from domain.repositories.payments.payments import CatTaxesRepository
 from domain.repositories.promissory_note.promissorynotes_repository import (
     InvoicePromissoryNoteRepository,
     PromissoryNoteRepository,
@@ -87,11 +88,12 @@ def process_invoice_promissory_note(data, session_manager, context):
         invoice_promissory_note = InvoicePromissoryNote(**data)
         usuario = context["email"]
         promissory_note_repository = PromissoryNoteRepository(session_manager)
+        cat_tax_repository = CatTaxesRepository(session_manager)
 
         date_str = data['invoice_promissory_note_date']
         date_related_promissory_notes = datetime.strptime(date_str, "%d/%m/%Y")
          
-        data_tax_number = promissory_note_repository.ger_tax_number(data['cat_tax_id'])
+        data_tax_number = cat_tax_repository.get_tax_number(data['cat_tax_id'])
         related_tax_amount = float(data['related_amount']) * data_tax_number.tax_number
                 
         existing_promissory_note = promissory_note_repository.promissory_get_by_invoice_promissory(
