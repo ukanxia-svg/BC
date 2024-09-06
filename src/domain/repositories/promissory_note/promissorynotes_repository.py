@@ -281,6 +281,7 @@ class PromissoryNoteRepository:
                     CatTaxes.tax_percentage,
                     ObjectStatus.object_status_id,
                     CatStatus.name.label("status_name"),
+                    CatMonedaSat.short_name.label("moneda_short_name") 
                 )
                 .join(
                     amount_related_promissory_note,
@@ -300,6 +301,11 @@ class PromissoryNoteRepository:
                     ObjectStatus.object_status_id == ePromissoryNote.object_status_id,
                 )
                 .join(CatStatus, CatStatus.cat_status_id == ObjectStatus.cat_status_id)
+                .join(
+                    CatMonedaSat,
+                    CatMonedaSat.cat_moneda_sat_id == Contract.cat_moneda_sat_id,
+                    isouter=True
+                )
             )
 
             if _filterPromissory_note.company_id:
@@ -350,6 +356,7 @@ class PromissoryNoteRepository:
                     ),
                     "object_status_id": str(result.object_status_id),
                     "status_name": result.status_name,
+                    "moneda_short_name": result.moneda_short_name 
                 }
                 for result in results
             ]
@@ -407,6 +414,7 @@ class PromissoryNoteRepository:
                     amount_related_credit_note.c.related_amount_credit_note,
                     amount_related_payment.c.related_amount_payment,
                     amount_related_promissory_note.c.related_amount_promissory_note,
+                    CatMonedaSat.short_name.label("moneda_short_name"),
                 )
                 .join(
                     ePromissoryNote,
@@ -437,6 +445,11 @@ class PromissoryNoteRepository:
                 .outerjoin(
                     amount_related_promissory_note,
                     amount_related_promissory_note.c.invoice_id == Invoices.invoice_id,
+                )
+                .join(
+                    CatMonedaSat,
+                    CatMonedaSat.cat_moneda_sat_id == Invoices.cat_moneda_sat_id,
+                    isouter=True
                 )
             )
 
@@ -504,6 +517,7 @@ class PromissoryNoteRepository:
                         ),
                         "contract_short_name": result.short_name,
                         "balance": balance,
+                        "moneda_short_name": result.moneda_short_name,
                     }
                 )
 
@@ -698,6 +712,14 @@ class PromissoryNoteRepository:
             self.logger.error(f"{ErrorMessage.UNEXPECTED_ERROR.value}: {e}")
             return None
 
+    def ger_tax_number(self, cat_tax_id):
+        try:
+            query = select(CatTaxes).where(CatTaxes.cat_tax_id == cat_tax_id)
+            tax_number = self.session_manager.session.exec(query).first()
+            return tax_number
+        except Exception as e:
+            self.logger.error(f"{ErrorMessage.UNEXPECTED_ERROR.value}: {e}")
+            return None
 
 class InvoicePromissoryNoteRepository:
     def __init__(self, session_manager) -> None:

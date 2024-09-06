@@ -117,7 +117,7 @@ def payment_create_in(information, context):
         
         data_bank_deposit.concept = data_payment.description
         data_bank_deposit.bank_deposit_date = data_payment.payment_date
-        data_bank_deposit.object_status_id = Pagos.CREADO_COPAN.value
+        data_bank_deposit.object_status_id = Pagos.ASOCIADO_COPAN.value
         data_bank_deposit.subsidiary_id = context["subsidiary"] or Subsidiaries.NACIONAL.value
         data_bank_deposit.exchange_type = 1
         data_bank_deposit.created_by = usuario
@@ -196,7 +196,7 @@ def debug_payment(payment_info, context):
     session = context.get("session")
     
     payment_id = payment_info.get("payment_id")
-    has_invoices = PaymentRepository(session).has_invoices_for_payment(payment_id)
+    has_invoices = PaymentRepository(session).exist_payment_invoice_relationship(payment_id)
     
     if has_invoices:
         return Err(f"Unexpected error: Payment has invoices")
