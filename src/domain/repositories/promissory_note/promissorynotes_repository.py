@@ -709,7 +709,7 @@ class PromissoryNoteRepository:
             contracts = self.session_manager.exec(query).all()
             return contracts
         except Exception as e:
-            self.logger.error(f"{ErrorMessage.UNEXPECTED_ERROR.value}: {e}")
+            logger.error(f"{ErrorMessage.UNEXPECTED_ERROR.value}: {e}")
             return None
 
     def ger_tax_number(self, cat_tax_id):
@@ -718,7 +718,7 @@ class PromissoryNoteRepository:
             tax_number = self.session_manager.session.exec(query).first()
             return tax_number
         except Exception as e:
-            self.logger.error(f"{ErrorMessage.UNEXPECTED_ERROR.value}: {e}")
+            logger.error(f"{ErrorMessage.UNEXPECTED_ERROR.value}: {e}")
             return None
 
 class InvoicePromissoryNoteRepository:
