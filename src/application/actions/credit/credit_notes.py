@@ -484,7 +484,7 @@ def create_data_set_send(
             "incluir_domicilio_pdf": "",
             "cfdiTipoRelacion": regimen_fiscal.name,
             "fixed_data": client,
-            "translado": impuestos,
+            "traslado": impuestos,
             "retencion": retencion,
             "related_cfdi": related_cfdi,
             "data_general_data": generalPublic,
