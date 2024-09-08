@@ -30,7 +30,7 @@ from domain.repositories.electronic_postmark.electronic_postmark import (
 )
 from domain.repositories.flat_fees.flat_fee import FlatFeeRepository
 from domain.repositories.invoice.invoice_repository import InvoiceRepository
-from domain.repositories.business_areas.business_areas_repository import *
+from domain.repositories.invoice.cat_invoices_outer_id import CatInvoicesOuterIdRepository
 from domain.repositories.cfdis.cfdis import CFDIRepository
 from domain.repositories.not_air_sales.not_air_sales import NotAirSalesRepository
 from domain.repositories.Contract.contract import ContractRepository
@@ -50,6 +50,7 @@ from domain.utils.validation_data import (
     validate_cuenta_terceros,
     validate_invoice_classification,
 )
+from domain.utils.get_zip_code import get_zipcode
 from infrastructure.session_manager import SessionManager
 
 from domain.repositories.catalogs.cat_sansa_rates_repository import (
@@ -90,7 +91,7 @@ from domain.entities.multi_pac.xml_set import (
     AddendaValue,
     ElectronicPostmarkSend,
 )
-
+from domain.repositories.companies.subsidiary import SubsidiariesRepository
 from domain.utils.data_sanitization_utils import deep_type_to_string
 from domain.utils.response_message import ErrorMessage, OkMessage
 from infrastructure.no_sql_session import NoSQLSessionManager
@@ -114,7 +115,8 @@ def invoice_created(data, context):
         register_addendas_repository = RegisterAddendasRepository(session_manager)
         customer_repository = CustomerRepository(session_manager)
         electronic_postmark_repository = ElectronicPostmarkRepository(session_manager)
-
+        subsidiary_repository = SubsidiariesRepository(Invoices, session_manager)
+        invoice_outer_repository= CatInvoicesOuterIdRepository(session_manager)
         email = context["email"]
 
         for global_invoice in data.get("invoice"):
@@ -355,6 +357,8 @@ def invoice_created(data, context):
                     general_public_info,
                     repository,
                     electronic_postmark_repository,
+                    subsidiary_repository,
+                    invoice_outer_repository
                 )
 
                 return Ok(f"invoice created successful: {str(tracking)}")
@@ -388,7 +392,7 @@ def validate_balance_contract(contract_id, amount_to_bill, pSession_manager):
             has_balance = True
 
     return has_balance, contract_name
-    
+
 def local_billing(session_manager, invoice):
     if invoice.get("flat_fees"):
         flat_fees_repository = FlatFeeRepository(FlatFees, session_manager)
@@ -406,7 +410,6 @@ def local_billing(session_manager, invoice):
                 not_air_sale_invoice.get("not_air_sale_detail_id")
             )
 
-
 def create_data_set_send(
     data,
     data_invoice,
@@ -415,6 +418,8 @@ def create_data_set_send(
     data_general_public,
     repository,
     electronic_postmark_repository,
+    subsidiary_repository,
+    invoice_outer_repository
 ):
     try:
         fixed_data_set = FixedData(
@@ -433,7 +438,6 @@ def create_data_set_send(
             rfc=data_invoice_fixed.rfc,
             short_name=data_invoice_fixed.short_name,
         )
-
         header_set = Header(
             total=replace_none(str(round(float(data_invoice.total), 2)), ""),
             subtotal=replace_none(str(round(float(data_invoice.subtotal), 2)), ""),
@@ -442,7 +446,7 @@ def create_data_set_send(
             moneda=replace_none(data.get("moneda_value"), ""),
             iva=replace_none(str(round(float(data_invoice.iva_amount), 2)), ""),
             sociedad="",
-            ivapct=replace_none(str(float(data.get("tax_value"))), ""),
+            ivapct=replace_none(str(data.get("tax_value")), ""),
             descuento=replace_none(str(data_invoice.discount), ""),
             forma_pago=replace_none(data.get("forma_pago_value"), ""),
             metodo_pago=replace_none(data.get("metodo_pago_value"), ""),
@@ -450,11 +454,18 @@ def create_data_set_send(
             regimen_fiscal_emisor=replace_none(
                 data.get("regimen_fiscal_emisor_value"), ""
             ),
-            lugar_expedicion=replace_none(data.get("zip_code"), ""),
+            domicilio_fiscal_receptor=replace_none(get_zipcode(subsidiary_repository, 
+                                                               data_invoice_fixed.rfc,data.get("company_id"),
+                                                                      data.get("subsidiary_id"),
+                                                                      data.get("zip_code_company"),
+                                                                      data_invoice_fixed.cp)),
+            lugar_expedicion=replace_none(data.get("zip_code_company"), ""),
             num_cta_pago="",
-            ri=replace_none(data.get("regimen_fiscal_emisor_value"), ""),
+            ri=replace_none(data.get("ri"), ""),
             residencia_fiscal=replace_none(data_invoice_fixed.country, ""),
-            id_externo=replace_none(data_invoice_fixed.cie_sap, ""),
+            id_externo=invoice_outer_repository.get_invoice_outer_value(data.get("company_id"), 
+                                                                       data_invoice_fixed.customer_id,
+                                                                       data_invoice_fixed.cie_sap),
             total_retenidos=replace_none(
                 str(round(float(data_invoice.iva_amount_withheld), 2)), ""
             ),
@@ -530,7 +541,7 @@ def create_data_set_send(
                     traslado_concepto_body_set.append(traslado_ieps_body)
 
             traslado_body = Traslado(
-                tasa_cuota=str(round(float(header_set.ivapct), decimals)),
+                tasa_cuota=str(header_set.ivapct),
                 base=str(
                     round(
                         float(
@@ -629,7 +640,7 @@ def create_data_set_send(
             body_set.append(body)
 
         traslado_header_set = Traslado(
-            tasa_cuota=str(float(header_set.ivapct)),
+            tasa_cuota=str(header_set.ivapct),
             base=str(round(float(data_invoice.subtotal), 2)),
             importe=str(round(float(data_invoice.iva_amount), 2)),
             factor="Tasa",
@@ -921,7 +932,7 @@ def invoices_list(data, context):
 def invoices_list(data, context):
     try:
         with SessionManager() as session_manager:
-            repository = SubsidiaryRepository(Invoices, session_manager)
+            repository = SubsidiariesRepository(Invoices, session_manager)
             filter = FilterBilling(**data)
             if filter.action_type == "subsidiaries_filtered":
                 return Ok(repository.get_ (filter))
@@ -1088,3 +1099,25 @@ def invoice_external_created(data, context):
         logger.error(f"ValueError in invoice_external_created: {str(e)}")
         return Err(ErrorMessage.INVALID_DATA.value)
     
+@register_action("billing-collect.document.cancellation.in")
+def cancel_document(data, context):
+    with SessionManager() as session_manager:
+        invoice_repository = InvoiceRepository(Invoices, session_manager)
+        electronic_postmark_repository = ElectronicPostmarkRepository(session_manager)
+
+        result = invoice_repository.cancel_invoice(data)
+
+        electronic_postmark = electronic_postmark_repository.generate_electronic_postmark_data(
+            data.get("general_cancellation_data").get("electronic_postmark_id"),
+            data.get("interfactura_cancellation_data").get("typeDoc")
+        )
+
+        data["general_cancellation_data"]["tracking_folio"] = electronic_postmark[0]["tracking_folio"]
+        data["interfactura_cancellation_data"]["uuid"] = result["uuid_postmark"]
+        data["interfactura_cancellation_data"]["cancellation_reason"] = result["cat_motivo_cancelacion"]
+
+        DOMAIN_EVENTS["billing-collect.document.cancellation.in"][0]["data"] = (
+            deep_type_to_string(data)
+        )
+
+    return Ok(data)
