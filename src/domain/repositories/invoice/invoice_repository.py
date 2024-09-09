@@ -8,6 +8,7 @@ from sqlalchemy import Table, MetaData
 
 from domain.entities.catalogs.cat_formapago_sat import CatFormaPagoSat
 from domain.entities.catalogs.cat_metodopago_sat import CatMetodoPagoSat
+from domain.entities.customers.customer_names import CustomerNames
 from domain.utils.responses import PaginationTest
 
 from ..base_repository import BaseRepository
@@ -441,11 +442,13 @@ class InvoiceRepository(BaseRepository):
                 Invoices.subtotal,
                 Invoices.cost_center,
                 InvoiceFixData.name.label("customer"),
+                Contract.name.label("contract_name"),
+                CustomerNames.customer_name,
                 InvoiceFixData.short_name,
                 InvoiceFixData.customer_id,
                 InvoiceFixData.rfc,
                 CatStatus.name.label("status"),
-                CatMonedaSat.name,
+                CatMonedaSat.name.label("currency"),
                 CatMonedaSat.short_name.label("cat_moneda_sat"),
                 Invoices.company_id,
                 Company.issuing_company_id,
@@ -473,6 +476,9 @@ class InvoiceRepository(BaseRepository):
                 ObjectStatus, Invoices.object_status_id == ObjectStatus.object_status_id
             )
             .join(CatStatus, ObjectStatus.cat_status_id == CatStatus.cat_status_id)
+            .join(CustomerNames, InvoiceFixData.customer_name_id == CustomerNames.customer_name_id)
+            .join(ContractsInvoice, ContractsInvoice.invoice_id == Invoices.invoice_id, isouter=True)
+            .join(Contract, Contract.contract_id == ContractsInvoice.contract_id, isouter=True)
         )
 
         if filters.company_ids:
