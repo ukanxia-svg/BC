@@ -1009,7 +1009,6 @@ def get_invoice_relationship_search_cfdi(filter, context):
         if not (
             filter.get("date_invoice_init")
             and filter.get("date_invoice_end")
-            and filter.get("customer_id")
             and filter.get("company_id")
             and filter.get("subsidiary_id")
         ):
@@ -1106,22 +1105,25 @@ def cancel_document(data, context):
         invoice_repository = InvoiceRepository(Invoices, session_manager)
         electronic_postmark_repository = ElectronicPostmarkRepository(session_manager)
 
-        result = invoice_repository.cancel_invoice(data)
+        if(invoice_repository.check_invoice_usage(data["general_cancellation_data"]["invoice_uuid"]).value):
+            result = invoice_repository.cancel_invoice(data, context["email"])
 
-        electronic_postmark = electronic_postmark_repository.generate_electronic_postmark_data(
-            data.get("general_cancellation_data").get("electronic_postmark_id"),
-            data.get("interfactura_cancellation_data").get("typeDoc")
-        )
+            electronic_postmark = electronic_postmark_repository.generate_electronic_postmark_data(
+                data.get("general_cancellation_data").get("electronic_postmark_id"),
+                data.get("interfactura_cancellation_data").get("typeDoc")
+            )
 
-        data["general_cancellation_data"]["tracking_folio"] = electronic_postmark[0]["tracking_folio"]
-        data["interfactura_cancellation_data"]["uuid"] = result["uuid_postmark"] if result["uuid_postmark"] else ""
-        data["interfactura_cancellation_data"]["cancellation_reason"] = result["cat_motivo_cancelacion"] if result["cat_motivo_cancelacion"] else ""
+            data["general_cancellation_data"]["tracking_folio"] = electronic_postmark[0]["tracking_folio"]
+            data["interfactura_cancellation_data"]["uuid"] = result["uuid_postmark"] if result["uuid_postmark"] else ""
+            data["interfactura_cancellation_data"]["cancellation_reason"] = result["cat_motivo_cancelacion"] if result["cat_motivo_cancelacion"] else ""
 
-        DOMAIN_EVENTS["billing-collect.document.cancellation.in"][0]["data"] = (
-            deep_type_to_string(data)
-        )
+            DOMAIN_EVENTS["billing-collect.document.cancellation.in"][0]["data"] = (
+                deep_type_to_string(data)
+            )
 
-    return Ok(data)
+            return Ok(data)
+
+    return Err("La factura ya ha sido utilizada")
 
 @register_action("billing-collect.cfdi.is-used.in")
 def check_payment_usage(data, context):
