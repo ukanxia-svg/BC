@@ -75,48 +75,51 @@ class Pagination(BaseModel):
         self.has_next = not not self.next_page
         self.has_prev = not not self.prev_page
 
-class PaginationTest(BaseModel, Generic[T]):
-    total_records: Optional[int] = Field(default=0)
-    page: Optional[int] = Field(default=1)
-    per_page: Optional[int] = Field(default=10)
-    total_pages: Optional[int] = Field(default=0)
-    next_page: Optional[int] = Field(default=None)
-    prev_page: Optional[int] = Field(default=None)
-    has_next: Optional[bool] = Field(default=False)
-    has_prev: Optional[bool] = Field(default=False)
-    data: Optional[Dict[str, Any]] = Field(default_factory=dict)
 
-    def __init__(self, session: Session, model: Type[T], page: int = 1, per_page: int = 10, custom_data: Dict[str, Any] = None):
-        super().__init__()
+class PaginationTest:
+    def __init__(self, session: Session, query: Type[select], page: int, per_page: int):
         self._session = session
-        self._model = model
+        self.query = query
         self.page = page
         self.per_page = per_page
-        self.data = custom_data or {}
-        self._initialize_pagination()
+        self.total_records = self._get_total_records()
+        self.items = self._get_paginated_items()
 
-    def _initialize_pagination(self):
-        offset = (self.page - 1) * self.per_page
-
-        self.total_records = self._session.exec(
-            select(func.count()).select_from(self._model)
+    def _get_total_records(self) -> int:
+        """Obtiene el número total de registros para la consulta."""
+        result = self._session.exec(
+            select(func.count()).select_from(self.query)
         ).one()
+        return result
 
-        items = self._session.exec(
-            select(self._model).offset(offset).limit(self.per_page)
+    def _get_paginated_items(self) -> List[Dict]:
+        """Obtiene los registros paginados para la consulta."""
+        offset = (self.page - 1) * self.per_page
+        return self._session.exec(
+            self.query.offset(offset).limit(self.per_page)
         ).all()
 
-        self.data['items'] = items
-        self.make_pagination()
+    @property
+    def total_pages(self) -> int:
+        """Calcula el número total de páginas."""
+        return (self.total_records + self.per_page - 1) // self.per_page
 
-    def make_pagination(self):
-        iterated_records = self.page * self.per_page
-        self.total_pages = (
-            ceil(self.total_records / self.per_page) if self.per_page > 0 else 0
-        )
-        self.next_page = (
-            self.page + 1 if iterated_records < self.total_records else None
-        )
-        self.prev_page = self.page - 1 if self.page > 1 else None
-        self.has_next = bool(self.next_page)
-        self.has_prev = bool(self.prev_page)
+    @property
+    def has_next(self) -> bool:
+        """Determina si hay una página siguiente."""
+        return self.page < self.total_pages
+
+    @property
+    def has_prev(self) -> bool:
+        """Determina si hay una página anterior."""
+        return self.page > 1
+
+    @property
+    def next_page(self) -> int:
+        """Obtiene el número de la página siguiente."""
+        return self.page + 1 if self.has_next else None
+
+    @property
+    def prev_page(self) -> int:
+        """Obtiene el número de la página anterior."""
+        return self.page - 1 if self.has_prev else None
