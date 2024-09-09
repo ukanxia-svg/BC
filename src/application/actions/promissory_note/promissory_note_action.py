@@ -178,6 +178,7 @@ def invoice_promissory_note_update(data, context):
         with SessionManager() as session_manager:
             promissory_note_repository = PromissoryNoteRepository(session_manager)
             existing_promissory_note = promissory_note_repository.promissory_get_by_invoice_promissory(data['invoice_id'], data['promissory_note_id'])
+            cat_tax_repository = CatTaxesRepository(None, session_manager)
 
             if not existing_promissory_note:
                 return Err(ErrorMessage.PROMISSORY_NOTE_NOT_FOUND.value)
@@ -186,7 +187,7 @@ def invoice_promissory_note_update(data, context):
             if not valid:
                 return Err(error_message)
 
-            data_tax_number = promissory_note_repository.ger_tax_number(data['cat_tax_id'])
+            data_tax_number = cat_tax_repository.get_tax_number(data['cat_tax_id'])
             related_tax_amount = float(data['related_amount']) * data_tax_number.tax_number
             
             updated_data = {
