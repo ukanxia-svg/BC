@@ -13,7 +13,6 @@ def get_business_areas(data, context):
 
     with SessionManager() as session_manager:
 
-        data['search_text'] =  'fi'.upper()
         filters = FilterBusinessAreas(**data)
         business_areas_repository = BusinessAreasRepository(BusinessAreas, session_manager)
 
