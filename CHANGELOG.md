@@ -1,3 +1,9 @@
+## 0.85.6 (2024-09-09)
+
+### Fix
+
+- **CU-86dufpn1a-Correccion-Pagos-JoseErnestoSamano**: Se elimina CatTypeTaxesrepository
+
 ## 0.85.5 (2024-09-09)
 
 ### Fix
