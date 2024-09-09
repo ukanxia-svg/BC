@@ -5,7 +5,7 @@ from application.actions.custom_action import register_action
 from domain.entities.filter import FilterPromissoryNote
 from domain.entities.promissory_note.invoice_promissory_note import InvoicePromissoryNote
 from domain.repositories.invoice.invoice_repository import InvoiceBalanceRepository
-from domain.repositories.catalogs.cat_tax_repository import CatTaxesRepository, CatTypeTaxRepository
+from domain.repositories.catalogs.cat_tax_repository import CatTaxesRepository
 from domain.repositories.promissory_note.promissorynotes_repository import (
     InvoicePromissoryNoteRepository,
     PromissoryNoteRepository,
