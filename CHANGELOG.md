@@ -1,3 +1,27 @@
+## 0.85.7 (2024-09-10)
+
+### Fix
+
+- Fixes to fields and validations
+- Fix in JSON
+
+## 0.85.6 (2024-09-09)
+
+### Fix
+
+- **CU-86dufpn1a-Correccion-Pagos-JoseErnestoSamano**: Se elimina CatTypeTaxesrepository
+
+## 0.85.5 (2024-09-09)
+
+### Fix
+
+- **CU-86dufpn1a-Correccion-Pagos-JoseErnestoSamano**: Se corrigen los cambios para cat_tax
+- **CU-86dufpn1a-Correccion-Pagos-JoseErnestoSamano**: se actualiza el cambio del repository para que se ejecute correctamente la nueva funcion para el evento de factura pagare
+- **CU-86dufpn1a-Correccion-Pagos-JoseErnestoSamano**: Se suben cambios para poder realizar la insercion en la relacion factura pagare
+- **CU-86dufpn1a-Correccion-Pagos-JoseErnestoSamano**: Se mueve la funcion de get_tax_number de el repository de promisory notes a una parte general donde se pueda reutilizar
+- **CU-86dufpn1a-Correccion-Pagos-JoseErnestoSamano**: Se sube una correcion en el worker
+- **CU-86dufpn1a-Correccion-Pagos-JoseErnestoSamano**: Se suben cambios para la parte de los montos de los pagos y en la parte de la parte de cereacion de pagos
+
 ## 0.85.4 (2024-09-05)
 
 ### Fix

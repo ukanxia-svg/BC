@@ -124,7 +124,7 @@ class PaymentRepository:
         else:
             raise Exception("Warning: Payment ID not provided in payment data.")
         
-    def has_invoices_for_payment(self, payment_id):
+    def exist_payment_invoice_relationship(self, payment_id):
         query = (
             select(PaymentInvoice)
             .where(PaymentInvoice.payment_id == payment_id)
