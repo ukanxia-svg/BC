@@ -1,6 +1,7 @@
 import json
 from uuid_extensions import uuid7
 
+
 from domain.utils.business_constants import Business_constants
 
 
@@ -44,9 +45,9 @@ def build_invoice_data(records):
                 "perioricidad_value": record.get("IO_PERIODICIDAD", ""),
                 "year": record.get("IO_YEAR", ""),
             }
-
+        invoice_id=str(uuid7())
         invoice = {
-            "invoice_id": str(uuid7()),
+            "invoice_id": invoice_id,
             "total": str(total),  # Total incluyendo IVA por detalle
             "subtotal": str(subTotal),  # Subtotal sin IVA
             "exchange_rate": record.get("TIPOCAMBIO", ""),
@@ -103,7 +104,19 @@ def build_invoice_data(records):
             },
             "cat_serie_id": "",
             "serie_value":  record.get("SERIE", ""),
-            "requesting_user":record.get("SOLICITAFACT","")
+            "requesting_user":record.get("SOLICITAFACT",""),
+            "contracts": [
+                {
+                    "contract_invoice_id": str(uuid7()),
+                    "invoice_id": invoice_id,
+                    "contract_id": record.get("CONTRATO"),
+                    "amount_to_bill": subTotal,#Revisar
+                    "percentage": 100,
+                    "total_amount": total,
+                    "subtotal_amount": subTotal,
+                    "object_status_id": ""
+                }
+            ],
         }
 
         for child in record.get("BatchInvoiceDetailData", []):
@@ -141,7 +154,6 @@ def build_invoice_data(records):
         invoice_data.append(invoice)
 
     return json.dumps({"invoice": invoice_data}, indent=4)
-
 
 # # Ejemplo de uso:
 # records = [

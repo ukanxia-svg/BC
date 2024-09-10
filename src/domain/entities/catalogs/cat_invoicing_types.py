@@ -20,4 +20,7 @@ class CatInvoicingTypes(ModelBase, table=True):
     link_invoices_type: list["InvoiceClassification"] = Relationship(
         back_populates="invoice_type"
     )
+    subsidiary_invoice_types: list["SubsidiaryInvoiceTypes"] = Relationship(
+        back_populates="cat_invoice_type"
+    )
 
