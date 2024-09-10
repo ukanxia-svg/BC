@@ -1,3 +1,10 @@
+## 0.85.7 (2024-09-10)
+
+### Fix
+
+- Fixes to fields and validations
+- Fix in JSON
+
 ## 0.85.6 (2024-09-09)
 
 ### Fix
