@@ -1,3 +1,10 @@
+## 0.86.0 (2024-09-10)
+
+### Feat
+
+- **Se-agregaron-bjet_imouesto-e-serial_number**: en cat:_xe e invoices
+- **Cambios-objeto-impusto**: e invoice
+
 ## 0.85.7 (2024-09-10)
 
 ### Fix
