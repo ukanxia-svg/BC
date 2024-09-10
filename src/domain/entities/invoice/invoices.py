@@ -104,3 +104,10 @@ class Invoices(ModelBase, table=True):
     date_block_customer: Optional[date] = Field(default=None)
     date_printed: str = Field(default=None)
     is_printed: bool = Field(default=False)
+    cat_motivocancelacion_sat_id: uuid.UUID = Field(
+        default=None, foreign_key=f"{SCHEMA_BILLING}.cat_motivocancelacion_sat.cat_motivocancelacion_sat_id"
+    )
+    cancellation_user: Optional[str] = Field(default=None)
+    date_cancel: Optional[date] = Field(default=None)
+    cancellation_reason: Optional[str] = Field(default=None)
+    serial_number: str = Field(default=None)

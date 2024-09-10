@@ -1,3 +1,4 @@
+from venv import logger
 from sqlmodel import select, and_
 from domain.entities.catalogs.cat_status import CatStatus
 from domain.entities.catalogs.cat_taxes import CatTaxes
@@ -6,6 +7,7 @@ from domain.entities.catalogs.cat_type_tax import CatTypeTax
 from domain.entities.catalogs.subsidiary_taxes import SubsidiaryTaxes
 from domain.strategies.catalogs.cat_type_taxes_strategy import CatTypeTaxeStrategy
 from domain.utils.query_builder import QueryBuilder
+from domain.utils.response_message import ErrorMessage
 from domain.utils.status_enums import Generico
 from ..base_repository import BaseRepository
 
@@ -81,3 +83,12 @@ class CatTaxesRepository(BaseRepository):
             query = query.where(CatTaxes.cat_type_tax_id == filter.cat_type_tax_id)
 
         return self.session.session.execute(query).all()
+    
+    def get_tax_number(self, cat_tax_id):
+        try:
+            query = select(CatTaxes).where(CatTaxes.cat_tax_id == cat_tax_id)
+            tax_number = self.session.session.exec(query).first()
+            return tax_number
+        except Exception as e:
+            logger.error(f"{ErrorMessage.UNEXPECTED_ERROR.value}: {e}")
+            return None
