@@ -104,3 +104,4 @@ class Invoices(ModelBase, table=True):
     date_block_customer: Optional[date] = Field(default=None)
     date_printed: str = Field(default=None)
     is_printed: bool = Field(default=False)
+    serial_number: str = Field(default=None)
