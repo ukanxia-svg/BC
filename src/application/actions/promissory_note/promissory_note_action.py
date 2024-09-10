@@ -5,6 +5,7 @@ from application.actions.custom_action import register_action
 from domain.entities.filter import FilterPromissoryNote
 from domain.entities.promissory_note.invoice_promissory_note import InvoicePromissoryNote
 from domain.repositories.invoice.invoice_repository import InvoiceBalanceRepository
+from domain.repositories.catalogs.cat_tax_repository import CatTaxesRepository
 from domain.repositories.promissory_note.promissorynotes_repository import (
     InvoicePromissoryNoteRepository,
     PromissoryNoteRepository,
@@ -87,10 +88,14 @@ def process_invoice_promissory_note(data, session_manager, context):
         invoice_promissory_note = InvoicePromissoryNote(**data)
         usuario = context["email"]
         promissory_note_repository = PromissoryNoteRepository(session_manager)
+        cat_tax_repository = CatTaxesRepository(None, session_manager)
 
         date_str = data['invoice_promissory_note_date']
         date_related_promissory_notes = datetime.strptime(date_str, "%d/%m/%Y")
-
+         
+        data_tax_number = cat_tax_repository.get_tax_number(data['cat_tax_id'])
+        related_tax_amount = float(data['related_amount']) * data_tax_number.tax_number
+                
         existing_promissory_note = promissory_note_repository.promissory_get_by_invoice_promissory(
             data['invoice_id'], data['promissory_note_id']
         )
@@ -114,6 +119,7 @@ def process_invoice_promissory_note(data, session_manager, context):
 
         if existing_promissory_note:
             updated_data = {
+                'related_tax_amount': related_tax_amount,
                 'related_amount': data['related_amount'],
                 'updated_by': usuario,
                 'updated_at': pendulum.now(tz=TZ)
@@ -121,6 +127,7 @@ def process_invoice_promissory_note(data, session_manager, context):
             if not promissory_note_repository.invoice_promissory_note_update(existing_promissory_note, updated_data):
                 return Err(ErrorMessage.UNEXPECTED_ERROR.value)
         else:
+            invoice_promissory_note.related_tax_amount = related_tax_amount
             invoice_promissory_note.invoice_promissory_note_date = date_related_promissory_notes
             invoice_promissory_note.invoice_promissory_note_user = usuario
             invoice_promissory_note.created_by = usuario
@@ -171,6 +178,7 @@ def invoice_promissory_note_update(data, context):
         with SessionManager() as session_manager:
             promissory_note_repository = PromissoryNoteRepository(session_manager)
             existing_promissory_note = promissory_note_repository.promissory_get_by_invoice_promissory(data['invoice_id'], data['promissory_note_id'])
+            cat_tax_repository = CatTaxesRepository(None, session_manager)
 
             if not existing_promissory_note:
                 return Err(ErrorMessage.PROMISSORY_NOTE_NOT_FOUND.value)
@@ -179,7 +187,11 @@ def invoice_promissory_note_update(data, context):
             if not valid:
                 return Err(error_message)
 
+            data_tax_number = cat_tax_repository.get_tax_number(data['cat_tax_id'])
+            related_tax_amount = float(data['related_amount']) * data_tax_number.tax_number
+            
             updated_data = {
+                'related_tax_amount': related_tax_amount,
                 'related_amount': data['related_amount'],
                 'updated_by': context["email"],
                 'updated_at': pendulum.now(tz=TZ)
@@ -196,8 +208,6 @@ def invoice_promissory_note_update(data, context):
     except Exception as e:
         logger.error(f"Unexpected error in invoice_promissory_note_update: {e}")
         return Err(ErrorMessage.UNEXPECTED_ERROR.value)
-
-
 
 def update_status_promissory_notes(session_manager, repository, promissory_note_id):
     try:
