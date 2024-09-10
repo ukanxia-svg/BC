@@ -1,3 +1,12 @@
+## 0.86.1 (2024-09-10)
+
+### Fix
+
+- Se corrige conflicto en billing-collect
+- Se suben cambios de area de negocio. Funcionalidad back terminada.
+- Se corrigieron errores de merge.
+- Se agregan cambios de Area-Negocio V1
+
 ## 0.86.0 (2024-09-10)
 
 ### Feat
