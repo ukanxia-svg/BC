@@ -28,7 +28,3 @@ class Company(ModelBase, table=True):
         foreign_key=f"{SCHEMA_BILLING}.cat_regimenfiscal_sat.cat_regimenfiscal_sat_id",
     )
     
-    linkCompany: list["Invoices"] = Relationship(back_populates="company")
-    linkCatSeries: list["CatSeries"] = Relationship(back_populates="company")
-    object_status_id: uuid.UUID = Field(default=None)
-    cat_business_line_id: uuid.UUID = Field(default=None)

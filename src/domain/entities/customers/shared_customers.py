@@ -17,10 +17,3 @@ class SharedCustomers(ModelBase, table=True):
     subsidiary_id: uuid.UUID = Field(default=None, foreign_key=f"{SCHEMA_BILLING}.subsidiaries.subsidiary_id")
     reference_key: str = Field(default=None, max_length=50)
     object_status_id: uuid.UUID = Field(default=None, foreign_key=f"{SCHEMA_BILLING}.object_status.object_status_id")
-
-    link_subsidiary: "Subsidiaries" = Relationship(
-        back_populates="link_shared_customers"
-    )
-    link_customers: "Customers" = Relationship(
-        back_populates="link_shared_customers"
-    )

@@ -52,9 +52,3 @@ class FlightPlan(ModelBase, table=True):
     )
     object_status_id: uuid.UUID = Field(default=None)
 
-    invoice_data_flight_plan: List["Invoices"] = Relationship(
-        back_populates="link_invoices_flight_plan"
-    )
-    invoice_detail_data_flight_plan: List["InvoiceDetails"] = Relationship(
-        back_populates="link_invoice_detai_flight_plan"
-    )

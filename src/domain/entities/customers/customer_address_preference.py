@@ -20,7 +20,3 @@ class CustomerAddressPreference(ModelBase, table=True):
     subsidiary_id: uuid.UUID = Field(
         default=None, foreign_key=f"{SCHEMA_BILLING}.subsidiaries.subsidiary_id"
     )
-
-    customer_name_data_customer_address_preference: List["CustomerNames"] = Relationship(
-        back_populates="link_customer_address_preference"
-    )

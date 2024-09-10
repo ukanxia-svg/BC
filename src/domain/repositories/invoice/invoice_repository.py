@@ -514,7 +514,7 @@ class InvoiceRepository(BaseRepository):
         )
 
         return {
-            "total_records": pagination.total_records,
+            "total_records": pagination.k,
             "page": pagination.page,
             "per_page": pagination.per_page,
             "total_pages": pagination.total_pages,

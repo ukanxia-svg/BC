@@ -50,21 +50,6 @@ class Customers(ModelBase, table=True):
     cie_sap: str = Field(default=None, max_length=255)
     subsidiary_id: str = Field(default=None, foreign_key=f"{SCHEMA_BILLING}.subsidiaries.subsidiary_id")
     object_status_id: uuid.UUID = Field(default=None, foreign_key=f"{SCHEMA_BILLING}.object_status.object_status_id")
-    link_customer_name: List["CustomerNames"] = Relationship(
-        back_populates="customer_data_customer_name"
-    )
-    link_customers: list["Invoices"] = Relationship(
-        back_populates="customer"
-    )
-    link_subsidiary: "Subsidiaries" = Relationship(
-        back_populates="link_customers"
-    )
-    link_shared_customers: list["SharedCustomers"] = Relationship(
-        back_populates="link_customers"
-    )
-    link_subsidiary: "Subsidiaries" = Relationship(
-        back_populates="link_customers"
-    )
     cat_customer_classification_id: Optional[uuid.UUID] = Field(default=None)
     customer_diamond: Optional[int] = Field(default=0)
 
