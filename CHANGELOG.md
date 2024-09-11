@@ -1,3 +1,9 @@
+## 0.87.0 (2024-09-11)
+
+### Feat
+
+- **se-agrega-evento-para-integrar-complemento-de-pago**: se agrega evento para integrar complento de pago
+
 ## 0.86.4 (2024-09-11)
 
 ### Fix
