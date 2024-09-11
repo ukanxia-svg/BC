@@ -34,8 +34,3 @@ class InvoiceDetails(ModelBase, table=True):
     object_status_id: uuid.UUID = Field(default=None)
     created_by: str = Field(default=None)
     updated_by: str = Field(default=None)
-
-    invoice_data_detail: "Invoices" = Relationship(back_populates="link_invoices_detail")
-    productos_servicios: "CatProductosServiciosSat" = Relationship(back_populates="link_productos_servicios")
-    link_invoices_cuenta_terceos_detail: list["InvoiceCuentaTerceros"] = Relationship(back_populates="invoice_cuenta_terceros_detail")
-    link_invoice_detai_flight_plan: list["FlightPlan"] = Relationship(back_populates="invoice_detail_data_flight_plan")

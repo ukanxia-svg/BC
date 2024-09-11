@@ -22,6 +22,3 @@ class CatProductosServiciosSat(ModelBase, table=True):
     palabras_similares: str = Field(default=None)
     object_status_id: Optional[uuid.UUID]
 
-    link_productos_servicios: list["InvoiceDetails"] = Relationship(
-        back_populates="productos_servicios"
-    )

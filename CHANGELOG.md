@@ -1,3 +1,82 @@
+## 0.86.4 (2024-09-11)
+
+### Fix
+
+- **CU-86dufpn1a-Correccion-Pagos-JoseErnestoSamano**: Se corrige un error de ortografia en el repository de Payment
+- **CU-86dufpn1a-Correccion-Pagos-JoseErnestoSamano**: Se suben cambios para la actualizacion de la lista de payments y para la parte de las parcialidades
+- **CU-86dufpn1a-Correccion-Pagos-JoseErnestoSamano**: Se actualizan algunos cambios para el listado de los clientes y para la parte de parcialidades
+
+## 0.86.3 (2024-09-11)
+
+### Fix
+
+- **added-space**: space is added
+- **changed-if**: if is changed
+- **deleted-space**: space is deleted
+- **86duk1jm7,-86duk3w3q-and-86duk3waw**: The code is refactored to obtain the token to send to S3 and to change the stat us of the invoice according to the credit note
+
+### Refactor
+
+- **tocken-s3**: se refactoriza el codigo para generar tocken para el s3
+
+## 0.86.2 (2024-09-11)
+
+### Fix
+
+- :bug: Se cambia Version del protobus
+- Eliminacion de RelationShip y correccion de joins en catalogos
+- se agrega join con contratos
+- correccion de filtros avanzados y paginado
+- correccion merge
+
+## 0.86.1 (2024-09-10)
+
+### Fix
+
+- Se corrige conflicto en billing-collect
+- Se suben cambios de area de negocio. Funcionalidad back terminada.
+- Se corrigieron errores de merge.
+- Se agregan cambios de Area-Negocio V1
+
+## 0.86.0 (2024-09-10)
+
+### Feat
+
+- **Se-agregaron-bjet_imouesto-e-serial_number**: en cat:_xe e invoices
+- **Cambios-objeto-impusto**: e invoice
+
+## 0.85.7 (2024-09-10)
+
+### Fix
+
+- Fixes to fields and validations
+- Fix in JSON
+
+## 0.85.6 (2024-09-09)
+
+### Fix
+
+- **CU-86dufpn1a-Correccion-Pagos-JoseErnestoSamano**: Se elimina CatTypeTaxesrepository
+
+## 0.85.5 (2024-09-09)
+
+### Fix
+
+- **CU-86dufpn1a-Correccion-Pagos-JoseErnestoSamano**: Se corrigen los cambios para cat_tax
+- **CU-86dufpn1a-Correccion-Pagos-JoseErnestoSamano**: se actualiza el cambio del repository para que se ejecute correctamente la nueva funcion para el evento de factura pagare
+- **CU-86dufpn1a-Correccion-Pagos-JoseErnestoSamano**: Se suben cambios para poder realizar la insercion en la relacion factura pagare
+- **CU-86dufpn1a-Correccion-Pagos-JoseErnestoSamano**: Se mueve la funcion de get_tax_number de el repository de promisory notes a una parte general donde se pueda reutilizar
+- **CU-86dufpn1a-Correccion-Pagos-JoseErnestoSamano**: Se sube una correcion en el worker
+- **CU-86dufpn1a-Correccion-Pagos-JoseErnestoSamano**: Se suben cambios para la parte de los montos de los pagos y en la parte de la parte de cereacion de pagos
+
+## 0.85.4 (2024-09-05)
+
+### Fix
+
+- Se quito metodo mal colocado.
+- Se corrige error reporsitoryPostmark en action.
+- Se guardan cambios antes de bajar de dev.
+
 ## 0.85.3 (2024-09-05)
 
 ### Fix

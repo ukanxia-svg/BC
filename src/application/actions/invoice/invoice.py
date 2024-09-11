@@ -8,6 +8,7 @@ from domain.entities.addendas.addendas import (
     RegistersAddendasDetails,
     RegistersAddendasHeaders,
 )
+from domain.entities.catalogs.business_areas import BusinessAreas
 from domain.entities.catalogs.cat_taxes import CatTaxes
 from domain.entities.catalogs.object_status import ObjectStatus
 from domain.entities.credit.credit import CfdisRelationship
@@ -20,8 +21,6 @@ from domain.entities.invoice.invoice_externals import (
     RelationInvoicesExternal,
 )
 from domain.entities.invoice.not_air_sales import NotAirSaleInvoices
-from domain.entities.contracts.balances_contracts import balances_contracts
-from domain.entities.filter import FilterContract
 from domain.repositories.addendas.addendas import RegisterAddendasRepository
 from domain.repositories.catalogs.cat_object import CatObjectRepository
 from domain.repositories.catalogs.cat_tax_repository import CatTaxesRepository
@@ -121,7 +120,7 @@ def invoice_created(data, context):
         email = context["email"]
 
         for global_invoice in data.get("invoice"):
-            data_invoice = Invoices(**global_invoice)
+            data_invoice = Invoices(**global_invoice)            
             data_invoice_fixed = InvoiceFixData(
                 **global_invoice.get("invoice_fixed_data")
             )
@@ -394,7 +393,6 @@ def validate_balance_contract(contract_id, amount_to_bill, pSession_manager):
 
     return has_balance, contract_name
 
-
 def local_billing(session_manager, invoice):
     if invoice.get("flat_fees"):
         flat_fees_repository = FlatFeeRepository(FlatFees, session_manager)
@@ -412,7 +410,6 @@ def local_billing(session_manager, invoice):
                 not_air_sale_invoice.get("not_air_sale_detail_id")
             )
 
-
 def create_data_set_send(
     data,
     data_invoice,
@@ -426,14 +423,14 @@ def create_data_set_send(
 ):
     try:
         fixed_data_set = FixedData(
-            estado=data_invoice_fixed.state,
-            colonia=data_invoice_fixed.locality,
+            estado=data.get("invoice_fixed_data").get("state", ""),
+            colonia=data.get("invoice_fixed_data").get("locality", ""),
             codigo_postal=data_invoice_fixed.cp,
-            calle=data_invoice_fixed.street,
-            localidad=data_invoice_fixed.locality,
-            municipio=data_invoice_fixed.borough,
-            numero_interior=data_invoice_fixed.indoor_number,
-            numero_exterior=data_invoice_fixed.outdoor_number,
+            calle=data.get("invoice_fixed_data").get("street", ""),
+            localidad=data.get("invoice_fixed_data").get("locality", ""),
+            municipio=data.get("invoice_fixed_data").get("borough", ""),
+            numero_interior=data.get("invoice_fixed_data").get("indoor_number", ""),
+            numero_exterior=data.get("invoice_fixed_data").get("outdoor_number", ""),
             pais=data_invoice_fixed.country,
             regimen_fiscal=data.get("invoice_fixed_data").get("regimen_fiscal_value"),
             usocfdi_sat=data.get("invoice_fixed_data").get("usocfdi_sat"),
@@ -453,7 +450,7 @@ def create_data_set_send(
             descuento=replace_none(str(data_invoice.discount), ""),
             forma_pago=replace_none(data.get("forma_pago_value"), ""),
             metodo_pago=replace_none(data.get("metodo_pago_value"), ""),
-            id_direccion_emision="",
+            id_direccion_emision=replace_none(data.get("sender_address_id", "")),
             regimen_fiscal_emisor=replace_none(
                 data.get("regimen_fiscal_emisor_value"), ""
             ),
@@ -473,7 +470,7 @@ def create_data_set_send(
                 str(round(float(data_invoice.iva_amount_withheld), 2)), ""
             ),
             total_traslados=replace_none(data_invoice.iva_amount, ""),
-            incluir_domicilio_pdf=replace_none(data.get("show_address_pdf"), ""),
+            incluir_domicilio_pdf="1" if data.get('show_address_pdf') else "",
             fixed_data=fixed_data_set,
             retencion=[],
             traslado=[],
@@ -1009,7 +1006,6 @@ def get_invoice_relationship_search_cfdi(filter, context):
         if not (
             filter.get("date_invoice_init")
             and filter.get("date_invoice_end")
-            and filter.get("customer_id")
             and filter.get("company_id")
             and filter.get("subsidiary_id")
         ):
@@ -1026,7 +1022,6 @@ def get_invoice_relationship_search_cfdi(filter, context):
 
         with SessionManager() as session_manager:
             invoice_repo = InvoiceRepository(Invoices, session_manager)
-
             results = invoice_repo.get_relationship_cfdi_filter(filters)
 
             return Ok(results)
@@ -1034,7 +1029,6 @@ def get_invoice_relationship_search_cfdi(filter, context):
     except Exception as e:
         logger.error(f"Error executing action {event}: {e}", exc_info=True)
         return Err(ErrorCode.INVALID_DATA.value)
-
 
 @register_action("billing-collect.policy-by-clasification.search.in")
 def get_policy_name_by_classification(_filterpolicybyclassification, context):
@@ -1108,19 +1102,29 @@ def cancel_document(data, context):
         invoice_repository = InvoiceRepository(Invoices, session_manager)
         electronic_postmark_repository = ElectronicPostmarkRepository(session_manager)
 
-        result = invoice_repository.cancel_invoice(data)
+        if(invoice_repository.check_invoice_usage(data["general_cancellation_data"]["invoice_uuid"]).value):
+            result = invoice_repository.cancel_invoice(data, context["email"])
 
-        electronic_postmark = electronic_postmark_repository.generate_electronic_postmark_data(
-            data.get("general_cancellation_data").get("electronic_postmark_id"),
-            data.get("interfactura_cancellation_data").get("typeDoc")
-        )
+            electronic_postmark = electronic_postmark_repository.generate_electronic_postmark_data(
+                data.get("general_cancellation_data").get("electronic_postmark_id"),
+                data.get("interfactura_cancellation_data").get("typeDoc")
+            )
 
-        data["general_cancellation_data"]["tracking_folio"] = electronic_postmark[0]["tracking_folio"]
-        data["interfactura_cancellation_data"]["uuid"] = result["uuid_postmark"]
-        data["interfactura_cancellation_data"]["cancellation_reason"] = result["cat_motivo_cancelacion"]
+            data["general_cancellation_data"]["tracking_folio"] = electronic_postmark[0]["tracking_folio"]
+            data["interfactura_cancellation_data"]["uuid"] = result["uuid_postmark"] if result["uuid_postmark"] else ""
+            data["interfactura_cancellation_data"]["cancellation_reason"] = result["cat_motivo_cancelacion"] if result["cat_motivo_cancelacion"] else ""
 
-        DOMAIN_EVENTS["billing-collect.document.cancellation.in"][0]["data"] = (
-            deep_type_to_string(data)
-        )
+            DOMAIN_EVENTS["billing-collect.document.cancellation.in"][0]["data"] = (
+                deep_type_to_string(data)
+            )
 
-    return Ok(data)
+            return Ok(data)
+
+    return Err("La factura ya ha sido utilizada")
+
+@register_action("billing-collect.cfdi.is-used.in")
+def check_payment_usage(data, context):
+    with SessionManager() as session_manager:
+        invoice_repository = InvoiceRepository(Invoices, session_manager)
+
+        return invoice_repository.check_invoice_usage(data.get("invoice_id"))
