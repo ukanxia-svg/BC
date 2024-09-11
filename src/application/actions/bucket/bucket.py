@@ -15,7 +15,7 @@ def create_jwt(data: dict, verification: Verification) -> str:
     payload = {
         "files": data,
         "iat": int(time.time()),
-        "exp": int(time.time()) + 10,
+        "exp": int(time.time()) + 3600,
     }
     token = verification.create_security_token(claims=payload)
     return token
