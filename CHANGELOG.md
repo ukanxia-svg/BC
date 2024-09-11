@@ -1,3 +1,16 @@
+## 0.86.3 (2024-09-11)
+
+### Fix
+
+- **added-space**: space is added
+- **changed-if**: if is changed
+- **deleted-space**: space is deleted
+- **86duk1jm7,-86duk3w3q-and-86duk3waw**: The code is refactored to obtain the token to send to S3 and to change the stat us of the invoice according to the credit note
+
+### Refactor
+
+- **tocken-s3**: se refactoriza el codigo para generar tocken para el s3
+
 ## 0.86.2 (2024-09-11)
 
 ### Fix
