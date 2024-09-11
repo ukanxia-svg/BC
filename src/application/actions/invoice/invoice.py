@@ -111,7 +111,7 @@ logger = logging.getLogger(__name__)
 def invoice_created(data, context):
 
     with SessionManager() as session_manager:
-        repository = InvoiceRepository(Invoices, session_manager)
+        repository = InvoiceRepository(None, session_manager)
         register_addendas_repository = RegisterAddendasRepository(session_manager)
         customer_repository = CustomerRepository(session_manager)
         electronic_postmark_repository = ElectronicPostmarkRepository(session_manager)
@@ -182,6 +182,21 @@ def invoice_created(data, context):
                 invoice_calculated_iva_witheld = Decimal(0.0)
                 invoice_calculated_iva_ieps = Decimal(0.0)
 
+                iva = float(subtotal) * tasa_iva
+                total = (
+                    ((float(iva) + float(subtotal)) - float(discount))
+                    - float(invoice_calculated_iva_witheld)
+                ) + float(invoice_calculated_iva_ieps)
+                data_invoice.subtotal = str(float(subtotal))
+                data_invoice.total = str(float(total))
+                data_invoice.iva_amount = str(float(iva))
+                data_invoice.discount = discount
+                data_invoice.iva_amount_withheld = invoice_calculated_iva_witheld
+                data_invoice.ieps_amount = invoice_calculated_iva_ieps
+                data_invoice.amount_retained = str(float(amount_retained))
+                data_invoice.type_retained = type_retained
+                repository.insert(data_invoice)
+
                 if data_invoice_details:
                     if invoices_details_insert(
                         data_invoice_details,
@@ -219,20 +234,6 @@ def invoice_created(data, context):
                             subtotal += Decimal(detail_subtotal)
                             discount += Decimal(detail_discount)
 
-                iva = float(subtotal) * tasa_iva
-                total = (
-                    ((float(iva) + float(subtotal)) - float(discount))
-                    - float(invoice_calculated_iva_witheld)
-                ) + float(invoice_calculated_iva_ieps)
-                data_invoice.subtotal = str(float(subtotal))
-                data_invoice.total = str(float(total))
-                data_invoice.iva_amount = str(float(iva))
-                data_invoice.discount = discount
-                data_invoice.iva_amount_withheld = invoice_calculated_iva_witheld
-                data_invoice.ieps_amount = invoice_calculated_iva_ieps
-                data_invoice.amount_retained = str(float(amount_retained))
-                data_invoice.type_retained = type_retained
-                repository.insert(data_invoice)
 
                 if global_invoice.get("contracts"):
                     data_invoice_contracts = global_invoice.get("contracts")
