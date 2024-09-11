@@ -61,6 +61,7 @@ class Invoices(ModelBase, table=True):
     cat_moneda_sat_id: uuid.UUID = Field(
         default=None, foreign_key=f"{SCHEMA_BILLING}.cat_moneda_sat.cat_moneda_sat_id"
     )
+    business_area_id: uuid.UUID = Field(default=None)
     business_area: str = Field(default=None)
     observations: str = Field(default=None)
     exchange_rate: str = Field(default=None)
@@ -76,30 +77,6 @@ class Invoices(ModelBase, table=True):
     )
     created_by: str = Field(default=None)
     updated_by: str = Field(default=None)
-    link_invoices_detail: list["InvoiceDetails"] = Relationship(
-        back_populates="invoice_data_detail"
-    )
-    link_invoices_fix_data: "InvoiceFixData" = Relationship(
-        back_populates="invoice_fix_data"
-    )
-    customer: "Customers" = Relationship(back_populates="link_customers")
-    status: "ObjectStatus" = Relationship(back_populates="link_object_status")
-    forma_pago: "CatFormaPagoSat" = Relationship(back_populates="link_forma_de_pagos")
-    metodo_pago: "CatMetodoPagoSat" = Relationship(
-        back_populates="link_metodo_de_pagos"
-    )
-    cat_moneda_sat: "CatMonedaSat" = Relationship(back_populates="link_moneda_sat")
-    company: "Company" = Relationship(back_populates="linkCompany")
-    link_invoices_clasification: list["InvoiceClassification"] = Relationship(
-        back_populates="invoice_classification"
-    )
-    link_invoices_flight_plan: list["FlightPlan"] = Relationship(
-        back_populates="invoice_data_flight_plan"
-    )
-    link_invoice: List["InvoiceCuentaTerceros"] = Relationship(
-        back_populates="invoice_cuenta"
-    )
-    link_addenda_header_invoice: list["RegistersAddendasHeaders"] = Relationship( back_populates="addenda_header_invoice" )
     date_maturity: Optional[date] = Field(default=None)
     date_block_customer: Optional[date] = Field(default=None)
     date_printed: str = Field(default=None)

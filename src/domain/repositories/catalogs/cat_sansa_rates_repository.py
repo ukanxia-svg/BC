@@ -22,6 +22,7 @@ class CatSansaRatesRepository(BaseRepository):
 
         strategy = CatSansaRatesStrategy()
         strategy.apply(builder, self.model)
+        builder.add_join(CatMonedaSat, self.model.cat_moneda_sat_id == CatMonedaSat.cat_moneda_sat_id, is_outer=True)
 
         if search_query:
             condition = (
@@ -55,5 +56,5 @@ class CatSansaRatesRepository(BaseRepository):
         )
         query = builder.build()
 
-        results = self.session.execute(query).mappings().all()
+        results = self.session.exec(query).mappings().all()
         return results

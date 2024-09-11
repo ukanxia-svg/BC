@@ -47,6 +47,9 @@ class FilterBilling(BaseModel):
     cat_type_tax_id: Optional[uuid.UUID] = Field(default=None)
     object_status_ids: Optional[list] = Field(default=None)
     customer_name_id: Optional[uuid.UUID] = Field(default=None)
+    customers_ids: Optional[list] = Field(default=[])
+    company_ids: Optional[list] = Field(default=[])
+    coin_ids: Optional[list] = Field(default=[])
 
 class UpdateCustomer(BaseModel):
     associate: Optional[bool] = Field(default=0)
@@ -178,3 +181,8 @@ class FilterPromissoryNote(BaseModel):
     date_init: Optional[str] = Field(default=None)
     date_end: Optional[str] = Field(default=None)
     promissory_note_id: Optional[uuid.UUID] = Field(default=None)
+
+class FilterBusinessAreas(BaseModel):
+    company_id: Optional[uuid.UUID] = Field(default=None)
+    subsidiary_id: Optional[uuid.UUID] = Field(default=None)
+    search_text: Optional[str] = Field(default=None)

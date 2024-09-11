@@ -12,11 +12,12 @@ from utils.ModelsResponses.invoice_details import InvoiceDetailsOutput
 from utils.ModelsResponses.invoice_fixe_data import InvoiceFixedDataOutput
 
 
-class InvoicesOutput(ModelBase, BaseModel):
+class InvoicesOutput(BaseModel):
     invoice_id: uuid.UUID
     folio: float|None
     customer_id: uuid.UUID|None
     company_id: uuid.UUID|None
+    issuing_company_id: uuid.UUID|None
     date_invoice: datetime|None
     iva_amount: str|None
     ieps_amount: str|None
@@ -28,14 +29,12 @@ class InvoicesOutput(ModelBase, BaseModel):
     cost_center: str|None
     iva_amount_withheld: str|None|Decimal
     observations: str|None
-    link_invoices_detail: list[InvoiceDetailsOutput] = []
-    link_invoices_fix_data: InvoiceFixedDataOutput = {}
     customer: CustomerOutput = {}
     company: CompanyOutput = {}
     forma_pago: CatFormaPagoOutput | None = None
     cat_moneda_sat: CatMonedaSat | None = None
     metodo_pago: CatMetodoPagoSat | None = None
-
+    status: str|None
 
 class InvoiceWithStatus(InvoicesOutput):
     status: str | None
