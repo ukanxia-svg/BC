@@ -1,3 +1,11 @@
+## 0.86.4 (2024-09-11)
+
+### Fix
+
+- **CU-86dufpn1a-Correccion-Pagos-JoseErnestoSamano**: Se corrige un error de ortografia en el repository de Payment
+- **CU-86dufpn1a-Correccion-Pagos-JoseErnestoSamano**: Se suben cambios para la actualizacion de la lista de payments y para la parte de las parcialidades
+- **CU-86dufpn1a-Correccion-Pagos-JoseErnestoSamano**: Se actualizan algunos cambios para el listado de los clientes y para la parte de parcialidades
+
 ## 0.86.3 (2024-09-11)
 
 ### Fix
