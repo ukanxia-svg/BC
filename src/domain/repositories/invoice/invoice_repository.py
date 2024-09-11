@@ -1,6 +1,6 @@
 import logging
 import pendulum
-from result import Err
+from result import Err, Ok
 from datetime import datetime
 from sqlmodel import select, func
 from sqlalchemy.orm import aliased
@@ -21,6 +21,7 @@ from domain.utils.constants import SCHEMA_BILLING, TZ
 from domain.entities.invoice.invoices import Invoices
 from domain.utils.response_message import ErrorMessage
 from domain.entities.catalogs.cat_taxes import CatTaxes
+from domain.entities.companies.subsidiary import Subsidiaries
 from domain.entities.contracts.contracts import Contract
 from utils.ModelsResponses.invoice import InvoicesOutput
 from domain.entities.catalogs.cat_series import CatSeries
@@ -56,28 +57,56 @@ class InvoiceRepository(BaseRepository):
         self.metadata = MetaData()
         self.session_manager = session
 
-    def cancel_invoice(self, data):
+    def cancel_invoice(self, data, user):
         invoice_id = data.get("general_cancellation_data").get("invoice_uuid")
+
+        query = select(ElectronicPostmark.uuid_postmark).where(ElectronicPostmark.cfdi_id == invoice_id)
+        electronic_postmark = self.session_manager.session.exec(query).first()
 
         query = select(Invoices).where(Invoices.invoice_id == invoice_id)
         current_invoice = self.session_manager.session.exec(query).one()
-        current_invoice.object_status_id = Facturas.ENV_CANCELACION.value
 
-        query = select(ElectronicPostmark).where(
-            ElectronicPostmark.cfdi_id == invoice_id
-        )
-        electronic_postmark = self.session_manager.session.exec(query).one()
+        current_invoice.object_status_id = Facturas.ENV_CANCELACION.value
+        current_invoice.cat_motivocancelacion_sat_id = data.get("interfactura_cancellation_data").get("cancellation_reason_id")
+        current_invoice.cancellation_user = user
+        current_invoice.date_cancel = pendulum.now(tz=TZ)
+        current_invoice.cancellation_reason = data.get("interfactura_cancellation_data").get("cancellation_comments")
 
         query = select(CatMotivocancelacionSat).where(
             CatMotivocancelacionSat.cat_motivocancelacion_sat_id
             == data["interfactura_cancellation_data"]["cancellation_reason_id"]
         )
         cat_motivo_cancelacion = self.session_manager.session.exec(query).one()
-        return {
-            "uuid_postmark": electronic_postmark.uuid_postmark,
-            "cat_motivo_cancelacion": cat_motivo_cancelacion.motivocancelacion_sat,
-        }
 
+        return {
+            "uuid_postmark": electronic_postmark,
+            "cat_motivo_cancelacion": cat_motivo_cancelacion.motivocancelacion_sat
+        }
+    
+    def check_invoice_usage(self, invoice_id):
+        query = select(
+            Invoices.object_status_id
+        ).where(
+            Invoices.invoice_id == invoice_id
+        )
+        current_invoice = self.session_manager.session.exec(query).first()
+        
+        query = select(
+            CreditNoteInvoice
+        ).where(
+            CreditNoteInvoice.invoice_id == invoice_id
+        )
+        appears_in_credit_notes = self.session_manager.session.exec(query).all()
+
+        query = select(
+            PaymentInvoice
+        ).where(
+            PaymentInvoice.invoice_id == invoice_id
+        )
+        appears_in_payments = self.session_manager.session.exec(query).all()
+
+        return Ok(str(current_invoice) == Facturas.PENDIENTE_DE_PAGO.value and len(appears_in_credit_notes)<1 and len(appears_in_payments)<1)
+            
     def insert(self, data_entity):
         self.session_manager.session.add(data_entity)
 
@@ -670,7 +699,7 @@ class InvoiceRepository(BaseRepository):
                 Customers.customer_id,
                 Customers.name.label("customer_name"),
                 CatStatus.name.label("cat_status_name"),
-                CatMonedaSat.name.label("cat_moneda_name"),
+                CatMonedaSat.short_name.label("cat_moneda_name"),
                 ElectronicPostmark.tracking_folio,
                 func.count(PaymentInvoice.invoice_id).label("payment_used"),
                 func.count(CreditNoteInvoice.invoice_id).label("credit_note_used"),
@@ -737,7 +766,6 @@ class InvoiceRepository(BaseRepository):
                 )
             )
             .where(Invoices.company_id == filter.company_id)
-            .where(Invoices.customer_id == filter.customer_id)
             .where(Invoices.subsidiary_id == filter.subsidiary_id)
             .where(ObjectStatus.object_status_id == Facturas.PENDIENTE_DE_PAGO.value)
             .group_by(
@@ -751,7 +779,7 @@ class InvoiceRepository(BaseRepository):
                 Contract.contract_id,
                 Customers.customer_id,
                 CatStatus.name,
-                CatMonedaSat.name,
+                CatMonedaSat.short_name,
                 Contract.name,
                 ElectronicPostmark.tracking_folio,
             )
@@ -761,6 +789,8 @@ class InvoiceRepository(BaseRepository):
 
         if filter.contract_id:
             query = query.where(Contract.contract_id == filter.contract_id)
+        if filter.customer_id:
+            query = query.where(Invoices.customer_id == filter.customer_id)
 
         results = sanatize_data(self.session_manager.session.exec(query).all())
 
@@ -907,7 +937,6 @@ class InvoiceRepository(BaseRepository):
             for item in self.session_manager.session.execute(final_query).all()
         ]
 
-
 class InvoiceFixDataRepository(BaseRepository):
     def __init__(self, model, session) -> None:
         super().__init__(model, session)
@@ -925,8 +954,6 @@ class InvoiceFixDataRepository(BaseRepository):
         self.session_manager.session.add(data.InvoiceFixData)
         self.session_manager.session.commit()
         self.session_manager.session.refresh(data.InvoiceFixData)
-
-
 class InvoiceBalanceRepository:
 
     def __init__(self, session) -> None:

@@ -16,4 +16,5 @@ class CatTaxes(ModelBase, table=True):
     name: str = Field(max_length=252)
     short_name: Optional[str] = Field(default=None, max_length=10)
     long_name: Optional[str] = Field(default=None, max_length=252)
+    objeto_impuesto: Optional[str] = Field(default=None)
     object_status_id: Optional[uuid.UUID]
