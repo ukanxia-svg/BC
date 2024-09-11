@@ -55,7 +55,6 @@ def validate_main_record_fields(record, errors):
 def validate_batch_invoice_details(record, errors, sm):
     detail_fields_to_validate = ["CANTIDAD", "PRECIOUNITARIO", "DESCUENTO", "PRODUCTO", "MEDIDA"]
 
-    # Validar si BatchInvoiceDetailData no existe o no es una lista válida
     if 'BatchInvoiceDetailData' not in record or not isinstance(record['BatchInvoiceDetailData'], list):
         errors['BatchInvoiceDetailData'] = []
         missing_detail_errors = {field: {"error": True, "code": f"MISSING_{field}"} for field in
@@ -63,7 +62,6 @@ def validate_batch_invoice_details(record, errors, sm):
         errors['BatchInvoiceDetailData'].append(missing_detail_errors)
     else:
         subtotal_calculado = 0.0
-        # Validar si los campos faltan en cada objeto de BatchInvoiceDetailData
         for detail in record['BatchInvoiceDetailData']:
             detail_errors = {}
             for field in detail_fields_to_validate:
@@ -73,14 +71,12 @@ def validate_batch_invoice_details(record, errors, sm):
                         "code": f"MISSING_{field}"
                     }
 
-            # Calcular el subtotal del detalle
             cantidad = float(detail.get("CANTIDAD", 0))
             precio_unitario = float(detail.get("PRECIOUNITARIO", 0))
             descuento = float(detail.get("DESCUENTO", 0))
             subtotal_detalle = (cantidad * precio_unitario) - descuento
             subtotal_calculado += subtotal_detalle
 
-            # Mostrar el subtotal de cada detalle
             print(f"Subtotal del detalle con ID {detail.get('invoice_detail_id', 'N/A')}: {subtotal_detalle}")
 
             if detail_errors:
@@ -88,7 +84,6 @@ def validate_batch_invoice_details(record, errors, sm):
                     errors['BatchInvoiceDetailData'] = []
                 errors['BatchInvoiceDetailData'].append(detail_errors)
 
-        # Mostrar el subtotal total calculado
         print(f"Subtotal total calculado: {subtotal_calculado}")
         try:
             with SessionManager() as session_manager:
@@ -199,6 +194,7 @@ def validate_price(record):
             }
 
 
+
 def validate_discount(record):
     discount = record.get("DESCUENTO")
     price = record.get("PRECIOUNITARIO")
@@ -287,7 +283,6 @@ def clean_record_value(value):
         return ""
     return value
 
-
 def validate(
         session,
         model,
@@ -317,7 +312,9 @@ def validate(
     return result
 
 
-def validate_field(field_name, record, session, errors, data):
+global_data_storage = {}
+
+def validate_field(field_name, record, session, errors, data,data_storage={}):
     field_validations = {
         "RFC": {
             "model": CustomerNames,
@@ -620,15 +617,95 @@ def validate_field(field_name, record, session, errors, data):
                             data[update_target][json_field] = str(res[result_field])
                         else:
                             data[json_field] = str(res[result_field])
+        # Guardar la información de "ID" en la variable global
+        if field_name == "ID":
+            data_storage["ID"] = result
+            print(f"Información guardada en data_storage (ID): {data_storage}")
+
+        if field_name == "CONTRATO":
+            data_storage["CONTRATO"] = result
+            print(f"Información guardada en data_storage (CONTRATO): {data_storage}")
+
+        if field_name == "MONEDA":
+            data_storage["MONEDA"] = result
+            print(f"Información guardada en data_storage (MONEDA): {data_storage}")
+
+        if field_name == "TASA_IVA":
+            data_storage["TASA_IVA"] = result
+            print(f"Información guardada en data_storage (TASA_IVA): {data_storage}")
 
 
-def  batch_validation(session, data, errors):
+        # Validar si los datos necesarios están presentes
+        if data_storage.get("ID") and data_storage.get("CONTRATO") and data_storage.get("TASA_IVA") and data_storage.get("MONEDA"):
+            # Información de ID y CONTRATO
+            id_info = data_storage['ID'][0] if isinstance(data_storage['ID'], list) else data_storage['ID']
+            contrato_info = data_storage['CONTRATO'][0] if isinstance(data_storage['CONTRATO'], list) else data_storage['CONTRATO']
+
+            # Información de TASA_IVA y MONEDA
+            iva_info = data_storage['TASA_IVA'][0] if isinstance(data_storage['TASA_IVA'], list) else data_storage['TASA_IVA']
+            moneda_info = data_storage['MONEDA'][0] if isinstance(data_storage['MONEDA'], list) else data_storage['MONEDA']
+
+            # Extraer valores relevantes
+            id_customer_id = id_info.get('customer_id')
+            contrato_customer_id = contrato_info.get('customer_id')
+            contrato_moneda_id = contrato_info.get('cat_moneda_sat_id')
+            contrato_iva_id = contrato_info.get('cat_tax_id')
+
+            # Extraer los valores de TASA_IVA y MONEDA
+            id_iva_info = iva_info.get('cat_tax_id')
+            id_moneda_info = moneda_info.get('cat_moneda_sat_id')
+
+            # Validación de customer_id entre ID y CONTRATO
+            if id_customer_id == contrato_customer_id:
+                print("Validación exitosa: El customer_id en ID y CONTRATO coinciden.")
+            else:
+                print("Error: El customer_id en ID y CONTRATO no coinciden.")
+                errors['CONTRATO'] = {
+                    "error": True,
+                    "code": "CONTRACT_ID_MISMATCH",
+                }
+
+            # Validación de cat_tax_id entre CONTRATO y TASA_IVA
+            if contrato_iva_id == id_iva_info:
+                print("Validación exitosa: El cat_tax_id en CONTRATO y TASA_IVA coinciden.")
+            else:
+                print("Error: El cat_tax_id en CONTRATO y TASA_IVA no coinciden.")
+                errors['TASA_IVA'] = {
+                    "error": True,
+                    "code": "TAX_ID_MISMATCH",
+                }
+
+            # Validación de cat_moneda_sat_id entre CONTRATO y MONEDA
+            if contrato_moneda_id == id_moneda_info:
+                print("Validación exitosa: El cat_moneda_sat_id en CONTRATO y MONEDA coinciden.")
+            else:
+                print("Error: El cat_moneda_sat_id en CONTRATO y MONEDA no coinciden.")
+                errors['MONEDA'] = {
+                    "error": True,
+                    "code": "MONEDA_ID_MISMATCH",
+                }
+
+            # Limpieza o manejo de errores
+            if errors:
+                print(f"Errores detectados: {errors}")
+            else:
+                data_storage.clear()  # Limpiar almacenamiento local para la próxima iteración
+
+        else:
+            print("Faltan datos para realizar la validación.")
+
+
+
+
+def batch_validation(session, data, errors):
     if isinstance(data, str):
         data = json.loads(data)
 
     for record in data:
         record_errors = {}
         updates = []
+        # Inicialización de data_storage para cada factura
+        data_storage = {}
 
         # Validaciones específicas de tu lógica previa
         validate_public_general(record, session, record_errors)
@@ -646,6 +723,7 @@ def  batch_validation(session, data, errors):
                             session,
                             detail_errors,
                             detail,
+                            data_storage,  # Pasar data_storage como parámetro
                         )
                     validate_quantity(detail)
                     validate_price(detail)
@@ -656,20 +734,16 @@ def  batch_validation(session, data, errors):
                     if detail_errors:
                         updates.append((detail, detail_errors))
             else:
-                validate_field(field_name, record, session, record_errors, record)
+                validate_field(field_name, record, session, record_errors, record, data_storage)
 
-        # Validaciones adicionales
         validate_rfc(record)
         validate_observations(record)
         validate_exchange_rate(record)
 
-        # Validar campos del registro principal
         validate_main_record_fields(record, record_errors)
 
-        # Validar los detalles de BatchInvoiceDetailData
         validate_batch_invoice_details(record, record_errors, session)
 
-        # Otras validaciones específicas
         validate_contrato_based_on_cc(record, record_errors)
         validate_public_general(record, session, record_errors)
 

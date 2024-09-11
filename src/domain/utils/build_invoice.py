@@ -120,8 +120,9 @@ def build_invoice_data(records):
         }
 
         for child in record.get("BatchInvoiceDetailData", []):
+            invoice_detail_id=str(uuid7())
             detail = {
-                "invoice_detail_id": str(uuid7()),
+                "invoice_detail_id": invoice_detail_id,
                 "objeto_impuesto": "",
                 "description": child.get("CONCEPTO", ""),
                 "cuenta_predial_numero": child.get("CUENTAPREDIAL", ""),
@@ -140,12 +141,14 @@ def build_invoice_data(records):
                 "decimals": "",
                 "invoice_cuenta_terceros": {
                     "invoice_cuenta_terceros_id": str(uuid7()),
+                    "invoice_id":invoice_id,
+                    "invoice_detail_id":invoice_detail_id,
                     "rfc": record.get("RFC_CA", ""),
                     "name": record.get("RAZON_CA", ""),
                     "cp": record.get("CP_CA", ""),
                     "address": "",
                     "cat_regimenfiscal_sat_id": "",
-                    "regimen_fiscal_tercero_value": ""
+                    "regimen_fiscal_tercero_value": record.get("REGIMEN_CA", "")
                 }
             }
 

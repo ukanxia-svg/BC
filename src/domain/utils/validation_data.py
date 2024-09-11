@@ -59,7 +59,6 @@ def validate_cuenta_terceros(data):
                 data.get("rfc")
                 and data.get("name")
                 and data.get("cp")
-                and data.get("address")
                 and data.get("cat_regimenfiscal_sat_id")
         ):
             rfc = data.get("rfc")

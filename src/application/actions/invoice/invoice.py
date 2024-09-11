@@ -250,9 +250,9 @@ def process_invoice_data(data, context):
                     if data_invoice_fixed.rfc == Business_constants.RFC_GENERAL_PUBLIC and general_public_info:
                         data_general_public = GeneralPublic(**general_public_info)
                         data_general_public.document_id = data_invoice.invoice_id
-                        data_general_public.object_status_id
                         data_general_public.object_status_id=replace_none(data_general_public.object_status_id,None)
                         data_general_public.created_by = email
+                        data_general_public.short_name=data_invoice_fixed.short_name
                         repository.insert(data_general_public)
 
                     # Insertar clasificación de la factura
@@ -614,10 +614,13 @@ def create_data_set_send(
                     cuenta_tercero_set = CuentaTerceros(
                         rfc=a_cuenta_tercero.get("rfc"),
                         name=a_cuenta_tercero.get("name"),
-                        address=a_cuenta_tercero.get("cp"),
-                        regimen_fiscal="fix",
+                        cp=a_cuenta_tercero.get("cp"),
+                        address=a_cuenta_tercero.get("address"),
+                        regimen_fiscal=a_cuenta_tercero.get("cat_regimenfiscal_sat_id"),
                     )
                     body.cuenta_terceros = cuenta_tercero_set
+                    print("Cuenta de terceros valida:", cuenta_tercero_set)
+            print("Cuenta de terceros:", a_cuenta_tercero)
 
             if details.get("iva_amount_withheld"):
                 if float(replace_none(details.get("iva_amount_withheld"), "0")) > 0:

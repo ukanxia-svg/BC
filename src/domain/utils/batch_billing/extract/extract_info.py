@@ -24,6 +24,7 @@ from domain.entities.customers.customer_name_regimenfiscal import CustomerNameRe
 from domain.entities.customers.customer_names import CustomerNames
 from domain.entities.customers.customers import Customers
 from domain.entities.invoice.electronic_postmark import ElectronicPostmark
+from domain.entities.invoice.invoice_cuenta_terceros import InvoiceCuentaTerceros
 from domain.entities.invoice.subsidiary_invoice_types import SubsidiaryInvoiceTypes
 from domain.utils.batch_billing.extract.get_validator import get_validator
 from domain.utils.business_constants import Business_constants
@@ -53,7 +54,8 @@ model_map = {
     "CustomerNameRegimenFiscal": CustomerNameRegimenFiscal,
     "CatRegimenfiscalSat": CatRegimenfiscalSat,
     "CatMesesSat":CatMesesSat,
-    "CatPeriodicidadSat":CatPeriodicidadSat
+    "CatPeriodicidadSat":CatPeriodicidadSat,
+    "InvoiceCuentaTerceros":InvoiceCuentaTerceros
 }
 
 
@@ -63,8 +65,12 @@ def validate_invoice_detail(invoice_detail, session, errors):
         "producto_servicio_value": invoice_detail['producto_servicio_value'],
         'claveunidad_sat_field': 'claveunidad_sat',
         'clave_unidad_value': invoice_detail['clave_unidad_value'],
+        "cat_regimenfiscal_sat_field":"regimenfiscal_sat",
+        "cat_regimenfiscal_sat_value": invoice_detail['invoice_cuenta_terceros']["regimen_fiscal_tercero_value"],
     }
-    selected_validations = ['product_service', 'clave_unidad']
+    selected_validations = ['product_service', 'clave_unidad'
+        # ,'cat_regimenfiscal_sat'
+                            ]
 
     validator = get_validator(variables, selected_validations, model_map)
     validation_errors, validated_data = validator.validate(variables, session)
@@ -82,10 +88,13 @@ def validate_invoice_detail(invoice_detail, session, errors):
         invoice_detail['claveunidad_sat'] = claveunidad_sat
 
 
+        # cat_regimenfiscal_sat_id = validated_data['cat_regimenfiscal_sat']['value'][0]
+        # invoice_detail['invoice_cuenta_terceros']['cat_regimenfiscal_sat_id'] = str(cat_regimenfiscal_sat_id)
+
+
 def validate_invoice(invoice, session, errors):
     invoice_fixed_data = invoice['invoice_fixed_data']
 
-    # Variables de búsqueda para validaciones
     variables = {
         "tax_number_field": "tax_number",
         "tax_number_value": invoice['tax_number'],
@@ -124,10 +133,9 @@ def validate_invoice(invoice, session, errors):
         "cat_periodicidad_sat_field": "periodicidad_sat",
 
         "cat_periodicidad_sat_value": invoice.get("general_public", {}).get("perioricidad_value", None),
-
     }
 
-    # Primera validación para obtener el `cat_invoice_type_id`
+
     selected_validations = [
         'customer_rfc_with_name_address',
         'tax_number', 'forma_pago', 'cp',
@@ -146,26 +154,23 @@ def validate_invoice(invoice, session, errors):
     if validation_errors:
         errors.append(validation_errors)
     else:
-        # Obtener cat_invoice_type_id de la primera consulta
         cat_invoice_type_id = validated_data['cat_invoice_type']['value'][0]
 
-        # Añadir el cat_invoice_type_id a las variables para la segunda consulta
+
         variables['cat_invoice_type_id_field'] = "cat_invoice_type_id"
         variables['cat_invoice_type_id_value'] = cat_invoice_type_id
 
-        # Nueva lista de validaciones, incluyendo la segunda consulta dependiente del cat_invoice_type_id
         selected_validations = [
             'cat_invoice_subcategory_id', 'cat_invoice_operation_class_id'
         ]
 
-        # Ejecutar el validador para las validaciones dependientes
         validator = get_validator(variables, selected_validations, model_map)
         validation_errors_2, validated_data_2 = validator.validate(variables, session)
 
         if validation_errors_2:
             errors.append(validation_errors_2)
         else:
-            # Actualizar invoice con los datos obtenidos de la segunda validación
+
             cat_invoice_subcategory_id = validated_data_2['cat_invoice_subcategory_id']['value'][0]
             cat_invoice_operation_class_id = validated_data_2['cat_invoice_operation_class_id']['value'][0]
             invoice["invoice_classification"].update({
@@ -174,7 +179,6 @@ def validate_invoice(invoice, session, errors):
                 'cat_invoice_operation_class_id': cat_invoice_operation_class_id
             })
 
-        # Actualizar otros valores validados de la primera consulta
         tax_number, tax_percentage, cat_tax_id = validated_data['tax_number']['value']
         invoice['IVA'] = tax_number
         invoice['tax_number'] = tax_percentage
@@ -252,7 +256,6 @@ def validate_invoice(invoice, session, errors):
             'cat_payment_invoice_id': cat_payment_invoice_id
         })
 
-        # Actualizamos el contrato validado
         contract_id = validated_data['contrato']['value'].contract_id
         invoice['contracts'][0]['contract_id'] = contract_id
 
