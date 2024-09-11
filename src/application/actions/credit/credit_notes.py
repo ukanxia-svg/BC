@@ -153,26 +153,29 @@ def create_credit_note(data, context):
                         ).calc_invoice_balance(invoice_id)
 
                         if invoice_balance is None:
-                            selected_invoice.object_status_id = (
-                                Facturas.PENDIENTE_DE_PAGO.value
-                            )
+                            pass
                         else:
                             balance, total = invoice_balance
                             total = float(total)
-                            if balance is None:
-                                selected_invoice.object_status_id = (
-                                    Facturas.PENDIENTE_DE_PAGO.value
-                                )
-                            elif balance <= 0:
+                            if balance is None or balance <= 0:
                                 selected_invoice.object_status_id = (
                                     Facturas.PAGADA.value
                                 )
-                            elif balance < total:
+                            elif balance == invoice_data.get("total_related"):
+                                selected_invoice.object_status_id = (
+                                    Facturas.PAGADA.value
+                                )
+                            elif invoice_data.get("total_related") == total:
+                                selected_invoice.object_status_id = (
+                                    Facturas.PENDIENTE_DE_PAGO.value
+                                )
+                            elif invoice_data.get("total_related") < total:
                                 selected_invoice.object_status_id = (
                                     Facturas.PAGADA_PARCIALMENTE.value
                                 )
 
                         session_manager.session.add(selected_invoice)
+                        session_manager.session.commit()
                     else:
                         Err(ErrorCode.UNEXPECTED_ERROR.value)
 
@@ -484,7 +487,7 @@ def create_data_set_send(
             "incluir_domicilio_pdf": "",
             "cfdiTipoRelacion": regimen_fiscal.name,
             "fixed_data": client,
-            "traslado": impuestos,
+            "translado": impuestos,
             "retencion": retencion,
             "related_cfdi": related_cfdi,
             "data_general_data": generalPublic,
