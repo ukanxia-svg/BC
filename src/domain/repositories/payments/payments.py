@@ -239,13 +239,13 @@ class PaymentRepository:
             CatStatus.name.label("object_status_name"),
         )
         
-        if filter_billing.customer_id != []:
+        if filter_billing.customers_ids != []:
             query_builder.add_condition(
-                Payment.customer_id.in_(filter_billing.customer_id)
+                Payment.customer_id.in_(filter_billing.customers_ids)
             )
-        if filter_billing.company_id != []:
+        if filter_billing.company_ids != []:
             query_builder.add_condition(
-                Payment.company_id.in_(filter_billing.company_id)
+                Payment.company_id.in_(filter_billing.company_ids)
             )
 
         ObjectsValidate = [
