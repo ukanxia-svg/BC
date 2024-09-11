@@ -171,6 +171,7 @@ def create_credit_note(data, context):
                             )
                         session_manager.session.add(selected_invoice)
                         session_manager.session.commit()
+
                     else:
                         Err(ErrorCode.UNEXPECTED_ERROR.value)
 
