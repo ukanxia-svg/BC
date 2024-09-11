@@ -1,3 +1,13 @@
+## 0.86.2 (2024-09-11)
+
+### Fix
+
+- :bug: Se cambia Version del protobus
+- Eliminacion de RelationShip y correccion de joins en catalogos
+- se agrega join con contratos
+- correccion de filtros avanzados y paginado
+- correccion merge
+
 ## 0.86.1 (2024-09-10)
 
 ### Fix
