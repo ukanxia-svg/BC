@@ -173,7 +173,6 @@ def create_credit_note(data, context):
                                 selected_invoice.object_status_id = (
                                     Facturas.PAGADA_PARCIALMENTE.value
                                 )
-
                         session_manager.session.add(selected_invoice)
                         session_manager.session.commit()
                     else:
