@@ -150,7 +150,7 @@ def partial_payment_create_in(information, context):
     first_payment_info = payments_data[0]
     payment_id = first_payment_info.get("payment_id")
     
-    bank_deposit_id = payment_repository.get_validate_banck_deposit(payment_id)
+    bank_deposit_id = payment_repository.get_validate_bank_deposit(payment_id)
 
     for payment_info in payments_data:
         if "payment_id" in payment_info and len(payment_info) == 1:

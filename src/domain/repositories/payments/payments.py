@@ -270,7 +270,7 @@ class PaymentRepository:
         query = select(Payment).where(Payment.payment_id == id)
         return self.session.session.exec(query).one()
 
-    def get_validate_banck_deposit(self, payment_id):
+    def get_validate_bank_deposit(self, payment_id):
         query = select(Payment.bank_deposit_id).where(
             Payment.payment_id == payment_id
         )
