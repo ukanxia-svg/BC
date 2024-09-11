@@ -1,3 +1,42 @@
+## 0.86.2 (2024-09-11)
+
+### Fix
+
+- :bug: Se cambia Version del protobus
+- Eliminacion de RelationShip y correccion de joins en catalogos
+- se agrega join con contratos
+- correccion de filtros avanzados y paginado
+- correccion merge
+
+## 0.86.1 (2024-09-10)
+
+### Fix
+
+- Se corrige conflicto en billing-collect
+- Se suben cambios de area de negocio. Funcionalidad back terminada.
+- Se corrigieron errores de merge.
+- Se agregan cambios de Area-Negocio V1
+
+## 0.86.0 (2024-09-10)
+
+### Feat
+
+- **Se-agregaron-bjet_imouesto-e-serial_number**: en cat:_xe e invoices
+- **Cambios-objeto-impusto**: e invoice
+
+## 0.85.7 (2024-09-10)
+
+### Fix
+
+- Fixes to fields and validations
+- Fix in JSON
+
+## 0.85.6 (2024-09-09)
+
+### Fix
+
+- **CU-86dufpn1a-Correccion-Pagos-JoseErnestoSamano**: Se elimina CatTypeTaxesrepository
+
 ## 0.85.5 (2024-09-09)
 
 ### Fix

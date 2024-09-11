@@ -123,9 +123,10 @@ class ContractRepository:
 
 
     def get_contract_invoiced_amount(self, contract_id):
-        query = select(balances_contracts.contract_amount, balances_contracts.invoiced_amount, Contract.overbill_authorization, Contract.overbill_amount, Contract.short_name).join(
-            Contract, Contract.contract_id == balances_contracts.contract_id).where(
-                        balances_contracts.contract_id == contract_id)
+        query = select(balances_contracts.contract_amount, balances_contracts.invoiced_amount, Contract.overbill_authorization, 
+                       Contract.overbill_amount, Contract.short_name).join(
+                       Contract, Contract.contract_id == balances_contracts.contract_id).where(
+                       balances_contracts.contract_id == contract_id)
 
         results = self.session_manager.session.exec(query).all()
         formatted_results = [
@@ -141,7 +142,8 @@ class ContractRepository:
         return formatted_results
 
     def update_invoiced_amount_balance_contract(self, contract_id, amount_to_bill):
-        query = update(balances_contracts).where(balances_contracts.contract_id == contract_id).values(invoiced_amount = balances_contracts.invoiced_amount +  amount_to_bill)
+        query = update(balances_contracts).where(balances_contracts.contract_id == contract_id
+                                                 ).values(invoiced_amount = balances_contracts.invoiced_amount +  amount_to_bill)
         self.session_manager.session.execute(query)
     
     def contract_invoice_add(self, entity: contract_invoice):
