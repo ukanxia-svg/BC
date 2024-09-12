@@ -1,3 +1,9 @@
+## 0.87.5 (2024-09-12)
+
+### Refactor
+
+- **changed-ds-protobus-version**: ds-protobus version is changed
+
 ## 0.87.4 (2024-09-12)
 
 ### Fix
