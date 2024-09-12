@@ -1,3 +1,37 @@
+## 0.87.4 (2024-09-12)
+
+### Fix
+
+- **version-requirements**: version requirements is changed
+
+### Refactor
+
+- **tocken-event-name-and-funtionality**: The event name is changed to get the token and functionality
+
+## 0.87.3 (2024-09-12)
+
+### Fix
+
+- **CU-86dufpn1a-Correccion-Pagos-JoseErnestoSamano**: se corrigen algunos datos en los action de payments
+
+## 0.87.2 (2024-09-12)
+
+### Fix
+
+- :bug: Se corrige Evento get de status por objeto
+
+## 0.87.1 (2024-09-12)
+
+### Fix
+
+- se corrige insercion de factura
+
+## 0.87.0 (2024-09-11)
+
+### Feat
+
+- **se-agrega-evento-para-integrar-complemento-de-pago**: se agrega evento para integrar complento de pago
+
 ## 0.86.4 (2024-09-11)
 
 ### Fix
