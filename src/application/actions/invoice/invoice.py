@@ -1124,7 +1124,7 @@ def cancel_document(data, context):
 
     return Err("La factura ya ha sido utilizada")
 
-@register_action("billing-collect.cfdi.is-used.in")
+@register_action("billing-collect.cfdi.is-used.get.in")
 def check_payment_usage(data, context):
     with SessionManager() as session_manager:
         invoice_repository = InvoiceRepository(Invoices, session_manager)
