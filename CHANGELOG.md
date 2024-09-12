@@ -1,3 +1,9 @@
+## 0.87.6 (2024-09-12)
+
+### Fix
+
+- version 1.1.30 message-handler
+
 ## 0.87.5 (2024-09-12)
 
 ### Refactor
