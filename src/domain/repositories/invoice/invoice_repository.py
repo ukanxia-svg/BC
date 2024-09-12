@@ -109,6 +109,7 @@ class InvoiceRepository(BaseRepository):
             
     def insert(self, data_entity):
         self.session_manager.session.add(data_entity)
+        self.session_manager.session.flush()
 
     def get_invoice_detail_by_invoice_id(self, invoice_id):
 
@@ -548,7 +549,7 @@ class InvoiceRepository(BaseRepository):
         )
 
         return {
-            "total_records": pagination.k,
+            "total_records": pagination.total_records,
             "page": pagination.page,
             "per_page": pagination.per_page,
             "total_pages": pagination.total_pages,

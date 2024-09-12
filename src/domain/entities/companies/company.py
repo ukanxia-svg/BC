@@ -27,4 +27,4 @@ class Company(ModelBase, table=True):
         default=None,
         foreign_key=f"{SCHEMA_BILLING}.cat_regimenfiscal_sat.cat_regimenfiscal_sat_id",
     )
-    
+    cat_business_line_id: uuid.UUID = Field(default=None)
