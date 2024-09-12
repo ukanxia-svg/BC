@@ -1,3 +1,21 @@
+## 0.87.2 (2024-09-12)
+
+### Fix
+
+- :bug: Se corrige Evento get de status por objeto
+
+## 0.87.1 (2024-09-12)
+
+### Fix
+
+- se corrige insercion de factura
+
+## 0.87.0 (2024-09-11)
+
+### Feat
+
+- **se-agrega-evento-para-integrar-complemento-de-pago**: se agrega evento para integrar complento de pago
+
 ## 0.86.4 (2024-09-11)
 
 ### Fix

@@ -1,0 +1,48 @@
+import logging
+from domain.entities.filter import FilterPaymentReceipt
+from domain.repositories.integration.payment_receipt import PaymentReceiptRepository
+from infrastructure.session_manager import SessionManager
+from application.actions.custom_action import register_action
+from domain.entities.integration.payment_receipt import PaymentReceipt 
+from domain.utils.constants import ErrorCode
+from uuid_extensions import uuid7
+from result import Ok, Err
+
+logger = logging.getLogger(__name__)
+
+
+@register_action("billing-collect.integration-payment-receipt.update.in")
+def payment_receipt_apply(data, context):
+    try:
+
+        with SessionManager() as session_manager:
+            repository = PaymentReceiptRepository(PaymentReceipt, session_manager)    
+            data_receipt = PaymentReceipt(**data)
+            filter = FilterPaymentReceipt()
+            filter.payment_id = data_receipt.payment_id
+            filter.invoice_id = data_receipt.invoice_id
+            filter.rel_id = data_receipt.rel_id
+            filter.is_available = data_receipt.is_available
+
+            result_validation = repository.get_payment_receipt(filter)
+
+            exist_apply = False
+            integration_payment_receipt_id = None
+
+            for result in result_validation:
+                exist_apply = True
+                integration_payment_receipt_id = result["integration_payment_receipt_id"]
+            if exist_apply: 
+                filter.integration_payment_receipt_id = integration_payment_receipt_id
+                repository.update_payment_receipt_apply(filter)
+            else:
+                data_receipt.integration_payment_receipt_id = uuid7()
+                repository.insert(data_receipt)
+
+            return Ok(f"changes accepted successful")
+
+    except Exception as e:
+        logger.error(f"Unexpected error: {str(e)}")
+        raise Exception(f"{ErrorCode.INTERNAL_ERROR.value}")
+
+
