@@ -1,3 +1,9 @@
+## 0.87.1 (2024-09-12)
+
+### Fix
+
+- se corrige insercion de factura
+
 ## 0.87.0 (2024-09-11)
 
 ### Feat
