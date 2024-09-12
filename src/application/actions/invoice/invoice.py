@@ -8,6 +8,7 @@ from domain.entities.addendas.addendas import (
     RegistersAddendasDetails,
     RegistersAddendasHeaders,
 )
+from domain.entities.catalogs.business_areas import BusinessAreas
 from domain.entities.catalogs.cat_taxes import CatTaxes
 from domain.entities.catalogs.object_status import ObjectStatus
 from domain.entities.credit.credit import CfdisRelationship
@@ -20,8 +21,6 @@ from domain.entities.invoice.invoice_externals import (
     RelationInvoicesExternal,
 )
 from domain.entities.invoice.not_air_sales import NotAirSaleInvoices
-from domain.entities.contracts.balances_contracts import balances_contracts
-from domain.entities.filter import FilterContract
 from domain.repositories.addendas.addendas import RegisterAddendasRepository
 from domain.repositories.catalogs.cat_object import CatObjectRepository
 from domain.repositories.catalogs.cat_tax_repository import CatTaxesRepository
@@ -112,7 +111,7 @@ logger = logging.getLogger(__name__)
 def invoice_created(data, context):
 
     with SessionManager() as session_manager:
-        repository = InvoiceRepository(Invoices, session_manager)
+        repository = InvoiceRepository(None, session_manager)
         register_addendas_repository = RegisterAddendasRepository(session_manager)
         customer_repository = CustomerRepository(session_manager)
         electronic_postmark_repository = ElectronicPostmarkRepository(session_manager)
@@ -121,7 +120,7 @@ def invoice_created(data, context):
         email = context["email"]
 
         for global_invoice in data.get("invoice"):
-            data_invoice = Invoices(**global_invoice)
+            data_invoice = Invoices(**global_invoice)            
             data_invoice_fixed = InvoiceFixData(
                 **global_invoice.get("invoice_fixed_data")
             )
@@ -183,6 +182,21 @@ def invoice_created(data, context):
                 invoice_calculated_iva_witheld = Decimal(0.0)
                 invoice_calculated_iva_ieps = Decimal(0.0)
 
+                iva = float(subtotal) * tasa_iva
+                total = (
+                    ((float(iva) + float(subtotal)) - float(discount))
+                    - float(invoice_calculated_iva_witheld)
+                ) + float(invoice_calculated_iva_ieps)
+                data_invoice.subtotal = str(float(subtotal))
+                data_invoice.total = str(float(total))
+                data_invoice.iva_amount = str(float(iva))
+                data_invoice.discount = discount
+                data_invoice.iva_amount_withheld = invoice_calculated_iva_witheld
+                data_invoice.ieps_amount = invoice_calculated_iva_ieps
+                data_invoice.amount_retained = str(float(amount_retained))
+                data_invoice.type_retained = type_retained
+                repository.insert(data_invoice)
+
                 if data_invoice_details:
                     if invoices_details_insert(
                         data_invoice_details,
@@ -220,20 +234,6 @@ def invoice_created(data, context):
                             subtotal += Decimal(detail_subtotal)
                             discount += Decimal(detail_discount)
 
-                iva = float(subtotal) * tasa_iva
-                total = (
-                    ((float(iva) + float(subtotal)) - float(discount))
-                    - float(invoice_calculated_iva_witheld)
-                ) + float(invoice_calculated_iva_ieps)
-                data_invoice.subtotal = str(float(subtotal))
-                data_invoice.total = str(float(total))
-                data_invoice.iva_amount = str(float(iva))
-                data_invoice.discount = discount
-                data_invoice.iva_amount_withheld = invoice_calculated_iva_witheld
-                data_invoice.ieps_amount = invoice_calculated_iva_ieps
-                data_invoice.amount_retained = str(float(amount_retained))
-                data_invoice.type_retained = type_retained
-                repository.insert(data_invoice)
 
                 if global_invoice.get("contracts"):
                     data_invoice_contracts = global_invoice.get("contracts")
@@ -411,7 +411,6 @@ def local_billing(session_manager, invoice):
                 not_air_sale_invoice.get("not_air_sale_detail_id")
             )
 
-
 def create_data_set_send(
     data,
     data_invoice,
@@ -425,14 +424,14 @@ def create_data_set_send(
 ):
     try:
         fixed_data_set = FixedData(
-            estado=data_invoice_fixed.state,
-            colonia=data_invoice_fixed.locality,
+            estado=data.get("invoice_fixed_data").get("state", ""),
+            colonia=data.get("invoice_fixed_data").get("locality", ""),
             codigo_postal=data_invoice_fixed.cp,
-            calle=data_invoice_fixed.street,
-            localidad=data_invoice_fixed.locality,
-            municipio=data_invoice_fixed.borough,
-            numero_interior=data_invoice_fixed.indoor_number,
-            numero_exterior=data_invoice_fixed.outdoor_number,
+            calle=data.get("invoice_fixed_data").get("street", ""),
+            localidad=data.get("invoice_fixed_data").get("locality", ""),
+            municipio=data.get("invoice_fixed_data").get("borough", ""),
+            numero_interior=data.get("invoice_fixed_data").get("indoor_number", ""),
+            numero_exterior=data.get("invoice_fixed_data").get("outdoor_number", ""),
             pais=data_invoice_fixed.country,
             regimen_fiscal=data.get("invoice_fixed_data").get("regimen_fiscal_value"),
             usocfdi_sat=data.get("invoice_fixed_data").get("usocfdi_sat"),
@@ -452,7 +451,7 @@ def create_data_set_send(
             descuento=replace_none(str(data_invoice.discount), ""),
             forma_pago=replace_none(data.get("forma_pago_value"), ""),
             metodo_pago=replace_none(data.get("metodo_pago_value"), ""),
-            id_direccion_emision="",
+            id_direccion_emision=replace_none(data.get("sender_address_id", "")),
             regimen_fiscal_emisor=replace_none(
                 data.get("regimen_fiscal_emisor_value"), ""
             ),
@@ -472,7 +471,7 @@ def create_data_set_send(
                 str(round(float(data_invoice.iva_amount_withheld), 2)), ""
             ),
             total_traslados=replace_none(data_invoice.iva_amount, ""),
-            incluir_domicilio_pdf=replace_none(data.get("show_address_pdf"), ""),
+            incluir_domicilio_pdf="1" if data.get('show_address_pdf') else "",
             fixed_data=fixed_data_set,
             retencion=[],
             traslado=[],

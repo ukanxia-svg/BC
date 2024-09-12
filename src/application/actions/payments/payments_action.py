@@ -1,4 +1,5 @@
 import logging
+import uuid
 from result import Ok, Err
 from application.actions.promissory_note.promissory_note_action import process_invoice_promissory_note
 from domain.entities.catalogs.cat_taxes import CatTaxes
@@ -144,6 +145,12 @@ def partial_payment_create_in(information, context):
     update = {}
     with SessionManager() as session_manager:
         tax_repository = CatTaxesRepository(session_manager)
+        payment_repository = PaymentRepository(session_manager)
+        
+    first_payment_info = payments_data[0]
+    payment_id = first_payment_info.get("payment_id")
+    
+    bank_deposit_id = payment_repository.get_validate_bank_deposit(payment_id)
 
     for payment_info in payments_data:
         if "payment_id" in payment_info and len(payment_info) == 1:
@@ -152,11 +159,12 @@ def partial_payment_create_in(information, context):
         else:
             tax = tax_repository.get_cat_taxes(payment_info.get("cat_tax_id"))
             subtotal_amount = payment_info.get("total_amount") / (1 + tax.tax_number)
-            tax_amount = payment_info.get("total_amount") - subtotal_amount
+            tax_amount = payment_info.get("total_amount") - subtotal_amount            
 
             payment_dict = payment_info.copy()
             payment_dict.update(
                 {
+                    "bank_deposit_id": bank_deposit_id,
                     "subtotal_amount": subtotal_amount,
                     "tax_amount": tax_amount,
                     "subsidiary_id": Subsidiaries.NACIONAL.value,
@@ -180,8 +188,12 @@ def partial_payment_create_in(information, context):
 def get_payment_list(filters, context):
     try:
         session = context.get("session")
+        
+        filters["company_ids"] = [c_id for c_id in filters.get("company_ids", [])]
+        filters["customers_ids"] = [c_id for c_id in filters.get("customers_ids", [])]
+        
         filters_billing = FilterBilling(**filters)
-
+        
         payments = PaymentRepository(session).get_payment_list(filters_billing)
 
         if not payments:

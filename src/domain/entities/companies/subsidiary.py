@@ -19,6 +19,3 @@ class Subsidiaries(ModelBase, table=True):
     subsidiary_type_id: uuid.UUID = Field(default=None)
     zip_code: str = Field(default=None)
     const_centre: str = Field(default=None)
-
-    link_shared_customers: list["SharedCustomers"] = Relationship(back_populates="link_subsidiary")
-    link_customers: list["Customers"] = Relationship(back_populates="link_subsidiary")

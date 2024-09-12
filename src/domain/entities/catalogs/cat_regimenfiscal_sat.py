@@ -19,7 +19,3 @@ class CatRegimenfiscalSat(ModelBase, table=True):
     name: str = Field(default=None)
     long_name: str = Field(default=None)
     object_status_id: Optional[uuid.UUID]
-    
-
-    link_regimen_fiscales : list["InvoiceFixData"] = Relationship(back_populates = "regimen_fiscal")
-    customer_name_regimenfiscals: list["CustomerNameRegimenFiscal"] = Relationship(back_populates = "cat_regimenfiscal_sat")

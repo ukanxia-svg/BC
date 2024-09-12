@@ -63,8 +63,6 @@ class RegistersAddendasHeaders(ModelBase, table=True):
     pac_name: Optional[str] = Field(default=None)
     invoice_id: uuid.UUID = Field(default=None, foreign_key=f"{SCHEMA_BILLING}.invoices.invoice_id")
     
-    addenda_header_invoice: "Invoices" = Relationship(back_populates="link_addenda_header_invoice")
-
 class RegistersAddendasDetails(ModelBase, table=True):
     __tablename__ = "registers_addendas_details"
     __table_args__ = {"schema": SCHEMA_BILLING, "extend_existing": True}

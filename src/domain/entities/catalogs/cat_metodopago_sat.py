@@ -19,7 +19,3 @@ class CatMetodoPagoSat(ModelBase, table=True):
     short_name: Optional[str] = Field(default=None, max_length=10)
     long_name: Optional[str] = Field(default=None, max_length=252)
     object_status_id: Optional[uuid.UUID]
-
-    link_metodo_de_pagos: Optional[ForwardRef("Invoices")] = Relationship(
-        back_populates="metodo_pago"
-    )

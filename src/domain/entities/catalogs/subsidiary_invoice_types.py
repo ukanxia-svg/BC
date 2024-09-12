@@ -26,8 +26,3 @@ class SubsidiaryInvoiceTypes(ModelBase, table=True):
     subsidiary_invoice_type_id: uuid.UUID = Field(
         default=None, primary_key=True
     )    
-
-    cat_invoice_type: Optional["CatInvoicingTypes"] = Relationship(
-        back_populates="subsidiary_invoice_types"
-    )                                
-

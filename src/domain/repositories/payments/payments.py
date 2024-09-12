@@ -1,5 +1,6 @@
 # from fastapi import Query
 from math import ceil
+import uuid
 from sqlmodel import select, func, text, asc, desc, and_
 from domain.entities.catalogs.cat_formapago_sat import CatFormaPagoSat
 from domain.entities.catalogs.cat_moneda_sat import CatMonedaSat
@@ -162,7 +163,15 @@ class PaymentRepository:
             CatMonedaSATStrategy(),
             CatFormaPagoSATStrategy(),
         ]
-        query_builder = configure_query(filter_billing, strategies, payment_table)
+        
+        new_filter_billing = FilterBilling(
+            date_init=filter_billing.date_init,
+            date_end=filter_billing.date_end,
+            reference_bankfeed=filter_billing.reference_bankfeed,
+            sap_reference=filter_billing.sap_reference,
+        )
+        
+        query_builder = configure_query(new_filter_billing, strategies, payment_table)
 
         query_builder.add_join(
             customers_table,
@@ -192,16 +201,13 @@ class PaymentRepository:
                 filter_billing.date_init,
                 filter_billing.date_end,
             )
-
-        conditions = [
-            (payment_table.customer_id, filter_billing.customer_id),
-            (payment_table.reference_bankfeed, filter_billing.reference_bankfeed),
-            (payment_table.company_id, filter_billing.company_id),
-            (payment_table.reference_bankfeed, filter_billing.sap_reference),
-        ]
-        for column, value in conditions:
-            query_builder.add_condition_if_present(column, value)
-
+            
+        if filter_billing.sap_reference != None:
+            query_builder.add_condition(
+                payment_table.reference_bankfeed.like(f'%{filter_billing.sap_reference}%')
+            )
+            
+            
         query_builder.add_select_columns(
             Payment.payment_id,
             Payment.customer_id,
@@ -232,6 +238,15 @@ class PaymentRepository:
             Payment.object_status_id,
             CatStatus.name.label("object_status_name"),
         )
+        
+        if filter_billing.customers_ids != []:
+            query_builder.add_condition(
+                Payment.customer_id.in_(filter_billing.customers_ids)
+            )
+        if filter_billing.company_ids != []:
+            query_builder.add_condition(
+                Payment.company_id.in_(filter_billing.company_ids)
+            )
 
         ObjectsValidate = [
             Pagos.CREADO_COPAN.value,
@@ -249,11 +264,17 @@ class PaymentRepository:
             query_builder, self.session, payment_table, cursor_id, limit
         )
         return pagination_info
+    
 
     def get_payment_id(self, id: str):
         query = select(Payment).where(Payment.payment_id == id)
         return self.session.session.exec(query).one()
 
+    def get_validate_bank_deposit(self, payment_id):
+        query = select(Payment.bank_deposit_id).where(
+            Payment.payment_id == payment_id
+        )
+        return self.session.session.exec(query).one_or_none()
 
 class PaymentBankDepositRepository:
 
