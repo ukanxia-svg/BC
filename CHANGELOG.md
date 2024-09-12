@@ -1,3 +1,19 @@
+## 0.87.5 (2024-09-12)
+
+### Refactor
+
+- **changed-ds-protobus-version**: ds-protobus version is changed
+
+## 0.87.4 (2024-09-12)
+
+### Fix
+
+- **version-requirements**: version requirements is changed
+
+### Refactor
+
+- **tocken-event-name-and-funtionality**: The event name is changed to get the token and functionality
+
 ## 0.87.3 (2024-09-12)
 
 ### Fix
