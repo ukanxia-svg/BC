@@ -1,3 +1,9 @@
+## 0.87.3 (2024-09-12)
+
+### Fix
+
+- **CU-86dufpn1a-Correccion-Pagos-JoseErnestoSamano**: se corrigen algunos datos en los action de payments
+
 ## 0.87.2 (2024-09-12)
 
 ### Fix
