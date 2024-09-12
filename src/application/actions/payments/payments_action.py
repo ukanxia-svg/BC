@@ -189,7 +189,7 @@ def get_payment_list(filters, context):
     try:
         session = context.get("session")
         
-        filters["company_ids"] = [c_id for c_id in filters.get("customers_ids", [])]
+        filters["company_ids"] = [c_id for c_id in filters.get("company_ids", [])]
         filters["customers_ids"] = [c_id for c_id in filters.get("customers_ids", [])]
         
         filters_billing = FilterBilling(**filters)
