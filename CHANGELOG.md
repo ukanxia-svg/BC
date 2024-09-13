@@ -1,3 +1,32 @@
+## 0.88.0 (2024-09-13)
+
+### Feat
+
+- actualizacion a ds-protobus 2.55.0
+- generacion de token de descarga de archivos
+
+### Fix
+
+- se agrega variable de entorno de bucket de facturas recibidas
+- se vuelven a agregar funciones de generacion de tokens de descarga
+- fusionando cambios de dev
+
+### Refactor
+
+- se refactoriza consulta de facturas para incluir nombre de documento en el bucket
+
+## 0.87.6 (2024-09-12)
+
+### Fix
+
+- version 1.1.30 message-handler
+
+## 0.87.5 (2024-09-12)
+
+### Refactor
+
+- **changed-ds-protobus-version**: ds-protobus version is changed
+
 ## 0.87.4 (2024-09-12)
 
 ### Fix
