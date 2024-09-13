@@ -54,13 +54,14 @@ def create_download_jwt(data: dict, verification: Verification) -> str:
     token = verification.create_security_token(claims=payload)
     return token
 
-@register_action("billing-collect.generate-token-for-download.in")
+@register_action("billing-collect.file-download-token.get.in")
 def generate_token_for_download(data, context):
     try:
         utils = Utils("secretsmanager", "us-east-1")
         k = json.loads(utils.get_secret(JWT_SECRET_NAME))
         verification = Verification(k)
         new_data = transform_data(data, S3_BUCKET_INVOICES)
+        print(new_data)
         token = create_download_jwt(new_data, verification)
         return Ok(token)
     except Exception as e:
