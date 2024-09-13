@@ -477,6 +477,7 @@ class InvoiceRepository(BaseRepository):
                 InvoiceFixData.short_name,
                 InvoiceFixData.customer_id,
                 InvoiceFixData.rfc,
+                InvoiceFixData.formatted_folio,
                 CatStatus.name.label("status"),
                 CatMonedaSat.name.label("currency"),
                 CatMonedaSat.short_name.label("cat_moneda_sat"),
