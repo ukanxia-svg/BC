@@ -3,7 +3,7 @@ import logging
 import time
 from result import Ok, Err
 from application.actions.custom_action import register_action
-from domain.utils.constants import S3_BUCKET_CREDIT_NOTES, ErrorCode, JWT_SECRET_NAME
+from domain.utils.constants import S3_BUCKET_CREDIT_NOTES, ErrorCode, JWT_SECRET_NAME, S3_BUCKET_INVOICES
 from ds_security_validation.bucket import S3Bucket
 from ds_security_validation.verification import Verification
 from ds_security_validation.utils import Utils
@@ -33,3 +33,35 @@ def generate_presigned_url_for_upload(data, context):
         return Ok(token)
     except Exception as e:
         return Err(f"Unexpected error: {str(e)}")
+    
+def transform_data(data, bucket_name):
+    transformed_data = {bucket_name: []}
+    
+    for group in data["fileGroups"]:
+        group_name = group["group"]
+        files = group["files"]
+        
+        transformed_data[bucket_name].append({group_name: files})
+    
+    return transformed_data
+
+def create_download_jwt(data: dict, verification: Verification) -> str:
+    payload = {
+        "files": data,
+        "iat": int(time.time()),
+        "exp": int(time.time()) + 3600,
+    }
+    token = verification.create_security_token(claims=payload)
+    return token
+
+@register_action("billing-collect.generate-token-for-download.in")
+def generate_token_for_download(data, context):
+    try:
+        utils = Utils("secretsmanager", "us-east-1")
+        k = json.loads(utils.get_secret(JWT_SECRET_NAME))
+        verification = Verification(k)
+        new_data = transform_data(data, S3_BUCKET_INVOICES)
+        token = create_download_jwt(new_data, verification)
+        return Ok(token)
+    except Exception as e:
+        return Err(f"Error: {ErrorCode.INVALID_DATA.value}")
