@@ -61,7 +61,6 @@ def generate_token_for_download(data, context):
         k = json.loads(utils.get_secret(JWT_SECRET_NAME))
         verification = Verification(k)
         new_data = transform_data(data, S3_BUCKET_INVOICES)
-        print(new_data)
         token = create_download_jwt(new_data, verification)
         return Ok(token)
     except Exception as e:
