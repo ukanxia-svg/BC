@@ -1,3 +1,10 @@
+## 0.88.2 (2024-09-13)
+
+### Fix
+
+- cambio de nombre de evento, probado
+- se modifica nombre de evento de descarga para cumplir con el formato establecido
+
 ## 0.88.1 (2024-09-13)
 
 ### Fix
