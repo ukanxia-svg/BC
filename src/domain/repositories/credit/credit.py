@@ -71,6 +71,37 @@ class CreditNoteRepository:
 
         document_type = DocumentTypes.NOTA_CREDITO.value
 
+        credit_note_invoices_subquery = (
+            select(
+                CreditNoteInvoice.credit_note_id,
+                func.json_agg(
+                    func.json_build_object(
+                        "credit_note_invoice_id",
+                        CreditNoteInvoice.credit_note_invoice_id,
+                        "invoice_id",
+                        CreditNoteInvoice.invoice_id,
+                        "subtotal_related",
+                        CreditNoteInvoice.subtotal_related,
+                        "tax_related",
+                        CreditNoteInvoice.tax_related,
+                        "total_related",
+                        CreditNoteInvoice.total_related,
+                        "folio_factura",
+                        Invoices.folio,
+                        "subtotal_factura",
+                        Invoices.subtotal,
+                        "total_factura",
+                        Invoices.total,
+                        "fecha",
+                        Invoices.date_invoice,
+                    )
+                ).label("credit_note_invoices"),
+            )
+            .join(Invoices, CreditNoteInvoice.invoice_id == Invoices.invoice_id)
+            .group_by(CreditNoteInvoice.credit_note_id)
+            .subquery()
+        )
+
         query = (
             select(
                 CreditNote.credit_note_id.label("id"),
@@ -130,6 +161,7 @@ class CreditNoteRepository:
                 CatTaxesIeps.tax_percentage.label("ieps_percentage"),
                 CatTaxesWithheldIva.tax_number.label("withheld_iva_number"),
                 CatTaxesWithheldIva.tax_percentage.label("withheld_iva_percentage"),
+                credit_note_invoices_subquery.c.credit_note_invoices,
             )
             .join(Company, CreditNote.company_id == Company.company_id)
             # .join(
@@ -234,6 +266,11 @@ class CreditNoteRepository:
                 CatTaxesWithheldIva,
                 CreditNoteDetail.withheld_iva_cat_taxes_id
                 == CatTaxesWithheldIva.cat_tax_id,
+            )
+            .outerjoin(
+                credit_note_invoices_subquery,
+                CreditNote.credit_note_id
+                == credit_note_invoices_subquery.c.credit_note_id,
             )
         )
 
