@@ -1,3 +1,10 @@
+## 0.88.1 (2024-09-13)
+
+### Fix
+
+- Added field to call
+- Changed event name
+
 ## 0.88.0 (2024-09-13)
 
 ### Feat
