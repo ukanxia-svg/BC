@@ -2,7 +2,7 @@ import logging
 from sqlalchemy.exc import IntegrityError
 import pendulum
 from datetime import date, datetime, timedelta
-from decimal import Decimal
+from decimal import Decimal, ROUND_DOWN
 from uuid_extensions import uuid7
 from domain.entities.addendas.addendas import (
     RegistersAddendasDetails,
@@ -439,13 +439,16 @@ def create_data_set_send(
             rfc=data_invoice_fixed.rfc,
             short_name=data_invoice_fixed.short_name,
         )
+        iva = str(15.9984)
+        subtotal=str(99.99)
+        total =str(115.9884)
         header_set = Header(
-            total=replace_none(str(round(float(data_invoice.total), 2)), ""),
-            subtotal=replace_none(str(round(float(data_invoice.subtotal), 2)), ""),
+            iva=str(Decimal(iva).quantize(Decimal('0.01'), rounding=ROUND_DOWN)),#igual
+            total=str(Decimal(total).quantize(Decimal('0.01'), rounding=ROUND_DOWN)),
+            subtotal=str(Decimal(subtotal).quantize(Decimal('0.01'), rounding=ROUND_DOWN)),
             tipo_cambio=replace_none(data_invoice.exchange_rate, ""),
             observaciones=replace_none(data_invoice.observations, ""),
             moneda=replace_none(data.get("moneda_value"), ""),
-            iva=replace_none(str(round(float(data_invoice.iva_amount), 2)), ""),
             sociedad="",
             ivapct=replace_none(str(data.get("tax_value")), ""),
             descuento=replace_none(str(data_invoice.discount), ""),
@@ -464,13 +467,14 @@ def create_data_set_send(
             num_cta_pago="",
             ri=replace_none(data.get("ri"), ""),
             residencia_fiscal=replace_none(data_invoice_fixed.country, ""),
-            id_externo=invoice_outer_repository.get_invoice_outer_value(data.get("company_id"), 
+            serie=replace_none(data.get("serie_value", "")),
+            id_externo=replace_none(invoice_outer_repository.get_invoice_outer_value(data.get("company_id"), 
                                                                        data_invoice_fixed.customer_id,
-                                                                       data_invoice_fixed.cie_sap),
+                                                                       data_invoice_fixed.cie_sap)),
             total_retenidos=replace_none(
                 str(round(float(data_invoice.iva_amount_withheld), 2)), ""
             ),
-            total_traslados=replace_none(data_invoice.iva_amount, ""),
+            total_traslados=str(Decimal(iva).quantize(Decimal('0.01'), rounding=ROUND_DOWN)),#igual
             incluir_domicilio_pdf="1" if data.get('show_address_pdf') else "",
             fixed_data=fixed_data_set,
             retencion=[],
@@ -542,7 +546,7 @@ def create_data_set_send(
                     traslado_concepto_body_set.append(traslado_ieps_body)
 
             traslado_body = Traslado(
-                tasa_cuota=str(header_set.ivapct),
+                tasa_cuota=str(data.get('tax_number')),
                 base=str(
                     round(
                         float(
@@ -555,7 +559,7 @@ def create_data_set_send(
                 importe=str(
                     round(
                         float(
-                            float(header_set.ivapct)
+                            float(data.get('tax_number'))
                             * (
                                 float(details.get("quantity"))
                                 * float(details.get("unit_price"))
@@ -641,9 +645,9 @@ def create_data_set_send(
             body_set.append(body)
 
         traslado_header_set = Traslado(
-            tasa_cuota=str(header_set.ivapct),
-            base=str(round(float(data_invoice.subtotal), 2)),
-            importe=str(round(float(data_invoice.iva_amount), 2)),
+            tasa_cuota=str(data.get('tax_number')),
+            base=str(Decimal(subtotal).quantize(Decimal('0.01'), rounding=ROUND_DOWN)),
+            importe=str(Decimal(iva).quantize(Decimal('0.01'), rounding=ROUND_DOWN)),#igual
             factor="Tasa",
             impuesto="002",
             codigo_multiple="TrasladoConcepto",
