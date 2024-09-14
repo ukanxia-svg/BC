@@ -1,3 +1,62 @@
+## 0.88.3 (2024-09-13)
+
+### Fix
+
+- nueva version de protobus 2.55.2
+
+## 0.88.2 (2024-09-13)
+
+### Fix
+
+- cambio de nombre de evento, probado
+- se modifica nombre de evento de descarga para cumplir con el formato establecido
+
+## 0.88.1 (2024-09-13)
+
+### Fix
+
+- Added field to call
+- Changed event name
+
+## 0.88.0 (2024-09-13)
+
+### Feat
+
+- actualizacion a ds-protobus 2.55.0
+- generacion de token de descarga de archivos
+
+### Fix
+
+- se agrega variable de entorno de bucket de facturas recibidas
+- se vuelven a agregar funciones de generacion de tokens de descarga
+- fusionando cambios de dev
+
+### Refactor
+
+- se refactoriza consulta de facturas para incluir nombre de documento en el bucket
+
+## 0.87.6 (2024-09-12)
+
+### Fix
+
+- version 1.1.30 message-handler
+
+## 0.87.5 (2024-09-12)
+
+### Refactor
+
+- **changed-ds-protobus-version**: ds-protobus version is changed
+
+## 0.87.4 (2024-09-12)
+
+### Fix
+
+- **version-requirements**: version requirements is changed
+
+### Refactor
+
+- **tocken-event-name-and-funtionality**: The event name is changed to get the token and functionality
+
 ## 0.87.3 (2024-09-12)
 
 ### Fix
