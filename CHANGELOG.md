@@ -1,3 +1,9 @@
+## 0.88.4 (2024-09-17)
+
+### Fix
+
+- se agregan relationShip eliminados
+
 ## 0.88.3 (2024-09-13)
 
 ### Fix
