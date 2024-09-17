@@ -439,12 +439,8 @@ def create_data_set_send(
             rfc=data_invoice_fixed.rfc,
             short_name=data_invoice_fixed.short_name,
         )
-        #igual
-        iva = str(15.9984)
-        subtotal=str(99.99)
-        total =str(115.9884)
         header_set = Header(
-            iva=str(Decimal(data_invoice.iva_amount).quantize(Decimal('0.01'), rounding=ROUND_DOWN)),#igual
+            iva=str(Decimal(data_invoice.iva_amount).quantize(Decimal('0.01'), rounding=ROUND_DOWN)),
             total=str(Decimal(data_invoice.total).quantize(Decimal('0.01'), rounding=ROUND_DOWN)),
             subtotal=str(Decimal(data_invoice.subtotal).quantize(Decimal('0.01'), rounding=ROUND_DOWN)),
             tipo_cambio=replace_none(data_invoice.exchange_rate, ""),
@@ -475,7 +471,7 @@ def create_data_set_send(
             total_retenidos=replace_none(
                 str(round(float(data_invoice.iva_amount_withheld), 2)), ""
             ),
-            total_traslados=str(Decimal(data_invoice.iva_amount).quantize(Decimal('0.01'), rounding=ROUND_DOWN)),#igual
+            total_traslados=str(Decimal(data_invoice.iva_amount).quantize(Decimal('0.01'), rounding=ROUND_DOWN)),
             incluir_domicilio_pdf="1" if data.get('show_address_pdf') else "",
             fixed_data=fixed_data_set,
             retencion=[],
@@ -548,27 +544,18 @@ def create_data_set_send(
 
             traslado_body = Traslado(
                 tasa_cuota=str(data.get('tax_number')),
-                base=str(
-                    round(
-                        float(
-                            float(details.get("quantity"))
-                            * float(details.get("unit_price"))
-                        ),
-                        decimals,
-                    )
-                ),
-                importe=str(
-                    round(
-                        float(
-                            float(data.get('tax_number'))
-                            * (
-                                float(details.get("quantity"))
-                                * float(details.get("unit_price"))
-                            )
-                        ),
-                        decimals,
-                    )
-                ),
+                base= str(Decimal(
+                    str(
+                    float(details.get("quantity"))* 
+                    float(details.get("unit_price"))
+                    )).quantize(Decimal('0.01'), rounding=ROUND_DOWN)),
+                importe= str(
+                    Decimal(
+                        str(
+                        float(data.get('tax_number')) * 
+                        float(details.get("quantity"))* 
+                        float(details.get("unit_price"))
+                            )).quantize(Decimal('0.01'), rounding=ROUND_DOWN)),
                 factor="Tasa",
                 impuesto="002",
                 codigo_multiple="TrasladoConcepto",
@@ -648,7 +635,7 @@ def create_data_set_send(
         traslado_header_set = Traslado(
             tasa_cuota=str(data.get('tax_number')),
             base=str(Decimal(data_invoice.subtotal).quantize(Decimal('0.01'), rounding=ROUND_DOWN)),
-            importe=str(Decimal(data_invoice.iva_amount).quantize(Decimal('0.01'), rounding=ROUND_DOWN)),#igual
+            importe=str(Decimal(data_invoice.iva_amount).quantize(Decimal('0.01'), rounding=ROUND_DOWN)),
             factor="Tasa",
             impuesto="002",
             codigo_multiple="TrasladoConcepto",
