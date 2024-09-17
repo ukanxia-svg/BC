@@ -21,3 +21,5 @@ class CatSeries(ModelBase, table=True):
     subsidiary_id: Optional[uuid.UUID]
     cat_document_type_id: Optional[uuid.UUID]
     object_status_id: Optional[uuid.UUID]
+
+    company:"Company" = Relationship(back_populates="linkCatSeries")

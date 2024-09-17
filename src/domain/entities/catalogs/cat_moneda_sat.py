@@ -19,3 +19,5 @@ class CatMonedaSat(ModelBase, table=True):
     short_name: Optional[str] = Field(default=None, max_length=10)
     long_name: Optional[str] = Field(default=None, max_length=252)
     object_status_id: Optional[uuid.UUID]
+
+    link_moneda_sat : Optional[ForwardRef("Invoices")] = Relationship(back_populates="cat_moneda_sat")
