@@ -1,8 +1,7 @@
-from typing import TYPE_CHECKING, List, Optional
+from typing import TYPE_CHECKING, Optional
 from sqlmodel import Field, Relationship
 
 from ..base_entity import ModelBase, mexico_current_time
-from datetime import datetime
 from domain.utils.constants import SCHEMA_BILLING
 import uuid
 
@@ -22,3 +21,6 @@ class CatProductosServiciosSat(ModelBase, table=True):
     palabras_similares: str = Field(default=None)
     object_status_id: Optional[uuid.UUID]
 
+    link_productos_servicios: list["InvoiceDetails"] = Relationship(
+        back_populates="productos_servicios"
+    )

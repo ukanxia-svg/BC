@@ -21,3 +21,6 @@ class InvoiceClassification(ModelBase, table=True):
     object_status_id: uuid.UUID = Field(default=None)
     created_by: str = Field(default=None)
     updated_by: str = Field(default=None)
+
+    invoice_classification: "Invoices" = Relationship(back_populates="link_invoices_clasification")
+    invoice_type: "CatInvoicingTypes" = Relationship(back_populates="link_invoices_type")

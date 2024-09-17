@@ -17,3 +17,9 @@ class CustomerNameRegimenFiscal(ModelBase, table=True):
     is_preference: bool = Field(default=False)
     cat_regimenfiscal_sat_id: uuid.UUID = Field(default=None, foreign_key=f"{SCHEMA_BILLING}.cat_regimenfiscal_sat.cat_regimenfiscal_sat_id")
     object_status_id: uuid.UUID = Field(default=None)
+
+    customer_name_data_customer_name_regimenfiscal: List["CustomerNames"] = (
+        Relationship(back_populates="link_customer_name_regimenfiscal")
+    )
+
+    cat_regimenfiscal_sat: "CatRegimenfiscalSat" = Relationship(back_populates="customer_name_regimenfiscals")

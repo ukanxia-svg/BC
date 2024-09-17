@@ -52,6 +52,22 @@ class Customers(ModelBase, table=True):
     object_status_id: uuid.UUID = Field(default=None, foreign_key=f"{SCHEMA_BILLING}.object_status.object_status_id")
     cat_customer_classification_id: Optional[uuid.UUID] = Field(default=None)
     customer_diamond: Optional[int] = Field(default=0)
+    
+    link_customer_name: List["CustomerNames"] = Relationship(
+        back_populates="customer_data_customer_name"
+    )
+    link_customers: list["Invoices"] = Relationship(
+        back_populates="customer"
+    )
+    link_subsidiary: "Subsidiaries" = Relationship(
+        back_populates="link_customers"
+    )
+    link_shared_customers: list["SharedCustomers"] = Relationship(
+        back_populates="link_customers"
+    )
+    link_subsidiary: "Subsidiaries" = Relationship(
+        back_populates="link_customers"
+    )
 
 class BaseEntity(Base):
     __table_args__ = {"schema": SCHEMA_BILLING, "extend_existing": True}
