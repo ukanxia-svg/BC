@@ -54,7 +54,7 @@ def create_download_jwt(data: dict, verification: Verification) -> str:
     token = verification.create_security_token(claims=payload)
     return token
 
-@register_action("billing-collect.generate-token-for-download.in")
+@register_action("billing-collect.file-download-token.get.in")
 def generate_token_for_download(data, context):
     try:
         utils = Utils("secretsmanager", "us-east-1")
