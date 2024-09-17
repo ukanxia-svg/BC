@@ -1,3 +1,13 @@
+## 0.89.0 (2024-09-17)
+
+### Feat
+
+- Se agregó validcion de decimales para el xml de factura
+
+### Fix
+
+- invoice_details importe
+
 ## 0.88.6 (2024-09-17)
 
 ### Refactor
