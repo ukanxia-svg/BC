@@ -631,7 +631,6 @@ def create_data_set_send(
 
             renglon += 1
             body_set.append(body)
-
         traslado_header_set = Traslado(
             tasa_cuota=str(data.get('tax_number')),
             base=str(Decimal(data_invoice.subtotal).quantize(Decimal('0.01'), rounding=ROUND_DOWN)),
