@@ -439,13 +439,14 @@ def create_data_set_send(
             rfc=data_invoice_fixed.rfc,
             short_name=data_invoice_fixed.short_name,
         )
+        #igual
         iva = str(15.9984)
         subtotal=str(99.99)
         total =str(115.9884)
         header_set = Header(
-            iva=str(Decimal(iva).quantize(Decimal('0.01'), rounding=ROUND_DOWN)),#igual
-            total=str(Decimal(total).quantize(Decimal('0.01'), rounding=ROUND_DOWN)),
-            subtotal=str(Decimal(subtotal).quantize(Decimal('0.01'), rounding=ROUND_DOWN)),
+            iva=str(Decimal(data_invoice.iva_amount).quantize(Decimal('0.01'), rounding=ROUND_DOWN)),#igual
+            total=str(Decimal(data_invoice.total).quantize(Decimal('0.01'), rounding=ROUND_DOWN)),
+            subtotal=str(Decimal(data_invoice.subtotal).quantize(Decimal('0.01'), rounding=ROUND_DOWN)),
             tipo_cambio=replace_none(data_invoice.exchange_rate, ""),
             observaciones=replace_none(data_invoice.observations, ""),
             moneda=replace_none(data.get("moneda_value"), ""),
@@ -474,7 +475,7 @@ def create_data_set_send(
             total_retenidos=replace_none(
                 str(round(float(data_invoice.iva_amount_withheld), 2)), ""
             ),
-            total_traslados=str(Decimal(iva).quantize(Decimal('0.01'), rounding=ROUND_DOWN)),#igual
+            total_traslados=str(Decimal(data_invoice.iva_amount).quantize(Decimal('0.01'), rounding=ROUND_DOWN)),#igual
             incluir_domicilio_pdf="1" if data.get('show_address_pdf') else "",
             fixed_data=fixed_data_set,
             retencion=[],
@@ -646,8 +647,8 @@ def create_data_set_send(
 
         traslado_header_set = Traslado(
             tasa_cuota=str(data.get('tax_number')),
-            base=str(Decimal(subtotal).quantize(Decimal('0.01'), rounding=ROUND_DOWN)),
-            importe=str(Decimal(iva).quantize(Decimal('0.01'), rounding=ROUND_DOWN)),#igual
+            base=str(Decimal(data_invoice.subtotal).quantize(Decimal('0.01'), rounding=ROUND_DOWN)),
+            importe=str(Decimal(data_invoice.iva_amount).quantize(Decimal('0.01'), rounding=ROUND_DOWN)),#igual
             factor="Tasa",
             impuesto="002",
             codigo_multiple="TrasladoConcepto",
