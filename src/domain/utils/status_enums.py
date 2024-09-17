@@ -180,3 +180,32 @@ class StatusClient(Enum):
         obj._value_ = id
         obj.descripcion = descripcion
         return obj
+    
+class StatusCustomerNames(Enum):
+    ACTIVO = ("01905186-a60a-7293-9a3c-0b5c22cb80df", "ACTIVO")
+    INACTIVO = ("01905186-4fee-72f5-81a2-edae093dd307", "INACTIVO")
+    CREADO = ("01905186-a605-7e63-90a2-5522ea156b1b", "CREADO")
+    AUTORIZADO = ("01905186-a604-7fef-b3ff-fa34268e516b", "AUTORIZADO")
+    CANCELADO = ("01905186-a604-7442-957f-24e62fd31463", "CANCELADO")
+    SOLICITADA = ("01905186-4fee-7439-b947-7225542c15b3", "SOLICITADA")
+
+    def __new__(cls, id, descripcion):
+        obj = object.__new__(cls)
+        obj._value_ = id
+        obj.descripcion = descripcion
+        return obj
+    
+
+class CustomerAddressStatus(Enum):
+    ACTIVO = ("01905186-4fef-7c1d-a5e5-d1038ed30fa5", "ACTIVO")
+    AUTORIZADO = ("01905186-a604-796f-b0d4-6cd0f1948b8a", "AUTORIZADO")
+    CANCELADO = ("01905186-a606-7ca2-989a-d7ae27672a4a", "CANCELADO")
+    CREADO = ("01905186-4fef-7b8e-90f0-8a9f265c2995", "CREADO")
+    INACTIVO = ("01905186-a604-731b-b525-00922d145cb7", "INACTIVO")
+    SOLICITADA = ("01905186-a605-76ee-83fb-e4ebb517d3b5", "SOLICITADA")
+
+    def __new__(cls, id, descripcion):
+        obj = object.__new__(cls)
+        obj._value_ = id
+        obj.descripcion = descripcion
+        return obj
