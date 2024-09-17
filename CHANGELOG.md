@@ -1,3 +1,10 @@
+## 0.88.5 (2024-09-17)
+
+### Fix
+
+- :bug: Se modifican los object status de customer names y address
+- :bug: Correccion insercion de invoice
+
 ## 0.88.4 (2024-09-17)
 
 ### Fix
