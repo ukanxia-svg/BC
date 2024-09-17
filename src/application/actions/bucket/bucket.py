@@ -34,11 +34,20 @@ def generate_presigned_url_for_upload(data, context):
     except Exception as e:
         return Err(f"Unexpected error: {str(e)}")
     
-def transform_data(data, bucket_name):
+def get_bucket_name(bucket_ref):
+    if bucket_ref == "invoices_download":
+        return S3_BUCKET_INVOICES, "recibidos"
+    return None, None
+
+def transform_data(data):
+    bucket_ref = data["bucketName"]
+    bucket_name, path = get_bucket_name(bucket_ref)
     transformed_data = {bucket_name: []}
     
     for group in data["fileGroups"]:
         group_name = group["group"]
+        for file in group["files"]:
+            file["key"] = f"{path}/{file['key']}"
         files = group["files"]
         
         transformed_data[bucket_name].append({group_name: files})
@@ -60,7 +69,7 @@ def generate_token_for_download(data, context):
         utils = Utils("secretsmanager", "us-east-1")
         k = json.loads(utils.get_secret(JWT_SECRET_NAME))
         verification = Verification(k)
-        new_data = transform_data(data, S3_BUCKET_INVOICES)
+        new_data = transform_data(data)
         token = create_download_jwt(new_data, verification)
         return Ok(token)
     except Exception as e:
