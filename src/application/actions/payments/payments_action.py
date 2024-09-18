@@ -198,6 +198,7 @@ def partial_payment_create_in(information, context):
             )
 
             payments_dicts.append(payment_dict)
+
     if len(payments_data) == 1 and len(payment_info) != 1:
         PaymentRepository(session).update_payment(payments_dicts[0])
     else:
@@ -205,7 +206,15 @@ def partial_payment_create_in(information, context):
 
     PaymentRepository(session).update_payment_object_status(update)
 
-    return Ok("Partial created")
+    try:
+
+        bank_deposit_result = payment_repository.get_payment_id(bank_deposit_id)
+
+        return Ok("Partial created")
+
+    except Exception as e:
+        logger.error(f"partial_payment_create_in: {e}")
+        return Err(ErrorMessage.PAYMENT_NO_FOUND.value)
 
 
 @register_action("billing-collect.payment.list.in")
@@ -229,26 +238,40 @@ def get_payment_list(filters, context):
 
 
 @register_action("billing-collect.payment.debug.in")
-@session_transaction
 def debug_payment(payment_info, context):
-    session = context.get("session")
+    with SessionManager() as session_manager:
+        payment_id = payment_info.get("payment_id")
+        has_invoices = PaymentRepository(
+            session_manager.session
+        ).exist_payment_invoice_relationship(payment_id)
 
-    payment_id = payment_info.get("payment_id")
-    has_invoices = PaymentRepository(session).exist_payment_invoice_relationship(
-        payment_id
-    )
+        if has_invoices:
+            return Err(f"Unexpected error: Payment has invoices")
 
-    if has_invoices:
-        return Err(f"Unexpected error: Payment has invoices")
+        payment_dict = payment_info.copy()
+        payment_dict.update(
+            {
+                "object_status_id": PagosCopan.CANCELADO.value,
+                "updated_by": context["email"],
+            }
+        )
+        PaymentRepository(session_manager.session).update_payment(payment_dict)
 
-    payment_dict = payment_info.copy()
-    payment_dict.update(
-        {
-            "object_status_id": PagosCopan.CANCELADO.value,
-        }
-    )
-    PaymentRepository(session).update_payment(payment_dict)
-    return Ok("Debug created")
+        try:
+
+            payment_result = PaymentRepository(session_manager).get_payment_id(
+                payment_id
+            )
+
+            DOMAIN_EVENTS[context["event"]][0]["data"] = replace_to_str(
+                payment_result.dict()
+            )
+
+            return Ok("Debug created")
+
+        except Exception as e:
+            logger.error(f"debug_payment: {e}")
+            return Err(ErrorMessage.PAYMENT_NO_FOUND.value)
 
 
 @register_action("billing-collect.payment.disassociate.in")

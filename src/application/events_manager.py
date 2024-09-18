@@ -31,4 +31,7 @@ DOMAIN_EVENTS = {
     "billing-collect.document.cancellation.in": [
         {"event": "billing-collect.document.cancellation.out", "data": ""}
     ],
+    "billing-collect.payment.debug.in": [
+        {"event": "billing-collect.payment.debugged.out", "data": []}
+    ],
 }
