@@ -53,9 +53,9 @@ model_map = {
     "ElectronicPostmark": ElectronicPostmark,
     "CustomerNameRegimenFiscal": CustomerNameRegimenFiscal,
     "CatRegimenfiscalSat": CatRegimenfiscalSat,
-    "CatMesesSat":CatMesesSat,
-    "CatPeriodicidadSat":CatPeriodicidadSat,
-    "InvoiceCuentaTerceros":InvoiceCuentaTerceros
+    "CatMesesSat": CatMesesSat,
+    "CatPeriodicidadSat": CatPeriodicidadSat,
+    "InvoiceCuentaTerceros": InvoiceCuentaTerceros
 }
 
 
@@ -65,12 +65,26 @@ def validate_invoice_detail(invoice_detail, session, errors):
         "producto_servicio_value": invoice_detail['producto_servicio_value'],
         'claveunidad_sat_field': 'claveunidad_sat',
         'clave_unidad_value': invoice_detail['clave_unidad_value'],
-        "cat_regimenfiscal_sat_field":"regimenfiscal_sat",
-        "cat_regimenfiscal_sat_value": invoice_detail['invoice_cuenta_terceros']["regimen_fiscal_tercero_value"],
     }
-    selected_validations = ['product_service', 'clave_unidad'
-        # ,'cat_regimenfiscal_sat'
-                            ]
+
+    selected_validations = ['product_service', 'clave_unidad']
+
+    if invoice_detail.get('invoice_cuenta_terceros'):
+        cuenta_terceros = invoice_detail['invoice_cuenta_terceros']
+        rfc_terceros = cuenta_terceros.get('rfc')
+        name_terceros = cuenta_terceros.get('name')
+        cp_terceros = cuenta_terceros.get('cp')
+
+        if rfc_terceros and name_terceros and cp_terceros:
+            variables.update({
+                "cat_regimenfiscal_sat_field": "regimenfiscal_sat",
+                "cat_regimenfiscal_sat_value": cuenta_terceros["regimen_fiscal_tercero_value"],
+            })
+            selected_validations.append('cat_regimenfiscal_sat')
+        else:
+            errors.append({"warning": "Se omitió la validación de 'invoice_cuenta_terceros' por falta de datos."})
+    else:
+        errors.append({"warning": "Se omitió 'invoice_cuenta_terceros' porque no está presente en los detalles."})
 
     validator = get_validator(variables, selected_validations, model_map)
     validation_errors, validated_data = validator.validate(variables, session)
@@ -87,9 +101,9 @@ def validate_invoice_detail(invoice_detail, session, errors):
         invoice_detail['cat_claveunidad_sat_id'] = cat_claveunidad_sat_id
         invoice_detail['claveunidad_sat'] = claveunidad_sat
 
-
-        # cat_regimenfiscal_sat_id = validated_data['cat_regimenfiscal_sat']['value'][0]
-        # invoice_detail['invoice_cuenta_terceros']['cat_regimenfiscal_sat_id'] = str(cat_regimenfiscal_sat_id)
+        if 'cat_regimenfiscal_sat' in validated_data:
+            cat_regimenfiscal_sat_id = validated_data['cat_regimenfiscal_sat']['value'][0]
+            invoice_detail['invoice_cuenta_terceros']['cat_regimenfiscal_sat_id'] = str(cat_regimenfiscal_sat_id)
 
 
 def validate_invoice(invoice, session, errors):
@@ -121,7 +135,7 @@ def validate_invoice(invoice, session, errors):
         "cat_invoice_subcategory_short_name_field": "short_name",
         "cat_invoice_subcategory_short_name_value": invoice["invoice_classification"]['cat_invoice_subcategory_id'],
         "cat_invoice_type_short_name_field": "short_name",
-        "cat_invoice_type_short_name_value": 'NO',  # Este valor se puede cambiar según lo que necesites
+        "cat_invoice_type_short_name_value": 'NO',
         "cat_invoice_type_subsidiary_id_field": "subsidiary_id",
         "cat_invoice_type_subsidiary_id_value": "019055d0-7a3c-7972-87f3-b52706b4fc67",
         "cat_series_field": "short_name",
@@ -131,10 +145,13 @@ def validate_invoice(invoice, session, errors):
         "cat_meses_sat_field": "meses_sat",
         "cat_meses_sat_value": invoice.get("general_public", {}).get("meses_value", None),
         "cat_periodicidad_sat_field": "periodicidad_sat",
-
         "cat_periodicidad_sat_value": invoice.get("general_public", {}).get("perioricidad_value", None),
+        "related_document_id_value": invoice["related_cfdis"][0]["related_document_id"] if invoice.get(
+            "related_cfdis") else None,
+        "cat_tiporelacion_sat_field": "tiporelacion_sat",
+        "cat_tiporelacion_sat_value": invoice["related_cfdis"][0]["cat_tiporelacion_sat_id"] if invoice.get(
+            "related_cfdis") else None
     }
-
 
     selected_validations = [
         'customer_rfc_with_name_address',
@@ -144,9 +161,12 @@ def validate_invoice(invoice, session, errors):
         'serie', 'contrato'
     ]
 
-    if invoice_fixed_data["rfc"]== Business_constants.RFC_GENERAL_PUBLIC:
+    if invoice_fixed_data["rfc"] == Business_constants.RFC_GENERAL_PUBLIC:
         selected_validations.append('meses')
         selected_validations.append('periodicidad')
+
+    if variables['related_document_id_value'] and variables['cat_tiporelacion_sat_value']:
+        selected_validations.append('tiporelacion')
 
     validator = get_validator(variables, selected_validations, model_map)
     validation_errors, validated_data = validator.validate(variables, session)
@@ -154,8 +174,12 @@ def validate_invoice(invoice, session, errors):
     if validation_errors:
         errors.append(validation_errors)
     else:
-        cat_invoice_type_id = validated_data['cat_invoice_type']['value'][0]
 
+        cat_invoice_type_id = validated_data['cat_invoice_type']['value'][0]
+        if cat_invoice_type_id:
+            invoice["invoice_classification"].update({
+                'cat_invoice_type_id': cat_invoice_type_id
+            })
 
         variables['cat_invoice_type_id_field'] = "cat_invoice_type_id"
         variables['cat_invoice_type_id_value'] = cat_invoice_type_id
@@ -170,94 +194,128 @@ def validate_invoice(invoice, session, errors):
         if validation_errors_2:
             errors.append(validation_errors_2)
         else:
-
             cat_invoice_subcategory_id = validated_data_2['cat_invoice_subcategory_id']['value'][0]
+            if cat_invoice_subcategory_id:
+                invoice["invoice_classification"].update({
+                    'cat_invoice_subcategory_id': cat_invoice_subcategory_id
+                })
             cat_invoice_operation_class_id = validated_data_2['cat_invoice_operation_class_id']['value'][0]
-            invoice["invoice_classification"].update({
-                'cat_invoice_type_id': cat_invoice_type_id,
-                'cat_invoice_subcategory_id': cat_invoice_subcategory_id,
-                'cat_invoice_operation_class_id': cat_invoice_operation_class_id
-            })
+            if cat_invoice_operation_class_id:
+                invoice["invoice_classification"].update({
+                    'cat_invoice_operation_class_id': cat_invoice_operation_class_id
+                })
 
         tax_number, tax_percentage, cat_tax_id = validated_data['tax_number']['value']
-        invoice['IVA'] = tax_number
-        invoice['tax_number'] = tax_percentage
-        invoice['tax_value'] = tax_number
-        invoice['iva_cat_taxes_id'] = cat_tax_id
+        if tax_number:
+            invoice.update({
+                'IVA': tax_number,
+                'tax_number': tax_percentage,
+                'tax_value': tax_number,
+                'iva_cat_taxes_id': cat_tax_id
+            })
 
         cat_formapago_sat_id, formapago_sat = validated_data['forma_pago']['value']
-        invoice['forma_pago_value'] = formapago_sat
-        invoice['cat_formapago_sat_id'] = cat_formapago_sat_id
+        if cat_formapago_sat_id:
+            invoice.update({
+                'forma_pago_value': formapago_sat,
+                'cat_formapago_sat_id': cat_formapago_sat_id
+            })
 
         short_name, cat_serie_id = validated_data['serie']['value']
-        invoice['short_name'] = short_name
-        invoice['cat_serie_id'] = cat_serie_id
+        if short_name:
+            invoice.update({
+                'short_name': short_name,
+                'cat_serie_id': cat_serie_id
+            })
 
         state, street, neighborhood, outdoor_number, indoor_number, country, locality, borough, zip_code = \
             validated_data['cp']['value']
-        invoice['invoice_fixed_data'].update({
-            'state': state,
-            'street': street,
-            'neighborhood': neighborhood,
-            'outdoor_number': outdoor_number,
-            'indoor_number': indoor_number,
-            'country': country,
-            'locality': locality,
-            'borough': borough,
-            'city': locality,
-            'zip_code': zip_code
-        })
-        if invoice_fixed_data["rfc"]== Business_constants.RFC_GENERAL_PUBLIC:
-            cat_meses_sat_id, meses_sat = validated_data['meses']['value']
-            cat_periodicidad_sat_id, periodicidad_sat = validated_data['periodicidad']['value']
-            invoice['general_public'].update({
-                "cat_meses_sat_id":cat_meses_sat_id,
-                "meses_sat":meses_sat,
-                "cat_periodicidad_sat_id":cat_periodicidad_sat_id,
-                "periodicidad_sat":periodicidad_sat
+        if zip_code:
+            invoice['invoice_fixed_data'].update({
+                'state': state,
+                'street': street,
+                'neighborhood': neighborhood,
+                'outdoor_number': outdoor_number,
+                'indoor_number': indoor_number,
+                'country': country,
+                'locality': locality,
+                'borough': borough,
+                'city': locality,
+                'zip_code': zip_code
             })
 
+        if invoice_fixed_data["rfc"] == Business_constants.RFC_GENERAL_PUBLIC:
+            cat_meses_sat_id, meses_sat = validated_data['meses']['value']
+            cat_periodicidad_sat_id, periodicidad_sat = validated_data['periodicidad']['value']
+            if cat_meses_sat_id:
+                invoice['general_public'].update({
+                    "cat_meses_sat_id": cat_meses_sat_id,
+                    "meses_sat": meses_sat,
+                    "cat_periodicidad_sat_id": cat_periodicidad_sat_id,
+                    "periodicidad_sat": periodicidad_sat
+                })
+
         cat_usocfdi_sat_id, usocfdi_sat = validated_data['usocfdi_sat']['value']
-        invoice['invoice_fixed_data'].update({
-            'usocfdi_sat': usocfdi_sat,
-            'cat_usocfdi_sat_id': cat_usocfdi_sat_id
-        })
+        if cat_usocfdi_sat_id:
+            invoice['invoice_fixed_data'].update({
+                'usocfdi_sat': usocfdi_sat,
+                'cat_usocfdi_sat_id': cat_usocfdi_sat_id
+            })
 
         cat_metodopago_sat_id, short_name = validated_data['metodo_pago']['value']
-        invoice.update({
-            'cat_metodopago_sat_id': cat_metodopago_sat_id,
-            'metodo_pago_value': short_name
-        })
+        if cat_metodopago_sat_id:
+            invoice.update({
+                'cat_metodopago_sat_id': cat_metodopago_sat_id,
+                'metodo_pago_value': short_name
+            })
 
         cat_moneda_sat_id, short_name = validated_data['moneda']['value']
-        invoice.update({
-            'cat_moneda_sat_id': cat_moneda_sat_id,
-            'moneda_value': short_name
-        })
+        if cat_moneda_sat_id:
+            invoice.update({
+                'cat_moneda_sat_id': cat_moneda_sat_id,
+                'moneda_value': short_name
+            })
 
         company_id = validated_data['ri']['value'][0]
-        invoice.update({
-            'company_id': company_id,
-        })
+        if company_id:
+            invoice.update({
+                'company_id': company_id,
+            })
 
         customer_name_id, customer_id, customer_address_id, name, cat_regimenfiscal_sat_id, regimenfiscal_sat = \
             validated_data['customer_rfc_with_name_address']['value']
-        invoice['invoice_fixed_data'].update({
-            'customer_name_id': customer_name_id,
-            'customer_id': customer_id,
-            'customer_address_id': customer_address_id,
-            'name': name,
-            'regimen_fiscal_value': regimenfiscal_sat,
-            'cat_regimenfiscal_sat_id': cat_regimenfiscal_sat_id,
-        })
+        if customer_name_id:
+            invoice['invoice_fixed_data'].update({
+                'customer_name_id': customer_name_id,
+                'customer_id': customer_id,
+                'customer_address_id': customer_address_id,
+                'name': name,
+                'regimen_fiscal_value': regimenfiscal_sat,
+                'cat_regimenfiscal_sat_id': cat_regimenfiscal_sat_id,
+            })
 
         cat_payment_invoice_id = validated_data['cat_payment_invoice']['value'][0]
-        invoice["invoice_classification"].update({
-            'cat_payment_invoice_id': cat_payment_invoice_id
-        })
+        if cat_payment_invoice_id:
+            invoice["invoice_classification"].update({
+                'cat_payment_invoice_id': cat_payment_invoice_id
+            })
 
         contract_id = validated_data['contrato']['value'].contract_id
-        invoice['contracts'][0]['contract_id'] = contract_id
+        if contract_id:
+            invoice['contracts'][0]['contract_id'] = contract_id
+
+        if variables['related_document_id_value'] and variables['cat_tiporelacion_sat_value']:
+            cat_tiporelacion_sat_id = validated_data['tiporelacion']['value'][0]
+            if cat_tiporelacion_sat_id:
+                invoice["related_cfdis"][0].update({
+                    'cat_tiporelacion_sat_id': cat_tiporelacion_sat_id
+                })
+            else:
+
+                invoice["related_cfdis"] = []
+        else:
+
+            invoice["related_cfdis"] = []
 
 
 def build_invoices(session, invoice_request, errors):

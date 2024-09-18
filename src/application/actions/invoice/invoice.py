@@ -238,7 +238,7 @@ def process_invoice_data(data, context):
 
                     # Procesar relaciones CFDI
                     if global_invoice.get("related_cfdis"):
-                        process_related_cfdis(global_invoice, email, repository)
+                        process_related_cfdis(global_invoice, email, repository,session_manager)
 
                     # Insertar datos fijos de la factura
                     data_invoice_fixed.created_by = email
@@ -343,9 +343,9 @@ def process_contracts(global_invoice, session_manager):
             raise Exception(f"Error processing contract: {str(e)}")
 
 
-def process_related_cfdis(global_invoice, email, repository):
+def process_related_cfdis(global_invoice, email, repository,session_manager):
     """ Procesa los CFDIs relacionados con la factura """
-    cfdi_repository = CFDIRepository()
+    cfdi_repository = CFDIRepository(session_manager)
 
     for relationship in global_invoice.get("related_cfdis", []):
         relationship["object_status_id"] = Generico.ACTIVO.value

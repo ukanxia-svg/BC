@@ -1,7 +1,6 @@
 import json
 from uuid_extensions import uuid7
 
-
 from domain.utils.business_constants import Business_constants
 
 
@@ -44,8 +43,9 @@ def build_invoice_data(records):
                 "cat_periodicidad_sat_id": "",
                 "perioricidad_value": record.get("IO_PERIODICIDAD", ""),
                 "year": record.get("IO_YEAR", ""),
+                "cat_document_type_id":'019051c3-b390-7e3a-bf88-1eb4b8bd424d'
             }
-        invoice_id=str(uuid7())
+        invoice_id = str(uuid7())
         invoice = {
             "invoice_id": invoice_id,
             "total": str(total),  # Total incluyendo IVA por detalle
@@ -69,7 +69,16 @@ def build_invoice_data(records):
             "regimen_fiscal_emisor_value": "",
             "cost_center": record.get("CC", ""),
             "general_public": general_public,
-            "related_cfdis": [],
+            "related_cfdis": [
+                {
+                    "cfdi_relationship_id": str(uuid7()),
+                    "document_id": invoice_id,
+                    "related_document_id": record.get("UUID", None),
+                    "cat_document_type_id": '019051c3-b390-7e3a-bf88-1eb4b8bd424d',  # Factura
+                    "cat_tiporelacion_sat_id": record.get("TIPORELACION", None),
+                    "is_cancellation": "true"
+                }
+            ],
             "invoice_fixed_data": {
                 "invoice_fixed_data_id": str(uuid7()),
                 "customer_id": "",
@@ -103,14 +112,14 @@ def build_invoice_data(records):
                 "cat_payment_invoice_id": record.get("TIPOINGRESO", "")
             },
             "cat_serie_id": "",
-            "serie_value":  record.get("SERIE", ""),
-            "requesting_user":record.get("SOLICITAFACT",""),
+            "serie_value": record.get("SERIE", ""),
+            "requesting_user": record.get("SOLICITAFACT", ""),
             "contracts": [
                 {
                     "contract_invoice_id": str(uuid7()),
                     "invoice_id": invoice_id,
                     "contract_id": record.get("CONTRATO"),
-                    "amount_to_bill": subTotal,#Revisar
+                    "amount_to_bill": subTotal,  # Revisar
                     "percentage": 100,
                     "total_amount": total,
                     "subtotal_amount": subTotal,
@@ -120,7 +129,7 @@ def build_invoice_data(records):
         }
 
         for child in record.get("BatchInvoiceDetailData", []):
-            invoice_detail_id=str(uuid7())
+            invoice_detail_id = str(uuid7())
             detail = {
                 "invoice_detail_id": invoice_detail_id,
                 "objeto_impuesto": "",
@@ -141,8 +150,8 @@ def build_invoice_data(records):
                 "decimals": "",
                 "invoice_cuenta_terceros": {
                     "invoice_cuenta_terceros_id": str(uuid7()),
-                    "invoice_id":invoice_id,
-                    "invoice_detail_id":invoice_detail_id,
+                    "invoice_id": invoice_id,
+                    "invoice_detail_id": invoice_detail_id,
                     "rfc": record.get("RFC_CA", ""),
                     "name": record.get("RAZON_CA", ""),
                     "cp": record.get("CP_CA", ""),
@@ -157,40 +166,3 @@ def build_invoice_data(records):
         invoice_data.append(invoice)
 
     return json.dumps({"invoice": invoice_data}, indent=4)
-
-# # Ejemplo de uso:
-# records = [
-#     {
-#         "ID": "Jorge",
-#         "RFC": "XAXX010101000",
-#         "OBSERVACIONES": "ALQUILER PLANTA GENERADORA ENERGIA, LQCM, COMPLEMENTO MAYO 2024",
-#         "TASA_IVA": "0.16",
-#         "CC": "2497",
-#         "MONEDA": "MXN",
-#         "FORMA": "99",
-#         "RI": "500",
-#         "AREA": "GCTER",
-#         "TIPOCAMBIO": "1",
-#         "TIPOINGRESO": "demo",
-#         "TIPOFACT": "NOXXX",
-#         "SUBTIPOFACT": "SPIXXX",
-#         "CLASEOPERACION": "GAFSXXX",
-#         "CP": "64410",
-#         "SOLICITAFACT": "1120400",
-#         "USO": "G03",
-#         "MPAGO": "PPD",
-#         "SERIE": "AZ",
-#         "BatchInvoiceDetailData": [
-#             {
-#                 "CANTIDAD": "1",
-#                 "PRECIOUNITARIO": "29480",
-#                 "DESCUENTO": "0",
-#                 "PRODUCTO": "14111704",
-#                 "MEDIDA": "H87",
-#                 "CONCEPTO": "ALQUILER PLANTA GENERADORA ENERGIA, LQCM, COMPLEMENTO MAYO 2024"
-#             }
-#         ]
-#     }
-# ]
-#
-# print(build_invoice_data(records))

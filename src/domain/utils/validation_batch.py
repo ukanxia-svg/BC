@@ -6,6 +6,7 @@ from sqlalchemy.sql import operators
 
 from application.actions.invoice.invoice import validate_balance_contract
 from domain.entities.catalogs.cat_claveunidad_sat import CatClaveunidadSat
+from domain.entities.catalogs.cat_documents_type import CatDocumentsType
 from domain.entities.catalogs.cat_formapago_sat import CatFormaPagoSat
 from domain.entities.catalogs.cat_invoice_operation_class import (
     CatInvoiceOperationClass,
@@ -23,12 +24,15 @@ from domain.entities.catalogs.cat_productos_servicios_sat import (
 from domain.entities.catalogs.cat_regimenfiscal_sat import CatRegimenfiscalSat
 from domain.entities.catalogs.cat_series import CatSeries
 from domain.entities.catalogs.cat_taxes import CatTaxes
+from domain.entities.catalogs.cat_tiporelacion_sat import CatTiporelacionSat
 from domain.entities.catalogs.cat_usocfdi_sat import CatUsocfdiSat
 from domain.entities.companies.company import Company
 from domain.entities.contracts.contracts import Contract
 from domain.entities.customers.customer_address import CustomerAddress
 from domain.entities.customers.customer_names import CustomerNames
 from domain.entities.customers.customers import Customers
+from domain.entities.invoice.electronic_postmark import ElectronicPostmark
+from domain.entities.invoice.invoices import Invoices
 from domain.repositories.base_repository import BaseRepository, criteria_with_operators
 from domain.utils.business_constants import Business_constants
 from domain.utils.constants import ErrorCode
@@ -41,7 +45,7 @@ def validate_main_record_fields(record, errors):
     fields_to_validate = [
         "RFC", "ID", "TASA_IVA", "MONEDA", "RI", "TIPOINGRESO", "TIPOFACT",
         "SUBTIPOFACT", "CLASEOPERACION", "CP", "USO", "MPAGO", "SERIE",
-        "OBSERVACIONES", "FORMA", "AREA", "SOLICITAFACT","CONTRATO"
+        "OBSERVACIONES", "FORMA", "AREA", "SOLICITAFACT", "CONTRATO"
     ]
 
     for field in fields_to_validate:
@@ -50,6 +54,20 @@ def validate_main_record_fields(record, errors):
                 "error": True,
                 "code": f"MISSING_{field}"
             }
+
+
+def validate_invoice_cuenta_terceros(record, errors):
+    required_cuenta_terceros_fields = ["RFC_CA", "RAZON_CA", "REGIMEN_CA", "CP_CA"]
+
+    has_any_cuenta_terceros_field = any(record.get(field) for field in required_cuenta_terceros_fields)
+
+    if has_any_cuenta_terceros_field:
+        for field in required_cuenta_terceros_fields:
+            if not record.get(field):
+                errors[field] = {
+                    "error": True,
+                    "code": f"MISSING_{field}"
+                }
 
 
 def validate_batch_invoice_details(record, errors, sm):
@@ -88,7 +106,7 @@ def validate_batch_invoice_details(record, errors, sm):
         try:
             with SessionManager() as session_manager:
                 available_to_bill, failed_contract_name = validate_balance_contract(
-                    record['CONTRATO'], subtotal_calculado, session_manager,'short_name'
+                    record['CONTRATO'], subtotal_calculado, session_manager, 'short_name'
                 )
                 print(available_to_bill, failed_contract_name)
                 if not available_to_bill:
@@ -109,14 +127,13 @@ def validate_contrato_based_on_cc(record, errors):
     contrato = record.get('CONTRATO')
 
     if not cc or cc.strip() == '':
-        # Si CC está vacío o no existe, CONTRATO es obligatorio
+
         if not contrato or contrato.strip() == '':
             errors['CONTRATO'] = {
                 "error": True,
                 "code": "CONTRATO_REQUIRED"
             }
     else:
-        # Si CC tiene un valor, podemos eliminar CONTRATO si es que existe y está vacío
         if not contrato or contrato.strip() == '':
             record.pop('CONTRATO', None)
 
@@ -192,7 +209,6 @@ def validate_price(record):
                 "error": True,
                 "code": "INVALID_PRICE"
             }
-
 
 
 def validate_discount(record):
@@ -283,6 +299,7 @@ def clean_record_value(value):
         return ""
     return value
 
+
 def validate(
         session,
         model,
@@ -294,6 +311,8 @@ def validate(
         selected_columns=None,
         distinct_results=False,
 ):
+    if(data_key=='ID'):
+        print("id")
     filters = criteria_with_operators(model, criteria)
     if not filters:
         errors[data_key] = {"error": True, "code": "DATA_NOT_FOUND"}
@@ -312,9 +331,7 @@ def validate(
     return result
 
 
-global_data_storage = {}
-
-def validate_field(field_name, record, session, errors, data,data_storage={}):
+def validate_field(field_name, record, session, errors, data, data_storage={}):
     field_validations = {
         "RFC": {
             "model": CustomerNames,
@@ -329,7 +346,7 @@ def validate_field(field_name, record, session, errors, data,data_storage={}):
                 "short_name": (operators.eq, clean_record_value(record.get("ID"))),
                 "object_status_id": (
                     operators.eq,
-                    "01905186-4ff0-7041-93a3-404eff394ff9",
+                    "01905186-4fed-7080-aeee-9c71a939f69a",
                 ),
             },
             "joins": None,
@@ -459,7 +476,7 @@ def validate_field(field_name, record, session, errors, data,data_storage={}):
                 "cat_invoice_operation_class_id": "cat_invoice_operation_class_id"
             },
         },
-        "CONTRATO":{
+        "CONTRATO": {
             "model": Contract,
             "criteria": {"short_name": (operators.eq, clean_record_value(record.get("CONTRATO")))},
             "joins": None,
@@ -589,6 +606,28 @@ def validate_field(field_name, record, session, errors, data,data_storage={}):
             "additional_criteria": None,
             "required": True,
         },
+        "ELECTRONIC_POSTMARK": {
+            "model": ElectronicPostmark,
+            "criteria": {"meses_sat": (operators.eq, clean_record_value(record.get("UUID")))},
+            "joins": None,
+            "additional_criteria": None,
+            "required": True,
+        },
+        "INVOICES": {
+            "model": Invoices,
+            "criteria": {"meses_sat": (operators.eq, clean_record_value(record.get("UUID")))},
+            "joins": None,
+            "additional_criteria": None,
+            "required": True,
+        },
+        "CUSTOMERS": {
+            "model": Customers,
+            "criteria": {"meses_sat": (operators.eq, clean_record_value(record.get("UUID")))},
+            "joins": None,
+            "additional_criteria": None,
+            "required": True,
+        }
+
     }
 
     validation = field_validations.get(field_name)
@@ -617,7 +656,7 @@ def validate_field(field_name, record, session, errors, data,data_storage={}):
                             data[update_target][json_field] = str(res[result_field])
                         else:
                             data[json_field] = str(res[result_field])
-        # Guardar la información de "ID" en la variable global
+
         if field_name == "ID":
             data_storage["ID"] = result
             print(f"Información guardada en data_storage (ID): {data_storage}")
@@ -634,28 +673,26 @@ def validate_field(field_name, record, session, errors, data,data_storage={}):
             data_storage["TASA_IVA"] = result
             print(f"Información guardada en data_storage (TASA_IVA): {data_storage}")
 
+        if data_storage.get("ID") and data_storage.get("CONTRATO") and data_storage.get(
+                "TASA_IVA") and data_storage.get("MONEDA"):
 
-        # Validar si los datos necesarios están presentes
-        if data_storage.get("ID") and data_storage.get("CONTRATO") and data_storage.get("TASA_IVA") and data_storage.get("MONEDA"):
-            # Información de ID y CONTRATO
             id_info = data_storage['ID'][0] if isinstance(data_storage['ID'], list) else data_storage['ID']
-            contrato_info = data_storage['CONTRATO'][0] if isinstance(data_storage['CONTRATO'], list) else data_storage['CONTRATO']
+            contrato_info = data_storage['CONTRATO'][0] if isinstance(data_storage['CONTRATO'], list) else data_storage[
+                'CONTRATO']
 
-            # Información de TASA_IVA y MONEDA
-            iva_info = data_storage['TASA_IVA'][0] if isinstance(data_storage['TASA_IVA'], list) else data_storage['TASA_IVA']
-            moneda_info = data_storage['MONEDA'][0] if isinstance(data_storage['MONEDA'], list) else data_storage['MONEDA']
+            iva_info = data_storage['TASA_IVA'][0] if isinstance(data_storage['TASA_IVA'], list) else data_storage[
+                'TASA_IVA']
+            moneda_info = data_storage['MONEDA'][0] if isinstance(data_storage['MONEDA'], list) else data_storage[
+                'MONEDA']
 
-            # Extraer valores relevantes
             id_customer_id = id_info.get('customer_id')
             contrato_customer_id = contrato_info.get('customer_id')
             contrato_moneda_id = contrato_info.get('cat_moneda_sat_id')
             contrato_iva_id = contrato_info.get('cat_tax_id')
 
-            # Extraer los valores de TASA_IVA y MONEDA
             id_iva_info = iva_info.get('cat_tax_id')
             id_moneda_info = moneda_info.get('cat_moneda_sat_id')
 
-            # Validación de customer_id entre ID y CONTRATO
             if id_customer_id == contrato_customer_id:
                 print("Validación exitosa: El customer_id en ID y CONTRATO coinciden.")
             else:
@@ -665,7 +702,6 @@ def validate_field(field_name, record, session, errors, data,data_storage={}):
                     "code": "CONTRACT_ID_MISMATCH",
                 }
 
-            # Validación de cat_tax_id entre CONTRATO y TASA_IVA
             if contrato_iva_id == id_iva_info:
                 print("Validación exitosa: El cat_tax_id en CONTRATO y TASA_IVA coinciden.")
             else:
@@ -674,8 +710,6 @@ def validate_field(field_name, record, session, errors, data,data_storage={}):
                     "error": True,
                     "code": "TAX_ID_MISMATCH",
                 }
-
-            # Validación de cat_moneda_sat_id entre CONTRATO y MONEDA
             if contrato_moneda_id == id_moneda_info:
                 print("Validación exitosa: El cat_moneda_sat_id en CONTRATO y MONEDA coinciden.")
             else:
@@ -684,17 +718,151 @@ def validate_field(field_name, record, session, errors, data,data_storage={}):
                     "error": True,
                     "code": "MONEDA_ID_MISMATCH",
                 }
-
-            # Limpieza o manejo de errores
             if errors:
                 print(f"Errores detectados: {errors}")
             else:
-                data_storage.clear()  # Limpiar almacenamiento local para la próxima iteración
+                pass
+                # data_storage.clear()
+
 
         else:
             print("Faltan datos para realizar la validación.")
 
 
+def validation_for_cfdis_relationship(record, session, errors, data_storage={}):
+    uuid_postmark = record.get("UUID")
+    tiporelacion_sat = record.get("TIPORELACION")
+
+    if not uuid_postmark and not tiporelacion_sat:
+        return
+
+    if uuid_postmark and not tiporelacion_sat:
+        errors["TIPORELACION"] = {
+            "error": True,
+            "value": tiporelacion_sat,
+            "code": "TIPORELACION_REQUIRED",
+            "message": "TIPORELACION es requerido cuando UUID está presente."
+        }
+        return
+
+    if tiporelacion_sat and not uuid_postmark:
+        errors["UUID"] = {
+            "error": True,
+            "value": uuid_postmark,
+            "code": "UUID_REQUIRED",
+            "message": "UUID es requerido cuando TIPORELACION está presente."
+        }
+        return
+
+    try:
+        if uuid_postmark:
+            uuid_result = validate(
+                session,
+                ElectronicPostmark,
+                {"uuid_postmark": (operators.eq, uuid_postmark)},
+                errors,
+                "UUID",
+                joins=[
+                    (CatDocumentsType, ElectronicPostmark.cat_document_type_id, CatDocumentsType.cat_document_type_id)
+                ],
+                additional_criteria={
+                    CatDocumentsType: {
+                        "long_name": (operators.eq, 'FACTURA')
+                    }
+                }
+            )
+            if not uuid_result:
+                errors["UUID"] = {
+                    "error": True,
+                    "value": uuid_postmark,
+                    "code": "UUID_NOT_FOUND"
+                }
+                return
+
+            invoice_id = uuid_result[0].get('cfdi_id')
+
+            if invoice_id:
+                customer_result = validate(
+                    session,
+                    Invoices,
+                    {"invoice_id": (operators.eq, invoice_id)},
+                    errors,
+                    "UUID"
+                )
+                if not customer_result:
+                    errors["UUID"] = {
+                        "error": True,
+                        "value": uuid_postmark,
+                        "code": "INVOICE_NOT_FOUND"
+                    }
+                    return
+
+                customer_id = customer_result[0].get('customer_id')
+                if customer_id:
+                    customer_result = validate(
+                        session,
+                        Customers,
+                        {"customer_id": (operators.eq, customer_id)},
+                        errors,
+                        "UUID"
+                    )
+                    if not customer_result:
+                        errors["UUID"] = {
+                            "error": True,
+                            "value": uuid_postmark,
+                            "code": "CUSTOMER_NOT_FOUND"
+                        }
+                    else:
+                        data_storage["CUSTOMER"] = customer_result
+                        print(customer_result, 'customer_result')
+
+    except Exception as e:
+        errors["UUID"] = {
+            "error": True,
+            "value": uuid_postmark,
+            "code": "VALIDATION_UUID_POSTMARK_ERROR",
+            "message": str(e)
+        }
+
+    try:
+        if tiporelacion_sat:
+            tiporelacion_result = validate(
+                session,
+                CatTiporelacionSat,
+                {"tiporelacion_sat": (operators.eq, tiporelacion_sat)},
+                errors,
+                "TIPORELACION"
+            )
+
+            if not tiporelacion_result:
+                errors["TIPORELACION"] = {
+                    "error": True,
+                    "value": tiporelacion_sat,
+                    "code": "TIPORELACION_NOT_FOUND"
+                }
+
+    except Exception as e:
+        errors["TIPORELACION"] = {
+            "error": True,
+            "value": tiporelacion_sat,
+            "code": "VALIDATION_ERROR",
+            "message": str(e)
+        }
+
+
+def validate_customer(data_storage,errors,record):
+    print(data_storage)
+    if data_storage.get("ID") and data_storage.get("CUSTOMER"):
+        id_info = data_storage['ID'][0] if isinstance(data_storage['ID'], list) else data_storage['ID']
+        id_customer = data_storage['CUSTOMER'][0] if isinstance(data_storage['CUSTOMER'], list) else data_storage['CUSTOMER']
+        if id_info.get('customer_id') !=id_customer.get('customer_id'):
+            errors["CONTRATO"] = {
+                "error": True,
+                "value": record.get('CONTRATO'),
+                "code": "VALIDATION_ERROR",
+            }
+        print(id_info)
+        print(id_customer)
 
 
 def batch_validation(session, data, errors):
@@ -704,10 +872,9 @@ def batch_validation(session, data, errors):
     for record in data:
         record_errors = {}
         updates = []
-        # Inicialización de data_storage para cada factura
+
         data_storage = {}
 
-        # Validaciones específicas de tu lógica previa
         validate_public_general(record, session, record_errors)
 
         for field_name in list(record.keys()):
@@ -736,6 +903,8 @@ def batch_validation(session, data, errors):
             else:
                 validate_field(field_name, record, session, record_errors, record, data_storage)
 
+        validate_invoice_cuenta_terceros(record, record_errors)
+
         validate_rfc(record)
         validate_observations(record)
         validate_exchange_rate(record)
@@ -747,6 +916,9 @@ def batch_validation(session, data, errors):
         validate_contrato_based_on_cc(record, record_errors)
         validate_public_general(record, session, record_errors)
 
+        validation_for_cfdis_relationship(record, session, record_errors, data_storage)
+
+        validate_customer(data_storage,record_errors,record)
         if record_errors:
             updates.append((record, record_errors))
 
