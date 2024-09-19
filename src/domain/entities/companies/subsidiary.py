@@ -19,3 +19,5 @@ class Subsidiaries(ModelBase, table=True):
     subsidiary_type_id: uuid.UUID = Field(default=None)
     zip_code: str = Field(default=None)
     const_centre: str = Field(default=None)
+    cat_country_id: uuid.UUID = Field(default=None)
+    cat_state_id: uuid.UUID = Field(default=None)
