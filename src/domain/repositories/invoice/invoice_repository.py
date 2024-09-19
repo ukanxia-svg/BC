@@ -40,6 +40,8 @@ from domain.entities.contracts.contracts_invoice import ContractsInvoice
 from domain.utils.status_enums import Facturas, Generico, NotasDeCredito
 from domain.entities.invoice.electronic_postmark import ElectronicPostmark
 from domain.entities.catalogs.cat_conversion_type import cat_conversion_type
+from domain.entities.invoice.invoice_classification import InvoiceClassification
+from domain.entities.catalogs.cat_payment_invoice import CatPaymentInvoice
 from domain.entities.promissory_note.invoice_promissory_note import (
     InvoicePromissoryNote,
 )
@@ -112,64 +114,98 @@ class InvoiceRepository(BaseRepository):
 
     def get_invoice_detail_by_invoice_id(self, invoice_id):
 
-        invoice_detail = InvoiceDetails.__table__
-
-        cat_claveunidad_sat = Table(
-            "cat_claveunidad_sat",
-            self.metadata,
-            autoload_with=self.session.session.bind,
-            schema=SCHEMA_BILLING,
-        )
-
-        cat_productos_servicios_sat = Table(
-            "cat_productos_servicios_sat",
-            self.metadata,
-            autoload_with=self.session.session.bind,
-            schema=SCHEMA_BILLING,
-        )
-
-        stmt = (
+        query = (
             select(
-                invoice_detail.c.invoice_id,
-                invoice_detail.c.invoice_detail_id,
-                invoice_detail.c.quantity,
-                invoice_detail.c.unit_price,
-                invoice_detail.c.total,
-                invoice_detail.c.description,
-                invoice_detail.c.iva_amount,
-                invoice_detail.c.ieps_amount,
-                invoice_detail.c.iva_amount_withheld,
-                invoice_detail.c.cat_claveunidad_sat_id,
-                invoice_detail.c.cat_producto_servicio_id,
-                invoice_detail.c.ieps_cat_taxes_id,
-                invoice_detail.c.withheld_iva_cat_taxes_id,
-                invoice_detail.c.cuenta_predial_numero,
-                invoice_detail.c.objeto_impuesto,
-                invoice_detail.c.discount,
-                invoice_detail.c.numero_identificacion,
-                invoice_detail.c.object_status_id,
-                cat_claveunidad_sat.c.claveunidad_sat,
-                cat_claveunidad_sat.c.description.label("claveunidad_description"),
-                cat_productos_servicios_sat.c.cat_producto_servicio,
-                cat_productos_servicios_sat.c.descripcion.label(
-                    "productos_servicios_description"
-                ),
+                Invoices.invoice_id,
+                Invoices.date_invoice,
+                Invoices.iva_amount,
+                Invoices.iva_amount_withheld,
+                Invoices.ieps_amount,
+                Invoices.exchange_rate,
+                Invoices.payment_condition,
+                CatPaymentInvoice.cat_payment_invoice_id,
+                Invoices.observations,
+                Invoices.folio,
+                Invoices.is_electronic,
+                Invoices.total,
+                Invoices.subtotal,
+                Invoices.cost_center,
+                Invoices.cat_serie_id,
+                CatTaxes.cat_tax_id,
+                Invoices.cat_moneda_sat_id,
+                InvoiceFixData.cat_usocfdi_sat_id,
+                InvoiceFixData.name.label("customer"),
+                Contract.name.label("contract_name"),
+                Contract.name.label("contract_name"),
+                CustomerNames.customer_name,
+                InvoiceFixData.short_name,
+                InvoiceFixData.customer_id,
+                InvoiceFixData.rfc,
+                CatStatus.name.label("status"),
+                CatMonedaSat.name.label("currency"),
+                CatMonedaSat.short_name.label("cat_moneda_sat"),
+                Invoices.company_id,
+                Company.issuing_company_id,
+                Company.name.label("company"),
+                CatMetodoPagoSat.cat_metodopago_sat_id.label("metodo_pago"),
+                CatFormaPagoSat.cat_formapago_sat_id.label("forma_pago"),
+                ContractsInvoice.contract_id,
+                InvoiceClassification.cat_invoice_type_id,
+                InvoiceClassification.cat_invoice_subcategory_id,
+                InvoiceClassification.cat_invoice_operation_class_id,
+                InvoiceDetails.quantity,
+                InvoiceDetails.unit_price,
+                InvoiceDetails.cat_claveunidad_sat_id,
+                InvoiceDetails.cat_producto_servicio_id,
+                InvoiceDetails.discount,
             )
-            .select_from(
-                invoice_detail.join(
-                    cat_claveunidad_sat,
-                    cat_claveunidad_sat.c.cat_claveunidad_sat_id
-                    == invoice_detail.c.cat_claveunidad_sat_id,
-                ).join(
-                    cat_productos_servicios_sat,
-                    cat_productos_servicios_sat.c.cat_producto_servicio_id
-                    == invoice_detail.c.cat_producto_servicio_id,
-                )
+            .join(InvoiceFixData, Invoices.invoice_id == InvoiceFixData.invoice_id)
+            .join(Company, Invoices.company_id == Company.company_id)
+            .join(CatTaxes, Invoices.iva_cat_taxes_id == CatTaxes.cat_tax_id)
+            .join(
+                CatMonedaSat,
+                Invoices.cat_moneda_sat_id == CatMonedaSat.cat_moneda_sat_id,
             )
-            .where(invoice_detail.c.invoice_id == invoice_id)
-        )
-        results = self.session.session.execute(stmt).fetchall()
+            .join(
+                CatMetodoPagoSat,
+                Invoices.cat_metodopago_sat_id
+                == CatMetodoPagoSat.cat_metodopago_sat_id,
+            )
+            .join(
+                CatFormaPagoSat,
+                Invoices.cat_formapago_sat_id == CatFormaPagoSat.cat_formapago_sat_id,
+            )
+            .join(
+                ObjectStatus, Invoices.object_status_id == ObjectStatus.object_status_id
+            )
+            .join(CatStatus, ObjectStatus.cat_status_id == CatStatus.cat_status_id)
+            .join(
+                CustomerNames,
+                InvoiceFixData.customer_name_id == CustomerNames.customer_name_id,
+            )
+            .join(
+                ContractsInvoice,
+                ContractsInvoice.invoice_id == Invoices.invoice_id,
+                isouter=True,
+            )
+            .join(
+                Contract,
+                Contract.contract_id == ContractsInvoice.contract_id,
+                isouter=True,
+            )
+            .join(InvoiceDetails, 
+                  InvoiceDetails.invoice_id == Invoices.invoice_id,
+                  isouter=True)  
+             # JOIN con InvoiceClassification usando invoice_id
+        .join(InvoiceClassification, Invoices.invoice_id == InvoiceClassification.invoice_id, isouter=True)
+        # JOIN con CatPaymentInvoice usando cat_payment_invoice_id
+        .join(CatPaymentInvoice, InvoiceClassification.cat_payment_invoice_id == CatPaymentInvoice.cat_payment_invoice_id, isouter=True)
+        ).where(Invoices.invoice_id == invoice_id)
+        logger.info(select)
+        results = self.session.session.execute(query).fetchall()
         return results
+    
+    
 
     def get_invoices_base_all(self):
         invoices = Invoices.__table__

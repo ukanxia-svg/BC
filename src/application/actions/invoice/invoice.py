@@ -962,13 +962,11 @@ def invoice_detail_list_by_invoice_id(data, context):
         with SessionManager() as session_manager:
             repository = InvoiceRepository(InvoiceDetails, session_manager)
             results = repository.get_invoice_detail_by_invoice_id(invoice_id)
-
-            formatted_results = [
-                replace_to_str(
-                    {column: getattr(result, column) for column in result._fields}
-                )
-                for result in results
-            ]
+            print(results)
+        formatted_results = [
+            replace_to_str(result)  # Asumiendo que result ya es un diccionario
+            for result in results
+        ]
 
         return Ok(formatted_results)
     except Exception as e:
