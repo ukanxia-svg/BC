@@ -1,3 +1,94 @@
+## 0.90.0 (2024-09-19)
+
+### Feat
+
+- **CU-86dup6gnr_Payment-Domain-Event_SAMP**: Nuevo evento de Dominio para Nuevo Pago
+
+### Fix
+
+- **CU-86dup6gnr_Payment-Domain-Event_SAMP**: Eventos de Dominio para el Flujo de Pagos
+- **CU-86dup6gnr_Payment-Domain-Event_SAMP**: Se genera el evento de Dominio para la Desasociacion de Cliente en Pagos
+- **CU-86dup6gnr_Payment-Domain-Event_SAMP**: Se añade el evento de Dominio para la Asociación de clientes
+- **CU-86dup6gnr_Payment-Domain-Event_SAMP**: Se genrra el evento de Dominio para Depuracion de Pagos
+
+## 0.89.0 (2024-09-17)
+
+### Feat
+
+- Se agregó validcion de decimales para el xml de factura
+
+### Fix
+
+- invoice_details importe
+
+## 0.88.6 (2024-09-17)
+
+### Refactor
+
+- cambios en estructura de mensaje para evitar variables de S3 en codigo
+
+## 0.88.5 (2024-09-17)
+
+### Fix
+
+- :bug: Se modifican los object status de customer names y address
+- :bug: Correccion insercion de invoice
+
+## 0.88.4 (2024-09-17)
+
+### Fix
+
+- se agregan relationShip eliminados
+
+## 0.88.3 (2024-09-13)
+
+### Fix
+
+- nueva version de protobus 2.55.2
+
+## 0.88.2 (2024-09-13)
+
+### Fix
+
+- cambio de nombre de evento, probado
+- se modifica nombre de evento de descarga para cumplir con el formato establecido
+
+## 0.88.1 (2024-09-13)
+
+### Fix
+
+- Added field to call
+- Changed event name
+
+## 0.88.0 (2024-09-13)
+
+### Feat
+
+- actualizacion a ds-protobus 2.55.0
+- generacion de token de descarga de archivos
+
+### Fix
+
+- se agrega variable de entorno de bucket de facturas recibidas
+- se vuelven a agregar funciones de generacion de tokens de descarga
+- fusionando cambios de dev
+
+### Refactor
+
+- se refactoriza consulta de facturas para incluir nombre de documento en el bucket
+
+## 0.87.6 (2024-09-12)
+
+### Fix
+
+- version 1.1.30 message-handler
+
+## 0.87.5 (2024-09-12)
+
+### Refactor
+
+- **changed-ds-protobus-version**: ds-protobus version is changed
+
 ## 0.87.4 (2024-09-12)
 
 ### Fix

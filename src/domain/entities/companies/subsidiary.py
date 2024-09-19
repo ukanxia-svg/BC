@@ -21,3 +21,6 @@ class Subsidiaries(ModelBase, table=True):
     const_centre: str = Field(default=None)
     cat_country_id: uuid.UUID = Field(default=None)
     cat_state_id: uuid.UUID = Field(default=None)
+
+    link_shared_customers: list["SharedCustomers"] = Relationship(back_populates="link_subsidiary")
+    link_customers: list["Customers"] = Relationship(back_populates="link_subsidiary")

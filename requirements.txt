@@ -1,6 +1,6 @@
 ds-models==0.32.1
 ds-protobus==3.1.1
-ds-message-handler==1.1.28
+ds-message-handler==1.1.30
 psycopg2-binary==2.9.9
 pydantic==2.5.3
 python-dateutil==2.8.2

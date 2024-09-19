@@ -20,7 +20,7 @@ from sqlmodel import func, or_, select, and_
 from typing import List, Optional
 from sqlalchemy.orm import selectinload
 from sqlalchemy.orm.exc import NoResultFound
-from domain.utils.status_enums import StatusClient, Generico
+from domain.utils.status_enums import CustomerAddressStatus, StatusClient, Generico, StatusCustomerNames
 
 class CustomerRepository:
     def __init__(self, session_manager) -> None:
@@ -351,9 +351,9 @@ class CustomerRepository:
         query = (
             select(SharedCustomers.object_status_id, Customers.name, Customers.customer_id, Customers.short_name, Customers.cie_sap, CustomerNames.customer_name_id, CustomerNames.customer_name, CustomerNames.rfc, CustomerAddress.street, CustomerAddress.indoor_number, CustomerAddress.customer_address_id, CustomerAddress.outdoor_number, CatCountries.name.label("country"), CatStates.name.label("state"), CatCities.name.label("city"), CatMunicipalities.name.label("municipality"), CatZips.zip_code, CatNeighborhoods.name.label("neighborhood"), CatRegimenfiscalSat.name.label("regimen_fiscal"), CatRegimenfiscalSat.cat_regimenfiscal_sat_id, CatRegimenfiscalSat.regimenfiscal_sat)
             .join(SharedCustomers, Customers.customer_id == SharedCustomers.customer_id)
-            .join(CustomerNames, (Customers.customer_id == CustomerNames.customer_id) & (CustomerNames.subsidiary_id == SharedCustomers.subsidiary_id) & (CustomerNames.object_status_id == StatusClient.ACTIVO.value), isouter=True)
+            .join(CustomerNames, (Customers.customer_id == CustomerNames.customer_id) & (CustomerNames.subsidiary_id == SharedCustomers.subsidiary_id) & (CustomerNames.object_status_id == StatusCustomerNames.ACTIVO.value), isouter=True)
             .join(CustomerNamesPreferences, (CustomerNames.customer_name_id == CustomerNamesPreferences.customer_name_id) & (CustomerNamesPreferences.subsidiary_id == SharedCustomers.subsidiary_id), isouter=True)
-            .join(CustomerAddress, (CustomerNames.customer_name_id == CustomerAddress.customer_name_id) & (CustomerAddress.object_status_id == Generico.ACTIVO.value), isouter=True)
+            .join(CustomerAddress, (CustomerNames.customer_name_id == CustomerAddress.customer_name_id) & (CustomerAddress.object_status_id == CustomerAddressStatus.ACTIVO.value), isouter=True)
             .join(CustomerAddressPreference, (CustomerAddress.customer_address_id == CustomerAddressPreference.customer_address_id) & (CustomerAddressPreference.subsidiary_id == SharedCustomers.subsidiary_id), isouter=True)
             .join(CustomerNameRegimenFiscal, (CustomerNames.customer_name_id == CustomerNameRegimenFiscal.customer_name_id) & (CustomerNameRegimenFiscal.is_preference == True) & (CustomerNameRegimenFiscal.object_status_id == Generico.ACTIVO.value), isouter=True)
             .join(CatRegimenfiscalSat, CustomerNameRegimenFiscal.cat_regimenfiscal_sat_id == CatRegimenfiscalSat.cat_regimenfiscal_sat_id, isouter=True)
@@ -375,7 +375,7 @@ class CustomerRepository:
         return customers_preferences
     
     def get_customers_names_by_id(self, customer_id: str) -> List[dict]:
-        query = select(CustomerNames).where(CustomerNames.customer_id == customer_id)
+        query = select(CustomerNames).where(CustomerNames.customer_id == customer_id and CustomerNames.object_status_id == StatusCustomerNames.ACTIVO.value)
         results = self.session_manager.session.exec(query).all()
         customers_names = []
         for result in results:
@@ -383,7 +383,7 @@ class CustomerRepository:
         return customers_names
     
     def get_addresses_by_customer_name_id(self, customer_name_id: str) -> List[dict]:
-        query = select(CustomerAddress).where(CustomerAddress.customer_name_id == customer_name_id)
+        query = select(CustomerAddress).where(CustomerAddress.customer_name_id == customer_name_id and CustomerAddress.object_status_id == CustomerAddressStatus.ACTIVO.value)
         results = self.session_manager.session.exec(query).all()
         addresses = []
         for result in results:

@@ -3,7 +3,7 @@ import uuid
 from domain.entities.base_entity import ModelBase
 from sqlmodel import Field, Relationship
 from domain.utils.constants import SCHEMA_BILLING
-from typing import TYPE_CHECKING, List
+from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
@@ -29,3 +29,6 @@ class Company(ModelBase, table=True):
         foreign_key=f"{SCHEMA_BILLING}.cat_regimenfiscal_sat.cat_regimenfiscal_sat_id",
     )
     cat_business_line_id: uuid.UUID = Field(default=None)
+
+    linkCompany: list["Invoices"] = Relationship(back_populates="company")
+    linkCatSeries: list["CatSeries"] = Relationship(back_populates="company")

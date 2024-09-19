@@ -109,7 +109,6 @@ class InvoiceRepository(BaseRepository):
             
     def insert(self, data_entity):
         self.session_manager.session.add(data_entity)
-        self.session_manager.session.flush()
 
     def get_invoice_detail_by_invoice_id(self, invoice_id):
 
@@ -477,6 +476,7 @@ class InvoiceRepository(BaseRepository):
                 InvoiceFixData.short_name,
                 InvoiceFixData.customer_id,
                 InvoiceFixData.rfc,
+                InvoiceFixData.formatted_folio,
                 CatStatus.name.label("status"),
                 CatMonedaSat.name.label("currency"),
                 CatMonedaSat.short_name.label("cat_moneda_sat"),
@@ -485,6 +485,7 @@ class InvoiceRepository(BaseRepository):
                 Company.name.label("company"),
                 CatMetodoPagoSat.name.label("metodo_pago"),
                 CatFormaPagoSat.name.label("forma_pago"),
+                ElectronicPostmark.document_name
             )
             .join(InvoiceFixData, Invoices.invoice_id == InvoiceFixData.invoice_id)
             .join(Company, Invoices.company_id == Company.company_id)
@@ -509,6 +510,10 @@ class InvoiceRepository(BaseRepository):
             .join(CustomerNames, InvoiceFixData.customer_name_id == CustomerNames.customer_name_id)
             .join(ContractsInvoice, ContractsInvoice.invoice_id == Invoices.invoice_id, isouter=True)
             .join(Contract, Contract.contract_id == ContractsInvoice.contract_id, isouter=True)
+            .join(
+                ElectronicPostmark,
+                Invoices.invoice_id == ElectronicPostmark.cfdi_id,
+            )
         )
 
         if filters.company_ids:
