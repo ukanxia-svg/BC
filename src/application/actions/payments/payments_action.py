@@ -148,7 +148,7 @@ def payment_create_in(information, context):
             )
 
             result_data = {
-                "payment": replace_to_str(payment_result.dict()),
+                "payment": [replace_to_str(payment_result.dict())],
                 "bank_deposit": replace_to_str(bank_deposit_result.dict()),
             }
 
@@ -171,6 +171,7 @@ def partial_payment_create_in(information, context):
     with SessionManager() as session_manager:
         tax_repository = CatTaxesRepository(session_manager)
         payment_repository = PaymentRepository(session_manager)
+        bank_deposit_repository = BankDepositRepository(session_manager)
 
     first_payment_info = payments_data[0]
     payment_id = first_payment_info.get("payment_id")
@@ -208,7 +209,20 @@ def partial_payment_create_in(information, context):
 
     try:
 
-        bank_deposit_result = payment_repository.get_payment_id(bank_deposit_id)
+        payments = []
+        for item in payments_dicts:
+            payment_result = payment_repository.get_payment_id(item.get("payment_id"))
+            payment_result = replace_to_str(payment_result.dict())
+            payments.append(payment_result)
+
+        bank_deposit_result = bank_deposit_repository.get_payment_id(bank_deposit_id)
+
+        data_domain = {
+            "payment": payments,
+            "bank_deposit": replace_to_str(bank_deposit_result.dict()),
+        }
+
+        DOMAIN_EVENTS[context["event"]][0]["data"] = data_domain
 
         return Ok("Partial created")
 

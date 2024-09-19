@@ -17,7 +17,7 @@ DOMAIN_EVENTS = {
         "billing-collect.payment-customer.added.out"
     ],
     "billing-collect.partial-payment.create.in": [
-        "billing-collect.partial-payment.created.out"
+        {"event": "billing-collect.partial-payment.created.out", "data": []}
     ],
     "billing-collect.payment.disassociate.in": [
         "billing-collect.payment.disassociated.out"
