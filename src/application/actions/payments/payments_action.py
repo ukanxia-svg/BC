@@ -289,21 +289,35 @@ def debug_payment(payment_info, context):
 
 
 @register_action("billing-collect.payment.disassociate.in")
-@session_transaction
 def disassociate_payment(payment_info, context):
-    session = context.get("session")
-    payment_dict = payment_info.copy()
-    payment_dict.update(
-        {
-            "customer_id": None,
-            "subtotal_amount": None,
-            "cat_tax_id": None,
-            "tax_amount": None,
-            "object_status_id": Pagos.CREADO_COPAN.value,
-        }
-    )
-    PaymentRepository(session).update_payment(payment_dict)
-    return Ok("Debug created")
+
+    with SessionManager() as session:
+        payment_dict = payment_info.copy()
+        payment_dict.update(
+            {
+                "customer_id": None,
+                "subtotal_amount": 0,
+                "cat_tax_id": None,
+                "tax_amount": 0,
+                "object_status_id": Pagos.CREADO_COPAN.value,
+            }
+        )
+        PaymentRepository(session.session).update_payment(payment_dict)
+
+        try:
+            payment_result = PaymentRepository(session).get_payment_id(
+                payment_dict.get("payment_id")
+            )
+
+            DOMAIN_EVENTS[context["event"]][0]["data"] = replace_to_str(
+                payment_result.dict()
+            )
+
+            return Ok("Debug created")
+
+        except Exception as e:
+            logger.error(f"disassociate_payment: {e}")
+            return Err(ErrorMessage.PAYMENT_NO_FOUND.value)
 
 
 @register_action("billing-collect.relate-invoices.list.in")
