@@ -11,7 +11,10 @@ DOMAIN_EVENTS = {
         {"event": "billing-collect.payment.created.out", "data": []}
     ],
     "billing-collect.relationship-payment-invoice.create.in": [
-        "billing-collect.relationship-payment-invoice.created.out"
+        {
+            "event": "billing-collect.relationship-payment-invoice.created.out",
+            "data": [],
+        }
     ],
     "billing-collect.payment-customer.add.in": [
         "billing-collect.payment-customer.added.out"
