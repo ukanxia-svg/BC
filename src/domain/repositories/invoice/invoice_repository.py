@@ -848,7 +848,7 @@ class InvoiceRepository(BaseRepository):
             for policy in results
         ]
 
-    def invoice_update_by_postmark(self, cfdi_id, postmark_date, folio, user):
+    def invoice_update_by_postmark(self, cfdi_id, folio, user):
         table = Invoices
         query_builder = QueryBuilder(table)
         query_builder.add_select_columns(Invoices.invoice_id, Invoices)
