@@ -1,3 +1,13 @@
+## 0.91.0 (2024-09-20)
+
+### Feat
+
+- Cancellation type is saved in DB
+
+### Fix
+
+- Added document id to cfdi relationship
+
 ## 0.90.3 (2024-09-20)
 
 ### Fix
