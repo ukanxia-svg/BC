@@ -25,8 +25,9 @@ from domain.utils.status_enums import CustomerAddressStatus, StatusClient, Gener
 class CustomerRepository:
     def __init__(self, session_manager) -> None:
         self.session_manager = session_manager
-
+    
     def customer_add(self, customer: Customers):
+        customer.customer_diamond = customer.customer_diamond == 1
         self.session_manager.session.add(customer)
         self.session_manager.session.flush() 
 
