@@ -20,7 +20,7 @@ class CfdisRelationship(ModelBase, table=True):
     date: Optional[datetime.datetime] = Field(default=None)
     cat_tiporelacion_sat_id: Optional[uuid.UUID] = Field(default=None)
     object_status_id: Optional[uuid.UUID] = Field(default=None)
-
+    is_cancellation: Optional[bool] = Field(default=False)
 
 class CreditNoteInvoice(ModelBase, table=True):
     __tablename__ = "credit_note_invoice"

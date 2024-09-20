@@ -1103,11 +1103,13 @@ def cancel_document(data, context):
         invoice_repository = InvoiceRepository(Invoices, session_manager)
         electronic_postmark_repository = ElectronicPostmarkRepository(session_manager)
 
+        postmark_id = data.get("general_cancellation_data").get("electronic_postmark_id", "")
+
         if(invoice_repository.check_invoice_usage(data["general_cancellation_data"]["invoice_uuid"]).value):
             result = invoice_repository.cancel_invoice(data, context["email"])
 
             electronic_postmark = electronic_postmark_repository.generate_electronic_postmark_data(
-                data.get("general_cancellation_data").get("electronic_postmark_id"),
+                postmark_id if postmark_id else uuid7(),
                 data.get("interfactura_cancellation_data").get("typeDoc")
             )
 
@@ -1129,3 +1131,28 @@ def check_payment_usage(data, context):
         invoice_repository = InvoiceRepository(Invoices, session_manager)
 
         return invoice_repository.check_invoice_usage(data.get("invoice_id"))
+
+@register_action("billing-collect.postmarked.out")
+def check_postmark_out(data, context):
+    with SessionManager() as session_manager:
+        invoice_repository = InvoiceRepository(Invoices, session_manager)
+
+        result = invoice_repository.get_cfdi_related_documents(data)
+
+        if(result):
+            json = {
+                "general_cancellation_data": {
+                    "invoice_uuid": data.get("cfdi_id"),
+                },
+                "interfactura_cancellation_data": {
+                    "uuid": data.get("uuid_postmark"),
+                    "sociedad_emisora": result["issuing_company_id"],
+                    "typeDoc": data.get("cat_document_type_id"),
+                    "cancellation_reason_id": "019051f1-c331-7134-94a3-ad53da1a9249",
+                    "new_uuid": result["new_uuid"]
+                }
+            }
+
+            response = cancel_document(json, context)
+
+        return response
