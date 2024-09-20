@@ -281,7 +281,7 @@ class PromissoryNoteRepository:
                     CatTaxes.tax_percentage,
                     ObjectStatus.object_status_id,
                     CatStatus.name.label("status_name"),
-                    CatMonedaSat.short_name.label("moneda_short_name") 
+                    CatMonedaSat.short_name.label("moneda_short_name"),
                 )
                 .join(
                     amount_related_promissory_note,
@@ -304,7 +304,7 @@ class PromissoryNoteRepository:
                 .join(
                     CatMonedaSat,
                     CatMonedaSat.cat_moneda_sat_id == Contract.cat_moneda_sat_id,
-                    isouter=True
+                    isouter=True,
                 )
             )
 
@@ -356,7 +356,7 @@ class PromissoryNoteRepository:
                     ),
                     "object_status_id": str(result.object_status_id),
                     "status_name": result.status_name,
-                    "moneda_short_name": result.moneda_short_name 
+                    "moneda_short_name": result.moneda_short_name,
                 }
                 for result in results
             ]
@@ -449,7 +449,7 @@ class PromissoryNoteRepository:
                 .join(
                     CatMonedaSat,
                     CatMonedaSat.cat_moneda_sat_id == Invoices.cat_moneda_sat_id,
-                    isouter=True
+                    isouter=True,
                 )
             )
 
@@ -712,6 +712,7 @@ class PromissoryNoteRepository:
             logger.error(f"{ErrorMessage.UNEXPECTED_ERROR.value}: {e}")
             return None
 
+
 class InvoicePromissoryNoteRepository:
     def __init__(self, session_manager) -> None:
         self.session_manager = session_manager
@@ -733,12 +734,12 @@ class InvoicePromissoryNoteRepository:
 
     def get_invoice_promissory_note_once(self, invoice_id, promissory_note_id):
         query = (
-            select(InvoicePromissoryNote.related_amount)
+            select(InvoicePromissoryNote)
             .where(InvoicePromissoryNote.invoice_id == invoice_id)
             .where(InvoicePromissoryNote.promissory_note_id == promissory_note_id)
         )
 
-        invoice_promissory_note = self.session_manager.session.exec(query).all()
+        invoice_promissory_note = self.session_manager.session.exec(query).one_or_none()
 
         return invoice_promissory_note
 

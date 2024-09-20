@@ -26,7 +26,7 @@ DOMAIN_EVENTS = {
         {"event": "billing-collect.payment.disassociated.out", "data": []}
     ],
     "billing-collect.payment-invoice.disapply.in": [
-        "billing-collect.payment-invoice.disapplied.out"
+        {"event": "billing-collect.payment-invoice.disciplined.out", "data": []}
     ],
     "ds-multipac.electronic-document.answer.out": [
         {"event": "billing-collect.postmarked.out", "data": ""}
@@ -36,5 +36,8 @@ DOMAIN_EVENTS = {
     ],
     "billing-collect.payment.debug.in": [
         {"event": "billing-collect.payment.debugged.out", "data": []}
+    ],
+    "billing-collect.invoice-promissory-note.create.in": [
+        {"event": "billing-collect.invoice-promissory-note.created.out", "data": []}
     ],
 }
