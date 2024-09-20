@@ -1,3 +1,26 @@
+## 0.90.0 (2024-09-19)
+
+### Feat
+
+- **CU-86dup6gnr_Payment-Domain-Event_SAMP**: Nuevo evento de Dominio para Nuevo Pago
+
+### Fix
+
+- **CU-86dup6gnr_Payment-Domain-Event_SAMP**: Eventos de Dominio para el Flujo de Pagos
+- **CU-86dup6gnr_Payment-Domain-Event_SAMP**: Se genera el evento de Dominio para la Desasociacion de Cliente en Pagos
+- **CU-86dup6gnr_Payment-Domain-Event_SAMP**: Se añade el evento de Dominio para la Asociación de clientes
+- **CU-86dup6gnr_Payment-Domain-Event_SAMP**: Se genrra el evento de Dominio para Depuracion de Pagos
+
+## 0.89.0 (2024-09-17)
+
+### Feat
+
+- Se agregó validcion de decimales para el xml de factura
+
+### Fix
+
+- invoice_details importe
+
 ## 0.88.6 (2024-09-17)
 
 ### Refactor
