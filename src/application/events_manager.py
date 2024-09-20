@@ -7,7 +7,9 @@ DOMAIN_EVENTS = {
         {"event": "billing-collect.credit-note.created.out", "data": ""},
         "billing-collect.credit-note.created",
     ],
-    "billing-collect.payment.create.in": ["billing-collect.payment.created.out"],
+    "billing-collect.payment.create.in": [
+        {"event": "billing-collect.payment.created.out", "data": []}
+    ],
     "billing-collect.relationship-payment-invoice.create.in": [
         "billing-collect.relationship-payment-invoice.created.out"
     ],
@@ -15,10 +17,10 @@ DOMAIN_EVENTS = {
         "billing-collect.payment-customer.added.out"
     ],
     "billing-collect.partial-payment.create.in": [
-        "billing-collect.partial-payment.created.out"
+        {"event": "billing-collect.partial-payment.created.out", "data": []}
     ],
     "billing-collect.payment.disassociate.in": [
-        "billing-collect.payment.disassociated.out"
+        {"event": "billing-collect.payment.disassociated.out", "data": []}
     ],
     "billing-collect.payment-invoice.disapply.in": [
         "billing-collect.payment-invoice.disapplied.out"
@@ -28,5 +30,8 @@ DOMAIN_EVENTS = {
     ],
     "billing-collect.document.cancellation.in": [
         {"event": "billing-collect.document.cancellation.out", "data": ""}
-    ]
+    ],
+    "billing-collect.payment.debug.in": [
+        {"event": "billing-collect.payment.debugged.out", "data": []}
+    ],
 }

@@ -2,7 +2,7 @@ import logging
 from sqlalchemy.exc import IntegrityError
 import pendulum
 from datetime import date, datetime, timedelta
-from decimal import Decimal
+from decimal import Decimal, ROUND_DOWN
 from uuid_extensions import uuid7
 from domain.entities.addendas.addendas import (
     RegistersAddendasDetails,
@@ -182,21 +182,6 @@ def invoice_created(data, context):
                 invoice_calculated_iva_witheld = Decimal(0.0)
                 invoice_calculated_iva_ieps = Decimal(0.0)
 
-                iva = float(subtotal) * tasa_iva
-                total = (
-                    ((float(iva) + float(subtotal)) - float(discount))
-                    - float(invoice_calculated_iva_witheld)
-                ) + float(invoice_calculated_iva_ieps)
-                data_invoice.subtotal = str(float(subtotal))
-                data_invoice.total = str(float(total))
-                data_invoice.iva_amount = str(float(iva))
-                data_invoice.discount = discount
-                data_invoice.iva_amount_withheld = invoice_calculated_iva_witheld
-                data_invoice.ieps_amount = invoice_calculated_iva_ieps
-                data_invoice.amount_retained = str(float(amount_retained))
-                data_invoice.type_retained = type_retained
-                repository.insert(data_invoice)
-
                 if data_invoice_details:
                     if invoices_details_insert(
                         data_invoice_details,
@@ -234,6 +219,21 @@ def invoice_created(data, context):
                             subtotal += Decimal(detail_subtotal)
                             discount += Decimal(detail_discount)
 
+
+                iva = float(subtotal) * tasa_iva
+                total = (
+                    ((float(iva) + float(subtotal)) - float(discount))
+                    - float(invoice_calculated_iva_witheld)
+                ) + float(invoice_calculated_iva_ieps)
+                data_invoice.subtotal = str(float(subtotal))
+                data_invoice.total = str(float(total))
+                data_invoice.iva_amount = str(float(iva))
+                data_invoice.discount = discount
+                data_invoice.iva_amount_withheld = invoice_calculated_iva_witheld
+                data_invoice.ieps_amount = invoice_calculated_iva_ieps
+                data_invoice.amount_retained = str(float(amount_retained))
+                data_invoice.type_retained = type_retained
+                repository.insert(data_invoice)
 
                 if global_invoice.get("contracts"):
                     data_invoice_contracts = global_invoice.get("contracts")
@@ -440,12 +440,12 @@ def create_data_set_send(
             short_name=data_invoice_fixed.short_name,
         )
         header_set = Header(
-            total=replace_none(str(round(float(data_invoice.total), 2)), ""),
-            subtotal=replace_none(str(round(float(data_invoice.subtotal), 2)), ""),
+            iva=str(Decimal(data_invoice.iva_amount).quantize(Decimal('0.01'), rounding=ROUND_DOWN)),
+            total=str(Decimal(data_invoice.total).quantize(Decimal('0.01'), rounding=ROUND_DOWN)),
+            subtotal=str(Decimal(data_invoice.subtotal).quantize(Decimal('0.01'), rounding=ROUND_DOWN)),
             tipo_cambio=replace_none(data_invoice.exchange_rate, ""),
             observaciones=replace_none(data_invoice.observations, ""),
             moneda=replace_none(data.get("moneda_value"), ""),
-            iva=replace_none(str(round(float(data_invoice.iva_amount), 2)), ""),
             sociedad="",
             ivapct=replace_none(str(data.get("tax_value")), ""),
             descuento=replace_none(str(data_invoice.discount), ""),
@@ -464,13 +464,14 @@ def create_data_set_send(
             num_cta_pago="",
             ri=replace_none(data.get("ri"), ""),
             residencia_fiscal=replace_none(data_invoice_fixed.country, ""),
-            id_externo=invoice_outer_repository.get_invoice_outer_value(data.get("company_id"), 
+            serie=replace_none(data.get("serie_value", "")),
+            id_externo=replace_none(invoice_outer_repository.get_invoice_outer_value(data.get("company_id"), 
                                                                        data_invoice_fixed.customer_id,
-                                                                       data_invoice_fixed.cie_sap),
+                                                                       data_invoice_fixed.cie_sap)),
             total_retenidos=replace_none(
                 str(round(float(data_invoice.iva_amount_withheld), 2)), ""
             ),
-            total_traslados=replace_none(data_invoice.iva_amount, ""),
+            total_traslados=str(Decimal(data_invoice.iva_amount).quantize(Decimal('0.01'), rounding=ROUND_DOWN)),
             incluir_domicilio_pdf="1" if data.get('show_address_pdf') else "",
             fixed_data=fixed_data_set,
             retencion=[],
@@ -542,28 +543,19 @@ def create_data_set_send(
                     traslado_concepto_body_set.append(traslado_ieps_body)
 
             traslado_body = Traslado(
-                tasa_cuota=str(header_set.ivapct),
-                base=str(
-                    round(
-                        float(
-                            float(details.get("quantity"))
-                            * float(details.get("unit_price"))
-                        ),
-                        decimals,
-                    )
-                ),
-                importe=str(
-                    round(
-                        float(
-                            float(header_set.ivapct)
-                            * (
-                                float(details.get("quantity"))
-                                * float(details.get("unit_price"))
-                            )
-                        ),
-                        decimals,
-                    )
-                ),
+                tasa_cuota=str(data.get('tax_number')),
+                base= str(Decimal(
+                    str(
+                    float(details.get("quantity"))* 
+                    float(details.get("unit_price"))
+                    )).quantize(Decimal('0.01'), rounding=ROUND_DOWN)),
+                importe= str(
+                    Decimal(
+                        str(
+                        float(data.get('tax_number')) * 
+                        float(details.get("quantity"))* 
+                        float(details.get("unit_price"))
+                            )).quantize(Decimal('0.01'), rounding=ROUND_DOWN)),
                 factor="Tasa",
                 impuesto="002",
                 codigo_multiple="TrasladoConcepto",
@@ -639,11 +631,10 @@ def create_data_set_send(
 
             renglon += 1
             body_set.append(body)
-
         traslado_header_set = Traslado(
-            tasa_cuota=str(header_set.ivapct),
-            base=str(round(float(data_invoice.subtotal), 2)),
-            importe=str(round(float(data_invoice.iva_amount), 2)),
+            tasa_cuota=str(data.get('tax_number')),
+            base=str(Decimal(data_invoice.subtotal).quantize(Decimal('0.01'), rounding=ROUND_DOWN)),
+            importe=str(Decimal(data_invoice.iva_amount).quantize(Decimal('0.01'), rounding=ROUND_DOWN)),
             factor="Tasa",
             impuesto="002",
             codigo_multiple="TrasladoConcepto",

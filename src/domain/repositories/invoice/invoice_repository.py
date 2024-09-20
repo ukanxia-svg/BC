@@ -139,7 +139,6 @@ class InvoiceRepository(BaseRepository):
             
     def insert(self, data_entity):
         self.session_manager.session.add(data_entity)
-        self.session_manager.session.flush()
 
     def get_invoice_detail_by_invoice_id(self, invoice_id):
 
@@ -879,7 +878,7 @@ class InvoiceRepository(BaseRepository):
             for policy in results
         ]
 
-    def invoice_update_by_postmark(self, cfdi_id, postmark_date, folio, user):
+    def invoice_update_by_postmark(self, cfdi_id, folio, user):
         table = Invoices
         query_builder = QueryBuilder(table)
         query_builder.add_select_columns(Invoices.invoice_id, Invoices)
@@ -894,7 +893,6 @@ class InvoiceRepository(BaseRepository):
             )
             invoice_id = invoice_result["invoice_id"]
             if invoice_instance:
-                invoice_instance.date_invoice = postmark_date
                 invoice_instance.folio = folio
                 invoice_instance.updated_at = pendulum.now(tz=TZ)
                 invoice_instance.updated_by = user
