@@ -1,3 +1,9 @@
+## 0.90.3 (2024-09-20)
+
+### Fix
+
+- cambios para recibir clientes de integracion
+
 ## 0.90.2 (2024-09-20)
 
 ### Fix
