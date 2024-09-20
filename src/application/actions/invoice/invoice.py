@@ -302,6 +302,7 @@ def invoice_created(data, context):
 
                 if global_invoice.get("related_cfdis"):
                     for relationship in global_invoice["related_cfdis"]:
+                        relationship["document_id"] = global_invoice.get("invoice_id")
                         relationship["object_status_id"] = Generico.ACTIVO.value
                         relationship["created_by"] = email
                         cfdi_repository.cfdi_add_relationship(
