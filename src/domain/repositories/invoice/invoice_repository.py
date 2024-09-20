@@ -852,7 +852,6 @@ class InvoiceRepository(BaseRepository):
         table = Invoices
         query_builder = QueryBuilder(table)
         query_builder.add_select_columns(Invoices.invoice_id, Invoices)
-
         query_builder.add_condition_if_present(Invoices.invoice_id, cfdi_id)
         query = query_builder.build()
         invoice_results = self.session_manager.session.execute(query).mappings().all()
