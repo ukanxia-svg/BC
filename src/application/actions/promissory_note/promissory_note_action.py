@@ -221,6 +221,11 @@ def promisory_note_delete(data, context):
             promissory_notes = promissory_note_repository.promissory_notes_list(
                 promissory_note_id
             )
+
+            data_domain_invoice_promissory_note = [
+                replace_to_str(item.model_dump()) for item in promissory_notes
+            ]
+
             for promissory_note in promissory_notes:
                 promissory_note_repository.promissory_note_delete(promissory_note)
 
@@ -236,12 +241,30 @@ def promisory_note_delete(data, context):
                         )
                         promissory_note_repository.invoice_promissory_note_update
 
-                    return Ok(OkMessage.SUCCESSFUL_OPERATION.value)
+                        data_promissory_note = InvoicePromissoryNoteRepository(
+                            session_manager.session
+                        ).get_promissory_note_id(
+                            promissory_note_details.promissory_note_id
+                        )
+
+                        data_domain_promissory_note = {
+                            "promissory_note_id": data_promissory_note.promissory_note_id,
+                            "object_status_id": data_promissory_note.object_status_id,
+                        }
+
+                        DOMAIN_EVENTS[context["event"]][0]["data"] = {
+                            "promissory_notes": [
+                                replace_to_str(data_domain_promissory_note)
+                            ],
+                            "relationship": data_domain_invoice_promissory_note,
+                        }
+
+                        return Ok(OkMessage.SUCCESSFUL_OPERATION.value)
 
             return Err(ErrorMessage.PROMISSORY_NOTE_LIST.value)
 
     except Exception as e:
-        logger.error(f"{promisory_note_delete}: {e}")
+        logger.error(f"promissory_note_delete: {e}")
         return Err(ErrorMessage.UNEXPECTED_ERROR.value)
 
 
@@ -249,6 +272,7 @@ def promisory_note_delete(data, context):
 def invoice_promissory_note_update(data, context):
     try:
         with SessionManager() as session_manager:
+            print("-----------------------------")
             promissory_note_repository = PromissoryNoteRepository(session_manager)
             existing_promissory_note = (
                 promissory_note_repository.promissory_get_by_invoice_promissory(
@@ -286,7 +310,38 @@ def invoice_promissory_note_update(data, context):
             if "updated_at" in updated_data:
                 existing_promissory_note.updated_at = updated_data["updated_at"]
 
-            return Ok(OkMessage.SUCCESSFUL_OPERATION.value)
+            try:
+
+                data_promissory_note = InvoicePromissoryNoteRepository(
+                    session_manager.session
+                ).get_promissory_note_id(data["promissory_note_id"])
+
+                data_promissory_note = {
+                    "promissory_note_id": data_promissory_note.promissory_note_id,
+                    "object_status_id": data_promissory_note.object_status_id,
+                }
+
+                data_invoice_promissory_note = InvoicePromissoryNoteRepository(
+                    session_manager
+                ).get_invoice_promissory_note_once(
+                    data["invoice_id"], data["promissory_note_id"]
+                )
+
+                data_domain = {
+                    "promissory_notes": [replace_to_str(data_promissory_note)],
+                    "relationship": [
+                        replace_to_str(item.model_dump())
+                        for item in [data_invoice_promissory_note]
+                    ],
+                }
+
+                DOMAIN_EVENTS[context["event"]][0]["data"] = data_domain
+
+                return Ok(OkMessage.SUCCESSFUL_OPERATION.value)
+
+            except Exception as e:
+                logger.error(f"invoice_promissory_note_add: {e}")
+                return Err(ErrorMessage.UNEXPECTED_ERROR.value)
 
     except Exception as e:
         logger.error(f"Unexpected error in invoice_promissory_note_update: {e}")

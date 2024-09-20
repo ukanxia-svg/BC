@@ -40,4 +40,10 @@ DOMAIN_EVENTS = {
     "billing-collect.invoice-promissory-note.create.in": [
         {"event": "billing-collect.invoice-promissory-note.created.out", "data": []}
     ],
+    "billing-collect.invoice-promissory-note.update.in": [
+        {"event": "billing-collect.invoice-promissory-note.updated.out", "data": []}
+    ],
+    "billing-collect.invoice-promissory-note.delete.in": [
+        {"event": "billing-collect.invoice-promissory-note.deleted.out", "data": []}
+    ],
 }

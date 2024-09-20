@@ -415,6 +415,7 @@ class PromissoryNoteRepository:
                     amount_related_payment.c.related_amount_payment,
                     amount_related_promissory_note.c.related_amount_promissory_note,
                     CatMonedaSat.short_name.label("moneda_short_name"),
+                    CatTaxes.cat_tax_id,
                 )
                 .join(
                     ePromissoryNote,
@@ -518,6 +519,7 @@ class PromissoryNoteRepository:
                         "contract_short_name": result.short_name,
                         "balance": balance,
                         "moneda_short_name": result.moneda_short_name,
+                        "cat_tax_id": result.cat_tax_id,
                     }
                 )
 
