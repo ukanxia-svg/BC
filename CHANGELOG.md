@@ -1,3 +1,12 @@
+## 0.90.2 (2024-09-20)
+
+### Fix
+
+- **CU-86dup6gnr_Payment-Domain-Event_SAMP**: Merge a dev y actualizacioon de protobus
+- **CU-86dup6gnr_Payment-Domain-Event_SAMP**: Se añaden los Eventos de Dominio Para actualizacion y Des-apliación de Pagares
+- **CU-86dup6gnr_Payment-Domain-Event_SAMP**: Se añade el evento de Dominio para la Aplicación de Factura Pagare
+- **CU-86dup6gnr_Payment-Domain-Event_SAMP**: Se añade el Evento de Dominio para la Aplicación del Pago
+
 ## 0.90.1 (2024-09-20)
 
 ### Fix
