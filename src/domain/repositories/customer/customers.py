@@ -365,7 +365,9 @@ class CustomerRepository:
             .join(CatNeighborhoods, CustomerAddress.cat_neighborhood_id == CatNeighborhoods.cat_neighborhood_id, isouter=True)
             .distinct(Customers.customer_id)
             .order_by(Customers.customer_id, CustomerNames.customer_name_id)
-            .where(SharedCustomers.subsidiary_id == filters.subsidiary_id, Customers.object_status_id.in_(filters.object_status_ids))
+            .where(SharedCustomers.subsidiary_id == filters.subsidiary_id
+                #    Customers.object_status_id.in_(filters.object_status_ids)
+                   )
             )
                         
         customers_preferences = []

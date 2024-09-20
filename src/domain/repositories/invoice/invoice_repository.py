@@ -3,7 +3,7 @@ import pendulum
 from result import Err
 from sqlalchemy import Table, MetaData, distinct, text
 from sqlalchemy.orm import aliased
-from sqlmodel import Session, select, func
+from sqlmodel import Session, select, func, extract
 
 from domain.entities.catalogs.cat_conversion_type import cat_conversion_type
 from domain.entities.catalogs.cat_moneda_sat import CatMonedaSat
@@ -20,6 +20,7 @@ from utils.ModelsResponses.invoice import InvoicesOutput
 from ..base_repository import BaseRepository
 from domain.entities.invoice.invoices import Invoices
 from domain.entities.invoice.invoice_details import InvoiceDetails
+from domain.entities.invoice.invoice_classification import InvoiceClassification
 from domain.repositories.credit.credit import CreditNoteInvoice
 from domain.entities.filter import FilterBilling
 from domain.entities.invoice.billing_policy_setup import PolicySetup
@@ -35,8 +36,7 @@ from domain.entities.customers.customers import Customers
 from domain.entities.invoice.electronic_postmark import ElectronicPostmark
 from domain.entities.filter import (
     FilterInvoiceForCFDIRelationship,
-    FilterPolicyByClassification,
-)
+    FilterPolicyByClassification)
 from domain.utils.constants import SCHEMA_BILLING, TZ
 from datetime import datetime
 
@@ -44,6 +44,7 @@ from domain.utils.query_builder import QueryBuilder, apply_strategies
 from domain.strategies.invoice_strategy import InvoiceStrategy
 from domain.entities.catalogs.cat_series import CatSeries
 from domain.entities.companies.company import Company
+from typing import List
 
 logger = logging.getLogger(__name__)
 
@@ -95,6 +96,7 @@ class InvoiceRepository(BaseRepository):
                 invoice_detail.c.discount,
                 invoice_detail.c.numero_identificacion,
                 invoice_detail.c.object_status_id,
+                invoice_detail.c.cost_center,
                 cat_claveunidad_sat.c.claveunidad_sat,
                 cat_claveunidad_sat.c.description.label("claveunidad_description"),
                 cat_productos_servicios_sat.c.cat_producto_servicio,
@@ -114,6 +116,73 @@ class InvoiceRepository(BaseRepository):
                 )
             )
             .where(invoice_detail.c.invoice_id == invoice_id)
+        )
+        results = self.session.session.execute(stmt).fetchall()
+        return results
+    
+    def update_invoice(self, updatedInvoice: Invoices, updatedDetails: List[InvoiceDetails], updatedClassification: InvoiceClassification):
+        queryInvoices = select(Invoices).where(Invoices.invoice_id == updatedInvoice.invoice_id)
+        currInvoice = self.session_manager.session.exec(queryInvoices).one()
+        currInvoice.cost_center = updatedInvoice.cost_center
+        timezone = "America/Mexico_City"
+        currInvoice.updated_at = pendulum.now(timezone)
+
+        for detail_data in updatedDetails:
+            queryDetails = select(InvoiceDetails).where(InvoiceDetails.invoice_detail_id == detail_data.invoice_detail_id)
+            currDetail = self.session_manager.session.exec(queryDetails).one()
+            currDetail.cost_center = detail_data.cost_center
+            timezone = "America/Mexico_City"
+            currDetail.updated_at = pendulum.now(timezone)
+            self.session_manager.session.merge(currDetail)
+
+        queryClassification = select(InvoiceClassification).where(InvoiceClassification.invoice_id == updatedInvoice.invoice_id)
+        currClassification = self.session_manager.session.exec(queryClassification).one()
+        currClassification.cat_payment_invoice_id = updatedClassification.cat_payment_invoice_id
+        currClassification.cat_invoice_type_id = updatedClassification.cat_invoice_type_id
+        currClassification.cat_invoice_subcategory_id = updatedClassification.cat_invoice_subcategory_id
+        currClassification.cat_invoice_operation_class_id = updatedClassification.cat_invoice_operation_class_id
+        timezone = "America/Mexico_City"
+        currClassification.updated_at = pendulum.now(timezone)
+
+        self.session_manager.session.merge(currClassification)
+        self.session_manager.session.commit()
+
+        self.session_manager.session.refresh(currInvoice)
+        self.session_manager.session.refresh(currClassification)
+
+
+        
+    def get_invoice_classification_by_invoice_id(self, invoice_id):
+
+        invoice_classification = InvoiceClassification.__table__
+        
+        # cat_claveunidad_sat = Table(
+        #     "cat_claveunidad_sat",
+        #     self.metadata,
+        #     autoload_with=self.session.session.bind,
+        #     schema=SCHEMA_BILLING,
+        # )
+
+        # cat_productos_servicios_sat = Table(
+        #     "cat_productos_servicios_sat",
+        #     self.metadata,
+        #     autoload_with=self.session.session.bind,
+        #     schema=SCHEMA_BILLING,
+        # )
+
+        stmt = (
+            select(
+                invoice_classification.c.invoice_id,
+                invoice_classification.c.invoice_classification_id,
+                invoice_classification.c.cat_invoice_type_id,
+                invoice_classification.c.cat_invoice_subcategory_id,
+                invoice_classification.c.cat_invoice_operation_class_id,
+                invoice_classification.c.cat_payment_invoice_id,
+                invoice_classification.c.object_status_id,
+               
+            )
+            .select_from(invoice_classification)
+            .where(invoice_classification.c.invoice_id == invoice_id)
         )
         results = self.session.session.execute(stmt).fetchall()
         return results
@@ -812,7 +881,6 @@ class InvoiceRepository(BaseRepository):
         query = query_builder.build()
         return query
 
-
 class InvoiceFixDataRepository(BaseRepository):
     def __init__(self, model, session) -> None:
         super().__init__(model, session)
@@ -923,3 +991,6 @@ class InvoiceExternalsData:
 
     def add_invoice_externals_data(self, collection_name, data):
         self.mongo_client.insert_document(collection_name, data)
+
+
+

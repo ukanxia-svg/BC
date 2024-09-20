@@ -30,7 +30,9 @@ from domain.repositories.electronic_postmark.electronic_postmark import (
     ElectronicPostmarkRepository,
 )
 from domain.repositories.flat_fees.flat_fee import FlatFeeRepository
-from domain.repositories.invoice.invoice_repository import InvoiceRepository
+from domain.repositories.invoice.invoice_repository import (
+    InvoiceRepository)
+from domain.repositories.invoice.filtered_invoice_repository import FilteredInvoiceRepository
 
 from domain.repositories.cfdis.cfdis import CFDIRepository
 from domain.repositories.not_air_sales.not_air_sales import NotAirSalesRepository
@@ -57,6 +59,8 @@ from domain.repositories.catalogs.cat_sansa_rates_repository import (
     CatSansaRatesRepository,
 )
 from domain.entities.invoice.invoices import Invoices
+from domain.entities.catalogs.cat_invoicing_types import CatInvoicingTypes
+
 from domain.entities.invoice.invoice_externals import InvoicesExternals
 from domain.entities.catalogs.cat_sansa_airplanes import CatSansaAirplanes
 from domain.entities.catalogs.cat_sansa_rates import CatSansaRates
@@ -72,6 +76,7 @@ from domain.entities.filter import (
     FilterInvoiceForCFDIRelationship,
     FilterPolicyByClassification,
     FilterStatusByObject,
+    FilterInvoicesByCompanyClientYear
 )
 from domain.utils.status_proxy import StatusProxy
 from domain.utils.status_enums import Generico
@@ -849,6 +854,7 @@ def invoices_details_insert(
                 withheld_iva_cat_taxes_id=details.get("withheld_iva_cat_taxes_id"),
                 ieps_amount=iva_ieps,
                 ieps_cat_taxes_id=details.get("ieps_cat_taxes_id"),
+                # cost_center=details.get("cost_center")
             )
             repository.insert(detail)
             if details.get("flight_plan"):
@@ -883,6 +889,17 @@ def invoice_classification_insert(data, invoice_id, repository):
         return Ok(True)
     except Exception as e:
         return Err(f"Unexpected error: {str(e)}")
+    
+def invoice_changes_updates(data, invoice_id, repository):
+    try:
+        if validate_invoice_classification(data):
+            data.invoice_id = invoice_id
+            data.created_by = USER_ACTIONS
+            data.updated_by = USER_ACTIONS
+            repository.insert(data)
+        return Ok(True)
+    except Exception as e:
+        return Err(f"Unexpected error: {str(e)}")
 
 
 def invoice_cuenta_terceros(data, invoice_id, invoice_detail_id, repository):
@@ -900,6 +917,11 @@ def invoice_cuenta_terceros(data, invoice_id, invoice_detail_id, repository):
         return Ok(True)
     except Exception as e:
         return Err(f"Unexpected error: {str(e)}")
+
+
+
+
+
 
 
 @register_action("billing-collect.invoice.list.in")
@@ -920,22 +942,39 @@ def invoices_list(data, context):
         return Err(ErrorCode.ERROR_INTEGRITY.value)
     
 
-@register_action("billing-collect.invoice.list.all.in")
-def invoices_list(data, context):
+@register_action("billing-collect.filtered-invoices-by-company-client-year.list.in")
+def filtered_invoices_by_company_client_year(data, context):
+    logger.debug(f"Data: {data}")
     try:
         with SessionManager() as session_manager:
-            repository = SubsidiaryRepository(Invoices, session_manager)
-            filter = FilterBilling(**data)
-            if filter.action_type == "subsidiaries_filtered":
-                return Ok(repository.get_ (filter))
-
-        return Ok(repository.get_invoices_by_filters(filter))
-
+            repository = FilteredInvoiceRepository(Invoices, session_manager)
+            filter = FilterInvoicesByCompanyClientYear(**data)  
+            results = repository.filtered_invoices_by_company_client_year(filter)
+            return Ok(results)
+        
     except IntegrityError as e:
-        logger.error(
-            f"Error de integridad de datos: {e}", stack_info=True, exc_info=True
-        )
+        logger.error(f"Data integrity error: {e}", stack_info=True, exc_info=True)
         return Err(ErrorCode.ERROR_INTEGRITY.value)
+
+
+    
+
+# @register_action("billing-collect.invoice.list.all.in")
+# def invoices_list(data, context):
+#     try:
+#         with SessionManager() as session_manager:
+#             repository = SubsidiaryRepository(Invoices, session_manager)
+#             filter = FilterBilling(**data)
+#             if filter.action_type == "subsidiaries_filtered":
+#                 return Ok(repository.get_ (filter))
+
+#         return Ok(repository.get_invoices_by_filters(filter))
+
+    # except IntegrityError as e:
+    #     logger.error(
+    #         f"Error de integridad de datos: {e}", stack_info=True, exc_info=True
+    #     )
+    #     return Err(ErrorCode.ERROR_INTEGRITY.value)
 
 
 @register_action("billing-collect.status-by-object.list.in")
@@ -973,6 +1012,28 @@ def invoice_detail_list_by_invoice_id(data, context):
         return Ok(formatted_results)
     except Exception as e:
         return Err(f"Unexpected error: {str(e)}")
+    
+
+@register_action("billing-collect.invoice-classification.list.in")
+def invoice_classification_list_by_invoice_id(data, context):
+    try:
+        invoice_id = data.get("invoice_id", None)
+        with SessionManager() as session_manager:
+            repository = InvoiceRepository(InvoiceClassification, session_manager)
+            results = repository.get_invoice_classification_by_invoice_id(invoice_id)
+
+            formatted_results = [
+                replace_to_str(
+                    {column: getattr(result, column) for column in result._fields}
+                )
+                for result in results
+            ]
+
+        return Ok(formatted_results)
+    except Exception as e:
+        return Err(f"Unexpected error: {str(e)}")
+    
+
 
 
 @register_action("billing-collect.object-status.get.in")
@@ -1091,3 +1152,19 @@ def invoice_external_created(data, context):
         logger.error(f"ValueError in invoice_external_created: {str(e)}")
         return Err(ErrorMessage.INVALID_DATA.value)
     
+@register_action("billing-collect.invoice-changes.update.in")
+def invoice_update(data, context):
+    invoices = data.get("invoice")
+
+    with SessionManager() as session_manager:
+        repository = InvoiceRepository(Invoices, session_manager)
+
+        invoice_details = invoices[0].get("invoice_details", [])
+
+        repository.update_invoice(
+            Invoices(**invoices[0]),  
+            [InvoiceDetails(**detail) for detail in invoice_details] if invoice_details else [],  # Only process if details exist
+            InvoiceClassification(**invoices[0].get("invoice_classification"))
+        )
+
+    return Ok("Invoice updated successfully")
