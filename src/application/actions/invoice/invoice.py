@@ -1154,17 +1154,18 @@ def invoice_external_created(data, context):
     
 @register_action("billing-collect.invoice-changes.update.in")
 def invoice_update(data, context):
-    invoices = data.get("invoice")
+    invoices = data.get("invoice", [])
 
     with SessionManager() as session_manager:
         repository = InvoiceRepository(Invoices, session_manager)
 
         invoice_details = invoices[0].get("invoice_details", [])
-
+        
+        invoice_classification = invoices[0].get("invoice_classification", {})
+        
         repository.update_invoice(
             Invoices(**invoices[0]),  
-            [InvoiceDetails(**detail) for detail in invoice_details] if invoice_details else [],  # Only process if details exist
-            InvoiceClassification(**invoices[0].get("invoice_classification"))
-        )
+            [InvoiceDetails(**detail) for detail in invoice_details] if invoice_details else [], 
+            InvoiceClassification(**invoice_classification))
 
     return Ok("Invoice updated successfully")
