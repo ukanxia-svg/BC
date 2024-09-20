@@ -110,10 +110,9 @@ class InvoiceRepository(BaseRepository):
         return Ok(str(current_invoice) == Facturas.PENDIENTE_DE_PAGO.value and len(appears_in_credit_notes)<1 and len(appears_in_payments)<1)
             
     def insert(self, data_entity):
-        self.session_manager.session.add(data_entity)
+            self.session_manager.session.add(data_entity)
 
     def get_invoice_detail_by_invoice_id(self, invoice_id):
-
         query = (
             select(
                 Invoices.invoice_id,
@@ -130,82 +129,66 @@ class InvoiceRepository(BaseRepository):
                 Invoices.total,
                 Invoices.subtotal,
                 Invoices.cost_center,
-                Invoices.cat_serie_id,
-                CatTaxes.cat_tax_id,
-                Invoices.cat_moneda_sat_id,
-                InvoiceFixData.cat_usocfdi_sat_id,
-                InvoiceFixData.name.label("customer"),
-                Contract.name.label("contract_name"),
-                Contract.name.label("contract_name"),
-                CustomerNames.customer_name,
-                InvoiceFixData.short_name,
-                InvoiceFixData.customer_id,
-                InvoiceFixData.rfc,
-                CatStatus.name.label("status"),
-                CatMonedaSat.name.label("currency"),
-                CatMonedaSat.short_name.label("cat_moneda_sat"),
-                Invoices.company_id,
-                Company.issuing_company_id,
-                Company.name.label("company"),
-                CatMetodoPagoSat.cat_metodopago_sat_id.label("metodo_pago"),
-                CatFormaPagoSat.cat_formapago_sat_id.label("forma_pago"),
-                ContractsInvoice.contract_id,
-                InvoiceClassification.cat_invoice_type_id,
-                InvoiceClassification.cat_invoice_subcategory_id,
-                InvoiceClassification.cat_invoice_operation_class_id,
+                InvoiceDetails.invoice_detail_id,
                 InvoiceDetails.quantity,
                 InvoiceDetails.unit_price,
                 InvoiceDetails.cat_claveunidad_sat_id,
                 InvoiceDetails.cat_producto_servicio_id,
                 InvoiceDetails.discount,
             )
-            .join(InvoiceFixData, Invoices.invoice_id == InvoiceFixData.invoice_id)
-            .join(Company, Invoices.company_id == Company.company_id)
-            .join(CatTaxes, Invoices.iva_cat_taxes_id == CatTaxes.cat_tax_id)
-            .join(
-                CatMonedaSat,
-                Invoices.cat_moneda_sat_id == CatMonedaSat.cat_moneda_sat_id,
-            )
-            .join(
-                CatMetodoPagoSat,
-                Invoices.cat_metodopago_sat_id
-                == CatMetodoPagoSat.cat_metodopago_sat_id,
-            )
-            .join(
-                CatFormaPagoSat,
-                Invoices.cat_formapago_sat_id == CatFormaPagoSat.cat_formapago_sat_id,
-            )
-            .join(
-                ObjectStatus, Invoices.object_status_id == ObjectStatus.object_status_id
-            )
-            .join(CatStatus, ObjectStatus.cat_status_id == CatStatus.cat_status_id)
-            .join(
-                CustomerNames,
-                InvoiceFixData.customer_name_id == CustomerNames.customer_name_id,
-            )
-            .join(
-                ContractsInvoice,
-                ContractsInvoice.invoice_id == Invoices.invoice_id,
-                isouter=True,
-            )
-            .join(
-                Contract,
-                Contract.contract_id == ContractsInvoice.contract_id,
-                isouter=True,
-            )
-            .join(InvoiceDetails, 
-                  InvoiceDetails.invoice_id == Invoices.invoice_id,
-                  isouter=True)  
-             # JOIN con InvoiceClassification usando invoice_id
-        .join(InvoiceClassification, Invoices.invoice_id == InvoiceClassification.invoice_id, isouter=True)
-        # JOIN con CatPaymentInvoice usando cat_payment_invoice_id
-        .join(CatPaymentInvoice, InvoiceClassification.cat_payment_invoice_id == CatPaymentInvoice.cat_payment_invoice_id, isouter=True)
-        ).where(Invoices.invoice_id == invoice_id)
-        logger.info(select)
+            .join(InvoiceDetails, InvoiceDetails.invoice_id == Invoices.invoice_id)
+            .where(Invoices.invoice_id == invoice_id)
+        )
+        
         results = self.session.session.execute(query).fetchall()
-        return results
     
+        # Crear un diccionario para almacenar los invoices y agrupar los conceptos
+        invoices_dict = {}
     
+        for row in results:
+            # Usar índices numéricos para evitar errores con alias
+            current_invoice_id = row[0]
+    
+            # Si el invoice_id no está en el diccionario, lo agregamos con los detalles
+            if current_invoice_id not in invoices_dict:
+                invoices_dict[current_invoice_id] = {
+                    "invoice_id": current_invoice_id,
+                    "date_invoice": row[1],
+                    "iva_amount": row[2],
+                    "iva_amount_withheld": row[3],
+                    "ieps_amount": row[4],
+                    "exchange_rate": row[5],
+                    "payment_condition": row[6],
+                    "cat_payment_invoice_id": row[7],
+                    "observations": row[8],
+                    "folio": row[9],
+                    "is_electronic": row[10],
+                    "total": row[11],
+                    "subtotal": row[12],
+                    "cost_center": row[13],
+                    "concepts": []  # Lista vacía para agregar los conceptos
+                }
+    
+            # Verificar si el concepto ya está agregado
+            concept_exists = any(
+                concept["invoice_detail_id"] == row[14] for concept in invoices_dict[current_invoice_id]["concepts"]
+            )
+    
+            # Si no está agregado, lo añadimos
+            if not concept_exists:
+                invoices_dict[current_invoice_id]["concepts"].append({
+                    "invoice_detail_id": row[14],
+                    "quantity": row[15],
+                    "unit_price": row[16],
+                    "cat_claveunidad_sat_id": row[17],
+                    "cat_producto_servicio_id": row[18],
+                    "discount": row[19]
+                })
+    
+        # Convertir el diccionario a una lista
+        formatted_results = list(invoices_dict.values())
+    
+        return formatted_results
 
     def get_invoices_base_all(self):
         invoices = Invoices.__table__

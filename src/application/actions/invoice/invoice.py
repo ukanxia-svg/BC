@@ -958,19 +958,18 @@ def invoice_detail_list_by_invoice_id(data, context):
     invoice_id = 0
     for item in data.get("invoice"):
         invoice_id = item.get("invoice_id")
+    
     try:
         with SessionManager() as session_manager:
             repository = InvoiceRepository(InvoiceDetails, session_manager)
-            results = repository.get_invoice_detail_by_invoice_id(invoice_id)
-            print(results)
-        formatted_results = [
-            replace_to_str(result)  # Asumiendo que result ya es un diccionario
-            for result in results
-        ]
-
+            # Llamamos al método que ya se encarga de toda la lógica en el repositorio
+            formatted_results = repository.get_invoice_detail_by_invoice_id(invoice_id)
+        
         return Ok(formatted_results)
+
     except Exception as e:
         return Err(f"Unexpected error: {str(e)}")
+
 
 
 @register_action("billing-collect.object-status.get.in")
