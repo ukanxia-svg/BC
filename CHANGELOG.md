@@ -1,3 +1,12 @@
+## 0.90.1 (2024-09-20)
+
+### Fix
+
+- **Se-arregló-el-bug-del-date_invoice**: en el timbrado del cfdi
+- **Se-arregló-un-bug-en-el-timbrado**: del cfdi
+- **Se-corrigio-el-date_invoice-en-el-timbrado-del**: cfdi
+- **Se-corrigio-una-valiacion-del-timbrado**: del cfdi
+
 ## 0.90.0 (2024-09-19)
 
 ### Feat
