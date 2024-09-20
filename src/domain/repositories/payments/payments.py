@@ -1194,3 +1194,24 @@ class RelationshipPaymentInvoiceRepository:
         except Exception as e:
             logging.error(f"validate_GF: {e}")
             raise ErrorMessage.PAYMENT_NO_FOUND.value
+
+    def get_document_by_id(self, model, ids):
+
+        print(ids)
+        if model == Payment:
+            query = select(Payment.payment_id, Payment.object_status_id).where(
+                Payment.payment_id.in_(ids)
+            )
+
+        elif model == Invoice:
+            query = select(Invoice.invoice_id, Invoice.object_status_id).where(
+                Invoice.invoice_id.in_(ids)
+            )
+        else:
+            query = select(PaymentInvoice).where(
+                PaymentInvoice.payment_invoice_id.in_(ids)
+            )
+
+        result = self.session.exec(query).all()
+
+        return result

@@ -2,7 +2,7 @@ from typing import TYPE_CHECKING, Optional
 from sqlmodel import Field, SQLModel
 import uuid
 from decimal import Decimal
-from datetime import datetime
+from datetime import datetime, date
 from .base_entity import ModelBase
 from domain.utils.constants import SCHEMA_BILLING
 
@@ -41,7 +41,7 @@ class PaymentInvoice(ModelBase, table=True):
     cat_moneda_sat_id: uuid.UUID = Field(
         default=None, foreign_key=f"{SCHEMA_BILLING}.cat_moneda_sat.cat_moneda_sat_id"
     )
-    payment_invoice_relation_date: datetime = Field()
+    payment_invoice_relation_date: date = Field()
     financial_expense: Optional[float] = Field(default=0)
     amount_total: Optional[float] = Field(default=0)
     amount_tax: Optional[float] = Field(default=0)
