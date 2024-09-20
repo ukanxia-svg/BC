@@ -64,7 +64,7 @@ class CreditNoteRepository:
 
         self.session_manager.session.add(creditNote)
 
-    def credit_note_search(self, filter: FilterCreditNotes):
+    def credit_note_search(self, filter: FilterCreditNotes, page: int, page_size: int):
         CatTaxesIva = aliased(CatTaxes, name="cat_taxes_iva")
         CatTaxesIeps = aliased(CatTaxes, name="cat_taxes_ieps")
         CatTaxesWithheldIva = aliased(CatTaxes, name="cat_taxes_withheld_iva")
@@ -314,6 +314,9 @@ class CreditNoteRepository:
             )
         if filter.credit_note_id != None:
             query = query.where(CreditNote.credit_note_id == filter.credit_note_id)
+
+        offset = (page - 1) * page_size
+        query = query.limit(page_size).offset(offset)
 
         return self.session_manager.session.execute(query).all()
 
