@@ -1,3 +1,37 @@
+## 0.91.0 (2024-09-20)
+
+### Feat
+
+- Cancellation type is saved in DB
+
+### Fix
+
+- Added document id to cfdi relationship
+
+## 0.90.3 (2024-09-20)
+
+### Fix
+
+- cambios para recibir clientes de integracion
+
+## 0.90.2 (2024-09-20)
+
+### Fix
+
+- **CU-86dup6gnr_Payment-Domain-Event_SAMP**: Merge a dev y actualizacioon de protobus
+- **CU-86dup6gnr_Payment-Domain-Event_SAMP**: Se añaden los Eventos de Dominio Para actualizacion y Des-apliación de Pagares
+- **CU-86dup6gnr_Payment-Domain-Event_SAMP**: Se añade el evento de Dominio para la Aplicación de Factura Pagare
+- **CU-86dup6gnr_Payment-Domain-Event_SAMP**: Se añade el Evento de Dominio para la Aplicación del Pago
+
+## 0.90.1 (2024-09-20)
+
+### Fix
+
+- **Se-arregló-el-bug-del-date_invoice**: en el timbrado del cfdi
+- **Se-arregló-un-bug-en-el-timbrado**: del cfdi
+- **Se-corrigio-el-date_invoice-en-el-timbrado-del**: cfdi
+- **Se-corrigio-una-valiacion-del-timbrado**: del cfdi
+
 ## 0.90.0 (2024-09-19)
 
 ### Feat
