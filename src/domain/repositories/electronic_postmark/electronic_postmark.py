@@ -80,7 +80,7 @@ class ElectronicPostmarkRepository:
                     )
                     
                     query = invoice_repository.invoice_update_by_postmark(
-                        result_dict["cfdi_id"], electronic_postmark_instance.postmark_date, folio, user
+                        result_dict["cfdi_id"], folio, user
                     )
 
                     fixed_datas = (

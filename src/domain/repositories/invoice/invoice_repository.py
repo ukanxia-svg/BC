@@ -43,10 +43,14 @@ from domain.entities.catalogs.cat_conversion_type import cat_conversion_type
 from domain.entities.promissory_note.invoice_promissory_note import (
     InvoicePromissoryNote,
 )
+from domain.entities.credit.credit import (
+    CfdisRelationship
+)
 from domain.entities.filter import (
     FilterInvoiceForCFDIRelationship,
     FilterPolicyByClassification,
 )
+from domain.utils.data_sanitization_utils import deep_type_to_string
 
 logger = logging.getLogger(__name__)
 
@@ -81,6 +85,32 @@ class InvoiceRepository(BaseRepository):
         return {
             "uuid_postmark": electronic_postmark,
             "cat_motivo_cancelacion": cat_motivo_cancelacion.motivocancelacion_sat
+        }
+
+    def get_cfdi_related_documents(self, data):
+        query = select(Invoices).where(Invoices.invoice_id == data.get("cfdi_id"))
+        current_invoice = self.session_manager.session.exec(query).first()
+
+        query = select(CfdisRelationship).where(CfdisRelationship.document_id == data.get("cfdi_id"))
+        new_uuid = []
+        
+        is_cancellation = False
+        for cfdi_relationship in self.session_manager.session.exec(query).all():
+            new_uuid.append(deep_type_to_string(cfdi_relationship.related_document_id))
+            if(cfdi_relationship.is_cancellation): is_cancellation = True
+        
+        if(not is_cancellation): return None
+
+        query = select(
+            Company.issuing_company_id
+        ).where(
+            Company.company_id == current_invoice.company_id
+        )
+        issuing_company_id = self.session_manager.session.exec(query).first()
+        
+        return {
+            "issuing_company_id": issuing_company_id,
+            "new_uuid": new_uuid,
         }
     
     def check_invoice_usage(self, invoice_id):
@@ -848,7 +878,7 @@ class InvoiceRepository(BaseRepository):
             for policy in results
         ]
 
-    def invoice_update_by_postmark(self, cfdi_id, postmark_date, folio, user):
+    def invoice_update_by_postmark(self, cfdi_id, folio, user):
         table = Invoices
         query_builder = QueryBuilder(table)
         query_builder.add_select_columns(Invoices.invoice_id, Invoices)
@@ -863,7 +893,6 @@ class InvoiceRepository(BaseRepository):
             )
             invoice_id = invoice_result["invoice_id"]
             if invoice_instance:
-                invoice_instance.date_invoice = postmark_date
                 invoice_instance.folio = folio
                 invoice_instance.updated_at = pendulum.now(tz=TZ)
                 invoice_instance.updated_by = user
