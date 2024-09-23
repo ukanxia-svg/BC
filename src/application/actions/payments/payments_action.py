@@ -630,9 +630,62 @@ def create_relationship_payment_invoice(payload_data, context):
 
                 relationship_payment_invoice.Update_GF(data.payments_list)
 
-                relationship_payment_invoice.store_data()
+                try:
 
-                return Ok({"status": OkMessage.SUCCESSFUL_OPERATION.name})
+                    payments = [item.payment_id for item in data.payments_list]
+                    invoices = [item.invoice_id for item in data.invoices_list]
+
+                    data_payment_invoice = [
+                        item.payment_invoice_id for item in data.payments_list
+                    ]
+
+                    if len(invoices) > len(payments):
+                        data_payment_invoice = [
+                            item.payment_invoice_id for item in data.invoices_list
+                        ]
+
+                    payments_result = [
+                        {
+                            "payment_id": item.payment_id,
+                            "object_status_id": item.object_status_id,
+                        }
+                        for item in relationship_payment_invoice.get_document_by_id(
+                            Payment, payments
+                        )
+                    ]
+                    invoices_result = [
+                        {
+                            "invoice_id": item.invoice_id,
+                            "object_status_id": item.object_status_id,
+                        }
+                        for item in relationship_payment_invoice.get_document_by_id(
+                            Invoices, invoices
+                        )
+                    ]
+
+                    relationship_result = (
+                        relationship_payment_invoice.get_document_by_id(
+                            None, data_payment_invoice
+                        )
+                    )
+
+                    data_domain = {
+                        "payments": [replace_to_str(item) for item in payments_result],
+                        "invoices": [replace_to_str(item) for item in invoices_result],
+                        "relationship": [
+                            replace_to_str(item.model_dump())
+                            for item in relationship_result
+                        ],
+                    }
+
+                    DOMAIN_EVENTS[context["event"]][0]["data"] = data_domain
+
+                    relationship_payment_invoice.store_data()
+
+                    return Ok({"status": OkMessage.SUCCESSFUL_OPERATION.name})
+                except Exception as e:
+                    logger.error(f"create_relationship_payment_invoice: {e}")
+                    return Err(ErrorMessage.PAYMENT_NO_FOUND.value)
 
             else:
 
