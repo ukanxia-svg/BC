@@ -1,3 +1,10 @@
+## 0.91.1 (2024-09-23)
+
+### Fix
+
+- **CU_Domain-events-Payments_SAMP**: refactorizacion Evento de dominio relacion pago factura
+- **CU_Domain-events-Payments_SAMP**: Dominio de vento para relacion de 1 a 1 o mas facturas
+
 ## 0.91.0 (2024-09-20)
 
 ### Feat
