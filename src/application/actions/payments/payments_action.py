@@ -636,13 +636,8 @@ def create_relationship_payment_invoice(payload_data, context):
                     invoices = [item.invoice_id for item in data.invoices_list]
 
                     data_payment_invoice = [
-                        item.payment_invoice_id for item in data.payments_list
+                        item.payment_invoice_id for item in data.invoices_list
                     ]
-
-                    if len(invoices) > len(payments):
-                        data_payment_invoice = [
-                            item.payment_invoice_id for item in data.invoices_list
-                        ]
 
                     payments_result = [
                         {
@@ -855,11 +850,6 @@ def create_relationship_payment_invoice(payload_data, context):
                     data_payment_invoice = [
                         item.payment_invoice_id for item in data.payments_list
                     ]
-
-                    if len(invoices) > len(payments):
-                        data_payment_invoice = [
-                            item.payment_invoice_id for item in data.invoices_list
-                        ]
 
                     payments_result = [
                         {
