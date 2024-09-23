@@ -26,6 +26,7 @@ from domain.entities.contracts.contracts import Contract
 from utils.ModelsResponses.invoice import InvoicesOutput
 from domain.entities.catalogs.cat_series import CatSeries
 from domain.entities.customers.customers import Customers
+from domain.entities.customers.customer_address import CustomerAddress
 from domain.entities.catalogs.cat_status import CatStatus
 from domain.strategies.invoice_strategy import InvoiceStrategy
 from domain.utils.data_sanitization_utils import sanatize_data
@@ -40,8 +41,12 @@ from domain.entities.contracts.contracts_invoice import ContractsInvoice
 from domain.utils.status_enums import Facturas, Generico, NotasDeCredito
 from domain.entities.invoice.electronic_postmark import ElectronicPostmark
 from domain.entities.catalogs.cat_conversion_type import cat_conversion_type
+from domain.entities.catalogs.cat_claveunidad_sat import CatClaveunidadSat
+from domain.entities.catalogs.cat_productos_servicios_sat import CatProductosServiciosSat
 from domain.entities.invoice.invoice_classification import InvoiceClassification
 from domain.entities.catalogs.cat_payment_invoice import CatPaymentInvoice
+from domain.entities.catalogs.cat_usocfdi_sat import CatUsocfdiSat 
+from domain.entities.catalogs.cat_taxes import CatTaxes
 from domain.entities.promissory_note.invoice_promissory_note import (
     InvoicePromissoryNote,
 )
@@ -113,82 +118,219 @@ class InvoiceRepository(BaseRepository):
             self.session_manager.session.add(data_entity)
 
     def get_invoice_detail_by_invoice_id(self, invoice_id):
-        query = (
-            select(
-                Invoices.invoice_id,
-                Invoices.date_invoice,
-                Invoices.iva_amount,
-                Invoices.iva_amount_withheld,
-                Invoices.ieps_amount,
-                Invoices.exchange_rate,
-                Invoices.payment_condition,
-                CatPaymentInvoice.cat_payment_invoice_id,
-                Invoices.observations,
-                Invoices.folio,
-                Invoices.is_electronic,
-                Invoices.total,
-                Invoices.subtotal,
-                Invoices.cost_center,
-                InvoiceDetails.invoice_detail_id,
-                InvoiceDetails.quantity,
-                InvoiceDetails.unit_price,
-                InvoiceDetails.cat_claveunidad_sat_id,
-                InvoiceDetails.cat_producto_servicio_id,
-                InvoiceDetails.discount,
+        try:
+            query = (
+                select(
+                    # Datos de la factura
+                    Invoices.invoice_id,
+                    Invoices.date_invoice,
+                    Invoices.iva_amount,
+                    Invoices.iva_amount_withheld,
+                    Invoices.ieps_amount,
+                    Invoices.exchange_rate,
+                    Invoices.payment_condition,
+                    CatPaymentInvoice.cat_payment_invoice_id,
+                    Invoices.observations,
+                    Invoices.folio,
+                    Invoices.is_electronic,
+                    Invoices.total,
+                    Invoices.subtotal,
+                    Invoices.cost_center,
+
+                    # Datos del cliente (Customer)
+                    Customers.customer_id,
+                    CustomerAddress.customer_address_id,
+                    CustomerNames.customer_name_id,
+                    Customers.name.label("customer_name"),
+                    Customers.short_name.label("customer_short_name"),
+                    Customers.rfc,
+                    CustomerAddress.street,
+                    CustomerAddress.neighborhood,
+                    CustomerAddress.outdoor_number,
+                    Customers.zip_code,
+                    Customers.regimen_fiscal,
+                    Customers.cat_regimenfiscal_sat_id,
+                    Customers.regimenfiscal_sat,
+                    Customers.country,
+                    Customers.state,
+                    Customers.indoor_number,
+                    Customers.municipality,
+                    Customers.city,
+                    Customers.cie_sap,
+                    Customers.object_status_id.label("customer_object_status_id"),
+
+                    # Datos de la moneda (cat_moneda_sat)
+                    CatMonedaSat.cat_moneda_sat_id,
+                    CatMonedaSat.c_moneda,
+                    CatMonedaSat.long_name,
+                    CatMonedaSat.name,
+                    CatMonedaSat.short_name,
+                    CatMonedaSat.created_at,
+                    CatMonedaSat.updated_at,
+                    CatMonedaSat.created_by,
+                    CatMonedaSat.updated_by,
+                    CatMonedaSat.object_status_id,
+
+                         # Datos del UsoCFDI (cat_usocfdi_sat)
+                    CatUsocfdiSat.cat_usocfdi_sat_id,
+                    CatUsocfdiSat.usocfdi_sat,
+                    CatUsocfdiSat.name.label("usocfdi_name"),
+                    CatUsocfdiSat.short_name.label("usocfdi_short_name"),
+                    CatUsocfdiSat.long_name.label("usocfdi_long_name"),
+                    CatUsocfdiSat.created_at.label("usocfdi_created_at"),
+                    CatUsocfdiSat.updated_at.label("usocfdi_updated_at"),
+                    CatUsocfdiSat.created_by.label("usocfdi_created_by"),
+                    CatUsocfdiSat.updated_by.label("usocfdi_updated_by"),
+                    CatUsocfdiSat.object_status_id.label("usocfdi_object_status_id"),
+
+
+                    # Otros datos
+                    CatMetodoPagoSat.cat_metodopago_sat_id.label("metodo_pago"),
+                    CatUsocfdiSat.cat_usocfdi_sat_id,
+                    CatFormaPagoSat.cat_formapago_sat_id.label("forma_pago"),
+                    InvoiceClassification.cat_invoice_type_id,
+                    InvoiceClassification.cat_invoice_subcategory_id,
+                    InvoiceClassification.cat_invoice_operation_class_id,
+
+                    # Datos del concepto
+                    InvoiceDetails.invoice_detail_id,
+                    InvoiceDetails.quantity,
+                    InvoiceDetails.unit_price,
+                    InvoiceDetails.discount,
+                    InvoiceDetails.description,
+
+                    # Join con CatClaveUnidadSat para obtener la descripción de la unidad
+                    CatClaveunidadSat.cat_claveunidad_sat_id,
+                    CatClaveunidadSat.claveunidad_sat,
+                    CatClaveunidadSat.description.label("unidad_description"),
+                    CatClaveunidadSat.created_at.label("unidad_created_at"),
+                    CatClaveunidadSat.updated_at.label("unidad_updated_at"),
+                    CatClaveunidadSat.created_by.label("unidad_created_by"),
+                    CatClaveunidadSat.updated_by.label("unidad_updated_by"),
+                    CatClaveunidadSat.object_status_id.label("unidad_object_status_id"),
+
+                    # Join con CatProductoServicio para obtener la descripción del producto o servicio
+                    CatProductosServiciosSat.cat_producto_servicio,
+                    CatProductosServiciosSat.descripcion.label("producto_servicio_description"),
+                    CatTaxes.cat_tax_id
+                    
+                )
+                .join(InvoiceDetails, InvoiceDetails.invoice_id == Invoices.invoice_id)
+                .join(CatMonedaSat, Invoices.cat_moneda_sat_id == CatMonedaSat.cat_moneda_sat_id, isouter=True)
+                .join(CatMetodoPagoSat, Invoices.cat_metodopago_sat_id == CatMetodoPagoSat.cat_metodopago_sat_id, isouter=True)
+                .join(CatFormaPagoSat, Invoices.cat_formapago_sat_id == CatFormaPagoSat.cat_formapago_sat_id, isouter=True)
+                .join(CatClaveunidadSat, InvoiceDetails.cat_claveunidad_sat_id == CatClaveunidadSat.cat_claveunidad_sat_id, isouter=True)
+                .join(CatProductosServiciosSat, InvoiceDetails.cat_producto_servicio_id == CatProductosServiciosSat.cat_producto_servicio_id, isouter=True)
+                .join(CatTaxes, Invoices.iva_cat_taxes_id == CatTaxes.cat_tax_id, isouter=True)
+                .join(InvoiceClassification, Invoices.invoice_id == InvoiceClassification.invoice_id, isouter=True)
+                .join(Customers, Invoices.customer_id == Customers.customer_id, isouter=True) 
+                .join(CustomerNames, CustomerAddress.customer_name_id == CustomerNames.customer_name_id, isouter=True)
+                .where(Invoices.invoice_id == invoice_id)
             )
-            .join(InvoiceDetails, InvoiceDetails.invoice_id == Invoices.invoice_id)
-            .where(Invoices.invoice_id == invoice_id)
-        )
-        
-        results = self.session.session.execute(query).fetchall()
-    
-        # Crear un diccionario para almacenar los invoices y agrupar los conceptos
-        invoices_dict = {}
-    
-        for row in results:
-            # Usar índices numéricos para evitar errores con alias
-            current_invoice_id = row[0]
-    
-            # Si el invoice_id no está en el diccionario, lo agregamos con los detalles
-            if current_invoice_id not in invoices_dict:
-                invoices_dict[current_invoice_id] = {
-                    "invoice_id": current_invoice_id,
-                    "date_invoice": row[1],
-                    "iva_amount": row[2],
-                    "iva_amount_withheld": row[3],
-                    "ieps_amount": row[4],
-                    "exchange_rate": row[5],
-                    "payment_condition": row[6],
-                    "cat_payment_invoice_id": row[7],
-                    "observations": row[8],
-                    "folio": row[9],
-                    "is_electronic": row[10],
-                    "total": row[11],
-                    "subtotal": row[12],
-                    "cost_center": row[13],
-                    "concepts": []  # Lista vacía para agregar los conceptos
-                }
-    
-            # Verificar si el concepto ya está agregado
-            concept_exists = any(
-                concept["invoice_detail_id"] == row[14] for concept in invoices_dict[current_invoice_id]["concepts"]
-            )
-    
-            # Si no está agregado, lo añadimos
-            if not concept_exists:
-                invoices_dict[current_invoice_id]["concepts"].append({
-                    "invoice_detail_id": row[14],
-                    "quantity": row[15],
-                    "unit_price": row[16],
-                    "cat_claveunidad_sat_id": row[17],
-                    "cat_producto_servicio_id": row[18],
-                    "discount": row[19]
-                })
-    
-        # Convertir el diccionario a una lista
-        formatted_results = list(invoices_dict.values())
-    
-        return formatted_results
+
+            results = self.session.session.execute(query).fetchall()
+
+            invoices_dict = {}
+
+            for row in results:
+                current_invoice_id = row[0]
+
+                if current_invoice_id not in invoices_dict:
+                    invoices_dict[current_invoice_id] = {
+                        "invoice_id": current_invoice_id,
+                        "date_invoice": row[1],
+                        "iva_amount": row[2],
+                        "iva_amount_withheld": row[3],
+                        "ieps_amount": row[4],
+                        "exchange_rate": row[5],
+                        "payment_condition": row[6],
+                        "cat_payment_invoice_id": row[7],
+                        "observations": row[8],
+                        "folio": row[9],
+                        "is_electronic": row[10],
+                        "total": row[11],
+                        "subtotal": row[12],
+                        "cost_center": row[13],
+                         # Datos del cliente (Customer)
+                        "Customer": {
+                            "customer_id": row[45],
+                            "customer_address_id": row[46],
+                            "customer_name_id": row[47],
+                            "name": row[48],
+                            "short_name": row[49],
+                            "rfc": row[50],
+                            "street": row[51],
+                            "neighborhood": row[52],
+                            "outdoor_number": row[53],
+                            "zip_code": row[54],
+                            "regimen_fiscal": row[55],
+                            "cat_regimenfiscal_sat_id": row[56],
+                            "regimenfiscal_sat": row[57],
+                            "country": row[58],
+                            "state": row[59],
+                            "indoor_number": row[60],
+                            "municipality": row[61],
+                            "city": row[62],
+                            "cie_sap": row[63],
+                            "object_status_id": row[64]
+                        },
+
+                        # Datos de la moneda (cat_moneda_sat)
+                        "cat_moneda_sat": {
+                            "cat_moneda_sat_id": row[14],
+                            "c_moneda": row[15],
+                            "long_name": row[16],
+                            "name": row[17],
+                            "short_name": row[18],
+                            "created_at": row[19],
+                            "updated_at": row[20],
+                            "created_by": row[21],
+                            "updated_by": row[22],
+                            "object_status_id": row[23]
+                        },
+
+                        # Método y forma de pago
+                        "metodo_pago": row[24],
+                        "forma_pago": row[25],
+                        "cat_invoice_type_id": row[26],
+                        "cat_invoice_subcategory_id": row[27],
+                        "cat_invoice_operation_class_id": row[28],
+                        "cat_tax_id": row[44], 
+                        "concepts": []
+                    }
+
+                concept_exists = any(
+                    concept["invoice_detail_id"] == row[29] for concept in invoices_dict[current_invoice_id]["concepts"]
+                )
+
+                if not concept_exists:
+                    invoices_dict[current_invoice_id]["concepts"].append({
+                        "invoice_detail_id": row[29],
+                        "quantity": row[30],
+                        "unit_price": row[31],
+                        "discount": row[32],
+                        "description": row[33],
+                        "producto_servicio": row[34],
+                        "producto_servicio_description": row[35],
+                        "unitMeasure": {
+                            "cat_claveunidad_sat_id": row[36],
+                            "claveunidad_sat": row[37],
+                            "description": row[38],
+                            "created_at": row[39],
+                            "updated_at": row[40],
+                            "created_by": row[41],
+                            "updated_by": row[42],
+                            "object_status_id": row[43]
+                        }
+                    })
+
+            formatted_results = list(invoices_dict.values())
+
+            return formatted_results
+
+        except Exception as e:
+            logger.error(f"Error fetching invoice details for invoice_id {invoice_id}: {str(e)}")
+            return {"error": f"Unexpected error while fetching invoice details: {str(e)}"}
 
     def get_invoices_base_all(self):
         invoices = Invoices.__table__
