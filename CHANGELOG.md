@@ -1,3 +1,9 @@
+## 0.91.3 (2024-09-24)
+
+### Fix
+
+- Última actualización para lógica de compilación de Versión
+
 ## 0.91.2 (2024-09-24)
 
 ### Fix
