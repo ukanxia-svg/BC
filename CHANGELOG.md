@@ -1,3 +1,9 @@
+## 0.91.2 (2024-09-24)
+
+### Fix
+
+- **CU_Fix-domainEvent-Payments_SAMP**: Se corrigen los datos floantes vacios
+
 ## 0.91.1 (2024-09-23)
 
 ### Fix
