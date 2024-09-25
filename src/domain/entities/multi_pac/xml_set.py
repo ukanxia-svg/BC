@@ -124,7 +124,7 @@ class Header(BaseModel):
     domicilio_fiscal_receptor: str = Field(None, alias="domicilio_fiscal_receptor")    
     serie: str = Field(None, alias="serie")
     num_reg_id_trib: str = Field(None, alias="num_reg_id_trib")
-    retencion_local : Optional[ImpuestoRetencionLocal] = Field(None, alias="impuesto_local")
+    retencion_local : Optional[ImpuestoRetencionLocal] = Field(default={}, alias="impuesto_local")
 
 
 class ElectronicPostmarkSend(BaseModel):
