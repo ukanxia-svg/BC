@@ -164,7 +164,7 @@ class ElectronicPostmarkRepository:
             logger.error(f"Unexpected error: {str(e)}")
         return None
 
-    def generate_electronic_postmark_data(self, id, document_type_id, user):
+    def generate_electronic_postmark_data(self, id, document_type_id):
         electronic_next_val = self.get_tracking_folio_next()
         if electronic_next_val is None:
             raise ValueError("Failed to get the next tracking folio value")
@@ -184,7 +184,6 @@ class ElectronicPostmarkRepository:
             cfdi_id=data_electronic_postmark["cfdi_id"],
             tracking_folio=data_electronic_postmark["tracking_folio"],
             cat_document_type_id=data_electronic_postmark["cat_document_type_id"],
-            created_by=user
         )
 
         self.session_manager.session.add(electronic_postmark)
