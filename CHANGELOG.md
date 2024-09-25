@@ -1,3 +1,9 @@
+## 0.92.0 (2024-09-25)
+
+### Feat
+
+- **nuevo-nodo-de-retencion**: nuevo nodo de retencion
+
 ## 0.91.3 (2024-09-24)
 
 ### Fix
