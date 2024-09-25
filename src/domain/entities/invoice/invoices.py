@@ -87,6 +87,7 @@ class Invoices(ModelBase, table=True):
     date_cancel: Optional[date] = Field(default=None)
     cancellation_reason: Optional[str] = Field(default=None)
     serial_number: str = Field(default=None)
+    identificacion_trib: str = Field(default=None)
 
     link_invoices_detail: list["InvoiceDetails"] = Relationship(
         back_populates="invoice_data_detail"

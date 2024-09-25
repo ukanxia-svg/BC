@@ -1,3 +1,28 @@
+## 0.92.0 (2024-09-25)
+
+### Feat
+
+- **nuevo-nodo-de-retencion**: nuevo nodo de retencion
+
+## 0.91.3 (2024-09-24)
+
+### Fix
+
+- Última actualización para lógica de compilación de Versión
+
+## 0.91.2 (2024-09-24)
+
+### Fix
+
+- **CU_Fix-domainEvent-Payments_SAMP**: Se corrigen los datos floantes vacios
+
+## 0.91.1 (2024-09-23)
+
+### Fix
+
+- **CU_Domain-events-Payments_SAMP**: refactorizacion Evento de dominio relacion pago factura
+- **CU_Domain-events-Payments_SAMP**: Dominio de vento para relacion de 1 a 1 o mas facturas
+
 ## 0.91.0 (2024-09-20)
 
 ### Feat

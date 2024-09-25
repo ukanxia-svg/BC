@@ -90,6 +90,7 @@ from domain.entities.multi_pac.xml_set import (
     RelatedCFDI,
     AddendaValue,
     ElectronicPostmarkSend,
+    ImpuestoRetencionLocal
 )
 from domain.repositories.companies.subsidiary import SubsidiariesRepository
 from domain.utils.data_sanitization_utils import deep_type_to_string
@@ -195,36 +196,24 @@ def invoice_created(data, context):
                             detail_quantity = details.get("quantity")
                             detail_unit_price = details.get("unit_price")
                             detail_discount = replace_none(details.get("discount", "0"))
-                            detail_tasa_iva_witheld = replace_none(
-                                details.get("iva_amount_withheld", "0")
-                            )
-                            detail_tasa_iva_ieps = replace_none(
-                                details.get("ieps_amount"), "0"
-                            )
 
-                            detail_subtotal = Decimal(detail_quantity) * Decimal(
-                                detail_unit_price
-                            )
-                            detial_calculated_iva_witheld = Decimal(
-                                detail_tasa_iva_witheld
-                            ) * Decimal(detail_subtotal)
-                            detail_calculated_iva_ieps = Decimal(
-                                detail_tasa_iva_ieps
-                            ) * Decimal(detail_subtotal)
+                            detail_tasa_iva_witheld = replace_none(details.get("iva_amount_withheld", "0"))
+                            detail_tasa_iva_ieps = replace_none(details.get("ieps_amount"), "0")
 
-                            invoice_calculated_iva_witheld += (
-                                detial_calculated_iva_witheld
-                            )
+                            detail_subtotal = Decimal(detail_quantity) * Decimal(detail_unit_price)
+                            detail_subtotal = float(detail_subtotal) - float(detail_discount)
+
+                            detail_calculated_iva_witheld = Decimal(detail_tasa_iva_witheld) * Decimal(detail_subtotal)
+                            detail_calculated_iva_ieps = Decimal(detail_tasa_iva_ieps) * Decimal(detail_subtotal)
+                            invoice_calculated_iva_witheld += (detail_calculated_iva_witheld)
                             invoice_calculated_iva_ieps += detail_calculated_iva_ieps
+
                             subtotal += Decimal(detail_subtotal)
                             discount += Decimal(detail_discount)
 
-
+                subtotal = float(subtotal) + float(invoice_calculated_iva_ieps)
                 iva = float(subtotal) * tasa_iva
-                total = (
-                    ((float(iva) + float(subtotal)) - float(discount))
-                    - float(invoice_calculated_iva_witheld)
-                ) + float(invoice_calculated_iva_ieps)
+                total = (((float(iva) + float(subtotal)))- float(invoice_calculated_iva_witheld))
                 data_invoice.subtotal = str(float(subtotal))
                 data_invoice.total = str(float(total))
                 data_invoice.iva_amount = str(float(iva))
@@ -438,7 +427,7 @@ def create_data_set_send(
             usocfdi_sat=data.get("invoice_fixed_data").get("usocfdi_sat"),
             name=data_invoice_fixed.name,
             rfc=data_invoice_fixed.rfc,
-            short_name=data_invoice_fixed.short_name,
+            short_name=data_invoice_fixed.short_name
         )
         header_set = Header(
             iva=str(Decimal(data_invoice.iva_amount).quantize(Decimal('0.01'), rounding=ROUND_DOWN)),
@@ -464,7 +453,7 @@ def create_data_set_send(
             lugar_expedicion=replace_none(data.get("zip_code_company"), ""),
             num_cta_pago="",
             ri=replace_none(data.get("ri"), ""),
-            residencia_fiscal=replace_none(data_invoice_fixed.country, ""),
+            residencia_fiscal=replace_none(replace_none(data_invoice_fixed.country_sat_key, data_invoice_fixed.country), ""),
             serie=replace_none(data.get("serie_value", "")),
             id_externo=replace_none(invoice_outer_repository.get_invoice_outer_value(data.get("company_id"), 
                                                                        data_invoice_fixed.customer_id,
@@ -478,6 +467,7 @@ def create_data_set_send(
             retencion=[],
             traslado=[],
             related_cfdi=[],
+            num_reg_id_trib = replace_none(data_invoice.identificacion_trib,"")
         )
 
         general_public_set = {}
@@ -688,6 +678,21 @@ def create_data_set_send(
                 )
                 header_set.addenda_header.append(addenda_to_head)
 
+        if  data.get("import_retained"):
+
+            tasa_retencion = replace_none(data.get("import_retained").get("amount_retained"), "0")
+            tipo_retencion = replace_none(data.get("import_retained").get("type_retained"),"")
+            importe_retencion = import_retained_calculations(float(tasa_retencion), tipo_retencion, float(header_set.subtotal))
+            impuesto_local = round(float(header_set.subtotal) * float(tasa_retencion) / float(importe_retencion),0)
+
+            impuesto_local_header = ImpuestoRetencionLocal( 
+                codigo_multiple ="RetencionesLocales",
+                importe = str(round(importe_retencion,2)),
+                imp_loc_retenido = (f"RETENCIÓN DEL {tasa_retencion} AL MILLAR") if impuesto_local == 1000 else (f"Derecho de {tasa_retencion}%"),
+                tasa_retencion = replace_none(str(float(tasa_retencion)/10), "0.0")
+            )
+            header_set.retencion_local = impuesto_local_header
+
         id = data_invoice.invoice_id
         document_type_id = DocumentTypes.FACTURA.value
         data_electronic_postmark, electronic_next_val = (
@@ -722,10 +727,10 @@ def create_data_set_send(
 
 
 def import_retained_calculations(amount_retained, type_retained, subtotal):
-    if type_retained == "Millar":
-        percentage_value = amount_retained / 100
-        return 1000 * percentage_value
-    elif type_retained == "Porcentaje":
+    if type_retained.upper() == "MILLAR":
+        percentage_value = amount_retained / 1000
+        return float(subtotal) * percentage_value
+    elif type_retained.upper() == "PORCENTAJE":
         return (amount_retained / 100) * subtotal
     return 0
 
