@@ -57,13 +57,15 @@ class ElectronicPostmarkRepository:
             electronic_postmark_instance.error = str(data.error)
         if postmarket is True:
             electronic_postmark_instance.uuid_postmark = str(data.uuid_postmark)
+            electronic_postmark_instance.postmark = str(data.postmark)
+            electronic_postmark_instance.postmark_date = data.postmark_date
             electronic_postmark_instance.error = ""
         else:
             electronic_postmark_instance.error = "" if not data.error or data.error == None else str(data.error)
 
         electronic_postmark_instance.document_name = str(data.document_name)
-        electronic_postmark_instance.send_date = "01-01-9999" if not data.send_date or data.send_date == None else data.send_date
-        electronic_postmark_instance.last_answer_date = "01-01-9999" if not data.last_answer_date or data.last_answer_date == None else data.last_answer_date
+        electronic_postmark_instance.send_date = data.send_date
+        electronic_postmark_instance.last_answer_date = str(data.last_answer_date)
         electronic_postmark_instance.cat_document_type_id = "" if not electronic_postmark_instance.cat_document_type_id or electronic_postmark_instance.cat_document_type_id == '' else electronic_postmark_instance.cat_document_type_id
         electronic_postmark_instance.country = str(data.country)
         electronic_postmark_instance.operation_type = data.operation_type
@@ -162,7 +164,7 @@ class ElectronicPostmarkRepository:
             logger.error(f"Unexpected error: {str(e)}")
         return None
 
-    def generate_electronic_postmark_data(self, id, document_type_id):
+    def generate_electronic_postmark_data(self, id, document_type_id, user):
         electronic_next_val = self.get_tracking_folio_next()
         if electronic_next_val is None:
             raise ValueError("Failed to get the next tracking folio value")
@@ -173,7 +175,6 @@ class ElectronicPostmarkRepository:
         data_electronic_postmark = {
             "electronic_postmark_id": str(uuid_postmark),
             "cfdi_id": str(id),
-            "postmark_backup_id": str(uuid_postmark),
             "tracking_folio": str(tracking_folio),
             "cat_document_type_id": str(document_type_id),
         }
@@ -181,9 +182,9 @@ class ElectronicPostmarkRepository:
         electronic_postmark = ElectronicPostmark(
             electronic_postmark_id=data_electronic_postmark["electronic_postmark_id"],
             cfdi_id=data_electronic_postmark["cfdi_id"],
-            postmark_backup_id=data_electronic_postmark["postmark_backup_id"],
             tracking_folio=data_electronic_postmark["tracking_folio"],
             cat_document_type_id=data_electronic_postmark["cat_document_type_id"],
+            created_by=user
         )
 
         self.session_manager.session.add(electronic_postmark)

@@ -896,6 +896,7 @@ class InvoiceRepository(BaseRepository):
                 invoice_instance.folio = folio
                 invoice_instance.updated_at = pendulum.now(tz=TZ)
                 invoice_instance.updated_by = user
+                invoice_instance.object_status_id = Facturas.PENDIENTE_DE_PAGO.value
 
         self.session_manager.session.commit()
         query = query_builder.build()
