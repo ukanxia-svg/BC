@@ -1,3 +1,11 @@
+## 0.93.0 (2024-09-25)
+
+### Feat
+
+- **se-atendieron-los-cambios**: del timbrado
+- **Se-actualizó-el-timbrado**: del cfdi
+- **Se-hicieron-cambios**: para el timbrado
+
 ## 0.92.0 (2024-09-25)
 
 ### Feat
