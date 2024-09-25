@@ -50,6 +50,8 @@ class FilterBilling(BaseModel):
     customers_ids: Optional[list] = Field(default=[])
     company_ids: Optional[list] = Field(default=[])
     coin_ids: Optional[list] = Field(default=[])
+    uuid_postmark: Optional[uuid.UUID] = Field(default=None)
+
 
 class UpdateCustomer(BaseModel):
     associate: Optional[bool] = Field(default=0)

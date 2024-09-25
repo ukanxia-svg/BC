@@ -515,7 +515,9 @@ class InvoiceRepository(BaseRepository):
                 Company.name.label("company"),
                 CatMetodoPagoSat.name.label("metodo_pago"),
                 CatFormaPagoSat.name.label("forma_pago"),
-                ElectronicPostmark.document_name
+                ElectronicPostmark.document_name,
+                ElectronicPostmark.uuid_postmark,
+                ElectronicPostmark.tracking_folio
             )
             .join(InvoiceFixData, Invoices.invoice_id == InvoiceFixData.invoice_id)
             .join(Company, Invoices.company_id == Company.company_id)
@@ -543,6 +545,7 @@ class InvoiceRepository(BaseRepository):
             .join(
                 ElectronicPostmark,
                 Invoices.invoice_id == ElectronicPostmark.cfdi_id,
+                isouter=True
             )
         )
 
@@ -562,7 +565,7 @@ class InvoiceRepository(BaseRepository):
             query = query.where(func.date(Invoices.date_invoice).between(date_init, date_end))
         if filters.folio_invoice_init and filters.folio_invoice_end:
             query = query.where(
-                Invoices.folio.between(
+                ElectronicPostmark.tracking_folio.between(
                     filters.folio_invoice_init, filters.folio_invoice_end
                 )
             )
