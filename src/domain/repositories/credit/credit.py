@@ -409,6 +409,7 @@ class CreditNoteRepository:
                 credit_instance.credit_note_date = postmark_date
                 credit_instance.number = folio
                 credit_instance.updated_by = user
+                credit_instance.object_status_id = NotasDeCredito.RELACIONADA.value
                 credit_instance.updated_at = pendulum.now(tz=TZ)
 
         query = query_builder.build()

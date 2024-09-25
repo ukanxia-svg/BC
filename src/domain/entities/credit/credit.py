@@ -20,7 +20,7 @@ class CfdisRelationship(ModelBase, table=True):
     date: Optional[datetime.datetime] = Field(default=None)
     cat_tiporelacion_sat_id: Optional[uuid.UUID] = Field(default=None)
     object_status_id: Optional[uuid.UUID] = Field(default=None)
-
+    is_cancellation: Optional[bool] = Field(default=False)
 
 class CreditNoteInvoice(ModelBase, table=True):
     __tablename__ = "credit_note_invoice"
@@ -137,7 +137,15 @@ class CreditNote(ModelBase, table=True):
     cat_serie_id: uuid.UUID = Field(
         default=None, foreign_key=f"{SCHEMA_BILLING}.cat_series.cat_serie_id"
     )
-
+    credit_note_fixed_data: Optional[CreditNoteFixedData] = Relationship(
+        link_model=CreditNoteFixedData, sa_relationship=["credit_note_id"]
+    )
+    credit_note_details: Optional[List["CreditNoteDetail"]] = Relationship(
+        link_model=CreditNoteDetail, sa_relationship=["credit_note_id"]
+    )
+    credit_note_invoices: Optional[List["CreditNoteInvoice"]] = Relationship(
+        link_model=CreditNoteInvoice, sa_relationship=["credit_note_id"]
+    )
 
 class CatGenerationReason(ModelBase, table=True):
     __tablename__ = "cat_generation_reason"

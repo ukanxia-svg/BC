@@ -2,7 +2,7 @@ import logging
 from sqlalchemy.exc import IntegrityError
 import pendulum
 from datetime import date, datetime, timedelta
-from decimal import Decimal
+from decimal import Decimal, ROUND_DOWN
 from uuid_extensions import uuid7
 from domain.entities.addendas.addendas import (
     RegistersAddendasDetails,
@@ -90,6 +90,7 @@ from domain.entities.multi_pac.xml_set import (
     RelatedCFDI,
     AddendaValue,
     ElectronicPostmarkSend,
+    ImpuestoRetencionLocal
 )
 from domain.repositories.companies.subsidiary import SubsidiariesRepository
 from domain.utils.data_sanitization_utils import deep_type_to_string
@@ -182,21 +183,6 @@ def invoice_created(data, context):
                 invoice_calculated_iva_witheld = Decimal(0.0)
                 invoice_calculated_iva_ieps = Decimal(0.0)
 
-                iva = float(subtotal) * tasa_iva
-                total = (
-                    ((float(iva) + float(subtotal)) - float(discount))
-                    - float(invoice_calculated_iva_witheld)
-                ) + float(invoice_calculated_iva_ieps)
-                data_invoice.subtotal = str(float(subtotal))
-                data_invoice.total = str(float(total))
-                data_invoice.iva_amount = str(float(iva))
-                data_invoice.discount = discount
-                data_invoice.iva_amount_withheld = invoice_calculated_iva_witheld
-                data_invoice.ieps_amount = invoice_calculated_iva_ieps
-                data_invoice.amount_retained = str(float(amount_retained))
-                data_invoice.type_retained = type_retained
-                repository.insert(data_invoice)
-
                 if data_invoice_details:
                     if invoices_details_insert(
                         data_invoice_details,
@@ -210,30 +196,33 @@ def invoice_created(data, context):
                             detail_quantity = details.get("quantity")
                             detail_unit_price = details.get("unit_price")
                             detail_discount = replace_none(details.get("discount", "0"))
-                            detail_tasa_iva_witheld = replace_none(
-                                details.get("iva_amount_withheld", "0")
-                            )
-                            detail_tasa_iva_ieps = replace_none(
-                                details.get("ieps_amount"), "0"
-                            )
 
-                            detail_subtotal = Decimal(detail_quantity) * Decimal(
-                                detail_unit_price
-                            )
-                            detial_calculated_iva_witheld = Decimal(
-                                detail_tasa_iva_witheld
-                            ) * Decimal(detail_subtotal)
-                            detail_calculated_iva_ieps = Decimal(
-                                detail_tasa_iva_ieps
-                            ) * Decimal(detail_subtotal)
+                            detail_tasa_iva_witheld = replace_none(details.get("iva_amount_withheld", "0"))
+                            detail_tasa_iva_ieps = replace_none(details.get("ieps_amount"), "0")
 
-                            invoice_calculated_iva_witheld += (
-                                detial_calculated_iva_witheld
-                            )
+                            detail_subtotal = Decimal(detail_quantity) * Decimal(detail_unit_price)
+                            detail_subtotal = float(detail_subtotal) - float(detail_discount)
+
+                            detail_calculated_iva_witheld = Decimal(detail_tasa_iva_witheld) * Decimal(detail_subtotal)
+                            detail_calculated_iva_ieps = Decimal(detail_tasa_iva_ieps) * Decimal(detail_subtotal)
+                            invoice_calculated_iva_witheld += (detail_calculated_iva_witheld)
                             invoice_calculated_iva_ieps += detail_calculated_iva_ieps
+
                             subtotal += Decimal(detail_subtotal)
                             discount += Decimal(detail_discount)
 
+                subtotal = float(subtotal) + float(invoice_calculated_iva_ieps)
+                iva = float(subtotal) * tasa_iva
+                total = (((float(iva) + float(subtotal)))- float(invoice_calculated_iva_witheld))
+                data_invoice.subtotal = str(float(subtotal))
+                data_invoice.total = str(float(total))
+                data_invoice.iva_amount = str(float(iva))
+                data_invoice.discount = discount
+                data_invoice.iva_amount_withheld = invoice_calculated_iva_witheld
+                data_invoice.ieps_amount = invoice_calculated_iva_ieps
+                data_invoice.amount_retained = str(float(amount_retained))
+                data_invoice.type_retained = type_retained
+                repository.insert(data_invoice)
 
                 if global_invoice.get("contracts"):
                     data_invoice_contracts = global_invoice.get("contracts")
@@ -302,6 +291,7 @@ def invoice_created(data, context):
 
                 if global_invoice.get("related_cfdis"):
                     for relationship in global_invoice["related_cfdis"]:
+                        relationship["document_id"] = global_invoice.get("invoice_id")
                         relationship["object_status_id"] = Generico.ACTIVO.value
                         relationship["created_by"] = email
                         cfdi_repository.cfdi_add_relationship(
@@ -437,15 +427,15 @@ def create_data_set_send(
             usocfdi_sat=data.get("invoice_fixed_data").get("usocfdi_sat"),
             name=data_invoice_fixed.name,
             rfc=data_invoice_fixed.rfc,
-            short_name=data_invoice_fixed.short_name,
+            short_name=data_invoice_fixed.short_name
         )
         header_set = Header(
-            total=replace_none(str(round(float(data_invoice.total), 2)), ""),
-            subtotal=replace_none(str(round(float(data_invoice.subtotal), 2)), ""),
+            iva=str(Decimal(data_invoice.iva_amount).quantize(Decimal('0.01'), rounding=ROUND_DOWN)),
+            total=str(Decimal(data_invoice.total).quantize(Decimal('0.01'), rounding=ROUND_DOWN)),
+            subtotal=str(Decimal(data_invoice.subtotal).quantize(Decimal('0.01'), rounding=ROUND_DOWN)),
             tipo_cambio=replace_none(data_invoice.exchange_rate, ""),
             observaciones=replace_none(data_invoice.observations, ""),
             moneda=replace_none(data.get("moneda_value"), ""),
-            iva=replace_none(str(round(float(data_invoice.iva_amount), 2)), ""),
             sociedad="",
             ivapct=replace_none(str(data.get("tax_value")), ""),
             descuento=replace_none(str(data_invoice.discount), ""),
@@ -463,19 +453,21 @@ def create_data_set_send(
             lugar_expedicion=replace_none(data.get("zip_code_company"), ""),
             num_cta_pago="",
             ri=replace_none(data.get("ri"), ""),
-            residencia_fiscal=replace_none(data_invoice_fixed.country, ""),
-            id_externo=invoice_outer_repository.get_invoice_outer_value(data.get("company_id"), 
+            residencia_fiscal=replace_none(replace_none(data_invoice_fixed.country_sat_key, data_invoice_fixed.country), ""),
+            serie=replace_none(data.get("serie_value", "")),
+            id_externo=replace_none(invoice_outer_repository.get_invoice_outer_value(data.get("company_id"), 
                                                                        data_invoice_fixed.customer_id,
-                                                                       data_invoice_fixed.cie_sap),
+                                                                       data_invoice_fixed.cie_sap)),
             total_retenidos=replace_none(
                 str(round(float(data_invoice.iva_amount_withheld), 2)), ""
             ),
-            total_traslados=replace_none(data_invoice.iva_amount, ""),
+            total_traslados=str(Decimal(data_invoice.iva_amount).quantize(Decimal('0.01'), rounding=ROUND_DOWN)),
             incluir_domicilio_pdf="1" if data.get('show_address_pdf') else "",
             fixed_data=fixed_data_set,
             retencion=[],
             traslado=[],
             related_cfdi=[],
+            num_reg_id_trib = replace_none(data_invoice.identificacion_trib,"")
         )
 
         general_public_set = {}
@@ -542,28 +534,19 @@ def create_data_set_send(
                     traslado_concepto_body_set.append(traslado_ieps_body)
 
             traslado_body = Traslado(
-                tasa_cuota=str(header_set.ivapct),
-                base=str(
-                    round(
-                        float(
-                            float(details.get("quantity"))
-                            * float(details.get("unit_price"))
-                        ),
-                        decimals,
-                    )
-                ),
-                importe=str(
-                    round(
-                        float(
-                            float(header_set.ivapct)
-                            * (
-                                float(details.get("quantity"))
-                                * float(details.get("unit_price"))
-                            )
-                        ),
-                        decimals,
-                    )
-                ),
+                tasa_cuota=str(data.get('tax_number')),
+                base= str(Decimal(
+                    str(
+                    float(details.get("quantity"))* 
+                    float(details.get("unit_price"))
+                    )).quantize(Decimal('0.01'), rounding=ROUND_DOWN)),
+                importe= str(
+                    Decimal(
+                        str(
+                        float(data.get('tax_number')) * 
+                        float(details.get("quantity"))* 
+                        float(details.get("unit_price"))
+                            )).quantize(Decimal('0.01'), rounding=ROUND_DOWN)),
                 factor="Tasa",
                 impuesto="002",
                 codigo_multiple="TrasladoConcepto",
@@ -639,11 +622,10 @@ def create_data_set_send(
 
             renglon += 1
             body_set.append(body)
-
         traslado_header_set = Traslado(
-            tasa_cuota=str(header_set.ivapct),
-            base=str(round(float(data_invoice.subtotal), 2)),
-            importe=str(round(float(data_invoice.iva_amount), 2)),
+            tasa_cuota=str(data.get('tax_number')),
+            base=str(Decimal(data_invoice.subtotal).quantize(Decimal('0.01'), rounding=ROUND_DOWN)),
+            importe=str(Decimal(data_invoice.iva_amount).quantize(Decimal('0.01'), rounding=ROUND_DOWN)),
             factor="Tasa",
             impuesto="002",
             codigo_multiple="TrasladoConcepto",
@@ -696,6 +678,21 @@ def create_data_set_send(
                 )
                 header_set.addenda_header.append(addenda_to_head)
 
+        if  data.get("import_retained"):
+
+            tasa_retencion = replace_none(data.get("import_retained").get("amount_retained"), "0")
+            tipo_retencion = replace_none(data.get("import_retained").get("type_retained"),"")
+            importe_retencion = import_retained_calculations(float(tasa_retencion), tipo_retencion, float(header_set.subtotal))
+            impuesto_local = round(float(header_set.subtotal) * float(tasa_retencion) / float(importe_retencion),0)
+
+            impuesto_local_header = ImpuestoRetencionLocal( 
+                codigo_multiple ="RetencionesLocales",
+                importe = str(round(importe_retencion,2)),
+                imp_loc_retenido = (f"RETENCIÓN DEL {tasa_retencion} AL MILLAR") if impuesto_local == 1000 else (f"Derecho de {tasa_retencion}%"),
+                tasa_retencion = replace_none(str(float(tasa_retencion)/10), "0.0")
+            )
+            header_set.retencion_local = impuesto_local_header
+
         id = data_invoice.invoice_id
         document_type_id = DocumentTypes.FACTURA.value
         data_electronic_postmark, electronic_next_val = (
@@ -730,10 +727,10 @@ def create_data_set_send(
 
 
 def import_retained_calculations(amount_retained, type_retained, subtotal):
-    if type_retained == "Millar":
-        percentage_value = amount_retained / 100
-        return 1000 * percentage_value
-    elif type_retained == "Porcentaje":
+    if type_retained.upper() == "MILLAR":
+        percentage_value = amount_retained / 1000
+        return float(subtotal) * percentage_value
+    elif type_retained.upper() == "PORCENTAJE":
         return (amount_retained / 100) * subtotal
     return 0
 
@@ -1103,11 +1100,13 @@ def cancel_document(data, context):
         invoice_repository = InvoiceRepository(Invoices, session_manager)
         electronic_postmark_repository = ElectronicPostmarkRepository(session_manager)
 
+        postmark_id = data.get("general_cancellation_data").get("electronic_postmark_id", "")
+
         if(invoice_repository.check_invoice_usage(data["general_cancellation_data"]["invoice_uuid"]).value):
             result = invoice_repository.cancel_invoice(data, context["email"])
 
             electronic_postmark = electronic_postmark_repository.generate_electronic_postmark_data(
-                data.get("general_cancellation_data").get("electronic_postmark_id"),
+                postmark_id if postmark_id else uuid7(),
                 data.get("interfactura_cancellation_data").get("typeDoc")
             )
 
@@ -1123,9 +1122,34 @@ def cancel_document(data, context):
 
     return Err("La factura ya ha sido utilizada")
 
-@register_action("billing-collect.cfdi.is-used.in")
+@register_action("billing-collect.cfdi.is-used.get.in")
 def check_payment_usage(data, context):
     with SessionManager() as session_manager:
         invoice_repository = InvoiceRepository(Invoices, session_manager)
 
         return invoice_repository.check_invoice_usage(data.get("invoice_id"))
+
+@register_action("billing-collect.postmarked.out")
+def check_postmark_out(data, context):
+    with SessionManager() as session_manager:
+        invoice_repository = InvoiceRepository(Invoices, session_manager)
+
+        result = invoice_repository.get_cfdi_related_documents(data)
+
+        if(result):
+            json = {
+                "general_cancellation_data": {
+                    "invoice_uuid": data.get("cfdi_id"),
+                },
+                "interfactura_cancellation_data": {
+                    "uuid": data.get("uuid_postmark"),
+                    "sociedad_emisora": result["issuing_company_id"],
+                    "typeDoc": data.get("cat_document_type_id"),
+                    "cancellation_reason_id": "019051f1-c331-7134-94a3-ad53da1a9249",
+                    "new_uuid": result["new_uuid"]
+                }
+            }
+
+            response = cancel_document(json, context)
+
+        return response

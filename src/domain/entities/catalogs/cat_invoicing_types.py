@@ -18,3 +18,9 @@ class CatInvoicingTypes(ModelBase, table=True):
     short_name: Optional[str] = Field(default=None, max_length=10)
     object_status_id: Optional[uuid.UUID]
 
+    link_invoices_type: list["InvoiceClassification"] = Relationship(
+        back_populates="invoice_type"
+    )
+    subsidiary_invoice_types: List["SubsidiaryInvoiceTypes"] = Relationship(
+        back_populates="cat_invoice_type",
+    )

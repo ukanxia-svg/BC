@@ -43,10 +43,14 @@ from domain.entities.catalogs.cat_conversion_type import cat_conversion_type
 from domain.entities.promissory_note.invoice_promissory_note import (
     InvoicePromissoryNote,
 )
+from domain.entities.credit.credit import (
+    CfdisRelationship
+)
 from domain.entities.filter import (
     FilterInvoiceForCFDIRelationship,
     FilterPolicyByClassification,
 )
+from domain.utils.data_sanitization_utils import deep_type_to_string
 
 logger = logging.getLogger(__name__)
 
@@ -89,6 +93,32 @@ class InvoiceRepository(BaseRepository):
             "cat_motivo_cancelacion": cat_motivo_cancelacion.motivocancelacion_sat,
         }
 
+    def get_cfdi_related_documents(self, data):
+        query = select(Invoices).where(Invoices.invoice_id == data.get("cfdi_id"))
+        current_invoice = self.session_manager.session.exec(query).first()
+
+        query = select(CfdisRelationship).where(CfdisRelationship.document_id == data.get("cfdi_id"))
+        new_uuid = []
+        
+        is_cancellation = False
+        for cfdi_relationship in self.session_manager.session.exec(query).all():
+            new_uuid.append(deep_type_to_string(cfdi_relationship.related_document_id))
+            if(cfdi_relationship.is_cancellation): is_cancellation = True
+        
+        if(not is_cancellation): return None
+
+        query = select(
+            Company.issuing_company_id
+        ).where(
+            Company.company_id == current_invoice.company_id
+        )
+        issuing_company_id = self.session_manager.session.exec(query).first()
+        
+        return {
+            "issuing_company_id": issuing_company_id,
+            "new_uuid": new_uuid,
+        }
+    
     def check_invoice_usage(self, invoice_id):
         query = select(Invoices.object_status_id).where(
             Invoices.invoice_id == invoice_id
@@ -111,7 +141,6 @@ class InvoiceRepository(BaseRepository):
 
     def insert(self, data_entity):
         self.session_manager.session.add(data_entity)
-        self.session_manager.session.flush()
 
     def get_invoice_detail_by_invoice_id(self, invoice_id):
 
@@ -479,6 +508,7 @@ class InvoiceRepository(BaseRepository):
                 InvoiceFixData.short_name,
                 InvoiceFixData.customer_id,
                 InvoiceFixData.rfc,
+                InvoiceFixData.formatted_folio,
                 CatStatus.name.label("status"),
                 CatMonedaSat.name.label("currency"),
                 CatMonedaSat.short_name.label("cat_moneda_sat"),
@@ -487,6 +517,7 @@ class InvoiceRepository(BaseRepository):
                 Company.name.label("company"),
                 CatMetodoPagoSat.name.label("metodo_pago"),
                 CatFormaPagoSat.name.label("forma_pago"),
+                ElectronicPostmark.document_name
             )
             .join(InvoiceFixData, Invoices.invoice_id == InvoiceFixData.invoice_id)
             .join(Company, Invoices.company_id == Company.company_id)
@@ -508,19 +539,12 @@ class InvoiceRepository(BaseRepository):
                 ObjectStatus, Invoices.object_status_id == ObjectStatus.object_status_id
             )
             .join(CatStatus, ObjectStatus.cat_status_id == CatStatus.cat_status_id)
+            .join(CustomerNames, InvoiceFixData.customer_name_id == CustomerNames.customer_name_id)
+            .join(ContractsInvoice, ContractsInvoice.invoice_id == Invoices.invoice_id, isouter=True)
+            .join(Contract, Contract.contract_id == ContractsInvoice.contract_id, isouter=True)
             .join(
-                CustomerNames,
-                InvoiceFixData.customer_name_id == CustomerNames.customer_name_id,
-            )
-            .join(
-                ContractsInvoice,
-                ContractsInvoice.invoice_id == Invoices.invoice_id,
-                isouter=True,
-            )
-            .join(
-                Contract,
-                Contract.contract_id == ContractsInvoice.contract_id,
-                isouter=True,
+                ElectronicPostmark,
+                Invoices.invoice_id == ElectronicPostmark.cfdi_id,
             )
         )
 
@@ -859,7 +883,7 @@ class InvoiceRepository(BaseRepository):
             for policy in results
         ]
 
-    def invoice_update_by_postmark(self, cfdi_id, postmark_date, folio, user):
+    def invoice_update_by_postmark(self, cfdi_id, folio, user):
         table = Invoices
         query_builder = QueryBuilder(table)
         query_builder.add_select_columns(Invoices.invoice_id, Invoices)
@@ -874,10 +898,10 @@ class InvoiceRepository(BaseRepository):
             )
             invoice_id = invoice_result["invoice_id"]
             if invoice_instance:
-                invoice_instance.date_invoice = postmark_date
                 invoice_instance.folio = folio
                 invoice_instance.updated_at = pendulum.now(tz=TZ)
                 invoice_instance.updated_by = user
+                invoice_instance.object_status_id = Facturas.PENDIENTE_DE_PAGO.value
 
         self.session_manager.session.commit()
         query = query_builder.build()

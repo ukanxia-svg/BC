@@ -11,5 +11,5 @@ class CatInvoicesOuterIdRepository:
     def get_invoice_outer_value(self, company_id, customer_id, cie_sap):
             statement = select(CatInvoicesOuterId.invoice_outer_id_value).where(CatInvoicesOuterId.company_id==company_id 
                                                         and CatInvoicesOuterId.customer_id==customer_id)
-            result= self.session_manager.session.exec(statement).first()
-            return result if result else cie_sap
+            result= self.session_manager.session.exec(statement).one_or_none()
+            return result if result else (cie_sap if cie_sap else "")

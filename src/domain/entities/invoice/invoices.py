@@ -87,3 +87,29 @@ class Invoices(ModelBase, table=True):
     date_cancel: Optional[date] = Field(default=None)
     cancellation_reason: Optional[str] = Field(default=None)
     serial_number: str = Field(default=None)
+    identificacion_trib: str = Field(default=None)
+
+    link_invoices_detail: list["InvoiceDetails"] = Relationship(
+        back_populates="invoice_data_detail"
+    )
+    link_invoices_fix_data: "InvoiceFixData" = Relationship(
+        back_populates="invoice_fix_data"
+    )
+    customer: "Customers" = Relationship(back_populates="link_customers")
+    status: "ObjectStatus" = Relationship(back_populates="link_object_status")
+    forma_pago: "CatFormaPagoSat" = Relationship(back_populates="link_forma_de_pagos")
+    metodo_pago: "CatMetodoPagoSat" = Relationship(
+        back_populates="link_metodo_de_pagos"
+    )
+    cat_moneda_sat: "CatMonedaSat" = Relationship(back_populates="link_moneda_sat")
+    company: "Company" = Relationship(back_populates="linkCompany")
+    link_invoices_clasification: list["InvoiceClassification"] = Relationship(
+        back_populates="invoice_classification"
+    )
+    link_invoices_flight_plan: list["FlightPlan"] = Relationship(
+        back_populates="invoice_data_flight_plan"
+    )
+    link_invoice: List["InvoiceCuentaTerceros"] = Relationship(
+        back_populates="invoice_cuenta"
+    )
+    link_addenda_header_invoice: list["RegistersAddendasHeaders"] = Relationship( back_populates="addenda_header_invoice" )

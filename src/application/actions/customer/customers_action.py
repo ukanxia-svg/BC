@@ -43,15 +43,13 @@ logger = logging.getLogger(__name__)
 @register_action("negotiation.customers.created")
 def customer_create_in(information, context):
     with SessionManager() as session_manager:
+        json = CustomerRegister(**information)
+        
         usuario = context["email"]
         customer = information["customer"]
-
-        json = CustomerRegister(**information)
-
-        lista_customer_accounts = json.customer_accounts
-
-        customer = deep_type_to_string(json.customer)
-
+        shared_customers = information["shared_customer"]
+        customer_accounts = information["customer_accounts"]
+        
         data_customer = Customers(**customer)
 
         customer_repository = CustomerRepository(session_manager)
@@ -62,20 +60,28 @@ def customer_create_in(information, context):
         customer_repository.customer_add(data_customer)
 
         customer_account_repository = CustomerAccountRepository(session_manager)
-        for item in lista_customer_accounts:
-            item.created_by = usuario
-            item.created_at = pendulum.now(tz=TZ)
-            customer_account_repository.customer_accounts_add(item)
+        for item in customer_accounts:
+            item["created_by"] = usuario
+            item["created_at"] = pendulum.now(tz=TZ)
+            data_customer_account = CustomerAccounts(**item)
+            customer_account_repository.customer_accounts_add(data_customer_account)
 
-        if "shared_customer" in information:
-            shared_customer = information["shared_customer"]
-            shared_customer_repository = SharedCustomerRepository(session_manager)
-            shared_customer = SharedCustomers(**shared_customer)
-            shared_customer.created_by = usuario
-            shared_customer.updated_by = usuario
-            shared_customer.created_at = pendulum.now(tz=TZ)
-            shared_customer.updated_at = pendulum.now(tz=TZ)
-            shared_customer_repository.shared_customer_add(shared_customer)
+        shared_customer_repository = SharedCustomerRepository(session_manager)
+        if type(shared_customers) == dict:
+            shared_customers["created_by"] = usuario
+            shared_customers["updated_by"] = usuario
+            shared_customers["created_at"] = pendulum.now(tz=TZ)
+            shared_customers["updated_at"] = pendulum.now(tz=TZ)
+            data_shared_customer = SharedCustomers(**shared_customers)
+            shared_customer_repository.shared_customer_add(data_shared_customer)
+        elif type(shared_customers) == list: 
+            for item in shared_customers:
+                item["created_by"] = usuario
+                item["updated_by"] = usuario
+                item["created_at"] = pendulum.now(tz=TZ)
+                item["updated_at"] = pendulum.now(tz=TZ)
+                data_shared_customer = SharedCustomers(**item)
+                shared_customer_repository.shared_customer_add(data_shared_customer)
 
         return Ok("Customer created")
 
@@ -84,17 +90,15 @@ def customer_create_in(information, context):
 @register_action("negotiation.customers.updated")
 def customer_update(information, context):
     with SessionManager() as session_manager:
-        usuario = context["email"]
-        customer = information["customer"]
-        shared_customer = information["shared_customer"]
-
         json = CustomerRegister(**information)
 
-        lista_customer_accounts = json.customer_accounts
+        usuario = context["email"]
+        customer = information["customer"]
+        shared_customers = information["shared_customer"]
+        customer_accounts = information["customer_accounts"]
 
         data_customer = Customers(**customer)
         customer_repository = CustomerRepository(session_manager)
-        customer = deep_type_to_string(json.customer)
 
         data_customer.updated_by = usuario
         data_customer.created_by = usuario
@@ -103,19 +107,30 @@ def customer_update(information, context):
 
         customer_account_repository = CustomerAccountRepository(session_manager)
         customer_account_repository.customer_accounts_delete(data_customer.customer_id)
-        for item in lista_customer_accounts:
+        for item in customer_accounts:
             item.updated_by = usuario
             item.updated_at = pendulum.now(tz=TZ)
             customer_account_repository.customer_accounts_add(item)
 
         shared_customer_repository = SharedCustomerRepository(session_manager)
-        shared_customer = SharedCustomers(**shared_customer)
-        shared_customer.created_by = usuario
-        shared_customer.updated_by = usuario
-        shared_customer.created_at = pendulum.now(tz=TZ)
-        shared_customer.updated_at = pendulum.now(tz=TZ)
-        shared_customer_repository.shared_customer_update(shared_customer)
-
+        
+        if type(shared_customers) == dict:
+            shared_customers["created_by"] = usuario
+            shared_customers["updated_by"] = usuario
+            shared_customers["created_at"] = pendulum.now(tz=TZ)
+            shared_customers["updated_at"] = pendulum.now(tz=TZ)
+            data_shared_customer = SharedCustomers(**shared_customers)
+            shared_customer_repository.shared_customer_add(data_shared_customer)
+        elif type(shared_customers) == list:
+            for item in shared_customers:
+                item["created_by"] = usuario
+                item["updated_by"] = usuario
+                item["created_at"] = pendulum.now(tz=TZ)
+                item["updated_at"] = pendulum.now(tz=TZ)
+                data_shared_customer = SharedCustomers(**item)
+                shared_customer_repository.shared_customer_add(data_shared_customer)
+        
+        
     return Ok("Customer updated")
 
 

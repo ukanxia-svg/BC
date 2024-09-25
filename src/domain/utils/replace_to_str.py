@@ -6,7 +6,7 @@ from collections.abc import Mapping, Iterable
 
 def replace_to_str(data):
     """Recursively convert certain types to strings in a data structure."""
-    if isinstance(data, (uuid.UUID, datetime, date, time, Decimal)):
+    if isinstance(data, (uuid.UUID, datetime, date, time, Decimal, bool)):
         return str(data)
     elif isinstance(data, Mapping):
         return {key: replace_to_str(value) for key, value in data.items()}

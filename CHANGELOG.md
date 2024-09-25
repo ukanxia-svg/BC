@@ -1,3 +1,155 @@
+## 0.93.0 (2024-09-25)
+
+### Feat
+
+- **se-atendieron-los-cambios**: del timbrado
+- **Se-actualizó-el-timbrado**: del cfdi
+- **Se-hicieron-cambios**: para el timbrado
+
+## 0.92.0 (2024-09-25)
+
+### Feat
+
+- **nuevo-nodo-de-retencion**: nuevo nodo de retencion
+
+## 0.91.3 (2024-09-24)
+
+### Fix
+
+- Última actualización para lógica de compilación de Versión
+
+## 0.91.2 (2024-09-24)
+
+### Fix
+
+- **CU_Fix-domainEvent-Payments_SAMP**: Se corrigen los datos floantes vacios
+
+## 0.91.1 (2024-09-23)
+
+### Fix
+
+- **CU_Domain-events-Payments_SAMP**: refactorizacion Evento de dominio relacion pago factura
+- **CU_Domain-events-Payments_SAMP**: Dominio de vento para relacion de 1 a 1 o mas facturas
+
+## 0.91.0 (2024-09-20)
+
+### Feat
+
+- Cancellation type is saved in DB
+
+### Fix
+
+- Added document id to cfdi relationship
+
+## 0.90.3 (2024-09-20)
+
+### Fix
+
+- cambios para recibir clientes de integracion
+
+## 0.90.2 (2024-09-20)
+
+### Fix
+
+- **CU-86dup6gnr_Payment-Domain-Event_SAMP**: Merge a dev y actualizacioon de protobus
+- **CU-86dup6gnr_Payment-Domain-Event_SAMP**: Se añaden los Eventos de Dominio Para actualizacion y Des-apliación de Pagares
+- **CU-86dup6gnr_Payment-Domain-Event_SAMP**: Se añade el evento de Dominio para la Aplicación de Factura Pagare
+- **CU-86dup6gnr_Payment-Domain-Event_SAMP**: Se añade el Evento de Dominio para la Aplicación del Pago
+
+## 0.90.1 (2024-09-20)
+
+### Fix
+
+- **Se-arregló-el-bug-del-date_invoice**: en el timbrado del cfdi
+- **Se-arregló-un-bug-en-el-timbrado**: del cfdi
+- **Se-corrigio-el-date_invoice-en-el-timbrado-del**: cfdi
+- **Se-corrigio-una-valiacion-del-timbrado**: del cfdi
+
+## 0.90.0 (2024-09-19)
+
+### Feat
+
+- **CU-86dup6gnr_Payment-Domain-Event_SAMP**: Nuevo evento de Dominio para Nuevo Pago
+
+### Fix
+
+- **CU-86dup6gnr_Payment-Domain-Event_SAMP**: Eventos de Dominio para el Flujo de Pagos
+- **CU-86dup6gnr_Payment-Domain-Event_SAMP**: Se genera el evento de Dominio para la Desasociacion de Cliente en Pagos
+- **CU-86dup6gnr_Payment-Domain-Event_SAMP**: Se añade el evento de Dominio para la Asociación de clientes
+- **CU-86dup6gnr_Payment-Domain-Event_SAMP**: Se genrra el evento de Dominio para Depuracion de Pagos
+
+## 0.89.0 (2024-09-17)
+
+### Feat
+
+- Se agregó validcion de decimales para el xml de factura
+
+### Fix
+
+- invoice_details importe
+
+## 0.88.6 (2024-09-17)
+
+### Refactor
+
+- cambios en estructura de mensaje para evitar variables de S3 en codigo
+
+## 0.88.5 (2024-09-17)
+
+### Fix
+
+- :bug: Se modifican los object status de customer names y address
+- :bug: Correccion insercion de invoice
+
+## 0.88.4 (2024-09-17)
+
+### Fix
+
+- se agregan relationShip eliminados
+
+## 0.88.3 (2024-09-13)
+
+### Fix
+
+- nueva version de protobus 2.55.2
+
+## 0.88.2 (2024-09-13)
+
+### Fix
+
+- cambio de nombre de evento, probado
+- se modifica nombre de evento de descarga para cumplir con el formato establecido
+
+## 0.88.1 (2024-09-13)
+
+### Fix
+
+- Added field to call
+- Changed event name
+
+## 0.88.0 (2024-09-13)
+
+### Feat
+
+- actualizacion a ds-protobus 2.55.0
+- generacion de token de descarga de archivos
+
+### Fix
+
+- se agrega variable de entorno de bucket de facturas recibidas
+- se vuelven a agregar funciones de generacion de tokens de descarga
+- fusionando cambios de dev
+
+### Refactor
+
+- se refactoriza consulta de facturas para incluir nombre de documento en el bucket
+
+## 0.87.6 (2024-09-12)
+
+### Fix
+
+- version 1.1.30 message-handler
+
 ## 0.87.5 (2024-09-12)
 
 ### Refactor
