@@ -1,3 +1,9 @@
+## 0.93.1 (2024-09-25)
+
+### Fix
+
+- **Se-corrigio-el-bug-de-crear**: facturas
+
 ## 0.93.0 (2024-09-25)
 
 ### Feat
