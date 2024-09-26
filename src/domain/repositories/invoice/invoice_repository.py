@@ -1005,12 +1005,12 @@ class InvoiceBalanceRepository:
 
     def calc_invoice_balance(self, invoice_id):
         balance = 0
-        total_payment = 0
-        total_relationship = 0
+        subtotal_payment = 0
+        subtotal_relationship = 0
         try:
 
             credit_note_related = select(
-                func.coalesce(func.sum(CreditNoteInvoice.total_related), 0).label(
+                func.coalesce(func.sum(CreditNoteInvoice.subtotal_related), 0).label(
                     "credit_note_related"
                 ),
             ).where(CreditNoteInvoice.invoice_id == invoice_id)
@@ -1027,18 +1027,18 @@ class InvoiceBalanceRepository:
                 payment_invoice_related
             ).all()
 
-            total_invoice = select(func.coalesce(Invoices.total, 0)).where(
+            subtotal_invoice = select(func.coalesce(Invoices.subtotal, 0)).where(
                 Invoices.invoice_id == invoice_id
             )
 
-            total_invoice = self.session_manager.exec(total_invoice).one_or_none()
-            total_payment = 0
+            subtotal_invoice = self.session_manager.exec(subtotal_invoice).one_or_none()
+            subtotal_payment = 0
 
             if payment_invoice_related:
 
                 for payment_invoice in payment_invoice_related:
 
-                    total_relationship = round(
+                    subtotal_relationship = round(
                         (
                             payment_invoice.amount_related
                             + payment_invoice.financial_expense
@@ -1055,29 +1055,29 @@ class InvoiceBalanceRepository:
                     if conversion_type:
                         match conversion_type.operation:
                             case "*":
-                                total_relationship = round(
-                                    total_relationship
+                                subtotal_relationship = round(
+                                    subtotal_relationship
                                     / float(payment_invoice.exchange_rate),
                                     2,
                                 )
                             case "/":
-                                total_relationship = round(
-                                    total_relationship
+                                subtotal_relationship = round(
+                                    subtotal_relationship
                                     * float(payment_invoice.exchange_rate),
                                     2,
                                 )
                             case _:
-                                total_relationship = total_relationship
+                                subtotal_relationship = subtotal_relationship
 
-                    total_payment += total_relationship
+                    subtotal_payment += subtotal_relationship
 
             balance = round(
-                float(total_invoice)
-                - (float(total_payment) + float(credit_note_related)),
+                float(subtotal_invoice)
+                - (float(subtotal_payment) + float(credit_note_related)),
                 2,
             )
 
-            return balance, total_invoice
+            return balance, subtotal_invoice
         except Exception as e:
             logging.error(f"get_relationship_payment_invoice_detail: {e}")
             return Err(ErrorMessage.INVOICE_BALANCE_NOT_FOUND.value)
