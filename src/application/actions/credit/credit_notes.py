@@ -548,12 +548,17 @@ def create_data_set_send(
 @register_action("billing-collect.credit-note.search.in")
 def search_credit_note(data, context):
     try:
+        page = data.get("page", 1)
+        page_size = data.get("page_size", 10)
+
         with SessionManager() as session_manager:
             credit_note_repository = CreditNoteRepository(session_manager)
             match (data.get("action_type")):
                 case ActionTypes.CREDIT_NOTES_SEARCH.value:
                     filter = FilterCreditNotes(**data["filter_credit_notes"])
-                    results = credit_note_repository.credit_note_search(filter)
+                    results = credit_note_repository.credit_note_search(
+                        filter, page, page_size
+                    )
                 case ActionTypes.CFDI_RELATIONSHIP_SEARCH.value:
                     filter = FilterBilling(**data["filter_billing"])
                     is_filtered_search = True

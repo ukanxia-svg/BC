@@ -1,3 +1,65 @@
+## 0.94.0 (2024-09-26)
+
+### Feat
+
+- **paginations**: proccess paginations
+
+### Fix
+
+- **86dun77jt,-86dupdkq5**: finished concepts
+- **merge**: Merge remote-tracking branch 'origin' into CU-86dukuujw-credit-notes-bugs-qa
+- **86dumzenh**: decimals in balance
+- **86dumzep8**: All related invoices are displayed
+
+## 0.93.1 (2024-09-25)
+
+### Fix
+
+- **Se-corrigio-el-bug-de-crear**: facturas
+
+## 0.93.0 (2024-09-25)
+
+### Feat
+
+- **se-atendieron-los-cambios**: del timbrado
+- **Se-actualizó-el-timbrado**: del cfdi
+- **Se-hicieron-cambios**: para el timbrado
+
+## 0.92.0 (2024-09-25)
+
+### Feat
+
+- **nuevo-nodo-de-retencion**: nuevo nodo de retencion
+
+## 0.91.3 (2024-09-24)
+
+### Fix
+
+- Última actualización para lógica de compilación de Versión
+
+## 0.91.2 (2024-09-24)
+
+### Fix
+
+- **CU_Fix-domainEvent-Payments_SAMP**: Se corrigen los datos floantes vacios
+
+## 0.91.1 (2024-09-23)
+
+### Fix
+
+- **CU_Domain-events-Payments_SAMP**: refactorizacion Evento de dominio relacion pago factura
+- **CU_Domain-events-Payments_SAMP**: Dominio de vento para relacion de 1 a 1 o mas facturas
+
+## 0.91.0 (2024-09-20)
+
+### Feat
+
+- Cancellation type is saved in DB
+
+### Fix
+
+- Added document id to cfdi relationship
+
 ## 0.90.3 (2024-09-20)
 
 ### Fix

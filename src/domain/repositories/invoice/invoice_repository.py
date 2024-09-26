@@ -144,29 +144,25 @@ class InvoiceRepository(BaseRepository):
         }
     
     def check_invoice_usage(self, invoice_id):
-        query = select(
-            Invoices.object_status_id
-        ).where(
+        query = select(Invoices.object_status_id).where(
             Invoices.invoice_id == invoice_id
         )
         current_invoice = self.session_manager.session.exec(query).first()
-        
-        query = select(
-            CreditNoteInvoice
-        ).where(
+
+        query = select(CreditNoteInvoice).where(
             CreditNoteInvoice.invoice_id == invoice_id
         )
         appears_in_credit_notes = self.session_manager.session.exec(query).all()
 
-        query = select(
-            PaymentInvoice
-        ).where(
-            PaymentInvoice.invoice_id == invoice_id
-        )
+        query = select(PaymentInvoice).where(PaymentInvoice.invoice_id == invoice_id)
         appears_in_payments = self.session_manager.session.exec(query).all()
 
-        return Ok(str(current_invoice) == Facturas.PENDIENTE_DE_PAGO.value and len(appears_in_credit_notes)<1 and len(appears_in_payments)<1)
-            
+        return Ok(
+            str(current_invoice) == Facturas.PENDIENTE_DE_PAGO.value
+            and len(appears_in_credit_notes) < 1
+            and len(appears_in_payments) < 1
+        )
+
     def insert(self, data_entity):
         self.session_manager.session.add(data_entity)
 
@@ -589,7 +585,9 @@ class InvoiceRepository(BaseRepository):
         if filters.date_init and filters.date_end:
             date_init = datetime.strptime(filters.date_init, "%d/%m/%Y").date()
             date_end = datetime.strptime(filters.date_end, "%d/%m/%Y").date()
-            query = query.where(func.date(Invoices.date_invoice).between(date_init, date_end))
+            query = query.where(
+                func.date(Invoices.date_invoice).between(date_init, date_end)
+            )
         if filters.folio_invoice_init and filters.folio_invoice_end:
             query = query.where(
                 Invoices.folio.between(
@@ -736,7 +734,8 @@ class InvoiceRepository(BaseRepository):
                 balance, total = InvoiceBalanceRepository(
                     self.session.session
                 ).calc_invoice_balance(item.get("invoice_id"))
-                if balance > 0:
+
+                if balance is not None and balance > 0:
                     item["balance"] = balance
                     updated_invoices.append(item)
 
@@ -926,6 +925,7 @@ class InvoiceRepository(BaseRepository):
                 invoice_instance.folio = folio
                 invoice_instance.updated_at = pendulum.now(tz=TZ)
                 invoice_instance.updated_by = user
+                invoice_instance.object_status_id = Facturas.PENDIENTE_DE_PAGO.value
 
         self.session_manager.session.commit()
         query = query_builder.build()
@@ -1002,6 +1002,7 @@ class InvoiceRepository(BaseRepository):
             for item in self.session_manager.session.execute(final_query).all()
         ]
 
+
 class InvoiceFixDataRepository(BaseRepository):
     def __init__(self, model, session) -> None:
         super().__init__(model, session)
@@ -1019,6 +1020,8 @@ class InvoiceFixDataRepository(BaseRepository):
         self.session_manager.session.add(data.InvoiceFixData)
         self.session_manager.session.commit()
         self.session_manager.session.refresh(data.InvoiceFixData)
+
+
 class InvoiceBalanceRepository:
 
     def __init__(self, session) -> None:
@@ -1026,12 +1029,12 @@ class InvoiceBalanceRepository:
 
     def calc_invoice_balance(self, invoice_id):
         balance = 0
-        total_payment = 0
-        total_relationship = 0
+        subtotal_payment = 0
+        subtotal_relationship = 0
         try:
 
             credit_note_related = select(
-                func.coalesce(func.sum(CreditNoteInvoice.total_related), 0).label(
+                func.coalesce(func.sum(CreditNoteInvoice.subtotal_related), 0).label(
                     "credit_note_related"
                 ),
             ).where(CreditNoteInvoice.invoice_id == invoice_id)
@@ -1048,18 +1051,18 @@ class InvoiceBalanceRepository:
                 payment_invoice_related
             ).all()
 
-            total_invoice = select(func.coalesce(Invoices.total, 0)).where(
+            subtotal_invoice = select(func.coalesce(Invoices.subtotal, 0)).where(
                 Invoices.invoice_id == invoice_id
             )
 
-            total_invoice = self.session_manager.exec(total_invoice).one_or_none()
-            total_payment = 0
+            subtotal_invoice = self.session_manager.exec(subtotal_invoice).one_or_none()
+            subtotal_payment = 0
 
             if payment_invoice_related:
 
                 for payment_invoice in payment_invoice_related:
 
-                    total_relationship = round(
+                    subtotal_relationship = round(
                         (
                             payment_invoice.amount_related
                             + payment_invoice.financial_expense
@@ -1076,29 +1079,29 @@ class InvoiceBalanceRepository:
                     if conversion_type:
                         match conversion_type.operation:
                             case "*":
-                                total_relationship = round(
-                                    total_relationship
+                                subtotal_relationship = round(
+                                    subtotal_relationship
                                     / float(payment_invoice.exchange_rate),
                                     2,
                                 )
                             case "/":
-                                total_relationship = round(
-                                    total_relationship
+                                subtotal_relationship = round(
+                                    subtotal_relationship
                                     * float(payment_invoice.exchange_rate),
                                     2,
                                 )
                             case _:
-                                total_relationship = total_relationship
+                                subtotal_relationship = subtotal_relationship
 
-                    total_payment += total_relationship
+                    subtotal_payment += subtotal_relationship
 
             balance = round(
-                float(total_invoice)
-                - (float(total_payment) + float(credit_note_related)),
+                float(subtotal_invoice)
+                - (float(subtotal_payment) + float(credit_note_related)),
                 2,
             )
 
-            return balance, total_invoice
+            return balance, subtotal_invoice
         except Exception as e:
             logging.error(f"get_relationship_payment_invoice_detail: {e}")
             return Err(ErrorMessage.INVOICE_BALANCE_NOT_FOUND.value)
