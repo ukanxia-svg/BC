@@ -99,7 +99,8 @@ class Invoices(ModelBase, table=True):
     link_invoice: List["InvoiceCuentaTerceros"] = Relationship(
         back_populates="invoice_cuenta"
     )
-    link_addenda_header_invoice: list["RegistersAddendasHeaders"] = Relationship( back_populates="addenda_header_invoice" )
+    link_addenda_header_invoice: list["RegistersAddendasHeaders"] = Relationship(
+        back_populates="addenda_header_invoice")
     date_maturity: Optional[date] = Field(default=None)
     date_block_customer: Optional[date] = Field(default=None)
     date_printed: str = Field(default=None)

@@ -16,10 +16,6 @@ class Validator:
         return query
 
     def validate_field(self, field_name, variables, session, errors, data, validation_config):
-        if field_name=='cat_invoice_type':
-            print(field_name)
-        if field_name=='contrato':
-            print(field_name)
         validation = ValidationFactory.create_validation(validation_config, variables)
         model = self.model_map[validation['model']]
         criteria = validation.get('criteria', {})
