@@ -1,3 +1,43 @@
+## 0.94.1 (2024-09-26)
+
+### Fix
+
+- Changed message for Sergio's fault
+- Change in flows
+
+## 0.94.0 (2024-09-26)
+
+### Feat
+
+- **paginations**: proccess paginations
+
+### Fix
+
+- **86dun77jt,-86dupdkq5**: finished concepts
+- **merge**: Merge remote-tracking branch 'origin' into CU-86dukuujw-credit-notes-bugs-qa
+- **86dumzenh**: decimals in balance
+- **86dumzep8**: All related invoices are displayed
+
+## 0.93.1 (2024-09-25)
+
+### Fix
+
+- **Se-corrigio-el-bug-de-crear**: facturas
+
+## 0.93.0 (2024-09-25)
+
+### Feat
+
+- **se-atendieron-los-cambios**: del timbrado
+- **Se-actualizó-el-timbrado**: del cfdi
+- **Se-hicieron-cambios**: para el timbrado
+
+## 0.92.0 (2024-09-25)
+
+### Feat
+
+- **nuevo-nodo-de-retencion**: nuevo nodo de retencion
+
 ## 0.91.3 (2024-09-24)
 
 ### Fix

@@ -46,6 +46,7 @@ class ErrorCode(Enum):
     ERROR_MESSAGE_POSTMARK_STAMPED = (
         "There is an error, the eletronic document was not stamped"
     )
+    INVOICE_ALREADY_USED = "La factura ya ha sido utilizada"
 
 
 class ActionTypes(Enum):
