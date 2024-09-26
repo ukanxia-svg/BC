@@ -1154,7 +1154,7 @@ def cancel_document(data, context):
 
                     return Ok(data)
 
-        return Err("La factura ya ha sido utilizada")
+        return Err(ErrorCode.INVOICE_ALREADY_USED.value)
 
 @register_action("billing-collect.cfdi.is-used.get.in")
 def check_payment_usage(data, context):
