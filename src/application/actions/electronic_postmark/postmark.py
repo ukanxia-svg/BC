@@ -9,20 +9,21 @@ from domain.utils.data_sanitization_utils import deep_type_to_string
 from infrastructure.session_manager import SessionManager
 from domain.entities.invoice.electronic_postmark import ElectronicPostmark
 from result import Ok, Err
+import os
 
 @register_action("ds-multipac.electronic-document.answer.out")
 def update_electronic_postmark(data, context):
     try:
         with SessionManager() as session_manager:
             logger.info(data)
-
+            user = os.environ["TOPIC"]
             if(data.get("tracking_folio") and data.get("electronic_postmark_id")):
                 electronic_postmark_repository = ElectronicPostmarkRepository(session_manager)
 
                 electronic_postmark_repository.electronic_postmark_update(
                     ElectronicPostmark(**data),
                 data.get("folio"),
-                context.get("email")
+                user
                 )
 
                 return data_for_event_domain(data, session_manager)

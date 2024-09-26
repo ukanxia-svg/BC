@@ -1,3 +1,102 @@
+## 0.94.0 (2024-09-26)
+
+### Feat
+
+- **paginations**: proccess paginations
+
+### Fix
+
+- **86dun77jt,-86dupdkq5**: finished concepts
+- **merge**: Merge remote-tracking branch 'origin' into CU-86dukuujw-credit-notes-bugs-qa
+- **86dumzenh**: decimals in balance
+- **86dumzep8**: All related invoices are displayed
+
+## 0.93.1 (2024-09-25)
+
+### Fix
+
+- **Se-corrigio-el-bug-de-crear**: facturas
+
+## 0.93.0 (2024-09-25)
+
+### Feat
+
+- **se-atendieron-los-cambios**: del timbrado
+- **Se-actualizó-el-timbrado**: del cfdi
+- **Se-hicieron-cambios**: para el timbrado
+
+## 0.92.0 (2024-09-25)
+
+### Feat
+
+- **nuevo-nodo-de-retencion**: nuevo nodo de retencion
+
+## 0.91.3 (2024-09-24)
+
+### Fix
+
+- Última actualización para lógica de compilación de Versión
+
+## 0.91.2 (2024-09-24)
+
+### Fix
+
+- **CU_Fix-domainEvent-Payments_SAMP**: Se corrigen los datos floantes vacios
+
+## 0.91.1 (2024-09-23)
+
+### Fix
+
+- **CU_Domain-events-Payments_SAMP**: refactorizacion Evento de dominio relacion pago factura
+- **CU_Domain-events-Payments_SAMP**: Dominio de vento para relacion de 1 a 1 o mas facturas
+
+## 0.91.0 (2024-09-20)
+
+### Feat
+
+- Cancellation type is saved in DB
+
+### Fix
+
+- Added document id to cfdi relationship
+
+## 0.90.3 (2024-09-20)
+
+### Fix
+
+- cambios para recibir clientes de integracion
+
+## 0.90.2 (2024-09-20)
+
+### Fix
+
+- **CU-86dup6gnr_Payment-Domain-Event_SAMP**: Merge a dev y actualizacioon de protobus
+- **CU-86dup6gnr_Payment-Domain-Event_SAMP**: Se añaden los Eventos de Dominio Para actualizacion y Des-apliación de Pagares
+- **CU-86dup6gnr_Payment-Domain-Event_SAMP**: Se añade el evento de Dominio para la Aplicación de Factura Pagare
+- **CU-86dup6gnr_Payment-Domain-Event_SAMP**: Se añade el Evento de Dominio para la Aplicación del Pago
+
+## 0.90.1 (2024-09-20)
+
+### Fix
+
+- **Se-arregló-el-bug-del-date_invoice**: en el timbrado del cfdi
+- **Se-arregló-un-bug-en-el-timbrado**: del cfdi
+- **Se-corrigio-el-date_invoice-en-el-timbrado-del**: cfdi
+- **Se-corrigio-una-valiacion-del-timbrado**: del cfdi
+
+## 0.90.0 (2024-09-19)
+
+### Feat
+
+- **CU-86dup6gnr_Payment-Domain-Event_SAMP**: Nuevo evento de Dominio para Nuevo Pago
+
+### Fix
+
+- **CU-86dup6gnr_Payment-Domain-Event_SAMP**: Eventos de Dominio para el Flujo de Pagos
+- **CU-86dup6gnr_Payment-Domain-Event_SAMP**: Se genera el evento de Dominio para la Desasociacion de Cliente en Pagos
+- **CU-86dup6gnr_Payment-Domain-Event_SAMP**: Se añade el evento de Dominio para la Asociación de clientes
+- **CU-86dup6gnr_Payment-Domain-Event_SAMP**: Se genrra el evento de Dominio para Depuracion de Pagos
+
 ## 0.89.0 (2024-09-17)
 
 ### Feat
