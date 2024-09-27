@@ -35,7 +35,19 @@ class BusinessAreasProductsId(ModelBase, Table = True):
     business_area_product_id: uuid.UUID = Field(default=None)
     product_id: uuid.UUID = Field(default=None)
 
-class BusinessAreaProductsRegister(ModelBase):
+class BusinessAreaProductsFilter(ModelBase):
     BusinessAreas_products: BusinessAreasProducts
     BusinessAreas_products_ids: list[BusinessAreasProductsId]
+
+class CatBusinessLine(ModelBase, table=True):
+    __tablename__ = "cat_business_line"
+    __table_args__ = {"schema": SCHEMA_BILLING, "extend_existing": True}
+    __primary_key_name__ = "cat_business_line_id"
+    cat_business_line_id: uuid.UUID = Field(default=None, primary_key=True)
+    name: str = Field(default=None)
+    short_name: str = Field(default=None)
+    long_name: str = Field(default=None)
+    object_status_id: uuid.UUID = Field(default=None, foreign_key=f"{SCHEMA_BILLING}.object_status.object_status_id")
+
+
 

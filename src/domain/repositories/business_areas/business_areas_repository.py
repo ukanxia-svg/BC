@@ -1,5 +1,5 @@
 from typing import Optional
-from sqlalchemy import MetaData
+from sqlalchemy import MetaData, update
 from sqlmodel import or_, select, func
 from domain.entities.companies.company import Company
 from domain.entities.companies.subsidiary import Subsidiaries
@@ -13,6 +13,70 @@ class BusinessAreasRepository(BaseRepository):
         super().__init__(model, session)
         self.metadata = MetaData()
         self.session_manager = session
+    
+    def cat_business_areas_types_add(self, entity: CatBusinessAreasTypes):
+        self.session_manager.session.add(entity)
+        self.session_manager.session.flush()
+
+    def cat_business_areas_types_update(self, entity: CatBusinessAreasTypes):
+        query = update(CatBusinessAreasTypes).where(CatBusinessAreasTypes.cat_business_area_type_id == entity.cat_business_area_type_id).values(
+            name = entity.name,
+            short_name = entity.short_name,
+            description = entity.description,
+            object_status_id = entity.object_status_id,
+            updated_by = entity.updated_by,
+            updated_at = entity.updated_at
+        )
+        self.session_manager.session.exec(query)
+        self.session_manager.session.flush()
+
+    def business_areas_add(self, entity: BusinessAreas):
+        self.session_manager.session.add(entity)
+        self.session_manager.session.flush()
+    
+    def business_areas_update(self, entity: BusinessAreas):
+        query = update(BusinessAreas).where(BusinessAreas.business_area_id == entity.business_area_id).values(
+            name = entity.name,
+            short_name = entity.short_name,
+            description = entity.description,
+            object_status_id = entity.object_status_id,
+            cat_business_area_type_id = entity.cat_business_area_type_id,
+            updated_by = entity.updated_by,
+            updated_at = entity.updated_at
+        )
+        self.session_manager.session.exec(query)
+        self.session_manager.session.flush()
+    
+    def business_areas_products_create(self, entity: BusinessAreasProducts):
+        self.session_manager.session.add(entity)
+        self.session_manager.session.flush()
+
+    def business_areas_products_update(self, entity: BusinessAreasProducts):
+        query = update(BusinessAreasProducts).where(BusinessAreasProducts.business_area_product_id == entity.business_area_product_id).values(
+            business_area_id = entity.business_area_id,
+            product_id = entity.product_id,
+            object_status_id = entity.object_status_id,
+            updated_by = entity.updated_by,
+            updated_at = entity.updated_at
+        )
+        self.session_manager.session.exec(query)
+        self.session_manager.session.flush()
+    
+    def cat_business_line_add(self, cat_business_line: CatBusinessLine):
+        self.session_manager.session.add(cat_business_line)
+        self.session_manager.session.flush()
+
+    def cat_business_line_update(self, cat_business_line: CatBusinessLine):
+        query = update(CatBusinessLine).where(CatBusinessLine.cat_business_line_id == cat_business_line.cat_business_line_id).values(
+                name = cat_business_line.name,
+                short_name = cat_business_line.short_name,
+                long_name = cat_business_line.long_name,
+                object_status_id = cat_business_line.object_status_id,
+                updated_by = cat_business_line.updated_by,
+                updated_at = cat_business_line.updated_at
+            )
+        self.session_manager.session.execute(query)
+        self.session_manager.session.flush()
     
     def get_business_area(self, search: FilterBusinessAreas):        
         
@@ -47,6 +111,7 @@ class BusinessAreasRepository(BaseRepository):
             "subsidiary_name": result.subsidiary_name  
         }
         for result in results
-    ]
+        ]
 
         return formatted_results
+

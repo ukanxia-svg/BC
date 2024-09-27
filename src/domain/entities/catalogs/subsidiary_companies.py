@@ -26,7 +26,7 @@ class SubsidiaryCompaniesIds(ModelBase, Table = True):
     subsidiary_company_id: uuid.UUID = Field(default=None)
     company_id: uuid.UUID = Field(default=None)
 
-class SubsidiaryWithCompanies(ModelBase):
+class SubsidiaryCompaniesFilter(ModelBase):
     subsidiary_companies: SubsidiaryCompanies = Field(default=None)
     subsidiary_companies_ids: List[SubsidiaryCompanies] = []
 
@@ -34,7 +34,7 @@ class SubsidiaryWithCompanies(ModelBase):
 class SubsidiaryCompaniesBusinessIds(ModelBase, Table = True):
     subsidiary_company_business_id: uuid.UUID = Field(default=None)
     business_area_id: uuid.UUID = Field(default=None)
-class SubsidiaryCompanyWithBusiness(ModelBase):
+class SubsidiaryCompanyBusinessFiler(ModelBase):
     subsidiary_company_business: SubsidiaryCompanyBusiness = Field(default=None)
     subsidiary_company_business_ids: list[SubsidiaryCompaniesBusinessIds] = []
 

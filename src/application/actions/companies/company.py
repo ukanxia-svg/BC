@@ -12,7 +12,6 @@ from domain.repositories.companies.company import CompanyRepository
 from domain.utils.replace_to_str import replace_to_str
 from application.actions.custom_action import register_action
 from infrastructure.session_transaction import session_transaction
-from ds_models.operations_handler.generic import CreateOperation, UpdateOperation
 
 
 logger = logging.getLogger(__name__)
@@ -89,3 +88,4 @@ def get_subsidiary_id(data, context):
             return Ok(company_repository.get_company_issuing_company_id(data["company_id"]))
     except Exception as e:
         return Err(f"Unexpected error: {str(e)}")
+

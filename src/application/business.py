@@ -3,7 +3,6 @@ from result import Err, Ok
 from google.protobuf.json_format import MessageToDict
 from domain.utils.constants import ErrorCode, Information
 from application.events_manager import DOMAIN_EVENTS
-from application.repply_events_manager import ACTIONS
 from domain.utils.data_sanitization_utils import deep_type_to_string
 from .actions import call
 
@@ -21,10 +20,7 @@ def business_logic(data, context) -> dict:
 
     try:
         features = Information(data=data_entity, context=context, domain_events=DOMAIN_EVENTS)
-        if (action := ACTIONS.get(event, None)):
-            action_response = action(features)
-        else:
-            action_response = call(features)
+        action_response = call(features)
     except Exception as e:
         logger.error(e)
         action_response = Err(ErrorCode.UNEXPECTED_ERROR.value)

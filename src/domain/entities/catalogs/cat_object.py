@@ -1,8 +1,9 @@
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, List
 import uuid
 from sqlmodel import Field, Relationship
 from domain.entities.base_entity import ModelBase
 from domain.utils.constants import SCHEMA_BILLING
+
 
 if TYPE_CHECKING:
     from domain.entities.catalogs.object_status import ObjectStatus
@@ -17,3 +18,4 @@ class CatObjects(ModelBase, table=True):
     long_name: str = Field(default=None)
 
     link_cat_object: list["ObjectStatus"] = Relationship(back_populates="objects")
+
