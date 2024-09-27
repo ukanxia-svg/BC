@@ -176,7 +176,7 @@ class InvoiceRepository(BaseRepository):
 
     def insert(self, data_entity):
             self.session_manager.session.add(data_entity)
-            
+    ## Invoice Detail
     def get_invoice_detail_by_invoice_id(self, invoice_id):
                     try:
                         query = (
