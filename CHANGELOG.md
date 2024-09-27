@@ -1,3 +1,16 @@
+## 0.95.0 (2024-09-26)
+
+### Feat
+
+- Replica de customers integration
+
+## 0.94.1 (2024-09-26)
+
+### Fix
+
+- Changed message for Sergio's fault
+- Change in flows
+
 ## 0.94.0 (2024-09-26)
 
 ### Feat
