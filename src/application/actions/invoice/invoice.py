@@ -1095,29 +1095,63 @@ def invoice_external_created(data, context):
 def cancel_document(data, context):
     with SessionManager() as session_manager:
         invoice_repository = InvoiceRepository(Invoices, session_manager)
+        cfdi_repository = CFDIRepository(session_manager)
+
         electronic_postmark_repository = ElectronicPostmarkRepository(session_manager)
 
         postmark_id = data.get("general_cancellation_data").get("electronic_postmark_id", "")
 
         if(invoice_repository.check_invoice_usage(data["general_cancellation_data"]["invoice_uuid"]).value):
-            result = invoice_repository.cancel_invoice(data, context["email"])
+            match(data.get("cancellation_type")):
+                case "SUST":
+                    results = invoice_repository.cancel_invoice(data, context["email"])
 
-            electronic_postmark = electronic_postmark_repository.generate_electronic_postmark_data(
-                postmark_id if postmark_id else uuid7(),
-                data.get("interfactura_cancellation_data").get("typeDoc")
-            )
+                    for result in results:
+                        electronic_postmark = electronic_postmark_repository.generate_electronic_postmark_data(
+                            postmark_id if postmark_id else uuid7(),
+                            data.get("interfactura_cancellation_data").get("typeDoc")
+                        )
 
-            data["general_cancellation_data"]["tracking_folio"] = electronic_postmark[0]["tracking_folio"]
-            data["interfactura_cancellation_data"]["uuid"] = result["uuid_postmark"] if result["uuid_postmark"] else ""
-            data["interfactura_cancellation_data"]["cancellation_reason"] = result["cat_motivo_cancelacion"] if result["cat_motivo_cancelacion"] else ""
+                        data["general_cancellation_data"]["tracking_folio"] = electronic_postmark[0]["tracking_folio"]
+                        data["interfactura_cancellation_data"]["uuid"] = result["uuid_postmark"] if result["uuid_postmark"] else ""
+                        data["interfactura_cancellation_data"]["cancellation_reason"] = result["cat_motivo_cancelacion"] if result["cat_motivo_cancelacion"] else ""
 
-            DOMAIN_EVENTS["billing-collect.document.cancellation.in"][0]["data"] = (
-                deep_type_to_string(data)
-            )
+                        DOMAIN_EVENTS["billing-collect.document.cancellation.in"][0]["data"] = (
+                            deep_type_to_string(data)
+                        )
 
-            return Ok(data)
+                    return Ok(data)
+                
+                case _:
+                    result = invoice_repository.cancel_invoice(data, context["email"])
 
-    return Err("La factura ya ha sido utilizada")
+                    for new_uuid in data.get("interfactura_cancellation_data").get("new_uuid"):
+                        cfdi_repository.cfdi_add_relationship(
+                            CfdisRelationship(**{
+                                "cfdi_relationship_id": uuid7(),
+                                "document_id": new_uuid,
+                                "related_document_id": data.get("general_cancellation_data").get("invoice_uuid"),
+                                "cat_document_type_id": data.get("interfactura_cancellation_data").get("typeDoc"),
+                                "is_cancellation": True,
+                            })
+                        )
+
+                    electronic_postmark = electronic_postmark_repository.generate_electronic_postmark_data(
+                        postmark_id if postmark_id else uuid7(),
+                        data.get("interfactura_cancellation_data").get("typeDoc")
+                    )
+
+                    data["general_cancellation_data"]["tracking_folio"] = electronic_postmark[0]["tracking_folio"]
+                    data["interfactura_cancellation_data"]["uuid"] = result["uuid_postmark"] if result["uuid_postmark"] else ""
+                    data["interfactura_cancellation_data"]["cancellation_reason"] = result["cat_motivo_cancelacion"] if result["cat_motivo_cancelacion"] else ""
+
+                    DOMAIN_EVENTS["billing-collect.document.cancellation.in"][0]["data"] = (
+                        deep_type_to_string(data)
+                    )
+
+                    return Ok(data)
+
+        return Err(ErrorCode.INVOICE_ALREADY_USED.value)
 
 @register_action("billing-collect.cfdi.is-used.get.in")
 def check_payment_usage(data, context):
@@ -1135,6 +1169,7 @@ def check_postmark_out(data, context):
 
         if(result):
             json = {
+                "cancellation_type": "SUST",
                 "general_cancellation_data": {
                     "invoice_uuid": data.get("cfdi_id"),
                 },

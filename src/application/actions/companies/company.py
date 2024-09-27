@@ -88,49 +88,4 @@ def get_subsidiary_id(data, context):
             return Ok(company_repository.get_company_issuing_company_id(data["company_id"]))
     except Exception as e:
         return Err(f"Unexpected error: {str(e)}")
-    
-@register_action("system.company.created")
-def create_company(information, context):
-    try:
-        with SessionManager() as session_manager:
-            usuario = context["email"]
-            company = information["company"]
-            data_company = Company(**company)
-            data_company.created_by = usuario
-            data_company.created_at = pendulum.now(tz=TZ)
-            repository = CompanyRepository(Company, session_manager)
-            repository.company_add(data_company)
 
-            company_products = information.get("company_products", [])
-            company_id = company["company_id"]
-            company_product_repo = CompanyRepository(CompanyProducts, session_manager)
-            for company_product in company_products:
-                data_company_product = CompanyProducts(**company_product)
-                data_company_product.company_id = company_id
-                data_company_product.product_id = company_product["product_id"]
-                company_product_repo.company_product_add(data_company_product)
-
-            return Ok("Company created successfully")
-    except Exception as e:
-        return Err(f"Error: no se ha completado la replica de datos\n {str(e)}")
-    
-@register_action("system.company.updated")
-def update_company(information, context):
-    try:
-        with SessionManager() as session_manager:
-            usuario = context["email"]
-            company = information["company"]
-            data_company = Company(**company)
-            data_company.updated_by = usuario
-            data_company.updated_at = pendulum.now(tz=TZ)
-            repository = CompanyRepository(Company, session_manager)
-            repository.company_update(data_company)
-
-            company_products = information.get("company_products", [])
-            company_product_repo = CompanyRepository(CompanyProducts, session_manager)
-            company_id = data_company.company_id
-            company_product_repo.company_product_update(company_id, company_products)
-
-            return Ok("Company updated successfully")
-    except Exception as e:
-        return Err(f"Error: no se ha completado la replica de datos\n {str(e)}")

@@ -4,11 +4,12 @@ from sqlmodel import Field, Relationship
 from ..base_entity import ModelBase
 from domain.utils.constants import SCHEMA_BILLING
 import uuid
-from domain.entities.catalogs.cat_object import CatObjects
+
 
 if TYPE_CHECKING:
     from domain.entities.invoice.invoices import Invoices
     from domain.entities.catalogs.cat_status import CatStatus
+    from domain.entities.catalogs.cat_object import CatObjects
 
 
 class ObjectStatus(ModelBase, table=True):
