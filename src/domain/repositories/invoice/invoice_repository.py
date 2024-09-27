@@ -118,10 +118,10 @@ class InvoiceRepository(BaseRepository):
             }
 
     def get_cfdi_related_documents(self, data):
-        query = select(Invoices).where(Invoices.invoice_id == data.get("general_cancellation_data").get("invoice_uuid"))
+        query = select(Invoices).where(Invoices.invoice_id == data.get("cfdi_id"))
         current_invoice = self.session_manager.session.exec(query).first()
 
-        query = select(CfdisRelationship).where(CfdisRelationship.document_id == data.get("general_cancellation_data").get("invoice_uuid"))
+        query = select(CfdisRelationship).where(CfdisRelationship.document_id == data.get("cfdi_id"))
         new_uuid = []
         
         is_cancellation = False
