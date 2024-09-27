@@ -152,6 +152,7 @@ class InvoiceRepository(BaseRepository):
 
     def insert(self, data_entity):
             self.session_manager.session.add(data_entity)
+            
     def get_invoice_detail_by_invoice_id(self, invoice_id):
                     try:
                         query = (
@@ -214,7 +215,7 @@ class InvoiceRepository(BaseRepository):
 
                                 InvoiceDetails.ieps_cat_taxes_id,                   
                                 InvoiceDetails.withheld_iva_cat_taxes_id,           
-                                InvoiceCuentaTerceros.invoice_cuenta_terceros_id,  
+                                CustomerAddress.cat_region_id,  
                                 Customers.rfc.label("rfc_cliente"),                 
                                 CatRegimenfiscalSat.cat_regimenfiscal_sat_id.label("taxRegimen"),
                                 CustomerAddress.zip_code.label("postalCode"),        
@@ -273,8 +274,9 @@ class InvoiceRepository(BaseRepository):
                             .join(CatMetodoPagoSat, CatMetodoPagoSat.cat_metodopago_sat_id == Invoices.cat_metodopago_sat_id)
                             .join(CatSeries, Invoices.cat_serie_id == CatSeries.cat_serie_id, isouter=True)
                             .join(ContractsInvoice, ContractsInvoice.invoice_id == Invoices.invoice_id, isouter=True)
+                            .join(CatTaxes, CatTaxes.cat_tax_id == Invoices.iva_cat_taxes_id)
                             .join(CatUsocfdiSat, InvoiceFixData.cat_usocfdi_sat_id == CatUsocfdiSat.cat_usocfdi_sat_id)
-
+                            .outerjoin(InvoiceCuentaTerceros, InvoiceCuentaTerceros.invoice_id == InvoiceDetails.invoice_id )
                             .where(Invoices.invoice_id == invoice_id)
                         )
 
@@ -397,7 +399,6 @@ class InvoiceRepository(BaseRepository):
                     except Exception as e:
                         logger.error(f"Error fetching invoice details: {str(e)}")
                         return {"error": f"Unexpected error: {str(e)}"}
-
 
 
     def get_invoices_base_all(self):
