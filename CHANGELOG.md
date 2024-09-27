@@ -1,3 +1,9 @@
+## 0.96.1 (2024-09-27)
+
+### Fix
+
+- Se corrige cadena de conexión.
+
 ## 0.96.0 (2024-09-27)
 
 ### Feat
