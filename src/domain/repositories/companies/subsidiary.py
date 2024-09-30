@@ -6,7 +6,6 @@ from domain.entities.companies.company_product_subsidiary import CompanyProductS
 from domain.entities.companies.subsidiary import Subsidiaries
 from domain.repositories.base_repository import BaseRepository
 from sqlalchemy import MetaData, select, update
-
 from domain.utils.status_enums import Generico
 
 
@@ -69,4 +68,12 @@ class SubsidiariesRepository(BaseRepository):
             product.subsidiary_id = subsidiary_id
             self.session_manager.session.add(product)
             self.session_manager.session.flush()
+
+    def get_subsidiary_zip_code(self,subsidiary_id):
+        statement = select(Subsidiaries.zip_code).where(Subsidiaries.subsidiary_id == subsidiary_id)
+        result = self.session_manager.session.execute(statement).first()
+        return result[0]
         
+
+
+            

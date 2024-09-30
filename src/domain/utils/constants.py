@@ -4,7 +4,9 @@ from collections import namedtuple
 
 Information: namedtuple = namedtuple("Information", ["data", "context"])
 DB_SECRET_NAME = os.environ["DB_SECRET_NAME"]
-S3_BUCKET_CREDIT_NOTES = os.environ["S3_BUCKET_CREDIT_NOTES"]
+S3_BUCKET_CREDIT_NOTES = os.environ.get("S3_BUCKET_CREDIT_NOTES", "")
+S3_BUCKET_INVOICES = os.environ.get("S3_BUCKET_INVOICES", "")
+JWT_SECRET_NAME = os.environ.get("JWT_SECRET_NAME", "")
 
 TZ = os.environ.get("TZ", "America/Mexico_City")
 MAX_ROWS = int(os.environ.get("MAX_ROWS", 50))
@@ -41,7 +43,9 @@ class ErrorCode(Enum):
     INVOICE_CREATE_ERROR = "The invoice was not created"
     CONTRACT_BALANCE_ERROR = "unable to attach the contract"
     FINANCIAL_EXPENSE_EXCEEDS = "financial_expense_exceeds_subtotal"
-    ERROR_MESSAGE_POSTMARK_STAMPED = "There is an error, the eletronic document was not stamped"
+    ERROR_MESSAGE_POSTMARK_STAMPED = (
+        "There is an error, the eletronic document was not stamped"
+    )
 
 
 class ActionTypes(Enum):
@@ -78,6 +82,7 @@ class Catalogs(Enum):
     CAT_BANKING_INSTITUTIONS = "CatBankingInstitution"
     CAT_PRODUCTS = "CatProductosServiciosSat"
     CAT_SERIES = "CatSeries"
+    CAT_SUBSIDIARY_INVOICE_TYPES = "SubsidiaryInvoiceTypes"
 
 
 INVOICE_STATUS_CREATED = "219f527d-e27a-4453-bd06-8bf12fa04e39"
@@ -141,7 +146,13 @@ class Subsidiaries(Enum):
 
 WITHOUT_FOLIO = "S/F"
 
+WITHOUT_CONTRACT = "S/C"
+
 
 @unique
 class CatConversionType(Enum):
     SIN_CAMBIOS = "0190604c-2521-7b4a-b634-e054b004692c"
+
+
+class CatCompanies(Enum):
+    TVA = "01905be7-37c3-780e-b795-084690bfd8c3"

@@ -56,6 +56,30 @@ class Pagos(Enum):
         obj._value_ = id
         obj.descripcion = descripcion
         return obj
+    
+
+@unique
+class PagosCopan(Enum):
+    CREADO = ("018ef37c-244c-7c98-9730-cd609b2e57ac", "CREADO")
+    SIN_APLICAR = ("018ef37c-426d-7221-a76b-45d3cdfcc882", "SIN APLICAR")
+    PARCIALMENTE_APLICADO = ("018ef37c-5798-7b8d-aa85-c643deb7bc01", "PARCIALMENTE APLICADO")
+    TOTALMENTE_APLICADO = ("018ef37c-6af1-7c93-b664-c4561428bcb5", "TOTALMENTE APLICADO")
+    PAGARE_TOTALMENTE_APLICADO = ("018ef37c-8100-7d2c-972a-11df8274cd60", "TOTALMENTE APLICADO (PAGARE)")
+    CANCELADO = ("018ef37c-938e-7ad0-9528-50c28ead6377", "CANCELADO")
+    ASOCIADO_EN_OTRA_ESTACION = ("018ef37c-a3e5-7f5d-9869-9d0fae207aa8", "ASOCIADO EN OTRA ESTACION")
+    EN_PRESTAMO = ("018ef37c-bbc4-7e24-a6a3-e8cd6ae8a7a3", "EN PRESTAMO")
+    CANCELADO_POR_OTRO_DOCUMENTO = ("018ef37d-4cd3-76d8-8a30-b413506189f4", "CANCELADO POR OTRO DOCUMENTO")
+    DEPURADO = ("018ef37d-61ac-7ba3-8f28-3d2680364a76", "DEPURADO")
+    NO_ASOCIADO = ("018ef37d-71de-7d2d-ad0e-33a925a765b2", "NO ASOCIADO")
+    ASOCIADO = ("018ef37d-828a-7207-af1f-0c3aaa54db39", "ASOCIADO")
+    PARCIALMENTE_TRANSFERIDO = ("018ef37d-a207-7169-8dc0-0c90a7ff5544", "PARCIALMENTE TRANSFERIDO")
+    TOTALMENTE_TRANSFERIDO = ("018ef37d-b626-7c71-8915-1a834a5cdcc0", "TOTALMENTE TRANSFERIDO")
+
+    def __new__(cls, id, descripcion):
+        obj = object.__new__(cls)
+        obj._value_ = id
+        obj.descripcion = descripcion
+        return obj
 
 
 @unique
@@ -150,6 +174,35 @@ class StatusClient(Enum):
     INACTIVO = ("01905186-4fed-7478-807c-2f5e35522279", "INACTIVO")
     CARTERA_VENCIDA = ("01905186-4fee-7af4-bb96-4383724d4f0e", "CARTERA VENCIDA")
     PROSPECTO = ("01905186-4fef-7bde-8192-64827ea08900", "PROSPECTO")
+
+    def __new__(cls, id, descripcion):
+        obj = object.__new__(cls)
+        obj._value_ = id
+        obj.descripcion = descripcion
+        return obj
+    
+class StatusCustomerNames(Enum):
+    ACTIVO = ("01905186-a60a-7293-9a3c-0b5c22cb80df", "ACTIVO")
+    INACTIVO = ("01905186-4fee-72f5-81a2-edae093dd307", "INACTIVO")
+    CREADO = ("01905186-a605-7e63-90a2-5522ea156b1b", "CREADO")
+    AUTORIZADO = ("01905186-a604-7fef-b3ff-fa34268e516b", "AUTORIZADO")
+    CANCELADO = ("01905186-a604-7442-957f-24e62fd31463", "CANCELADO")
+    SOLICITADA = ("01905186-4fee-7439-b947-7225542c15b3", "SOLICITADA")
+
+    def __new__(cls, id, descripcion):
+        obj = object.__new__(cls)
+        obj._value_ = id
+        obj.descripcion = descripcion
+        return obj
+    
+
+class CustomerAddressStatus(Enum):
+    ACTIVO = ("01905186-4fef-7c1d-a5e5-d1038ed30fa5", "ACTIVO")
+    AUTORIZADO = ("01905186-a604-796f-b0d4-6cd0f1948b8a", "AUTORIZADO")
+    CANCELADO = ("01905186-a606-7ca2-989a-d7ae27672a4a", "CANCELADO")
+    CREADO = ("01905186-4fef-7b8e-90f0-8a9f265c2995", "CREADO")
+    INACTIVO = ("01905186-a604-731b-b525-00922d145cb7", "INACTIVO")
+    SOLICITADA = ("01905186-a605-76ee-83fb-e4ebb517d3b5", "SOLICITADA")
 
     def __new__(cls, id, descripcion):
         obj = object.__new__(cls)

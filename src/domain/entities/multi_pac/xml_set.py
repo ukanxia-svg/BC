@@ -21,6 +21,11 @@ class Retencion(BaseModel):
     factor: str = Field(None, alias="factor")
     codigo_multiple: str = Field(None, alias="codigo_multiple")
 
+class ImpuestoRetencionLocal(BaseModel):
+    codigo_multiple: Optional[str] = Field(None, alias="condigo_multiple")
+    importe: Optional[str] = Field(None, alias="importe")
+    imp_loc_retenido: Optional[str] = Field(None, alias="imp_loc_retenido")
+    tasa_retencion: Optional[str] = Field(None, alias="tasa_retencion")
 
 class GeneralPublicData(BaseModel):
     meses: Optional[str] = Field(None, alias="meses")
@@ -116,6 +121,10 @@ class Header(BaseModel):
     traslado: Optional[List[Traslado]] = Field(None, alias="traslado")
     retencion: Optional[List[Retencion]] = Field(default=[], alias="retencion")
     related_cfdi: Optional[List[RelatedCFDI]] = Field(default=[], alias="related_cfdi")
+    domicilio_fiscal_receptor: str = Field(None, alias="domicilio_fiscal_receptor")    
+    serie: str = Field(None, alias="serie")
+    num_reg_id_trib: str = Field(None, alias="num_reg_id_trib")
+    retencion_local : Optional[ImpuestoRetencionLocal] = Field(default={}, alias="impuesto_local")
 
 
 class ElectronicPostmarkSend(BaseModel):

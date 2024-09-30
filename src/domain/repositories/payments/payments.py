@@ -1,5 +1,6 @@
 # from fastapi import Query
 from math import ceil
+import uuid
 from sqlmodel import select, func, text, asc, desc, and_
 from domain.entities.catalogs.cat_formapago_sat import CatFormaPagoSat
 from domain.entities.catalogs.cat_moneda_sat import CatMonedaSat
@@ -22,17 +23,15 @@ from domain.entities.catalogs.cat_banking_institutions import CatBankingInstitut
 from domain.entities.payments.payment_bank_deposit import PaymentBankDeposit
 from domain.entities.filter import FilterBilling, UpdateCustomer
 from datetime import datetime
-from sqlalchemy import MetaData, Table
+from sqlalchemy import MetaData, Table, alias
 from domain.entities.filter import FilterPaymentInvoice
 from domain.utils.paginate import paginate
 from domain.utils.requests import RequestRPaymentInvoice
 import logging
-from domain.utils.constants import TZ, WITHOUT_FOLIO
+from domain.utils.constants import TZ, WITHOUT_FOLIO, WITHOUT_CONTRACT
 from sqlalchemy import Boolean
 from domain.utils.status_enums import Facturas, Pagos
 from domain.utils.response_message import ErrorMessage
-
-from sqlalchemy.dialects import postgresql
 
 from domain.strategies.catalogs.cat_formapago_sat_strategy import (
     CatFormaPagoSATStrategy,
@@ -46,19 +45,6 @@ from domain.utils.constants import SCHEMA_BILLING
 from domain.utils.query_builder import QueryBuilder, configure_query
 import pendulum
 
-class BankfeedPaymentRepository:
-
-    def __init__(self, session_manager) -> None:
-        self.session_manager = session_manager
-
-    def payment_add(self, payment):
-        self.session_manager.session.add(payment)
-
-    def payments_list(self, query, _filterbilling: FilterBilling):
-        query_limit = query.offset(_filterbilling.page).limit(_filterbilling.max_rows)
-        response = self.session_manager.session.exec(query_limit)
-        return response.all()
-
 
 class BankDepositRepository:
 
@@ -67,6 +53,10 @@ class BankDepositRepository:
 
     def deposit_add(self, deposit: BankDeposit):
         self.session_manager.session.add(deposit)
+
+    def get_payment_id(self, id: str):
+        query = select(BankDeposit).where(BankDeposit.bank_deposit_id == id)
+        return self.session_manager.session.exec(query).one_or_none()
 
 
 class PaymentRepository:
@@ -126,6 +116,12 @@ class PaymentRepository:
         else:
             raise Exception("Warning: Payment ID not provided in payment data.")
 
+    def exist_payment_invoice_relationship(self, payment_id):
+        query = select(PaymentInvoice).where(PaymentInvoice.payment_id == payment_id)
+        result = self.session.exec(query).all()
+
+        return len(result) > 0
+
     def update_payment_object_status(self, updates):
         for payment_id, update_data in updates.items():
             query = select(Payment).where(Payment.payment_id == payment_id)
@@ -141,7 +137,7 @@ class PaymentRepository:
 
         self.session.commit()
 
-    def get_payment_list(self, filter_billing, cursor_id=None, limit=2000000):
+    def get_payment_list(self, filter_billing, cursor_id=None, limit=100):
         payment_table = Payment
 
         customers_table = self.create_table("customers")
@@ -155,7 +151,15 @@ class PaymentRepository:
             CatMonedaSATStrategy(),
             CatFormaPagoSATStrategy(),
         ]
-        query_builder = configure_query(filter_billing, strategies, payment_table)
+
+        new_filter_billing = FilterBilling(
+            date_init=filter_billing.date_init,
+            date_end=filter_billing.date_end,
+            reference_bankfeed=filter_billing.reference_bankfeed,
+            sap_reference=filter_billing.sap_reference,
+        )
+
+        query_builder = configure_query(new_filter_billing, strategies, payment_table)
 
         query_builder.add_join(
             customers_table,
@@ -186,14 +190,12 @@ class PaymentRepository:
                 filter_billing.date_end,
             )
 
-        conditions = [
-            (payment_table.customer_id, filter_billing.customer_id),
-            (payment_table.reference_bankfeed, filter_billing.reference_bankfeed),
-            (payment_table.company_id, filter_billing.company_id),
-            (payment_table.reference_bankfeed, filter_billing.sap_reference),
-        ]
-        for column, value in conditions:
-            query_builder.add_condition_if_present(column, value)
+        if filter_billing.sap_reference != None:
+            query_builder.add_condition(
+                payment_table.reference_bankfeed.like(
+                    f"%{filter_billing.sap_reference}%"
+                )
+            )
 
         query_builder.add_select_columns(
             Payment.payment_id,
@@ -219,12 +221,21 @@ class PaymentRepository:
             Payment.cat_banking_institution_id,
             cat_banking_institution_table.c.name.label("cat_banking_institution_name"),
             Payment.cat_moneda_sat_id,
-            CatMonedaSat.long_name.label("cat_moneda_sat_name"),
+            CatMonedaSat.c_moneda.label("cat_moneda_sat_name"),
             Payment.customers_reference_key,
             Payment.reference_bankfeed,
             Payment.object_status_id,
             CatStatus.name.label("object_status_name"),
         )
+
+        if filter_billing.customers_ids != []:
+            query_builder.add_condition(
+                Payment.customer_id.in_(filter_billing.customers_ids)
+            )
+        if filter_billing.company_ids != []:
+            query_builder.add_condition(
+                Payment.company_id.in_(filter_billing.company_ids)
+            )
 
         ObjectsValidate = [
             Pagos.CREADO_COPAN.value,
@@ -245,7 +256,11 @@ class PaymentRepository:
 
     def get_payment_id(self, id: str):
         query = select(Payment).where(Payment.payment_id == id)
-        return self.session.session.exec(query).one()
+        return self.session.session.exec(query).one_or_none()
+
+    def get_validate_bank_deposit(self, payment_id):
+        query = select(Payment.bank_deposit_id).where(Payment.payment_id == payment_id)
+        return self.session.session.exec(query).one_or_none()
 
 
 class PaymentBankDepositRepository:
@@ -356,10 +371,21 @@ class RelationshipPaymentInvoiceRepository:
             .subquery()
         )
 
+        stmt_contract_invoice = (
+            (
+                select(
+                    ContractInvoice.invoice_id.label("invoice_id"),
+                    Contract.short_name.label("contract_name"),
+                ).join(Contract, Contract.contract_id == ContractInvoice.contract_id)
+            )
+            .group_by(ContractInvoice.invoice_id, Contract.short_name)
+            .subquery()
+        )
+
         stmt_invoices = (
             select(
                 Invoice.invoice_id,
-                Invoice.folio,
+                InvoiceFixData.formatted_folio.label("folio"),
                 Invoice.subtotal,
                 Invoice.total,
                 Invoice.observations,
@@ -379,6 +405,9 @@ class RelationshipPaymentInvoiceRepository:
                     + stmt_amount_related_invoice.c.financial_expense
                 ).label("amount_related"),
                 CatStatus.name.label("invoice_status"),
+                func.coalesce(stmt_contract_invoice.c.contract_name, "S/C").label(
+                    "contract_name"
+                ),
             )
             .select_from(Invoice)
             .join(Company, Invoice.company_id == Company.company_id, isouter=True)
@@ -398,6 +427,16 @@ class RelationshipPaymentInvoiceRepository:
             .join(
                 stmt_amount_related_invoice,
                 Invoice.invoice_id == stmt_amount_related_invoice.c.invoice_id,
+                isouter=True,
+            )
+            .join(
+                stmt_contract_invoice,
+                Invoice.invoice_id == stmt_contract_invoice.c.invoice_id,
+                isouter=True,
+            )
+            .join(
+                InvoiceFixData,
+                Invoice.invoice_id == InvoiceFixData.invoice_id,
                 isouter=True,
             )
         )
@@ -1007,20 +1046,12 @@ class RelationshipPaymentInvoiceRepository:
 
         try:
             result = []
+            subqueryCurrency = select(
+                CatMonedaSat.cat_moneda_sat_id, CatMonedaSat.short_name
+            ).subquery()
 
-            invoice_related_amount = (
-                select(
-                    PaymentInvoice.invoice_id.label("id"),
-                    func.coalesce(func.sum(PaymentInvoice.amount_related), 0).label(
-                        "invoice_related_amount"
-                    ),
-                    func.coalesce(func.sum(PaymentInvoice.financial_expense), 0).label(
-                        "financial_expense"
-                    ),
-                )
-                .group_by(PaymentInvoice.invoice_id)
-                .subquery()
-            )
+            currency_invoice = alias(subqueryCurrency, name="currency_invoice")
+            currency_payment = alias(subqueryCurrency, name="currency_payment")
 
             query = (
                 select(
@@ -1033,16 +1064,17 @@ class RelationshipPaymentInvoiceRepository:
                     Invoice.total.label("total"),
                     Invoice.subtotal.label("subtotal"),
                     (
-                        invoice_related_amount.c.invoice_related_amount
-                        + invoice_related_amount.c.financial_expense
+                        func.coalesce(PaymentInvoice.amount_related, 0)
+                        + func.coalesce(PaymentInvoice.financial_expense, 0)
                     ).label("invoice_related_amount"),
+                    func.coalesce(PaymentInvoice.exchange_rate, 1).label(
+                        "exchange_rate"
+                    ),
+                    currency_invoice.c.short_name.label("currency_invoice"),
+                    currency_payment.c.short_name.label("currency_payment"),
                 )
                 .join(PaymentInvoice, PaymentInvoice.invoice_id == Invoice.invoice_id)
                 .join(InvoiceFixData, Invoice.invoice_id == InvoiceFixData.invoice_id)
-                .join(
-                    invoice_related_amount,
-                    invoice_related_amount.c.id == Invoice.invoice_id,
-                )
                 .join(CatTaxes, CatTaxes.cat_tax_id == Invoice.iva_cat_taxes_id)
                 .join(
                     ContractInvoice,
@@ -1053,6 +1085,15 @@ class RelationshipPaymentInvoiceRepository:
                     Contract,
                     Contract.contract_id == ContractInvoice.contract_id,
                     isouter=True,
+                )
+                .join(
+                    currency_invoice,
+                    currency_invoice.c.cat_moneda_sat_id == Invoice.cat_moneda_sat_id,
+                )
+                .join(
+                    currency_payment,
+                    currency_payment.c.cat_moneda_sat_id
+                    == PaymentInvoice.cat_moneda_sat_id,
                 )
             )
 
@@ -1074,13 +1115,9 @@ class RelationshipPaymentInvoiceRepository:
                             "contract_short_name": (
                                 item.contract_short_name
                                 if item.contract_short_name
-                                else WITHOUT_FOLIO
+                                else WITHOUT_CONTRACT
                             ),
-                            "reference_bankfeed": (
-                                item.reference_bankfeed
-                                if item.reference_bankfeed
-                                else WITHOUT_FOLIO
-                            ),
+                            "reference_bankfeed": item.reference_bankfeed,
                             "tax_percentage": (item.tax_percentage),
                             "total": (item.total if item.total else 0),
                             "subtotal": (item.subtotal if item.subtotal else 0),
@@ -1089,6 +1126,9 @@ class RelationshipPaymentInvoiceRepository:
                                 if item.invoice_related_amount
                                 else 0
                             ),
+                            "exchange_rate": item.exchange_rate,
+                            "currency_invoice": item.currency_invoice,
+                            "currency_payment": item.currency_payment,
                         }
                     )
 
@@ -1154,3 +1194,24 @@ class RelationshipPaymentInvoiceRepository:
         except Exception as e:
             logging.error(f"validate_GF: {e}")
             raise ErrorMessage.PAYMENT_NO_FOUND.value
+
+    def get_document_by_id(self, model, ids):
+
+        print(ids)
+        if model == Payment:
+            query = select(Payment.payment_id, Payment.object_status_id).where(
+                Payment.payment_id.in_(ids)
+            )
+
+        elif model == Invoice:
+            query = select(Invoice.invoice_id, Invoice.object_status_id).where(
+                Invoice.invoice_id.in_(ids)
+            )
+        else:
+            query = select(PaymentInvoice).where(
+                PaymentInvoice.payment_invoice_id.in_(ids)
+            )
+
+        result = self.session.exec(query).all()
+
+        return result

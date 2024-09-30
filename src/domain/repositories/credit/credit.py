@@ -64,12 +64,43 @@ class CreditNoteRepository:
 
         self.session_manager.session.add(creditNote)
 
-    def credit_note_search(self, filter: FilterCreditNotes):
+    def credit_note_search(self, filter: FilterCreditNotes, page: int, page_size: int):
         CatTaxesIva = aliased(CatTaxes, name="cat_taxes_iva")
         CatTaxesIeps = aliased(CatTaxes, name="cat_taxes_ieps")
         CatTaxesWithheldIva = aliased(CatTaxes, name="cat_taxes_withheld_iva")
 
         document_type = DocumentTypes.NOTA_CREDITO.value
+
+        credit_note_invoices_subquery = (
+            select(
+                CreditNoteInvoice.credit_note_id,
+                func.json_agg(
+                    func.json_build_object(
+                        "credit_note_invoice_id",
+                        CreditNoteInvoice.credit_note_invoice_id,
+                        "invoice_id",
+                        CreditNoteInvoice.invoice_id,
+                        "subtotal_related",
+                        CreditNoteInvoice.subtotal_related,
+                        "tax_related",
+                        CreditNoteInvoice.tax_related,
+                        "total_related",
+                        CreditNoteInvoice.total_related,
+                        "folio_factura",
+                        Invoices.folio,
+                        "subtotal_factura",
+                        Invoices.subtotal,
+                        "total_factura",
+                        Invoices.total,
+                        "fecha",
+                        Invoices.date_invoice,
+                    )
+                ).label("credit_note_invoices"),
+            )
+            .join(Invoices, CreditNoteInvoice.invoice_id == Invoices.invoice_id)
+            .group_by(CreditNoteInvoice.credit_note_id)
+            .subquery()
+        )
 
         query = (
             select(
@@ -110,7 +141,7 @@ class CreditNoteRepository:
                 CatTaxes.tax_percentage.label("iva_tax_percentage"),
                 CreditNoteDetail.withheld_iva_cat_taxes_id,
                 CreditNoteDetail.description,
-                CatTaxes.name.label("iva_retenido_name"),
+                CatTaxes.name.label("iva_name"),
                 CreditNote.iva_amount_withheld,
                 CreditNoteDetail.ieps_amount,
                 ElectronicPostmark.tracking_folio,
@@ -130,6 +161,7 @@ class CreditNoteRepository:
                 CatTaxesIeps.tax_percentage.label("ieps_percentage"),
                 CatTaxesWithheldIva.tax_number.label("withheld_iva_number"),
                 CatTaxesWithheldIva.tax_percentage.label("withheld_iva_percentage"),
+                credit_note_invoices_subquery.c.credit_note_invoices,
             )
             .join(Company, CreditNote.company_id == Company.company_id)
             # .join(
@@ -235,6 +267,11 @@ class CreditNoteRepository:
                 CreditNoteDetail.withheld_iva_cat_taxes_id
                 == CatTaxesWithheldIva.cat_tax_id,
             )
+            .outerjoin(
+                credit_note_invoices_subquery,
+                CreditNote.credit_note_id
+                == credit_note_invoices_subquery.c.credit_note_id,
+            )
         )
 
         if filter.company_id is not None:
@@ -260,7 +297,7 @@ class CreditNoteRepository:
                 Customers.short_name.in_(filter.client_short_names.split(","))
             )
         if filter.status != None:
-            query = query.where(filter.status == CatStatus.object_status_id)
+            query = query.where(filter.status == ObjectStatus.object_status_id)
         if filter.subtotal_start != None:
             query = query.where(CreditNote.subtotal >= filter.subtotal_start)
         if filter.subtotal_end != None:
@@ -277,6 +314,9 @@ class CreditNoteRepository:
             )
         if filter.credit_note_id != None:
             query = query.where(CreditNote.credit_note_id == filter.credit_note_id)
+
+        offset = (page - 1) * page_size
+        query = query.limit(page_size).offset(offset)
 
         return self.session_manager.session.execute(query).all()
 
@@ -369,6 +409,7 @@ class CreditNoteRepository:
                 credit_instance.credit_note_date = postmark_date
                 credit_instance.number = folio
                 credit_instance.updated_by = user
+                credit_instance.object_status_id = NotasDeCredito.RELACIONADA.value
                 credit_instance.updated_at = pendulum.now(tz=TZ)
 
         query = query_builder.build()
@@ -377,16 +418,22 @@ class CreditNoteRepository:
         strategies = [CreditNoteStrategy()]
         query_builder = QueryBuilder(table)
 
-        query_builder.add_select_columns(CreditNoteFixedData.credit_note_id, CreditNoteFixedData)
-        query_builder.add_condition_if_present(CreditNoteFixedData.credit_note_id, cfdi_id)
+        query_builder.add_select_columns(
+            CreditNoteFixedData.credit_note_id, CreditNoteFixedData
+        )
+        query_builder.add_condition_if_present(
+            CreditNoteFixedData.credit_note_id, cfdi_id
+        )
         query = query_builder.build()
 
-        query = select(CreditNoteFixedData).where(CreditNoteFixedData.credit_note_id == credit_result["credit_note_id"])
+        query = select(CreditNoteFixedData).where(
+            CreditNoteFixedData.credit_note_id == credit_result["credit_note_id"]
+        )
         results = self.session_manager.session.exec(query).all()
         for invoice_fixed_data_result in results:
             if invoice_fixed_data_result:
                 invoice_fixed_data_result.updated_at = pendulum.now(tz=TZ)
-                invoice_fixed_data_result.updated_by = user        
+                invoice_fixed_data_result.updated_by = user
 
         query = query_builder.build()
 
@@ -409,8 +456,6 @@ class CreditNoteRepository:
         )
         query_builder.add_condition_if_present(CreditNote.credit_note_id, credit_id)
         query = query_builder.build()
-
-
 
         return query
 

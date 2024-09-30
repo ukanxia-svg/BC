@@ -19,7 +19,7 @@ class CatFormaPagoSat(ModelBase, table=True):
     short_name: Optional[str] = Field(default=None, max_length=10)
     long_name: Optional[str] = Field(default=None, max_length=252)
     object_status_id: Optional[uuid.UUID]
-
+    
     link_forma_de_pagos: Optional[ForwardRef("Invoices")] = Relationship(
         back_populates="forma_pago"
     )

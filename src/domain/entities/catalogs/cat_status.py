@@ -1,3 +1,4 @@
+from sqlmodel import Field
 from typing import TYPE_CHECKING
 from sqlmodel import Field, Relationship
 from ..base_entity import ModelBase
@@ -6,7 +7,6 @@ from domain.utils.constants import SCHEMA_BILLING
 
 if TYPE_CHECKING:
     from domain.entities.catalogs.object_status import ObjectStatus
-
 class CatStatus(ModelBase, table=True):
     __tablename__ = "cat_status"
     __table_args__ = {"schema": SCHEMA_BILLING, "extend_existing": True}

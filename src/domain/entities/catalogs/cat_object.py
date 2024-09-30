@@ -17,4 +17,3 @@ class CatObjects(ModelBase, table=True):
     long_name: str = Field(default=None)
 
     link_cat_object: list["ObjectStatus"] = Relationship(back_populates="objects")
-

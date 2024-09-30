@@ -1,8 +1,7 @@
-from typing import TYPE_CHECKING, List, Optional
+from typing import TYPE_CHECKING, Optional
 from sqlmodel import Field, Relationship
 
 from ..base_entity import ModelBase, mexico_current_time
-from datetime import datetime
 from domain.utils.constants import SCHEMA_BILLING
 import uuid
 
