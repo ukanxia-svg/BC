@@ -1,3 +1,15 @@
+## 0.96.2 (2024-09-30)
+
+### Fix
+
+- **Fix-Batch**: Fix Batch
+- **Fix-Batch**: Fix Batch
+- **Fix-validations**: fixed validations
+- **Fix-Facturas-batch**: Fixed Facturas Batch
+- validation validate
+- se corrigen validaciones
+- calculos create invoice
+
 ## 0.96.1 (2024-09-27)
 
 ### Fix
