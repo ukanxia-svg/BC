@@ -314,7 +314,7 @@ def process_invoice_data(data, context):
                             and general_public_info
                     ):
                         attribute_list = ["year"]
-                        if not validation_data(attribute_list, general_public_info):
+                        if validation_data(attribute_list, general_public_info):
                             return Err(f"Missing attribute: {str(attribute_list)}")
                         data_general_public = GeneralPublic(**general_public_info)
                     if data_general_public:

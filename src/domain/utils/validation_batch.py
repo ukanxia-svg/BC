@@ -221,10 +221,15 @@ def validate_rfc(record, record_errors, data_storage):
             "RFC debe ser una cadena de texto."
         )
 
+import re
+
 def validate_public_general(record, session, record_errors, data_storage):
     rfc = record.get('RFC')
+
+    # Caso 1: RFC es público en general
     if rfc == Business_constants.RFC_GENERAL_PUBLIC:
         io_year = record.get('IO_YEAR')
+        # Validar que IO_YEAR sea un año válido
         if isinstance(io_year, str) and re.fullmatch(r'\d{4}', io_year):
             pass
         else:
@@ -234,12 +239,36 @@ def validate_public_general(record, session, record_errors, data_storage):
                 "INVALID_IO_YEAR",
                 "IO_YEAR debe ser un año de 4 dígitos."
             )
+
+        # Validar IO_PERIODICIDAD y IO_MONTH
         validate_field("IO_PERIODICIDAD", record, session, record_errors, data_storage)
         validate_field("IO_MONTH", record, session, record_errors, data_storage)
+
+    # Caso 2: RFC no es público en general
     else:
-        record["IO_YEAR"] = ""
-        record["IO_PERIODICIDAD"] = ""
-        record["IO_MONTH"] = ""
+        # Validar que IO_YEAR, IO_PERIODICIDAD y IO_MONTH no estén presentes
+        if record.get('IO_YEAR'):
+            add_error(
+                record_errors,
+                "IO_YEAR",
+                "INVALID_IO_YEAR",
+                "IO_YEAR no puede estar presente si RFC no es público en general."
+            )
+        if record.get('IO_PERIODICIDAD'):
+            add_error(
+                record_errors,
+                "IO_PERIODICIDAD",
+                "INVALID_IO_PERIODICIDAD",
+                "IO_PERIODICIDAD no puede estar presente si RFC no es público en general."
+            )
+        if record.get('IO_MONTH'):
+            add_error(
+                record_errors,
+                "IO_MONTH",
+                "INVALID_IO_MONTH",
+                "IO_MONTH no puede estar presente si RFC no es público en general."
+            )
+
 
 def validation_for_cfdis_relationship(record, session, record_errors, data_storage={}):
     uuid_postmark = record.get("UUID")
