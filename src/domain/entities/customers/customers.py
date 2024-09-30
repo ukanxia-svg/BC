@@ -113,6 +113,7 @@ class CustomerRegister(Base):
     customer: Customers
     customer_accounts: List[CustomerAccounts]
     shared_customer: SharedCustomers
+    customer_names: List[CustomerNames]
     
 class SubsidiaryCustomerCreditDays(ModelBase, table=True):
     __tablename__ = "subsidiary_customer_class_credit_days"
