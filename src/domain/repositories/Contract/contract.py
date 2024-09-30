@@ -18,7 +18,7 @@ class ContractRepository:
         query = select(Contract.contract_id).where(field == value)
         results = self.session_manager.session.exec(query).all()
         if results:
-            return str(results[0])  # Devolver el UUID como string
+            return str(results[0])
         else:
             return None
 

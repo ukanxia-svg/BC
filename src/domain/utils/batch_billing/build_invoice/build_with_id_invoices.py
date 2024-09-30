@@ -7,24 +7,24 @@ def build_with_id_invoices():
     data = {
         "system_id": 1,
         "headerInvoiceData": {
-            "riEmisor": "500",  # OK
-            "cliente_id": "01910b38-d95c-77b9-a8b3-db93c10b7383",  # OK
-            "direccion_id": "01910af5-db33-7456-9fc2-22b257616c4a",  # OK
-            "razonsocial_id": "01911100-0273-7c35-aa6f-a26bf70c8238",  # OK
+            "riEmisor": "500",
+            "cliente_id": "01910b38-d95c-77b9-a8b3-db93c10b7383",
+            "direccion_id": "01910af5-db33-7456-9fc2-22b257616c4a",
+            "razonsocial_id": "01911100-0273-7c35-aa6f-a26bf70c8238",
             "observaciones": "SERVICIOS DE system_id",
-            "usocfdi_id": "01905be0-bdf1-77fe-8b01-2f503ce11e6b",  # OK
-            "regimenfiscal_id": "019051fc-8697-7f22-949c-b78f9af6fcf0",  # OK
-            "metodopago_id": "9a195059-f324-4753-bf8f-f638c83ffb7a",  # OK
+            "usocfdi_id": "01905be0-bdf1-77fe-8b01-2f503ce11e6b",
+            "regimenfiscal_id": "019051fc-8697-7f22-949c-b78f9af6fcf0",
+            "metodopago_id": "9a195059-f324-4753-bf8f-f638c83ffb7a",
             "formapago_id": "01905bd5-9692-7b48-9528-1d95fb8e3474",
             "centrocostos": "3030",  # ?????
-            "subsidiary_id": "019055d0-7a3c-7972-87f3-b52706b4fc67",  # OK
+            "subsidiary_id": "019055d0-7a3c-7972-87f3-b52706b4fc67",
             "igYear": 2024,
-            "igPeriodicidad_id": "019051f9-78f6-7f02-b583-dd614ca9e717",  # OK
-            "igMonth_id": "019051ec-b99a-7100-855a-4090c1cbab51",  # OK
+            "igPeriodicidad_id": "019051f9-78f6-7f02-b583-dd614ca9e717",
+            "igMonth_id": "019051ec-b99a-7100-855a-4090c1cbab51",
             "areanegocio_id": "",  # ??????
             "contrato_id": "",  # ???
             "usuarioSol": "Usuario system_id",
-            "tasaIva_id": "01905718-6b15-725a-b29d-88ff9fb8fe7e",  # ok
+            "tasaIva_id": "01905718-6b15-725a-b29d-88ff9fb8fe7e",
             "poliza_id": "98acb643-ecc4-4e4d-a648-bdb74e4c613d"
         },
         "detailInvoiceData": [
@@ -33,8 +33,8 @@ def build_with_id_invoices():
                 "cantidad": 1,
                 "preciounitario": 1,
                 "descuento": 0,
-                "producto_id": "019055bb-569b-77a2-9e99-90ce621b9f16",  # Ok
-                "medida_id": "01905733-3b4f-75c8-97fa-90e780b57a1c",  # OK
+                "producto_id": "019055bb-569b-77a2-9e99-90ce621b9f16",
+                "medida_id": "01905733-3b4f-75c8-97fa-90e780b57a1c",
                 "centrocostos": 0,
                 "tasaIeps_id": "",  # ???
                 "caRfc": "",

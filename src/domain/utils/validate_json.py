@@ -20,8 +20,7 @@ def validate_json(data):
             for index, item in enumerate(data):
                 validate_fields(item, path + f"{index}.")
 
-    # Iniciar la validación
+
     validate_fields(data)
 
-    # Retornar True si no hay errores, False y la lista de errores si hay problemas
     return (len(errors) == 0), errors
