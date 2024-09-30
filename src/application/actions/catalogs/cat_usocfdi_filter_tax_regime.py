@@ -15,7 +15,7 @@ def exponer_catalogo(data, context):
         formatted_result = usocfdi_filter_tax_regime_repository.get_usocfdi_filter_tax_regime_repository(
             search_query
         )
-
         if formatted_result:
             formatted_result = [entity.to_dict() for entity in formatted_result]
             return Ok(formatted_result or [])  
+        
