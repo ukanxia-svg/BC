@@ -40,3 +40,4 @@ def handler(data, context):
     response = business_logic(data, context)
     logger.info(f"response: {response}")
     return response
+
