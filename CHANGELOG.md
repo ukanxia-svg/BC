@@ -1,3 +1,55 @@
+## 0.96.2 (2024-09-30)
+
+### Fix
+
+- **Fix-Batch**: Fix Batch
+- **Fix-Batch**: Fix Batch
+- **Fix-validations**: fixed validations
+- **Fix-Facturas-batch**: Fixed Facturas Batch
+- validation validate
+- se corrigen validaciones
+- calculos create invoice
+
+## 0.96.1 (2024-09-27)
+
+### Fix
+
+- Se corrige cadena de conexión.
+
+## 0.96.0 (2024-09-27)
+
+### Feat
+
+- se agregan replicas de companies y subsidiaries
+
+### Fix
+
+- Se suben las replicas de System a Billing-Collect.
+- Se modificaron carpetas a replies
+- Se corrigen conflictos de merge.
+- Se sube version de protobus a 3.1.1
+- Se agregan primeras replicas de System a Blling-Collect.
+- merge conflicts
+
+## 0.95.1 (2024-09-27)
+
+### Fix
+
+- Hotfix
+
+## 0.95.0 (2024-09-26)
+
+### Feat
+
+- Replica de customers integration
+
+## 0.94.1 (2024-09-26)
+
+### Fix
+
+- Changed message for Sergio's fault
+- Change in flows
+
 ## 0.94.0 (2024-09-26)
 
 ### Feat

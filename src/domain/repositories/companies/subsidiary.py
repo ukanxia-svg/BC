@@ -3,7 +3,7 @@ from domain.entities.catalogs.cat_object import CatObjects
 from domain.entities.catalogs.cat_status import CatStatus
 from domain.entities.catalogs.object_status import ObjectStatus
 from domain.entities.companies.company_product_subsidiary import CompanyProductSubsidiary
-from domain.entities.companies.subsidiary import Subsidiaries
+from domain.entities.companies.subsidiary import Subsidiaries, SubsidiaryAdress
 from domain.repositories.base_repository import BaseRepository
 from sqlalchemy import MetaData, select, update
 from domain.utils.status_enums import Generico
@@ -27,7 +27,9 @@ class SubsidiariesRepository(BaseRepository):
             object_status_id=subsidiary.object_status_id,
             subsidiary_type_id=subsidiary.subsidiary_type_id,
             zip_code=subsidiary.zip_code,
-            const_centre=subsidiary.const_centre
+            const_centre=subsidiary.const_centre,
+            updated_by = subsidiary.updated_by,
+            updated_at = subsidiary.updated_at
         )
         self.session_manager.session.execute(query)
         self.session_manager.session.flush()
@@ -74,6 +76,21 @@ class SubsidiariesRepository(BaseRepository):
         result = self.session_manager.session.execute(statement).first()
         return result[0]
         
+    def subsidiary_address_add(self,subsidiary_address: SubsidiaryAdress):
+            self.session_manager.session.add(subsidiary_address)
+            self.session_manager.session.flush()
 
+    def subsidiary_address_update(self, subsidiary_address: SubsidiaryAdress):
+        query = update(SubsidiaryAdress).where(SubsidiaryAdress.subsidiary_address_id == subsidiary_address.subsidiary_address_id).values(
+            name = subsidiary_address.name,
+            short_name = subsidiary_address.short_name,
+            long_name = subsidiary_address.long_name,
+            subsidiary_id = subsidiary_address.subsidiary_id,
+            object_status_id = subsidiary_address.object_status_id,
+            updated_by = subsidiary_address.updated_by,
+            updated_at = subsidiary_address.updated_at
+        )
+        self.session_manager.session.execute(query)
+        self.session_manager.session.flush()
 
             

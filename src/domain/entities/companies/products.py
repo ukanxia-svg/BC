@@ -11,4 +11,5 @@ class Products(ModelBase, table=True):
     short_name: str = Field(default=None)
     long_name: str = Field(default=None)
     object_status_id: uuid.UUID = Field(default=None)
-    air_on: str = Field(default=None)
+    cat_product_type_id: uuid.UUID = Field(default=None)
+    air_on: int = Field(default=None)
