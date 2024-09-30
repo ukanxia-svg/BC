@@ -1,3 +1,13 @@
+## 0.97.0 (2024-09-30)
+
+### Feat
+
+- **86durrv50**: c_usoCfdi is filtered by tax regime
+
+### Fix
+
+- **added-spaces**: spaces are added
+
 ## 0.96.2 (2024-09-30)
 
 ### Fix
