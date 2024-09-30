@@ -7,7 +7,7 @@ from domain.utils.build_invoice import build_invoice_data
 from domain.utils.response_message import OkMessage
 from domain.utils.validation_batch import batch_validation
 from infrastructure.session_transaction import session_transaction
-from application.actions.invoice.invoice import process_invoice_data
+# from application.actions.invoice.invoice import process_invoice_data
 
 @register_action("billing-collect.batch-billing.load.in")
 @session_transaction
@@ -36,9 +36,9 @@ def batch_billing_build(data, context):
         errors = []
         errors, data2 = build_invoices(session, json.loads(build_invoice_data(data_dict["data"])), errors)
 
-        result = process_invoice_data(data2, context)
-        if isinstance(result, Err):
-            return result
+        # result = process_invoice_data(data2, context)
+        # if isinstance(result, Err):
+        #     return result
 
         return Ok(OkMessage.SUCCESSFUL_OPERATION.value)
 
