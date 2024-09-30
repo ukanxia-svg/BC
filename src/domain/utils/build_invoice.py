@@ -103,6 +103,10 @@ def build_invoice_data(records):
                     "cat_invoice_operation_class_id": record.get("CLASEOPERACION", ""),
                     "cat_payment_invoice_id": record.get("TIPOINGRESO", "")
                 },
+                "import_retained": {
+                    "amount_retained": "5",
+                    "type_retained": "millar"
+                },
                 "cat_serie_id": "",
                 "serie_value": record.get("SERIE", ""),
                 "requesting_user": record.get("SOLICITAFACT", ""),
