@@ -1127,16 +1127,17 @@ def cancel_document(data, context):
                 case _:
                     result = invoice_repository.cancel_invoice(data, context["email"])
 
-                    for new_uuid in data.get("interfactura_cancellation_data").get("new_uuid"):
-                        cfdi_repository.cfdi_add_relationship(
-                            CfdisRelationship(**{
-                                "cfdi_relationship_id": uuid7(),
-                                "document_id": new_uuid,
-                                "related_document_id": data.get("general_cancellation_data").get("invoice_uuid"),
-                                "cat_document_type_id": data.get("interfactura_cancellation_data").get("typeDoc"),
-                                "is_cancellation": True,
-                            })
-                        )
+                    if data.get("interfactura_cancellation_data").get("new_uuid"):
+                        for new_uuid in data.get("interfactura_cancellation_data").get("new_uuid"):
+                            cfdi_repository.cfdi_add_relationship(
+                                CfdisRelationship(**{
+                                    "cfdi_relationship_id": uuid7(),
+                                    "document_id": new_uuid,
+                                    "related_document_id": data.get("general_cancellation_data").get("invoice_uuid"),
+                                    "cat_document_type_id": data.get("interfactura_cancellation_data").get("typeDoc"),
+                                    "is_cancellation": True,
+                                })
+                            )
 
                     electronic_postmark = electronic_postmark_repository.generate_electronic_postmark_data(
                         postmark_id if postmark_id else uuid7(),
