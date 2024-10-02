@@ -2,7 +2,7 @@ import os
 from enum import Enum, unique
 from collections import namedtuple
 
-Information: namedtuple = namedtuple("Information", ["data", "context"])
+Information: namedtuple = namedtuple("Information", ["data", "context", "domain_events"])
 DB_SECRET_NAME = os.environ["DB_SECRET_NAME"]
 S3_BUCKET_CREDIT_NOTES = os.environ.get("S3_BUCKET_CREDIT_NOTES", "")
 S3_BUCKET_INVOICES = os.environ.get("S3_BUCKET_INVOICES", "")

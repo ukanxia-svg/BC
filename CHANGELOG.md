@@ -1,3 +1,90 @@
+## 0.97.5 (2024-10-02)
+
+### Fix
+
+- **Fix-back-public-general**: public
+
+## 0.97.4 (2024-10-02)
+
+### Fix
+
+- **CU-86dutka3r_Entidad-ConceptPayment_SAMP**: Actualizacion de filtro por estacion
+- ***-CU-86dutka3r_Entidad-ConceptPayment_SAMP**: update ds-protobus merge dev
+- ***-CU-86dutka3r_Entidad-ConceptPayment_SAMP**: Se añade el nuevo evento para el catalogo de Concepto de Pago
+
+## 0.97.3 (2024-10-02)
+
+### Fix
+
+- nueva version de protobus 3.7.2
+- correcciones en captura de customer names en la creacion/actualizacion de clientes
+- nueva version de protobus 3.4.1
+
+### Refactor
+
+- se guarda customer names para cliente de integracion y cliente interno
+
+## 0.97.2 (2024-10-01)
+
+### Fix
+
+- **Fix-Batch**: Fix public general
+
+## 0.97.1 (2024-09-30)
+
+### Fix
+
+- **Fix-Batch**: Merge
+
+## 0.97.0 (2024-09-30)
+
+### Feat
+
+- **86durrv50**: c_usoCfdi is filtered by tax regime
+
+### Fix
+
+- **added-spaces**: spaces are added
+
+## 0.96.2 (2024-09-30)
+
+### Fix
+
+- **Fix-Batch**: Fix Batch
+- **Fix-Batch**: Fix Batch
+- **Fix-validations**: fixed validations
+- **Fix-Facturas-batch**: Fixed Facturas Batch
+- validation validate
+- se corrigen validaciones
+- calculos create invoice
+
+## 0.96.1 (2024-09-27)
+
+### Fix
+
+- Se corrige cadena de conexión.
+
+## 0.96.0 (2024-09-27)
+
+### Feat
+
+- se agregan replicas de companies y subsidiaries
+
+### Fix
+
+- Se suben las replicas de System a Billing-Collect.
+- Se modificaron carpetas a replies
+- Se corrigen conflictos de merge.
+- Se sube version de protobus a 3.1.1
+- Se agregan primeras replicas de System a Blling-Collect.
+- merge conflicts
+
+## 0.95.1 (2024-09-27)
+
+### Fix
+
+- Hotfix
+
 ## 0.95.0 (2024-09-26)
 
 ### Feat

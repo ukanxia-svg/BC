@@ -19,7 +19,7 @@ def business_logic(data, context) -> dict:
         data_entity = MessageToDict(data, preserving_proto_field_name=True)
 
     try:
-        features = Information(data=data_entity, context=context)
+        features = Information(data=data_entity, context=context, domain_events=DOMAIN_EVENTS)
         action_response = call(features)
     except Exception as e:
         logger.error(e)
