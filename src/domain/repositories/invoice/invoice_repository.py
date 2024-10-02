@@ -61,6 +61,24 @@ class InvoiceRepository(BaseRepository):
         self.metadata = MetaData()
         self.session_manager = session
 
+    def force_cancel_invoice(self, data, user):
+        invoice_id = data.get("general_cancellation_data").get("invoice_uuid")
+
+        query = select(Invoices).where(Invoices.invoice_id == invoice_id)
+        current_invoice = self.session_manager.session.exec(query).one()
+
+        current_invoice.cancellation_user = user
+        current_invoice.date_cancel = pendulum.now(tz=TZ)
+        current_invoice.cat_reasons_cancellation_id = data.get("interfactura_cancellation_data").get("cancellation_reason_id")
+        current_invoice.reason_cancellation_forced = data.get("interfactura_cancellation_data").get("cancellation_comments")
+        current_invoice.object_status_id = Facturas.CANCELADO.value
+        
+        query = select(ContractsInvoice).where(ContractsInvoice.invoice_id == invoice_id)
+        results = self.session_manager.session.exec(query).all()
+        
+        for result in results:
+            self.session_manager.session.delete(result)
+
     def cancel_invoice(self, data, user):
         if(data.get("cancellation_type") == "SUST"):
             invoices_id = data.get("interfactura_cancellation_data").get("new_uuid")
@@ -157,11 +175,21 @@ class InvoiceRepository(BaseRepository):
         query = select(PaymentInvoice).where(PaymentInvoice.invoice_id == invoice_id)
         appears_in_payments = self.session_manager.session.exec(query).all()
 
-        return Ok(
-            str(current_invoice) == Facturas.PENDIENTE_DE_PAGO.value
-            and len(appears_in_credit_notes) < 1
-            and len(appears_in_payments) < 1
-        )
+        query = select(InvoiceFixData).where(
+            InvoiceFixData.invoice_id == invoice_id
+        ).where(InvoiceFixData.formatted_folio != None)
+        is_stamped = self.session_manager.session.exec(query).all()
+
+        res = {
+            "is_cancellable": str(current_invoice) == Facturas.PENDIENTE_DE_PAGO.value
+                and len(appears_in_credit_notes) < 1
+                and len(appears_in_payments) < 1
+                and len(is_stamped) > 0,
+            "is_forced_cancellable": str(current_invoice) == Facturas.PENDIENTE_DE_PAGO.value 
+                or str(current_invoice) == Facturas.ENV_CANCELACION.value
+        }
+        
+        return Ok(res)
 
     def insert(self, data_entity):
         self.session_manager.session.add(data_entity)
@@ -793,7 +821,9 @@ class InvoiceRepository(BaseRepository):
                 isouter=True,
             )
             .join(
-                Customers, Invoices.customer_id == Customers.customer_id, isouter=True
+                Customers,
+                Invoices.customer_id == Customers.customer_id,
+                isouter=True
             )
             .join(
                 ObjectStatus,
@@ -832,7 +862,8 @@ class InvoiceRepository(BaseRepository):
             )
             .where(Invoices.company_id == filter.company_id)
             .where(Invoices.subsidiary_id == filter.subsidiary_id)
-            .where(ObjectStatus.object_status_id == Facturas.PENDIENTE_DE_PAGO.value)
+            .where(ObjectStatus.object_status_id == Facturas.PENDIENTE_DE_PAGO.value)        
+            .where(InvoiceFixData.formatted_folio != None)
             .group_by(
                 Invoices.invoice_id,
                 Invoices.date_invoice,
@@ -857,6 +888,7 @@ class InvoiceRepository(BaseRepository):
         if filter.customer_id:
             query = query.where(Invoices.customer_id == filter.customer_id)
 
+        print("Query: ", query)
         results = sanatize_data(self.session_manager.session.exec(query).all())
 
         for invoice in results:

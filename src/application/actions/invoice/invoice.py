@@ -1037,7 +1037,6 @@ def get_policy_name_by_classification(_filterpolicybyclassification, context):
 
         return Ok(filter_results)
 
-
 @register_action("billing-collect.tax-by-subsidiary.get.in")
 def get_taxes_by_subsidiary(filter, context):
     filter_taxes = FilterBilling(**filter)
@@ -1156,11 +1155,19 @@ def cancel_document(data, context):
 
         return Err(ErrorCode.INVOICE_ALREADY_USED.value)
 
+@register_action("billing-collect.document.force.cancellation.in")
+def force_cancel_document(data, context):
+    with SessionManager() as session_manager:
+        invoice_repository = invoice_repository = InvoiceRepository(Invoices, session_manager)
+
+        invoice_repository.force_cancel_invoice(data, context["email"])
+
+        return Ok("Document cancelled")
+
 @register_action("billing-collect.cfdi.is-used.get.in")
 def check_payment_usage(data, context):
     with SessionManager() as session_manager:
         invoice_repository = InvoiceRepository(Invoices, session_manager)
-
         return invoice_repository.check_invoice_usage(data.get("invoice_id"))
 
 @register_action("billing-collect.postmarked.out")
