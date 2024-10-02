@@ -788,7 +788,7 @@ class InvoiceRepository(BaseRepository):
             date_end = datetime.strptime(filters.date_end, "%d/%m/%Y").date()
             query = query.where(
                 func.date(Invoices.date_invoice).between(date_init, date_end)
-            )
+            ) 
         if filters.folio_invoice_init and filters.folio_invoice_end:
             query = query.where(
                 ElectronicPostmark.tracking_folio.between(
@@ -799,6 +799,9 @@ class InvoiceRepository(BaseRepository):
             query = query.where(
                 Invoices.total.between(filters.amount_init, filters.amount_end)
             )
+
+        if filters.uuid_postmark:
+            query = query.where(ElectronicPostmark.uuid_postmark == filters.uuid_postmark)
 
         pagination = PaginationTest(
             session=self.session.session,

@@ -111,7 +111,12 @@ logger = logging.getLogger(__name__)
 
 @register_action("billing-collect.invoice.create.in")
 def invoice_created(data, context):
-    process_invoice_data(data, context)
+    result = process_invoice_data(data, context)
+
+    if isinstance(result, Err):
+        return result
+
+    return Ok(result)
 
 
 def process_invoice_data(data, context):
