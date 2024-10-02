@@ -1,8 +1,13 @@
 from decimal import Decimal
 from pydantic import BaseModel, Field
 import uuid
-from typing import Optional
+from typing import List, Optional
 import datetime
+from domain.entities.catalogs.cat_object import CatObjects
+from domain.entities.catalogs.cat_status import CatStatus
+from domain.entities.base_entity import ModelBase
+from domain.entities.companies.company import CompanyNames, CompanyNamesRegimen
+
 
 
 class FilterBilling(BaseModel):
@@ -193,3 +198,12 @@ class FilterPaymentReceipt(BaseModel):
     invoice_id: uuid.UUID = Field(default=None)
     rel_id: uuid.UUID = Field(default=None)
     is_available: str = Field(default=None)
+
+class ObjectStatusFilter(ModelBase):
+    cat_object: CatObjects = Field(default=None)
+    status: List[CatStatus] = []
+    object_status_ids: List[str] = []
+
+class CompanyNamesRegimenFilter(ModelBase):
+    company_name: CompanyNames = Field(default=None)
+    company_name_regimen: List[CompanyNamesRegimen] = []

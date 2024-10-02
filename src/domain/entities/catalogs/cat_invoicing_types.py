@@ -4,9 +4,11 @@ from ..base_entity import ModelBase
 from domain.utils.constants import SCHEMA_BILLING
 import uuid
 
+from ..invoice.subsidiary_invoice_types import SubsidiaryInvoiceTypes
+
 if TYPE_CHECKING:
     from domain.entities.invoice.invoice_classification import InvoiceClassification
-    from domain.entities.catalogs.subsidiary_invoice_types import SubsidiaryInvoiceTypes
+
 
 class CatInvoicingTypes(ModelBase, table=True):
     __tablename__ = "cat_invoice_types"

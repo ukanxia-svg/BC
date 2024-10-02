@@ -7,7 +7,7 @@ from domain.entities.companies.company_product_subsidiary import (
 )
 from domain.entities.catalogs.cat_regimenfiscal_sat import CatRegimenfiscalSat
 from domain.entities.catalogs.cat_invoicing_types import CatInvoicingTypes
-from domain.entities.catalogs.subsidiary_invoice_types import SubsidiaryInvoiceTypes
+
 from sqlmodel import select, or_, func
 from typing import List, Optional
 from datetime import datetime

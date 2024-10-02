@@ -1,3 +1,104 @@
+## 0.97.2 (2024-10-01)
+
+### Fix
+
+- **Fix-Batch**: Fix public general
+
+## 0.97.1 (2024-09-30)
+
+### Fix
+
+- **Fix-Batch**: Merge
+
+## 0.97.0 (2024-09-30)
+
+### Feat
+
+- **86durrv50**: c_usoCfdi is filtered by tax regime
+
+### Fix
+
+- **added-spaces**: spaces are added
+
+## 0.96.2 (2024-09-30)
+
+### Fix
+
+- **Fix-Batch**: Fix Batch
+- **Fix-Batch**: Fix Batch
+- **Fix-validations**: fixed validations
+- **Fix-Facturas-batch**: Fixed Facturas Batch
+- validation validate
+- se corrigen validaciones
+- calculos create invoice
+
+## 0.96.1 (2024-09-27)
+
+### Fix
+
+- Se corrige cadena de conexión.
+
+## 0.96.0 (2024-09-27)
+
+### Feat
+
+- se agregan replicas de companies y subsidiaries
+
+### Fix
+
+- Se suben las replicas de System a Billing-Collect.
+- Se modificaron carpetas a replies
+- Se corrigen conflictos de merge.
+- Se sube version de protobus a 3.1.1
+- Se agregan primeras replicas de System a Blling-Collect.
+- merge conflicts
+
+## 0.95.1 (2024-09-27)
+
+### Fix
+
+- Hotfix
+
+## 0.95.0 (2024-09-26)
+
+### Feat
+
+- Replica de customers integration
+
+## 0.94.1 (2024-09-26)
+
+### Fix
+
+- Changed message for Sergio's fault
+- Change in flows
+
+## 0.94.0 (2024-09-26)
+
+### Feat
+
+- **paginations**: proccess paginations
+
+### Fix
+
+- **86dun77jt,-86dupdkq5**: finished concepts
+- **merge**: Merge remote-tracking branch 'origin' into CU-86dukuujw-credit-notes-bugs-qa
+- **86dumzenh**: decimals in balance
+- **86dumzep8**: All related invoices are displayed
+
+## 0.93.1 (2024-09-25)
+
+### Fix
+
+- **Se-corrigio-el-bug-de-crear**: facturas
+
+## 0.93.0 (2024-09-25)
+
+### Feat
+
+- **se-atendieron-los-cambios**: del timbrado
+- **Se-actualizó-el-timbrado**: del cfdi
+- **Se-hicieron-cambios**: para el timbrado
+
 ## 0.92.0 (2024-09-25)
 
 ### Feat

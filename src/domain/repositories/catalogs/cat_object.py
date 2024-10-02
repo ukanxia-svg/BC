@@ -1,5 +1,4 @@
-
-
+from sqlalchemy import update
 from sqlmodel import select
 from domain.entities.catalogs.cat_object import CatObjects
 from domain.entities.catalogs.cat_status import CatStatus
@@ -23,3 +22,33 @@ class CatObjectRepository(BaseRepository):
                 "status_name": result.Cat_status_name,
             })
         return final_results
+
+    def cat_object_add(self, cat_objects: CatObjects):
+        self.session_manager.session.add(cat_objects)
+        self.session_manager.session.flush()
+
+    def cat_object_update(self, cat_objects: CatObjects):
+        query = update(CatObjects).where(CatObjects.cat_object_id == cat_objects.cat_object_id).values(
+                name = cat_objects.name,
+                short_name = cat_objects.short_name,
+                long_name = cat_objects.long_name,
+                updated_by = cat_objects.updated_by,
+                updated_at = cat_objects.updated_at
+            )
+        self.session_manager.session.execute(query)
+        self.session_manager.session.flush()
+    
+    def query(self, query):
+        self.session_manager.session.exec(query)
+        self.session_manager.session.flush()
+        
+    def list(self, query):
+        response = self.session_manager.session.exec(query)
+        return response.all()
+    
+    def insert(self, obj):
+        self.session.add(obj)
+        self.session.commit()
+    
+    def add(self, entity):
+        self.session.add(entity)

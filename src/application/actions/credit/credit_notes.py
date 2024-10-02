@@ -298,18 +298,18 @@ def create_data_set_send(
             )
 
         client_fixed_data = {
-            "name": credit_note_fixed_data.get("name", ""),
-            "short_name": credit_note_fixed_data.get("short_name", ""),
-            "rfc": credit_note_fixed_data.get("rfc", ""),
+            "name": credit_note_fixed_data.get("name"),
+            "short_name": credit_note_fixed_data.get("short_name"),
+            "rfc": credit_note_fixed_data.get("rfc"),
             "email": "",
             "idExterior": "",
-            "usocfdi_sat": credit_note_fixed_data.get("usocfdi_sat", ""),
+            "usocfdi_sat": credit_note_fixed_data.get("usocfdi_sat"),
             "colonia": credit_note_fixed_data.get("locality", ""),
-            "codigo_postal": credit_note_fixed_data.get("zip_code", ""),
+            "codigo_postal": credit_note_fixed_data.get("zip_code"),
             "calle": credit_note_fixed_data.get("street", ""),
             "numero_exterior": credit_note_fixed_data.get("outdoor_number", ""),
             "numero_interior": credit_note_fixed_data.get("indoor_number", ""),
-            "pais": credit_note_fixed_data.get("country", ""),
+            "pais": credit_note_fixed_data.get("country"),
             "regimen_fiscal": regimen_fiscal.name,
             "estado": credit_note_fixed_data.get("state", ""),
             "localidad": credit_note_fixed_data.get("locality", ""),
@@ -473,7 +473,7 @@ def create_data_set_send(
             "metodo_pago": metodo_pago_entity.short_name,
             "id_direccion_emision": "",
             "regimen_fiscal_emisor": regimen_fiscal_entity_company.regimenfiscal_sat,
-            "lugar_expedicion": zip_code_value,
+            "lugar_expedicion": company_entity.zip_code,
             "num_cta_pago": "",
             "ri": company_entity.ri,
             "residencia_fiscal": credit_note_fixed_data.get("country", ""),
@@ -548,12 +548,17 @@ def create_data_set_send(
 @register_action("billing-collect.credit-note.search.in")
 def search_credit_note(data, context):
     try:
+        page = data.get("page", 1)
+        page_size = data.get("page_size", 10)
+
         with SessionManager() as session_manager:
             credit_note_repository = CreditNoteRepository(session_manager)
             match (data.get("action_type")):
                 case ActionTypes.CREDIT_NOTES_SEARCH.value:
                     filter = FilterCreditNotes(**data["filter_credit_notes"])
-                    results = credit_note_repository.credit_note_search(filter)
+                    results = credit_note_repository.credit_note_search(
+                        filter, page, page_size
+                    )
                 case ActionTypes.CFDI_RELATIONSHIP_SEARCH.value:
                     filter = FilterBilling(**data["filter_billing"])
                     is_filtered_search = True
