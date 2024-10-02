@@ -1,6 +1,7 @@
 from sqlmodel import select
 from domain.entities.catalogs.cat_concept_payment import ConceptPayment
 from domain.repositories.base_repository import BaseRepository
+from domain.utils.constants import Subsidiaries
 
 
 class ConceptPaymentRepository(BaseRepository):
@@ -8,7 +9,7 @@ class ConceptPaymentRepository(BaseRepository):
         self.session_manager = session_manager
 
     def get_concept_payment(self, filters):
-        if filters.subsidiary_id:
+        if filters.subsidiary_id == Subsidiaries.NACIONAL.value:
             query = select(ConceptPayment).where(
                 ConceptPayment.subsidiary_id == filters.subsidiary_id
             )
