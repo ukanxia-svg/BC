@@ -1,3 +1,21 @@
+## 0.97.3 (2024-10-02)
+
+### Fix
+
+- nueva version de protobus 3.7.2
+- correcciones en captura de customer names en la creacion/actualizacion de clientes
+- nueva version de protobus 3.4.1
+
+### Refactor
+
+- se guarda customer names para cliente de integracion y cliente interno
+
+## 0.97.2 (2024-10-01)
+
+### Fix
+
+- **Fix-Batch**: Fix public general
+
 ## 0.97.1 (2024-09-30)
 
 ### Fix
