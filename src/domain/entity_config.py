@@ -41,6 +41,7 @@ from domain.entities.catalogs.cat_invoice_operation_class import (
     CatInvoiceOperationClass,
 )
 from domain.entities.catalogs.cat_series import CatSeries
+from domain.entities.invoice.subsidiary_invoice_types import SubsidiaryInvoiceTypes
 from domain.repositories.catalogs.cat_invoice_subcategories_repository import (
     CatInvoiceSubTypesRepository,
 )
