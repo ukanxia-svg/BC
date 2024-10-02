@@ -1,3 +1,11 @@
+## 0.97.4 (2024-10-02)
+
+### Fix
+
+- **CU-86dutka3r_Entidad-ConceptPayment_SAMP**: Actualizacion de filtro por estacion
+- ***-CU-86dutka3r_Entidad-ConceptPayment_SAMP**: update ds-protobus merge dev
+- ***-CU-86dutka3r_Entidad-ConceptPayment_SAMP**: Se añade el nuevo evento para el catalogo de Concepto de Pago
+
 ## 0.97.3 (2024-10-02)
 
 ### Fix
