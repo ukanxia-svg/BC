@@ -35,6 +35,7 @@ from domain.entities.catalogs.cat_sansa_destinities import CatSansaDestinities
 from domain.entities.catalogs.cat_sansa_passengers import CatSansaPassengers
 from domain.entities.catalogs.cat_sansa_tripulations import CatSansaTripulations
 from domain.entities.catalogs.cat_sansa_rates import CatSansaRates
+from domain.entities.catalogs.subsidiary_taxes import SubsidiaryTaxes
 from domain.entities.invoice.flight_plan import FlightPlan
 from domain.entities.catalogs.cat_invoice_operation_class import (
     CatInvoiceOperationClass,
@@ -91,7 +92,8 @@ MODEL_MAP = {
     "FlightPlan": FlightPlan,
     "CatClaveunidadSat": CatClaveunidadSat,
     "CatSeries": CatSeries,
-    "SubsidiaryInvoiceTypes": SubsidiaryInvoiceTypes
+    "SubsidiaryInvoiceTypes": SubsidiaryInvoiceTypes,
+    "SubsidiaryTaxes": SubsidiaryTaxes,
 }
 
 REPOSITORY_MAP = {
