@@ -55,6 +55,8 @@ class FilterBilling(BaseModel):
     customers_ids: Optional[list] = Field(default=[])
     company_ids: Optional[list] = Field(default=[])
     coin_ids: Optional[list] = Field(default=[])
+    uuid_postmark: Optional[uuid.UUID] = Field(default=None)
+
 
 class UpdateCustomer(BaseModel):
     associate: Optional[bool] = Field(default=0)
@@ -151,6 +153,7 @@ class FilterSubjects(BaseModel):
     document_type_id: Optional[uuid.UUID] = Field(default=None)
     subsidiary_id: Optional[uuid.UUID] = Field(default=None)
     object_status_id: Optional[uuid.UUID] = Field(default=None)
+    cat_document_type_id: Optional[uuid.UUID] = Field(default=None)
 
 
 class FilterContract(BaseModel):
