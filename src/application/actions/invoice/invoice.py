@@ -1060,7 +1060,6 @@ def get_policy_name_by_classification(_filterpolicybyclassification, context):
 
         return Ok(filter_results)
 
-
 @register_action("billing-collect.tax-by-subsidiary.get.in")
 def get_taxes_by_subsidiary(filter, context):
     filter_taxes = FilterBilling(**filter)
@@ -1154,16 +1153,17 @@ def cancel_document(data, context):
                 case _:
                     result = invoice_repository.cancel_invoice(data, context["email"])
 
-                    for new_uuid in data.get("interfactura_cancellation_data").get("new_uuid"):
-                        cfdi_repository.cfdi_add_relationship(
-                            CfdisRelationship(**{
-                                "cfdi_relationship_id": uuid7(),
-                                "document_id": new_uuid,
-                                "related_document_id": data.get("general_cancellation_data").get("invoice_uuid"),
-                                "cat_document_type_id": data.get("interfactura_cancellation_data").get("typeDoc"),
-                                "is_cancellation": True,
-                            })
-                        )
+                    if data.get("interfactura_cancellation_data").get("new_uuid"):
+                        for new_uuid in data.get("interfactura_cancellation_data").get("new_uuid"):
+                            cfdi_repository.cfdi_add_relationship(
+                                CfdisRelationship(**{
+                                    "cfdi_relationship_id": uuid7(),
+                                    "document_id": new_uuid,
+                                    "related_document_id": data.get("general_cancellation_data").get("invoice_uuid"),
+                                    "cat_document_type_id": data.get("interfactura_cancellation_data").get("typeDoc"),
+                                    "is_cancellation": True,
+                                })
+                            )
 
                     electronic_postmark = electronic_postmark_repository.generate_electronic_postmark_data(
                         postmark_id if postmark_id else uuid7(),
@@ -1184,14 +1184,21 @@ def cancel_document(data, context):
 
         return Err(ErrorCode.INVOICE_ALREADY_USED.value)
 
+@register_action("billing-collect.document.force.cancellation.in")
+def force_cancel_document(data, context):
+    with SessionManager() as session_manager:
+        invoice_repository = invoice_repository = InvoiceRepository(Invoices, session_manager)
+
+        invoice_repository.force_cancel_invoice(data, context["email"])
+        invoice_repository.delete_invoice_relationships(data.get("general_cancellation_data").get("invoice_uuid"))
+
+        return Ok("Document cancelled")
 
 @register_action("billing-collect.cfdi.is-used.get.in")
 def check_payment_usage(data, context):
     with SessionManager() as session_manager:
         invoice_repository = InvoiceRepository(Invoices, session_manager)
-
         return invoice_repository.check_invoice_usage(data.get("invoice_id"))
-
 
 @register_action("billing-collect.postmarked.out")
 def check_postmark_out(data, context):
@@ -1216,5 +1223,6 @@ def check_postmark_out(data, context):
             }
 
             response = cancel_document(json, context)
+            invoice_repository.delete_invoice_relationships(data.get("cfdi_id"))
 
         return response

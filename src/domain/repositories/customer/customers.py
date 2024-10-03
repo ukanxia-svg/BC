@@ -494,6 +494,7 @@ class CustomerNameRegimenRepository:
 
     def customer_regimen_add(self, customer_name_regimen: CustomerNameRegimenFiscal):
         self.session_manager.session.add(customer_name_regimen)
+        self.session_manager.session.flush()
 
     def customer_regimen_delete(self, customer_name_id: str):
         query = delete(CustomerNameRegimenFiscal).where(CustomerNameRegimenFiscal.customer_name_id == customer_name_id)

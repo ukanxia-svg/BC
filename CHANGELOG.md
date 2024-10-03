@@ -1,3 +1,56 @@
+## 0.100.0 (2024-10-03)
+
+### Feat
+
+- Deleted relationships
+
+### Fix
+
+- Updated version
+
+## 0.99.0 (2024-10-03)
+
+### Feat
+
+- **cambios-de-actuaizacion-del**: timbrado
+
+## 0.98.0 (2024-10-02)
+
+### Feat
+
+- Force cancellation
+
+### Fix
+
+- Update
+- Validation for nones
+
+## 0.97.5 (2024-10-02)
+
+### Fix
+
+- **Fix-back-public-general**: public
+
+## 0.97.4 (2024-10-02)
+
+### Fix
+
+- **CU-86dutka3r_Entidad-ConceptPayment_SAMP**: Actualizacion de filtro por estacion
+- ***-CU-86dutka3r_Entidad-ConceptPayment_SAMP**: update ds-protobus merge dev
+- ***-CU-86dutka3r_Entidad-ConceptPayment_SAMP**: Se añade el nuevo evento para el catalogo de Concepto de Pago
+
+## 0.97.3 (2024-10-02)
+
+### Fix
+
+- nueva version de protobus 3.7.2
+- correcciones en captura de customer names en la creacion/actualizacion de clientes
+- nueva version de protobus 3.4.1
+
+### Refactor
+
+- se guarda customer names para cliente de integracion y cliente interno
+
 ## 0.97.2 (2024-10-01)
 
 ### Fix
