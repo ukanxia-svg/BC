@@ -72,6 +72,13 @@ class InvoiceRepository(BaseRepository):
         self.metadata = MetaData()
         self.session_manager = session
 
+    def delete_invoice_relationships(self, invoice_id):
+        query = select(ContractsInvoice).where(ContractsInvoice.invoice_id == invoice_id)
+        results = self.session_manager.session.exec(query).all()
+        
+        for result in results:
+            self.session_manager.session.delete(result)
+
     def force_cancel_invoice(self, data, user):
         invoice_id = data.get("general_cancellation_data").get("invoice_uuid")
 
@@ -83,13 +90,6 @@ class InvoiceRepository(BaseRepository):
         current_invoice.cat_reasons_cancellation_id = data.get("interfactura_cancellation_data").get("cancellation_reason_id")
         current_invoice.reason_cancellation_forced = data.get("interfactura_cancellation_data").get("cancellation_comments")
         current_invoice.object_status_id = Facturas.CANCELADO.value
-        
-        query = select(ContractsInvoice).where(ContractsInvoice.invoice_id == invoice_id)
-        results = self.session_manager.session.exec(query).all()
-        
-        for result in results:
-            self.session_manager.session.delete(result)
-
     def cancel_invoice(self, data, user):
         if(data.get("cancellation_type") == "SUST"):
             invoices_id = data.get("interfactura_cancellation_data").get("new_uuid")
@@ -1086,11 +1086,8 @@ class InvoiceRepository(BaseRepository):
         if filter.customer_id:
             query = query.where(Invoices.customer_id == filter.customer_id)
 
-        print("Query: ", query)
         results = sanatize_data(self.session_manager.session.exec(query).all())
 
-        for invoice in results:
-            invoice["date_invoice"] = invoice["date_invoice"].strftime("%d-%m-%Y")
         return results
 
     def get_policy_name_by_classification(self, filter: FilterPolicyByClassification):

@@ -1185,6 +1185,7 @@ def force_cancel_document(data, context):
         invoice_repository = invoice_repository = InvoiceRepository(Invoices, session_manager)
 
         invoice_repository.force_cancel_invoice(data, context["email"])
+        invoice_repository.delete_invoice_relationships(data.get("general_cancellation_data").get("invoice_uuid"))
 
         return Ok("Document cancelled")
 
@@ -1193,7 +1194,6 @@ def check_payment_usage(data, context):
     with SessionManager() as session_manager:
         invoice_repository = InvoiceRepository(Invoices, session_manager)
         return invoice_repository.check_invoice_usage(data.get("invoice_id"))
-
 
 @register_action("billing-collect.postmarked.out")
 def check_postmark_out(data, context):
@@ -1218,5 +1218,6 @@ def check_postmark_out(data, context):
             }
 
             response = cancel_document(json, context)
+            invoice_repository.delete_invoice_relationships(data.get("cfdi_id"))
 
         return response
