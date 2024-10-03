@@ -725,7 +725,9 @@ class InvoiceRepository(BaseRepository):
                 Invoices.subtotal,
                 Invoices.cost_center,
                 InvoiceFixData.name.label("customer"),
-                Contract.name.label("contract_name"),
+                func.string_agg(Contract.short_name, ", ").label(
+                    "contracts"
+                ),  # Concatenar contratos separados por coma
                 CustomerNames.customer_name,
                 InvoiceFixData.short_name,
                 InvoiceFixData.customer_id,
@@ -741,7 +743,7 @@ class InvoiceRepository(BaseRepository):
                 CatFormaPagoSat.name.label("forma_pago"),
                 ElectronicPostmark.document_name,
                 ElectronicPostmark.uuid_postmark,
-                ElectronicPostmark.tracking_folio
+                ElectronicPostmark.tracking_folio,
             )
             .join(InvoiceFixData, Invoices.invoice_id == InvoiceFixData.invoice_id)
             .join(Company, Invoices.company_id == Company.company_id)
@@ -763,13 +765,43 @@ class InvoiceRepository(BaseRepository):
                 ObjectStatus, Invoices.object_status_id == ObjectStatus.object_status_id
             )
             .join(CatStatus, ObjectStatus.cat_status_id == CatStatus.cat_status_id)
-            .join(CustomerNames, InvoiceFixData.customer_name_id == CustomerNames.customer_name_id)
-            .join(ContractsInvoice, ContractsInvoice.invoice_id == Invoices.invoice_id, isouter=True)
-            .join(Contract, Contract.contract_id == ContractsInvoice.contract_id, isouter=True)
+            .join(
+                CustomerNames,
+                InvoiceFixData.customer_name_id == CustomerNames.customer_name_id,
+            )
+            .join(
+                ContractsInvoice,
+                ContractsInvoice.invoice_id == Invoices.invoice_id,
+                isouter=True,
+            )
+            .join(
+                Contract,
+                Contract.contract_id == ContractsInvoice.contract_id,
+                isouter=True,
+            )
             .join(
                 ElectronicPostmark,
                 Invoices.invoice_id == ElectronicPostmark.cfdi_id,
-                isouter=True
+                isouter=True,
+            )
+            .group_by(
+                Invoices.invoice_id,
+                InvoiceFixData.name,
+                CustomerNames.customer_name,
+                InvoiceFixData.short_name,
+                InvoiceFixData.customer_id,
+                InvoiceFixData.rfc,
+                InvoiceFixData.formatted_folio,
+                CatStatus.name,
+                CatMonedaSat.name,
+                CatMonedaSat.short_name,
+                Company.issuing_company_id,
+                Company.name,
+                CatMetodoPagoSat.name,
+                CatFormaPagoSat.name,
+                ElectronicPostmark.document_name,
+                ElectronicPostmark.uuid_postmark,
+                ElectronicPostmark.tracking_folio,
             )
         )
 
@@ -788,7 +820,7 @@ class InvoiceRepository(BaseRepository):
             date_end = datetime.strptime(filters.date_end, "%d/%m/%Y").date()
             query = query.where(
                 func.date(Invoices.date_invoice).between(date_init, date_end)
-            ) 
+            )
         if filters.folio_invoice_init and filters.folio_invoice_end:
             query = query.where(
                 ElectronicPostmark.tracking_folio.between(
@@ -801,7 +833,9 @@ class InvoiceRepository(BaseRepository):
             )
 
         if filters.uuid_postmark:
-            query = query.where(ElectronicPostmark.uuid_postmark == filters.uuid_postmark)
+            query = query.where(
+                ElectronicPostmark.uuid_postmark == filters.uuid_postmark
+            )
 
         pagination = PaginationTest(
             session=self.session.session,
