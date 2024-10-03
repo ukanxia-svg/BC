@@ -6,7 +6,7 @@ from domain.entities.filter import FilterContract
 from domain.entities.promissory_note.promissory_notes import PromissoryNote
 from domain.repositories.Contract.contract import ContractRepository
 from domain.repositories.promissory_note.promissorynotes_repository import PromissoryNoteRepository
-from domain.utils.constants import TZ
+from domain.utils.constants import TZ, ErrorCode
 from domain.utils.data_sanitization_utils import deep_type_to_string
 from infrastructure.session_manager import SessionManager
     
@@ -40,9 +40,17 @@ def search_contract_and_balance_get_list_action(_filterContract, context):
 def contract_create(data, context):
     try:
         usuario = context['email']
-        contract = data['contract']
+        contract = {}
+        
+        if 'contract' in data:
+            contract = data['contract']
+        elif 'contracts_integration' in data:
+            contract = data['contracts_integration']
+        if not "business_area_id" in contract:
+            raise Exception(f"{ErrorCode.INVALID_DATA}: business_area_id is required")
         if ("contract_integration_id" in contract):
             contract["contract_id"] = contract["contract_integration_id"]
+
         data_contract = Contract(**contract)
         with SessionManager() as session_manager:
             data_contract.created_by = usuario
@@ -58,7 +66,12 @@ def contract_create(data, context):
 def contract_update(data, context):
     try:
         usuario = context['email']
-        contract = data['contract']
+        contract = {}
+        
+        if 'contract' in data:
+            contract = data['contract']
+        elif 'contracts_integration' in data:
+            contract = data['contracts_integration']
         if ("contract_integration_id" in contract):
             contract["contract_id"] = contract["contract_integration_id"]
 
