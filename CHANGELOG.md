@@ -1,3 +1,13 @@
+## 0.100.0 (2024-10-03)
+
+### Feat
+
+- Deleted relationships
+
+### Fix
+
+- Updated version
+
 ## 0.99.0 (2024-10-03)
 
 ### Feat
