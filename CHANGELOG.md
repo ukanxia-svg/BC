@@ -1,3 +1,9 @@
+## 0.99.0 (2024-10-03)
+
+### Feat
+
+- **cambios-de-actuaizacion-del**: timbrado
+
 ## 0.98.0 (2024-10-02)
 
 ### Feat
