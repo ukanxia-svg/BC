@@ -164,3 +164,8 @@ class ContractRepository:
 
     def contract_invoice_add(self, entity: contract_invoice):
         self.session_manager.session.add(entity)
+    
+    def create_contract(self, data: Contract):
+        contract = Contract(data)
+        self.session_manager.session.add(contract)
+        self.session_manager.session.flush()
