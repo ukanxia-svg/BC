@@ -53,20 +53,16 @@ class ElectronicPostmarkRepository:
         postmarket = False
         if data.uuid_postmark is not None and data.uuid_postmark != '' and data.error is None or data.error == '': 
             postmarket = True
-        else:    
-            electronic_postmark_instance.error = str(data.error)
-        if postmarket is True:
-            electronic_postmark_instance.uuid_postmark = str(data.uuid_postmark)
-            electronic_postmark_instance.postmark = str(data.postmark)
-            electronic_postmark_instance.postmark_date = data.postmark_date
-            electronic_postmark_instance.error = ""
-        else:
-            electronic_postmark_instance.error = "" if not data.error or data.error == None else str(data.error)
-
+        electronic_postmark_instance.uuid_postmark = None if not data.uuid_postmark or data.uuid_postmark == None else str(data.uuid_postmark)
+        electronic_postmark_instance.postmark = "" if not data.postmark or data.postmark == None else str(data.postmark)
+        electronic_postmark_instance.postmark_date ="" if not data.postmark_date or data.postmark_date == None else data.postmark_date
+        electronic_postmark_instance.error = "" if not data.error or data.error == None else str(data.error)
         electronic_postmark_instance.document_name = str(data.document_name)
         electronic_postmark_instance.send_date = data.send_date
         electronic_postmark_instance.last_answer_date = str(data.last_answer_date)
-        electronic_postmark_instance.cat_document_type_id = "" if not electronic_postmark_instance.cat_document_type_id or electronic_postmark_instance.cat_document_type_id == '' else electronic_postmark_instance.cat_document_type_id
+        electronic_postmark_instance.cat_document_type_id = ("" if not electronic_postmark_instance.cat_document_type_id 
+                                                             or electronic_postmark_instance.cat_document_type_id == '' 
+                                                             else electronic_postmark_instance.cat_document_type_id)
         electronic_postmark_instance.country = str(data.country)
         electronic_postmark_instance.operation_type = data.operation_type
         electronic_postmark_instance.updated_at = pendulum.now(tz=TZ)
