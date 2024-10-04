@@ -1,4 +1,5 @@
 from domain.entities.catalogs.cat_catalogo_paises_sat import CatCatalogoPaisesSat
+from domain.entities.catalogs.cat_clave_unidad_subsidiary import CatClaveunidadSubsidiary
 from domain.entities.catalogs.cat_claveunidad_sat import CatClaveunidadSat
 from domain.entities.catalogs.cat_documents_type import CatDocumentsType
 from domain.entities.catalogs.cat_formapago_sat import CatFormaPagoSat
@@ -94,6 +95,7 @@ MODEL_MAP = {
     "CatSeries": CatSeries,
     "SubsidiaryInvoiceTypes": SubsidiaryInvoiceTypes,
     "SubsidiaryTaxes": SubsidiaryTaxes,
+    "CatClaveunidadSubsidiary": CatClaveunidadSubsidiary,
 }
 
 REPOSITORY_MAP = {
