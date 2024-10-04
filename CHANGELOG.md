@@ -1,3 +1,13 @@
+## 0.102.0 (2024-10-04)
+
+### Feat
+
+- **ajuste-en-calculos-e-implementacion-de-redondeo**: ajuste de calculos decimales e implementacion de redondeo
+
+### Fix
+
+- **ajuste-en-calculo-de-decimales**: ajuste en calculo de decimales
+
 ## 0.101.0 (2024-10-04)
 
 ### Feat
