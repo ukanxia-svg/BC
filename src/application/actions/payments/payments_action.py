@@ -397,7 +397,7 @@ def get_payments_to_relate(_filterspaymentinvoice, context):
 
     session = SessionManager().session
     with session.begin():
-
+        #ultimate
         payments_result = RelationshipPaymentInvoiceRepository(
             session
         ).get_payments_list(filters_args)
