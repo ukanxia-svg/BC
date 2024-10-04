@@ -1,3 +1,9 @@
+## 0.100.2 (2024-10-04)
+
+### Fix
+
+- se agrega si la factura es cancelable en el get de invoice
+
 ## 0.100.1 (2024-10-03)
 
 ### Fix
