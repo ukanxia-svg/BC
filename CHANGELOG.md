@@ -1,3 +1,10 @@
+## 0.100.3 (2024-10-04)
+
+### Fix
+
+- Se actualiza version de protobus a 3.11.0
+- Se agrega cambio de filtrado cat_clave_unidad_subsidiary.JMCD
+
 ## 0.100.2 (2024-10-04)
 
 ### Fix
