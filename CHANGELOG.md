@@ -1,3 +1,14 @@
+## 0.101.0 (2024-10-04)
+
+### Feat
+
+- replica de contratos y pagares
+
+### Fix
+
+- fixes en insercion y actualizacion de pagaresw
+- fixes en insercion y actualizacion de contratos
+
 ## 0.100.3 (2024-10-04)
 
 ### Fix
