@@ -1,3 +1,15 @@
+## 0.100.1 (2024-10-03)
+
+### Fix
+
+- correccion listado de invoices
+- correccion respuesta invoice
+- correccion importacion
+- catalogo de taxes por subsidiary
+- correccion de folio por tracking folio
+- se agrega sat key en el get de customers
+- Se modifica entidad de cat country, se agregan mas campos de la BD
+
 ## 0.100.0 (2024-10-03)
 
 ### Feat
