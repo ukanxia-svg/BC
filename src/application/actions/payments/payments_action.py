@@ -425,12 +425,15 @@ def get_payments_to_relate(_filterspaymentinvoice, context):
                     retention=payment.retention,
                     currency_symbol=payment.currency_symbol,
                     currency_name=payment.currency_name,
+                    type_currency=payment.type_currency,
                     currency_id=payment.currency_id,
                     customer_id=payment.customer_id,
                     sap_reference=payment.reference_bankfeed,
                     payment_status=payment.payment_status,
                     object_status_id=payment.object_status_id,
                     financial_expense_apply=payment.financial_expense_apply,
+                    cat_banking_institution_id=payment.cat_banking_institution_id,
+                    cat_banking_name=payment.cat_banking_name
                 )
             )
 
