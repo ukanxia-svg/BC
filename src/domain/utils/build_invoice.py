@@ -39,6 +39,22 @@ def build_invoice_data(records):
                 "cat_document_type_id": '019051c3-b390-7e3a-bf88-1eb4b8bd424d'
             } if record.get("RFC") == Business_constants.RFC_GENERAL_PUBLIC else {}
 
+
+            contracts = []
+            if record.get("CONTRATO"):
+                contracts = [
+                    {
+                        "contract_invoice_id": str(uuid7()),
+                        "invoice_id": invoice_id,
+                        "contract_id": record.get("CONTRATO"),
+                        "amount_to_bill": subTotal,
+                        "percentage": 100,
+                        "total_amount": total,
+                        "subtotal_amount": subTotal,
+                        "object_status_id": ""
+                    }
+                ]
+
             invoice = {
                 "invoice_id": invoice_id,
                 "total": str(total),
@@ -103,21 +119,14 @@ def build_invoice_data(records):
                     "cat_invoice_operation_class_id": record.get("CLASEOPERACION", ""),
                     "cat_payment_invoice_id": record.get("TIPOINGRESO", "")
                 },
+                "import_retained": {
+                    "amount_retained": "5",
+                    "type_retained": "millar"
+                },
                 "cat_serie_id": "",
                 "serie_value": record.get("SERIE", ""),
                 "requesting_user": record.get("SOLICITAFACT", ""),
-                "contracts": [
-                    {
-                        "contract_invoice_id": str(uuid7()),
-                        "invoice_id": invoice_id,
-                        "contract_id": record.get("CONTRATO"),
-                        "amount_to_bill": subTotal,
-                        "percentage": 100,
-                        "total_amount": total,
-                        "subtotal_amount": subTotal,
-                        "object_status_id": ""
-                    }
-                ],
+                "contracts": contracts,
             }
 
             for child in record.get("BatchInvoiceDetailData", []):

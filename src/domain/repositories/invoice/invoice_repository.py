@@ -72,6 +72,24 @@ class InvoiceRepository(BaseRepository):
         self.metadata = MetaData()
         self.session_manager = session
 
+    def delete_invoice_relationships(self, invoice_id):
+        query = select(ContractsInvoice).where(ContractsInvoice.invoice_id == invoice_id)
+        results = self.session_manager.session.exec(query).all()
+        
+        for result in results:
+            self.session_manager.session.delete(result)
+
+    def force_cancel_invoice(self, data, user):
+        invoice_id = data.get("general_cancellation_data").get("invoice_uuid")
+
+        query = select(Invoices).where(Invoices.invoice_id == invoice_id)
+        current_invoice = self.session_manager.session.exec(query).one()
+
+        current_invoice.cancellation_user = user
+        current_invoice.date_cancel = pendulum.now(tz=TZ)
+        current_invoice.cat_reasons_cancellation_id = data.get("interfactura_cancellation_data").get("cancellation_reason_id")
+        current_invoice.reason_cancellation_forced = data.get("interfactura_cancellation_data").get("cancellation_comments")
+        current_invoice.object_status_id = Facturas.CANCELADO.value
     def cancel_invoice(self, data, user):
         if(data.get("cancellation_type") == "SUST"):
             invoices_id = data.get("interfactura_cancellation_data").get("new_uuid")
@@ -168,11 +186,23 @@ class InvoiceRepository(BaseRepository):
         query = select(PaymentInvoice).where(PaymentInvoice.invoice_id == invoice_id)
         appears_in_payments = self.session_manager.session.exec(query).all()
 
-        return Ok(
-            str(current_invoice) == Facturas.PENDIENTE_DE_PAGO.value
-            and len(appears_in_credit_notes) < 1
-            and len(appears_in_payments) < 1
-        )
+        query = select(InvoiceFixData).where(
+            InvoiceFixData.invoice_id == invoice_id
+        ).where(InvoiceFixData.formatted_folio != None)
+        is_stamped = self.session_manager.session.exec(query).all()
+
+        # Determinar las condiciones para cancelar o forzar cancelación
+        is_pending_payment = str(current_invoice) == Facturas.PENDIENTE_DE_PAGO.value
+        no_credit_notes = len(appears_in_credit_notes) == 0
+        no_payments = len(appears_in_payments) == 0
+        has_stamp = len(is_stamped) > 0
+
+        res = {
+        "is_cancellable": is_pending_payment and no_credit_notes and no_payments and has_stamp,
+        "is_forced_cancellable": is_pending_payment or str(current_invoice) == Facturas.ENV_CANCELACION.value
+        }
+        
+        return Ok(res)
 
     def insert(self, data_entity):
             self.session_manager.session.add(data_entity)
@@ -725,7 +755,7 @@ class InvoiceRepository(BaseRepository):
                 Invoices.subtotal,
                 Invoices.cost_center,
                 InvoiceFixData.name.label("customer"),
-                Contract.name.label("contract_name"),
+                func.string_agg(Contract.short_name, ", ").label("contracts"),# Concatenar contratos separados por coma
                 CustomerNames.customer_name,
                 InvoiceFixData.short_name,
                 InvoiceFixData.customer_id,
@@ -739,7 +769,9 @@ class InvoiceRepository(BaseRepository):
                 Company.name.label("company"),
                 CatMetodoPagoSat.name.label("metodo_pago"),
                 CatFormaPagoSat.name.label("forma_pago"),
-                ElectronicPostmark.document_name
+                ElectronicPostmark.document_name,
+                ElectronicPostmark.uuid_postmark,
+                ElectronicPostmark.tracking_folio,
             )
             .join(InvoiceFixData, Invoices.invoice_id == InvoiceFixData.invoice_id)
             .join(Company, Invoices.company_id == Company.company_id)
@@ -761,12 +793,43 @@ class InvoiceRepository(BaseRepository):
                 ObjectStatus, Invoices.object_status_id == ObjectStatus.object_status_id
             )
             .join(CatStatus, ObjectStatus.cat_status_id == CatStatus.cat_status_id)
-            .join(CustomerNames, InvoiceFixData.customer_name_id == CustomerNames.customer_name_id)
-            .join(ContractsInvoice, ContractsInvoice.invoice_id == Invoices.invoice_id, isouter=True)
-            .join(Contract, Contract.contract_id == ContractsInvoice.contract_id, isouter=True)
+            .join(
+                CustomerNames,
+                InvoiceFixData.customer_name_id == CustomerNames.customer_name_id,
+            )
+            .join(
+                ContractsInvoice,
+                ContractsInvoice.invoice_id == Invoices.invoice_id,
+                isouter=True,
+            )
+            .join(
+                Contract,
+                Contract.contract_id == ContractsInvoice.contract_id,
+                isouter=True,
+            )
             .join(
                 ElectronicPostmark,
                 Invoices.invoice_id == ElectronicPostmark.cfdi_id,
+                isouter=True,
+            )
+            .group_by(
+                Invoices.invoice_id,
+                InvoiceFixData.name,
+                CustomerNames.customer_name,
+                InvoiceFixData.short_name,
+                InvoiceFixData.customer_id,
+                InvoiceFixData.rfc,
+                InvoiceFixData.formatted_folio,
+                CatStatus.name,
+                CatMonedaSat.name,
+                CatMonedaSat.short_name,
+                Company.issuing_company_id,
+                Company.name,
+                CatMetodoPagoSat.name,
+                CatFormaPagoSat.name,
+                ElectronicPostmark.document_name,
+                ElectronicPostmark.uuid_postmark,
+                ElectronicPostmark.tracking_folio,
             )
         )
 
@@ -788,7 +851,7 @@ class InvoiceRepository(BaseRepository):
             )
         if filters.folio_invoice_init and filters.folio_invoice_end:
             query = query.where(
-                Invoices.folio.between(
+                ElectronicPostmark.tracking_folio.between(
                     filters.folio_invoice_init, filters.folio_invoice_end
                 )
             )
@@ -797,12 +860,26 @@ class InvoiceRepository(BaseRepository):
                 Invoices.total.between(filters.amount_init, filters.amount_end)
             )
 
+        if filters.uuid_postmark:
+            query = query.where(
+                ElectronicPostmark.uuid_postmark == filters.uuid_postmark
+            )
+
         pagination = PaginationTest(
             session=self.session.session,
             query=query,
             page=int(filters.page),
             per_page=int(filters.max_rows),
         )
+
+        invoices_with_cancellation_status = []
+        for invoice in pagination.items:
+            cancellation_status = self.check_invoice_usage(invoice.invoice_id)
+            invoice_data = invoice._asdict()
+
+            invoice_data.update(cancellation_status.unwrap())
+
+            invoices_with_cancellation_status.append(invoice_data)
 
         return {
             "total_records": pagination.total_records,
@@ -813,7 +890,7 @@ class InvoiceRepository(BaseRepository):
             "prev_page": pagination.prev_page,
             "has_next": pagination.has_next,
             "has_prev": pagination.has_prev,
-            "data": pagination.items,
+            "data": invoices_with_cancellation_status,
         }
 
     def get_invoices_for_credit_notes(self, filter: FilterBilling):
@@ -991,7 +1068,9 @@ class InvoiceRepository(BaseRepository):
                 isouter=True,
             )
             .join(
-                Customers, Invoices.customer_id == Customers.customer_id, isouter=True
+                Customers,
+                Invoices.customer_id == Customers.customer_id,
+                isouter=True
             )
             .join(
                 ObjectStatus,
@@ -1030,7 +1109,8 @@ class InvoiceRepository(BaseRepository):
             )
             .where(Invoices.company_id == filter.company_id)
             .where(Invoices.subsidiary_id == filter.subsidiary_id)
-            .where(ObjectStatus.object_status_id == Facturas.PENDIENTE_DE_PAGO.value)
+            .where(ObjectStatus.object_status_id == Facturas.PENDIENTE_DE_PAGO.value)        
+            .where(InvoiceFixData.formatted_folio != None)
             .group_by(
                 Invoices.invoice_id,
                 Invoices.date_invoice,
@@ -1057,8 +1137,6 @@ class InvoiceRepository(BaseRepository):
 
         results = sanatize_data(self.session_manager.session.exec(query).all())
 
-        for invoice in results:
-            invoice["date_invoice"] = invoice["date_invoice"].strftime("%d-%m-%Y")
         return results
 
     def get_policy_name_by_classification(self, filter: FilterPolicyByClassification):

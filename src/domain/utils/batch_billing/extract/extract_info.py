@@ -158,14 +158,20 @@ def validate_invoice(invoice, session, errors):
         'tax_number', 'forma_pago', 'cp',
         'usocfdi_sat', 'metodo_pago', 'ri', 'moneda',
         'cat_payment_invoice', 'cat_invoice_type',
-        'serie', 'contrato'
+        'serie'
     ]
+
+    if invoice_fixed_data["rfc"] != Business_constants.RFC_GENERAL_PUBLIC:
+        selected_validations.append('contrato')
+    elif invoice.get("contracts") and invoice["contracts"][0].get("contract_id"):
+        selected_validations.append('contrato')
 
     if invoice_fixed_data["rfc"] == Business_constants.RFC_GENERAL_PUBLIC:
         selected_validations.append('meses')
         selected_validations.append('periodicidad')
 
-    if variables['related_document_id_value'] and variables['cat_tiporelacion_sat_value']:
+    if invoice.get("related_cfdis") and invoice["related_cfdis"][0].get("related_document_id") and \
+            invoice["related_cfdis"][0].get("cat_tiporelacion_sat_id"):
         selected_validations.append('tiporelacion')
 
     validator = get_validator(variables, selected_validations, model_map)
@@ -175,14 +181,20 @@ def validate_invoice(invoice, session, errors):
         errors.append(validation_errors)
     else:
 
+        if 'contrato' in validated_data:
+            contract_id = validated_data['contrato']['value'].contract_id
+            if contract_id:
+
+                if not invoice.get("contracts"):
+                    invoice['contracts'] = [{}]
+
+                invoice['contracts'][0]['contract_id'] = contract_id
+
         cat_invoice_type_id = validated_data['cat_invoice_type']['value'][0]
         if cat_invoice_type_id:
             invoice["invoice_classification"].update({
                 'cat_invoice_type_id': cat_invoice_type_id
             })
-
-        variables['cat_invoice_type_id_field'] = "cat_invoice_type_id"
-        variables['cat_invoice_type_id_value'] = cat_invoice_type_id
 
         selected_validations = [
             'cat_invoice_subcategory_id', 'cat_invoice_operation_class_id'
@@ -249,6 +261,7 @@ def validate_invoice(invoice, session, errors):
             cat_periodicidad_sat_id, periodicidad_sat = validated_data['periodicidad']['value']
             if cat_meses_sat_id:
                 invoice['general_public'].update({
+                    "short_name": invoice_fixed_data['short_name'],
                     "cat_meses_sat_id": cat_meses_sat_id,
                     "meses_sat": meses_sat,
                     "cat_periodicidad_sat_id": cat_periodicidad_sat_id,
@@ -300,21 +313,15 @@ def validate_invoice(invoice, session, errors):
                 'cat_payment_invoice_id': cat_payment_invoice_id
             })
 
-        contract_id = validated_data['contrato']['value'].contract_id
-        if contract_id:
-            invoice['contracts'][0]['contract_id'] = contract_id
-
-        if variables['related_document_id_value'] and variables['cat_tiporelacion_sat_value']:
+        if variables.get('related_document_id_value') and variables.get('cat_tiporelacion_sat_value'):
             cat_tiporelacion_sat_id = validated_data['tiporelacion']['value'][0]
             if cat_tiporelacion_sat_id:
                 invoice["related_cfdis"][0].update({
                     'cat_tiporelacion_sat_id': cat_tiporelacion_sat_id
                 })
             else:
-
                 invoice["related_cfdis"] = []
         else:
-
             invoice["related_cfdis"] = []
 
 

@@ -1,3 +1,114 @@
+## 0.102.0 (2024-10-04)
+
+### Feat
+
+- **ajuste-en-calculos-e-implementacion-de-redondeo**: ajuste de calculos decimales e implementacion de redondeo
+
+### Fix
+
+- **ajuste-en-calculo-de-decimales**: ajuste en calculo de decimales
+
+## 0.101.0 (2024-10-04)
+
+### Feat
+
+- replica de contratos y pagares
+
+### Fix
+
+- fixes en insercion y actualizacion de pagaresw
+- fixes en insercion y actualizacion de contratos
+
+## 0.100.3 (2024-10-04)
+
+### Fix
+
+- Se actualiza version de protobus a 3.11.0
+- Se agrega cambio de filtrado cat_clave_unidad_subsidiary.JMCD
+
+## 0.100.2 (2024-10-04)
+
+### Fix
+
+- se agrega si la factura es cancelable en el get de invoice
+
+## 0.100.1 (2024-10-03)
+
+### Fix
+
+- correccion listado de invoices
+- correccion respuesta invoice
+- correccion importacion
+- catalogo de taxes por subsidiary
+- correccion de folio por tracking folio
+- se agrega sat key en el get de customers
+- Se modifica entidad de cat country, se agregan mas campos de la BD
+
+## 0.100.0 (2024-10-03)
+
+### Feat
+
+- Deleted relationships
+
+### Fix
+
+- Updated version
+
+## 0.99.0 (2024-10-03)
+
+### Feat
+
+- **cambios-de-actuaizacion-del**: timbrado
+
+## 0.98.0 (2024-10-02)
+
+### Feat
+
+- Force cancellation
+
+### Fix
+
+- Update
+- Validation for nones
+
+## 0.97.5 (2024-10-02)
+
+### Fix
+
+- **Fix-back-public-general**: public
+
+## 0.97.4 (2024-10-02)
+
+### Fix
+
+- **CU-86dutka3r_Entidad-ConceptPayment_SAMP**: Actualizacion de filtro por estacion
+- ***-CU-86dutka3r_Entidad-ConceptPayment_SAMP**: update ds-protobus merge dev
+- ***-CU-86dutka3r_Entidad-ConceptPayment_SAMP**: Se añade el nuevo evento para el catalogo de Concepto de Pago
+
+## 0.97.3 (2024-10-02)
+
+### Fix
+
+- nueva version de protobus 3.7.2
+- correcciones en captura de customer names en la creacion/actualizacion de clientes
+- nueva version de protobus 3.4.1
+
+### Refactor
+
+- se guarda customer names para cliente de integracion y cliente interno
+
+## 0.97.2 (2024-10-01)
+
+### Fix
+
+- **Fix-Batch**: Fix public general
+
+## 0.97.1 (2024-09-30)
+
+### Fix
+
+- **Fix-Batch**: Merge
+
 ## 0.97.0 (2024-09-30)
 
 ### Feat

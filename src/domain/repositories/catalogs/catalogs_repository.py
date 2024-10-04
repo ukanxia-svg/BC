@@ -1,3 +1,5 @@
+from domain.entities.catalogs.cat_claveunidad_sat import CatClaveunidadSat
+from domain.entities.catalogs.cat_taxes import CatTaxes
 from domain.entities.companies.company import Company
 from domain.entities.companies.products import Products
 from domain.entities.companies.company_products import CompanyProducts
@@ -12,6 +14,7 @@ from typing import List, Optional
 from datetime import datetime
 
 from domain.entity_config import MODEL_MAP
+from domain.utils.status_enums import Generico
 
 
 class CatalogsRepository:
@@ -31,12 +34,16 @@ class CatalogsRepository:
             if model_class:
                 query = select(model_class)
 
-                if 'status' in catalog: 
-                    status = catalog['status']
+                if 'SubsidiaryTaxes' in model_class_name:
+                    query = select(CatTaxes).join(model_class, model_class.cat_tax_id == CatTaxes.cat_tax_id)
+                
+                if 'CatClaveunidadSubsidiary' in model_class_name:
+                    query = select(CatClaveunidadSat).join(model_class, model_class.cat_clave_unidad_sat_id == CatClaveunidadSat.cat_claveunidad_sat_id)
+
+                if status: 
                     query = query.where(model_class.object_status_id == status)
 
-                if 'subsidiary_id' in catalog:
-                # subsidiary_id = catalog['subsidiary_id']
+                if subsidiary_id:
                     query = query.where(model_class.subsidiary_id == subsidiary_id)
 
                 #  query

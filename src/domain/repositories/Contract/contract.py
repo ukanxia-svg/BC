@@ -164,3 +164,34 @@ class ContractRepository:
 
     def contract_invoice_add(self, entity: contract_invoice):
         self.session_manager.session.add(entity)
+    
+    def create_contract(self, data: Contract):
+        self.session_manager.session.add(data)
+        self.session_manager.session.flush()
+
+    def update_contract(self, data: Contract):
+        query = update(Contract).where(Contract.contract_id == data.contract_id).values(
+            short_name=data.short_name,
+            long_name=data.long_name,
+            object_status_id=data.object_status_id,
+            customer_id=data.customer_id,
+            company_id=data.company_id,
+            product_id=data.product_id,
+            subsidiary_id=data.subsidiary_id,
+            cat_payment_method_id=data.cat_payment_method_id,
+            cat_contract_type_id=data.cat_contract_type_id,
+            cat_invoice_type_id=data.cat_invoice_type_id,
+            cat_tax_id=data.cat_tax_id,
+            cat_investment_contract_type_id=data.cat_investment_contract_type_id,
+            cat_invoice_group_id=data.cat_invoice_group_id,
+            cat_moneda_sat_id=data.cat_moneda_sat_id,
+            begin_date=data.begin_date,
+            end_date=data.end_date,
+            year=data.year,
+            amount=data.amount,
+            comments=data.comments,
+            overbill_authorization=data.overbill_authorization,
+            overbill_amount=data.overbill_amount
+        )
+        self.session_manager.session.execute(query)
+        self.session_manager.session.flush()

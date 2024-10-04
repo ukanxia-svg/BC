@@ -153,8 +153,6 @@ class PaymentRepository:
         ]
 
         new_filter_billing = FilterBilling(
-            date_init=filter_billing.date_init,
-            date_end=filter_billing.date_end,
             reference_bankfeed=filter_billing.reference_bankfeed,
             sap_reference=filter_billing.sap_reference,
         )

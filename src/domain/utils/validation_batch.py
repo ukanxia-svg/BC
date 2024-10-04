@@ -41,6 +41,7 @@ from infrastructure.session_manager import SessionManager
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
+
 class ValidationErrorCodes:
     MISSING_FIELD = "MISSING_FIELD"
     INVALID_TYPE = "INVALID_TYPE"
@@ -54,6 +55,35 @@ class ValidationErrorCodes:
     CUSTOMER_ID_MISMATCH_RFC = "CUSTOMER_ID_MISMATCH_RFC"
     CUSTOMER_ID_MISMATCH_ID = "CUSTOMER_ID_MISMATCH_ID"
     JSON_INVALID = "INVALID_JSON"
+    TIPOCAMBIO_MUST_BE_ONE_FOR_MXN = "TIPOCAMBIO_MUST_BE_ONE_FOR_MXN"
+    TIPOCAMBIO_REQUIRED_FOR_NON_MXN = "TIPOCAMBIO_REQUIRED_FOR_NON_MXN"
+    TIPOCAMBIO_MUST_BE_NUMERIC = "TIPOCAMBIO_MUST_BE_NUMERIC"
+    OBSERVATIONS_TOO_LONG = "OBSERVATIONS_TOO_LONG"
+    RFC_VALIDATION_DEPENDENCY_FAILED = "RFC_VALIDATION_DEPENDENCY_FAILED"
+    INVALID_RFC_FORMAT = "INVALID_RFC_FORMAT"
+    RFC_NOT_STRING = "RFC_NOT_STRING"
+    TIPORELACION_REQUIRED = "TIPORELACION_REQUIRED"
+    UUID_REQUIRED = "UUID_REQUIRED"
+    UUID_NOT_FOUND = "UUID_NOT_FOUND"
+    INVOICE_NOT_FOUND = "INVOICE_NOT_FOUND"
+    CUSTOMER_NOT_FOUND = "CUSTOMER_NOT_FOUND"
+    TIPORELACION_NOT_FOUND = "TIPORELACION_NOT_FOUND"
+    UUID_VALIDATION_ERROR = "UUID_VALIDATION_ERROR"
+    TIPORELACION_VALIDATION_ERROR = "TIPORELACION_VALIDATION_ERROR"
+    MEASURE_NOT_FOUND = "MEASURE_NOT_FOUND"
+    PRODUCT_NOT_FOUND = "PRODUCT_NOT_FOUND"
+    CONTRACT_VALIDATION_FAILED = "CONTRACT_VALIDATION_FAILED"
+    CONTRACT_NOT_FOUND = "CONTRACT_NOT_FOUND"
+    DEPENDENCY_UUID_TIPORELACION_MISSING = "DEPENDENCY_UUID_TIPORELACION_MISSING"
+    DEPENDENCY_TIPORELACION_UUID_MISSING = "DEPENDENCY_TIPORELACION_UUID_MISSING"
+    DEPENDENCY_CUENTA_TERCEROS_RFC_CA_MISSING = "DEPENDENCY_CUENTA_TERCEROS_RFC_CA_MISSING"
+    DEPENDENCY_CUENTA_TERCEROS_RAZON_CA_MISSING = "DEPENDENCY_CUENTA_TERCEROS_RAZON_CA_MISSING"
+    DEPENDENCY_CUENTA_TERCEROS_REGIMEN_CA_MISSING = "DEPENDENCY_CUENTA_TERCEROS_REGIMEN_CA_MISSING"
+    DEPENDENCY_CUENTA_TERCEROS_CP_CA_MISSING = "DEPENDENCY_CUENTA_TERCEROS_CP_CA_MISSING"
+    DEPENDENCY_MONEDA_MISSING = "DEPENDENCY_MONEDA_MISSING"
+    DEPENDENCY_RFC_IO_YEAR_MISSING = "DEPENDENCY_RFC_IO_YEAR_MISSING"
+    DEPENDENCY_RFC_IO_PERIODICIDAD_MISSING = "DEPENDENCY_RFC_IO_PERIODICIDAD_MISSING"
+    DEPENDENCY_RFC_IO_MONTH_MISSING = "DEPENDENCY_RFC_IO_MONTH_MISSING"
 
     @classmethod
     def get_specific_code(cls, base_code, field_name):
@@ -61,12 +91,13 @@ class ValidationErrorCodes:
 
 
 def add_error(record_errors, field, code, message):
-    specific_code = f"{code}_{field.upper()}"
+    specific_code = ValidationErrorCodes.get_specific_code(code, field)
     record_errors[field] = {
         "error": True,
         "code": specific_code,
         "message": message
     }
+
 
 def validate_customer_address_preference(record, record_errors, data_storage, session):
     """
@@ -88,7 +119,9 @@ def validate_customer_address_preference(record, record_errors, data_storage, se
         )
         return
 
-    customer_name_id = customer_names[0].get('customer_name_id') if isinstance(customer_names, list) else customer_names.get('customer_name_id')
+    customer_name_id = customer_names[0].get('customer_name_id') if isinstance(customer_names,
+                                                                               list) else customer_names.get(
+        'customer_name_id')
     if not customer_name_id:
         add_error(
             record_errors,
@@ -120,6 +153,7 @@ def validate_customer_address_preference(record, record_errors, data_storage, se
             f"Dependencia fallida: {error_message}"
         )
 
+
 def validate_invoice_cuenta_terceros(record, record_errors):
     required_cuenta_terceros_fields = ["RFC_CA", "RAZON_CA", "REGIMEN_CA", "CP_CA"]
 
@@ -135,6 +169,7 @@ def validate_invoice_cuenta_terceros(record, record_errors):
                     f"El campo '{field}' es requerido cuando se proporciona cualquier campo de Cuenta Terceros."
                 )
 
+
 def validate_tipocambio(record, record_errors):
     moneda = record.get('MONEDA')
     tipocambio = record.get('TIPOCAMBIO')
@@ -144,7 +179,7 @@ def validate_tipocambio(record, record_errors):
             add_error(
                 record_errors,
                 'TIPOCAMBIO',
-                "TIPOCAMBIO_MUST_BE_ONE_FOR_MXN",
+                ValidationErrorCodes.TIPOCAMBIO_MUST_BE_ONE_FOR_MXN,
                 "TIPOCAMBIO debe ser 1 cuando MONEDA es MXN."
             )
     else:
@@ -152,7 +187,7 @@ def validate_tipocambio(record, record_errors):
             add_error(
                 record_errors,
                 'TIPOCAMBIO',
-                "TIPOCAMBIO_REQUIRED_FOR_NON_MXN",
+                ValidationErrorCodes.TIPOCAMBIO_REQUIRED_FOR_NON_MXN,
                 "TIPOCAMBIO es requerido cuando MONEDA no es MXN."
             )
         else:
@@ -162,39 +197,42 @@ def validate_tipocambio(record, record_errors):
                     add_error(
                         record_errors,
                         'TIPOCAMBIO',
-                        "TIPOCAMBIO_REQUIRED_FOR_NON_MXN",
+                        ValidationErrorCodes.TIPOCAMBIO_REQUIRED_FOR_NON_MXN,
                         "TIPOCAMBIO debe ser mayor que 0 cuando MONEDA no es MXN."
                     )
             except ValueError:
                 add_error(
                     record_errors,
                     'TIPOCAMBIO',
-                    "TIPOCAMBIO_MUST_BE_NUMERIC",
+                    ValidationErrorCodes.TIPOCAMBIO_MUST_BE_NUMERIC,
                     "TIPOCAMBIO debe ser un valor numérico."
                 )
 
-def validate_contrato_based_on_cc(record, record_errors):
+
+def validate_contrato_based_on_cc(record, record_errors, is_contrato_required):
     cc = record.get('CC')
     contrato = record.get('CONTRATO')
 
     if not cc or cc.strip() == '':
-        if not contrato or contrato.strip() == '':
-            add_error(
-                record_errors,
-                'CONTRATO',
-                ValidationErrorCodes.MISSING_FIELD,
-                "El campo 'CONTRATO' es requerido cuando 'CC' no está proporcionado."
-            )
+        if is_contrato_required:
+            if not contrato or contrato.strip() == '':
+                add_error(
+                    record_errors,
+                    'CONTRATO',
+                    ValidationErrorCodes.MISSING_FIELD,
+                    "El campo 'CONTRATO' es requerido cuando 'CC' no está proporcionado."
+                )
     else:
         if not contrato or contrato.strip() == '':
             record.pop('CONTRATO', None)
+
 
 def validate_rfc(record, record_errors, data_storage):
     if "ID" not in data_storage or not data_storage["ID"]:
         add_error(
             record_errors,
             "RFC",
-            "RFC_VALIDATION_DEPENDENCY_FAILED",
+            ValidationErrorCodes.RFC_VALIDATION_DEPENDENCY_FAILED,
             "La validación de RFC falló porque 'ID' está ausente o es inválido."
         )
         return
@@ -208,7 +246,7 @@ def validate_rfc(record, record_errors, data_storage):
             add_error(
                 record_errors,
                 "RFC",
-                "INVALID_RFC_FORMAT",
+                ValidationErrorCodes.INVALID_RFC_FORMAT,
                 "El formato de RFC es inválido."
             )
         else:
@@ -217,13 +255,18 @@ def validate_rfc(record, record_errors, data_storage):
         add_error(
             record_errors,
             "RFC",
-            "RFC_NOT_STRING",
+            ValidationErrorCodes.RFC_NOT_STRING,
             "RFC debe ser una cadena de texto."
         )
 
+
 def validate_public_general(record, session, record_errors, data_storage):
     rfc = record.get('RFC')
-    if rfc == Business_constants.RFC_GENERAL_PUBLIC:
+
+    is_rfc_public = rfc == Business_constants.RFC_GENERAL_PUBLIC
+    data_storage['is_rfc_public'] = is_rfc_public
+
+    if is_rfc_public:
         io_year = record.get('IO_YEAR')
         if isinstance(io_year, str) and re.fullmatch(r'\d{4}', io_year):
             pass
@@ -231,15 +274,36 @@ def validate_public_general(record, session, record_errors, data_storage):
             add_error(
                 record_errors,
                 "IO_YEAR",
-                "INVALID_IO_YEAR",
+                ValidationErrorCodes.INVALID_CALCULATION,
                 "IO_YEAR debe ser un año de 4 dígitos."
             )
+
         validate_field("IO_PERIODICIDAD", record, session, record_errors, data_storage)
         validate_field("IO_MONTH", record, session, record_errors, data_storage)
+
     else:
-        record["IO_YEAR"] = ""
-        record["IO_PERIODICIDAD"] = ""
-        record["IO_MONTH"] = ""
+        if record.get('IO_YEAR'):
+            add_error(
+                record_errors,
+                "IO_YEAR",
+                ValidationErrorCodes.INVALID_CALCULATION,
+                "IO_YEAR no puede estar presente si RFC no es público en general."
+            )
+        if record.get('IO_PERIODICIDAD'):
+            add_error(
+                record_errors,
+                "IO_PERIODICIDAD",
+                ValidationErrorCodes.INVALID_CALCULATION,
+                "IO_PERIODICIDAD no puede estar presente si RFC no es público en general."
+            )
+        if record.get('IO_MONTH'):
+            add_error(
+                record_errors,
+                "IO_MONTH",
+                ValidationErrorCodes.INVALID_CALCULATION,
+                "IO_MONTH no puede estar presente si RFC no es público en general."
+            )
+
 
 def validation_for_cfdis_relationship(record, session, record_errors, data_storage={}):
     uuid_postmark = record.get("UUID")
@@ -252,7 +316,7 @@ def validation_for_cfdis_relationship(record, session, record_errors, data_stora
         add_error(
             record_errors,
             "TIPORELACION",
-            "TIPORELACION_REQUIRED",
+            ValidationErrorCodes.TIPORELACION_REQUIRED,
             "TIPORELACION es requerido cuando se proporciona UUID."
         )
         return
@@ -261,7 +325,7 @@ def validation_for_cfdis_relationship(record, session, record_errors, data_stora
         add_error(
             record_errors,
             "UUID",
-            "UUID_REQUIRED",
+            ValidationErrorCodes.UUID_REQUIRED,
             "UUID es requerido cuando se proporciona TIPORELACION."
         )
         return
@@ -286,7 +350,7 @@ def validation_for_cfdis_relationship(record, session, record_errors, data_stora
                 add_error(
                     record_errors,
                     "UUID",
-                    "UUID_NOT_FOUND",
+                    ValidationErrorCodes.UUID_NOT_FOUND,
                     f"UUID '{uuid_postmark}' no fue encontrado."
                 )
                 return
@@ -304,7 +368,7 @@ def validation_for_cfdis_relationship(record, session, record_errors, data_stora
                     add_error(
                         record_errors,
                         "UUID",
-                        "INVOICE_NOT_FOUND",
+                        ValidationErrorCodes.INVOICE_NOT_FOUND,
                         "La factura asociada con el UUID proporcionado no fue encontrada."
                     )
                     return
@@ -321,7 +385,7 @@ def validation_for_cfdis_relationship(record, session, record_errors, data_stora
                         add_error(
                             record_errors,
                             "UUID",
-                            "CUSTOMER_NOT_FOUND",
+                            ValidationErrorCodes.CUSTOMER_NOT_FOUND,
                             "El cliente asociado con la factura no fue encontrado."
                         )
                     else:
@@ -332,7 +396,7 @@ def validation_for_cfdis_relationship(record, session, record_errors, data_stora
         add_error(
             record_errors,
             "UUID",
-            "UUID_VALIDATION_ERROR",
+            ValidationErrorCodes.UUID_VALIDATION_ERROR,
             f"Ocurrió un error durante la validación de UUID: {str(e)}"
         )
 
@@ -349,7 +413,7 @@ def validation_for_cfdis_relationship(record, session, record_errors, data_stora
                 add_error(
                     record_errors,
                     "TIPORELACION",
-                    "TIPORELACION_NOT_FOUND",
+                    ValidationErrorCodes.TIPORELACION_NOT_FOUND,
                     f"TIPORELACION '{tiporelacion_sat}' no fue encontrado."
                 )
 
@@ -357,15 +421,16 @@ def validation_for_cfdis_relationship(record, session, record_errors, data_stora
         add_error(
             record_errors,
             "TIPORELACION",
-            "TIPORELACION_VALIDATION_ERROR",
+            ValidationErrorCodes.TIPORELACION_VALIDATION_ERROR,
             f"Ocurrió un error durante la validación de TIPORELACION: {str(e)}"
         )
+
 
 def validate_main_record_fields(record, record_errors):
     fields_to_validate = [
         "RFC", "ID", "TASA_IVA", "MONEDA", "RI", "TIPOINGRESO", "TIPOFACT",
         "SUBTIPOFACT", "CLASEOPERACION", "CP", "USO", "MPAGO", "SERIE",
-        "OBSERVACIONES", "FORMA", "AREA", "SOLICITAFACT", "CONTRATO"
+        "OBSERVACIONES", "FORMA", "AREA", "SOLICITAFACT"
     ]
 
     for field in fields_to_validate:
@@ -377,15 +442,17 @@ def validate_main_record_fields(record, record_errors):
                 f"El campo '{field}' es requerido."
             )
 
+
 def validate_observations(record, record_errors):
     observations = record.get("OBSERVACIONES")
     if observations and len(observations) > 250:
         add_error(
             record_errors,
             "OBSERVACIONES",
-            "OBSERVATIONS_TOO_LONG",
+            ValidationErrorCodes.OBSERVATIONS_TOO_LONG,
             "OBSERVACIONES no puede exceder 250 caracteres."
         )
+
 
 def validate_batch_invoice_details(record, record_errors, session, data_storage):
     detail_fields_to_validate = ["CANTIDAD", "PRECIOUNITARIO", "DESCUENTO", "PRODUCTO", "MEDIDA"]
@@ -401,7 +468,7 @@ def validate_batch_invoice_details(record, record_errors, session, data_storage)
                 for field in detail_fields_to_validate
             }
         }]
-        data_storage['BatchInvoiceDetailData'] = []  # Almacenar vacío si falta
+        data_storage['BatchInvoiceDetailData'] = []
     else:
         subtotal_calculado = 0.0
         details_data = []
@@ -423,7 +490,7 @@ def validate_batch_invoice_details(record, record_errors, session, data_storage)
                         add_error(
                             detail_errors,
                             "CANTIDAD",
-                            "INVALID_CANTIDAD",
+                            ValidationErrorCodes.INVALID_TYPE,
                             "CANTIDAD debe ser mayor que 0."
                         )
                     else:
@@ -432,7 +499,7 @@ def validate_batch_invoice_details(record, record_errors, session, data_storage)
                     add_error(
                         detail_errors,
                         "CANTIDAD",
-                        "INVALID_CANTIDAD_TYPE",
+                        ValidationErrorCodes.INVALID_TYPE,
                         "CANTIDAD debe ser un número válido."
                     )
 
@@ -451,7 +518,7 @@ def validate_batch_invoice_details(record, record_errors, session, data_storage)
                         add_error(
                             detail_errors,
                             "PRECIOUNITARIO",
-                            "INVALID_PRECIOUNITARIO",
+                            ValidationErrorCodes.INVALID_TYPE,
                             "PRECIOUNITARIO no puede ser negativo."
                         )
                     else:
@@ -460,7 +527,7 @@ def validate_batch_invoice_details(record, record_errors, session, data_storage)
                     add_error(
                         detail_errors,
                         "PRECIOUNITARIO",
-                        "INVALID_PRECIOUNITARIO_TYPE",
+                        ValidationErrorCodes.INVALID_TYPE,
                         "PRECIOUNITARIO debe ser un número válido."
                     )
 
@@ -475,7 +542,7 @@ def validate_batch_invoice_details(record, record_errors, session, data_storage)
                         add_error(
                             detail_errors,
                             "DESCUENTO",
-                            "INVALID_DESCUENTO",
+                            ValidationErrorCodes.INVALID_TYPE,
                             "DESCUENTO no puede ser negativo."
                         )
                     else:
@@ -484,7 +551,7 @@ def validate_batch_invoice_details(record, record_errors, session, data_storage)
                     add_error(
                         detail_errors,
                         "DESCUENTO",
-                        "INVALID_DESCUENTO_TYPE",
+                        ValidationErrorCodes.INVALID_TYPE,
                         "DESCUENTO debe ser un número válido."
                     )
 
@@ -548,7 +615,7 @@ def validate_batch_invoice_details(record, record_errors, session, data_storage)
                 try:
                     subtotal_detalle = (cantidad * precio_unitario) - descuento
                     subtotal_calculado += subtotal_detalle
-                    detail_data['subtotal_detalle'] = subtotal_detalle  # Almacenar subtotal del detalle
+                    detail_data['subtotal_detalle'] = subtotal_detalle
                 except Exception as e:
                     add_error(
                         detail_errors,
@@ -570,6 +637,7 @@ def validate_batch_invoice_details(record, record_errors, session, data_storage)
         data_storage['BatchInvoiceDetailData'] = details_data
 
         try:
+            is_rfc_public = data_storage.get('is_rfc_public', False)
             if 'CONTRATO' in data_storage and data_storage['CONTRATO']:
                 with SessionManager() as session_manager:
                     available_to_bill, failed_contract_name = validate_balance_contract(
@@ -580,23 +648,26 @@ def validate_batch_invoice_details(record, record_errors, session, data_storage)
                         add_error(
                             record_errors,
                             'CONTRATO',
-                            "INSUFFICIENT_CONTRACT_BALANCE",
+                            ValidationErrorCodes.CONTRACT_VALIDATION_FAILED,
                             f"El contrato '{record['CONTRATO']}' no tiene saldo suficiente."
                         )
             else:
-                add_error(
-                    record_errors,
-                    'CONTRATO',
-                    "CONTRACT_NOT_FOUND",
-                    "El contrato no se encontró en data_storage."
-                )
+
+                if not is_rfc_public:
+                    add_error(
+                        record_errors,
+                        'CONTRATO',
+                        ValidationErrorCodes.CONTRACT_NOT_FOUND,
+                        "El contrato no se encontró en data_storage."
+                    )
         except Exception as e:
             add_error(
                 record_errors,
                 'CONTRATO',
-                "CONTRACT_VALIDATION_FAILED",
+                ValidationErrorCodes.CONTRACT_VALIDATION_FAILED,
                 f"La validación del contrato falló: {str(e)}"
             )
+
 
 def validate_medida(detail, session, errors):
     medida_id = detail.get("MEDIDA")
@@ -611,12 +682,13 @@ def validate_medida(detail, session, errors):
             add_error(
                 errors,
                 "MEDIDA",
-                "MEASURE_NOT_FOUND",
+                ValidationErrorCodes.MEASURE_NOT_FOUND,
                 f"El valor '{medida_id}' para el campo 'MEDIDA' no fue encontrado."
             )
             return False
         return True
     return False
+
 
 def validate_numeric_field(detail, field_name, errors, greater_than_zero=False, non_negative=False):
     value = detail.get(field_name)
@@ -645,30 +717,6 @@ def validate_numeric_field(detail, field_name, errors, greater_than_zero=False, 
                     f"El campo '{field_name}' no puede ser negativo."
                 )
 
-def validate_discount(detail, errors):
-    discount = detail.get("DESCUENTO")
-    price = detail.get("PRECIOUNITARIO")
-
-    if isinstance(discount, dict):
-        return
-
-    if discount:
-        if price and not isinstance(price, dict) and is_numeric(price):
-            try:
-                if Decimal(discount) > Decimal(price):
-                    add_error(
-                        errors,
-                        "DESCUENTO",
-                        ValidationErrorCodes.DISCOUNT_GREATER_THAN_PRICE,
-                        "DESCUENTO no puede ser mayor que PRECIOUNITARIO."
-                    )
-            except InvalidOperation:
-                add_error(
-                    errors,
-                    "DESCUENTO",
-                    "INVALID_DESCUENTO_VALUE",
-                    "DESCUENTO debe ser un número decimal válido."
-                )
 
 def validate_product(detail, session, errors):
     product_id = detail.get("PRODUCTO")
@@ -683,12 +731,13 @@ def validate_product(detail, session, errors):
             add_error(
                 errors,
                 "PRODUCTO",
-                "PRODUCT_NOT_FOUND",
+                ValidationErrorCodes.PRODUCT_NOT_FOUND,
                 f"El valor '{product_id}' para el campo 'PRODUCTO' no fue encontrado."
             )
             return False
         return True
     return False
+
 
 def clean_record_value(value):
     if isinstance(value, dict) and value.get('error'):
@@ -696,6 +745,7 @@ def clean_record_value(value):
     if isinstance(value, str):
         return value.strip()
     return value
+
 
 def validate(
         session,
@@ -722,7 +772,8 @@ def validate(
     result = sanatize_data(result)
     return result
 
-def validate_field(field_name, record, session, record_errors, data_storage={}):
+
+def validate_field(field_name, record, session, record_errors, data_storage={}, is_rfc_public=False):
     field_validations = {
         "RFC": {
             "model": CustomerNames,
@@ -882,7 +933,7 @@ def validate_field(field_name, record, session, record_errors, data_storage={}):
             "criteria": {"short_name": (operators.eq, clean_record_value(record.get("CONTRATO")))},
             "joins": None,
             "additional_criteria": None,
-            "required": True,
+            "required": not is_rfc_public,
             "expected_type": str,
             "update_fields": {"short_name": "short_name"},
         },
@@ -1017,10 +1068,29 @@ def validate_field(field_name, record, session, record_errors, data_storage={}):
             "expected_type": str,
         }
     }
+
     validation = field_validations.get(field_name)
     if not validation:
         logger.warning(f"No hay reglas de validación definidas para el campo '{field_name}'. Se omitirá.")
         return
+
+    if field_name == "CONTRATO" and is_rfc_public:
+        if not record.get("CONTRATO"):
+            logger.info(
+                f"Se omitirá la validación de 'CONTRATO' ya que es opcional cuando el RFC es público en general.")
+            return
+
+    required = validation.get("required", False)
+
+    if required:
+        if field_name not in record or not record[field_name]:
+            add_error(
+                record_errors,
+                field_name,
+                ValidationErrorCodes.MISSING_FIELD,
+                f"El campo '{field_name}' es requerido."
+            )
+            return
 
     expected_type = validation.get("expected_type")
     field_value = record.get(field_name)
@@ -1028,12 +1098,13 @@ def validate_field(field_name, record, session, record_errors, data_storage={}):
     if expected_type:
         if expected_type == float:
             if field_value is None or field_value == '':
-                add_error(
-                    record_errors,
-                    field_name,
-                    ValidationErrorCodes.MISSING_FIELD,
-                    f"El campo '{field_name}' es requerido."
-                )
+                if required:
+                    add_error(
+                        record_errors,
+                        field_name,
+                        ValidationErrorCodes.MISSING_FIELD,
+                        f"El campo '{field_name}' es requerido."
+                    )
             else:
                 try:
                     converted_value = float(field_value)
@@ -1042,18 +1113,19 @@ def validate_field(field_name, record, session, record_errors, data_storage={}):
                     add_error(
                         record_errors,
                         field_name,
-                        "INVALID_TYPE",
+                        ValidationErrorCodes.INVALID_TYPE,
                         f"El campo '{field_name}' debe ser un número válido."
                     )
                     return
         elif expected_type == int:
             if field_value is None or field_value == '':
-                add_error(
-                    record_errors,
-                    field_name,
-                    ValidationErrorCodes.MISSING_FIELD,
-                    f"El campo '{field_name}' es requerido."
-                )
+                if required:
+                    add_error(
+                        record_errors,
+                        field_name,
+                        ValidationErrorCodes.MISSING_FIELD,
+                        f"El campo '{field_name}' es requerido."
+                    )
             else:
                 try:
                     converted_value = int(field_value)
@@ -1062,7 +1134,7 @@ def validate_field(field_name, record, session, record_errors, data_storage={}):
                     add_error(
                         record_errors,
                         field_name,
-                        "INVALID_TYPE",
+                        ValidationErrorCodes.INVALID_TYPE,
                         f"El campo '{field_name}' debe ser un entero válido."
                     )
                     return
@@ -1071,13 +1143,12 @@ def validate_field(field_name, record, session, record_errors, data_storage={}):
                 add_error(
                     record_errors,
                     field_name,
-                    "INVALID_TYPE",
+                    ValidationErrorCodes.INVALID_TYPE,
                     f"El campo '{field_name}' debe ser una cadena de texto."
                 )
                 return
             else:
                 data_storage[field_name] = field_value.strip()
-
 
     result = validate(
         session,
@@ -1092,13 +1163,14 @@ def validate_field(field_name, record, session, record_errors, data_storage={}):
 
     data_storage[field_name] = result
 
-    if result is None:
+    if result is None and required:
         add_error(
             record_errors,
             field_name,
             ValidationErrorCodes.NOT_FOUND,
             f"No se encontró el valor '{clean_record_value(record.get(field_name))}' para el campo '{field_name}'."
         )
+
 
 def batch_validation(session, data, errors):
     data_storage_list = []
@@ -1128,19 +1200,27 @@ def batch_validation(session, data, errors):
 
         logger.info(f"Procesando registro: {record.get('ID')}")
 
+        rfc = record.get("RFC")
+        is_rfc_public = rfc == Business_constants.RFC_GENERAL_PUBLIC
+
         fields_to_validate = [
             "RFC", "ID", "TASA_IVA", "MONEDA", "RI", "TIPOINGRESO", "TIPOFACT",
             "SUBTIPOFACT", "CLASEOPERACION", "CP", "USO", "MPAGO", "SERIE",
-            "FORMA", "CONTRATO"
+            "FORMA",
         ]
+
         for field_name in fields_to_validate:
-            validate_field(field_name, record, session, record_errors, record_data_storage)
+            if field_name == "CONTRATO":
+                continue
+            validate_field(field_name, record, session, record_errors, record_data_storage, is_rfc_public)
+
+        validate_contrato_based_on_cc(record, record_errors, not is_rfc_public)
+
+        validate_field("CONTRATO", record, session, record_errors, record_data_storage, is_rfc_public)
 
         validate_main_record_fields(record, record_errors)
 
         validate_invoice_cuenta_terceros(record, record_errors)
-
-        validate_contrato_based_on_cc(record, record_errors)
 
         validate_tipocambio(record, record_errors)
 
@@ -1158,11 +1238,19 @@ def batch_validation(session, data, errors):
         id_present = "ID" in record_data_storage and record_data_storage.get("ID") is not None
 
         if id_present:
-            if all(key in record_data_storage for key in required_fields):
-                id_info = record_data_storage.get('ID')[0] if isinstance(record_data_storage.get('ID'), list) else record_data_storage.get('ID')
-                contrato_info = record_data_storage.get('CONTRATO')[0] if isinstance(record_data_storage.get('CONTRATO'), list) else record_data_storage.get('CONTRATO')
-                iva_info = record_data_storage.get('TASA_IVA')[0] if isinstance(record_data_storage.get('TASA_IVA'), list) else record_data_storage.get('TASA_IVA')
-                moneda_info = record_data_storage.get('MONEDA')[0] if isinstance(record_data_storage.get('MONEDA'), list) else record_data_storage.get('MONEDA')
+            required_fields_conditionally = [field for field in required_fields if
+                                             not (field == "CONTRATO" and is_rfc_public)]
+            if all(key in record_data_storage for key in required_fields_conditionally):
+                id_info = record_data_storage.get('ID')[0] if isinstance(record_data_storage.get('ID'),
+                                                                         list) else record_data_storage.get('ID')
+                contrato_info = record_data_storage.get('CONTRATO')[0] if isinstance(
+                    record_data_storage.get('CONTRATO'), list) else record_data_storage.get('CONTRATO')
+                iva_info = record_data_storage.get('TASA_IVA')[0] if isinstance(record_data_storage.get('TASA_IVA'),
+                                                                                list) else record_data_storage.get(
+                    'TASA_IVA')
+                moneda_info = record_data_storage.get('MONEDA')[0] if isinstance(record_data_storage.get('MONEDA'),
+                                                                                 list) else record_data_storage.get(
+                    'MONEDA')
 
                 id_customer_id = id_info.get('customer_id') if id_info else None
                 contrato_customer_id = contrato_info.get('customer_id') if contrato_info else None
@@ -1224,7 +1312,7 @@ def batch_validation(session, data, errors):
                         ValidationErrorCodes.MISSING_FIELD,
                         "El campo 'ID' está ausente o no tiene datos válidos."
                     )
-                if contrato_info is None:
+                if not is_rfc_public and contrato_info is None:
                     add_error(
                         record_errors,
                         'CONTRATO',
@@ -1247,7 +1335,7 @@ def batch_validation(session, data, errors):
                     )
 
             else:
-                missing_keys = [key for key in required_fields if key not in record_data_storage]
+                missing_keys = [key for key in required_fields_conditionally if key not in record_data_storage]
 
                 for key in missing_keys:
                     add_error(
@@ -1258,7 +1346,7 @@ def batch_validation(session, data, errors):
                     )
 
                 if 'ID' in missing_keys:
-                    dependent_fields = [field for field in required_fields if field != 'ID']
+                    dependent_fields = [field for field in required_fields_conditionally if field != 'ID']
                     for field in dependent_fields:
                         add_error(
                             record_errors,
@@ -1270,28 +1358,29 @@ def batch_validation(session, data, errors):
                 logger.warning("Faltan datos para realizar la validación de coincidencia entre 'ID' y algunos campos.")
 
         else:
-            add_error(
-                record_errors,
-                'ID',
-                ValidationErrorCodes.MISSING_FIELD,
-                "El campo 'ID' está ausente o no tiene datos válidos."
-            )
-
-            dependent_fields = ["CONTRATO", "TASA_IVA", "MONEDA"]
-            for field in dependent_fields:
+            if not is_rfc_public:
                 add_error(
                     record_errors,
-                    field,
-                    ValidationErrorCodes.DEPENDENCY_MISSING,
-                    "No se puede validar este campo porque 'ID' está ausente."
+                    'ID',
+                    ValidationErrorCodes.MISSING_FIELD,
+                    "El campo 'ID' está ausente o no tiene datos válidos."
                 )
+
+                dependent_fields = ["CONTRATO", "TASA_IVA", "MONEDA"]
+                for field in dependent_fields:
+                    add_error(
+                        record_errors,
+                        field,
+                        ValidationErrorCodes.DEPENDENCY_MISSING,
+                        "No se puede validar este campo porque 'ID' está ausente."
+                    )
 
         moneda_present = "MONEDA" in record_data_storage and record_data_storage.get("MONEDA") is not None
         if not moneda_present:
             add_error(
                 record_errors,
                 'TIPOCAMBIO',
-                "DEPENDENCY_MONEDA_MISSING",
+                ValidationErrorCodes.DEPENDENCY_MONEDA_MISSING,
                 "No se puede validar 'TIPOCAMBIO' porque 'MONEDA' está ausente."
             )
 
@@ -1306,21 +1395,21 @@ def batch_validation(session, data, errors):
                 add_error(
                     record_errors,
                     "IO_YEAR",
-                    "DEPENDENCY_RFC_IO_YEAR_MISSING",
+                    ValidationErrorCodes.DEPENDENCY_RFC_IO_YEAR_MISSING,
                     "No se puede validar 'IO_YEAR' porque 'RFC' está ausente o no es válido."
                 )
             if not io_periodicidad_present:
                 add_error(
                     record_errors,
                     "IO_PERIODICIDAD",
-                    "DEPENDENCY_RFC_IO_PERIODICIDAD_MISSING",
+                    ValidationErrorCodes.DEPENDENCY_RFC_IO_PERIODICIDAD_MISSING,
                     "No se puede validar 'IO_PERIODICIDAD' porque 'RFC' está ausente o no es válido."
                 )
             if not io_month_present:
                 add_error(
                     record_errors,
                     "IO_MONTH",
-                    "DEPENDENCY_RFC_IO_MONTH_MISSING",
+                    ValidationErrorCodes.DEPENDENCY_RFC_IO_MONTH_MISSING,
                     "No se puede validar 'IO_MONTH' porque 'RFC' está ausente o no es válido."
                 )
         else:
@@ -1332,14 +1421,14 @@ def batch_validation(session, data, errors):
             add_error(
                 record_errors,
                 "TIPORELACION",
-                "DEPENDENCY_UUID_TIPORELACION_MISSING",
+                ValidationErrorCodes.DEPENDENCY_UUID_TIPORELACION_MISSING,
                 "No se puede validar 'TIPORELACION' porque 'UUID' está presente pero 'TIPORELACION' está ausente."
             )
         elif tiporelacion_present and not uuid_present:
             add_error(
                 record_errors,
                 "UUID",
-                "DEPENDENCY_TIPORELACION_UUID_MISSING",
+                ValidationErrorCodes.DEPENDENCY_TIPORELACION_UUID_MISSING,
                 "No se puede validar 'UUID' porque 'TIPORELACION' está presente pero 'UUID' está ausente."
             )
 
@@ -1356,9 +1445,11 @@ def batch_validation(session, data, errors):
                     )
 
         if ("RFC" in record_data_storage and record_data_storage["RFC"] and
-                "ID" in record_data_storage and record_data_storage["ID"]):
-            rfc_info = record_data_storage.get('RFC')[0] if isinstance(record_data_storage.get('RFC'), list) else record_data_storage.get('RFC')
-            id_info = record_data_storage.get('ID')[0] if isinstance(record_data_storage.get('ID'), list) else record_data_storage.get('ID')
+                "ID" in record_data_storage and record_data_storage.get("ID")):
+            rfc_info = record_data_storage.get('RFC')[0] if isinstance(record_data_storage.get('RFC'),
+                                                                       list) else record_data_storage.get('RFC')
+            id_info = record_data_storage.get('ID')[0] if isinstance(record_data_storage.get('ID'),
+                                                                     list) else record_data_storage.get('ID')
 
             rfc_customer_id = rfc_info.get('customer_id') if rfc_info else None
             id_customer_id = id_info.get('customer_id') if id_info else None
@@ -1401,4 +1492,3 @@ def batch_validation(session, data, errors):
         logger.debug(f"Datos almacenados para este registro: {record_data_storage}")
 
     return {'errors': errors, 'data_storage': data_storage_list}
-
