@@ -40,6 +40,7 @@ class ResponsePayment(BaseModel):
     financial_expense: Optional[Decimal] = Field(default=None)
     retention: Optional[Decimal] = Field(default=None)
     currency_name: Optional[str] = Field(default=None)
+    type_currency: Optional[str] = Field(default=None)
     currency_symbol: Optional[str] = Field(default=None)
     currency_id: Optional[uuid.UUID] = Field(default=None)
     customer_id: Optional[uuid.UUID] = Field(default=None)
@@ -47,6 +48,8 @@ class ResponsePayment(BaseModel):
     payment_status: Optional[str] = Field(default=None)
     object_status_id: uuid.UUID = Field(default=None)
     financial_expense_apply: Optional[bool] = Field(default=False)
+    cat_banking_institution_id: uuid.UUID = Field(default=None)
+    cat_banking_name:Optional[str] = Field(default=None)
 
 
 class Pagination(BaseModel):

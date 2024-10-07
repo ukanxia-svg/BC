@@ -1,3 +1,4 @@
+from curses import OK
 import logging
 from sqlalchemy.exc import IntegrityError
 import pendulum
@@ -104,6 +105,7 @@ from domain.repositories.mongo.mongo_parce_uuid import is_valid_uuid
 from datetime import datetime
 from bson.binary import Binary
 from domain.utils.constants import SCHEMA_BILLING
+from domain.utils.rounder import round_up
 import uuid
 
 USER_ACTIONS = "MJTH"
@@ -118,8 +120,7 @@ def invoice_created(data, context):
     if isinstance(result, Err):
         return result
 
-    return Ok(result)
-
+    return Ok(result) 
 
 def process_invoice_data(data, context):
     results = []
@@ -185,14 +186,7 @@ def process_invoice_data(data, context):
 
                     discount = Decimal(0.0)
                     subtotal = Decimal(0.0)
-                    if import_retained:
-                        amount_retained = float(import_retained.get("amount_retained", 0))
-                        type_retained = import_retained.get("type_retained", "fixed")
-                        retained_discount = import_retained_calculations(
-                            amount_retained, type_retained, subtotal
-                        )
-                        subtotal -= Decimal(retained_discount)
-
+                    retained_discount = Decimal(0.0)
                     total = Decimal(0.0)
                     iva = Decimal(0.0)
                     tasa_iva = float(global_invoice.get("tax_number", 0))
@@ -217,7 +211,7 @@ def process_invoice_data(data, context):
                                 detail_tasa_iva_ieps = replace_none(details.get("ieps_amount"), "0")
 
                                 detail_subtotal = Decimal(detail_quantity) * Decimal(detail_unit_price)
-                                detail_subtotal = float(detail_subtotal) - float(detail_discount)
+                                detail_subtotal = round(float(detail_subtotal) - float(detail_discount),4)
 
                                 detail_calculated_iva_witheld = Decimal(detail_tasa_iva_witheld) * Decimal(
                                     detail_subtotal)
@@ -225,19 +219,25 @@ def process_invoice_data(data, context):
                                 invoice_calculated_iva_witheld += detail_calculated_iva_witheld
                                 invoice_calculated_iva_ieps += detail_calculated_iva_ieps
 
-                                subtotal += Decimal(detail_subtotal)
+                                subtotal += round(Decimal(detail_subtotal),4)
                                 discount += Decimal(detail_discount)
 
                     subtotal = float(subtotal) + float(invoice_calculated_iva_ieps)
+
+                    if import_retained:
+                        amount_retained = float(import_retained.get("amount_retained", 0))
+                        type_retained = import_retained.get("type_retained", "fixed")
+                        retained_discount = import_retained_calculations(amount_retained, type_retained, subtotal)
+
                     iva = float(subtotal) * tasa_iva
-                    total = (((float(iva) + float(subtotal))) - float(invoice_calculated_iva_witheld))
-                    data_invoice.subtotal = str(float(subtotal))
-                    data_invoice.total = str(float(total))
-                    data_invoice.iva_amount = str(float(iva))
-                    data_invoice.discount = discount
-                    data_invoice.iva_amount_withheld = invoice_calculated_iva_witheld
-                    data_invoice.ieps_amount = invoice_calculated_iva_ieps
-                    data_invoice.amount_retained = str(float(amount_retained))
+                    total = (((float(iva) + float(subtotal))) - float(invoice_calculated_iva_witheld)) - float(retained_discount)
+                    data_invoice.subtotal = str(round_up(Decimal(subtotal),2))
+                    data_invoice.total = str(round_up(Decimal(total),2))
+                    data_invoice.iva_amount = str(Decimal(iva).quantize(Decimal('0.01'), rounding=ROUND_DOWN))
+                    data_invoice.discount = str(Decimal(discount).quantize(Decimal('0.01'), rounding=ROUND_DOWN))
+                    data_invoice.iva_amount_withheld = str(Decimal(invoice_calculated_iva_witheld).quantize(Decimal('0.01'), rounding=ROUND_DOWN))
+                    data_invoice.ieps_amount = str(Decimal(invoice_calculated_iva_ieps).quantize(Decimal('0.01'), rounding=ROUND_DOWN))
+                    data_invoice.amount_retained = str(Decimal(amount_retained).quantize(Decimal('0.01'), rounding=ROUND_DOWN))
                     data_invoice.type_retained = type_retained
                     repository.insert(data_invoice)
 
@@ -361,6 +361,7 @@ def process_invoice_data(data, context):
                         subsidiary_repository,
                         invoice_outer_repository,
                     )
+                    
                     results.append(f"Invoice created successfully: {str(tracking)}")
 
                 except Exception as e:
@@ -753,7 +754,7 @@ def create_data_set_send(
         return Err(f"Unexpected error: {str(e)}")
 
 
-def import_retained_calculations(amount_retained, type_retained, subtotal):
+def import_retained_calculations(amount_retained, type_retained, subtotal):        
     if type_retained.upper() == "MILLAR":
         percentage_value = amount_retained / 1000
         return float(subtotal) * percentage_value
@@ -850,15 +851,13 @@ def invoices_details_insert(
             quantity = details.get("quantity")
             unit_price = details.get("unit_price")
             discount = float(details.get("discount"))
-            subtotal = float(quantity) * float(unit_price)
+            subtotal = round((float(quantity) * float(unit_price)),4)
             iva = float(subtotal) * float(tasa_iva)
             tasa_iva_witheld = details.get("iva_amount_withheld", 0)
             tasa_iva_ieps = details.get("ieps_amount")
             iva_ieps = float(subtotal) * float(tasa_iva_ieps)
             iva_witheld = float(tasa_iva_witheld) * float(subtotal)
-            total = (
-                            ((float(subtotal) + float(iva)) - discount) - iva_witheld
-                    ) + iva_ieps
+            total = (((float(subtotal) + float(iva)) - discount) - iva_witheld) + iva_ieps
             invoice_detail_id = details.get("invoice_detail_id")
 
             detail = InvoiceDetails(

@@ -1,3 +1,45 @@
+## 0.103.0 (2024-10-05)
+
+### Feat
+
+- aplicacionpagofrontultimatewithoutcommentary
+- aplicacionpagoultimatewitmergedev
+- aplicacionpagoultimate
+
+## 0.102.0 (2024-10-04)
+
+### Feat
+
+- **ajuste-en-calculos-e-implementacion-de-redondeo**: ajuste de calculos decimales e implementacion de redondeo
+
+### Fix
+
+- **ajuste-en-calculo-de-decimales**: ajuste en calculo de decimales
+
+## 0.101.0 (2024-10-04)
+
+### Feat
+
+- replica de contratos y pagares
+
+### Fix
+
+- fixes en insercion y actualizacion de pagaresw
+- fixes en insercion y actualizacion de contratos
+
+## 0.100.3 (2024-10-04)
+
+### Fix
+
+- Se actualiza version de protobus a 3.11.0
+- Se agrega cambio de filtrado cat_clave_unidad_subsidiary.JMCD
+
+## 0.100.2 (2024-10-04)
+
+### Fix
+
+- se agrega si la factura es cancelable en el get de invoice
+
 ## 0.100.1 (2024-10-03)
 
 ### Fix

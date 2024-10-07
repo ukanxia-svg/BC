@@ -191,13 +191,15 @@ class InvoiceRepository(BaseRepository):
         ).where(InvoiceFixData.formatted_folio != None)
         is_stamped = self.session_manager.session.exec(query).all()
 
+        # Determinar las condiciones para cancelar o forzar cancelación
+        is_pending_payment = str(current_invoice) == Facturas.PENDIENTE_DE_PAGO.value
+        no_credit_notes = len(appears_in_credit_notes) == 0
+        no_payments = len(appears_in_payments) == 0
+        has_stamp = len(is_stamped) > 0
+
         res = {
-            "is_cancellable": str(current_invoice) == Facturas.PENDIENTE_DE_PAGO.value
-                and len(appears_in_credit_notes) < 1
-                and len(appears_in_payments) < 1
-                and len(is_stamped) > 0,
-            "is_forced_cancellable": str(current_invoice) == Facturas.PENDIENTE_DE_PAGO.value 
-                or str(current_invoice) == Facturas.ENV_CANCELACION.value
+        "is_cancellable": is_pending_payment and no_credit_notes and no_payments and has_stamp,
+        "is_forced_cancellable": is_pending_payment or str(current_invoice) == Facturas.ENV_CANCELACION.value
         }
         
         return Ok(res)
@@ -753,9 +755,7 @@ class InvoiceRepository(BaseRepository):
                 Invoices.subtotal,
                 Invoices.cost_center,
                 InvoiceFixData.name.label("customer"),
-                func.string_agg(Contract.short_name, ", ").label(
-                    "contracts"
-                ),  # Concatenar contratos separados por coma
+                func.string_agg(Contract.short_name, ", ").label("contracts"),# Concatenar contratos separados por coma
                 CustomerNames.customer_name,
                 InvoiceFixData.short_name,
                 InvoiceFixData.customer_id,
@@ -872,6 +872,15 @@ class InvoiceRepository(BaseRepository):
             per_page=int(filters.max_rows),
         )
 
+        invoices_with_cancellation_status = []
+        for invoice in pagination.items:
+            cancellation_status = self.check_invoice_usage(invoice.invoice_id)
+            invoice_data = invoice._asdict()
+
+            invoice_data.update(cancellation_status.unwrap())
+
+            invoices_with_cancellation_status.append(invoice_data)
+
         return {
             "total_records": pagination.total_records,
             "page": pagination.page,
@@ -881,7 +890,7 @@ class InvoiceRepository(BaseRepository):
             "prev_page": pagination.prev_page,
             "has_next": pagination.has_next,
             "has_prev": pagination.has_prev,
-            "data": pagination.items,
+            "data": invoices_with_cancellation_status,
         }
 
     def get_invoices_for_credit_notes(self, filter: FilterBilling):

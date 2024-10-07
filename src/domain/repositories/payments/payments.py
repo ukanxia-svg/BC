@@ -556,6 +556,7 @@ class RelationshipPaymentInvoiceRepository:
                 CatStatus.name,
                 CatMonedaSat.c_moneda.label("currency_symbol"),
                 CatMonedaSat.short_name.label("currency_name"),
+                CatMonedaSat.name.label("type_currency"),
                 CatMonedaSat.cat_moneda_sat_id.label("currency_id"),
                 CatTaxes.short_name,
                 CatTaxes.cat_tax_id.label("tax_id"),
@@ -565,6 +566,8 @@ class RelationshipPaymentInvoiceRepository:
                     + stmt_amount_related_payment.c.financial_expense_related
                 ).label("amount_related"),
                 func.coalesce(Payment.retention, 0).label("retention"),
+                Payment.cat_banking_institution_id,
+                CatBankingInstitution.name.label("cat_banking_name") 
             )
             .select_from(Payment)
             .join(
@@ -582,9 +585,9 @@ class RelationshipPaymentInvoiceRepository:
                 stmt_amount_related_payment,
                 Payment.payment_id == stmt_amount_related_payment.c.payment_id,
                 isouter=True,
-            )
+            ).join(CatBankingInstitution, Payment.cat_banking_institution_id == CatBankingInstitution.cat_banking_institution_id, isouter=True)
         )
-
+        stmt_payments = stmt_payments.where(Payment.cat_banking_institution_id.isnot(None))
         stmt_payments = stmt_payments.join(
             CatStatus, ObjectStatus.cat_status_id == CatStatus.cat_status_id
         )

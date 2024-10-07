@@ -20,6 +20,7 @@ from infrastructure.session_manager import SessionManager
 import pendulum
 from domain.utils.status_enums import PromissoryNote
 from domain.utils.response_message import ErrorMessage, OkMessage
+from domain.entities.promissory_note.promissory_notes import PromissoryNote as PromissoryNoteEntity
 
 logger = logging.getLogger(__name__)
 
@@ -419,3 +420,51 @@ def validate_amount_to_relate(session_manager, promissory_note_repository, data)
     except Exception as e:
         logger.error(f"Unexpected error in validate_amount_to_relate: {e}")
         return False, ErrorMessage.UNEXPECTED_ERROR.value
+
+@register_action("negotiation.promissory-notes-clone-integration.created")
+@register_action("negotiation.promissory-notes-integration.created")
+def promissory_note_replica_create(data, context):
+    try:
+        usuario = context["email"]
+        promissory_note = data["promissory_notes_integration"]
+        if "promissory_note_integration_id" in promissory_note:
+            promissory_note["promissory_note_id"] = promissory_note.pop("promissory_note_integration_id")
+        
+        if "contract_integration_id" in promissory_note:
+            promissory_note["contract_id"] = promissory_note.pop("contract_integration_id")
+        
+        promissory_note["created_at"] = pendulum.now(tz=TZ)
+        promissory_note["created_by"] = usuario
+
+        with SessionManager() as session_manager:
+            data_promissory_note = PromissoryNoteEntity(**promissory_note)
+            promissory_note_repo = PromissoryNoteRepository(session_manager)
+            promissory_note_repo.promissory_note_add(data_promissory_note)
+
+            return Ok("Promissory note created successfully")
+    except Exception as e:
+        return Err(f"Error creating promissory note: {e}")
+
+@register_action("negotiation.promissory-notes-clone-integration.updated")
+@register_action("negotiation.promissory-notes-integration.updated")
+def promissory_note_replica_update(data, context):
+    try:
+        usuario = context["email"]
+        promissory_note = data["promissory_notes_integration"]
+        if "promissory_note_integration_id" in promissory_note:
+            promissory_note["promissory_note_id"] = promissory_note.pop("promissory_note_integration_id")
+        
+        if "contract_integration_id" in promissory_note:
+            promissory_note["contract_id"] = promissory_note.pop("contract_integration_id")
+        
+        promissory_note["updated_at"] = pendulum.now(tz=TZ)
+        promissory_note["updated_by"] = usuario
+        data_promissory_note = PromissoryNoteEntity(**promissory_note)
+
+        with SessionManager() as session_manager:
+            promissory_note_repo = PromissoryNoteRepository(session_manager)
+            promissory_note_repo.promissory_note_integration_update(data_promissory_note)
+
+            return Ok("Promissory note updated successfully")
+    except Exception as e:
+        return Err(f"Error updating promissory note: {e}")
