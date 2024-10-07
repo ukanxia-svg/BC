@@ -128,6 +128,7 @@ class CreditNoteRepository:
                 CreditNoteFixedData.name.label("cliente_name"),
                 CreditNoteFixedData.short_name.label("cliente_short_name"),
                 CreditNoteFixedData.formatted_folio.label("folio_NC"),
+                CreditNoteFixedData.formatted_folio,
                 CreditNoteFixedData.rfc.label("rfc_client"),
                 CreditNoteFixedData.domicilio,
                 CreditNoteInvoice.subtotal_related,
@@ -338,6 +339,7 @@ class CreditNoteRepository:
             CreditNoteFixedData.name.label("cliente"),
             CatStatus.name.label("estatus"),
             CreditNoteFixedData.formatted_folio.label("folio_NC"),
+            CreditNoteFixedData.formatted_folio,
         )
 
         query = query_builder.build()

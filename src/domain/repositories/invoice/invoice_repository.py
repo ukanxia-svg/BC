@@ -80,7 +80,7 @@ class InvoiceRepository(BaseRepository):
             self.session_manager.session.delete(result)
 
     def force_cancel_invoice(self, data, user):
-        invoice_id = data.get("general_cancellation_data").get("invoice_uuid")
+        invoice_id = data.get("general_cancellation_data").get("cfdi_uuid")
 
         query = select(Invoices).where(Invoices.invoice_id == invoice_id)
         current_invoice = self.session_manager.session.exec(query).one()
@@ -121,7 +121,7 @@ class InvoiceRepository(BaseRepository):
 
             return res_data
         else:
-            invoice_id = data.get("general_cancellation_data").get("invoice_uuid")
+            invoice_id = data.get("general_cancellation_data").get("cfdi_uuid")
 
             query = select(ElectronicPostmark.uuid_postmark).where(ElectronicPostmark.cfdi_id == invoice_id)
             electronic_postmark = self.session_manager.session.exec(query).first()
