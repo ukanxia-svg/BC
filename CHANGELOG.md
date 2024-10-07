@@ -1,3 +1,594 @@
+## 0.103.0 (2024-10-05)
+
+### Feat
+
+- aplicacionpagofrontultimatewithoutcommentary
+- aplicacionpagoultimatewitmergedev
+- aplicacionpagoultimate
+
+## 0.102.0 (2024-10-04)
+
+### Feat
+
+- **ajuste-en-calculos-e-implementacion-de-redondeo**: ajuste de calculos decimales e implementacion de redondeo
+
+### Fix
+
+- **ajuste-en-calculo-de-decimales**: ajuste en calculo de decimales
+
+## 0.101.0 (2024-10-04)
+
+### Feat
+
+- replica de contratos y pagares
+
+### Fix
+
+- fixes en insercion y actualizacion de pagaresw
+- fixes en insercion y actualizacion de contratos
+
+## 0.100.3 (2024-10-04)
+
+### Fix
+
+- Se actualiza version de protobus a 3.11.0
+- Se agrega cambio de filtrado cat_clave_unidad_subsidiary.JMCD
+
+## 0.100.2 (2024-10-04)
+
+### Fix
+
+- se agrega si la factura es cancelable en el get de invoice
+
+## 0.100.1 (2024-10-03)
+
+### Fix
+
+- correccion listado de invoices
+- correccion respuesta invoice
+- correccion importacion
+- catalogo de taxes por subsidiary
+- correccion de folio por tracking folio
+- se agrega sat key en el get de customers
+- Se modifica entidad de cat country, se agregan mas campos de la BD
+
+## 0.100.0 (2024-10-03)
+
+### Feat
+
+- Deleted relationships
+
+### Fix
+
+- Updated version
+
+## 0.99.0 (2024-10-03)
+
+### Feat
+
+- **cambios-de-actuaizacion-del**: timbrado
+
+## 0.98.0 (2024-10-02)
+
+### Feat
+
+- Force cancellation
+
+### Fix
+
+- Update
+- Validation for nones
+
+## 0.97.5 (2024-10-02)
+
+### Fix
+
+- **Fix-back-public-general**: public
+
+## 0.97.4 (2024-10-02)
+
+### Fix
+
+- **CU-86dutka3r_Entidad-ConceptPayment_SAMP**: Actualizacion de filtro por estacion
+- ***-CU-86dutka3r_Entidad-ConceptPayment_SAMP**: update ds-protobus merge dev
+- ***-CU-86dutka3r_Entidad-ConceptPayment_SAMP**: Se añade el nuevo evento para el catalogo de Concepto de Pago
+
+## 0.97.3 (2024-10-02)
+
+### Fix
+
+- nueva version de protobus 3.7.2
+- correcciones en captura de customer names en la creacion/actualizacion de clientes
+- nueva version de protobus 3.4.1
+
+### Refactor
+
+- se guarda customer names para cliente de integracion y cliente interno
+
+## 0.97.2 (2024-10-01)
+
+### Fix
+
+- **Fix-Batch**: Fix public general
+
+## 0.97.1 (2024-09-30)
+
+### Fix
+
+- **Fix-Batch**: Merge
+
+## 0.97.0 (2024-09-30)
+
+### Feat
+
+- **86durrv50**: c_usoCfdi is filtered by tax regime
+
+### Fix
+
+- **added-spaces**: spaces are added
+
+## 0.96.2 (2024-09-30)
+
+### Fix
+
+- **Fix-Batch**: Fix Batch
+- **Fix-Batch**: Fix Batch
+- **Fix-validations**: fixed validations
+- **Fix-Facturas-batch**: Fixed Facturas Batch
+- validation validate
+- se corrigen validaciones
+- calculos create invoice
+
+## 0.96.1 (2024-09-27)
+
+### Fix
+
+- Se corrige cadena de conexión.
+
+## 0.96.0 (2024-09-27)
+
+### Feat
+
+- se agregan replicas de companies y subsidiaries
+
+### Fix
+
+- Se suben las replicas de System a Billing-Collect.
+- Se modificaron carpetas a replies
+- Se corrigen conflictos de merge.
+- Se sube version de protobus a 3.1.1
+- Se agregan primeras replicas de System a Blling-Collect.
+- merge conflicts
+
+## 0.95.1 (2024-09-27)
+
+### Fix
+
+- Hotfix
+
+## 0.95.0 (2024-09-26)
+
+### Feat
+
+- Replica de customers integration
+
+## 0.94.1 (2024-09-26)
+
+### Fix
+
+- Changed message for Sergio's fault
+- Change in flows
+
+## 0.94.0 (2024-09-26)
+
+### Feat
+
+- **paginations**: proccess paginations
+
+### Fix
+
+- **86dun77jt,-86dupdkq5**: finished concepts
+- **merge**: Merge remote-tracking branch 'origin' into CU-86dukuujw-credit-notes-bugs-qa
+- **86dumzenh**: decimals in balance
+- **86dumzep8**: All related invoices are displayed
+
+## 0.93.1 (2024-09-25)
+
+### Fix
+
+- **Se-corrigio-el-bug-de-crear**: facturas
+
+## 0.93.0 (2024-09-25)
+
+### Feat
+
+- **se-atendieron-los-cambios**: del timbrado
+- **Se-actualizó-el-timbrado**: del cfdi
+- **Se-hicieron-cambios**: para el timbrado
+
+## 0.92.0 (2024-09-25)
+
+### Feat
+
+- **nuevo-nodo-de-retencion**: nuevo nodo de retencion
+
+## 0.91.3 (2024-09-24)
+
+### Fix
+
+- Última actualización para lógica de compilación de Versión
+
+## 0.91.2 (2024-09-24)
+
+### Fix
+
+- **CU_Fix-domainEvent-Payments_SAMP**: Se corrigen los datos floantes vacios
+
+## 0.91.1 (2024-09-23)
+
+### Fix
+
+- **CU_Domain-events-Payments_SAMP**: refactorizacion Evento de dominio relacion pago factura
+- **CU_Domain-events-Payments_SAMP**: Dominio de vento para relacion de 1 a 1 o mas facturas
+
+## 0.91.0 (2024-09-20)
+
+### Feat
+
+- Cancellation type is saved in DB
+
+### Fix
+
+- Added document id to cfdi relationship
+
+## 0.90.3 (2024-09-20)
+
+### Fix
+
+- cambios para recibir clientes de integracion
+
+## 0.90.2 (2024-09-20)
+
+### Fix
+
+- **CU-86dup6gnr_Payment-Domain-Event_SAMP**: Merge a dev y actualizacioon de protobus
+- **CU-86dup6gnr_Payment-Domain-Event_SAMP**: Se añaden los Eventos de Dominio Para actualizacion y Des-apliación de Pagares
+- **CU-86dup6gnr_Payment-Domain-Event_SAMP**: Se añade el evento de Dominio para la Aplicación de Factura Pagare
+- **CU-86dup6gnr_Payment-Domain-Event_SAMP**: Se añade el Evento de Dominio para la Aplicación del Pago
+
+## 0.90.1 (2024-09-20)
+
+### Fix
+
+- **Se-arregló-el-bug-del-date_invoice**: en el timbrado del cfdi
+- **Se-arregló-un-bug-en-el-timbrado**: del cfdi
+- **Se-corrigio-el-date_invoice-en-el-timbrado-del**: cfdi
+- **Se-corrigio-una-valiacion-del-timbrado**: del cfdi
+
+## 0.90.0 (2024-09-19)
+
+### Feat
+
+- **CU-86dup6gnr_Payment-Domain-Event_SAMP**: Nuevo evento de Dominio para Nuevo Pago
+
+### Fix
+
+- **CU-86dup6gnr_Payment-Domain-Event_SAMP**: Eventos de Dominio para el Flujo de Pagos
+- **CU-86dup6gnr_Payment-Domain-Event_SAMP**: Se genera el evento de Dominio para la Desasociacion de Cliente en Pagos
+- **CU-86dup6gnr_Payment-Domain-Event_SAMP**: Se añade el evento de Dominio para la Asociación de clientes
+- **CU-86dup6gnr_Payment-Domain-Event_SAMP**: Se genrra el evento de Dominio para Depuracion de Pagos
+
+## 0.89.0 (2024-09-17)
+
+### Feat
+
+- Se agregó validcion de decimales para el xml de factura
+
+### Fix
+
+- invoice_details importe
+
+## 0.88.6 (2024-09-17)
+
+### Refactor
+
+- cambios en estructura de mensaje para evitar variables de S3 en codigo
+
+## 0.88.5 (2024-09-17)
+
+### Fix
+
+- :bug: Se modifican los object status de customer names y address
+- :bug: Correccion insercion de invoice
+
+## 0.88.4 (2024-09-17)
+
+### Fix
+
+- se agregan relationShip eliminados
+
+## 0.88.3 (2024-09-13)
+
+### Fix
+
+- nueva version de protobus 2.55.2
+
+## 0.88.2 (2024-09-13)
+
+### Fix
+
+- cambio de nombre de evento, probado
+- se modifica nombre de evento de descarga para cumplir con el formato establecido
+
+## 0.88.1 (2024-09-13)
+
+### Fix
+
+- Added field to call
+- Changed event name
+
+## 0.88.0 (2024-09-13)
+
+### Feat
+
+- actualizacion a ds-protobus 2.55.0
+- generacion de token de descarga de archivos
+
+### Fix
+
+- se agrega variable de entorno de bucket de facturas recibidas
+- se vuelven a agregar funciones de generacion de tokens de descarga
+- fusionando cambios de dev
+
+### Refactor
+
+- se refactoriza consulta de facturas para incluir nombre de documento en el bucket
+
+## 0.87.6 (2024-09-12)
+
+### Fix
+
+- version 1.1.30 message-handler
+
+## 0.87.5 (2024-09-12)
+
+### Refactor
+
+- **changed-ds-protobus-version**: ds-protobus version is changed
+
+## 0.87.4 (2024-09-12)
+
+### Fix
+
+- **version-requirements**: version requirements is changed
+
+### Refactor
+
+- **tocken-event-name-and-funtionality**: The event name is changed to get the token and functionality
+
+## 0.87.3 (2024-09-12)
+
+### Fix
+
+- **CU-86dufpn1a-Correccion-Pagos-JoseErnestoSamano**: se corrigen algunos datos en los action de payments
+
+## 0.87.2 (2024-09-12)
+
+### Fix
+
+- :bug: Se corrige Evento get de status por objeto
+
+## 0.87.1 (2024-09-12)
+
+### Fix
+
+- se corrige insercion de factura
+
+## 0.87.0 (2024-09-11)
+
+### Feat
+
+- **se-agrega-evento-para-integrar-complemento-de-pago**: se agrega evento para integrar complento de pago
+
+## 0.86.4 (2024-09-11)
+
+### Fix
+
+- **CU-86dufpn1a-Correccion-Pagos-JoseErnestoSamano**: Se corrige un error de ortografia en el repository de Payment
+- **CU-86dufpn1a-Correccion-Pagos-JoseErnestoSamano**: Se suben cambios para la actualizacion de la lista de payments y para la parte de las parcialidades
+- **CU-86dufpn1a-Correccion-Pagos-JoseErnestoSamano**: Se actualizan algunos cambios para el listado de los clientes y para la parte de parcialidades
+
+## 0.86.3 (2024-09-11)
+
+### Fix
+
+- **added-space**: space is added
+- **changed-if**: if is changed
+- **deleted-space**: space is deleted
+- **86duk1jm7,-86duk3w3q-and-86duk3waw**: The code is refactored to obtain the token to send to S3 and to change the stat us of the invoice according to the credit note
+
+### Refactor
+
+- **tocken-s3**: se refactoriza el codigo para generar tocken para el s3
+
+## 0.86.2 (2024-09-11)
+
+### Fix
+
+- :bug: Se cambia Version del protobus
+- Eliminacion de RelationShip y correccion de joins en catalogos
+- se agrega join con contratos
+- correccion de filtros avanzados y paginado
+- correccion merge
+
+## 0.86.1 (2024-09-10)
+
+### Fix
+
+- Se corrige conflicto en billing-collect
+- Se suben cambios de area de negocio. Funcionalidad back terminada.
+- Se corrigieron errores de merge.
+- Se agregan cambios de Area-Negocio V1
+
+## 0.86.0 (2024-09-10)
+
+### Feat
+
+- **Se-agregaron-bjet_imouesto-e-serial_number**: en cat:_xe e invoices
+- **Cambios-objeto-impusto**: e invoice
+
+## 0.85.7 (2024-09-10)
+
+### Fix
+
+- Fixes to fields and validations
+- Fix in JSON
+
+## 0.85.6 (2024-09-09)
+
+### Fix
+
+- **CU-86dufpn1a-Correccion-Pagos-JoseErnestoSamano**: Se elimina CatTypeTaxesrepository
+
+## 0.85.5 (2024-09-09)
+
+### Fix
+
+- **CU-86dufpn1a-Correccion-Pagos-JoseErnestoSamano**: Se corrigen los cambios para cat_tax
+- **CU-86dufpn1a-Correccion-Pagos-JoseErnestoSamano**: se actualiza el cambio del repository para que se ejecute correctamente la nueva funcion para el evento de factura pagare
+- **CU-86dufpn1a-Correccion-Pagos-JoseErnestoSamano**: Se suben cambios para poder realizar la insercion en la relacion factura pagare
+- **CU-86dufpn1a-Correccion-Pagos-JoseErnestoSamano**: Se mueve la funcion de get_tax_number de el repository de promisory notes a una parte general donde se pueda reutilizar
+- **CU-86dufpn1a-Correccion-Pagos-JoseErnestoSamano**: Se sube una correcion en el worker
+- **CU-86dufpn1a-Correccion-Pagos-JoseErnestoSamano**: Se suben cambios para la parte de los montos de los pagos y en la parte de la parte de cereacion de pagos
+
+## 0.85.4 (2024-09-05)
+
+### Fix
+
+- Se quito metodo mal colocado.
+- Se corrige error reporsitoryPostmark en action.
+- Se guardan cambios antes de bajar de dev.
+
+## 0.85.3 (2024-09-05)
+
+### Fix
+
+- **CU-86dufpn1a-Correccion-Pagos-JoseErnestoSamano**: Se agrega la parte de la validacion de la depuraacion de Pagos y se agrega un cambio para que me devuelva la moneda correctamente
+
+## 0.85.2 (2024-09-04)
+
+### Fix
+
+- **changed-event-name**: event name is changed
+
+## 0.85.1 (2024-09-04)
+
+### Fix
+
+- **event-name**: billing-collect.credit-note.search.in is updated
+- **event-name**: billing-collect.all-catalog.list.in is updated
+- **event-name**: billing-collect.all-customer.list.in is updated
+- **event-name**: billing-collect.presigned-url-for-upload.get.in is updated
+- **event-name**: billing-collect.cat-series-by-company.search.in is updated
+- **event-name**: billing-collect.all-catalog.list.in is updated
+- **event-name**: billing-collect.all-customer.list.in is updated
+- **event-name**: billing-collect.presigned_url_for_upload.get.in is updated
+
+## 0.85.0 (2024-09-04)
+
+### Feat
+
+- Document cancellation
+
+### Fix
+
+- Changed function to a better one
+- Updated json
+
+## 0.84.2 (2024-09-04)
+
+### Fix
+
+- **CU-86dufpn1a-Correccion-Pagos-JoseErnestoSamano**: Se suben cambios para la tabla de Detalle de relacion con pagos
+
+## 0.84.1 (2024-09-04)
+
+### Fix
+
+- **CU_Update-Requirements_SAMP**: Actualizacion de versión de protobus
+
+## 0.84.0 (2024-09-03)
+
+### Feat
+
+- **se-añade-busqueda-para-polizas-que-pueden-cambiar-de-pago**: se añade un accion y una funcion en el repositorio
+
+### Fix
+
+- **actualizacion-de-ds-protobus**: actualizacion de ds-protobus
+- **merge-a-dev**: merge a dev
+- **correccion-de-status**: correcion de status
+
+## 0.83.1 (2024-09-03)
+
+### Fix
+
+- **deleted-space**: space is deleted
+- **cz-c**: added import
+- **changed-space**: space is deleted
+- **decimals**: heder has 4 decimals and 2 details
+
+## 0.83.0 (2024-09-02)
+
+### Feat
+
+- Document cancellation
+
+## 0.82.0 (2024-09-02)
+
+### Feat
+
+- **Se-atendieron-de-los-comments**: deL PR
+- **New-funcion**: for comicilio_fiscal and id_externo
+- **New-funcion-to-get-domicilio_fiscal-and-id_externo**: for xml invoice
+- **ADD-FUNCION-TO-GET-DOMICILIO_FISCAL-AND**: ID_EXTERNO
+
+## 0.81.4 (2024-08-30)
+
+### Fix
+
+- :bug: merge se actualiza version de protobus
+- :bug: Se actualiza version de protobus y se agregan campos en el servicio de customer
+
+## 0.81.3 (2024-08-30)
+
+### Fix
+
+- **CU-86dufpn1a-Correccion-Pagos-JoseErnestoSamano**: Se actualiza la version de ds-protobus en requirements.txt
+
+## 0.81.2 (2024-08-30)
+
+### Fix
+
+- **CU-86dufpn1a-Correccion-Pagos-JoseErnestoSamano**: Se suben cambios para el paginado
+- **CU-86dufpn1a-Correccion-Pagos-JoseErnestoSamano**: Se resuelven conflictos con dev
+- **CU-86dufpn1a-Correccion-Pagos-JoseErnestoSamano**: Se suben los cambios para Pagos
+- **CU-86dufpn1a-Correccion-Pagos-JoseErnestoSamano**: se resuelven conflictos con el merge de dev
+- **CU-86dufpn1a-Correccion-Pagos-JoseErnestoSamano**: se suben cambios para pagos
+- **CU-86ducexnz-Ajustes-Pagos-JoseErnestoSamano**: Se suben cambios agregando el depurador de pagos
+- **CU-86ducexnz-Ajustes-Pagos-JoseErnestoSamano**: se sube nueva version de requirements.txt
+- **CU-86ducexnz-Ajustes-Pagos-JoseErnestoSamano**: se resuelven conflictos para correr el worker
+
+## 0.81.1 (2024-08-28)
+
+### Fix
+
+- **added-spaces**: spaces are added
+- **changed-iva-name**: iva name is changed
+- **finished-bugs**: bugs solution are finished
+- **balance**: Invoices with a balance less than 0 are not displayed
+- **list-and-status-proccess-fixed**: list and status process fixes
+
 ## 0.81.0 (2024-08-28)
 
 ### Feat

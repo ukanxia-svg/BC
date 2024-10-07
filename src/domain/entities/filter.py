@@ -1,8 +1,13 @@
 from decimal import Decimal
 from pydantic import BaseModel, Field
 import uuid
-from typing import Optional
+from typing import List, Optional
 import datetime
+from domain.entities.catalogs.cat_object import CatObjects
+from domain.entities.catalogs.cat_status import CatStatus
+from domain.entities.base_entity import ModelBase
+from domain.entities.companies.company import CompanyNames, CompanyNamesRegimen
+
 
 
 class FilterBilling(BaseModel):
@@ -47,6 +52,11 @@ class FilterBilling(BaseModel):
     cat_type_tax_id: Optional[uuid.UUID] = Field(default=None)
     object_status_ids: Optional[list] = Field(default=None)
     customer_name_id: Optional[uuid.UUID] = Field(default=None)
+    customers_ids: Optional[list] = Field(default=[])
+    company_ids: Optional[list] = Field(default=[])
+    coin_ids: Optional[list] = Field(default=[])
+    uuid_postmark: Optional[uuid.UUID] = Field(default=None)
+
 
 class UpdateCustomer(BaseModel):
     associate: Optional[bool] = Field(default=0)
@@ -143,6 +153,7 @@ class FilterSubjects(BaseModel):
     document_type_id: Optional[uuid.UUID] = Field(default=None)
     subsidiary_id: Optional[uuid.UUID] = Field(default=None)
     object_status_id: Optional[uuid.UUID] = Field(default=None)
+    cat_document_type_id: Optional[uuid.UUID] = Field(default=None)
 
 
 class FilterContract(BaseModel):
@@ -178,6 +189,26 @@ class FilterPromissoryNote(BaseModel):
     date_init: Optional[str] = Field(default=None)
     date_end: Optional[str] = Field(default=None)
     promissory_note_id: Optional[uuid.UUID] = Field(default=None)
+
+class FilterBusinessAreas(BaseModel):
+    company_id: Optional[uuid.UUID] = Field(default=None)
+    subsidiary_id: Optional[uuid.UUID] = Field(default=None)
+    search_text: Optional[str] = Field(default=None)
+class FilterPaymentReceipt(BaseModel):
+    integration_payment_receipt_id: uuid.UUID = Field(default=None)
+    payment_id: uuid.UUID = Field(default=None)
+    invoice_id: uuid.UUID = Field(default=None)
+    rel_id: uuid.UUID = Field(default=None)
+    is_available: str = Field(default=None)
+
+class ObjectStatusFilter(ModelBase):
+    cat_object: CatObjects = Field(default=None)
+    status: List[CatStatus] = []
+    object_status_ids: List[str] = []
+
+class CompanyNamesRegimenFilter(ModelBase):
+    company_name: CompanyNames = Field(default=None)
+    company_name_regimen: List[CompanyNamesRegimen] = []
 
 
 class FilterInvoicesByCompanyClientYear(BaseModel):

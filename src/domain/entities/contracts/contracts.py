@@ -13,6 +13,7 @@ class Contract(ModelBase, table=True):
     __table_args__ = {"schema": SCHEMA_BILLING, "extend_existing": True}
     __primary_key_name__ = "contract_id"
     contract_id: Optional[uuid.UUID] = Field(primary_key=True, default=None)
+    contract_integration_id: Optional[uuid.UUID] = Field(default=None)
     name: Optional[str] = Field(default=None)
     short_name: Optional[str] = Field(default=None)
     long_name: Optional[str] = Field(default=None)

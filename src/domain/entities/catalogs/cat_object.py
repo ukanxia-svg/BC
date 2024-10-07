@@ -1,8 +1,9 @@
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, List
 import uuid
 from sqlmodel import Field, Relationship
 from domain.entities.base_entity import ModelBase
 from domain.utils.constants import SCHEMA_BILLING
+
 
 if TYPE_CHECKING:
     from domain.entities.catalogs.object_status import ObjectStatus

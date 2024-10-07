@@ -3,7 +3,8 @@ from sqlalchemy.orm import joinedload
 from domain.entities.catalogs.cat_object import CatObjects
 from domain.entities.catalogs.cat_status import CatStatus
 from domain.entities.catalogs.object_status import ObjectStatus
-from domain.entities.companies.company import Company
+from domain.entities.catalogs.subsidiary_companies import *
+from domain.entities.companies.company import Company, CompanyNames, CompanyNamesRegimen
 from domain.entities.companies.products import Products
 from domain.entities.companies.company_products import CompanyProducts
 from domain.entities.companies.company_product_subsidiary import (
@@ -303,29 +304,9 @@ class CompanyRepository(BaseRepository):
         query = select(Company.issuing_company_id).where(Company.company_id == company_id)
 
         return self.session_manager.session.exec(query).one()
-    
-    def company_add(self, company: Company):
-        self.session_manager.session.add(company)
-        self.session_manager.session.flush()
 
     def company_product_add(self, company_product: CompanyProducts):
         self.session_manager.session.add(company_product)
-        self.session_manager.session.flush()
-
-    def company_update(self, company: Company):
-        query = update(Company).where(Company.company_id == company.company_id).values(
-            name=company.name,
-            short_name=company.short_name,
-            long_name=company.long_name,
-            object_status_id=company.object_status_id,
-            created_by=company.created_by,
-            updated_by=company.updated_by,
-            society=company.society,
-            zip_code=company.zip_code,
-            issuing_company_id=company.issuing_company_id,
-            ri=company.ri,
-            regimen_fiscal_id=company.regimen_fiscal_id,
-        )
         self.session_manager.session.flush()
 
     def company_product_update(self, company_id: str, company_products: List[dict]):
@@ -356,3 +337,103 @@ class CompanyRepository(BaseRepository):
         for company_product in new_company_products:
             company_product.company_id = company_id
             self.company_product_add(company_product)
+
+    def company_add(self, company: Company):
+        self.session_manager.session.add(company)
+        self.session_manager.session.flush()
+
+    def company_update(self, company: Company):
+        query = update(Company).where(Company.company_id == company.company_id).values(
+            name=company.name,
+            short_name=company.short_name,
+            long_name=company.long_name,
+            object_status_id=company.object_status_id,
+            group_id = company.group_id,
+            society=company.society,
+            zip_code=company.zip_code,
+            issuing_company_id=company.issuing_company_id,
+            ri=company.ri,
+            regimen_fiscal_id=company.regimen_fiscal_id,
+            cat_business_line_id = company.cat_business_line_id,
+            updated_by = company.updated_by,
+            updated_at = company.updated_at
+        )
+        self.session_manager.session.exec(query)
+        self.session_manager.session.flush()
+    
+    def subsidiary_company_add(self, subsidiary_company: SubsidiaryCompanies):
+        self.session_manager.session.add(subsidiary_company)
+        self.session_manager.session.flush()
+
+    def subsidiary_company_update(self, subsidiary_company: SubsidiaryCompanies):
+        query = update(SubsidiaryCompanies).where(SubsidiaryCompanies.subsidiary_company_id == subsidiary_company.subsidiary_company_id
+            ).values(
+            subsidiary_id = subsidiary_company.subsidiary_id,
+            company_id = subsidiary_company.company_id,
+            object_status_id = subsidiary_company.object_status_id,
+            society = subsidiary_company.society,
+            updated_by = subsidiary_company.updated_by,
+            updated_at = subsidiary_company.updated_at
+        )
+        self.session_manager.session.exec(query)
+        self.session_manager.session.flush()
+
+    def subsidiary_company_business_add(self, subsidiary_company_business: SubsidiaryCompanyBusiness):
+        self.session_manager.session.add(subsidiary_company_business)
+        self.session_manager.session.flush()
+    
+    def subsidiary_company_business_update(self, subsidiary_company_business: SubsidiaryCompanyBusiness):
+        query = update(SubsidiaryCompanyBusiness).where(
+            SubsidiaryCompanyBusiness.subsidiary_company_business_id == subsidiary_company_business.subsidiary_company_business_id
+            ).values(
+            subsidiary_company_id = subsidiary_company_business.subsidiary_company_id,
+            business_area_id = subsidiary_company_business.business_area_id,
+            object_status_id = subsidiary_company_business.object_status_id,
+            updated_by = subsidiary_company_business.updated_by,
+            updated_at = subsidiary_company_business.updated_at
+        )
+        self.session_manager.session.exec(query)
+        self.session_manager.session.flush()
+    
+    def company_names_add(self, company_names: CompanyNames):
+        self.session_manager.session.add(company_names)
+        self.session_manager.session.flush()
+
+    def company_names_update(self, company_names: CompanyNames):
+        query = update(CompanyNames).where(CompanyNames.company_name_id == company_names.company_id).values(
+            name = company_names.name,
+            short_name = company_names.short_name,
+            long_name = company_names.long_name,
+            company_id = company_names.company_id,
+            object_status_id = company_names.object_status_id,
+            rfc = company_names.rfc,
+            updated_by = company_names.updated_by,
+            updated_at = company_names.updated_at
+        )
+        self.session_manager.session.exec(query)
+        self.session_manager.session.flush()
+    
+    def company_names_regimen_add(self, company_names_regimen: CompanyNamesRegimen):
+        self.session_manager.session.add(company_names_regimen)
+        self.session_manager.session.flush()
+
+    def company_names_regimen_update(self, company_names_regimen: CompanyNamesRegimen):
+        query = update(CompanyNamesRegimen).where(
+            CompanyNamesRegimen.company_name_regimen_id == company_names_regimen.company_name_regimen_id
+            ).values(
+            company_name_id = company_names_regimen.company_name_id,
+            cat_regimenfiscal_sat_id = company_names_regimen.cat_regimenfiscal_sat_id,
+            object_status_id = company_names_regimen.object_status_id,
+            updated_by = company_names_regimen.updated_by,
+            updated_at = company_names_regimen.updated_at
+        )
+        self.session_manager.session.exec(query)
+        self.session_manager.session.flush()
+    
+    def query(self, query):
+        self.session_manager.session.exec(query)
+        self.session_manager.session.flush()
+        
+    def list(self, query):
+        response = self.session_manager.session.exec(query)
+        return response.all()

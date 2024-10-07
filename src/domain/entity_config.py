@@ -1,4 +1,5 @@
 from domain.entities.catalogs.cat_catalogo_paises_sat import CatCatalogoPaisesSat
+from domain.entities.catalogs.cat_clave_unidad_subsidiary import CatClaveunidadSubsidiary
 from domain.entities.catalogs.cat_claveunidad_sat import CatClaveunidadSat
 from domain.entities.catalogs.cat_documents_type import CatDocumentsType
 from domain.entities.catalogs.cat_formapago_sat import CatFormaPagoSat
@@ -35,11 +36,13 @@ from domain.entities.catalogs.cat_sansa_destinities import CatSansaDestinities
 from domain.entities.catalogs.cat_sansa_passengers import CatSansaPassengers
 from domain.entities.catalogs.cat_sansa_tripulations import CatSansaTripulations
 from domain.entities.catalogs.cat_sansa_rates import CatSansaRates
+from domain.entities.catalogs.subsidiary_taxes import SubsidiaryTaxes
 from domain.entities.invoice.flight_plan import FlightPlan
 from domain.entities.catalogs.cat_invoice_operation_class import (
     CatInvoiceOperationClass,
 )
 from domain.entities.catalogs.cat_series import CatSeries
+from domain.entities.invoice.subsidiary_invoice_types import SubsidiaryInvoiceTypes
 from domain.repositories.catalogs.cat_invoice_subcategories_repository import (
     CatInvoiceSubTypesRepository,
 )
@@ -55,7 +58,6 @@ from domain.repositories.catalogs.cat_sansa_rates_repository import (
 from domain.repositories.catalogs.cat_tax_repository import CatTaxesRepository
 from domain.repositories.catalogs.cat_series_repository import CatSeriesRepository
 from domain.repositories.catalogs.cat_years_repository import CatYearsRepository
-from domain.entities.catalogs.subsidiary_invoice_types import SubsidiaryInvoiceTypes
 from domain.entities.catalogs.cat_years import CatYears
 from domain.repositories.invoice.filtered_invoice_repository import FilteredInvoiceRepository
 from domain.repositories.Contract.filtered_contract_repository import FilteredContractRepository
@@ -98,6 +100,8 @@ MODEL_MAP = {
     "CatSeries": CatSeries,
     "SubsidiaryInvoiceTypes": SubsidiaryInvoiceTypes,
     "CatYears": CatYears,
+    "SubsidiaryTaxes": SubsidiaryTaxes,
+    "CatClaveunidadSubsidiary": CatClaveunidadSubsidiary,
 }
 
 REPOSITORY_MAP = {

@@ -1,0 +1,160 @@
+from sqlalchemy import update
+from domain.entities.customers.customer_address_integration import CustomerAddressIntegration
+from domain.entities.customers.customer_names_integration import CustomerNamesIntegration, CustomerNamesRegimenIntergation
+from domain.entities.customers.customers_integration import CustomerAccountsIntegration, CustomersIntegration, SharedCustomersIntegration
+
+
+class CustomerIntegrationRepository:
+    def __init__(self, session_manager) -> None:
+        self.session_manager = session_manager
+
+    def customer_integration_add(self, customer: CustomersIntegration):
+        self.session_manager.session.add(customer)
+        self.session_manager.session.flush()
+
+    def customer_integration_update(self, customer: CustomersIntegration):
+        query = update(CustomersIntegration).where(CustomersIntegration.customer_integration_id == customer.customer_integration_id).values(
+            name=customer.name,
+            short_name=customer.short_name,
+            long_name=customer.long_name,
+            rfc=customer.rfc,
+            zip_code=customer.zip_code,
+            object_id=customer.object_id,
+            status_id=customer.status_id,
+            object_status_id=customer.object_status_id,
+            cat_region_id=customer.cat_region_id,
+            cat_country_id=customer.cat_country_id,
+            cat_state_id=customer.cat_state_id,
+            subsidiary_id=customer.subsidiary_id,
+            customer_email_1=customer.customer_email_1,
+            customer_email_2=customer.customer_email_2,
+            customer_phone_1=customer.customer_phone_1,
+            customer_phone_2=customer.customer_phone_2,
+            reference_key=customer.reference_key,
+            customer_parent_id=customer.customer_parent_id,
+            customer_special=customer.customer_special,
+            customer_diamond=customer.customer_diamond,
+            cat_customer_classification_id=customer.cat_customer_classification_id,
+            account_sap_cie=customer.account_sap_cie,
+            fundation_date=customer.fundation_date,
+            customer_slogan=customer.customer_slogan,
+            customer_logo=customer.customer_logo,
+            customer_history=customer.customer_history,
+            cofepris_permission_number=customer.cofepris_permission_number
+        )
+        self.session_manager.session.execute(query)
+        self.session_manager.session.flush() 
+
+class CustomerAccountsIntegrationRepository:
+    def __init__(self, session_manager) -> None:
+        self.session_manager = session_manager
+    
+    def customer_account_integration_add(self, customer_account: CustomerAccountsIntegration):
+        self.session_manager.session.add(customer_account)
+        self.session_manager.session.flush()
+
+    def customer_account_integration_update(self, customer_account: CustomerAccountsIntegration):
+        query = update(CustomerAccountsIntegration).where(CustomerAccountsIntegration.customer_account_integration_id == customer_account.customer_account_integration_id).values(
+            account_group_sap_id=customer_account.account_group_sap_id,
+            customer_integration_id=customer_account.customer_integration_id,
+            account_sap=customer_account.account_sap,
+            sap_account=customer_account.sap_account,
+            associated_account=customer_account.associated_account,
+            account_sap_final=customer_account.account_sap_final,
+            object_status_id=customer_account.object_status_id
+        )
+        self.session_manager.session.execute(query)
+        self.session_manager.session.flush()
+
+class SharedCustomerIntegrationRepository:
+    def __init__(self, session_manager) -> None:
+        self.session_manager = session_manager
+
+    def shared_customer_integration_add(self, shared_customer: SharedCustomersIntegration):
+        self.session_manager.session.add(shared_customer)
+        self.session_manager.session.flush()
+
+    def shared_customer_integration_update(self, shared_customer: SharedCustomersIntegration):
+        query = update(SharedCustomersIntegration).where(SharedCustomersIntegration.shared_customer_integration_id == shared_customer.shared_customer_integration_id).values(
+            shared_customer_integration_id=shared_customer.shared_customer_integration_id,
+            object_status_id=shared_customer.object_status_id,
+            reference_key=shared_customer.reference_key,
+        )
+        self.session_manager.session.execute(query)
+        self.session_manager.session.flush()
+
+class CustomerNamesIntegrationRepository:
+    def __init__(self, session_manager) -> None:
+        self.session_manager = session_manager
+
+    def customer_name_add(self, customer_name: CustomerNamesIntegration):
+        self.session_manager.session.add(customer_name)
+        self.session_manager.session.flush()
+
+    def customer_name_update(self, customer_name: CustomerNamesIntegration):
+        query = update(CustomerNamesIntegration).where(CustomerNamesIntegration.customer_name_integration_id == customer_name.customer_name_integration_id).values(
+            name=customer_name.name,
+            short_name=customer_name.short_name,
+            long_name=customer_name.long_name,
+            customer_integration_id=customer_name.customer_integration_id,
+            rfc=customer_name.rfc,
+            object_status_id=customer_name.object_status_id,
+            subsidiary_id=customer_name.subsidiary_id,
+            updated_by=customer_name.updated_by,
+            updated_at=customer_name.updated_at
+        )
+        self.session_manager.session.execute(query)
+        self.session_manager.session.flush()
+
+class CustomerNameRegimenIntegrationRepository:
+    def __init__(self, session_manager) -> None:
+        self.session_manager = session_manager
+
+    def customer_name_regimen_integration_add(self, customer_name_regimen: CustomerNamesRegimenIntergation):
+        self.session_manager.session.add(customer_name_regimen)
+        self.session_manager.session.flush()
+
+    def customer_name_regimen_integration_update(self, customer_name_regimen: CustomerNamesRegimenIntergation):
+        query = update(CustomerNamesRegimenIntergation).where(CustomerNamesRegimenIntergation.customer_name_regimen_integration_id == customer_name_regimen.customer_name_regimen_integration_id).values(
+            customer_name_integration_id=customer_name_regimen.customer_name_integration_id,
+            cat_regimenfiscal_sat_id=customer_name_regimen.cat_regimenfiscal_sat_id,
+            updated_by=customer_name_regimen.updated_by,
+            updated_at=customer_name_regimen.updated_at
+        )
+        self.session_manager.session.execute(query)
+        self.session_manager.session.flush()
+
+class CustomerAddressIntegrationRepository:
+    def __init__(self, session_manager) -> None:
+        self.session_manager = session_manager
+       
+    def customer_address_integration_add(self, customer_address: CustomerAddressIntegration):
+        self.session_manager.session.add(customer_address)
+        self.session_manager.session.flush()
+    
+    def customer_address_integration_update(self, customer_address: CustomerAddressIntegration):
+        query = update(CustomerAddressIntegration).where(CustomerAddressIntegration.customer_address_integration_id == customer_address.customer_address_integration_id).values(
+            name=customer_address.name,
+            short_name=customer_address.short_name,
+            long_name=customer_address.long_name,
+            cat_customer_address_type_id=customer_address.cat_customer_address_type_id,
+            object_status_id=customer_address.object_status_id,
+            customer_name_integration_id=customer_address.customer_name_integration_id,
+            cat_region_id=customer_address.cat_region_id,
+            cat_country_id=customer_address.cat_country_id,
+            cat_state_id=customer_address.cat_state_id,
+            cat_city_id=customer_address.cat_city_id,
+            cat_municipality_id=customer_address.cat_municipality_id,
+            cat_zip_id=customer_address.cat_zip_id,
+            cat_neighborhood_id=customer_address.cat_neighborhood_id,
+            subsidiary_id=customer_address.subsidiary_id,
+            numinside=customer_address.numinside,
+            numoutside=customer_address.numoutside,
+            street=customer_address.street,
+            phone_1=customer_address.phone_1,
+            phone_2=customer_address.phone_2,
+            email_1=customer_address.email_1,
+            email_2=customer_address.email_2
+        )
+        self.session_manager.session.execute(query)
+        self.session_manager.session.flush()

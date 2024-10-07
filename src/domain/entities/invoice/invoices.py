@@ -61,12 +61,12 @@ class Invoices(ModelBase, table=True):
     cat_moneda_sat_id: uuid.UUID = Field(
         default=None, foreign_key=f"{SCHEMA_BILLING}.cat_moneda_sat.cat_moneda_sat_id"
     )
+    business_area_id: uuid.UUID = Field(default=None)
     business_area: str = Field(default=None)
     observations: str = Field(default=None)
     exchange_rate: str = Field(default=None)
     payment_condition: str = Field(default=None)
     cost_center: str = Field(default=None)
-    status: str = Field(exclude=True)
     is_electronic: str = Field(default=None)
     requesting_user: str = Field(default=None)
     discount: str = Field(default=None)
@@ -76,6 +76,23 @@ class Invoices(ModelBase, table=True):
     )
     created_by: str = Field(default=None)
     updated_by: str = Field(default=None)
+    date_maturity: Optional[date] = Field(default=None)
+    date_block_customer: Optional[date] = Field(default=None)
+    date_printed: str = Field(default=None)
+    is_printed: bool = Field(default=False)
+    cat_motivocancelacion_sat_id: Optional[uuid.UUID] = Field(
+        default=None, foreign_key=f"{SCHEMA_BILLING}.cat_motivocancelacion_sat.cat_motivocancelacion_sat_id"
+    )
+    cancellation_user: Optional[str] = Field(default=None)
+    date_cancel: Optional[date] = Field(default=None)
+    cancellation_reason: Optional[str] = Field(default=None)
+    cat_reasons_cancellation_id: Optional[uuid.UUID] = Field(
+        default=None, foreign_key=f"{SCHEMA_BILLING}.cat_reasons_cancellation.cat_reasons_cancellation_id"
+    )
+    reason_cancellation_forced: Optional[str] = Field(default=None)
+    serial_number: str = Field(default=None)
+    identificacion_trib: str = Field(default=None)
+
     link_invoices_detail: list["InvoiceDetails"] = Relationship(
         back_populates="invoice_data_detail"
     )
@@ -100,7 +117,3 @@ class Invoices(ModelBase, table=True):
         back_populates="invoice_cuenta"
     )
     link_addenda_header_invoice: list["RegistersAddendasHeaders"] = Relationship( back_populates="addenda_header_invoice" )
-    date_maturity: Optional[date] = Field(default=None)
-    date_block_customer: Optional[date] = Field(default=None)
-    date_printed: str = Field(default=None)
-    is_printed: bool = Field(default=False)
