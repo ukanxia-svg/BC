@@ -1,3 +1,10 @@
+## 0.105.2 (2024-10-08)
+
+### Fix
+
+- **CU_fix-filtro-por-fechas-Pagos_SAMP**: Actualizacionde estatus del pago parcialidades
+- **CU_fix-filtro-por-fechas-Pagos_SAMP**: Se corrige el formato de fecha para filtro between
+
 ## 0.105.1 (2024-10-08)
 
 ### Fix
