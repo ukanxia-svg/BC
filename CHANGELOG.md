@@ -1,3 +1,13 @@
+## 0.105.0 (2024-10-08)
+
+### Feat
+
+- **guardado-de-xml-en-mongo**: se cre un funcion para guardar el xml en mongo
+
+### Fix
+
+- **se-añade-fecha**: se añade fecha
+
 ## 0.104.0 (2024-10-08)
 
 ### Feat
