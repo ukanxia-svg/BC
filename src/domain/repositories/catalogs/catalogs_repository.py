@@ -1,13 +1,7 @@
 from domain.entities.catalogs.cat_claveunidad_sat import CatClaveunidadSat
 from domain.entities.catalogs.cat_taxes import CatTaxes
-from domain.entities.companies.company import Company
-from domain.entities.companies.products import Products
-from domain.entities.companies.company_products import CompanyProducts
-from domain.entities.companies.company_product_subsidiary import (
-    CompanyProductSubsidiary,
-)
-from domain.entities.catalogs.cat_regimenfiscal_sat import CatRegimenfiscalSat
 from domain.entities.catalogs.cat_invoicing_types import CatInvoicingTypes
+from domain.entities.invoice.subsidiary_invoice_types import SubsidiaryInvoiceTypes
 
 from sqlmodel import select, or_, func
 from typing import List, Optional
@@ -47,28 +41,29 @@ class CatalogsRepository:
                     query = query.where(model_class.subsidiary_id == subsidiary_id)
 
                 #  query
-                intances = self.session_manager.session.exec(query).all()
+                instances = self.session_manager.session.exec(query).all()
 
                 #  model_class 
                 if model_class_name == "SubsidiaryInvoiceTypes":
+                    query = (
+                        select(SubsidiaryInvoiceTypes, CatInvoicingTypes)
+                        .join(CatInvoicingTypes, SubsidiaryInvoiceTypes.cat_invoice_type_id == CatInvoicingTypes.cat_invoice_type_id)
+                        .where(SubsidiaryInvoiceTypes.object_status_id == status)
+                    )
                     
-                    subsidiary_invoice_type_details = [(instance.cat_invoice_type_id, instance.subsidiary_id) for instance in intances]
-                    cat_invoice_type_ids = [details[0] for details in subsidiary_invoice_type_details]
-
-                    if cat_invoice_type_ids:
-                        cat_invoice_types_query = select(CatInvoicingTypes).where(CatInvoicingTypes.cat_invoice_type_id.in_(cat_invoice_type_ids))
-                        cat_invoice_types_instances = self.session_manager.session.exec(cat_invoice_types_query).all()
-
-                        cat_invoicing_types_results = []
-                        for cat_invoice_type_instance in cat_invoice_types_instances:
-                            subsidiary_ids = [details[1] for details in subsidiary_invoice_type_details if details[0] == cat_invoice_type_instance.cat_invoice_type_id]
-                            for sub_id in subsidiary_ids:
-                                result = cat_invoice_type_instance.model_dump()
-                                result['subsidiary_id'] = sub_id
-                                cat_invoicing_types_results.append(result)
-                        
-                        results['CatInvoicingTypes'] = cat_invoicing_types_results
+                    instances = self.session_manager.session.exec(query).all()
+                    results[model_class_name] = [
+                        {
+                            "subsidiary_id": subsidiary.subsidiary_id,
+                            "object_status_id": subsidiary.object_status_id,
+                            "cat_invoice_type_id": subsidiary.cat_invoice_type_id,
+                            "subsidiary_invoice_type_id": subsidiary.subsidiary_invoice_type_id,
+                            "long_name": cat_invoice.long_name  
+                        }
+                        for subsidiary, cat_invoice in instances]
                 else:
-                    results[model_class_name] = [instance.model_dump() for instance in intances]
-                    
+                    query = select(model_class).where(model_class.object_status_id == status)
+                    instances = self.session_manager.session.exec(query).all()
+                    results[model_class_name] = [instance.model_dump() for instance in instances]
+
         return results

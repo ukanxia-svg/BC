@@ -228,7 +228,7 @@ class CompanyRepository(BaseRepository):
         results = self.session_manager.session.exec(query).all()
 
         formatted_results = []
-        print(company, "company")
+        # print(company, "company")
         for company in results:
             formatted_results.append(
                 {

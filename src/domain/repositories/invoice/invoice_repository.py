@@ -4,7 +4,7 @@ from result import Err, Ok
 from datetime import datetime
 from sqlmodel import select, func
 from sqlalchemy.orm import aliased
-from sqlalchemy import Table, MetaData, case
+from sqlalchemy import Table, MetaData, case, extract
 
 from domain.entities.catalogs.cat_formapago_sat import CatFormaPagoSat
 from domain.entities.catalogs.cat_metodopago_sat import CatMetodoPagoSat
@@ -27,6 +27,7 @@ from utils.ModelsResponses.invoice import InvoicesOutput
 from domain.entities.catalogs.cat_series import CatSeries
 from domain.entities.customers.customers import Customers
 from domain.entities.customers.customer_address import CustomerAddress
+from domain.entities.invoice.invoice_classification import InvoiceClassification
 from domain.entities.catalogs.cat_status import CatStatus
 from domain.strategies.invoice_strategy import InvoiceStrategy
 from domain.utils.data_sanitization_utils import sanatize_data
@@ -59,9 +60,9 @@ from domain.entities.credit.credit import (
 )
 from domain.entities.filter import (
     FilterInvoiceForCFDIRelationship,
-    FilterPolicyByClassification,
-)
+    FilterPolicyByClassification)
 from domain.utils.data_sanitization_utils import deep_type_to_string
+from typing import List
 
 logger = logging.getLogger(__name__)
 
@@ -238,6 +239,7 @@ class InvoiceRepository(BaseRepository):
                                 InvoiceDetails.unit_price,
                                 InvoiceDetails.discount.label('discount_1'),
                                 InvoiceDetails.description,
+                                InvoiceDetails.cost_center,
                                 CatProductosServiciosSat.descripcion.label("producto_servicio_description"),
                                 CatClaveunidadSat.description.label("unidad_description"),
                                 CatClaveunidadSat.cat_claveunidad_sat_id,
@@ -454,6 +456,60 @@ class InvoiceRepository(BaseRepository):
                         logger.error(f"Error fetching invoice details: {str(e)}")
                         return {"error": f"Unexpected error: {str(e)}"}
 
+
+    def update_invoice(self, updatedInvoice: Invoices, updatedDetails: List[InvoiceDetails], updatedClassification: InvoiceClassification):
+        queryInvoices = select(Invoices).where(Invoices.invoice_id == updatedInvoice.invoice_id)
+        currInvoice = self.session_manager.session.exec(queryInvoices).one()
+        currInvoice.cost_center = updatedInvoice.cost_center
+        timezone = "America/Mexico_City"
+        currInvoice.updated_at = pendulum.now(timezone)
+
+        for detail_data in updatedDetails:
+            queryDetails = select(InvoiceDetails).where(InvoiceDetails.invoice_detail_id == detail_data.invoice_detail_id)
+            currDetail = self.session_manager.session.exec(queryDetails).one()
+            currDetail.cost_center = detail_data.cost_center
+            timezone = "America/Mexico_City"
+            currDetail.updated_at = pendulum.now(timezone)
+            self.session_manager.session.merge(currDetail)
+
+        queryClassification = select(InvoiceClassification).where(InvoiceClassification.invoice_id == updatedInvoice.invoice_id)
+        currClassification = self.session_manager.session.exec(queryClassification).one()
+        currClassification.cat_payment_invoice_id = updatedClassification.cat_payment_invoice_id
+        currClassification.cat_invoice_type_id = updatedClassification.cat_invoice_type_id
+        currClassification.cat_invoice_subcategory_id = updatedClassification.cat_invoice_subcategory_id
+        currClassification.cat_invoice_operation_class_id = updatedClassification.cat_invoice_operation_class_id
+        timezone = "America/Mexico_City"
+        currClassification.updated_at = pendulum.now(timezone)
+
+        self.session_manager.session.merge(currClassification)
+        self.session_manager.session.commit()
+
+        self.session_manager.session.refresh(currInvoice)
+        self.session_manager.session.refresh(currClassification)
+
+
+        
+    def get_invoice_classification_by_invoice_id(self, invoice_id):
+
+        invoice_classification = InvoiceClassification.__table__
+
+
+        stmt = (
+            select(
+                invoice_classification.c.invoice_id,
+                invoice_classification.c.invoice_classification_id,
+                invoice_classification.c.cat_invoice_type_id,
+                invoice_classification.c.cat_invoice_subcategory_id,
+                invoice_classification.c.cat_invoice_operation_class_id,
+                invoice_classification.c.cat_payment_invoice_id,
+                invoice_classification.c.object_status_id,
+               
+            )
+            .select_from(invoice_classification)
+            .where(invoice_classification.c.invoice_id == invoice_id)
+        )
+        results = self.session.session.execute(stmt).fetchall()
+        return results
 
     def get_invoices_base_all(self):
         invoices = Invoices.__table__
@@ -1381,11 +1437,3 @@ class InvoiceBalanceRepository:
         except Exception as e:
             logging.error(f"get_relationship_payment_invoice_detail: {e}")
             return Err(ErrorMessage.INVOICE_BALANCE_NOT_FOUND.value)
-
-
-class InvoiceExternalsData:
-    def __init__(self, mongo_client) -> None:
-        self.mongo_client = mongo_client
-
-    def add_invoice_externals_data(self, collection_name, data):
-        self.mongo_client.insert_document(collection_name, data)

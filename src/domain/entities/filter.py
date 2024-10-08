@@ -189,6 +189,7 @@ class FilterPromissoryNote(BaseModel):
     date_init: Optional[str] = Field(default=None)
     date_end: Optional[str] = Field(default=None)
     promissory_note_id: Optional[uuid.UUID] = Field(default=None)
+
 class FilterBusinessAreas(BaseModel):
     company_id: Optional[uuid.UUID] = Field(default=None)
     subsidiary_id: Optional[uuid.UUID] = Field(default=None)
@@ -208,3 +209,23 @@ class ObjectStatusFilter(ModelBase):
 class CompanyNamesRegimenFilter(ModelBase):
     company_name: CompanyNames = Field(default=None)
     company_name_regimen: List[CompanyNamesRegimen] = []
+
+
+class FilterInvoicesByCompanyClientYear(BaseModel):
+    customer_id: Optional[uuid.UUID] = Field(default=None)
+    company_id: Optional[uuid.UUID] = Field(default=None)
+    subsidiary_id: Optional[uuid.UUID] = Field(default=None)
+    year: Optional[str] = Field(default=None)  
+    invoice_id: Optional[uuid.UUID] = Field(default=None)
+
+class FilterContractsByCompanyClientYear(BaseModel):
+    customer_id: Optional[uuid.UUID] = Field(default=None)
+    company_id: Optional[uuid.UUID] = Field(default=None)
+    subsidiary_id: Optional[uuid.UUID] = Field(default=None)
+    year: Optional[str] = Field(default=None)  
+    contract_id: Optional[uuid.UUID] = Field(default=None)
+    short_name: Optional[uuid.UUID] = Field(default=None)
+
+class FilterContractsInvoiceByInvoiceId(BaseModel):
+    contract_id: Optional[uuid.UUID] = Field(default=None)
+    
