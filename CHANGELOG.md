@@ -1,3 +1,11 @@
+## 0.105.1 (2024-10-08)
+
+### Fix
+
+- se guarda el nombre de la razon social
+- cambios en repica de contratos y pagares
+- se cambia la forma de procesar los eventos de contratos
+
 ## 0.105.0 (2024-10-08)
 
 ### Feat
