@@ -37,7 +37,6 @@ from domain.repositories.invoice.cat_invoices_outer_id import CatInvoicesOuterId
 from domain.repositories.cfdis.cfdis import CFDIRepository
 from domain.repositories.not_air_sales.not_air_sales import NotAirSalesRepository
 from domain.repositories.Contract.contract import ContractRepository
-from domain.repositories.invoice.invoice_repository import InvoiceExternalsData
 from domain.utils.constants import ErrorCode, Subsidiaries
 from result import Ok, Err
 from domain.utils.constants import TZ
@@ -103,7 +102,7 @@ from domain.repositories.companies.subsidiary import SubsidiariesRepository
 from domain.utils.data_sanitization_utils import deep_type_to_string
 from domain.utils.response_message import ErrorMessage, OkMessage
 from infrastructure.no_sql_session import NoSQLSessionManager
-from domain.repositories.mongo.mongo_manager import MongoDBClient
+from domain.repositories.mongo.mongo_manager import MongoManger
 from domain.repositories.mongo.mongo_parce_uuid import is_valid_uuid
 from datetime import datetime
 from bson.binary import Binary
@@ -743,13 +742,19 @@ def create_data_set_send(
             body=body_set,
             electronic_postmark=electronic_postmark_transfer,
         )
+        
+        xml_data = deep_type_to_string(xml_set.model_dump())
+        
         print("------------------------")
-        logger.info(f"{deep_type_to_string(xml_set.model_dump())}")
+        logger.info(f"{deep_type_to_string(xml_data)}")
         print("------------------------")
 
-        DOMAIN_EVENTS["billing-collect.invoice.create.in"][0]["data"] = (
-            deep_type_to_string(xml_set.model_dump())
-        )
+        DOMAIN_EVENTS["billing-collect.invoice.create.in"][0]["data"] = xml_data
+
+        with NoSQLSessionManager(SCHEMA_BILLING) as session_manager:
+            repository = MongoManger(session_manager)
+            repository.insert_one("XML", xml_data)
+        
         return electronic_next_val
 
     except Exception as e:
@@ -1146,14 +1151,13 @@ def invoice_external_created(data, context):
         }
 
         with NoSQLSessionManager(SCHEMA_BILLING) as session_manager:
-            mongo_client = MongoDBClient(session_manager.db)
-            invoice_external_repository = InvoiceExternalsData(mongo_client)
+            repository = MongoManger(session_manager)
 
-            invoice_external_repository.add_invoice_externals_data(
+            repository.insert_one(
                 "consolidated_invoices", consolidated_data
             )
 
-            return Ok(OkMessage.SUCCESS.value)
+            return Ok(OkMessage.SUCCESSFUL_OPERATION.value)
 
     except ValueError as e:
         logger.error(f"ValueError in invoice_external_created: {str(e)}")

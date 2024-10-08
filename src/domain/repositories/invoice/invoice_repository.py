@@ -1437,14 +1437,3 @@ class InvoiceBalanceRepository:
         except Exception as e:
             logging.error(f"get_relationship_payment_invoice_detail: {e}")
             return Err(ErrorMessage.INVOICE_BALANCE_NOT_FOUND.value)
-
-
-class InvoiceExternalsData:
-    def __init__(self, mongo_client) -> None:
-        self.mongo_client = mongo_client
-
-    def add_invoice_externals_data(self, collection_name, data):
-        self.mongo_client.insert_document(collection_name, data)
-
-
-
