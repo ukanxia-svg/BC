@@ -84,6 +84,9 @@ def customer_create_in(information, context):
 
         customer_name["created_by"] = usuario
         customer_name["created_at"] = pendulum.now(tz=TZ)
+        if "name" in customer_name:
+            customer_name["customer_name"] = customer_name.pop("name")
+
         data_customer_name = CustomerNames(**customer_name)
         customer_name_repository.customer_name_add(data_customer_name)
 
@@ -141,6 +144,9 @@ def customer_update(information, context):
         customer_name["updated_by"] = usuario
         customer_name["created_at"] = pendulum.now(tz=TZ)
         customer_name["updated_at"] = pendulum.now(tz=TZ)
+        if "name" in customer_name:
+            customer_name["customer_name"] = customer_name.pop("name")
+            
         data_customer_name = CustomerNames(**customer_name)
         customer_name_repository.customer_name_update(data_customer_name)
         
