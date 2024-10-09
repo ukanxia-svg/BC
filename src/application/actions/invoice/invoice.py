@@ -22,6 +22,8 @@ from domain.entities.invoice.invoice_externals import (
     RelationInvoicesExternal,
 )
 from domain.entities.invoice.not_air_sales import NotAirSaleInvoices
+from domain.entities.contracts.balances_contracts import balances_contracts
+from domain.entities.filter import FilterContract
 from domain.repositories.addendas.addendas import RegisterAddendasRepository
 from domain.repositories.catalogs.cat_object import CatObjectRepository
 from domain.repositories.catalogs.cat_tax_repository import CatTaxesRepository
@@ -30,12 +32,13 @@ from domain.repositories.electronic_postmark.electronic_postmark import (
     ElectronicPostmarkRepository,
 )
 from domain.repositories.flat_fees.flat_fee import FlatFeeRepository
-from domain.repositories.invoice.invoice_repository import InvoiceRepository
+from domain.repositories.invoice.invoice_repository import (
+    InvoiceRepository)
+from domain.repositories.invoice.invoice_repository import FilteredInvoiceRepository
 from domain.repositories.invoice.cat_invoices_outer_id import CatInvoicesOuterIdRepository
 from domain.repositories.cfdis.cfdis import CFDIRepository
 from domain.repositories.not_air_sales.not_air_sales import NotAirSalesRepository
 from domain.repositories.Contract.contract import ContractRepository
-from domain.repositories.invoice.invoice_repository import InvoiceExternalsData
 from domain.utils.constants import ErrorCode, Subsidiaries
 from result import Ok, Err
 from domain.utils.constants import TZ
@@ -59,6 +62,8 @@ from domain.repositories.catalogs.cat_sansa_rates_repository import (
     CatSansaRatesRepository,
 )
 from domain.entities.invoice.invoices import Invoices
+from domain.entities.catalogs.cat_invoicing_types import CatInvoicingTypes
+
 from domain.entities.invoice.invoice_externals import InvoicesExternals
 from domain.entities.catalogs.cat_sansa_airplanes import CatSansaAirplanes
 from domain.entities.catalogs.cat_sansa_rates import CatSansaRates
@@ -74,6 +79,7 @@ from domain.entities.filter import (
     FilterInvoiceForCFDIRelationship,
     FilterPolicyByClassification,
     FilterStatusByObject,
+    FilterInvoicesByCompanyClientYear
 )
 from domain.utils.status_proxy import StatusProxy
 from domain.utils.status_enums import Generico
@@ -100,7 +106,7 @@ from domain.repositories.companies.subsidiary import SubsidiariesRepository
 from domain.utils.data_sanitization_utils import deep_type_to_string
 from domain.utils.response_message import ErrorMessage, OkMessage
 from infrastructure.no_sql_session import NoSQLSessionManager
-from domain.repositories.mongo.mongo_manager import MongoDBClient
+from domain.repositories.mongo.mongo_manager import MongoManger
 from domain.repositories.mongo.mongo_parce_uuid import is_valid_uuid
 from datetime import datetime
 from bson.binary import Binary
@@ -740,13 +746,20 @@ def create_data_set_send(
             body=body_set,
             electronic_postmark=electronic_postmark_transfer,
         )
+        
+        xml_data = deep_type_to_string(xml_set.model_dump())
+        
         print("------------------------")
-        logger.info(f"{deep_type_to_string(xml_set.model_dump())}")
+        logger.info(f"{xml_data}")
         print("------------------------")
 
-        DOMAIN_EVENTS["billing-collect.invoice.create.in"][0]["data"] = (
-            deep_type_to_string(xml_set.model_dump())
-        )
+        DOMAIN_EVENTS["billing-collect.invoice.create.in"][0]["data"] = xml_set.model_dump()
+
+        with NoSQLSessionManager(SCHEMA_BILLING) as session_manager:
+            repository = MongoManger(session_manager)
+            xml_data["date"] = pendulum.now(tz=TZ)
+            repository.insert_one("XML", xml_data)
+        
         return electronic_next_val
 
     except Exception as e:
@@ -911,6 +924,17 @@ def invoice_classification_insert(data, invoice_id, repository):
             data.invoice_id = invoice_id
             data.created_by = USER_ACTIONS
             data.updated_by = USER_ACTIONS
+            repository.insert(data)
+        return Ok(True)
+    except Exception as e:
+        return Err(f"Unexpected error: {str(e)}")
+    
+def invoice_changes_updates(data, invoice_id, repository):
+    try:
+        if validate_invoice_classification(data):
+            data.invoice_id = invoice_id
+            data.created_by = USER_ACTIONS
+            data.updated_by = USER_ACTIONS
             data.object_status_id = None
             repository.insert(data)
         return Ok(True)
@@ -935,6 +959,11 @@ def invoice_cuenta_terceros(data, invoice_id, invoice_detail_id, repository):
         return Err(f"Unexpected error: {str(e)}")
 
 
+
+
+
+
+
 @register_action("billing-collect.invoice.list.in")
 def invoices_list(data, context):
     try:
@@ -953,22 +982,23 @@ def invoices_list(data, context):
         return Err(ErrorCode.ERROR_INTEGRITY.value)
 
 
-@register_action("billing-collect.invoice.list.all.in")
-def invoices_list(data, context):
+@register_action("billing-collect.invoices-by-company-client-year.list.in")
+def get_invoices_by_company_client_year(data, context):
+    logger.debug(f"Data: {data}")
     try:
         with SessionManager() as session_manager:
-            repository = SubsidiariesRepository(Invoices, session_manager)
-            filter = FilterBilling(**data)
-            if filter.action_type == "subsidiaries_filtered":
-                return Ok(repository.get_(filter))
-
-        return Ok(repository.get_invoices_by_filters(filter))
-
+            repository = FilteredInvoiceRepository(Invoices, session_manager)
+            filter = FilterInvoicesByCompanyClientYear(**data)  
+            results = repository.get_invoices_by_company_client_year(filter)
+            return Ok(results)
+        
     except IntegrityError as e:
-        logger.error(
-            f"Error de integridad de datos: {e}", stack_info=True, exc_info=True
-        )
+        logger.error(f"Data integrity error: {e}", stack_info=True, exc_info=True)
         return Err(ErrorCode.ERROR_INTEGRITY.value)
+
+
+
+    
 
 
 @register_action("billing-collect.status-by-object.list.in")
@@ -1002,6 +1032,28 @@ def invoice_detail_list_by_invoice_id(data, context):
 
     except Exception as e:
         return Err(f"Unexpected error: {str(e)}")
+    
+
+@register_action("billing-collect.invoice-classification-by-invoice-id.list.in")
+def invoice_classification_list_by_invoice_id(data, context):
+    try:
+        invoice_id = data.get("invoice_id", None)
+        with SessionManager() as session_manager:
+            repository = InvoiceRepository(InvoiceClassification, session_manager)
+            results = repository.get_invoice_classification_by_invoice_id(invoice_id)
+
+            formatted_results = [
+                replace_to_str(
+                    {column: getattr(result, column) for column in result._fields}
+                )
+                for result in results
+            ]
+
+        return Ok(formatted_results)
+    except Exception as e:
+        return Err(f"Unexpected error: {str(e)}")
+    
+
 
 
 @register_action("billing-collect.object-status.get.in")
@@ -1104,14 +1156,13 @@ def invoice_external_created(data, context):
         }
 
         with NoSQLSessionManager(SCHEMA_BILLING) as session_manager:
-            mongo_client = MongoDBClient(session_manager.db)
-            invoice_external_repository = InvoiceExternalsData(mongo_client)
+            repository = MongoManger(session_manager)
 
-            invoice_external_repository.add_invoice_externals_data(
+            repository.insert_one(
                 "consolidated_invoices", consolidated_data
             )
 
-            return Ok(OkMessage.SUCCESS.value)
+            return Ok(OkMessage.SUCCESSFUL_OPERATION.value)
 
     except ValueError as e:
         logger.error(f"ValueError in invoice_external_created: {str(e)}")

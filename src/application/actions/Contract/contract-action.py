@@ -1,3 +1,7 @@
+import logging
+from sqlalchemy.exc import IntegrityError
+from domain.utils.constants import ErrorCode
+
 import pendulum
 from result import Err, Ok
 from application.actions.custom_action import register_action
@@ -5,11 +9,19 @@ from domain.entities.contracts.contracts import Contract
 from domain.entities.filter import FilterContract
 from domain.entities.promissory_note.promissory_notes import PromissoryNote
 from domain.repositories.Contract.contract import ContractRepository
+from domain.repositories.Contract.filtered_contract_repository import FilteredContractRepository
+from domain.repositories.Contract.contracts_invoice_repository import ContractsInvoiceRepository
 from domain.repositories.promissory_note.promissorynotes_repository import PromissoryNoteRepository
 from domain.utils.constants import TZ, ErrorCode
 from domain.utils.data_sanitization_utils import deep_type_to_string
 from infrastructure.session_manager import SessionManager
-    
+from domain.entities.contracts.contracts import Contract
+from domain.entities.contracts.contracts_invoice import ContractsInvoice
+from domain.entities.filter import FilterContractsByCompanyClientYear
+from domain.entities.filter import FilterContractsByContractId
+
+
+logger = logging.getLogger(__name__)
 
 @register_action("billing-collect.contract-by-id.search.in")
 def search_contract_by_Id_action(_filterContract, context): 
@@ -35,9 +47,62 @@ def search_contract_and_balance_get_list_action(_filterContract, context):
 
         return Ok(deep_type_to_string(search_results))
 
-@register_action("negotiation.contracts.created")
+    
+    
+@register_action("billing-collect.contracts-by-company-client-year.list.in")
+def get_contracts_by_company_client_year(data, context):
+    try:
+        with SessionManager() as session_manager:
+            repository = FilteredContractRepository(Contract, session_manager)
+            filter = FilterContractsByCompanyClientYear(**data) 
+            results = repository.get_contracts_by_company_client_year(filter)
+            return Ok(results)
+        
+    except IntegrityError as e:
+        logger.error(f"Data integrity error: {e}", stack_info=True, exc_info=True)
+        return Err(ErrorCode.ERROR_INTEGRITY.value)
+    
+
+@register_action("billing-collect.contracts-invoice-by-invoice-id.list.in")
+def get_invoices_by_contract_id(data,context):
+    with SessionManager() as session_manager:
+        contracts_invoice_repository = ContractsInvoiceRepository(ContractsInvoice, session_manager)
+        invoices = contracts_invoice_repository.get_contracts_invoices()
+        return Ok(invoices)
+    
+@register_action("billing-collect.available-balance-by-contract.search.in")
+def get_available_balance(data, context):    
+    contract_id_str = data.get('contract_id')
+    
+    if contract_id_str is None:
+        return Ok(0) 
+    
+    # Proceed with the usual logic
+    with SessionManager() as session_manager:
+        contracts_invoice_repository = ContractRepository(session_manager)
+        filter = FilterContractsByContractId(contract_id=contract_id_str)
+        balance = contracts_invoice_repository.get_available_balance_by_contract(filter)
+        return Ok(balance)
+    
+@register_action("billing-collect.contracts-changes.update.in")
+def update_contract_id(data, context):
+    with SessionManager() as session_manager:
+        contracts_invoice_repository = ContractsInvoiceRepository(ContractsInvoice, session_manager)
+        
+        contract_origin = data.get('contract_origin')
+        contract_destiny = data.get('contract_destiny')
+        invoices = data.get('invoices', [])
+
+        invoice_ids = [invoice['invoice_id'] for invoice in invoices]
+
+        contracts_invoice_repository.delete_and_reinsert_invoices(invoice_ids, contract_origin, contract_destiny)
+        return Ok({'message': 'Contracts IDs updated successfully'})
+
+
+
+
 @register_action("negotiation.contracts-clone-integration.created")
-def contract_create(data, context):
+def integration_contract_create(data, context):
     try:
         usuario = context['email']
         contract = {}
@@ -61,9 +126,56 @@ def contract_create(data, context):
     except Exception as e:
         return Err(f"Error creating contract: {e}")
 
-@register_action("negotiation.contracts.updated")
+@register_action("negotiation.contracts.created")
+def negotiation_contract_create(data, context):
+    try:
+        usuario = context['email']
+        contract = {}
+        
+        if 'contract' in data:
+            contract = data['contract']
+        elif 'contracts_integration' in data:
+            contract = data['contracts_integration']
+        if not "business_area_id" in contract:
+            raise Exception(f"{ErrorCode.INVALID_DATA}: business_area_id is required")
+        if ("contract_integration_id" in contract):
+            contract["contract_id"] = contract["contract_integration_id"]
+
+        data_contract = Contract(**contract)
+        with SessionManager() as session_manager:
+            data_contract.created_by = usuario
+            data_contract.created_at = pendulum.now(tz=TZ)
+            contract_repo = ContractRepository(session_manager)
+            contract_repo.create_contract(data_contract)
+            return Ok("Contract created successfully")
+    except Exception as e:
+        return Err(f"Error creating contract: {e}")
+
 @register_action("negotiation.contracts-clone-integration.updated")
-def contract_update(data, context):
+def integration_contract_update(data, context):
+    try:
+        usuario = context['email']
+        contract = {}
+        
+        if 'contract' in data:
+            contract = data['contract']
+        elif 'contracts_integration' in data:
+            contract = data['contracts_integration']
+        if ("contract_integration_id" in contract):
+            contract["contract_id"] = contract["contract_integration_id"]
+
+        data_contract = Contract(**contract)
+        with SessionManager() as session_manager:
+            data_contract.updated_by = usuario
+            data_contract.updated_at = pendulum.now(tz=TZ)
+            contract_repo = ContractRepository(session_manager)
+            contract_repo.update_contract(data_contract)
+            return Ok("Contract updated successfully")
+    except Exception as e:
+        return Err(f"Error updating contract: {e}")
+
+@register_action("negotiation.contracts.updated")
+def negotiation_contract_update(data, context):
     try:
         usuario = context['email']
         contract = {}

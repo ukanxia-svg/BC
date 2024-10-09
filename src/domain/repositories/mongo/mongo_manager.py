@@ -6,7 +6,12 @@ class MongoManger:
     def __init__(self, session_manager) -> None:
         self.db = session_manager.db
     
-
+    def insert_one(self, collection_name, data):
+        self.db[collection_name].insert_one(data)
+    
+    def insert_many(self, collection_name, data):
+        self.db[collection_name].insert_many(data)
+    
     def get_include_field(self, query):
         fields = {}
         if query:
@@ -59,11 +64,3 @@ class MongoManger:
         result = self.db[name_collection].aggregate(pipeline)
         list = result.try_next()
         return list
-
-class MongoDBClient:
-    def __init__(self, db):
-        self.db = db
-
-    def insert_document(self, collection_name, document):
-        collection = self.db[collection_name]
-        collection.insert_one(document)
