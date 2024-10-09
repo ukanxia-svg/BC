@@ -84,7 +84,7 @@ class InvoiceRepository(BaseRepository):
             self.session_manager.session.delete(result)
 
     def force_cancel_invoice(self, data, user):
-        invoice_id = data.get("general_cancellation_data").get("invoice_uuid")
+        invoice_id = data.get("general_cancellation_data").get("cfdi_uuid")
 
         query = select(Invoices).where(Invoices.invoice_id == invoice_id)
         current_invoice = self.session_manager.session.exec(query).one()
@@ -94,62 +94,7 @@ class InvoiceRepository(BaseRepository):
         current_invoice.cat_reasons_cancellation_id = data.get("interfactura_cancellation_data").get("cancellation_reason_id")
         current_invoice.reason_cancellation_forced = data.get("interfactura_cancellation_data").get("cancellation_comments")
         current_invoice.object_status_id = Facturas.CANCELADO.value
-    def cancel_invoice(self, data, user):
-        if(data.get("cancellation_type") == "SUST"):
-            invoices_id = data.get("interfactura_cancellation_data").get("new_uuid")
-            res_data = []
-
-            for invoice_id in invoices_id:
-                query = select(ElectronicPostmark.uuid_postmark).where(ElectronicPostmark.cfdi_id == invoice_id)
-                electronic_postmark = self.session_manager.session.exec(query).first()
-
-                query = select(Invoices).where(Invoices.invoice_id == invoice_id)
-                current_invoice = self.session_manager.session.exec(query).one()
-
-                current_invoice.object_status_id = Facturas.ENV_CANCELACION.value
-                current_invoice.cat_motivocancelacion_sat_id = data.get("interfactura_cancellation_data").get("cancellation_reason_id")
-                current_invoice.cancellation_user = user
-                current_invoice.date_cancel = pendulum.now(tz=TZ)
-                current_invoice.cancellation_reason = data.get("interfactura_cancellation_data").get("cancellation_comments")
-
-                query = select(CatMotivocancelacionSat).where(
-                    CatMotivocancelacionSat.cat_motivocancelacion_sat_id
-                    == data["interfactura_cancellation_data"]["cancellation_reason_id"]
-                )
-                cat_motivo_cancelacion = self.session_manager.session.exec(query).one()
-
-                res_data.append({
-                    "uuid_postmark": electronic_postmark,
-                    "cat_motivo_cancelacion": cat_motivo_cancelacion.motivocancelacion_sat
-                })
-
-            return res_data
-        else:
-            invoice_id = data.get("general_cancellation_data").get("invoice_uuid")
-
-            query = select(ElectronicPostmark.uuid_postmark).where(ElectronicPostmark.cfdi_id == invoice_id)
-            electronic_postmark = self.session_manager.session.exec(query).first()
-
-            query = select(Invoices).where(Invoices.invoice_id == invoice_id)
-            current_invoice = self.session_manager.session.exec(query).one()
-
-            current_invoice.object_status_id = Facturas.ENV_CANCELACION.value
-            current_invoice.cat_motivocancelacion_sat_id = data.get("interfactura_cancellation_data").get("cancellation_reason_id")
-            current_invoice.cancellation_user = user
-            current_invoice.date_cancel = pendulum.now(tz=TZ)
-            current_invoice.cancellation_reason = data.get("interfactura_cancellation_data").get("cancellation_comments")
-
-            query = select(CatMotivocancelacionSat).where(
-                CatMotivocancelacionSat.cat_motivocancelacion_sat_id
-                == data["interfactura_cancellation_data"]["cancellation_reason_id"]
-            )
-            cat_motivo_cancelacion = self.session_manager.session.exec(query).one()
-
-            return {
-                "uuid_postmark": electronic_postmark,
-                "cat_motivo_cancelacion": cat_motivo_cancelacion.motivocancelacion_sat
-            }
-
+        
     def get_cfdi_related_documents(self, data):
         query = select(Invoices).where(Invoices.invoice_id == data.get("cfdi_id"))
         current_invoice = self.session_manager.session.exec(query).first()
