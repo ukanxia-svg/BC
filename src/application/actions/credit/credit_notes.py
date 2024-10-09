@@ -1,7 +1,7 @@
 import logging
 from result import Ok, Err
 from sqlmodel import select
-from decimal import ROUND_DOWN, Decimal
+from decimal import ROUND_DOWN, ROUND_HALF_UP, Decimal
 from application.events_manager import DOMAIN_EVENTS
 from domain.entities.catalogs.cat_claveunidad_sat import CatClaveunidadSat
 from domain.entities.catalogs.cat_formapago_sat import CatFormaPagoSat
@@ -418,15 +418,16 @@ def create_data_set_send(
                 whitheld_to_head = True
                 body.retencion.append(retencion_body)    
             
+            decimales = Decimal("0.0001")
             body = BodyCreditNote(
                 objeto_impuesto=iva_entity.objeto_impuesto,
                 comentario=credit_note.comments,
                 cuenta_predial="",
                 cantidad=str(Decimal(detail.get("quantity"))),
                 concepto=description,
-                importe=str(Decimal(detail.get("unit_price")) * Decimal(detail.get("quantity"))),
+                importe=str((Decimal(detail.get("unit_price", 0)) * Decimal(detail.get("quantity", 0))).quantize(decimales, rounding=ROUND_HALF_UP)),
                 descripcion=description,
-                precio_unitario=str(Decimal(detail.get("unit_price"))),
+                precio_unitario=str(Decimal(detail.get("unit_price", 0)).quantize(decimales, rounding=ROUND_HALF_UP)),
                 unidad_medida_m_u=clave_unidad_entity.description,
                 producto_servicio=producto_servicio_entity.cat_producto_servicio,
                 unidad_medida=clave_unidad_entity.claveunidad_sat,
