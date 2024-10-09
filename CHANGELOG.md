@@ -1,3 +1,10 @@
+## 0.105.3 (2024-10-09)
+
+### Fix
+
+- merge dev
+- fixes after updating and merging
+
 ## 0.105.2 (2024-10-08)
 
 ### Fix
