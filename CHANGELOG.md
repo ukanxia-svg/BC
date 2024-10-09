@@ -1,3 +1,14 @@
+## 0.106.0 (2024-10-09)
+
+### Feat
+
+- Credit note cancellation
+- Credit note cancellation request
+
+### Fix
+
+- Restored deleted function on merge
+
 ## 0.105.7 (2024-10-09)
 
 ### Fix
