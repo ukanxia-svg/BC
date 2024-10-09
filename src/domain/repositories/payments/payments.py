@@ -1200,7 +1200,7 @@ class RelationshipPaymentInvoiceRepository:
 
         print(ids)
         if model == Payment:
-            query = select(Payment.payment_id, Payment.object_status_id).where(
+            query = select(Payment.payment_id, Payment.object_status_id, Payment.created_by).where(
                 Payment.payment_id.in_(ids)
             )
 

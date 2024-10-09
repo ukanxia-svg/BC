@@ -673,6 +673,8 @@ def create_relationship_payment_invoice(payload_data, context):
                             None, data_payment_invoice
                         )
                     )
+                    
+                    user = context["email"]
 
                     data_domain = {
                         "payments": [replace_to_str(item) for item in payments_result],
@@ -687,7 +689,7 @@ def create_relationship_payment_invoice(payload_data, context):
 
                     relationship_payment_invoice.store_data()
 
-                    return Ok({"status": OkMessage.SUCCESSFUL_OPERATION.name})
+                    return Ok({"status": OkMessage.SUCCESSFUL_OPERATION.name, "user": user})
                 except Exception as e:
                     logger.error(f"create_relationship_payment_invoice: {e}")
                     return Err(ErrorMessage.PAYMENT_NO_FOUND.value)
@@ -885,6 +887,8 @@ def create_relationship_payment_invoice(payload_data, context):
                             None, data_payment_invoice
                         )
                     )
+                    
+                    user = context["email"]
 
                     data_domain = {
                         "payments": [replace_to_str(item) for item in payments_result],
@@ -894,12 +898,13 @@ def create_relationship_payment_invoice(payload_data, context):
                             for item in relationship_result
                         ],
                     }
+                    
 
                     DOMAIN_EVENTS[context["event"]][0]["data"] = data_domain
 
                     relationship_payment_invoice.store_data()
 
-                    return Ok({"status": OkMessage.SUCCESSFUL_OPERATION.name})
+                    return Ok({"status": OkMessage.SUCCESSFUL_OPERATION.name, "user": user})
                 except Exception as e:
                     logger.error(f"create_relationship_payment_invoice: {e}")
                     return Err(ErrorMessage.PAYMENT_NO_FOUND.value)
