@@ -6,6 +6,8 @@ from domain.entities.catalogs.cat_taxes import CatTaxes
 from domain.entities.catalogs.cat_moneda_sat import CatMonedaSat
 
 from domain.entities.filter import FilterContract
+from domain.entities.filter import FilterContractsInvoiceByInvoiceId
+from domain.entities.filter import FilterContractsByContractId
 from domain.entities.invoice import contract_invoice
 
 
@@ -195,3 +197,18 @@ class ContractRepository:
         )
         self.session_manager.session.execute(query)
         self.session_manager.session.flush()
+
+    def get_available_balance_by_contract(self, filter:FilterContractsByContractId):
+        contract_id = filter.contract_id 
+        query = select(balances_contracts.contract_amount, balances_contracts.invoiced_amount).where(
+                        balances_contracts.contract_id == contract_id)
+
+        results = self.session_manager.session.exec(query).all()
+        formatted_results = [
+            {               
+                "contract_amount": balance.contract_amount,
+                "invoiced_amount": balance.invoiced_amount,
+            }
+            for balance in results
+        ]
+        return formatted_results

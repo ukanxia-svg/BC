@@ -12,6 +12,5 @@ class CatYearsRepository:
     def search_years(self) -> List[str]:
 
         query = (select(distinct(self.model.year)))
-        print('QUERY',str(query))
         years = self.session_manager.session.exec(query).all()
         return [str(year) for year in years]

@@ -18,6 +18,8 @@ from infrastructure.session_manager import SessionManager
 from domain.entities.contracts.contracts import Contract
 from domain.entities.contracts.contracts_invoice import ContractsInvoice
 from domain.entities.filter import FilterContractsByCompanyClientYear
+from domain.entities.filter import FilterContractsByContractId
+
 
 logger = logging.getLogger(__name__)
 
@@ -47,14 +49,13 @@ def search_contract_and_balance_get_list_action(_filterContract, context):
 
     
     
-@register_action("billing-collect.filtered-contracts-by-company-client-year.list.in")
-def filtered_contracts_by_company_client_year(data, context):
-    logger.debug(f"Data: {data} ")
+@register_action("billing-collect.contracts-by-company-client-year.list.in")
+def get_contracts_by_company_client_year(data, context):
     try:
         with SessionManager() as session_manager:
             repository = FilteredContractRepository(Contract, session_manager)
-            filter = FilterContractsByCompanyClientYear(**data)  
-            results = repository.filtered_contracts_by_company_client_year(filter)
+            filter = FilterContractsByCompanyClientYear(**data) 
+            results = repository.get_contracts_by_company_client_year(filter)
             return Ok(results)
         
     except IntegrityError as e:
@@ -63,11 +64,41 @@ def filtered_contracts_by_company_client_year(data, context):
     
 
 @register_action("billing-collect.contracts-invoice-by-invoice-id.list.in")
-def get_contracts_invoice_by_invoice_id(data,context):
+def get_invoices_by_contract_id(data,context):
     with SessionManager() as session_manager:
         contracts_invoice_repository = ContractsInvoiceRepository(ContractsInvoice, session_manager)
         invoices = contracts_invoice_repository.get_contracts_invoices()
         return Ok(invoices)
+    
+@register_action("billing-collect.available-balance-by-contract.search.in")
+def get_available_balance(data, context):    
+    contract_id_str = data.get('contract_id')
+    
+    if contract_id_str is None:
+        return Ok(0) 
+    
+    # Proceed with the usual logic
+    with SessionManager() as session_manager:
+        contracts_invoice_repository = ContractRepository(session_manager)
+        filter = FilterContractsByContractId(contract_id=contract_id_str)
+        balance = contracts_invoice_repository.get_available_balance_by_contract(filter)
+        return Ok(balance)
+    
+@register_action("billing-collect.contracts-changes.update.in")
+def update_contract_id(data, context):
+    with SessionManager() as session_manager:
+        contracts_invoice_repository = ContractsInvoiceRepository(ContractsInvoice, session_manager)
+        
+        contract_origin = data.get('contract_origin')
+        contract_destiny = data.get('contract_destiny')
+        invoices = data.get('invoices', [])
+
+        invoice_ids = [invoice['invoice_id'] for invoice in invoices]
+
+        contracts_invoice_repository.delete_and_reinsert_invoices(invoice_ids, contract_origin, contract_destiny)
+        return Ok({'message': 'Contracts IDs updated successfully'})
+
+
 
 
 @register_action("negotiation.contracts-clone-integration.created")
