@@ -47,6 +47,7 @@ class ErrorCode(Enum):
         "There is an error, the eletronic document was not stamped"
     )
     INVOICE_ALREADY_USED = "La factura ya ha sido utilizada"
+    NOT_SUPPORTED_DOCUMENT = "Documento no reconocido"
 
 
 class ActionTypes(Enum):
