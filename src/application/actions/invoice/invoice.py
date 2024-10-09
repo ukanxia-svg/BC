@@ -751,7 +751,7 @@ def create_data_set_send(
         logger.info(f"{xml_data}")
         print("------------------------")
 
-        DOMAIN_EVENTS["billing-collect.invoice.create.in"][0]["data"] = xml_data
+        DOMAIN_EVENTS["billing-collect.invoice.create.in"][0]["data"] = xml_set.model_dump()
 
         with NoSQLSessionManager(SCHEMA_BILLING) as session_manager:
             repository = MongoManger(session_manager)
