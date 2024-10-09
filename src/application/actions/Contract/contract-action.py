@@ -97,7 +97,28 @@ def integration_contract_create(data, context):
 
 @register_action("negotiation.contracts.created")
 def negotiation_contract_create(data, context):
-    integration_contract_create(data, context)
+    try:
+        usuario = context['email']
+        contract = {}
+        
+        if 'contract' in data:
+            contract = data['contract']
+        elif 'contracts_integration' in data:
+            contract = data['contracts_integration']
+        if not "business_area_id" in contract:
+            raise Exception(f"{ErrorCode.INVALID_DATA}: business_area_id is required")
+        if ("contract_integration_id" in contract):
+            contract["contract_id"] = contract["contract_integration_id"]
+
+        data_contract = Contract(**contract)
+        with SessionManager() as session_manager:
+            data_contract.created_by = usuario
+            data_contract.created_at = pendulum.now(tz=TZ)
+            contract_repo = ContractRepository(session_manager)
+            contract_repo.create_contract(data_contract)
+            return Ok("Contract created successfully")
+    except Exception as e:
+        return Err(f"Error creating contract: {e}")
 
 @register_action("negotiation.contracts-clone-integration.updated")
 def integration_contract_update(data, context):
@@ -124,4 +145,23 @@ def integration_contract_update(data, context):
 
 @register_action("negotiation.contracts.updated")
 def negotiation_contract_update(data, context):
-    integration_contract_update(data, context)
+    try:
+        usuario = context['email']
+        contract = {}
+        
+        if 'contract' in data:
+            contract = data['contract']
+        elif 'contracts_integration' in data:
+            contract = data['contracts_integration']
+        if ("contract_integration_id" in contract):
+            contract["contract_id"] = contract["contract_integration_id"]
+
+        data_contract = Contract(**contract)
+        with SessionManager() as session_manager:
+            data_contract.updated_by = usuario
+            data_contract.updated_at = pendulum.now(tz=TZ)
+            contract_repo = ContractRepository(session_manager)
+            contract_repo.update_contract(data_contract)
+            return Ok("Contract updated successfully")
+    except Exception as e:
+        return Err(f"Error updating contract: {e}")
