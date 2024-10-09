@@ -101,5 +101,6 @@ def configure_query(filter, strategies, table):
     query_builder = QueryBuilder(table)
     apply_strategies(query_builder, strategies, table)
     # self.add_common_joins(query_builder)
-    apply_filters(query_builder, filter, table)
+    if filter:
+        apply_filters(query_builder, filter, table)
     return query_builder
