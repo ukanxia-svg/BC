@@ -57,8 +57,8 @@ from domain.repositories.catalogs.cat_sansa_rates_repository import (
 )
 from domain.repositories.catalogs.cat_tax_repository import CatTaxesRepository
 from domain.repositories.catalogs.cat_series_repository import CatSeriesRepository
-from domain.repositories.catalogs.cat_years_repository import CatYearsRepository
-from domain.entities.catalogs.cat_years import CatYears
+from domain.repositories.catalogs.cat_weeks_repository import CatWeeksRepository
+from domain.entities.catalogs.cat_weeks import CatWeeks
 from domain.repositories.invoice.invoice_repository import FilteredInvoiceRepository
 from domain.repositories.Contract.filtered_contract_repository import FilteredContractRepository
 
@@ -98,7 +98,7 @@ MODEL_MAP = {
     "CatClaveunidadSat": CatClaveunidadSat,
     "CatSeries": CatSeries,
     "SubsidiaryInvoiceTypes": SubsidiaryInvoiceTypes,
-    "CatYears": CatYears,
+    "CatWeeks": CatWeeks,
     "SubsidiaryTaxes": SubsidiaryTaxes,
     "CatClaveunidadSubsidiary": CatClaveunidadSubsidiary,
 }
@@ -110,7 +110,7 @@ REPOSITORY_MAP = {
     "RegimenfiscalUsocfdiSat": CatRegimenFiscalSatRepository,
     "CatTaxes": CatTaxesRepository,
     "CatSeries": CatSeriesRepository,
-    "CatYearsRepository": CatYearsRepository,
+    "CatWeeksRepository": CatWeeksRepository,
     "FilteredInvoiceRepository": FilteredInvoiceRepository,
     "FilteredContractsRepository": FilteredContractRepository,
 
