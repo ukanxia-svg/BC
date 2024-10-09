@@ -4,7 +4,7 @@ from typing import List, Optional
 import uuid
 
 
-class CatYearsRepository:
+class CatWeeksRepository:
     def __init__(self, model, session_manager) -> None:
         self.model = model
         self.session_manager = session_manager
