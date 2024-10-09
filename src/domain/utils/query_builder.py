@@ -1,5 +1,6 @@
 from datetime import datetime
 from sqlalchemy import func, select, desc
+from domain.utils.data_sanitization_utils import formattedStartEndDate
 
 
 class QueryBuilder:
@@ -38,12 +39,17 @@ class QueryBuilder:
         return self
 
     def add_date_range_condition(self, column, start_date, end_date):
-        if start_date:
-            condition = column >= datetime.strptime(start_date, "%d/%m/%Y")
-            self.add_condition(condition)
-        if end_date:
-            condition = column <= datetime.strptime(end_date, "%d/%m/%Y")
-            self.add_condition(condition)
+        if start_date and end_date:
+            init, end = formattedStartEndDate(start_date, end_date)
+            condition = column.between(init, end)
+        elif start_date:
+            init, _ = formattedStartEndDate(start_date, None)
+            condition = column >= init
+        elif end_date:
+            _, end = formattedStartEndDate(None, end_date)
+            condition = column <= end
+
+        self.add_condition(condition)
         return self
 
     def add_condition_if_present(self, column, value):

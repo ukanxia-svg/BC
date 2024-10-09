@@ -1,3 +1,18 @@
+## 0.105.2 (2024-10-08)
+
+### Fix
+
+- **CU_fix-filtro-por-fechas-Pagos_SAMP**: Actualizacionde estatus del pago parcialidades
+- **CU_fix-filtro-por-fechas-Pagos_SAMP**: Se corrige el formato de fecha para filtro between
+
+## 0.105.1 (2024-10-08)
+
+### Fix
+
+- se guarda el nombre de la razon social
+- cambios en repica de contratos y pagares
+- se cambia la forma de procesar los eventos de contratos
+
 ## 0.105.0 (2024-10-08)
 
 ### Feat

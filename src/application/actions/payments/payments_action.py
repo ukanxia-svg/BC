@@ -180,7 +180,7 @@ def partial_payment_create_in(information, context):
 
     for payment_info in payments_data:
         if "payment_id" in payment_info and len(payment_info) == 1:
-            update_data = {"object_status_id": Pagos.ASOCIADO_COPAN.value}
+            update_data = {"object_status_id": Pagos.CANCELADO_COPAN.value}
             update = {payment_info["payment_id"]: update_data}
         else:
             tax = tax_repository.get_cat_taxes(payment_info.get("cat_tax_id"))
@@ -271,11 +271,16 @@ def debug_payment(payment_info, context):
         )
         PaymentRepository(session_manager.session).update_payment(payment_dict)
 
-        try:
-            payment_result = PaymentRepository(session_manager).get_payment_id(
-                payment_id
-            )
+        payment_result = PaymentRepository(session_manager).get_payment_id(payment_id)
 
+        bank_deposit_result = BankDepositRepository(session_manager).get_payment_id(
+            payment_result.bank_deposit_id
+        )
+        bank_deposit_result.object_status_id = PagosCopan.CANCELADO.value
+        bank_deposit_result.updated_by = context["email"]
+        BankDepositRepository(session_manager).deposit_add(bank_deposit_result)
+
+        try:
             payment_result = validate_floats(payment_result)
 
             DOMAIN_EVENTS[context["event"]][0]["data"] = replace_to_str(
@@ -397,7 +402,6 @@ def get_payments_to_relate(_filterspaymentinvoice, context):
 
     session = SessionManager().session
     with session.begin():
-        #ultimate
         payments_result = RelationshipPaymentInvoiceRepository(
             session
         ).get_payments_list(filters_args)
@@ -433,7 +437,7 @@ def get_payments_to_relate(_filterspaymentinvoice, context):
                     object_status_id=payment.object_status_id,
                     financial_expense_apply=payment.financial_expense_apply,
                     cat_banking_institution_id=payment.cat_banking_institution_id,
-                    cat_banking_name=payment.cat_banking_name
+                    cat_banking_name=payment.cat_banking_name,
                 )
             )
 
