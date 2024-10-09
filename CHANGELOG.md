@@ -1,3 +1,29 @@
+## 0.105.6 (2024-10-09)
+
+### Fix
+
+- **CU-6dughvjz-Paginado-tabla-Payment-JoseErnestoSamano**: Se corrige un comenntario para quitar el campo de la eintidad create_by
+- **CU-6dughvjz-Paginado-tabla-Payment-JoseErnestoSamano**: Se suben cambios para la parte de aplicacion pago para los datos faltantes
+
+## 0.105.5 (2024-10-09)
+
+### Fix
+
+- **correccion-de-variables**: correccion de variables
+
+## 0.105.4 (2024-10-09)
+
+### Fix
+
+- cambio en forma de guardar contratos
+
+## 0.105.3 (2024-10-09)
+
+### Fix
+
+- merge dev
+- fixes after updating and merging
+
 ## 0.105.2 (2024-10-08)
 
 ### Fix
