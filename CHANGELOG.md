@@ -1,3 +1,9 @@
+## 0.105.5 (2024-10-09)
+
+### Fix
+
+- **correccion-de-variables**: correccion de variables
+
 ## 0.105.4 (2024-10-09)
 
 ### Fix
