@@ -1,3 +1,12 @@
+## 0.106.1 (2024-10-09)
+
+### Fix
+
+- **space**: space is added
+- **86duhzvg8**: description is changed
+- **86duhzvg8**: Improvements in credit note output json
+- **86duhzvg8**: Improvements in credit note output json
+
 ## 0.106.0 (2024-10-09)
 
 ### Feat
