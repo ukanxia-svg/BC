@@ -1,3 +1,10 @@
+## 0.106.2 (2024-10-09)
+
+### Fix
+
+- **CU-6dughvjz-Paginado-tabla-Payment-JoseErnestoSamano**: Se corrige un campo no necesario
+- **CU-6dughvjz-Paginado-tabla-Payment-JoseErnestoSamano**: Se suben cambios para aplicar bien el filtrado por referencia
+
 ## 0.106.1 (2024-10-09)
 
 ### Fix
