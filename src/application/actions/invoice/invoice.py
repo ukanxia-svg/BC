@@ -1182,11 +1182,15 @@ def cancel_document(data, context):
 @register_action("billing-collect.document.force.cancellation.in")
 def force_cancel_document(data, context):
     with SessionManager() as session_manager:
-        invoice_repository = invoice_repository = InvoiceRepository(Invoices, session_manager)
-
-        invoice_repository.force_cancel_invoice(data, context["email"])
-        invoice_repository.delete_invoice_relationships(data.get("general_cancellation_data").get("cfdi_uuid"))
-
+        match data.get("interfactura_cancellation_data").get("typeDoc"):
+            case DocumentTypes.FACTURA.value:
+                invoice_repository = InvoiceRepository(Invoices, session_manager)
+                invoice_repository.force_cancel_invoice(data, context["email"])
+                invoice_repository.delete_invoice_relationships(data.get("general_cancellation_data").get("cfdi_uuid"))
+            case DocumentTypes.NOTA_CREDITO.value:
+                credit_note_repository = CreditNoteRepository(session_manager)
+                credit_note_repository.force_cancel_credit_note(data, context["email"])
+                
         return Ok("Document cancelled")
 
 @register_action("billing-collect.cfdi.is-used.get.in")

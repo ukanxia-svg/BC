@@ -94,7 +94,7 @@ class NotasDeCredito(Enum):
         "01905186-4fef-746f-96ba-dffe32e8adc8",
         "PARCIALMENTE APLICADO",
     )
-    ENV_CANCELACION = ("01905186-4fee-7431-9ab9-cd34c389dfee", "ENV CANCELACION")
+    ENV_CANCELACION = ("4bad05fe-bc2a-4088-8353-44ca185f5c05", "ENV CANCELACION")
     PAGADO_PARCIALMENTE = (
         "01905186-4fed-7996-88e8-803b26c04b8b",
         "PAGADO PARCIALMENTE",
@@ -189,7 +189,7 @@ class StatusCustomerNames(Enum):
     CANCELADO = ("01905186-a604-7442-957f-24e62fd31463", "CANCELADO")
     SOLICITADA = ("01905186-4fee-7439-b947-7225542c15b3", "SOLICITADA")
 
-    def __new__(cls, id<, descripcion):
+    def __new__(cls, id, descripcion):
         obj = object.__new__(cls)
         obj._value_ = id
         obj.descripcion = descripcion

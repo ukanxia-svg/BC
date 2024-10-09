@@ -461,6 +461,17 @@ class CreditNoteRepository:
 
         return query
 
+    def force_cancel_credit_note(self, data, user):
+        credit_note_id = data.get("general_cancellation_data").get("cfdi_uuid")
+
+        query = select(CreditNote).where(CreditNote.credit_note_id == credit_note_id)
+        current_credit_note = self.session_manager.session.exec(query).one()
+
+        current_credit_note.cancellation_user = user
+        current_credit_note.date_cancel = pendulum.now(tz=TZ)
+        current_credit_note.cat_reasons_cancellation_id = data.get("interfactura_cancellation_data").get("cancellation_reason_id")
+        current_credit_note.reason_cancellation_forced = data.get("interfactura_cancellation_data").get("cancellation_comments")
+        current_credit_note.object_status_id = NotasDeCredito.CANCELADO.value
 
 class CreditNoteDetailRepository:
     def __init__(self, session_manager) -> None:

@@ -14,14 +14,15 @@ class CFDIRepository:
 
         self.session_manager.session.add(data)
 
-    def cfdi_delete_relationship(self, cfdi_relationship_id):
+    def cfdi_delete_relationship(self, document_id):
         query = select(CfdisRelationship).where(
-            CfdisRelationship.cfdi_relationship_id == cfdi_relationship_id
+            CfdisRelationship.document_id == document_id
         )
-        cfdi_relationship = self.session_manager.session.exec(query).one()
+        cfdi_relationships = self.session_manager.session.exec(query).all()
 
-        self.session_manager.session.delete(cfdi_relationship)
-        self.session_manager.session.commit()
+        for cfdi_relationship in cfdi_relationships:
+            self.session_manager.session.delete(cfdi_relationship)
+            self.session_manager.session.commit()
 
     def cancel_document(self, data, context, entity, state_value):
         if(data.get("cancellation_type") == "SUST"):
