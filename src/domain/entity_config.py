@@ -59,9 +59,8 @@ from domain.repositories.catalogs.cat_tax_repository import CatTaxesRepository
 from domain.repositories.catalogs.cat_series_repository import CatSeriesRepository
 from domain.repositories.catalogs.cat_years_repository import CatYearsRepository
 from domain.entities.catalogs.cat_years import CatYears
-from domain.repositories.invoice.filtered_invoice_repository import FilteredInvoiceRepository
+from domain.repositories.invoice.invoice_repository import FilteredInvoiceRepository
 from domain.repositories.Contract.filtered_contract_repository import FilteredContractRepository
-# from domain.entities.catalogs.cat_weeks import CatWeeks
 
 MODEL_MAP = {
     "CatInvoicingTypes": CatInvoicingTypes,

@@ -22,6 +22,8 @@ from domain.entities.invoice.invoice_externals import (
     RelationInvoicesExternal,
 )
 from domain.entities.invoice.not_air_sales import NotAirSaleInvoices
+from domain.entities.contracts.balances_contracts import balances_contracts
+from domain.entities.filter import FilterContract
 from domain.repositories.addendas.addendas import RegisterAddendasRepository
 from domain.repositories.catalogs.cat_object import CatObjectRepository
 from domain.repositories.catalogs.cat_tax_repository import CatTaxesRepository
@@ -32,7 +34,7 @@ from domain.repositories.electronic_postmark.electronic_postmark import (
 from domain.repositories.flat_fees.flat_fee import FlatFeeRepository
 from domain.repositories.invoice.invoice_repository import (
     InvoiceRepository)
-from domain.repositories.invoice.filtered_invoice_repository import FilteredInvoiceRepository
+from domain.repositories.invoice.invoice_repository import FilteredInvoiceRepository
 from domain.repositories.invoice.cat_invoices_outer_id import CatInvoicesOuterIdRepository
 from domain.repositories.cfdis.cfdis import CFDIRepository
 from domain.repositories.not_air_sales.not_air_sales import NotAirSalesRepository
@@ -884,7 +886,6 @@ def invoices_details_insert(
                 withheld_iva_cat_taxes_id=details.get("withheld_iva_cat_taxes_id"),
                 ieps_amount=iva_ieps,
                 ieps_cat_taxes_id=details.get("ieps_cat_taxes_id"),
-                # cost_center=details.get("cost_center")
             )
             repository.insert(detail)
             if details.get("flight_plan"):
@@ -973,19 +974,20 @@ def invoices_list(data, context):
         return Err(ErrorCode.ERROR_INTEGRITY.value)
 
 
-@register_action("billing-collect.filtered-invoices-by-company-client-year.list.in")
-def filtered_invoices_by_company_client_year(data, context):
+@register_action("billing-collect.invoices-by-company-client-year.list.in")
+def get_invoices_by_company_client_year(data, context):
     logger.debug(f"Data: {data}")
     try:
         with SessionManager() as session_manager:
             repository = FilteredInvoiceRepository(Invoices, session_manager)
             filter = FilterInvoicesByCompanyClientYear(**data)  
-            results = repository.filtered_invoices_by_company_client_year(filter)
+            results = repository.get_invoices_by_company_client_year(filter)
             return Ok(results)
         
     except IntegrityError as e:
         logger.error(f"Data integrity error: {e}", stack_info=True, exc_info=True)
         return Err(ErrorCode.ERROR_INTEGRITY.value)
+
 
 
     
@@ -1024,7 +1026,7 @@ def invoice_detail_list_by_invoice_id(data, context):
         return Err(f"Unexpected error: {str(e)}")
     
 
-@register_action("billing-collect.invoice-classification.list.in")
+@register_action("billing-collect.invoice-classification-by-invoice-id.list.in")
 def invoice_classification_list_by_invoice_id(data, context):
     try:
         invoice_id = data.get("invoice_id", None)
@@ -1174,8 +1176,10 @@ def invoice_update(data, context):
             Invoices(**invoices[0]),  
             [InvoiceDetails(**detail) for detail in invoice_details] if invoice_details else [], 
             InvoiceClassification(**invoice_classification))
-
+    
     return Ok("Invoice updated successfully")
+
+
 @register_action("billing-collect.document.cancellation.in")
 def cancel_document(data, context):
     with SessionManager() as session_manager:
