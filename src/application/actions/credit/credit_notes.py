@@ -499,7 +499,6 @@ def create_data_set_send(
                 relation_type_entity = repository.get_data_by_id(
                     CatTiporelacionSat, relation_type_id
                 )
-
                 cfdi_id = credit_note.credit_note_id
                 electronicPostmark_entity = repository.get_data_by_cfdi_id(
                     ElectronicPostmark, cfdi_id
