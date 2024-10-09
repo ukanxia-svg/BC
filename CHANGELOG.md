@@ -1,3 +1,9 @@
+## 0.105.4 (2024-10-09)
+
+### Fix
+
+- cambio en forma de guardar contratos
+
 ## 0.105.3 (2024-10-09)
 
 ### Fix
