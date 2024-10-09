@@ -1168,6 +1168,24 @@ def invoice_external_created(data, context):
         logger.error(f"ValueError in invoice_external_created: {str(e)}")
         return Err(ErrorMessage.INVALID_DATA.value)
 
+@register_action("billing-collect.invoice-changes.update.in")
+def invoice_update(data, context):
+    invoices = data.get("invoice", [])
+
+    with SessionManager() as session_manager:
+        repository = InvoiceRepository(Invoices, session_manager)
+
+        invoice_details = invoices[0].get("invoice_details", [])
+        
+        invoice_classification = invoices[0].get("invoice_classification", {})
+        
+        repository.update_invoice(
+            Invoices(**invoices[0]),  
+            [InvoiceDetails(**detail) for detail in invoice_details] if invoice_details else [], 
+            InvoiceClassification(**invoice_classification))
+    
+    return Ok("Invoice updated successfully")
+
 @register_action("billing-collect.document.cancellation.in")
 def cancel_document(data, context):
     with SessionManager() as session_manager:
