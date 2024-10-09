@@ -101,9 +101,8 @@ def update_contract_id(data, context):
 
 
 
-@register_action("negotiation.contracts.created")
 @register_action("negotiation.contracts-clone-integration.created")
-def contract_create(data, context):
+def integration_contract_create(data, context):
     try:
         usuario = context['email']
         contract = {}
@@ -127,9 +126,12 @@ def contract_create(data, context):
     except Exception as e:
         return Err(f"Error creating contract: {e}")
 
-@register_action("negotiation.contracts.updated")
+@register_action("negotiation.contracts.created")
+def negotiation_contract_create(data, context):
+    integration_contract_create(data, context)
+
 @register_action("negotiation.contracts-clone-integration.updated")
-def contract_update(data, context):
+def integration_contract_update(data, context):
     try:
         usuario = context['email']
         contract = {}
@@ -150,3 +152,7 @@ def contract_update(data, context):
             return Ok("Contract updated successfully")
     except Exception as e:
         return Err(f"Error updating contract: {e}")
+
+@register_action("negotiation.contracts.updated")
+def negotiation_contract_update(data, context):
+    integration_contract_update(data, context)

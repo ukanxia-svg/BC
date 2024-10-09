@@ -1,3 +1,39 @@
+## 0.105.2 (2024-10-08)
+
+### Fix
+
+- **CU_fix-filtro-por-fechas-Pagos_SAMP**: Actualizacionde estatus del pago parcialidades
+- **CU_fix-filtro-por-fechas-Pagos_SAMP**: Se corrige el formato de fecha para filtro between
+
+## 0.105.1 (2024-10-08)
+
+### Fix
+
+- se guarda el nombre de la razon social
+- cambios en repica de contratos y pagares
+- se cambia la forma de procesar los eventos de contratos
+
+## 0.105.0 (2024-10-08)
+
+### Feat
+
+- **guardado-de-xml-en-mongo**: se cre un funcion para guardar el xml en mongo
+
+### Fix
+
+- **se-añade-fecha**: se añade fecha
+
+## 0.104.0 (2024-10-08)
+
+### Feat
+
+- Movimientos de Factura, Movimientos de Contrato y Facturacion workers completos
+
+### Fix
+
+- deleted comments
+- Movimientos de Factura, fixed protobus version
+
 ## 0.103.0 (2024-10-05)
 
 ### Feat

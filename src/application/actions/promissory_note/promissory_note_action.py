@@ -421,7 +421,6 @@ def validate_amount_to_relate(session_manager, promissory_note_repository, data)
         logger.error(f"Unexpected error in validate_amount_to_relate: {e}")
         return False, ErrorMessage.UNEXPECTED_ERROR.value
 
-@register_action("negotiation.promissory-notes-clone-integration.created")
 @register_action("negotiation.promissory-notes-integration.created")
 def promissory_note_replica_create(data, context):
     try:
@@ -445,7 +444,10 @@ def promissory_note_replica_create(data, context):
     except Exception as e:
         return Err(f"Error creating promissory note: {e}")
 
-@register_action("negotiation.promissory-notes-clone-integration.updated")
+@register_action("negotiation.promissory-notes-clone-integration.created")
+def promissory_note_integration_replica_create(data, context):
+    promissory_note_replica_create(data, context)
+
 @register_action("negotiation.promissory-notes-integration.updated")
 def promissory_note_replica_update(data, context):
     try:
@@ -468,3 +470,7 @@ def promissory_note_replica_update(data, context):
             return Ok("Promissory note updated successfully")
     except Exception as e:
         return Err(f"Error updating promissory note: {e}")
+
+@register_action("negotiation.promissory-notes-clone-integration.updated")
+def promissory_note_integration_replica_update(data, context):
+    promissory_note_integration_replica_update(data, context)
