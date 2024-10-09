@@ -323,6 +323,7 @@ def create_data_set_send(
             retencion_body = RetencionCreditNote()
             ieps_to_head = False
             whitheld_to_head = False
+            description = detail["description"]
             
             clave_unidad_id = detail["cat_claveunidad_sat_id"]
             producto_servicio_id = detail["cat_producto_servicio_id"]
@@ -333,8 +334,6 @@ def create_data_set_send(
             producto_servicio_entity = repository.get_data_by_id(
                 CatProductosServiciosSat, producto_servicio_id
             )
-
-            description = detail["description"]
             
             traslado_concepto_body_set.append(TrasladoCreditNote(
                 tasa_cuota=str(iva_entity.tax_number),
