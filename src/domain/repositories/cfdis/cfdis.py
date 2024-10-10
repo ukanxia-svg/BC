@@ -24,6 +24,31 @@ class CFDIRepository:
             self.session_manager.session.delete(cfdi_relationship)
             self.session_manager.session.commit()
 
+    def get_cfdi_related_documents(self, data, entity):
+        current_invoice = self.session_manager.session.get(entity, data.get("cfdi_id"))
+
+        query = select(CfdisRelationship).where(CfdisRelationship.document_id == data.get("cfdi_id"))
+        new_uuid = []
+        
+        is_cancellation = False
+        for cfdi_relationship in self.session_manager.session.exec(query).all():
+            new_uuid.append(deep_type_to_string(cfdi_relationship.related_document_id))
+            if(cfdi_relationship.is_cancellation): is_cancellation = True
+        
+        if(not is_cancellation): return None
+
+        query = select(
+            Company.issuing_company_id
+        ).where(
+            Company.company_id == current_invoice.company_id
+        )
+        issuing_company_id = self.session_manager.session.exec(query).first()
+        
+        return {
+            "issuing_company_id": issuing_company_id,
+            "new_uuid": new_uuid,
+        }
+
     def cancel_document(self, data, context, entity, state_value):
         if(data.get("cancellation_type") == "SUST"):
             documents_id = data.get("interfactura_cancellation_data").get("new_uuid")

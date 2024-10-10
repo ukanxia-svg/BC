@@ -1271,9 +1271,17 @@ def check_payment_usage(data, context):
 @register_action("billing-collect.postmarked.out")
 def check_postmark_out(data, context):
     with SessionManager() as session_manager:
-        invoice_repository = InvoiceRepository(Invoices, session_manager)
+        cfdis_repository = CFDIRepository(session_manager)
 
-        result = invoice_repository.get_cfdi_related_documents(data)
+        match(documentType):
+            case DocumentTypes.FACTURA.value:
+                invoice_repository = InvoiceRepository(Invoices, session_manager)
+                result = cfdis_repository.get_cfdi_related_documents(data, Invoices)
+                invoice_repository.delete_invoice_relationships(data.get("cfdi_id"))
+            case DocumentTypes.NOTA_CREDITO.value:
+                credit_note_repository = CreditNoteRepository(session_manager)
+                result = cfdis_repository.get_cfdi_related_documents(data, CreditNote)
+                credit_note_repository.(data.get("cfdi_id"))
 
         if (result):
             json = {
@@ -1289,8 +1297,6 @@ def check_postmark_out(data, context):
                     "new_uuid": result["new_uuid"]
                 }
             }
-
             response = cancel_document(json, context)
-            invoice_repository.delete_invoice_relationships(data.get("cfdi_id"))
 
         return response
