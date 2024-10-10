@@ -94,7 +94,7 @@ class InvoiceRepository(BaseRepository):
         current_invoice.cat_reasons_cancellation_id = data.get("interfactura_cancellation_data").get("cancellation_reason_id")
         current_invoice.reason_cancellation_forced = data.get("interfactura_cancellation_data").get("cancellation_comments")
         current_invoice.object_status_id = Facturas.CANCELADO.value
-    
+  
     def check_invoice_usage(self, invoice_id):
         query = select(Invoices.object_status_id).where(
             Invoices.invoice_id == invoice_id
