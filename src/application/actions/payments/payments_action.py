@@ -689,7 +689,7 @@ def create_relationship_payment_invoice(payload_data, context):
 
                     relationship_payment_invoice.store_data()
 
-                    return Ok({"status": OkMessage.SUCCESSFUL_OPERATION.name, "user": user})
+                    return Ok({"status": OkMessage.SUCCESSFUL_OPERATION.name})
                 except Exception as e:
                     logger.error(f"create_relationship_payment_invoice: {e}")
                     return Err(ErrorMessage.PAYMENT_NO_FOUND.value)
@@ -904,7 +904,7 @@ def create_relationship_payment_invoice(payload_data, context):
 
                     relationship_payment_invoice.store_data()
 
-                    return Ok({"status": OkMessage.SUCCESSFUL_OPERATION.name, "user": user})
+                    return Ok({"status": OkMessage.SUCCESSFUL_OPERATION.name})
                 except Exception as e:
                     logger.error(f"create_relationship_payment_invoice: {e}")
                     return Err(ErrorMessage.PAYMENT_NO_FOUND.value)
