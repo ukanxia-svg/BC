@@ -38,3 +38,4 @@ class Contract(ModelBase, table=True):
     comments: Optional[str] = Field(default=None)
     overbill_authorization: Optional[bool] = Field(default=None)
     overbill_amount: Optional[int] = Field(default=None)
+    business_area_id: uuid.UUID = Field(default=None)
