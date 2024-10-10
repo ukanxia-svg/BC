@@ -1,3 +1,10 @@
+## 0.106.3 (2024-10-10)
+
+### Fix
+
+- Endline removed
+- Cancellation with substitution done
+
 ## 0.106.2 (2024-10-09)
 
 ### Fix
