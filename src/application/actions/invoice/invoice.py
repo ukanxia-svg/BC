@@ -1273,7 +1273,7 @@ def check_postmark_out(data, context):
     with SessionManager() as session_manager:
         cfdis_repository = CFDIRepository(session_manager)
 
-        match(documentType):
+        match(data.get("cat_document_type_id")):
             case DocumentTypes.FACTURA.value:
                 invoice_repository = InvoiceRepository(Invoices, session_manager)
                 result = cfdis_repository.get_cfdi_related_documents(data, Invoices)
@@ -1282,6 +1282,8 @@ def check_postmark_out(data, context):
                 credit_note_repository = CreditNoteRepository(session_manager)
                 result = cfdis_repository.get_cfdi_related_documents(data, CreditNote)
                 credit_note_repository.(data.get("cfdi_id"))
+            case _:
+                return Err(ErrorCode.NOT_SUPPORTED_DOCUMENT.value)
 
         if (result):
             json = {
