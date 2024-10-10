@@ -152,12 +152,7 @@ class PaymentRepository:
             CatFormaPagoSATStrategy(),
         ]
 
-        new_filter_billing = FilterBilling(
-            reference_bankfeed=filter_billing.reference_bankfeed,
-            sap_reference=filter_billing.sap_reference,
-        )
-
-        query_builder = configure_query(new_filter_billing, strategies, payment_table)
+        query_builder = configure_query(None, strategies, payment_table)
 
         query_builder.add_join(
             customers_table,
@@ -188,10 +183,10 @@ class PaymentRepository:
                 filter_billing.date_end,
             )
 
-        if filter_billing.sap_reference != None:
+        if filter_billing.reference_bankfeed != None:
             query_builder.add_condition(
                 payment_table.reference_bankfeed.like(
-                    f"%{filter_billing.sap_reference}%"
+                    f"%{filter_billing.reference_bankfeed}%"
                 )
             )
 
@@ -1200,7 +1195,7 @@ class RelationshipPaymentInvoiceRepository:
 
         print(ids)
         if model == Payment:
-            query = select(Payment.payment_id, Payment.object_status_id).where(
+            query = select(Payment.payment_id, Payment.object_status_id, Payment.created_by).where(
                 Payment.payment_id.in_(ids)
             )
 

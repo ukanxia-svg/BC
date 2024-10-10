@@ -24,7 +24,6 @@ class FixedDataCreditNote(SQLModel):
     rfc: Optional[str] = Field(default=None)
     short_name: Optional[str] = Field(default=None)
     email: Optional[str] = Field(default=None)
-    id_exterior: Optional[str] = Field(default=None)
 
 
 class TrasladoCreditNote(SQLModel):
@@ -32,7 +31,6 @@ class TrasladoCreditNote(SQLModel):
     importe: Optional[str] = Field(default=None)
     base: Optional[str] = Field(default=None)
     impuesto: Optional[str] = Field(default=None)
-    cfdi_impuesto: Optional[str] = Field(default=None)
     factor: Optional[str] = Field(default=None)
     codigo_multiple: Optional[str] = Field(default=None)
 
@@ -42,7 +40,6 @@ class RetencionCreditNote(SQLModel):
     importe: Optional[str] = Field(default=None)
     base: Optional[str] = Field(default=None)
     impuesto: Optional[str] = Field(default=None)
-    cfdi_impuesto: Optional[str] = Field(default=None)
     factor: Optional[str] = Field(default=None)
     codigo_multiple: Optional[str] = Field(default=None)
 
@@ -77,29 +74,10 @@ class HeaderCreditNote(SQLModel):
     incluir_domicilio_pdf: Optional[str] = Field(default=None)
     data_general_data: Optional[DataGeneralCreditNotes] = None
     fixed_data: Optional[FixedDataCreditNote]
-    translado: Optional[List[TrasladoCreditNote]] = Field(None, alias="traslado")
+    traslado: Optional[List[TrasladoCreditNote]] = Field(None, alias="traslado")
     retencion: Optional[List[RetencionCreditNote]] = Field(None, alias="retencion")
     related_cfdi: Optional[List[CfdiRelacionado]] = Field(None, alias="related_cfdi")
-
-
-class RetencionConcept(SQLModel):
-    tasa_cuota: Optional[str] = Field(default=None)
-    importe: Optional[str] = Field(default=None)
-    base: Optional[str] = Field(default=None)
-    impuesto: Optional[str] = Field(default=None)
-    factor: Optional[str] = Field(default=None)
-    codigo_multiple: Optional[str] = Field(default=None)
-
-
-class TrasladoConcept(SQLModel):
-    tasa_cuota: Optional[str] = Field(default=None)
-    importe: Optional[str] = Field(default=None)
-    base: Optional[str] = Field(default=None)
-    impuesto: Optional[str] = Field(default=None)
-    factor: Optional[str] = Field(default=None)
-    codigo_multiple: Optional[str] = Field(default=None)
-
-
+    serie: str = Field(None, alias="serie")
 class BodyCreditNote(SQLModel):
     objeto_impuesto: Optional[str] = Field(default=None)
     comentario: Optional[str] = Field(default=None)
@@ -113,8 +91,8 @@ class BodyCreditNote(SQLModel):
     unidad_medida: Optional[str] = Field(default=None)
     descripcion: Optional[str] = Field(default=None)
     renglon: Optional[str] = Field(default=None)
-    traslado: Optional[List[RetencionConcept]] = Field(None, alias="traslado")
-    retencion: Optional[List[TrasladoConcept]] = Field(None, alias="retencion")
+    traslado: Optional[List[TrasladoCreditNote]] = Field(None, alias="traslado")
+    retencion: Optional[List[RetencionCreditNote]] = Field(None, alias="retencion")
 
 
 class ElectronicPostmarkSendCreditNote(SQLModel):

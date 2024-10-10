@@ -1,5 +1,6 @@
 import uuid
 import datetime
+from datetime import date
 from typing import Optional
 from sqlmodel import Field, Relationship
 from domain.utils.constants import SCHEMA_BILLING
@@ -146,6 +147,16 @@ class CreditNote(ModelBase, table=True):
     credit_note_invoices: Optional[List["CreditNoteInvoice"]] = Relationship(
         link_model=CreditNoteInvoice, sa_relationship=["credit_note_id"]
     )
+    cat_motivocancelacion_sat_id: Optional[uuid.UUID] = Field(
+        default=None, foreign_key=f"{SCHEMA_BILLING}.cat_motivocancelacion_sat.cat_motivocancelacion_sat_id"
+    )
+    cancellation_user: Optional[str] = Field(default=None)
+    date_cancel: Optional[date] = Field(default=None)
+    cancellation_reason: Optional[str] = Field(default=None)
+    cat_reasons_cancellation_id: Optional[uuid.UUID] = Field(
+        default=None, foreign_key=f"{SCHEMA_BILLING}.cat_reasons_cancellation.cat_reasons_cancellation_id"
+    )
+    reason_cancellation_forced: Optional[str] = Field(default=None)
 
 class CatGenerationReason(ModelBase, table=True):
     __tablename__ = "cat_generation_reason"

@@ -1,3 +1,56 @@
+## 0.106.4 (2024-10-10)
+
+### Fix
+
+- Match redone
+
+## 0.106.3 (2024-10-10)
+
+### Fix
+
+- Endline removed
+- Cancellation with substitution done
+
+## 0.106.2 (2024-10-09)
+
+### Fix
+
+- **CU-6dughvjz-Paginado-tabla-Payment-JoseErnestoSamano**: Se corrige un campo no necesario
+- **CU-6dughvjz-Paginado-tabla-Payment-JoseErnestoSamano**: Se suben cambios para aplicar bien el filtrado por referencia
+
+## 0.106.1 (2024-10-09)
+
+### Fix
+
+- **space**: space is added
+- **86duhzvg8**: description is changed
+- **86duhzvg8**: Improvements in credit note output json
+- **86duhzvg8**: Improvements in credit note output json
+
+## 0.106.0 (2024-10-09)
+
+### Feat
+
+- Credit note cancellation
+- Credit note cancellation request
+
+### Fix
+
+- Restored deleted function on merge
+
+## 0.105.7 (2024-10-09)
+
+### Fix
+
+- modified cat_weeks event
+
+## 0.105.6 (2024-10-09)
+
+### Fix
+
+- **CU-6dughvjz-Paginado-tabla-Payment-JoseErnestoSamano**: Se corrige un comenntario para quitar el campo de la eintidad create_by
+- **CU-6dughvjz-Paginado-tabla-Payment-JoseErnestoSamano**: Se suben cambios para la parte de aplicacion pago para los datos faltantes
+
 ## 0.105.5 (2024-10-09)
 
 ### Fix

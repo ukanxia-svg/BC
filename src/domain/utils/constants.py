@@ -47,6 +47,7 @@ class ErrorCode(Enum):
         "There is an error, the eletronic document was not stamped"
     )
     INVOICE_ALREADY_USED = "La factura ya ha sido utilizada"
+    NOT_SUPPORTED_DOCUMENT = "Documento no reconocido"
 
 
 class ActionTypes(Enum):
@@ -84,7 +85,7 @@ class Catalogs(Enum):
     CAT_PRODUCTS = "CatProductosServiciosSat"
     CAT_SERIES = "CatSeries"
     CAT_SUBSIDIARY_INVOICE_TYPES = "SubsidiaryInvoiceTypes"
-    CAT_YEARS = 'CatYears'
+    CAT_WEEKS = 'CatWeeks'
 
 
 INVOICE_STATUS_CREATED = "219f527d-e27a-4453-bd06-8bf12fa04e39"

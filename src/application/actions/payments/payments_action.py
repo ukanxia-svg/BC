@@ -673,6 +673,8 @@ def create_relationship_payment_invoice(payload_data, context):
                             None, data_payment_invoice
                         )
                     )
+                    
+                    user = context["email"]
 
                     data_domain = {
                         "payments": [replace_to_str(item) for item in payments_result],
@@ -885,6 +887,8 @@ def create_relationship_payment_invoice(payload_data, context):
                             None, data_payment_invoice
                         )
                     )
+                    
+                    user = context["email"]
 
                     data_domain = {
                         "payments": [replace_to_str(item) for item in payments_result],
@@ -894,6 +898,7 @@ def create_relationship_payment_invoice(payload_data, context):
                             for item in relationship_result
                         ],
                     }
+                    
 
                     DOMAIN_EVENTS[context["event"]][0]["data"] = data_domain
 
