@@ -1,3 +1,9 @@
+## 0.106.6 (2024-10-10)
+
+### Fix
+
+- captura de razones sociales, direcciones y area de negocio en contratos
+
 ## 0.106.5 (2024-10-10)
 
 ### Fix
