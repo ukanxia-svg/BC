@@ -84,14 +84,14 @@ class InvoiceRepository(BaseRepository):
             self.session_manager.session.delete(result)
 
     def force_cancel_invoice(self, data, user):
-        invoice_id = data.get("general_cancellation_data").get("cfdi_uuid")
+        invoice_id = data.get("general_cancellation_data").get("document_uuid")
 
         query = select(Invoices).where(Invoices.invoice_id == invoice_id)
         current_invoice = self.session_manager.session.exec(query).one()
 
         current_invoice.cancellation_user = user
         current_invoice.date_cancel = pendulum.now(tz=TZ)
-        current_invoice.cat_reasons_cancellation_id = data.get("interfactura_cancellation_data").get("cancellation_reason_id")
+        current_invoice.cat_reasons_cancellation_id = data.get("interfactura_cancellation_data").get("cancellation_reason_uuid")
         current_invoice.reason_cancellation_forced = data.get("interfactura_cancellation_data").get("cancellation_comments")
         current_invoice.object_status_id = Facturas.CANCELADO.value
   
