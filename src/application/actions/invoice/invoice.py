@@ -1281,7 +1281,6 @@ def check_postmark_out(data, context):
             case DocumentTypes.NOTA_CREDITO.value:
                 credit_note_repository = CreditNoteRepository(session_manager)
                 result = cfdis_repository.get_cfdi_related_documents(data, CreditNote)
-                credit_note_repository.(data.get("cfdi_id"))
             case _:
                 return Err(ErrorCode.NOT_SUPPORTED_DOCUMENT.value)
 
