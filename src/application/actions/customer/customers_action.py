@@ -189,6 +189,9 @@ def customer_name_with_regimen_create(informacion, context):
         data_customerNames = CustomerNameRepository(session_manager)
         data_customerNames.customer_name_add(customer_name)
 
+        customer_name_regimen = [customer_name_regimen] if type(customer_name_regimen) == dict else customer_name_regimen
+
+        data_customer_name_regimen = CustomerNameRegimenRepository(session_manager)
         for item in customer_name_regimen:
             if "customer_names_regimen_id" in item:
                 item["customer_name_regimenfiscal_id"] = item.pop(
@@ -197,7 +200,6 @@ def customer_name_with_regimen_create(informacion, context):
             item["updated_by"] = usuario
             item["updated_at"] = pendulum.now(tz=TZ)
             customer_name_regimen = CustomerNameRegimenFiscal(**item)
-            data_customer_name_regimen = CustomerNameRegimenRepository(session_manager)
             data_customer_name_regimen.customer_regimen_add(customer_name_regimen)
 
         return Ok("Customer name created")
@@ -224,6 +226,8 @@ def customer_name_with_regimen_update(information, context):
         data_customer_name_regimen.customer_regimen_delete(
             customer_name.customer_name_id
         )
+
+        customer_name_regimen = [customer_name_regimen] if type(customer_name_regimen) == dict else customer_name_regimen
         for item in customer_name_regimen:
             if "customer_names_regimen_id" in item:
                 item["customer_name_regimenfiscal_id"] = item.pop(
@@ -252,8 +256,8 @@ def customer_name_preference_create(information, context):
 def customer_address_create(information, context):
     with SessionManager() as session_manager:
         customer_address = information
-        customer_address["indoor_number"] = customer_address.pop("numinside")
-        customer_address["outdoor_number"] = customer_address.pop("numoutside")
+        customer_address["indoor_number"] = customer_address.pop("numinside") if "numinside" in customer_address else ""
+        customer_address["outdoor_number"] = customer_address.pop("numoutside") if "numoutside" in customer_address else ""
         data_customer_address = CustomerAddress(**customer_address)
         customer_address_repository = CustomerAddressRepository(session_manager)
         data_customer_address = (
@@ -270,9 +274,9 @@ def customer_address_create(information, context):
 def customer_address_update(information, context):
     with SessionManager() as session_manager:
         customer_address = information
-        customer_address["indoor_number"] = customer_address.pop("numinside")
-        customer_address["outdoor_number"] = customer_address.pop("numoutside")
         data_customer_address = CustomerAddress(**customer_address)
+        customer_address["indoor_number"] = customer_address.pop("numinside") if "numinside" in customer_address else ""
+        customer_address["outdoor_number"] = customer_address.pop("numoutside") if "numoutside" in customer_address else ""
         customer_address_repository = CustomerAddressRepository(session_manager)
         data_customer_address = (
             customer_address_repository.fill_customer_address_name_fields(
