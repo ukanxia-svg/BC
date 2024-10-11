@@ -49,6 +49,7 @@ class CatalogsRepository:
                         select(SubsidiaryInvoiceTypes, CatInvoicingTypes)
                         .join(CatInvoicingTypes, SubsidiaryInvoiceTypes.cat_invoice_type_id == CatInvoicingTypes.cat_invoice_type_id)
                         .where(SubsidiaryInvoiceTypes.object_status_id == status)
+                        .where(SubsidiaryInvoiceTypes.subsidiary_id == subsidiary_id)
                     )
                     
                     instances = self.session_manager.session.exec(query).all()
