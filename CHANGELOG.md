@@ -1,3 +1,9 @@
+## 0.106.9 (2024-10-11)
+
+### Fix
+
+- subsidiary invoice types filter fix
+
 ## 0.106.8 (2024-10-11)
 
 ### Fix
