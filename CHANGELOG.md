@@ -1,3 +1,52 @@
+## 0.106.10 (2024-10-11)
+
+### Refactor
+
+- Flow changes
+
+## 0.106.9 (2024-10-11)
+
+### Fix
+
+- subsidiary invoice types filter fix
+
+## 0.106.8 (2024-10-11)
+
+### Fix
+
+- Hotfix
+
+## 0.106.7 (2024-10-10)
+
+### Fix
+
+- Changed uuid
+
+## 0.106.6 (2024-10-10)
+
+### Fix
+
+- captura de razones sociales, direcciones y area de negocio en contratos
+
+## 0.106.5 (2024-10-10)
+
+### Fix
+
+- Version upgrade
+
+## 0.106.4 (2024-10-10)
+
+### Fix
+
+- Match redone
+
+## 0.106.3 (2024-10-10)
+
+### Fix
+
+- Endline removed
+- Cancellation with substitution done
+
 ## 0.106.2 (2024-10-09)
 
 ### Fix

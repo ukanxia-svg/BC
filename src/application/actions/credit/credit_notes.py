@@ -606,7 +606,7 @@ def search_credit_note(data, context):
                     return Err(ErrorCode.CASE_NOT_VALID.value)
 
             if results == None or len(results) == 0:
-                return Ok("No results")
+                return Ok([]);
 
             formatted_results = [
                 replace_to_str(
