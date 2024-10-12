@@ -1,3 +1,11 @@
+## 0.106.11 (2024-10-12)
+
+### Fix
+
+- **CU-6dughvjz-Paginado-tabla-Payment-JoseErnestoSamano**: Se resuelven confligctos con el merge de dev
+- **CU-6dughvjz-Paginado-tabla-Payment-JoseErnestoSamano**: Se agrega la nueva version del protobus
+- **CU-6dughvjz-Paginado-tabla-Payment-JoseErnestoSamano**: Se suben cambios para agregar el campo de cat_concept_payment en algunos eventos que se estan usando en el front
+
 ## 0.106.10 (2024-10-11)
 
 ### Refactor
