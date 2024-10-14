@@ -154,7 +154,6 @@ class InvoiceRepository(BaseRepository):
                                 InvoiceClassification.cat_invoice_subcategory_id,
                                 InvoiceClassification.cat_invoice_operation_class_id,
                                 
-
                                 # Detalles de la factura (conceptos)
                                 InvoiceDetails.invoice_detail_id,
                                 InvoiceDetails.quantity,
@@ -184,7 +183,6 @@ class InvoiceRepository(BaseRepository):
                                 CustomerAddress.indoor_number,
                                 CustomerAddress.state,
                                 CustomerAddress.country,
-                                
                                 
                                 # Régimen fiscal
                                 CatRegimenfiscalSat.name.label("regimen_fiscal"),
@@ -237,8 +235,6 @@ class InvoiceRepository(BaseRepository):
                                 InvoiceCuentaTerceros.name,
                                 InvoiceCuentaTerceros.rfc,
                                 InvoiceCuentaTerceros.cp
-                                
-                                
                             )
                             .join(InvoiceDetails, InvoiceDetails.invoice_id == Invoices.invoice_id)
                             .outerjoin(CatProductosServiciosSat, InvoiceDetails.cat_producto_servicio_id == CatProductosServiciosSat.cat_producto_servicio_id)
@@ -259,7 +255,7 @@ class InvoiceRepository(BaseRepository):
                         )
 
                         # Ejecutar la consulta
-                        results = self.session.session.execute(query).fetchall()
+                        results = self.session.session.exec(query).one()
 
                         # Transformar los resultados en un diccionario
                         invoice_dict = {}
