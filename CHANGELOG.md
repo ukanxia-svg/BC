@@ -1,3 +1,10 @@
+## 0.106.12 (2024-10-14)
+
+### Fix
+
+- se actualiza la version de protobus
+- se actualizan campos de cliente clon y se corrige direccion clon
+
 ## 0.106.11 (2024-10-12)
 
 ### Fix
