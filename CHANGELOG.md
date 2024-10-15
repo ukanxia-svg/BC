@@ -1,3 +1,25 @@
+## 0.106.13 (2024-10-15)
+
+### Fix
+
+- **spaces**: spaces are added
+- **86duhzvg8**: changes to generate output json
+
+## 0.106.12 (2024-10-14)
+
+### Fix
+
+- se actualiza la version de protobus
+- se actualizan campos de cliente clon y se corrige direccion clon
+
+## 0.106.11 (2024-10-12)
+
+### Fix
+
+- **CU-6dughvjz-Paginado-tabla-Payment-JoseErnestoSamano**: Se resuelven confligctos con el merge de dev
+- **CU-6dughvjz-Paginado-tabla-Payment-JoseErnestoSamano**: Se agrega la nueva version del protobus
+- **CU-6dughvjz-Paginado-tabla-Payment-JoseErnestoSamano**: Se suben cambios para agregar el campo de cat_concept_payment en algunos eventos que se estan usando en el front
+
 ## 0.106.10 (2024-10-11)
 
 ### Refactor

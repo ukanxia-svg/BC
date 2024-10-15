@@ -171,7 +171,6 @@ def create_credit_note(data, context):
                             )
                         session_manager.session.add(selected_invoice)
                         session_manager.session.commit()
-
                     else:
                         Err(ErrorCode.UNEXPECTED_ERROR.value)
 
@@ -260,11 +259,12 @@ def create_data_set_send(
 
         company_ids = credit_note.company_id
         company_entity = repository.get_data_by_id(Company, company_ids)
+        
         regimen_fiscal_id_company = company_entity.regimen_fiscal_id
         regimen_fiscal_entity_company = repository.get_data_by_id(
             CatRegimenfiscalSat, regimen_fiscal_id_company
         )
-
+        
         zip_code_value = getattr(credit_note_fixed_data, "zip_code", "")
 
         description = None
@@ -278,6 +278,9 @@ def create_data_set_send(
         generalPublic = {}
         renglon = 1
         body_set = []
+        ieps_arr_details = []
+        ieps_to_head = False
+        whitheld_to_head = False
 
         if credit_note_general_public is not None and credit_note_general_public.get(
             "general_public_id"
@@ -313,17 +316,13 @@ def create_data_set_send(
             "localidad": credit_note_fixed_data.get("locality", ""),
             "municipio": credit_note_fixed_data.get("borough", ""),
         }
-
         client = FixedDataCreditNote(**client_fixed_data)
         for detail in credit_note_details:
-            ieps_arr_details = []
             body = {}
             traslado_ieps_body = {}
             traslado_concepto_body_set = []
             retencion_body = RetencionCreditNote()
-            ieps_to_head = False
-            whitheld_to_head = False
-            description = detail["description"]
+            description = detail.get("description", "")
             
             clave_unidad_id = detail["cat_claveunidad_sat_id"]
             producto_servicio_id = detail["cat_producto_servicio_id"]

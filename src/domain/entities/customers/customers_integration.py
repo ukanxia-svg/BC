@@ -106,7 +106,7 @@ class SharedCustomersIntegration(ModelBase, table=True):
     object_status_id: uuid.UUID = Field(default=None, foreign_key=f"{SCHEMA_BILLING}.object_status.object_status_id")
 
 class CustomerIntegrationRegister(Base):
-    customer_integration: CustomersIntegration
+    customer_integration_clone: CustomersIntegration
     customer_accounts: List[CustomerAccountsIntegration]
     shared_customers: List[SharedCustomersIntegration]
     customer_names: List[CustomerNamesIntegration]
