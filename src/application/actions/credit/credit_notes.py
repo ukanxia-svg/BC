@@ -278,6 +278,9 @@ def create_data_set_send(
         generalPublic = {}
         renglon = 1
         body_set = []
+        ieps_arr_details = []
+        ieps_to_head = False
+        whitheld_to_head = False
 
         if credit_note_general_public is not None and credit_note_general_public.get(
             "general_public_id"
@@ -313,17 +316,13 @@ def create_data_set_send(
             "localidad": credit_note_fixed_data.get("locality", ""),
             "municipio": credit_note_fixed_data.get("borough", ""),
         }
-
         client = FixedDataCreditNote(**client_fixed_data)
         for detail in credit_note_details:
-            ieps_arr_details = []
             body = {}
             traslado_ieps_body = {}
             traslado_concepto_body_set = []
             retencion_body = RetencionCreditNote()
-            ieps_to_head = False
-            whitheld_to_head = False
-            description = detail["description"]
+            description = detail.get("description", "")
             
             clave_unidad_id = detail["cat_claveunidad_sat_id"]
             producto_servicio_id = detail["cat_producto_servicio_id"]
@@ -606,7 +605,7 @@ def search_credit_note(data, context):
                     return Err(ErrorCode.CASE_NOT_VALID.value)
 
             if results == None or len(results) == 0:
-                return Ok("No results")
+                return Ok([]);
 
             formatted_results = [
                 replace_to_str(
