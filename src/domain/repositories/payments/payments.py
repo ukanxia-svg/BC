@@ -221,7 +221,7 @@ class PaymentRepository:
             Payment.cat_banking_institution_id,
             cat_banking_institution_table.c.name.label("cat_banking_institution_name"),
             Payment.cat_moneda_sat_id,
-            CatMonedaSat.short_name.label("cat_moneda_sat_name"),
+            CatMonedaSat.c_moneda.label("cat_moneda_sat_name"),
             Payment.customers_reference_key,
             Payment.reference_bankfeed,
             Payment.object_status_id,
