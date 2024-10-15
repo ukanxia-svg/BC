@@ -171,7 +171,6 @@ def create_credit_note(data, context):
                             )
                         session_manager.session.add(selected_invoice)
                         session_manager.session.commit()
-
                     else:
                         Err(ErrorCode.UNEXPECTED_ERROR.value)
 
@@ -260,11 +259,12 @@ def create_data_set_send(
 
         company_ids = credit_note.company_id
         company_entity = repository.get_data_by_id(Company, company_ids)
+        
         regimen_fiscal_id_company = company_entity.regimen_fiscal_id
         regimen_fiscal_entity_company = repository.get_data_by_id(
             CatRegimenfiscalSat, regimen_fiscal_id_company
         )
-
+        
         zip_code_value = getattr(credit_note_fixed_data, "zip_code", "")
 
         description = None
