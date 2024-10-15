@@ -1,3 +1,9 @@
+## 0.106.14 (2024-10-15)
+
+### Fix
+
+- **CU-6dughvjz-Paginado-tabla-Payment-JoseErnestoSamano**: Se suben cammbios para retornar la informacion en aplicacion pago factura
+
 ## 0.106.13 (2024-10-15)
 
 ### Fix
