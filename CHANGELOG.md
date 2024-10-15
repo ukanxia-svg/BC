@@ -1,3 +1,83 @@
+## 0.106.12 (2024-10-14)
+
+### Fix
+
+- se actualiza la version de protobus
+- se actualizan campos de cliente clon y se corrige direccion clon
+
+## 0.106.11 (2024-10-12)
+
+### Fix
+
+- **CU-6dughvjz-Paginado-tabla-Payment-JoseErnestoSamano**: Se resuelven confligctos con el merge de dev
+- **CU-6dughvjz-Paginado-tabla-Payment-JoseErnestoSamano**: Se agrega la nueva version del protobus
+- **CU-6dughvjz-Paginado-tabla-Payment-JoseErnestoSamano**: Se suben cambios para agregar el campo de cat_concept_payment en algunos eventos que se estan usando en el front
+
+## 0.106.10 (2024-10-11)
+
+### Refactor
+
+- Flow changes
+
+## 0.106.9 (2024-10-11)
+
+### Fix
+
+- subsidiary invoice types filter fix
+
+## 0.106.8 (2024-10-11)
+
+### Fix
+
+- Hotfix
+
+## 0.106.7 (2024-10-10)
+
+### Fix
+
+- Changed uuid
+
+## 0.106.6 (2024-10-10)
+
+### Fix
+
+- captura de razones sociales, direcciones y area de negocio en contratos
+
+## 0.106.5 (2024-10-10)
+
+### Fix
+
+- Version upgrade
+
+## 0.106.4 (2024-10-10)
+
+### Fix
+
+- Match redone
+
+## 0.106.3 (2024-10-10)
+
+### Fix
+
+- Endline removed
+- Cancellation with substitution done
+
+## 0.106.2 (2024-10-09)
+
+### Fix
+
+- **CU-6dughvjz-Paginado-tabla-Payment-JoseErnestoSamano**: Se corrige un campo no necesario
+- **CU-6dughvjz-Paginado-tabla-Payment-JoseErnestoSamano**: Se suben cambios para aplicar bien el filtrado por referencia
+
+## 0.106.1 (2024-10-09)
+
+### Fix
+
+- **space**: space is added
+- **86duhzvg8**: description is changed
+- **86duhzvg8**: Improvements in credit note output json
+- **86duhzvg8**: Improvements in credit note output json
+
 ## 0.106.0 (2024-10-09)
 
 ### Feat

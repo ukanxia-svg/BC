@@ -84,43 +84,17 @@ class InvoiceRepository(BaseRepository):
             self.session_manager.session.delete(result)
 
     def force_cancel_invoice(self, data, user):
-        invoice_id = data.get("general_cancellation_data").get("cfdi_uuid")
+        invoice_id = data.get("general_cancellation_data").get("document_uuid")
 
         query = select(Invoices).where(Invoices.invoice_id == invoice_id)
         current_invoice = self.session_manager.session.exec(query).one()
 
         current_invoice.cancellation_user = user
         current_invoice.date_cancel = pendulum.now(tz=TZ)
-        current_invoice.cat_reasons_cancellation_id = data.get("interfactura_cancellation_data").get("cancellation_reason_id")
+        current_invoice.cat_reasons_cancellation_id = data.get("interfactura_cancellation_data").get("cancellation_reason_uuid")
         current_invoice.reason_cancellation_forced = data.get("interfactura_cancellation_data").get("cancellation_comments")
         current_invoice.object_status_id = Facturas.CANCELADO.value
-        
-    def get_cfdi_related_documents(self, data):
-        query = select(Invoices).where(Invoices.invoice_id == data.get("cfdi_id"))
-        current_invoice = self.session_manager.session.exec(query).first()
-
-        query = select(CfdisRelationship).where(CfdisRelationship.document_id == data.get("cfdi_id"))
-        new_uuid = []
-        
-        is_cancellation = False
-        for cfdi_relationship in self.session_manager.session.exec(query).all():
-            new_uuid.append(deep_type_to_string(cfdi_relationship.related_document_id))
-            if(cfdi_relationship.is_cancellation): is_cancellation = True
-        
-        if(not is_cancellation): return None
-
-        query = select(
-            Company.issuing_company_id
-        ).where(
-            Company.company_id == current_invoice.company_id
-        )
-        issuing_company_id = self.session_manager.session.exec(query).first()
-        
-        return {
-            "issuing_company_id": issuing_company_id,
-            "new_uuid": new_uuid,
-        }
-    
+  
     def check_invoice_usage(self, invoice_id):
         query = select(Invoices.object_status_id).where(
             Invoices.invoice_id == invoice_id
