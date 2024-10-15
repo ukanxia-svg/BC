@@ -1,3 +1,10 @@
+## 0.106.15 (2024-10-15)
+
+### Fix
+
+- **CU-86duv3um6-Cambio-de-dato-accounting-JoseErnestoSamano**: Se sube una correccio para que no me cambioe la columna en la cunsulta de datos de moneda
+- **CU-86duv3um6-Cambio-de-dato-accounting-JoseErnestoSamano**: Se suben cambios para corregir el error que se presento en dev
+
 ## 0.106.14 (2024-10-15)
 
 ### Fix
