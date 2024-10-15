@@ -1,3 +1,10 @@
+## 0.106.13 (2024-10-15)
+
+### Fix
+
+- **spaces**: spaces are added
+- **86duhzvg8**: changes to generate output json
+
 ## 0.106.12 (2024-10-14)
 
 ### Fix
