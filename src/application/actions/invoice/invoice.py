@@ -1296,6 +1296,6 @@ def check_postmark_out(data, context):
                     "new_uuid_sat": result["new_uuid_sat"]
                 }
             }
-            response = cancel_document(json, context)
+            response = document_cancellation(json, context)
 
         return response

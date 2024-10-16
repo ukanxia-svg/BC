@@ -13,6 +13,7 @@ from domain.entities.catalogs.cat_invoice_subcategories import CatInvoiceSubType
 from domain.entities.catalogs.cat_invoicing_types import CatInvoicingTypes
 from domain.entities.catalogs.cat_metodopago_sat import CatMetodoPagoSat
 from domain.entities.customers.customer_names import CustomerNames
+from domain.entities.invoice.flight_plan import FlightPlan
 from domain.entities.payments.payments import Payment
 from domain.utils.responses import PaginationTest
 
