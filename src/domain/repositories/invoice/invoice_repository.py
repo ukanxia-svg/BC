@@ -1384,10 +1384,6 @@ class InvoiceBalanceRepository:
             payment_invoice_related
         ).all()
 
-        # payment_invoice_related = select(PaymentInvoice).where(
-        #     PaymentInvoice.invoice_id == invoice_id
-        # )
-
         subtotal_invoice = select(func.coalesce(Invoices.subtotal, 0)).where(
             Invoices.invoice_id == invoice_id
         )
