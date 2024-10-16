@@ -6,9 +6,14 @@ from sqlmodel import select, func
 from sqlalchemy.orm import aliased
 from sqlalchemy import Table, MetaData, case, extract
 
+from domain.entities.catalogs.business_areas import BusinessAreas
 from domain.entities.catalogs.cat_formapago_sat import CatFormaPagoSat
+from domain.entities.catalogs.cat_invoice_operation_class import CatInvoiceOperationClass
+from domain.entities.catalogs.cat_invoice_subcategories import CatInvoiceSubTypes
+from domain.entities.catalogs.cat_invoicing_types import CatInvoicingTypes
 from domain.entities.catalogs.cat_metodopago_sat import CatMetodoPagoSat
 from domain.entities.customers.customer_names import CustomerNames
+from domain.entities.invoice.flight_plan import FlightPlan
 from domain.utils.responses import PaginationTest
 
 from ..base_repository import BaseRepository
@@ -43,11 +48,13 @@ from domain.utils.status_enums import Facturas, Generico, NotasDeCredito
 from domain.entities.invoice.electronic_postmark import ElectronicPostmark
 from domain.entities.catalogs.cat_conversion_type import cat_conversion_type
 from domain.entities.catalogs.cat_claveunidad_sat import CatClaveunidadSat
-from domain.entities.catalogs.cat_productos_servicios_sat import CatProductosServiciosSat
+from domain.entities.catalogs.cat_productos_servicios_sat import (
+    CatProductosServiciosSat,
+)
 from domain.entities.invoice.invoice_classification import InvoiceClassification
 from domain.entities.catalogs.cat_payment_invoice import CatPaymentInvoice
-from domain.entities.catalogs.cat_usocfdi_sat import CatUsocfdiSat 
-from domain.entities.catalogs.cat_regimenfiscal_sat import CatRegimenfiscalSat 
+from domain.entities.catalogs.cat_usocfdi_sat import CatUsocfdiSat
+from domain.entities.catalogs.cat_regimenfiscal_sat import CatRegimenfiscalSat
 from domain.entities.catalogs.cat_taxes import CatTaxes
 from domain.entities.catalogs.cat_regimenfiscal_sat import CatRegimenfiscalSat
 from domain.entities.invoice.invoice_cuenta_terceros import InvoiceCuentaTerceros
@@ -55,16 +62,13 @@ from domain.entities.catalogs.cat_metodopago_sat import CatMetodoPagoSat
 from domain.entities.promissory_note.invoice_promissory_note import (
     InvoicePromissoryNote,
 )
-from domain.entities.credit.credit import (
-    CfdisRelationship
-)
+from domain.entities.credit.credit import CfdisRelationship
 from domain.entities.filter import (
     FilterInvoiceForCFDIRelationship,
-    FilterPolicyByClassification)
-from domain.utils.data_sanitization_utils import deep_type_to_string
-from domain.entities.filter import (
-    FilterInvoicesByCompanyClientYear
+    FilterPolicyByClassification,
 )
+from domain.utils.data_sanitization_utils import deep_type_to_string
+from domain.entities.filter import FilterInvoicesByCompanyClientYear
 from typing import List
 
 logger = logging.getLogger(__name__)
@@ -77,9 +81,11 @@ class InvoiceRepository(BaseRepository):
         self.session_manager = session
 
     def delete_invoice_relationships(self, invoice_id):
-        query = select(ContractsInvoice).where(ContractsInvoice.invoice_id == invoice_id)
+        query = select(ContractsInvoice).where(
+            ContractsInvoice.invoice_id == invoice_id
+        )
         results = self.session_manager.session.exec(query).all()
-        
+
         for result in results:
             self.session_manager.session.delete(result)
 
@@ -91,10 +97,14 @@ class InvoiceRepository(BaseRepository):
 
         current_invoice.cancellation_user = user
         current_invoice.date_cancel = pendulum.now(tz=TZ)
-        current_invoice.cat_reasons_cancellation_id = data.get("interfactura_cancellation_data").get("cancellation_reason_uuid")
-        current_invoice.reason_cancellation_forced = data.get("interfactura_cancellation_data").get("cancellation_comments")
+        current_invoice.cat_reasons_cancellation_id = data.get(
+            "interfactura_cancellation_data"
+        ).get("cancellation_reason_uuid")
+        current_invoice.reason_cancellation_forced = data.get(
+            "interfactura_cancellation_data"
+        ).get("cancellation_comments")
         current_invoice.object_status_id = Facturas.CANCELADO.value
-  
+
     def check_invoice_usage(self, invoice_id):
         query = select(Invoices.object_status_id).where(
             Invoices.invoice_id == invoice_id
@@ -109,9 +119,11 @@ class InvoiceRepository(BaseRepository):
         query = select(PaymentInvoice).where(PaymentInvoice.invoice_id == invoice_id)
         appears_in_payments = self.session_manager.session.exec(query).all()
 
-        query = select(InvoiceFixData).where(
-            InvoiceFixData.invoice_id == invoice_id
-        ).where(InvoiceFixData.formatted_folio != None)
+        query = (
+            select(InvoiceFixData)
+            .where(InvoiceFixData.invoice_id == invoice_id)
+            .where(InvoiceFixData.formatted_folio != None)
+        )
         is_stamped = self.session_manager.session.exec(query).all()
 
         # Determinar las condiciones para cancelar o forzar cancelación
@@ -121,281 +133,368 @@ class InvoiceRepository(BaseRepository):
         has_stamp = len(is_stamped) > 0
 
         res = {
-        "is_cancellable": is_pending_payment and no_credit_notes and no_payments and has_stamp,
-        "is_forced_cancellable": is_pending_payment or str(current_invoice) == Facturas.ENV_CANCELACION.value
+            "is_cancellable": is_pending_payment
+            and no_credit_notes
+            and no_payments
+            and has_stamp,
+            "is_forced_cancellable": is_pending_payment
+            or str(current_invoice) == Facturas.ENV_CANCELACION.value,
         }
-        
+
         return Ok(res)
 
     def insert(self, data_entity):
-            self.session_manager.session.add(data_entity)
-    ## Invoice Detail
+        self.session_manager.session.add(data_entity)
+
+    # Invoice Detail
     def get_invoice_detail_by_invoice_id(self, invoice_id):
-                    try:
-                        query = (
-                            select(
-                                # Información de la factura
-                                Invoices.invoice_id,
-                                Invoices.date_invoice,
-                                Invoices.subtotal,
-                                Invoices.total,
-                                Invoices.iva_amount,
-                                Invoices.discount,
-                                Invoices.observations,
-                                Invoices.is_electronic,
-                                Invoices.cost_center,
+        # Crea alias para la tabla CatTaxes para cada tipo de impuesto
+        IepsTax = aliased(CatTaxes)  # Alias para los impuestos IEPS
+        WithheldIvaTax = aliased(CatTaxes)  # Alias para los impuestos de IVA retenido
+        CatRegimenfiscalSatCuentaTerceros = aliased(CatRegimenfiscalSat)  # Alias para los regímenes fiscales de cuenta de terceros
 
-                                # Información del cliente o receptor
-                                CustomerNames.customer_name,
-                                CustomerNames.rfc,
+        try:
+            query = (
+                select(
+                    func.json_build_object(
+                        "invoice_id", Invoices.invoice_id,
+                        "total", Invoices.total,
+                        "subtotal", Invoices.subtotal,
+                        "iva_amount", Invoices.iva_amount,
+                        "iva_amount_withheld", Invoices.iva_amount_withheld,
+                        "ieps_amount", Invoices.ieps_amount,
+                        "amount_retained", Invoices.amount_retained,
+                        "type_retained", Invoices.type_retained,
+                        "exchange_rate", Invoices.exchange_rate,
+                        "payment_condition", Invoices.payment_condition,
+                        "observations", Invoices.observations,
+                        "folio", Invoices.folio,
+                        "is_electronic", Invoices.is_electronic,
+                        "cost_center", Invoices.cost_center,
+                        "requesting_user", Invoices.requesting_user,
+                        "discount", Invoices.discount,
+                        "date_invoice", Invoices.date_invoice,
+                        "date_create", Invoices.date_create,
+                        "date_upgrade", Invoices.date_upgrade,
+                        "business_area", Invoices.business_area,
+                        "date_maturity", Invoices.date_maturity,
+                        "date_block_customer", Invoices.date_block_customer,
+                        "date_printed", Invoices.date_printed,
+                        "is_printed", Invoices.is_printed,
+                        "cancellation_user", Invoices.cancellation_user,
+                        "date_cancel", Invoices.date_cancel,
+                        "cancellation_reason", Invoices.cancellation_reason,
+                        "reason_cancellation_forced", Invoices.reason_cancellation_forced,
+                        "serial_number", Invoices.serial_number,
+                        # Datos de conceptos en array
+                        "invoice_details", func.json_agg(
+                            func.json_build_object(
+                            "invoice_detail_id", InvoiceDetails.invoice_detail_id,
+                            "quantity", InvoiceDetails.quantity,
+                            "unit_price", InvoiceDetails.unit_price,
+                            "subtotal", InvoiceDetails.subtotal,
+                            "total", InvoiceDetails.total,
+                            "description", InvoiceDetails.description,
+                            "iva_amount", InvoiceDetails.iva_amount,
+                            "ieps_amount", InvoiceDetails.ieps_amount,
+                            "iva_amount_withheld", InvoiceDetails.iva_amount_withheld,
+                            "cuenta_predial_numero", InvoiceDetails.cuenta_predial_numero,
+                            "objeto_impuesto", InvoiceDetails.objeto_impuesto,
+                            "discount", InvoiceDetails.discount,
+                            "numero_identificacion", InvoiceDetails.numero_identificacion,
+                            "cost_center", InvoiceDetails.cost_center,
 
-                                # Clasificación de la factura
-                                InvoiceClassification.cat_invoice_type_id,
-                                InvoiceClassification.cat_invoice_subcategory_id,
-                                InvoiceClassification.cat_invoice_operation_class_id,
-                                
-                                # Detalles de la factura (conceptos)
-                                InvoiceDetails.invoice_detail_id,
-                                InvoiceDetails.quantity,
-                                InvoiceDetails.unit_price,
-                                InvoiceDetails.discount.label('discount_1'),
-                                InvoiceDetails.description,
-                                InvoiceDetails.cost_center,
-                                CatProductosServiciosSat.descripcion.label("producto_servicio_description"),
-                                CatClaveunidadSat.description.label("unidad_description"),
-                                CatClaveunidadSat.cat_claveunidad_sat_id,
-                                CatClaveunidadSat.claveunidad_sat,
+                            # Información adicional de cat_claveunidad_sat
+                            "cat_clave_unidad", func.json_build_object(
+                                "cat_claveunidad_sat_id", CatClaveunidadSat.cat_claveunidad_sat_id,
+                                "claveunidad_sat", CatClaveunidadSat.claveunidad_sat,
+                                "description", CatClaveunidadSat.description,
+                            ),
 
-                                # Impuestos aplicados
-                                InvoiceDetails.iva_amount.label('ivaCalculado'),
-                                InvoiceDetails.ieps_amount,
-                                InvoiceDetails.iva_amount_withheld,
-                                
-                                # Información adicional del cliente
-                                Customers.customer_id,
-                                CustomerAddress.customer_address_id,
-                                Customers.name,
-                                Customers.short_name,
-                                CustomerAddress.street,
-                                CustomerAddress.neighborhood,
-                                CustomerAddress.outdoor_number,
-                                CustomerAddress.zip_code,
-                                CustomerAddress.indoor_number,
-                                CustomerAddress.state,
-                                CustomerAddress.country,
-                                
-                                # Régimen fiscal
-                                CatRegimenfiscalSat.name.label("regimen_fiscal"),
-                                # cuenta predial 
-                                InvoiceDetails.cuenta_predial_numero,
+                            # Información adicional de cat_productos_servicios_sat a nivel de concepto
+                            "cat_producto_servicio", func.json_build_object(
+                                "cat_producto_servicio_id", CatProductosServiciosSat.cat_producto_servicio_id,
+                                "cat_producto_servicio", CatProductosServiciosSat.cat_producto_servicio,
+                                "descripcion", CatProductosServiciosSat.descripcion,
+                                "iva_trasladado", CatProductosServiciosSat.iva_trasladado,
+                                "ieps_trasladado", CatProductosServiciosSat.ieps_trasladado,
+                                "palabras_similares", CatProductosServiciosSat.palabras_similares,
+                            ),
 
-                                InvoiceDetails.ieps_cat_taxes_id,                   
-                                InvoiceDetails.withheld_iva_cat_taxes_id,           
-                                CustomerAddress.cat_region_id,  
-                                Customers.rfc.label("rfc_cliente"),                 
-                                CatRegimenfiscalSat.cat_regimenfiscal_sat_id.label("taxRegimen"),
-                                CustomerAddress.zip_code.label("postalCode"),        
-                                Customers.name.label("companyName"),
-                                InvoiceDetails.objeto_impuesto,
-                                Invoices.company_id,  
-                                CatMetodoPagoSat.cat_metodopago_sat_id.label("metodo_pago"),
-                                InvoiceDetails.subtotal,
-                                CatTaxes.tax_number,
-                                InvoiceDetails.total,
-                                InvoiceDetails.cat_producto_servicio_id,
-                                CatProductosServiciosSat.descripcion,
-                                CatProductosServiciosSat.cat_producto_servicio_id,
-                                CatProductosServiciosSat.cat_producto_servicio,
-                                CatProductosServiciosSat.ieps_trasladado,
-                                CatProductosServiciosSat.object_status_id,
-                                CatProductosServiciosSat.iva_trasladado,
-                                CatProductosServiciosSat.palabras_similares,
-                                # Serie
-                                CatSeries.cat_serie_id,
-                                # Información del contrato relacionado (contract_id)
-                                ContractsInvoice.contract_id.label("contract_id"),                             
-                                # Relacion con impuestos (desde invoice_details)
-                                Invoices.iva_cat_taxes_id,  
-                                CatTaxes.tax_number.label("tax_number"),
-                                Invoices.exchange_rate,
-                                Invoices.cat_moneda_sat_id,
-                                Invoices.cat_formapago_sat_id.label("forma_pago"),
-                                # Información del uso de CFDI desde invoice_fixed_data
-                                CatUsocfdiSat.cat_usocfdi_sat_id,
-                                Invoices.business_area_id,
-                                InvoiceClassification.cat_payment_invoice_id,
-                                  # Condición para verificar si existe información de cuenta a terceros
-                                case(
-                                    (InvoiceCuentaTerceros.invoice_cuenta_terceros_id.isnot(None), True),
-                                    else_=False
-                                ).label("has_third_party_account"),
+                            # Información adicional de cat_taxes ieps a nivel de concepto
+                            "ieps", func.json_build_object(
+                                "cat_tax_id", InvoiceDetails.ieps_cat_taxes_id,
+                                "cat_type_tax_id", IepsTax.cat_type_tax_id,
+                                "name", IepsTax.name,
+                                "tax_number", IepsTax.tax_number,
+                                "tax_percentage", IepsTax.tax_percentage,
+                                "short_name", IepsTax.short_name,
+                                "long_name", IepsTax.long_name,
+                                "objeto_impuesto", IepsTax.objeto_impuesto,
+                            ),
 
-                                # Campos adicionales de InvoiceCuentaTerceros
-                                InvoiceCuentaTerceros.cat_regimenfiscal_sat_id,
-                                InvoiceCuentaTerceros.name,
-                                InvoiceCuentaTerceros.rfc,
-                                InvoiceCuentaTerceros.cp
-                            )
-                            .join(InvoiceDetails, InvoiceDetails.invoice_id == Invoices.invoice_id)
-                            .outerjoin(CatProductosServiciosSat, InvoiceDetails.cat_producto_servicio_id == CatProductosServiciosSat.cat_producto_servicio_id)
-                            .outerjoin(CatClaveunidadSat, InvoiceDetails.cat_claveunidad_sat_id == CatClaveunidadSat.cat_claveunidad_sat_id)
-                            .outerjoin(InvoiceClassification, Invoices.invoice_id == InvoiceClassification.invoice_id)
-                            .join(InvoiceFixData, InvoiceFixData.invoice_id == Invoices.invoice_id)
-                            .join(CustomerNames, CustomerNames.customer_name_id == InvoiceFixData.customer_name_id)
-                            .join(Customers, Customers.customer_id == CustomerNames.customer_id)
-                            .outerjoin(CustomerAddress, CustomerAddress.customer_address_id == InvoiceFixData.customer_address_id)
-                            .outerjoin(CatRegimenfiscalSat, InvoiceFixData.cat_regimenfiscal_sat_id == CatRegimenfiscalSat.cat_regimenfiscal_sat_id)
-                            .join(CatMetodoPagoSat, CatMetodoPagoSat.cat_metodopago_sat_id == Invoices.cat_metodopago_sat_id)
-                            .join(CatSeries, Invoices.cat_serie_id == CatSeries.cat_serie_id, isouter=True)
-                            .join(ContractsInvoice, ContractsInvoice.invoice_id == Invoices.invoice_id, isouter=True)
-                            .join(CatTaxes, CatTaxes.cat_tax_id == Invoices.iva_cat_taxes_id)
-                            .join(CatUsocfdiSat, InvoiceFixData.cat_usocfdi_sat_id == CatUsocfdiSat.cat_usocfdi_sat_id)
-                            .outerjoin(InvoiceCuentaTerceros, InvoiceCuentaTerceros.invoice_id == InvoiceDetails.invoice_id )
-                            .where(Invoices.invoice_id == invoice_id)
+                            # Información adicional de cat_taxes iva retenido a nivel de concepto
+                            "withheld_iva", func.json_build_object(
+                                "cat_tax_id", InvoiceDetails.withheld_iva_cat_taxes_id,
+                                "cat_type_tax_id", WithheldIvaTax.cat_type_tax_id,
+                                "name", WithheldIvaTax.name,
+                                "tax_number", WithheldIvaTax.tax_number,
+                                "tax_percentage", WithheldIvaTax.tax_percentage,
+                                "short_name", WithheldIvaTax.short_name,
+                                "long_name", WithheldIvaTax.long_name,
+                                "objeto_impuesto", WithheldIvaTax.objeto_impuesto,
+                            ),
+
+                            # Información Cuenta Terceros
+                            "cuenta_terceros", func.json_build_object(
+                                "invoice_cuenta_terceros_id", InvoiceCuentaTerceros.invoice_cuenta_terceros_id,
+                                "cuenta_terceros_rfc", InvoiceCuentaTerceros.rfc,
+                                "cuenta_terceros_name", InvoiceCuentaTerceros.name,
+                                "cuenta_terceros_address", InvoiceCuentaTerceros.address,
+                                "cuenta_terceros_cp", InvoiceCuentaTerceros.cp,
+                                # Información del régimen fiscal
+                                "regimen_fiscal", func.json_build_object(
+                                    "cat_regimenfiscal_sat_id", CatRegimenfiscalSat.cat_regimenfiscal_sat_id,
+                                    "regimenfiscal_sat", CatRegimenfiscalSat.regimenfiscal_sat,
+                                    "short_name", CatRegimenfiscalSat.short_name,
+                                    "name", CatRegimenfiscalSat.name,
+                                    "long_name", CatRegimenfiscalSat.long_name,
+                                    ),
+                            ),
+
+                            # Información plan de vuelo
+                            "flight_plan", func.json_build_object(
+                                "flight_plan_id", FlightPlan.flight_plan_id,
+                                "flight_plan_number", FlightPlan.flight_date,
+                                "flight_plan_date", FlightPlan.arrival_hour,
+                                "flight_plan_time", FlightPlan.checkin_hour,
+                                "flight_plan_origin", FlightPlan.await_time,
+                                "flight_plan_destination", FlightPlan.baggage_pieces,
+                                "flight_plan_passenger", FlightPlan.baggage_kg,
+                                "flight_plan_rate", FlightPlan.overnight,
+                                #TODO: Falta agregar info con las tablas que tiene relacion
+                            ),
                         )
+                        ).label("invoice_details"),  # Nombramos el array como "invoice_details"
 
-                        # Ejecutar la consulta
-                        results = self.session.session.exec(query).one()
+                        # Información de Forma de Pago
+                    "forma_pago", func.json_build_object(
+                        "cat_formapago_sat_id", CatFormaPagoSat.cat_formapago_sat_id,
+                        "formapago_sat", CatFormaPagoSat.formapago_sat,
+                        "name", CatFormaPagoSat.name,
+                        "short_name", CatFormaPagoSat.short_name,
+                        "long_name", CatFormaPagoSat.long_name
+                        ).label("forma_pago"),
 
-                        # Transformar los resultados en un diccionario
-                        invoice_dict = {}
-                        concepts = []
-                        concept_ids = set()  # Para rastrear los IDs de los conceptos ya agregados
+                        # Información de Método de Pago
+                    "metodo_pago", func.json_build_object(
+                        "cat_metodopago_sat_id", CatMetodoPagoSat.cat_metodopago_sat_id,
+                        "metodopago_sat", CatMetodoPagoSat.metodopago_sat,
+                        "name", CatMetodoPagoSat.name,
+                        "short_name", CatMetodoPagoSat.short_name,
+                        "long_name", CatMetodoPagoSat.long_name
+                    ).label("metodo_pago"),
 
-                        for row in results:
-                            if not invoice_dict:
-                                invoice_dict = {
-                                    "invoice_id": row[0],
-                                    "date_invoice": row[1],
-                                    "subtotal": row[2],
-                                    "total": row[3],
-                                    "iva_amount": row[4],
-                                    "discount": row[5],
-                                    "observations": row[6],
-                                    "is_electronic": row[7],
-                                    "cost_center": row[8],
-                                    "cat_serie_id": row[60],
-                                    "contract_id": row[61],
-                                    "cat_tax_id": row[62],
-                                    "tax_number": row[63],
-                                    "exchange_rate": row[64],
-                                    "cat_moneda_sat":{
-                                    "cat_moneda_sat_id": row[65],
-                                    },
-                                    "forma_pago": row[66],
-                                    "cat_usocfdi_sat_id": row[67], 
-                                    "business_area_id": row[68],
-                                    "customer": {
-                                        "name": row[9],
-                                        "rfc": row[10]
-                                    },
-                                    "classification": {
-                                        "cat_invoice_type_id": row[11],
-                                        "cat_invoice_subcategory_id": row[12],
-                                        "cat_invoice_operation_class_id": row[13],
-                                        "cat_payment_invoice_id": row[69]
-                                    },
-                                    "customer_name_client": {
-                                        "customer_id": row[26],
-                                        "customer_address_id": row[27],
-                                        "name": row[28],
-                                        "short_name": row[29],
-                                        "street": row[30],
-                                        "neighborhood": row[31],
-                                        "outdoor_number": row[32],
-                                        "zip_code": row[33],
-                                        "indoor_number": row[34],
-                                        "state": row[35],
-                                        "country": row[36],
-                                        "regimen_fiscal": row[37]
-                                    },
-                                    "company_id": row[47],
-                                    "metodo_pago": row[48],
-                                    "concepts": []
-                                }
+                    # Información de Moneda
+                    "moneda", func.json_build_object(
+                        "cat_moneda_sat_id", CatMonedaSat.cat_moneda_sat_id,
+                        "c_moneda", CatMonedaSat.c_moneda,
+                        "name", CatMonedaSat.name,
+                        "short_name", CatMonedaSat.short_name,
+                        "long_name", CatMonedaSat.long_name
+                    ).label("moneda"),
 
-                            # Evitar añadir conceptos duplicados
-                            if row[14] not in concept_ids:
-                                concept = {
-                                    "invoice_detail_id": row[14],
-                                    "quantity": row[15],
-                                    "unit_price": row[16],
-                                    "discount": row[17],
-                                    "description": row[18],
-                                    "producto_servicio_value": row[19],
-                                    "unitMeasure": {
-                                        "cat_claveunidad_sat_id": row[21],
-                                        "claveunidad_sat": row[22],
-                                        "description": row[20],
-                                    },
-                                    "ivaCalculado": row[23],
-                                    "ieps_amount": row[24],
-                                    "iva_amount_withheld": row[25],
-                                    "cuenta_predial_numero": row[38],
-                                    "ieps_cat_taxes_id": row[39],        
-                                    "withheld_iva_cat_taxes_id": row[40], 
-                                    "thirdPartyAccount": row[41],        
-                                    "rfc": row[42],                      
-                                    "taxRegimen": row[43],               
-                                    "postalCode": row[44],               
-                                    "companyName": row[45],              
-                                    "objeto_impuesto": row[46],
-                                    "subtotal": row[49],
-                                    "iepsCalculado": row[50],  
-                                    "total": row[51],
-                                    "cat_producto_servicio_id": row[52],
-                                    "cat_producto_servicio": {
-                                        "cat_producto_servicio_id": row[54],
-                                        "cat_producto_servicio": row[55],
-                                        "ieps_trasladado": row[56],
-                                        "object_status_id": row[57],
-                                        "iva_trasladado": row[58],
-                                        "palabras_similares": row[59],
-                                        "descripcion": row[19]
-                                    },
-                                    "unidad_medida_m_u": row[53],
-                                      # Información de cuenta a terceros para cada concepto
-                                    "thirdPartyAccount": row[70], 
-                                    "third_party": {
-                                        "cat_regimenfiscal_sat_id": row[71],
-                                        "name": row[72],
-                                        "rfc": row[73],
-                                        "cp": row[74]
-                                    },
-                                    
-                                }
-                                concepts.append(concept)
-                                concept_ids.add(row[14])  # Agregar el ID del concepto para rastrear duplicados
+                    # Información de impuesto IVA
+                    "iva", func.json_build_object(
+                        "cat_tax_id", Invoices.iva_cat_taxes_id,
+                        "cat_type_tax_id", CatTaxes.cat_type_tax_id,
+                        "name", CatTaxes.name,
+                        "tax_number", CatTaxes.tax_number,
+                        "tax_percentage", CatTaxes.tax_percentage,
+                        "short_name", CatTaxes.short_name,
+                        "long_name", CatTaxes.long_name,
+                        "objeto_impuesto", CatTaxes.objeto_impuesto,
+                    ).label("iva"),
 
-                        invoice_dict["concepts"] = concepts
-                        return invoice_dict
+                    # Informacion de Business Area
+                    "business_area", func.json_build_object(
+                        "business_area_id", BusinessAreas.business_area_id,
+                        "name", BusinessAreas.name,
+                        "short_name", BusinessAreas.short_name,
+                        "description", BusinessAreas.description
+                    ).label("business_area"),
 
-                    except Exception as e:
-                        logger.error(f"Error fetching invoice details: {str(e)}")
-                        return {"error": f"Unexpected error: {str(e)}"}
+                    # Información de Fix Data
+                    "fix_data", func.json_build_object(
+                        "name", InvoiceFixData.name,
+                        "short_name", InvoiceFixData.short_name,
+                        "domicilio", InvoiceFixData.domicilio,
+                        "cp", InvoiceFixData.cp,
+                        "state", InvoiceFixData.state,
+                        "street", InvoiceFixData.street,
+                        "neighborhood", InvoiceFixData.neighborhood,
+                        "locality", InvoiceFixData.locality,
+                        "borough", InvoiceFixData.borough,
+                        "outdoor_number", InvoiceFixData.outdoor_number,
+                        "indoor_number", InvoiceFixData.indoor_number,
+                        "country", InvoiceFixData.country,
+                        "usocfdi_sat", InvoiceFixData.usocfdi_sat,
+                        "formatted_folio", InvoiceFixData.formatted_folio,
+                        "country_sat_key", InvoiceFixData.country_sat_key,
+                        "cie_sap", InvoiceFixData.cie_sap,
+                        "customer_address_id", InvoiceFixData.customer_address_id,
+                        "customer_id", InvoiceFixData.customer_id,
+                        "cat_usocfdi_sat_id", InvoiceFixData.cat_usocfdi_sat_id,
 
+                        # Información de customer names
+                        "customer_names", func.json_build_object(
+                            "customer_name_id", InvoiceFixData.customer_name_id,
+                            "name", CustomerNames.customer_name,
+                            "rfc", CustomerNames.rfc
+                        ),
 
-    def update_invoice(self, updatedInvoice: Invoices, updatedDetails: List[InvoiceDetails], updatedClassification: InvoiceClassification):
-        queryInvoices = select(Invoices).where(Invoices.invoice_id == updatedInvoice.invoice_id)
+                        # Información de cat_regimenfiscal_sat
+                        "regimen_fiscal", func.json_build_object(
+                            "cat_regimenfiscal_sat_id", InvoiceFixData.cat_regimenfiscal_sat_id,
+                            "regimenfiscal_sat", CatRegimenfiscalSat.regimenfiscal_sat,
+                            "short_name", CatRegimenfiscalSat.short_name,
+                            "name", CatRegimenfiscalSat.name,
+                            "long_name", CatRegimenfiscalSat.long_name
+                        ).label("regimen_fiscal"),
+                    ).label("fix_data"),
+
+                    # Información de classification
+                    "invoice_classification", func.json_build_object(
+                        "invoice_classification_id", InvoiceClassification.invoice_classification_id,
+                        "cat_payment_invoice", func.json_build_object(
+                            "cat_payment_invoice_id", InvoiceClassification.cat_payment_invoice_id,
+                            "name", CatPaymentInvoice.name,
+                            "short_name", CatPaymentInvoice.short_name,
+                            "long_name", CatPaymentInvoice.long_name
+                        ).label("cat_payment_invoice"),
+                        "cat_invoicing_types", func.json_build_object(
+                            "cat_invoice_type_id", InvoiceClassification.cat_invoice_type_id,
+                            "name", CatInvoicingTypes.name,
+                            "short_name", CatInvoicingTypes.short_name,
+                            "long_name", CatInvoicingTypes.long_name
+                        ).label("cat_invoicing_types"),
+                        "cat_invoice_subtypes", func.json_build_object(
+                            "cat_invoice_subcategory_id", InvoiceClassification.cat_invoice_subcategory_id,
+                            "name", CatInvoiceSubTypes.name,
+                            "short_name", CatInvoiceSubTypes.short_name,
+                            "long_name", CatInvoiceSubTypes.long_name
+                        ).label("cat_invoice_subtypes"),
+                        "cat_invoice_operation_class", func.json_build_object(
+                            "cat_invoice_operation_class_id", InvoiceClassification.cat_invoice_operation_class_id,
+                            "name", CatInvoiceOperationClass.name,
+                            "short_name", CatInvoiceOperationClass.short_name,
+                            "long_name", CatInvoiceOperationClass.long_name
+                        ).label("cat_invoice_operation_class"),
+                    ).label("invoice_classification"),
+
+                    # Información de la compañía
+                    "company", func.json_build_object(
+                        "company_id", Invoices.company_id,
+                        "name", Company.name,
+                        "short_name", Company.short_name
+                    ).label("company"),
+                ) 
+                )
+                .select_from(Invoices)
+                .join(InvoiceDetails, Invoices.invoice_id == InvoiceDetails.invoice_id)
+                .join(Company, Invoices.company_id == Company.company_id)
+                .join(InvoiceFixData, Invoices.invoice_id == InvoiceFixData.invoice_id)
+                .join(CustomerNames, InvoiceFixData.customer_name_id == CustomerNames.customer_name_id)
+                .join(InvoiceClassification, Invoices.invoice_id == InvoiceClassification.invoice_id)
+                .join(CatInvoicingTypes, InvoiceClassification.cat_invoice_type_id == CatInvoicingTypes.cat_invoice_type_id)
+                .join(CatPaymentInvoice, InvoiceClassification.cat_payment_invoice_id == CatPaymentInvoice.cat_payment_invoice_id)
+                .join(CatInvoiceSubTypes, InvoiceClassification.cat_invoice_subcategory_id == CatInvoiceSubTypes.cat_invoice_subcategory_id)
+                .join(CatInvoiceOperationClass, InvoiceClassification.cat_invoice_operation_class_id == CatInvoiceOperationClass.cat_invoice_operation_class_id)
+                .join(CatRegimenfiscalSat, InvoiceFixData.cat_regimenfiscal_sat_id == CatRegimenfiscalSat.cat_regimenfiscal_sat_id)
+                .join(CatClaveunidadSat, InvoiceDetails.cat_claveunidad_sat_id == CatClaveunidadSat.cat_claveunidad_sat_id)
+                .join(CatProductosServiciosSat, InvoiceDetails.cat_producto_servicio_id == CatProductosServiciosSat.cat_producto_servicio_id)
+                .join(CatFormaPagoSat, Invoices.cat_formapago_sat_id == CatFormaPagoSat.cat_formapago_sat_id)
+                .join(CatMetodoPagoSat, Invoices.cat_metodopago_sat_id == CatMetodoPagoSat.cat_metodopago_sat_id)
+                .join(CatMonedaSat, Invoices.cat_moneda_sat_id == CatMonedaSat.cat_moneda_sat_id)
+                .join(CatTaxes, Invoices.iva_cat_taxes_id == CatTaxes.cat_tax_id)  # Join para impuestos IVA
+                .join(BusinessAreas, Invoices.business_area_id == BusinessAreas.business_area_id)
+                .outerjoin(IepsTax, InvoiceDetails.ieps_cat_taxes_id == IepsTax.cat_tax_id)  # Outer join para impuestos IEPS
+                .outerjoin(WithheldIvaTax, InvoiceDetails.withheld_iva_cat_taxes_id == WithheldIvaTax.cat_tax_id)  # Outer join para IVA retenido
+                .outerjoin(InvoiceCuentaTerceros, InvoiceDetails.invoice_detail_id == InvoiceCuentaTerceros.invoice_detail_id)
+                .outerjoin(CatRegimenfiscalSatCuentaTerceros, InvoiceCuentaTerceros.cat_regimenfiscal_sat_id == CatRegimenfiscalSatCuentaTerceros.cat_regimenfiscal_sat_id)
+                .outerjoin(FlightPlan, InvoiceDetails.invoice_detail_id == FlightPlan.invoice_detail_id)  # Outer join con FlightPlan
+                .where(Invoices.invoice_id == invoice_id) # Filtramos por ID de la factura
+                .group_by(
+                    Invoices.invoice_id,
+                    InvoiceFixData.invoice_fixed_data_id,
+                    CatFormaPagoSat.cat_formapago_sat_id,
+                    CatMetodoPagoSat.cat_metodopago_sat_id,
+                    CatMonedaSat.cat_moneda_sat_id,
+                    CatTaxes.cat_tax_id,
+                    BusinessAreas.business_area_id,
+                    InvoiceClassification.invoice_classification_id,
+                    CatRegimenfiscalSat.cat_regimenfiscal_sat_id,
+                    CatClaveunidadSat.cat_claveunidad_sat_id,
+                    Company.company_id,
+                    CustomerNames.customer_name_id,
+                    CatPaymentInvoice.cat_payment_invoice_id,
+                    CatInvoicingTypes.cat_invoice_type_id,
+                    CatInvoiceSubTypes.cat_invoice_subcategory_id,
+                    CatInvoiceOperationClass.cat_invoice_operation_class_id,
+                )
+            )
+
+            # Ejecutamos la consulta y obtenemos el primer resultado
+            result = self.session.session.exec(query).first()
+
+            return result
+
+        except Exception as e:
+            logger.error(f"Error fetching invoice details: {str(e)}")
+            return {"error": f"Unexpected error: {str(e)}"}
+
+    def update_invoice(
+        self,
+        updatedInvoice: Invoices,
+        updatedDetails: List[InvoiceDetails],
+        updatedClassification: InvoiceClassification,
+    ):
+        queryInvoices = select(Invoices).where(
+            Invoices.invoice_id == updatedInvoice.invoice_id
+        )
         currInvoice = self.session_manager.session.exec(queryInvoices).one()
         currInvoice.cost_center = updatedInvoice.cost_center
         timezone = "America/Mexico_City"
         currInvoice.updated_at = pendulum.now(timezone)
 
         for detail_data in updatedDetails:
-            queryDetails = select(InvoiceDetails).where(InvoiceDetails.invoice_detail_id == detail_data.invoice_detail_id)
+            queryDetails = select(InvoiceDetails).where(
+                InvoiceDetails.invoice_detail_id == detail_data.invoice_detail_id
+            )
             currDetail = self.session_manager.session.exec(queryDetails).one()
             currDetail.cost_center = detail_data.cost_center
             timezone = "America/Mexico_City"
             currDetail.updated_at = pendulum.now(timezone)
             self.session_manager.session.merge(currDetail)
 
-        queryClassification = select(InvoiceClassification).where(InvoiceClassification.invoice_id == updatedInvoice.invoice_id)
-        currClassification = self.session_manager.session.exec(queryClassification).one()
-        currClassification.cat_payment_invoice_id = updatedClassification.cat_payment_invoice_id
-        currClassification.cat_invoice_type_id = updatedClassification.cat_invoice_type_id
-        currClassification.cat_invoice_subcategory_id = updatedClassification.cat_invoice_subcategory_id
-        currClassification.cat_invoice_operation_class_id = updatedClassification.cat_invoice_operation_class_id
+        queryClassification = select(InvoiceClassification).where(
+            InvoiceClassification.invoice_id == updatedInvoice.invoice_id
+        )
+        currClassification = self.session_manager.session.exec(
+            queryClassification
+        ).one()
+        currClassification.cat_payment_invoice_id = (
+            updatedClassification.cat_payment_invoice_id
+        )
+        currClassification.cat_invoice_type_id = (
+            updatedClassification.cat_invoice_type_id
+        )
+        currClassification.cat_invoice_subcategory_id = (
+            updatedClassification.cat_invoice_subcategory_id
+        )
+        currClassification.cat_invoice_operation_class_id = (
+            updatedClassification.cat_invoice_operation_class_id
+        )
         timezone = "America/Mexico_City"
         currClassification.updated_at = pendulum.now(timezone)
 
@@ -405,12 +504,9 @@ class InvoiceRepository(BaseRepository):
         self.session_manager.session.refresh(currInvoice)
         self.session_manager.session.refresh(currClassification)
 
-
-        
     def get_invoice_classification_by_invoice_id(self, invoice_id):
 
         invoice_classification = InvoiceClassification.__table__
-
 
         stmt = (
             select(
@@ -421,7 +517,6 @@ class InvoiceRepository(BaseRepository):
                 invoice_classification.c.cat_invoice_operation_class_id,
                 invoice_classification.c.cat_payment_invoice_id,
                 invoice_classification.c.object_status_id,
-               
             )
             .select_from(invoice_classification)
             .where(invoice_classification.c.invoice_id == invoice_id)
@@ -729,7 +824,9 @@ class InvoiceRepository(BaseRepository):
                 Invoices.subtotal,
                 Invoices.cost_center,
                 InvoiceFixData.name.label("customer"),
-                func.string_agg(Contract.short_name, ", ").label("contracts"),# Concatenar contratos separados por coma
+                func.string_agg(Contract.short_name, ", ").label(
+                    "contracts"
+                ),  # Concatenar contratos separados por coma
                 CustomerNames.customer_name,
                 InvoiceFixData.short_name,
                 InvoiceFixData.customer_id,
@@ -1042,9 +1139,7 @@ class InvoiceRepository(BaseRepository):
                 isouter=True,
             )
             .join(
-                Customers,
-                Invoices.customer_id == Customers.customer_id,
-                isouter=True
+                Customers, Invoices.customer_id == Customers.customer_id, isouter=True
             )
             .join(
                 ObjectStatus,
@@ -1083,7 +1178,7 @@ class InvoiceRepository(BaseRepository):
             )
             .where(Invoices.company_id == filter.company_id)
             .where(Invoices.subsidiary_id == filter.subsidiary_id)
-            .where(ObjectStatus.object_status_id == Facturas.PENDIENTE_DE_PAGO.value)        
+            .where(ObjectStatus.object_status_id == Facturas.PENDIENTE_DE_PAGO.value)
             .where(InvoiceFixData.formatted_folio != None)
             .group_by(
                 Invoices.invoice_id,
@@ -1361,12 +1456,14 @@ class FilteredInvoiceRepository(BaseRepository):
         self.metadata = MetaData()
         self.session_manager = session
 
-    def get_invoices_by_company_client_year(self, filter: FilterInvoicesByCompanyClientYear):
+    def get_invoices_by_company_client_year(
+        self, filter: FilterInvoicesByCompanyClientYear
+    ):
         if not (filter.company_id and filter.customer_id and filter.year):
-           return []
-        
+            return []
+
         stmt = select(Invoices).where(True)
-    
+
         if filter.subsidiary_id:
             stmt = stmt.where(Invoices.subsidiary_id == filter.subsidiary_id)
         if filter.company_id:
@@ -1376,24 +1473,26 @@ class FilteredInvoiceRepository(BaseRepository):
         if filter.invoice_id:
             stmt = stmt.where(Invoices.invoice_id == filter.invoice_id)
         if filter.year:
-            stmt = stmt.where(extract('year', Invoices.date_invoice) == filter.year)
+            stmt = stmt.where(extract("year", Invoices.date_invoice) == filter.year)
 
         results = self.session_manager.session.exec(stmt).all()
 
         stmt2 = select(InvoiceFixData).where(True)
         updated_data = self.session_manager.session.exec(stmt2).all()
 
-        invoice_fix_data_dict = {fix_data.invoice_id: fix_data.formatted_folio for fix_data in updated_data}
+        invoice_fix_data_dict = {
+            fix_data.invoice_id: fix_data.formatted_folio for fix_data in updated_data
+        }
 
         formatted_results = [
             {
                 "invoice_id": result.invoice_id,
-                "folio": invoice_fix_data_dict[result.invoice_id], 
+                "folio": invoice_fix_data_dict[result.invoice_id],
                 "customer_id": result.customer_id,
                 "company_id": result.company_id,
                 "subsidiary_id": result.subsidiary_id,
                 "date_invoice": result.date_invoice,
-                "cost_center": result.cost_center
+                "cost_center": result.cost_center,
             }
             for result in results
         ]
