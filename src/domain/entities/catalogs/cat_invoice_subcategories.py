@@ -12,6 +12,6 @@ class CatInvoiceSubTypes(ModelBase, table=True):
     name: str = Field(max_length=252)
     short_name: Optional[str] = Field(default=None, max_length=10)
     long_name: Optional[str] = Field(default=None, max_length=252)
-    cat_invoice_type_id: Optional[uuid.UUID]
-    object_status_id: Optional[uuid.UUID]
+    cat_invoice_type_id: Optional[uuid.UUID] = Field(default=None)
+    object_status_id: Optional[uuid.UUID] = Field(default=None)
 
