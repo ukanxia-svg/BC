@@ -410,7 +410,7 @@ class InvoiceRepository(BaseRepository):
                 .join(CatInvoicingTypes, InvoiceClassification.cat_invoice_type_id == CatInvoicingTypes.cat_invoice_type_id)
                 .join(CatPaymentInvoice, InvoiceClassification.cat_payment_invoice_id == CatPaymentInvoice.cat_payment_invoice_id)
                 .join(CatInvoiceSubTypes, InvoiceClassification.cat_invoice_subcategory_id == CatInvoiceSubTypes.cat_invoice_subcategory_id)
-                .join(CatInvoiceOperationClass, InvoiceClassification.cat_invoice_operation_class_id == CatInvoiceOperationClass.cat_invoice_operation_class_id)
+                .outerjoin(CatInvoiceOperationClass, InvoiceClassification.cat_invoice_operation_class_id == CatInvoiceOperationClass.cat_invoice_operation_class_id)
                 .join(CatRegimenfiscalSat, InvoiceFixData.cat_regimenfiscal_sat_id == CatRegimenfiscalSat.cat_regimenfiscal_sat_id)
                 .join(CatClaveunidadSat, InvoiceDetails.cat_claveunidad_sat_id == CatClaveunidadSat.cat_claveunidad_sat_id)
                 .join(CatProductosServiciosSat, InvoiceDetails.cat_producto_servicio_id == CatProductosServiciosSat.cat_producto_servicio_id)
