@@ -1,3 +1,11 @@
+## 0.108.2 (2024-10-16)
+
+### Fix
+
+- correcciòn de nombre en la funcion document_cancellation
+- servicio detalle de factura
+- se quitan datos de auditoria en la consulta de catalogos
+
 ## 0.108.1 (2024-10-16)
 
 ### Fix
