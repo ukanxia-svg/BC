@@ -1,3 +1,13 @@
+## 0.108.0 (2024-10-16)
+
+### Feat
+
+- **86duxf6x6**: Nodes are added to CDFI relation and to json output
+
+### Fix
+
+- **ds-protobus**: ds-protobus version is changed
+
 ## 0.107.0 (2024-10-16)
 
 ### Feat
