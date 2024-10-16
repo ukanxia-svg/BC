@@ -1,3 +1,9 @@
+## 0.109.2 (2024-10-16)
+
+### Fix
+
+- **CU-86duv3um6-Cambio-de-dato-accounting-JoseErnestoSamano**: Se suben cambios para la correccion de errores en el back para aplicacion pago factura
+
 ## 0.109.1 (2024-10-16)
 
 ### Fix
