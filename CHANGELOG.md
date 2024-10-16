@@ -1,3 +1,9 @@
+## 0.109.1 (2024-10-16)
+
+### Fix
+
+- Correccion de join en consulta de detalle de factura y correccion en insercion de conceptos
+
 ## 0.109.0 (2024-10-16)
 
 ### Feat
