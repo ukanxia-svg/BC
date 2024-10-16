@@ -1,3 +1,11 @@
+## 0.108.1 (2024-10-16)
+
+### Fix
+
+- **space**: space is deleted
+- **add-space**: space is added
+- **message-handler**: ds-message-handler version is changed
+
 ## 0.108.0 (2024-10-16)
 
 ### Feat
