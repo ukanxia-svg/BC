@@ -1,3 +1,10 @@
+## 0.109.0 (2024-10-16)
+
+### Feat
+
+- **version**: version
+- **se-agrega-envio-manual-y-ajuste-en-calulos-y-decimales**: ajuste en calculos y decimales
+
 ## 0.108.4 (2024-10-16)
 
 ### Fix
