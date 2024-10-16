@@ -1,3 +1,28 @@
+## 0.109.1 (2024-10-16)
+
+### Fix
+
+- Correccion de join en consulta de detalle de factura y correccion en insercion de conceptos
+
+## 0.109.0 (2024-10-16)
+
+### Feat
+
+- **version**: version
+- **se-agrega-envio-manual-y-ajuste-en-calulos-y-decimales**: ajuste en calculos y decimales
+
+## 0.108.4 (2024-10-16)
+
+### Fix
+
+- Limit added
+
+## 0.108.3 (2024-10-16)
+
+### Fix
+
+- **CU-86duv3um6-Cambio-de-dato-accounting-JoseErnestoSamano**: Se suben cambios pararetornar la dat del pagare
+
 ## 0.108.2 (2024-10-16)
 
 ### Fix

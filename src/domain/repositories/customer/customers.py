@@ -124,7 +124,7 @@ class CustomerRepository:
         query = select(
             Customers
         ).join(
-            SharedCustomers, SharedCustomers.customer_id == Customers.customer_id
+            SharedCustomers, SharedCustomers.customer_id == Customers.customer_id, isouter=True
         ).where(
             SharedCustomers.subsidiary_id == filters.subsidiary_id
         )
@@ -142,7 +142,7 @@ class CustomerRepository:
                     func.upper(Customers.cie_sap).like(search_pattern),
                     func.upper(Customers.subsidiary_id).like(search_pattern)
                 )
-            )
+            ).limit(30)
 
         customers = self.session_manager.session.exec(query).all()
         return customers
