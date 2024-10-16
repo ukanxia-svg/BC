@@ -930,3 +930,61 @@ class InvoicePromissoryNoteRepository:
         get_promissory_note = self.session_manager.exec(query).one_or_none()
 
         return get_promissory_note
+
+    def get_data_promissory_note_invoice(self, invoice_promissory_note_id):
+        query = (
+            select(
+                Contract.name.label("contract_name"),
+                Invoices.formatted_folio.label("invoice_folio"),
+                PromissoryNote.record_date.label("promissory_note_date"),
+                PromissoryNote.created_by.label("promissory_note_created_by"),
+                PromissoryNote.related_amount.label("promissory_note_related_amount"),
+            )
+            .join(Contract, Contract.contract_id == InvoicePromissoryNote.contract_id)
+            .join(Invoices, Invoices.invoice_id == InvoicePromissoryNote.invoice_id)
+            .join(
+                PromissoryNote,
+                PromissoryNote.promissory_note_id == InvoicePromissoryNote.promissory_note_id,
+            )
+            .where(
+            InvoicePromissoryNote.invoice_promissory_note_id == invoice_promissory_note_id
+        ))
+                
+        result_data_promissory_note_invoice = self.session_manager.exec(query).one_or_none()  
+        
+        return result_data_promissory_note_invoice
+    
+    def get_balance_invoice_promissory_notes(self, invoice_data):
+        if hasattr(invoice_data, 'invoice_id'):
+            invoice_id = invoice_data.invoice_id
+        else:
+            invoice_id = invoice_data
+
+        balance = 0
+
+        credit_note_related = select(
+            func.coalesce(func.sum(CreditNoteInvoice.subtotal_related), 0).label(
+                "credit_note_related"
+            )
+        ).where(CreditNoteInvoice.invoice_id == invoice_id)
+
+        credit_note_related = self.session_manager.exec(credit_note_related).one_or_none()
+
+        payment_invoice_related = select(
+            func.coalesce(func.sum(PaymentInvoice.amount_related), 0) +
+            func.coalesce(func.sum(PaymentInvoice.financial_expense), 0)
+        ).where(PaymentInvoice.invoice_id == invoice_id)
+
+        payment_invoice_related = self.session_manager.exec(payment_invoice_related).one_or_none()
+
+        payment_invoice_related = payment_invoice_related or 0
+        credit_note_related = credit_note_related or 0
+
+        if isinstance(payment_invoice_related, list) or isinstance(credit_note_related, list):
+            raise Exception("Expected a scalar value, but got a list")
+
+        balance = round((float(payment_invoice_related) + float(credit_note_related)), 2)
+
+        return balance
+
+        

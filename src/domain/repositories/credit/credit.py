@@ -28,16 +28,9 @@ from domain.entities.invoice.invoices import Invoices
 from domain.entities.credit.credit import CreditNoteFixedData, CreditNoteInvoice
 from domain.entities.catalogs.cat_tiporelacion_sat import CatTiporelacionSat
 from domain.entities.credit.tiporelacion_document_type import TiporelacionDocumentType
-from sqlmodel import select, distinct, func
+from sqlmodel import select, func
 from datetime import datetime
 from domain.entities.catalogs.cat_moneda_sat import CatMonedaSat
-from domain.strategies.catalogs.cat_regimenfiscal_sat_credit_notes_strategy import (
-    CatRegimenfiscalSatCreditNotesStrategy,
-)
-from domain.strategies.catalogs.object_status_join_strategy import (
-    CombinedStatusJoinStrategy,
-)
-from domain.strategies.credit_note_invoice_strategy import CreditNoteInvoiceStrategy
 from domain.utils.constants import TZ
 from domain.utils.data_sanitization_utils import deep_type_to_string
 from domain.utils.query_builder import QueryBuilder, apply_strategies, configure_query
@@ -323,27 +316,58 @@ class CreditNoteRepository:
         return self.session_manager.session.execute(query).all()
 
     def credit_note_cfdi_search(self, filter: FilterBilling, isAFilteredSearch):
-        strategiesCreditNote = [
-            CreditNoteInvoiceStrategy(),
-            CombinedStatusJoinStrategy(),
-            CatRegimenfiscalSatCreditNotesStrategy(),
-        ]
-
-        query_builder = configure_query(filter, strategiesCreditNote, CreditNote)
-        query_builder.add_select_columns(
-            CreditNote.credit_note_id.label("id"),
-            CreditNote.number,
-            CreditNote.credit_note_date.label("fecha"),
-            Invoices.folio.label("folio_factura"),
-            CatRegimenfiscalSat.short_name.label("regimen_fiscal"),
-            CreditNoteFixedData.rfc,
-            CreditNoteFixedData.name.label("cliente"),
-            CatStatus.name.label("estatus"),
-            CreditNoteFixedData.formatted_folio.label("folio_NC"),
-            CreditNoteFixedData.formatted_folio,
+        query = (
+            select(
+                CreditNote.credit_note_id.label("id"),
+                CreditNote.number,
+                CreditNote.subtotal,
+                CreditNote.iva_amount,
+                CreditNote.total,
+                CreditNote.credit_note_date.label("fecha"),
+                CatRegimenfiscalSat.short_name.label("regimen_fiscal"),
+                CreditNoteFixedData.rfc,
+                CreditNoteFixedData.name.label("cliente"),
+                CatStatus.name.label("estatus"),
+                CreditNoteFixedData.formatted_folio.label("folio_NC"),
+                ElectronicPostmark.tracking_folio,
+                CatMonedaSat.short_name.label("currency"),
+            )
+            .join(
+                CreditNoteFixedData, CreditNote.credit_note_id == CreditNoteFixedData.credit_note_id,
+                isouter=True,
+            )
+            .join(
+                CatRegimenfiscalSat, CreditNoteFixedData.cat_regimenfiscal_sat_id == CatRegimenfiscalSat.cat_regimenfiscal_sat_id,
+                isouter=True,
+            )
+            .join(
+                ObjectStatus, CreditNote.object_status_id == ObjectStatus.object_status_id,
+                isouter=True,
+            )
+            .where(
+                (CreditNote.object_status_id == NotasDeCredito.RELACIONADA.value)
+            )
+            .join(
+                CatStatus, ObjectStatus.cat_status_id == CatStatus.cat_status_id,
+                isouter=True, 
+            )
+            .join(
+                CreditNoteInvoice, CreditNote.credit_note_id == CreditNoteInvoice.credit_note_id,
+                isouter=True,
+            )
+            .join(
+                Invoices, CreditNoteInvoice.invoice_id == Invoices.invoice_id,
+                isouter=True,
+            )
+            .join(
+                ElectronicPostmark, CreditNote.credit_note_id == ElectronicPostmark.cfdi_id,
+                isouter=True,
+            )
+            .join(
+                CatMonedaSat,
+                CreditNote.moneda_sat_id == CatMonedaSat.cat_moneda_sat_id,
+            )
         )
-
-        query = query_builder.build()
 
         if isAFilteredSearch:
             if filter.company_id:

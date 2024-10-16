@@ -584,13 +584,42 @@ def create_relationship_payment_invoice(payload_data, context):
                                     )
                                 )
                                 if contracts:
-                                    process_promissory_notes_for_contracts(
+                                    generated_promissory_notes = process_promissory_notes_for_contracts(
                                         contracts,
                                         amount_related,
                                         invoice,
                                         data,
                                         relation_invoice_promissory_notes,
                                     )
+                                    
+                                    balance_invoice_promissory_note = relation_invoice_promissory_notes.get_balance_invoice_promissory_notes( invoice.invoice_id )
+
+                                    format_data_invoice_promissory_note = []
+                                    
+                                    for promissory_note_data in generated_promissory_notes:
+                                        invoice_promissory_note_id = promissory_note_data["invoice_promissory_note_id"]
+                                        
+                                        data_promissory_note_invoice = relation_invoice_promissory_notes.get_data_promissory_note_invoice(invoice_promissory_note_id)
+                                        
+                                        new_balance = balance_invoice_promissory_note - promissory_note_data["related_amount"]
+                                        
+                                        invoice_proimissory_note_data = {
+                                            "invoice_promissory_note_id": str(invoice_promissory_note_id),
+                                            "contract_name": data_promissory_note_invoice.contract_name,
+                                            "invoice_folio": data_promissory_note_invoice.invoice_folio,
+                                            "promissory_note_date": data_promissory_note_invoice.promissory_note_date,
+                                            "promissory_note_created_by": data_promissory_note_invoice.promissory_note_created_by,
+                                            "related_amount": promissory_note_data["related_amount"],
+                                            "cat_tax_id": promissory_note_data["cat_tax_id"],
+                                            "related_tax_amount": promissory_note_data["related_tax_amount"],
+                                            "invoice_promissory_note_date": promissory_note_data["invoice_promissory_note_date"],
+                                            "invoice_promissory_note_user": promissory_note_data["invoice_promissory_note_user"],
+                                            "exchange_rate_amount": promissory_note_data["exchange_rate_amount"],
+                                            "balance": new_balance,
+                                        }
+                                        format_data_invoice_promissory_note.append(invoice_proimissory_note_data)
+
+                                
 
                             else:
                                 raise Exception(
@@ -695,7 +724,7 @@ def create_relationship_payment_invoice(payload_data, context):
                             "payment_date": payment_invoice.payment_date,
                             "created_at": created_at.isoformat(),
                             "cat_moneda_sat_id": payment_invoice.cat_moneda_sat_id,
-                            "name_cat_moneda_sat": payment_invoice.name_cat_moneda_sat,
+                            "name_cat_moneda_sat": data_invoice['name_cat_moneda_sat'],
                             "updated_at": payment_invoice.updated_at.isoformat(),
                             "amount_related": payment_invoice.amount_related,
                             "updated_by": mail,
@@ -706,16 +735,16 @@ def create_relationship_payment_invoice(payload_data, context):
                             "payment_id": str(payment_invoice.payment_id), 
                             "exchange_rate": payment_invoice.exchange_rate,
                             "amount_tax": payment_invoice.amount_tax,
-                            "formatted_folio": data_invoice.formatted_folio,
+                            "formatted_folio": data_invoice['formatted_folio'],
                             "amount_retention": payment_invoice.amount_retention,
-                            "date_invoice": data_invoice.date_invoice,
-                            "customer_name": data_invoice.customer_name,
+                            "date_invoice": data_invoice['date_invoice'],
+                            "customer_name": data_invoice['customer_name'],
                             "invoice_id": str(invoice_id),
-                            "invoice_balance": data_invoice.balance,
-                            "invoice_iva_balance": data_invoice.iva_balance,
-                            "subtotal_invoice": data_invoice.subtotal_invoice,
-                            "invoice_total_balance": data_invoice.total_balance,
-                            "iva_invoice": data_invoice.iva_invoice,
+                            "invoice_balance": data_invoice['balance'],
+                            "invoice_iva_balance": data_invoice['iva_balance'],
+                            "subtotal_invoice": data_invoice['subtotal_invoice'],
+                            "invoice_total_balance": data_invoice['total_balance'],
+                            "iva_invoice": data_invoice['iva_invoice'],
                         }
                         formatted_data.append(payment_data)
 
@@ -733,7 +762,7 @@ def create_relationship_payment_invoice(payload_data, context):
 
                     relationship_payment_invoice.store_data()
 
-                    return Ok({"status": OkMessage.SUCCESSFUL_OPERATION.name, "data": formatted_data})
+                    return Ok({"status": OkMessage.SUCCESSFUL_OPERATION.name, "Payments": formatted_data, "PromissoryNotes": format_data_invoice_promissory_note})
                 except Exception as e:
                     logger.error(f"create_relationship_payment_invoice: {e}")
                     return Err(ErrorMessage.PAYMENT_NO_FOUND.value)
@@ -840,13 +869,40 @@ def create_relationship_payment_invoice(payload_data, context):
                                     )
                                 )
                                 if contracts:
-                                    process_promissory_notes_for_contracts(
+                                    generated_promissory_notes = process_promissory_notes_for_contracts(
                                         contracts,
                                         payment.amount_relate_payment,
                                         data.invoices_list[0],
                                         data,
                                         relation_invoice_promissory_notes,
                                     )
+                                    
+                                    balance_invoice_promissory_note = relation_invoice_promissory_notes.get_balance_invoice_promissory_notes( data.invoices_list[0] )
+
+                                    format_data_invoice_promissory_note = []
+                                    
+                                    for promissory_note_data in generated_promissory_notes:
+                                        invoice_promissory_note_id = promissory_note_data["invoice_promissory_note_id"]
+                                        
+                                        data_promissory_note_invoice = relation_invoice_promissory_notes.get_data_promissory_note_invoice(invoice_promissory_note_id)
+                                        
+                                        new_balance = balance_invoice_promissory_note - promissory_note_data["related_amount"]
+                                        
+                                        invoice_proimissory_note_data = {
+                                            "invoice_promissory_note_id": str(invoice_promissory_note_id),
+                                            "contract_name": data_promissory_note_invoice.contract_name,
+                                            "invoice_folio": data_promissory_note_invoice.invoice_folio,
+                                            "promissory_note_date": data_promissory_note_invoice.promissory_note_date,
+                                            "promissory_note_created_by": data_promissory_note_invoice.promissory_note_created_by,
+                                            "related_amount": promissory_note_data["related_amount"],
+                                            "cat_tax_id": promissory_note_data["cat_tax_id"],
+                                            "related_tax_amount": promissory_note_data["related_tax_amount"],
+                                            "invoice_promissory_note_date": promissory_note_data["invoice_promissory_note_date"],
+                                            "invoice_promissory_note_user": promissory_note_data["invoice_promissory_note_user"],
+                                            "exchange_rate_amount": promissory_note_data["exchange_rate_amount"],
+                                            "balance": new_balance,
+                                        }
+                                        format_data_invoice_promissory_note.append(invoice_proimissory_note_data)
 
                             else:
                                 raise Exception(
@@ -991,7 +1047,7 @@ def create_relationship_payment_invoice(payload_data, context):
 
                     relationship_payment_invoice.store_data()
 
-                    return Ok({"status": OkMessage.SUCCESSFUL_OPERATION.name, "data": formatted_data})  
+                    return Ok({"status": OkMessage.SUCCESSFUL_OPERATION.name, "Payments": formatted_data, "PromissoryNotes": format_data_invoice_promissory_note})  
                 except Exception as e:
                     logger.error(f"create_relationship_payment_invoice: {e}")
                     return Err(ErrorMessage.PAYMENT_NO_FOUND.value)
@@ -1004,6 +1060,8 @@ def create_relationship_payment_invoice(payload_data, context):
 def process_promissory_notes_for_contracts(
     contracts, amount_related, invoice, data, relationship_payment_invoice
 ):
+    generated_data = [] 
+    
     for contract in contracts:
 
         promissory_notes = relationship_payment_invoice.promissory_note_list_by_contract_customer_company(
@@ -1019,7 +1077,7 @@ def process_promissory_notes_for_contracts(
             amount_related_finaly = new_amount_related
 
             if new_amount_related == 0:
-                return
+                return generated_data
 
             balance = float(promissory_note.get("balance"))
 
@@ -1046,6 +1104,8 @@ def process_promissory_notes_for_contracts(
                 "invoice_promissory_note_user": data.created_by,
                 "exchange_rate_amount": invoice.exchange_rate,
             }
+            
+            generated_data.append(invoice_promissory_note_data)
 
             invoice_promissory_note_data = InvoicePromissoryNote(
                 **invoice_promissory_note_data
@@ -1073,8 +1133,9 @@ def process_promissory_notes_for_contracts(
             new_amount_related = new_amount_related_finaly
 
             if new_amount_related == 0:
-                return
+                return generated_data
 
+    return generated_data
 
 def verify_incoming_amount_in_invoices(
     data,

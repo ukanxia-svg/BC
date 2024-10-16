@@ -11,7 +11,7 @@ class SessionManager:
     def __init__(self) -> None:
         global CONNECTION_STRING
         if CONNECTION_STRING is None:
-
+            # CONNECTION_STRING = "postgresql://dbadmin:49Mn#xMJ6GNUej@localhost:1053/postgres"
             utils = Utils("secretsmanager", "us-east-1")
             DB_SECRET = json.loads(utils.get_secret(os.environ["DB_SECRET_NAME"]))
             CONNECTION_STRING = DB_SECRET["connection_string"]

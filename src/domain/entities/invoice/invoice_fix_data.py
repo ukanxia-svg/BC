@@ -33,8 +33,6 @@ class InvoiceFixData(ModelBase, table=True):
     customer_name_id : uuid.UUID = Field(default=None)
     customer_address_id : uuid.UUID = Field(default=None)
     object_status_id : uuid.UUID = Field(default=None)
-    created_by: str = Field(default=None)
-    updated_by: str = Field(default=None)
     formatted_folio: str = Field(default=None)
     country_sat_key: str = Field(default=None)
 
