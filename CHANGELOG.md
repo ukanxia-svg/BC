@@ -1,3 +1,9 @@
+## 0.108.3 (2024-10-16)
+
+### Fix
+
+- **CU-86duv3um6-Cambio-de-dato-accounting-JoseErnestoSamano**: Se suben cambios pararetornar la dat del pagare
+
 ## 0.108.2 (2024-10-16)
 
 ### Fix
