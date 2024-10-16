@@ -1,3 +1,10 @@
+## 0.107.0 (2024-10-16)
+
+### Feat
+
+- addition of filtering subcategories and class operations and out events for cfdi changes
+- addition of filtering subcategories and class operations and out events for cfdi changes
+
 ## 0.106.15 (2024-10-15)
 
 ### Fix
