@@ -13,6 +13,7 @@ logger = logging.getLogger(__name__)
 @register_action("billing-collect.all-catalogs.list.in")
 @session_transaction
 def get_catalog_list(data, context):
+    print('DATA', data)
     try:
         with SessionManager() as session_manager:
             repository = CatalogsRepository(session_manager)

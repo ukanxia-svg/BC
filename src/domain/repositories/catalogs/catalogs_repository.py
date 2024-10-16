@@ -2,7 +2,14 @@ from domain.entities.base_entity import ModelBase
 from domain.entities.catalogs.cat_claveunidad_sat import CatClaveunidadSat
 from domain.entities.catalogs.cat_taxes import CatTaxes
 from domain.entities.catalogs.cat_invoicing_types import CatInvoicingTypes
-from sqlmodel import select, Session
+from domain.entities.invoice.subsidiary_invoice_types import SubsidiaryInvoiceTypes
+from domain.entities.catalogs.cat_invoice_subcategories import CatInvoiceSubTypes
+from domain.entities.catalogs.cat_invoice_operation_class import CatInvoiceOperationClass
+
+from sqlmodel import Session, select, or_, func
+from typing import List, Optional
+from datetime import datetime
+
 from domain.entity_config import MODEL_MAP
 
 
@@ -19,9 +26,9 @@ class CatalogsRepository:
             model_class_name = catalog['model_class']
             status = catalog['status']
             subsidiary_id = catalog.get('subsidiary_id', None)
-
-            model_class = MODEL_MAP[model_class_name]
-
+            cat_invoice_type_id = catalog.get('cat_invoice_type_id', None)
+            cat_invoice_subcategory_id = catalog.get('cat_invoice_subcategory_id', None)
+            model_class = MODEL_MAP.get(model_class_name)
             if model_class:
                 query = select(model_class)
 
@@ -33,6 +40,12 @@ class CatalogsRepository:
 
                 if model_class_name == "SubsidiaryInvoiceTypes":
                     query = select(CatInvoicingTypes).join(model_class, model_class.cat_invoice_type_id == CatInvoicingTypes.cat_invoice_type_id)
+
+                if model_class_name == "CatInvoiceSubTypes" and cat_invoice_type_id:
+                    query = select(CatInvoiceSubTypes).where(CatInvoiceSubTypes.cat_invoice_type_id == cat_invoice_type_id)
+
+                if model_class_name == "CatInvoiceOperationClass":
+                    query = select(CatInvoiceOperationClass).where(CatInvoiceOperationClass.cat_invoice_operation_class_id == cat_invoice_subcategory_id)
                 
                 # Filtrar por status y subsidiary_id
                 if status: 

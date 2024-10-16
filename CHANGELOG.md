@@ -1,3 +1,47 @@
+## 0.108.0 (2024-10-16)
+
+### Feat
+
+- **86duxf6x6**: Nodes are added to CDFI relation and to json output
+
+### Fix
+
+- **ds-protobus**: ds-protobus version is changed
+
+## 0.107.0 (2024-10-16)
+
+### Feat
+
+- addition of filtering subcategories and class operations and out events for cfdi changes
+- addition of filtering subcategories and class operations and out events for cfdi changes
+
+## 0.106.15 (2024-10-15)
+
+### Fix
+
+- **CU-86duv3um6-Cambio-de-dato-accounting-JoseErnestoSamano**: Se sube una correccio para que no me cambioe la columna en la cunsulta de datos de moneda
+- **CU-86duv3um6-Cambio-de-dato-accounting-JoseErnestoSamano**: Se suben cambios para corregir el error que se presento en dev
+
+## 0.106.14 (2024-10-15)
+
+### Fix
+
+- **CU-6dughvjz-Paginado-tabla-Payment-JoseErnestoSamano**: Se suben cammbios para retornar la informacion en aplicacion pago factura
+
+## 0.106.13 (2024-10-15)
+
+### Fix
+
+- **spaces**: spaces are added
+- **86duhzvg8**: changes to generate output json
+
+## 0.106.12 (2024-10-14)
+
+### Fix
+
+- se actualiza la version de protobus
+- se actualizan campos de cliente clon y se corrige direccion clon
+
 ## 0.106.11 (2024-10-12)
 
 ### Fix

@@ -13,7 +13,7 @@ from domain.entities.catalogs.cat_invoice_subcategories import CatInvoiceSubType
 from domain.entities.catalogs.cat_invoicing_types import CatInvoicingTypes
 from domain.entities.catalogs.cat_metodopago_sat import CatMetodoPagoSat
 from domain.entities.customers.customer_names import CustomerNames
-from domain.entities.invoice.flight_plan import FlightPlan
+from domain.entities.payments.payments import Payment
 from domain.utils.responses import PaginationTest
 
 from ..base_repository import BaseRepository
@@ -1450,6 +1450,136 @@ class InvoiceBalanceRepository:
         except Exception as e:
             logging.error(f"get_relationship_payment_invoice_detail: {e}")
             return Err(ErrorMessage.INVOICE_BALANCE_NOT_FOUND.value)
+        
+    def get_data_invoice(self, invoice_id, created_at, cat_moneda_sat_id):
+        balance = 0
+        subtotal_payment = 0
+        subtotal_relationship = 0
+        credit_note_related = select(
+            func.coalesce(func.sum(CreditNoteInvoice.subtotal_related), 0).label(
+                "credit_note_related"
+            ),
+        ).where(CreditNoteInvoice.invoice_id == invoice_id)
+        
+        credit_note_related = self.session_manager.exec(
+            credit_note_related
+        ).one_or_none()
+        
+        payment_invoice_related = select(PaymentInvoice).where(
+                PaymentInvoice.invoice_id == invoice_id,
+                PaymentInvoice.created_at <= created_at
+            )
+        
+        payment_invoice_related = self.session_manager.exec(
+            payment_invoice_related
+        ).all()
+
+        # payment_invoice_related = select(PaymentInvoice).where(
+        #     PaymentInvoice.invoice_id == invoice_id
+        # )
+
+        subtotal_invoice = select(func.coalesce(Invoices.subtotal, 0)).where(
+            Invoices.invoice_id == invoice_id
+        )
+        
+        name_cat_moneda_sat = select(CatMonedaSat.name).where(          
+            CatMonedaSat.cat_moneda_sat_id == cat_moneda_sat_id
+        )
+        
+        name_cat_moneda_sat = self.session_manager.exec(name_cat_moneda_sat).one_or_none()
+        
+        iva_invoice = (
+            select(CatTaxes.tax_percentage)
+            .select_from(Invoices)
+            .join(CatTaxes, CatTaxes.cat_tax_id == Invoices.iva_cat_taxes_id)
+            .where(Invoices.invoice_id == invoice_id)
+        )
+        
+        iva_invoice = self.session_manager.exec(iva_invoice).one_or_none()
+        
+        invoice_data = (
+            select(
+                Invoices,
+                Customers.name.label("customer_name"),
+                InvoiceFixData.formatted_folio.label("formatted_folio"),
+                Invoices.date_invoice.label("date_invoice"),
+                Invoices.subtotal.label("subtotal")
+            )
+            .select_from(Invoices)
+            .join(Customers, Customers.customer_id == Invoices.customer_id)
+            .join(Company, Company.company_id == Invoices.company_id)
+            .join(CatMonedaSat, CatMonedaSat.cat_moneda_sat_id == cat_moneda_sat_id, isouter=True)
+            .join(InvoiceFixData, InvoiceFixData.invoice_id == Invoices.invoice_id)
+            .where(Invoices.invoice_id == invoice_id)
+        )
+
+        invoice_data = self.session_manager.exec(invoice_data).one_or_none()
+
+        subtotal_invoice = self.session_manager.exec(subtotal_invoice).one_or_none()
+        subtotal_payment = 0
+
+        if payment_invoice_related:
+
+            for payment_invoice in payment_invoice_related:
+
+                subtotal_relationship = round(
+                    (
+                        payment_invoice.amount_related
+                        + payment_invoice.financial_expense
+                    ),
+                    2,
+                )
+
+                query = select(cat_conversion_type).where(
+                    cat_conversion_type.cat_conversion_type_id
+                    == payment_invoice.cat_conversion_type_id
+                )
+                conversion_type = self.session_manager.exec(query).one_or_none()
+
+                if conversion_type:
+                    match conversion_type.operation:
+                        case "*":
+                            subtotal_relationship = round(
+                                subtotal_relationship
+                                / float(payment_invoice.exchange_rate),
+                                2,
+                            )
+                        case "/":
+                            subtotal_relationship = round(
+                                subtotal_relationship
+                                * float(payment_invoice.exchange_rate),
+                                2,
+                            )
+                        case _:
+                            subtotal_relationship = subtotal_relationship
+
+                subtotal_payment += subtotal_relationship
+
+        balance = round(
+            float(subtotal_invoice)
+            - (float(subtotal_payment) + float(credit_note_related)),
+            2,
+        )
+        
+        iva_balance = (iva_invoice * float(balance)) / 100
+        
+        total_balance = float(balance) + float(iva_balance)
+        
+        data_fotmat = {
+            "balance": balance,
+            "subtotal_invoice": subtotal_invoice,
+            "name_cat_moneda_sat": name_cat_moneda_sat,
+            "iva_balance": iva_balance,
+            "total_balance": total_balance,
+            "iva_invoice": iva_invoice,
+            "customer_name": invoice_data.customer_name,
+            "formatted_folio": invoice_data.formatted_folio,
+            "date_invoice": invoice_data.date_invoice,
+            "subtotal": invoice_data.subtotal
+        }
+
+        return data_fotmat
+        
 class FilteredInvoiceRepository(BaseRepository):
     def __init__(self, model, session) -> None:
         super().__init__(model, session)

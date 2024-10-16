@@ -64,6 +64,7 @@ class HeaderCreditNote(SQLModel):
     metodo_pago: Optional[str] = Field(default=None)
     id_direccion_emision: Optional[str] = Field(default=None)
     regimen_fiscal_emisor: Optional[str] = Field(default=None)
+    domicilio_fiscal_receptor: Optional[str] = Field(default=None)
     lugar_expedicion: Optional[str] = Field(default=None)
     num_cta_pago: Optional[str] = Field(default=None)
     ri: Optional[str] = Field(default=None)
