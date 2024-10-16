@@ -15,17 +15,17 @@ logger = logging.getLogger(__name__)
 @register_action("negotiation.customer-clone-integration.created")
 def customer_clone_create_in(information, context):
         try:
-            customer_accounts = information["customers_integration"].pop("customer_accounts")
-            shared_customers = information["customers_integration"].pop("shared_customer")
-            customer_names = information["customers_integration"].pop("customer_names")
-            customer = information.get("customers_integration")
+            customer_accounts = information["customers_integration_clone"].pop("customer_accounts")
+            shared_customers = information["customers_integration_clone"].pop("shared_customer")
+            customer_names = information["customers_integration_clone"].pop("customer_names")
+            customer = information.get("customers_integration_clone")
             customer = CustomersIntegration(**customer)
             customer_accounts = [CustomerAccountsIntegration(**account) for account in customer_accounts]
             shared_customers = [SharedCustomersIntegration(**shared_customer) for shared_customer in shared_customers]
             customer_names = [CustomerNamesIntegration(**customer_name) for customer_name in customer_names]
 
             data = {
-                "customer_integration": customer,
+                "customer_integration_clone": customer,
                 "customer_accounts": customer_accounts,
                 "shared_customers": shared_customers,
                 "customer_names": customer_names
@@ -33,10 +33,10 @@ def customer_clone_create_in(information, context):
 
             data_customer = CustomerIntegrationRegister(**data)
             with SessionManager() as session_manager:
-                data["customer_integration"].created_by = context["email"]
-                data["customer_integration"].created_at = pendulum.now(TZ)
+                data["customer_integration_clone"].created_by = context["email"]
+                data["customer_integration_clone"].created_at = pendulum.now(TZ)
                 customer_repo = CustomerIntegrationRepository(session_manager)
-                customer_repo.customer_integration_add(data_customer.customer_integration)
+                customer_repo.customer_integration_add(data_customer.customer_integration_clone)
 
                 customer_account_repo = CustomerAccountsIntegrationRepository(session_manager)
                 for account in data_customer.customer_accounts:
@@ -66,10 +66,10 @@ def customer_clone_create_in(information, context):
 @register_action("negotiation.customer-clone-integration.updated")
 def customer_update(information, context):
     try:
-        customer_accounts = information["customers_integration"].pop("customer_accounts")
-        shared_customers = information["customers_integration"].pop("shared_customer")
-        customer_names = information["customers_integration"].pop("customer_names")
-        customer = information.get("customers_integration")
+        customer_accounts = information["customers_integration_clone"].pop("customer_accounts")
+        shared_customers = information["customers_integration_clone"].pop("shared_customer")
+        customer_names = information["customers_integration_clone"].pop("customer_names")
+        customer = information.get("customers_integration_clone")
         customer = CustomersIntegration(**customer)
         customer_accounts = [CustomerAccountsIntegration(**account) for account in customer_accounts]
         shared_customers = [SharedCustomersIntegration(**shared_customer) for shared_customer in shared_customers]
@@ -84,10 +84,10 @@ def customer_update(information, context):
 
         data_customer = CustomerIntegrationRegister(**data)
         with SessionManager() as session_manager:
-            data["customer_integration"].updated_by = context["email"]
-            data["customer_integration"].updated_at = pendulum.now(TZ)
+            data["customer_integration_clone"].updated_by = context["email"]
+            data["customer_integration_clone"].updated_at = pendulum.now(TZ)
             customer_repo = CustomerIntegrationRepository(session_manager)
-            customer_repo.customer_integration_update(data_customer.customer_integration)
+            customer_repo.customer_integration_update(data_customer.customer_integration_clone)
 
             customer_account_repo = CustomerAccountsIntegrationRepository(session_manager)
             for account in data_customer.customer_accounts:

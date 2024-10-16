@@ -469,6 +469,7 @@ def create_relationship_payment_invoice(payload_data, context):
             relationship_payment_invoice = RelationshipPaymentInvoiceRepository(session)
             promissory_note_repository = PromissoryNoteRepository(session)
             relation_invoice_promissory_notes = InvoicePromissoryNoteRepository(session)
+            relationship_invoice_balance = InvoiceBalanceRepository(session)
 
             if len(data.invoices_list) >= len(data.payments_list):
 
@@ -674,7 +675,50 @@ def create_relationship_payment_invoice(payload_data, context):
                         )
                     )
                     
-                    user = context["email"]
+                    mail = context["email"]
+                    
+                    formatted_data = []
+                    
+                    for payment_invoice in relationship_result:
+                        invoice_id = payment_invoice.invoice_id
+                        created_at = payment_invoice.created_at
+                        cat_moneda_sat_id = payment_invoice.cat_moneda_sat_id   
+
+                        data_invoice = relationship_invoice_balance.get_data_invoice(
+                            invoice_id, created_at, cat_moneda_sat_id
+                        )
+
+                        payment_data = {
+                            "customer_id": str(data.customer_id),
+                            "reference_bankfeed": payment_invoice.reference_bankfeed,
+                            "created_by": data.created_by,
+                            "payment_date": payment_invoice.payment_date,
+                            "created_at": created_at.isoformat(),
+                            "cat_moneda_sat_id": payment_invoice.cat_moneda_sat_id,
+                            "name_cat_moneda_sat": data_invoice['name_cat_moneda_sat'],
+                            "updated_at": payment_invoice.updated_at.isoformat(),
+                            "amount_related": payment_invoice.amount_related,
+                            "updated_by": mail,
+                            "tax_id": payment_invoice.tax_id,
+                            "financial_expense": payment_invoice.financial_expense,
+                            "payment_invoice_id": str(payment_invoice.payment_invoice_id),
+                            "amount_total": payment_invoice.amount_total,
+                            "payment_id": str(payment_invoice.payment_id), 
+                            "exchange_rate": payment_invoice.exchange_rate,
+                            "amount_tax": payment_invoice.amount_tax,
+                            "formatted_folio": data_invoice['formatted_folio'],
+                            "amount_retention": payment_invoice.amount_retention,
+                            "date_invoice": data_invoice['date_invoice'],
+                            "customer_name": data_invoice['customer_name'],
+                            "invoice_id": str(invoice_id),
+                            "invoice_balance": data_invoice['balance'],
+                            "invoice_iva_balance": data_invoice['iva_balance'],
+                            "subtotal_invoice": data_invoice['subtotal_invoice'],
+                            "invoice_total_balance": data_invoice['total_balance'],
+                            "iva_invoice": data_invoice['iva_invoice'],
+                        }
+                        formatted_data.append(payment_data)
+
 
                     data_domain = {
                         "payments": [replace_to_str(item) for item in payments_result],
@@ -689,7 +733,7 @@ def create_relationship_payment_invoice(payload_data, context):
 
                     relationship_payment_invoice.store_data()
 
-                    return Ok({"status": OkMessage.SUCCESSFUL_OPERATION.name})
+                    return Ok({"status": OkMessage.SUCCESSFUL_OPERATION.name, "data": formatted_data})
                 except Exception as e:
                     logger.error(f"create_relationship_payment_invoice: {e}")
                     return Err(ErrorMessage.PAYMENT_NO_FOUND.value)
@@ -888,7 +932,50 @@ def create_relationship_payment_invoice(payload_data, context):
                         )
                     )
                     
-                    user = context["email"]
+                    mail = context["email"]
+                    
+                    formatted_data = []
+                    
+                    for payment_invoice in relationship_result:
+                        invoice_id = payment_invoice.invoice_id
+                        created_at = payment_invoice.created_at
+                        cat_moneda_sat_id = payment_invoice.cat_moneda_sat_id   
+
+                        data_invoice = relationship_invoice_balance.get_data_invoice(
+                            invoice_id, created_at, cat_moneda_sat_id
+                        )
+
+                        payment_data = {
+                            "customer_id": str(data.customer_id),
+                            "reference_bankfeed": payment_invoice.reference_bankfeed,
+                            "created_by": data.created_by,
+                            "payment_date": payment_invoice.payment_date,
+                            "created_at": created_at.isoformat(),
+                            "cat_moneda_sat_id": payment_invoice.cat_moneda_sat_id,
+                            "name_cat_moneda_sat": data_invoice['name_cat_moneda_sat'],
+                            "updated_at": payment_invoice.updated_at.isoformat(),
+                            "amount_related": payment_invoice.amount_related,
+                            "updated_by": mail,
+                            "tax_id": payment_invoice.tax_id,
+                            "financial_expense": payment_invoice.financial_expense,
+                            "payment_invoice_id": str(payment_invoice.payment_invoice_id),
+                            "amount_total": payment_invoice.amount_total,
+                            "payment_id": str(payment_invoice.payment_id), 
+                            "exchange_rate": payment_invoice.exchange_rate,
+                            "amount_tax": payment_invoice.amount_tax,
+                            "formatted_folio": data_invoice['formatted_folio'],
+                            "amount_retention": payment_invoice.amount_retention,
+                            "date_invoice": data_invoice['date_invoice'],
+                            "customer_name": data_invoice['customer_name'],
+                            "invoice_id": str(invoice_id),
+                            "invoice_balance": data_invoice['balance'],
+                            "invoice_iva_balance": data_invoice['iva_balance'],
+                            "subtotal_invoice": data_invoice['subtotal_invoice'],
+                            "invoice_total_balance": data_invoice['total_balance'],
+                            "iva_invoice": data_invoice['iva_invoice'],
+                        }
+                        formatted_data.append(payment_data)
+                        
 
                     data_domain = {
                         "payments": [replace_to_str(item) for item in payments_result],
@@ -904,7 +991,7 @@ def create_relationship_payment_invoice(payload_data, context):
 
                     relationship_payment_invoice.store_data()
 
-                    return Ok({"status": OkMessage.SUCCESSFUL_OPERATION.name})
+                    return Ok({"status": OkMessage.SUCCESSFUL_OPERATION.name, "data": formatted_data})  
                 except Exception as e:
                     logger.error(f"create_relationship_payment_invoice: {e}")
                     return Err(ErrorMessage.PAYMENT_NO_FOUND.value)

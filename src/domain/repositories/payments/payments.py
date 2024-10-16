@@ -21,6 +21,7 @@ from domain.entities.models import PaymentInvoice
 from domain.entities.payments.bank_deposit import BankDeposit
 from domain.entities.catalogs.cat_banking_institutions import CatBankingInstitution
 from domain.entities.payments.payment_bank_deposit import PaymentBankDeposit
+from domain.entities.catalogs.cat_concept_payment import ConceptPayment
 from domain.entities.filter import FilterBilling, UpdateCustomer
 from datetime import datetime
 from sqlalchemy import MetaData, Table, alias
@@ -175,6 +176,12 @@ class PaymentRepository:
             payment_table.company_id == companies_table.c.company_id,
             is_outer=True,
         )
+        
+        query_builder.add_join(
+            ConceptPayment,
+            payment_table.cat_concept_payment_id == ConceptPayment.cat_concept_payment_id,
+            is_outer=True,
+        )
 
         if filter_billing.date_init or filter_billing.date_end:
             query_builder.add_date_range_condition(
@@ -219,6 +226,8 @@ class PaymentRepository:
             Payment.reference_bankfeed,
             Payment.object_status_id,
             CatStatus.name.label("object_status_name"),
+            Payment.cat_concept_payment_id,
+            ConceptPayment.description.label("concept_payment_description"),
         )
 
         if filter_billing.customers_ids != []:
