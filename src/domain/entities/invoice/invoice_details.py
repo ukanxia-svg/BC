@@ -32,10 +32,7 @@ class InvoiceDetails(ModelBase, table=True):
     discount: str = Field(default=None)
     numero_identificacion: str = Field(default=None)
     object_status_id: uuid.UUID = Field(default=None)
-    created_by: str = Field(default=None)
-    updated_by: str = Field(default=None)
     cost_center: str = Field(default=None)
-    updated_at: str = Field(default=None)
 
     invoice_data_detail: "Invoices" = Relationship(back_populates="link_invoices_detail")
     productos_servicios: "CatProductosServiciosSat" = Relationship(back_populates="link_productos_servicios")
