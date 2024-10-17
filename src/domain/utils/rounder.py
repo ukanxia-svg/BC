@@ -8,5 +8,8 @@ def round_up(number, decimals=0):
     
     return math.ceil(number * factor * 2) / (factor * 2)
 
-def to_fixed(numero):
-    return math.ceil(numero / 5) * 5
+def to_fixed(number):
+    if isinstance(number, str):
+        number = float(number)
+        
+    return math.ceil(number / 5) * 5
