@@ -1498,6 +1498,7 @@ class InvoiceBalanceRepository:
             select(
                 Invoices,
                 Customers.name.label("customer_name"),
+                Customers.short_name.label("customer_short_name"),
                 InvoiceFixData.formatted_folio.label("formatted_folio"),
                 Invoices.date_invoice.label("date_invoice"),
                 Invoices.subtotal.label("subtotal")
@@ -1572,7 +1573,8 @@ class InvoiceBalanceRepository:
             "customer_name": invoice_data.customer_name,
             "formatted_folio": invoice_data.formatted_folio,
             "date_invoice": invoice_data.date_invoice,
-            "subtotal": invoice_data.subtotal
+            "subtotal": invoice_data.subtotal,
+            "customer_short_name": invoice_data.customer_short_name
         }
 
         return data_fotmat
