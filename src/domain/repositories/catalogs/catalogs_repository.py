@@ -45,7 +45,7 @@ class CatalogsRepository:
                     query = select(CatInvoiceSubTypes).where(CatInvoiceSubTypes.cat_invoice_type_id == cat_invoice_type_id)
 
                 if model_class_name == "CatInvoiceOperationClass":
-                    query = select(CatInvoiceOperationClass).where(CatInvoiceOperationClass.cat_invoice_operation_class_id == cat_invoice_subcategory_id)
+                    query = select(CatInvoiceOperationClass).where(CatInvoiceOperationClass.cat_invoice_subcategory_id == cat_invoice_subcategory_id)
                 
                 # Filtrar por status y subsidiary_id
                 if status: 
@@ -64,3 +64,5 @@ class CatalogsRepository:
                     for instance in instances]
 
         return results
+    
+    
