@@ -76,7 +76,7 @@ def customer_update(information, context):
         customer_names = [CustomerNamesIntegration(**customer_name) for customer_name in customer_names]
 
         data = {
-            "customer_integration": customer,
+            "customer_integration_clone": customer,
             "customer_accounts": customer_accounts,
             "shared_customers": shared_customers,
             "customer_names": customer_names
