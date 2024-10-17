@@ -87,6 +87,7 @@ def customer_create_in(information, context):
         customer_account_repository = CustomerAccountRepository(session_manager)
         for account in customer_accounts:
             account.created_by = usuario
+            account.created_at = pendulum.now(tz=TZ)
             customer_account_repository.customer_accounts_add(account)
 
         shared_customer_repository = SharedCustomerRepository(session_manager)
@@ -144,16 +145,17 @@ def customer_update(information, context):
             "customer_names_list": customer_names_list,
             "shared_customer_list": shared_customer_list,
         }
-        json = CustomerRegister(**information)
+        json = CustomerRegister(**data_customer)
 
         customer = json.customer
-        shared_customers = json.shared_customer or json.shared_customer_list
         customer_accounts = json.customer_accounts
-        customer_names = json.customer_names or json.customer_names_list
+        shared_customer = json.shared_customer 
+        customer_names = json.customer_names
         customer_names_regimen = json.customer_names_regimen
+        customer_names_list = json.customer_names_list
+        shared_customer_list = json.shared_customer_list
 
         customer_repository = CustomerRepository(session_manager)
-
         customer.updated_by = usuario
         customer.updated_at = pendulum.now(tz=TZ)
         customer_repository.update_customer(customer)
@@ -166,15 +168,14 @@ def customer_update(information, context):
             customer_account_repository.customer_accounts_add(account)
 
         shared_customer_repository = SharedCustomerRepository(session_manager)
-        
-        shared_customers = [shared_customers] if not type(shared_customers) == list else shared_customers
+        shared_customers = [shared_customer] if shared_customer_list == [] else shared_customer_list
         for shared_customer in shared_customers:
             shared_customer.updated_by = usuario
             shared_customer.updated_at = pendulum.now(tz=TZ)
-            shared_customer_repository.shared_customer_add(shared_customer)
+            shared_customer_repository.shared_customer_update(shared_customer)
         
         customer_name_repository = CustomerNameRepository(session_manager)
-        customer_names = [customer_names] if not type(customer_names) == list else customer_names
+        customer_names = [customer_names] if customer_names_list == [] else customer_names_list
         for customer_name in customer_names:
             customer_name.updated_by = usuario
             customer_name.updated_at = pendulum.now(tz=TZ)
@@ -224,12 +225,12 @@ def customer_name_with_regimen_create(informacion, context):
         customer_name.created_by = usuario
         customer_name.created_at = pendulum.now(tz=TZ)
 
-        data_customerNames = CustomerNameRepository(session_manager)
-        data_customerNames.customer_name_add(customer_name)
+        customer_names_repo = CustomerNameRepository(session_manager)
+        customer_names_repo.customer_name_add(customer_name)
 
         customer_name_regimen = [customer_name_regimen] if type(customer_name_regimen) == dict else customer_name_regimen
 
-        data_customer_name_regimen = CustomerNameRegimenRepository(session_manager)
+        customer_name_regimen_repo = CustomerNameRegimenRepository(session_manager)
         for item in customer_name_regimen:
             if "customer_names_regimen_id" in item:
                 item["customer_name_regimenfiscal_id"] = item.pop(
@@ -238,7 +239,7 @@ def customer_name_with_regimen_create(informacion, context):
             item["updated_by"] = usuario
             item["updated_at"] = pendulum.now(tz=TZ)
             customer_name_regimen = CustomerNameRegimenFiscal(**item)
-            data_customer_name_regimen.customer_regimen_add(customer_name_regimen)
+            customer_name_regimen_repo.customer_regimen_add(customer_name_regimen)
 
         return Ok("Customer name created")
 
@@ -258,10 +259,10 @@ def customer_name_with_regimen_update(information, context):
         customer_name = CustomerNames(**information["customer_name"])
         customer_name.updated_by = usuario
         customer_name.updated_at = pendulum.now(tz=TZ)
-        data_customerNames = CustomerNameRepository(session_manager)
-        data_customerNames.customer_name_update(customer_name)
-        data_customer_name_regimen = CustomerNameRegimenRepository(session_manager)
-        data_customer_name_regimen.customer_regimen_delete(
+        customer_names_repo = CustomerNameRepository(session_manager)
+        customer_names_repo.customer_name_update(customer_name)
+        customer_name_regimen_repo = CustomerNameRegimenRepository(session_manager)
+        customer_name_regimen_repo.customer_regimen_delete(
             customer_name.customer_name_id
         )
 
@@ -274,7 +275,7 @@ def customer_name_with_regimen_update(information, context):
             item["updated_by"] = usuario
             item["updated_at"] = pendulum.now(tz=TZ)
             customer_name_regimen = CustomerNameRegimenFiscal(**item)
-            data_customer_name_regimen.customer_regimen_add(customer_name_regimen)
+            customer_name_regimen_repo.customer_regimen_add(customer_name_regimen)
 
     return Ok("Customer name updated")
 
