@@ -1,3 +1,16 @@
+## 0.110.0 (2024-10-17)
+
+### Feat
+
+- **ajuste-calculo-decimales-en-totales**: ajuste calculo de decimales en totales
+
+## 0.109.4 (2024-10-17)
+
+### Fix
+
+- **Incorrect-changes-are-removed**: Incorrect changes are removed
+- **iva**: change iva percentage format
+
 ## 0.109.3 (2024-10-16)
 
 ### Fix
