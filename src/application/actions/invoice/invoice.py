@@ -1246,6 +1246,19 @@ def document_cancellation(data, context):
 
         return Ok("Cancelled document successfully")
 
+@register_action("billing-collect.document.set-uncollectible.in")
+def set_uncollectible(data, context):
+    with SessionManager() as session_manager:
+        invoice_repository = InvoiceRepository(Invoices, session_manager)
+
+        response = invoice_repository.set_uncollectible(data.get("invoice_id"))
+
+        DOMAIN_EVENTS["billing-collect.document.set-uncollectible.out"][0]["data"] = (
+            deep_type_to_string(data)
+        )
+
+    return Ok(response)
+
 @register_action("billing-collect.document.force.cancellation.in")
 def force_cancel_document(data, context):
     with SessionManager() as session_manager:

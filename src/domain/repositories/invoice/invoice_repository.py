@@ -5,6 +5,7 @@ from datetime import datetime
 from sqlmodel import select, func
 from sqlalchemy.orm import aliased
 from sqlalchemy import Table, MetaData, case, extract
+from domain.utils.data_sanitization_utils import deep_type_to_string
 
 from domain.entities.catalogs.business_areas import BusinessAreas
 from domain.entities.catalogs.cat_formapago_sat import CatFormaPagoSat
@@ -107,7 +108,7 @@ class InvoiceRepository(BaseRepository):
         current_invoice.object_status_id = Facturas.CANCELADO.value
 
     def check_invoice_usage(self, invoice_id):
-        query = select(Invoices.object_status_id).where(
+        query = select(Invoices).where(
             Invoices.invoice_id == invoice_id
         )
         current_invoice = self.session_manager.session.exec(query).first()
@@ -128,10 +129,11 @@ class InvoiceRepository(BaseRepository):
         is_stamped = self.session_manager.session.exec(query).all()
 
         # Determinar las condiciones para cancelar o forzar cancelación
-        is_pending_payment = str(current_invoice) == Facturas.PENDIENTE_DE_PAGO.value
+        is_pending_payment = str(current_invoice.object_status_id) == Facturas.PENDIENTE_DE_PAGO.value
         no_credit_notes = len(appears_in_credit_notes) == 0
         no_payments = len(appears_in_payments) == 0
         has_stamp = len(is_stamped) > 0
+        is_uncollectible = current_invoice.receivable_class_id if(is_pending_payment) else None
 
         res = {
             "is_cancellable": is_pending_payment
@@ -140,6 +142,7 @@ class InvoiceRepository(BaseRepository):
             and has_stamp,
             "is_forced_cancellable": is_pending_payment
             or str(current_invoice) == Facturas.ENV_CANCELACION.value,
+            "is_uncollectible": is_uncollectible
         }
 
         return Ok(res)
@@ -1348,6 +1351,16 @@ class InvoiceRepository(BaseRepository):
             for item in self.session_manager.session.execute(final_query).all()
         ]
 
+    def set_uncollectible(self, invoice_id):
+        query = select(Invoices).where(Invoices.invoice_id == invoice_id)
+        current_invoice = self.session_manager.session.exec(query).one()
+
+        if(Facturas.COBRABLE.value == deep_type_to_string(current_invoice.receivable_class_id)):
+            current_invoice.receivable_class_id = Facturas.INCOBRABLE.value
+            return("INCOBRABLE")
+        else:
+            current_invoice.receivable_class_id = Facturas.COBRABLE.value
+            return("COBRABLE")
 
 class InvoiceFixDataRepository(BaseRepository):
     def __init__(self, model, session) -> None:
