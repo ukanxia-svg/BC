@@ -1,3 +1,41 @@
+## 0.110.0 (2024-10-17)
+
+### Feat
+
+- **ajuste-calculo-decimales-en-totales**: ajuste calculo de decimales en totales
+
+## 0.109.4 (2024-10-17)
+
+### Fix
+
+- **Incorrect-changes-are-removed**: Incorrect changes are removed
+- **iva**: change iva percentage format
+
+## 0.109.3 (2024-10-16)
+
+### Fix
+
+- **bug-fix**: bug fix
+
+## 0.109.2 (2024-10-16)
+
+### Fix
+
+- **CU-86duv3um6-Cambio-de-dato-accounting-JoseErnestoSamano**: Se suben cambios para la correccion de errores en el back para aplicacion pago factura
+
+## 0.109.1 (2024-10-16)
+
+### Fix
+
+- Correccion de join en consulta de detalle de factura y correccion en insercion de conceptos
+
+## 0.109.0 (2024-10-16)
+
+### Feat
+
+- **version**: version
+- **se-agrega-envio-manual-y-ajuste-en-calulos-y-decimales**: ajuste en calculos y decimales
+
 ## 0.108.4 (2024-10-16)
 
 ### Fix

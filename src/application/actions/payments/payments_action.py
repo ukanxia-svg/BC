@@ -583,6 +583,9 @@ def create_relationship_payment_invoice(payload_data, context):
                                         invoice.invoice_id
                                     )
                                 )
+                                
+                                format_data_invoice_promissory_note = []
+                                
                                 if contracts:
                                     generated_promissory_notes = process_promissory_notes_for_contracts(
                                         contracts,
@@ -593,8 +596,6 @@ def create_relationship_payment_invoice(payload_data, context):
                                     )
                                     
                                     balance_invoice_promissory_note = relation_invoice_promissory_notes.get_balance_invoice_promissory_notes( invoice.invoice_id )
-
-                                    format_data_invoice_promissory_note = []
                                     
                                     for promissory_note_data in generated_promissory_notes:
                                         invoice_promissory_note_id = promissory_note_data["invoice_promissory_note_id"]
@@ -868,6 +869,9 @@ def create_relationship_payment_invoice(payload_data, context):
                                         data.invoices_list[0].invoice_id
                                     )
                                 )
+                                
+                                format_data_invoice_promissory_note = []
+                                
                                 if contracts:
                                     generated_promissory_notes = process_promissory_notes_for_contracts(
                                         contracts,
@@ -878,8 +882,6 @@ def create_relationship_payment_invoice(payload_data, context):
                                     )
                                     
                                     balance_invoice_promissory_note = relation_invoice_promissory_notes.get_balance_invoice_promissory_notes( data.invoices_list[0] )
-
-                                    format_data_invoice_promissory_note = []
                                     
                                     for promissory_note_data in generated_promissory_notes:
                                         invoice_promissory_note_id = promissory_note_data["invoice_promissory_note_id"]

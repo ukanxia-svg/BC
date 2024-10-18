@@ -935,17 +935,21 @@ class InvoicePromissoryNoteRepository:
         query = (
             select(
                 Contract.name.label("contract_name"),
-                Invoices.formatted_folio.label("invoice_folio"),
-                PromissoryNote.record_date.label("promissory_note_date"),
-                PromissoryNote.created_by.label("promissory_note_created_by"),
-                PromissoryNote.related_amount.label("promissory_note_related_amount"),
+                InvoiceFixData.formatted_folio.label("invoice_folio"),
+                ePromissoryNote.record_date.label("promissory_note_date"),
+                ePromissoryNote.created_by.label("promissory_note_created_by"),
+                InvoicePromissoryNote.related_amount.label("promissory_note_related_amount"),
             )
             .join(Contract, Contract.contract_id == InvoicePromissoryNote.contract_id)
             .join(Invoices, Invoices.invoice_id == InvoicePromissoryNote.invoice_id)
             .join(
-                PromissoryNote,
-                PromissoryNote.promissory_note_id == InvoicePromissoryNote.promissory_note_id,
+                ePromissoryNote,
+                ePromissoryNote.promissory_note_id == InvoicePromissoryNote.promissory_note_id,
             )
+            .join(
+                    InvoiceFixData,
+                     InvoiceFixData.invoice_id == InvoicePromissoryNote.invoice_id,
+                )
             .where(
             InvoicePromissoryNote.invoice_promissory_note_id == invoice_promissory_note_id
         ))
