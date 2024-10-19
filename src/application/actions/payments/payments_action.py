@@ -470,13 +470,15 @@ def create_relationship_payment_invoice(payload_data, context):
             promissory_note_repository = PromissoryNoteRepository(session)
             relation_invoice_promissory_notes = InvoicePromissoryNoteRepository(session)
             relationship_invoice_balance = InvoiceBalanceRepository(session)
+            reports_ids = []
+            format_data_invoice_promissory_note = []
 
             if len(data.invoices_list) >= len(data.payments_list):
 
                 financial_expense = float(data.payments_list[0].financial_expense)
                 invoice_len = len(data.invoices_list)
 
-                for invoice in data.invoices_list:
+                for Index, invoice in enumerate(data.invoices_list):
 
                     invoice_amount_available, amount_to_relate_invoice = (
                         verify_result_invoice(
@@ -583,50 +585,95 @@ def create_relationship_payment_invoice(payload_data, context):
                                         invoice.invoice_id
                                     )
                                 )
-                                
-                                reports_ids = [{"payment_invoice_id":payment_invoice_row["payment_invoice_id"]}]
-                                
-                                format_data_invoice_promissory_note = []
-                                
+
+                                reports_ids.append(
+                                    {
+                                        "payment_invoice_id": payment_invoice_row[
+                                            "payment_invoice_id"
+                                        ],
+                                        "invoice_promissory_note_ids": [],
+                                    }
+                                )
+
                                 if contracts:
-                                    generated_promissory_notes = process_promissory_notes_for_contracts(
-                                        contracts,
-                                        amount_related,
-                                        invoice,
-                                        data,
-                                        relation_invoice_promissory_notes,
+                                    generated_promissory_notes = (
+                                        process_promissory_notes_for_contracts(
+                                            contracts,
+                                            amount_related,
+                                            invoice,
+                                            data,
+                                            relation_invoice_promissory_notes,
+                                        )
                                     )
-                                                                                                     
-                                    for promissory_note_data in generated_promissory_notes:
-                                        
-                                        reports_ids[0]["promissory_note_id"] = promissory_note_data["promissory_note_id"]
-                                        invoice_promissory_note_id = promissory_note_data["invoice_promissory_note_id"]
-                                        
-                                        data_promissory_note_invoice = relation_invoice_promissory_notes.get_data_promissory_note_invoice(invoice_promissory_note_id)
-                                        
-                                        balance_promissory_notes = relation_invoice_promissory_notes.get_balance_promissory_note_by_date( data_promissory_note_invoice.promissory_note_id, data_promissory_note_invoice.promissory_note_created_at )
-                                        
-                                        balance = float(balance_promissory_notes['total_balance']) - (promissory_note_data["related_amount"] + balance_promissory_notes["promissory_note_invoice_related"][0])
-                                        
-                                        invoice_proimissory_note_data = {
-                                            "invoice_promissory_note_id": str(invoice_promissory_note_id),
+
+                                    for (
+                                        promissory_note_data
+                                    ) in generated_promissory_notes:
+
+                                        invoice_promissory_note_id = (
+                                            promissory_note_data[
+                                                "invoice_promissory_note_id"
+                                            ]
+                                        )
+                                        reports_ids[Index][
+                                            "invoice_promissory_note_ids"
+                                        ].append(invoice_promissory_note_id)
+
+                                        data_promissory_note_invoice = relation_invoice_promissory_notes.get_data_promissory_note_invoice(
+                                            invoice_promissory_note_id
+                                        )
+
+                                        balance_promissory_notes = relation_invoice_promissory_notes.get_balance_promissory_note_by_date(
+                                            data_promissory_note_invoice.promissory_note_id,
+                                            data_promissory_note_invoice.promissory_note_created_at,
+                                        )
+
+                                        balance = float(
+                                            balance_promissory_notes["total_balance"]
+                                        ) - (
+                                            promissory_note_data["related_amount"]
+                                            + balance_promissory_notes[
+                                                "promissory_note_invoice_related"
+                                            ][0]
+                                        )
+
+                                        invoice_promissory_note_data = {
+                                            "invoice_promissory_note_id": str(
+                                                invoice_promissory_note_id
+                                            ),
                                             "contract_short_name": data_promissory_note_invoice.contract_short_name,
                                             "formatted_folio": data_promissory_note_invoice.formatted_folio,
                                             "promissory_note_date": data_promissory_note_invoice.promissory_note_date.isoformat(),
                                             "promissory_note_created_by": data_promissory_note_invoice.promissory_note_created_by,
-                                            "related_amount": promissory_note_data["related_amount"],
-                                            "promissory_note_amount": float(data_promissory_note_invoice.promissory_note_amount),
-                                            "cat_tax_id": promissory_note_data["cat_tax_id"],
-                                            "related_tax_amount": promissory_note_data["related_tax_amount"],
-                                            "invoice_promissory_note_date": promissory_note_data["invoice_promissory_note_date"],
-                                            "invoice_promissory_note_user": promissory_note_data["invoice_promissory_note_user"],
-                                            "exchange_rate_amount": float(promissory_note_data["exchange_rate_amount"]),
+                                            "related_amount": promissory_note_data[
+                                                "related_amount"
+                                            ],
+                                            "promissory_note_amount": float(
+                                                data_promissory_note_invoice.promissory_note_amount
+                                            ),
+                                            "cat_tax_id": promissory_note_data[
+                                                "cat_tax_id"
+                                            ],
+                                            "related_tax_amount": promissory_note_data[
+                                                "related_tax_amount"
+                                            ],
+                                            "invoice_promissory_note_date": promissory_note_data[
+                                                "invoice_promissory_note_date"
+                                            ],
+                                            "invoice_promissory_note_user": promissory_note_data[
+                                                "invoice_promissory_note_user"
+                                            ],
+                                            "exchange_rate_amount": float(
+                                                promissory_note_data[
+                                                    "exchange_rate_amount"
+                                                ]
+                                            ),
                                             "balance": balance,
                                             "promissory_note_consecutive": data_promissory_note_invoice.promissory_note_consecutive,
                                         }
-                                        format_data_invoice_promissory_note.append(invoice_proimissory_note_data)
-
-                                
+                                        format_data_invoice_promissory_note.append(
+                                            invoice_promissory_note_data
+                                        )
 
                             else:
                                 raise Exception(
@@ -686,14 +733,16 @@ def create_relationship_payment_invoice(payload_data, context):
                         item.payment_invoice_id for item in data.invoices_list
                     ]
 
+                    payments_applied = relationship_payment_invoice.get_document_by_id(
+                        Payment, payments
+                    )
+
                     payments_result = [
                         {
                             "payment_id": item.payment_id,
                             "object_status_id": item.object_status_id,
                         }
-                        for item in relationship_payment_invoice.get_document_by_id(
-                            Payment, payments
-                        )
+                        for item in payments_applied
                     ]
                     invoices_result = [
                         {
@@ -710,55 +759,73 @@ def create_relationship_payment_invoice(payload_data, context):
                             None, data_payment_invoice
                         )
                     )
-                    
+
                     mail = context["email"]
-                    
-                    formatted_data = []
-                    
-                    for payment_invoice in relationship_result:
+
+                    reports_dict = {
+                        report["payment_invoice_id"]: report for report in reports_ids
+                    }
+
+                    report_data_final = {
+                        "customer_name": payments_applied[0].name,
+                        "customer_short_name": payments_applied[0].short_name,
+                        "reference_bankfeed": payments_applied[0].reference_bankfeed,
+                        "payment_date": payments_applied[0].payment_date,
+                        "subtotal": payments_applied[0].subtotal_amount,
+                        "name_subtotal": "Uno peso",
+                        "created_by": payments_applied[0].created_by,
+                        "created_at": payments_applied[0].created_at,
+                        "name_moneda_sat": payments_applied[0].moneda_short_name,
+                        "name_formapago_sat": payments_applied[0].formapago_short_name,
+                        "name_bank_institution": payments_applied[0].bank_short_name,
+                        "Invoices": [],
+                    }
+
+                    for Index, payment_invoice in enumerate(relationship_result):
                         invoice_id = payment_invoice.invoice_id
                         created_at = payment_invoice.created_at
-                        cat_moneda_sat_id = payment_invoice.cat_moneda_sat_id   
-
                         data_invoice = relationship_invoice_balance.get_data_invoice(
-                            invoice_id, created_at, cat_moneda_sat_id
+                            invoice_id, created_at
                         )
 
-                        payment_data = {
-                            "customer_id": str(data.customer_id),
-                            "reference_bankfeed": payment_invoice.reference_bankfeed,
-                            "created_by": data.created_by,
-                            "payment_date": payment_invoice.payment_date.isoformat(),
-                            "created_at": created_at.isoformat(),
-                            "cat_moneda_sat_id": str(payment_invoice.cat_moneda_sat_id),
-                            "name_cat_moneda_sat": data_invoice['name_cat_moneda_sat'],
-                            "updated_at": payment_invoice.updated_at.isoformat(),
-                            "amount_related": float(payment_invoice.amount_related),
-                            "updated_by": mail,
-                            "tax_id": str(payment_invoice.tax_id),
-                            "financial_expense": float(payment_invoice.financial_expense),
-                            "payment_invoice_id": str(payment_invoice.payment_invoice_id),
-                            "amount_total": float(payment_invoice.amount_total),
-                            "payment_id": str(payment_invoice.payment_id), 
-                            "exchange_rate": float(payment_invoice.exchange_rate),
-                            "amount_tax": payment_invoice.amount_tax,
-                            "formatted_folio": data_invoice['formatted_folio'],
-                            "amount_retention": payment_invoice.amount_retention,
-                            "date_invoice": data_invoice['date_invoice'].isoformat(),
-                            "customer_name": data_invoice['customer_name'],
-                            "customer_short_name": data_invoice['customer_short_name'],
-                            "invoice_id": str(invoice_id),
-                            "invoice_balance": data_invoice['balance'],
-                            "invoice_iva_balance": data_invoice['iva_balance'],
-                            "subtotal_invoice": float(data_invoice['subtotal_invoice']),
-                            "invoice_total_balance": data_invoice['total_balance'],
-                            "iva_invoice": data_invoice['iva_invoice'],
-                        }
-                        
-                        
-                        
-                        formatted_data.append(payment_data)
+                        report_data_final["Invoices"].append(
+                            {
+                                "date_invoice": data_invoice[
+                                    "date_invoice"
+                                ].isoformat(),
+                                "formatted_folio": data_invoice["formatted_folio"],
+                                "customer_short_name": data_invoice[
+                                    "customer_short_name"
+                                ],
+                                "amount_related": float(payment_invoice.amount_related),
+                                "iva_invoice": data_invoice["iva_invoice"],
+                                "amount_total": float(payment_invoice.amount_related)
+                                + float(payment_invoice.financial_expense),
+                                "financial_expense": float(
+                                    payment_invoice.financial_expense
+                                ),
+                                "invoice_balance": data_invoice["balance"],
+                                "invoice_iva_balance": data_invoice["iva_balance"],
+                                "subtotal_invoice": float(
+                                    data_invoice["subtotal_invoice"]
+                                ),
+                                "PromissoryNotes": [],
+                            }
+                        )
 
+                        if str(payment_invoice.payment_invoice_id) in reports_dict:
+                            for (
+                                data_promissory_notes
+                            ) in format_data_invoice_promissory_note:
+                                if (
+                                    data_promissory_notes["invoice_promissory_note_id"]
+                                    in reports_dict[
+                                        str(payment_invoice.payment_invoice_id)
+                                    ]["invoice_promissory_note_ids"]
+                                ):
+                                    report_data_final["Invoices"][Index][
+                                        "PromissoryNotes"
+                                    ].append(data_promissory_notes)
 
                     data_domain = {
                         "payments": [replace_to_str(item) for item in payments_result],
@@ -769,26 +836,26 @@ def create_relationship_payment_invoice(payload_data, context):
                         ],
                     }
 
+                    report_data_final = replace_to_str(report_data_final)
+
                     DOMAIN_EVENTS[context["event"]][0]["data"] = data_domain
 
-                    relationship_payment_invoice.store_data()
-                    
-                    
-                    
-                    
-                    formatted_data[0]["PromissoryNotes"]=format_data_invoice_promissory_note
-                    
-                    
+                    relationship_payment_invoice.apply_rollback()
+                    # relationship_payment_invoice.store_data()
 
-                    return Ok({"status": OkMessage.SUCCESSFUL_OPERATION.name, "Relationship": formatted_data})
+                    return Ok(
+                        {
+                            "status": OkMessage.SUCCESSFUL_OPERATION.name,
+                            "data_report": report_data_final,
+                        }
+                    )
                 except Exception as e:
                     logger.error(f"create_relationship_payment_invoice: {e}")
                     return Err(ErrorMessage.PAYMENT_NO_FOUND.value)
-
             else:
 
                 financial_expense = 0
-                for payment in data.payments_list:
+                for Index, payment in enumerate(data.payments_list):
 
                     financial_expense = float(payment.financial_expense)
 
@@ -886,44 +953,95 @@ def create_relationship_payment_invoice(payload_data, context):
                                         data.invoices_list[0].invoice_id
                                     )
                                 )
-                                
-                                format_data_invoice_promissory_note = []
-                                
+
+                                reports_ids.append(
+                                    {
+                                        "payment_invoice_id": payment_invoice_row[
+                                            "payment_invoice_id"
+                                        ],
+                                        "invoice_promissory_note_ids": [],
+                                    }
+                                )
+
                                 if contracts:
-                                    generated_promissory_notes = process_promissory_notes_for_contracts(
-                                        contracts,
-                                        payment.amount_relate_payment,
-                                        data.invoices_list[0],
-                                        data,
-                                        relation_invoice_promissory_notes,
+                                    generated_promissory_notes = (
+                                        process_promissory_notes_for_contracts(
+                                            contracts,
+                                            payment.amount_relate_payment,
+                                            data.invoices_list[0],
+                                            data,
+                                            relation_invoice_promissory_notes,
+                                        )
                                     )
-                                   
-                                    for promissory_note_data in generated_promissory_notes:
-                                        invoice_promissory_note_id = promissory_note_data["invoice_promissory_note_id"]
-                                        
-                                        data_promissory_note_invoice = relation_invoice_promissory_notes.get_data_promissory_note_invoice(invoice_promissory_note_id)
-                                        
-                                        balance_promissory_notes = relation_invoice_promissory_notes.get_balance_promissory_note_by_date( data_promissory_note_invoice.promissory_note_id, data_promissory_note_invoice.promissory_note_created_at )
-                                        
-                                        balance = float(balance_promissory_notes['total_balance']) - (promissory_note_data["related_amount"] + balance_promissory_notes["promissory_note_invoice_related"][0])
-                                        
-                                        invoice_proimissory_note_data = {
-                                            "invoice_promissory_note_id": str(invoice_promissory_note_id),
+
+                                    for (
+                                        promissory_note_data
+                                    ) in generated_promissory_notes:
+                                        invoice_promissory_note_id = (
+                                            promissory_note_data[
+                                                "invoice_promissory_note_id"
+                                            ]
+                                        )
+
+                                        reports_ids[Index][
+                                            "invoice_promissory_note_ids"
+                                        ].append(invoice_promissory_note_id)
+
+                                        data_promissory_note_invoice = relation_invoice_promissory_notes.get_data_promissory_note_invoice(
+                                            invoice_promissory_note_id
+                                        )
+
+                                        balance_promissory_notes = relation_invoice_promissory_notes.get_balance_promissory_note_by_date(
+                                            data_promissory_note_invoice.promissory_note_id,
+                                            data_promissory_note_invoice.promissory_note_created_at,
+                                        )
+
+                                        balance = float(
+                                            balance_promissory_notes["total_balance"]
+                                        ) - (
+                                            promissory_note_data["related_amount"]
+                                            + balance_promissory_notes[
+                                                "promissory_note_invoice_related"
+                                            ][0]
+                                        )
+
+                                        invoice_promissory_note_data = {
+                                            "invoice_promissory_note_id": str(
+                                                invoice_promissory_note_id
+                                            ),
                                             "contract_short_name": data_promissory_note_invoice.contract_short_name,
                                             "formatted_folio": data_promissory_note_invoice.formatted_folio,
                                             "promissory_note_date": data_promissory_note_invoice.promissory_note_date.isoformat(),
                                             "promissory_note_created_by": data_promissory_note_invoice.promissory_note_created_by,
-                                            "related_amount": promissory_note_data["related_amount"],
-                                            "promissory_note_amount": float(data_promissory_note_invoice.promissory_note_amount),
-                                            "cat_tax_id": promissory_note_data["cat_tax_id"],
-                                            "related_tax_amount": promissory_note_data["related_tax_amount"],
-                                            "invoice_promissory_note_date": promissory_note_data["invoice_promissory_note_date"],
-                                            "invoice_promissory_note_user": promissory_note_data["invoice_promissory_note_user"],
-                                            "exchange_rate_amount": float(promissory_note_data["exchange_rate_amount"]),
+                                            "related_amount": promissory_note_data[
+                                                "related_amount"
+                                            ],
+                                            "promissory_note_amount": float(
+                                                data_promissory_note_invoice.promissory_note_amount
+                                            ),
+                                            "cat_tax_id": promissory_note_data[
+                                                "cat_tax_id"
+                                            ],
+                                            "related_tax_amount": promissory_note_data[
+                                                "related_tax_amount"
+                                            ],
+                                            "invoice_promissory_note_date": promissory_note_data[
+                                                "invoice_promissory_note_date"
+                                            ],
+                                            "invoice_promissory_note_user": promissory_note_data[
+                                                "invoice_promissory_note_user"
+                                            ],
+                                            "exchange_rate_amount": float(
+                                                promissory_note_data[
+                                                    "exchange_rate_amount"
+                                                ]
+                                            ),
                                             "balance": balance,
                                             "promissory_note_consecutive": data_promissory_note_invoice.promissory_note_consecutive,
                                         }
-                                        format_data_invoice_promissory_note.append(invoice_proimissory_note_data)
+                                        format_data_invoice_promissory_note.append(
+                                            invoice_promissory_note_data
+                                        )
 
                             else:
                                 raise Exception(
@@ -984,15 +1102,18 @@ def create_relationship_payment_invoice(payload_data, context):
                         item.payment_invoice_id for item in data.payments_list
                     ]
 
+                    payments_applied = relationship_payment_invoice.get_document_by_id(
+                        Payment, payments
+                    )
+
                     payments_result = [
                         {
                             "payment_id": item.payment_id,
                             "object_status_id": item.object_status_id,
                         }
-                        for item in relationship_payment_invoice.get_document_by_id(
-                            Payment, payments
-                        )
+                        for item in payments_applied
                     ]
+
                     invoices_result = [
                         {
                             "invoice_id": item.invoice_id,
@@ -1008,52 +1129,95 @@ def create_relationship_payment_invoice(payload_data, context):
                             None, data_payment_invoice
                         )
                     )
-                    
-                    mail = context["email"]
-                    
-                    formatted_data = []
-                    
-                    for payment_invoice in relationship_result:
-                        invoice_id = payment_invoice.invoice_id
-                        created_at = payment_invoice.created_at
-                        cat_moneda_sat_id = payment_invoice.cat_moneda_sat_id   
 
-                        data_invoice = relationship_invoice_balance.get_data_invoice(
-                            invoice_id, created_at, cat_moneda_sat_id
+                    mail = context["email"]
+
+                    reports_dict = {
+                        report["payment_invoice_id"]: report for report in reports_ids
+                    }
+
+                    report_data_final = []
+
+                    for index_applied, payment_item in enumerate(payments_applied):
+                        report_data_final.append(
+                            {
+                                "customer_name": payment_item.name,
+                                "customer_short_name": payment_item.short_name,
+                                "reference_bankfeed": payment_item.reference_bankfeed,
+                                "payment_date": payment_item.payment_date,
+                                "subtotal": payment_item.subtotal_amount,
+                                "name_subtotal": "Uno peso",
+                                "created_by": payment_item.created_by,
+                                "created_at": payment_item.created_at,
+                                "name_moneda_sat": payment_item.moneda_short_name,
+                                "name_formapago_sat": payment_item.formapago_short_name,
+                                "name_bank_institution": payment_item.bank_short_name,
+                                "Invoices": [],
+                            }
                         )
 
-                        payment_data = {
-                            "customer_id": str(data.customer_id),
-                            "reference_bankfeed": payment_invoice.reference_bankfeed,
-                            "created_by": data.created_by,
-                            "payment_date": payment_invoice.payment_date.isoformat(),
-                            "created_at": created_at.isoformat(),
-                            "cat_moneda_sat_id": str(payment_invoice.cat_moneda_sat_id),
-                            "name_cat_moneda_sat": data_invoice['name_cat_moneda_sat'],
-                            "updated_at": payment_invoice.updated_at.isoformat(),
-                            "amount_related": float(payment_invoice.amount_related),
-                            "updated_by": mail,
-                            "tax_id": str(payment_invoice.tax_id),
-                            "financial_expense": float(payment_invoice.financial_expense),
-                            "payment_invoice_id": str(payment_invoice.payment_invoice_id),
-                            "amount_total": float(payment_invoice.amount_total),
-                            "payment_id": str(payment_invoice.payment_id), 
-                            "exchange_rate": float(payment_invoice.exchange_rate),
-                            "amount_tax": payment_invoice.amount_tax,
-                            "formatted_folio": data_invoice['formatted_folio'],
-                            "amount_retention": payment_invoice.amount_retention,
-                            "date_invoice": data_invoice['date_invoice'].isoformat(),
-                            "customer_name": data_invoice['customer_name'],
-                            "customer_short_name": data_invoice['customer_short_name'],
-                            "invoice_id": str(invoice_id),
-                            "invoice_balance": data_invoice['balance'],
-                            "invoice_iva_balance": data_invoice['iva_balance'],
-                            "subtotal_invoice": float(data_invoice['subtotal_invoice']),
-                            "invoice_total_balance": data_invoice['total_balance'],
-                            "iva_invoice": data_invoice['iva_invoice'],
-                        }
-                        formatted_data.append(payment_data)
-                        
+                        for Index, payment_invoice in enumerate(relationship_result):
+                            invoice_id = payment_invoice.invoice_id
+                            created_at = payment_invoice.created_at
+                            data_invoice = (
+                                relationship_invoice_balance.get_data_invoice(
+                                    invoice_id, created_at
+                                )
+                            )
+
+                            if payment_invoice.payment_id == payment_item.payment_id:
+                                report_data_final[index_applied]["Invoices"].append(
+                                    {
+                                        "date_invoice": data_invoice[
+                                            "date_invoice"
+                                        ].isoformat(),
+                                        "formatted_folio": data_invoice[
+                                            "formatted_folio"
+                                        ],
+                                        "customer_short_name": data_invoice[
+                                            "customer_short_name"
+                                        ],
+                                        "amount_related": float(
+                                            payment_invoice.amount_related
+                                        ),
+                                        "iva_invoice": data_invoice["iva_invoice"],
+                                        "amount_total": float(
+                                            payment_invoice.amount_related
+                                        )
+                                        + float(payment_invoice.financial_expense),
+                                        "financial_expense": float(
+                                            payment_invoice.financial_expense
+                                        ),
+                                        "invoice_balance": data_invoice["balance"],
+                                        "invoice_iva_balance": data_invoice[
+                                            "iva_balance"
+                                        ],
+                                        "subtotal_invoice": float(
+                                            data_invoice["subtotal_invoice"]
+                                        ),
+                                        "PromissoryNotes": [],
+                                    }
+                                )
+                                if (
+                                    str(payment_invoice.payment_invoice_id)
+                                    in reports_dict
+                                ):
+                                    for (
+                                        data_promissory_notes
+                                    ) in format_data_invoice_promissory_note:
+                                        if (
+                                            data_promissory_notes[
+                                                "invoice_promissory_note_id"
+                                            ]
+                                            in reports_dict[
+                                                str(payment_invoice.payment_invoice_id)
+                                            ]["invoice_promissory_note_ids"]
+                                        ):
+                                            report_data_final[index_applied][
+                                                "Invoices"
+                                            ][0]["PromissoryNotes"].append(
+                                                data_promissory_notes
+                                            )
 
                     data_domain = {
                         "payments": [replace_to_str(item) for item in payments_result],
@@ -1063,13 +1227,20 @@ def create_relationship_payment_invoice(payload_data, context):
                             for item in relationship_result
                         ],
                     }
-                    
 
                     DOMAIN_EVENTS[context["event"]][0]["data"] = data_domain
 
-                    relationship_payment_invoice.store_data()
+                    report_data_final = replace_to_str(report_data_final)
 
-                    return Ok({"status": OkMessage.SUCCESSFUL_OPERATION.name, "Payments": formatted_data, "PromissoryNotes": format_data_invoice_promissory_note})  
+                    relationship_payment_invoice.apply_rollback()
+                    # relationship_payment_invoice.store_data()
+
+                    return Ok(
+                        {
+                            "status": OkMessage.SUCCESSFUL_OPERATION.name,
+                            "Relationship": report_data_final,
+                        }
+                    )
                 except Exception as e:
                     logger.error(f"create_relationship_payment_invoice: {e}")
                     return Err(ErrorMessage.PAYMENT_NO_FOUND.value)
@@ -1082,8 +1253,8 @@ def create_relationship_payment_invoice(payload_data, context):
 def process_promissory_notes_for_contracts(
     contracts, amount_related, invoice, data, relationship_payment_invoice
 ):
-    generated_data = [] 
-    
+    generated_data = []
+
     for contract in contracts:
 
         promissory_notes = relationship_payment_invoice.promissory_note_list_by_contract_customer_company(
@@ -1126,7 +1297,7 @@ def process_promissory_notes_for_contracts(
                 "invoice_promissory_note_user": data.created_by,
                 "exchange_rate_amount": invoice.exchange_rate,
             }
-            
+
             generated_data.append(invoice_promissory_note_data)
 
             invoice_promissory_note_data = InvoicePromissoryNote(
@@ -1158,6 +1329,7 @@ def process_promissory_notes_for_contracts(
                 return generated_data
 
     return generated_data
+
 
 def verify_incoming_amount_in_invoices(
     data,

@@ -16,7 +16,13 @@ class SessionManager:
             DB_SECRET = json.loads(utils.get_secret(os.environ["DB_SECRET_NAME"]))
             CONNECTION_STRING = DB_SECRET["connection_string"]
 
-        self.engine = create_engine(CONNECTION_STRING)
+        self.engine = create_engine(
+            CONNECTION_STRING,
+            pool_size=5,  # Número máximo de conexiones que se pueden mantener en el pool.
+            max_overflow=5,  # Número máximo de conexiones adicionales si el pool está lleno.
+            pool_timeout=30,  # Tiempo máximo de espera para obtener una conexión (en segundos).
+            pool_recycle=1800,  # Tiempo de reciclado para evitar problemas de desconexión.
+        )
         self.session = Session(self.engine)
 
     def __enter__(self):
