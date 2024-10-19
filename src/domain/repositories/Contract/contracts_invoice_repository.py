@@ -93,17 +93,19 @@ class ContractsInvoiceRepository(BaseRepository):
                     'total_amount': invoice.total,
                     'subtotal_amount': invoice.subtotal,
                     'object_status_id': invoice.object_status_id,
-                    'contract_invoice_id': uuid7()
+                    'contract_invoice_id': uuid7(),
+                    'percentage': None
                 }
             else:
                 prev_invoice_data = {
                     'invoice_id': invoice.invoice_id,
-                    'percentage': invoice.percentage,
+                    'percentage': invoice.percentage if invoice.percentage is not None else 0, 
                     'total_amount': invoice.total_amount,
                     'subtotal_amount': invoice.subtotal_amount,
                     'object_status_id': invoice.object_status_id,
                     'contract_invoice_id': uuid7()
                 }
+
 
             new_contract_invoice = self.model(
                 contract_id=contract_destiny,

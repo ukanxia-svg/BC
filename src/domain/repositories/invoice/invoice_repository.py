@@ -453,6 +453,48 @@ class InvoiceRepository(BaseRepository):
         except Exception as e:
             logger.error(f"Error fetching invoice details: {str(e)}")
             return {"error": f"Unexpected error: {str(e)}"}
+        
+    def get_short_invoice_details_by_invoice_id(self, invoice_id):
+        try:
+            query = (
+                select(
+                    func.json_build_object(
+                        "invoice_id", Invoices.invoice_id,
+                    # Información del cliente o receptor (eliminada para simplicidad)
+                    
+                        "invoice_details", func.json_agg(
+                            func.json_build_object(
+                                "invoice_detail_id", InvoiceDetails.invoice_detail_id,
+                                "quantity", InvoiceDetails.quantity,
+                                "unit_price", InvoiceDetails.unit_price,
+                                "description", InvoiceDetails.description,
+                                "cost_center", InvoiceDetails.cost_center,
+                                "producto_servicio_value", CatProductosServiciosSat.descripcion.label("producto_servicio_description"),
+                                "unitMeasure", func.json_build_object(
+                                "description", CatClaveunidadSat.description.label("unidad_description")
+                                )
+                            )
+                        ).label("invoice_details") 
+                    )
+                )
+                .select_from(Invoices)
+                .join(InvoiceDetails, Invoices.invoice_id == InvoiceDetails.invoice_id)
+                .outerjoin(CatProductosServiciosSat, InvoiceDetails.cat_producto_servicio_id == CatProductosServiciosSat.cat_producto_servicio_id)
+                .outerjoin(CatClaveunidadSat, InvoiceDetails.cat_claveunidad_sat_id == CatClaveunidadSat.cat_claveunidad_sat_id)
+                .join(InvoiceFixData, InvoiceFixData.invoice_id == Invoices.invoice_id)
+                .where(Invoices.invoice_id == invoice_id)  # Filtramos por ID de la factura
+                .group_by(Invoices.invoice_id, InvoiceFixData.invoice_fixed_data_id)
+            )
+
+            result = self.session.session.exec(query).first()
+            print('\n\n\n\nRESULTS\n\n\n\n', result)
+            return result
+
+        except Exception as e:
+            logger.error(f"Error fetching invoice details: {str(e)}")
+            return {"error": f"Unexpected error: {str(e)}"}
+
+
 
     def update_invoice(
         self,

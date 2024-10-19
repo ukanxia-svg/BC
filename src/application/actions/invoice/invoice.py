@@ -1023,6 +1023,22 @@ def invoice_detail_list_by_invoice_id(data, context):
     except Exception as e:
         return Err(f"Unexpected error: {str(e)}")
     
+@register_action("billing-collect.invoice-short-detail.list.in")
+def invoice_detail_list_by_invoice_id(data, context):
+    invoice_id = 0
+    for item in data.get("invoice"):
+        invoice_id = item.get("invoice_id")
+
+    try:
+        with SessionManager() as session_manager:
+            repository = InvoiceRepository(InvoiceDetails, session_manager)
+            formatted_results = repository.get_short_invoice_details_by_invoice_id(invoice_id)
+
+        return Ok(formatted_results)
+
+    except Exception as e:
+        return Err(f"Unexpected error: {str(e)}")
+    
 
 @register_action("billing-collect.invoice-classification-by-invoice-id.list.in")
 def invoice_classification_list_by_invoice_id(data, context):
