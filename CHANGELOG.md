@@ -1,3 +1,15 @@
+## 0.111.0 (2024-10-18)
+
+### Feat
+
+- Uncollectible invoice
+
+## 0.110.0 (2024-10-17)
+
+### Feat
+
+- **ajuste-calculo-decimales-en-totales**: ajuste calculo de decimales en totales
+
 ## 0.109.4 (2024-10-17)
 
 ### Fix

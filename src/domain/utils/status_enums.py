@@ -21,6 +21,8 @@ class Facturas(Enum):
         "01905186-4ff0-7a24-ab50-9c8a2b72e86d",
         "CANCELADA POR SUSTITUCION",
     )
+    INCOBRABLE = ("01929636-6924-7149-a18c-bcdfaddf8427", "INCOBRABLE")
+    COBRABLE = ("01929630-ce14-71c0-a4aa-4a88865cf156", "COBRABLE")
 
     def __new__(cls, id, descripcion):
         obj = object.__new__(cls)
