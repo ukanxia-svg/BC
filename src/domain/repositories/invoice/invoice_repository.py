@@ -965,7 +965,7 @@ class InvoiceRepository(BaseRepository):
             "data": invoices_with_cancellation_status,
         }
 
-    def get_invoices_for_credit_notes(self, filter: FilterBilling):
+    def get_invoices_for_credit_notes(self, filter: FilterBilling, page: int, page_size: int):
         CatTaxesIva = aliased(CatTaxes, name="cat_taxes_iva")
         CatTaxesIeps = aliased(CatTaxes, name="cat_taxes_ieps")
         CatTaxesWithheldIva = aliased(CatTaxes, name="cat_taxes_withheld_iva")
@@ -1085,8 +1085,32 @@ class InvoiceRepository(BaseRepository):
                 if balance is not None and balance > 0:
                     item["balance"] = balance
                     updated_invoices.append(item)
+                    
+        pagination = PaginationTest(
+            session=self.session_manager.session,
+            query=updated_invoices,
+            page=page,
+            per_page=page_size,
+        )
+        
+        invoices_list = []
+        for invoice in pagination.items:
+            invoice_data = invoice._asdict()
+            invoices_list.append(invoice_data)
 
-        return updated_invoices
+        result = {
+            "total_records": pagination.total_records,
+            "page": pagination.page,
+            "per_page": pagination.per_page,
+            "total_pages": pagination.total_pages,
+            "next_page": pagination.next_page,
+            "prev_page": pagination.prev_page,
+            "has_next": pagination.has_next,
+            "has_prev": pagination.has_prev,
+            "data": invoices_list,
+        }
+        
+        return result
 
     def get_object_status_ids(self):
         query = select(ObjectStatus.object_status_id, CatStatus.name).join(

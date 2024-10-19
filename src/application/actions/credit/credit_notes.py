@@ -607,14 +607,12 @@ def search_credit_note(data, context):
             match (data.get("action_type")):
                 case ActionTypes.CREDIT_NOTES_SEARCH.value:
                     filter = FilterCreditNotes(**data["filter_credit_notes"])
-                    results = credit_note_repository.credit_note_search(
-                        filter, page, page_size
-                    )
+                    return Ok(credit_note_repository.credit_note_search(filter, page, page_size))
                 case ActionTypes.CFDI_RELATIONSHIP_SEARCH.value:
-                    filter = FilterBilling(**data["filter_billing"])
+                    filter = FilterCreditNotes(**data["filter_billing"])
                     is_filtered_search = True
                     results = credit_note_repository.credit_note_cfdi_search(
-                        filter, is_filtered_search
+                        filter, is_filtered_search, page, page_size
                     )
                 case _:
                     return Err(ErrorCode.CASE_NOT_VALID.value)
@@ -638,12 +636,13 @@ def search_credit_note(data, context):
 @register_action("billing-collect.credit-note-invoice.list.in")
 def invoices_list(data, context):
     try:
+        page = data.get("page", 1)
+        page_size = data.get("page_size", 5)
         with SessionManager() as session_manager:
             repository = InvoiceRepository(Invoices, session_manager)
-            results = repository.get_invoices_for_credit_notes(FilterBilling(**data))
+            results = repository.get_invoices_for_credit_notes(FilterCreditNotes(**data), page, page_size)
             if not results:
                 return Ok([])
-            results = deep_type_to_string(results)
 
             return Ok(results)
     except Exception as e:

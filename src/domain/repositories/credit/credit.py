@@ -37,7 +37,9 @@ from domain.utils.query_builder import QueryBuilder, apply_strategies, configure
 from domain.strategies.credit_note_strategy import CreditNoteStrategy
 from domain.entities.catalogs.cat_series import CatSeries
 from domain.entities.companies.company import Company
+from domain.utils.responses import PaginationTest
 from domain.utils.status_enums import DocumentTypes, NotasDeCredito
+from infrastructure.session_manager import SessionManager
 
 
 class CreditNoteRepository:
@@ -63,7 +65,7 @@ class CreditNoteRepository:
         CatTaxesWithheldIva = aliased(CatTaxes, name="cat_taxes_withheld_iva")
 
         document_type = DocumentTypes.NOTA_CREDITO.value
-
+        
         credit_note_invoices_subquery = (
             select(
                 CreditNoteInvoice.credit_note_id,
@@ -192,13 +194,11 @@ class CreditNoteRepository:
             .join(
                 CreditNoteFixedData,
                 CreditNote.credit_note_id == CreditNoteFixedData.credit_note_id,
-                isouter=True,
             )
             .join(
                 CatRegimenfiscalSat,
                 CreditNoteFixedData.cat_regimenfiscal_sat_id
                 == CatRegimenfiscalSat.cat_regimenfiscal_sat_id,
-                isouter=True,
             )
             .join(
                 CatUsocfdiSat,
@@ -209,34 +209,28 @@ class CreditNoteRepository:
             .join(
                 CreditNoteDetail,
                 CreditNote.credit_note_id == CreditNoteDetail.credit_note_id,
-                isouter=True,
             )
             .join(
                 CatProductosServiciosSat,
                 CreditNoteDetail.cat_producto_servicio_id
                 == CatProductosServiciosSat.cat_producto_servicio_id,
-                isouter=True,
             )
             .join(
                 CatClaveunidadSat,
                 CreditNoteDetail.cat_claveunidad_sat_id
                 == CatClaveunidadSat.cat_claveunidad_sat_id,
-                isouter=True,
             )
             .join(
                 Subsidiaries,
                 CreditNote.subsidiary_id == Subsidiaries.subsidiary_id,
-                isouter=True,
             )
             .join(
                 CatFormaPagoSat,
                 CreditNote.cat_formapago_sat_id == CatFormaPagoSat.cat_formapago_sat_id,
-                isouter=True,
             )
             .join(
                 Subjects,
                 CreditNote.subject_id == Subjects.subject_id,
-                isouter=True,
             )
             .join(
                 CatSeries,
@@ -247,7 +241,6 @@ class CreditNoteRepository:
                 CatMetodoPagoSat,
                 CreditNote.cat_metodopago_sat_id
                 == CatMetodoPagoSat.cat_metodopago_sat_id,
-                isouter=True,
             )
             .join(CatTaxes, CreditNote.iva_cat_taxes_id == CatTaxes.cat_tax_id)
             .outerjoin(
@@ -297,8 +290,8 @@ class CreditNoteRepository:
             query = query.where(CreditNote.subtotal >= filter.subtotal_start)
         if filter.subtotal_end != None:
             query = query.where(CreditNote.subtotal <= filter.subtotal_end)
-        # if filter.tax != None:
-        #     query = query.where(CreditNote.iva_amount == filter.tax)
+        if filter.tax != None:
+            query = query.where(CreditNote.iva_amount == filter.tax)
         if filter.total != None:
             query = query.where(CreditNote.total == filter.total)
         if filter.currency != None:
@@ -310,10 +303,33 @@ class CreditNoteRepository:
         if filter.credit_note_id != None:
             query = query.where(CreditNote.credit_note_id == filter.credit_note_id)
 
-        offset = (page - 1) * page_size
-        query = query.limit(page_size).offset(offset)
+        pagination = PaginationTest(
+            session=self.session_manager.session,
+            query=query,
+            page=page,
+            per_page=page_size,
+        )
+        
+        credit_note_list = []
+        for credit_note in pagination.items:
+            credit_note_data = credit_note._asdict()
+            credit_note_list.append(credit_note_data)
 
-        return self.session_manager.session.execute(query).all()
+        result = {
+            "total_records": pagination.total_records,
+            "page": pagination.page,
+            "per_page": pagination.per_page,
+            "total_pages": pagination.total_pages,
+            "next_page": pagination.next_page,
+            "prev_page": pagination.prev_page,
+            "has_next": pagination.has_next,
+            "has_prev": pagination.has_prev,
+            "data": credit_note_list,
+        }
+        
+        return result
+
+        
 
     def credit_note_cfdi_search(self, filter: FilterBilling, isAFilteredSearch):
         query = (
@@ -361,7 +377,7 @@ class CreditNoteRepository:
             )
             .join(
                 ElectronicPostmark, CreditNote.credit_note_id == ElectronicPostmark.cfdi_id,
-                isouter=True,
+                # isouter=True,
             )
             .join(
                 CatMonedaSat,

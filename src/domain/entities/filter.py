@@ -57,6 +57,11 @@ class FilterBilling(BaseModel):
     coin_ids: Optional[list] = Field(default=[])
     uuid_postmark: Optional[uuid.UUID] = Field(default=None)
 
+class FilterBillingCreditNotes(BaseModel):
+    date_init: Optional[str] = Field(default=None)
+    date_end: Optional[str] = Field(default=None)
+    page: Optional[int] = Field(default=0)
+    page_size: Optional[int] = Field(default=0)
 
 class UpdateCustomer(BaseModel):
     associate: Optional[bool] = Field(default=0)
