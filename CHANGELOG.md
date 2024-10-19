@@ -1,3 +1,13 @@
+## 0.111.1 (2024-10-19)
+
+### Fix
+
+- fixes in events addition of parameters in session manager
+- fixes in events addition of parameters in session manager
+- fixes in events addition of parameters in session manager
+- solving bugs
+- solving bugs
+
 ## 0.111.0 (2024-10-18)
 
 ### Feat
