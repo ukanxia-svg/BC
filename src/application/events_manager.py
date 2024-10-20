@@ -46,4 +46,13 @@ DOMAIN_EVENTS = {
     "billing-collect.invoice-promissory-note.delete.in": [
         {"event": "billing-collect.invoice-promissory-note.deleted.out", "data": []}
     ],
+    "billing-collect.invoice-changes.update.in": [
+        "billing-collect.invoice-changes.updated.out"
+    ],
+    "billing-collect.contracts-changes.update.in": [
+        "billing-collect.contracts-changes.updated.out"
+    ],
+    "billing-collect.document.set-uncollectible.in": [
+        "billing-collect.document.set-uncollectible.out"
+    ],
 }

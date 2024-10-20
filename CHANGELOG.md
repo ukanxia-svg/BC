@@ -1,3 +1,102 @@
+## 0.111.1 (2024-10-19)
+
+### Fix
+
+- fixes in events addition of parameters in session manager
+- fixes in events addition of parameters in session manager
+- fixes in events addition of parameters in session manager
+- solving bugs
+- solving bugs
+
+## 0.111.0 (2024-10-18)
+
+### Feat
+
+- Uncollectible invoice
+
+## 0.110.0 (2024-10-17)
+
+### Feat
+
+- **ajuste-calculo-decimales-en-totales**: ajuste calculo de decimales en totales
+
+## 0.109.4 (2024-10-17)
+
+### Fix
+
+- **Incorrect-changes-are-removed**: Incorrect changes are removed
+- **iva**: change iva percentage format
+
+## 0.109.3 (2024-10-16)
+
+### Fix
+
+- **bug-fix**: bug fix
+
+## 0.109.2 (2024-10-16)
+
+### Fix
+
+- **CU-86duv3um6-Cambio-de-dato-accounting-JoseErnestoSamano**: Se suben cambios para la correccion de errores en el back para aplicacion pago factura
+
+## 0.109.1 (2024-10-16)
+
+### Fix
+
+- Correccion de join en consulta de detalle de factura y correccion en insercion de conceptos
+
+## 0.109.0 (2024-10-16)
+
+### Feat
+
+- **version**: version
+- **se-agrega-envio-manual-y-ajuste-en-calulos-y-decimales**: ajuste en calculos y decimales
+
+## 0.108.4 (2024-10-16)
+
+### Fix
+
+- Limit added
+
+## 0.108.3 (2024-10-16)
+
+### Fix
+
+- **CU-86duv3um6-Cambio-de-dato-accounting-JoseErnestoSamano**: Se suben cambios pararetornar la dat del pagare
+
+## 0.108.2 (2024-10-16)
+
+### Fix
+
+- correcciòn de nombre en la funcion document_cancellation
+- servicio detalle de factura
+- se quitan datos de auditoria en la consulta de catalogos
+
+## 0.108.1 (2024-10-16)
+
+### Fix
+
+- **space**: space is deleted
+- **add-space**: space is added
+- **message-handler**: ds-message-handler version is changed
+
+## 0.108.0 (2024-10-16)
+
+### Feat
+
+- **86duxf6x6**: Nodes are added to CDFI relation and to json output
+
+### Fix
+
+- **ds-protobus**: ds-protobus version is changed
+
+## 0.107.0 (2024-10-16)
+
+### Feat
+
+- addition of filtering subcategories and class operations and out events for cfdi changes
+- addition of filtering subcategories and class operations and out events for cfdi changes
+
 ## 0.106.15 (2024-10-15)
 
 ### Fix

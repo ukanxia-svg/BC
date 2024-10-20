@@ -23,3 +23,4 @@ def get_catalog_list(data, context):
             f"Error de integridad de datos: {e}", stack_info=True, exc_info=True
         )
         return Err(ErrorCode.ERROR_INTEGRITY.value)
+

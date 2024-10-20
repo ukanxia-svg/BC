@@ -12,6 +12,6 @@ class CatInvoiceOperationClass(ModelBase, table=True):
     name: str = Field(max_length=252)
     short_name: Optional[str] = Field(default=None, max_length=10)
     long_name: Optional[str] = Field(default=None, max_length=252)
-    object_status_id: Optional[uuid.UUID]
-    cat_invoice_subcategory_id: Optional[uuid.UUID]
+    object_status_id: Optional[uuid.UUID] = Field(default=None)
+    cat_invoice_subcategory_id: Optional[uuid.UUID]  = Field(default=None)
 

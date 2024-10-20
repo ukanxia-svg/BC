@@ -95,8 +95,11 @@ def update_contract_id(data, context):
 
         invoice_ids = [invoice['invoice_id'] for invoice in invoices]
 
-        contracts_invoice_repository.delete_and_reinsert_invoices(invoice_ids, contract_origin, contract_destiny)
-        return Ok({'message': 'Contracts IDs updated successfully'})
+        try:
+            contracts_invoice_repository.delete_and_reinsert_invoices(invoice_ids, contract_origin, contract_destiny)
+            return Ok({'message': 'Contracts IDs updated successfully'})
+        except Exception as e:
+            return Err({'message': str(e)})
 
 
 

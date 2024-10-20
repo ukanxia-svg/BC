@@ -1,6 +1,7 @@
 from datetime import date, datetime
 from typing import TYPE_CHECKING, List, Optional
 
+from domain.entities.invoice.receivable_classes import ReceivableClasses
 from domain.utils.constants import SCHEMA_BILLING
 from ..base_entity import ModelBase
 from sqlmodel import Field, Relationship
@@ -19,7 +20,6 @@ if TYPE_CHECKING:
     from domain.entities.catalogs.cat_formapago_sat import CatFormaPagoSat
     from domain.entities.catalogs.object_status import ObjectStatus
     from domain.entities.addendas.addendas import RegistersAddendasHeaders
-
 
 class Invoices(ModelBase, table=True):
     __tablename__ = "invoices"
@@ -90,9 +90,12 @@ class Invoices(ModelBase, table=True):
         default=None, foreign_key=f"{SCHEMA_BILLING}.cat_reasons_cancellation.cat_reasons_cancellation_id"
     )
     reason_cancellation_forced: Optional[str] = Field(default=None)
+    receivable_class_id: Optional[uuid.UUID] = Field(
+        default=None,
+        foreign_key=f"{SCHEMA_BILLING}.receivable_classes.receivable_class_id"
+    )
     serial_number: str = Field(default=None)
     identificacion_trib: str = Field(default=None)
-
     link_invoices_detail: list["InvoiceDetails"] = Relationship(
         back_populates="invoice_data_detail"
     )

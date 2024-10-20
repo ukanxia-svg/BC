@@ -31,15 +31,18 @@ from domain.entities.multi_pac.xml_set_credit_notes import (
     XmlSetCreditNote,
     CfdiRelacionado,
 )
+from domain.repositories.companies.subsidiary import SubsidiariesRepository
 from domain.repositories.electronic_postmark.electronic_postmark import (
     ElectronicPostmarkRepository,
 )
 from domain.repositories.general_public.general_public import GeneralPublicRepository
+from domain.repositories.invoice.cat_invoices_outer_id import CatInvoicesOuterIdRepository
 from domain.repositories.invoice.invoice_repository import (
     InvoiceBalanceRepository,
     InvoiceRepository,
 )
 from domain.utils.data_sanitization_utils import deep_type_to_string
+from domain.utils.get_zip_code import get_zipcode
 from domain.utils.replace_to_str import replace_none, replace_to_str
 from domain.utils.response_message import OkMessage
 from domain.utils.status_enums import DocumentTypes, Facturas, NotasDeCredito
@@ -88,7 +91,9 @@ def create_credit_note(data, context):
             electronic_postmark_repository = ElectronicPostmarkRepository(
                 session_manager
             )
+            subsidiary_repository = SubsidiariesRepository(CreditNote, session_manager)
             credit_note = CreditNote(**data)
+            invoice_outer_repository = CatInvoicesOuterIdRepository(session_manager)
             credit_note.created_by = email
             credit_note.updated_by = email
             credit_note.subtotal = Decimal(credit_note.subtotal)
@@ -222,6 +227,8 @@ def create_credit_note(data, context):
                 data.get("credit_note_general_public"),
                 repository,
                 electronic_postmark_repository,
+                subsidiary_repository,
+                invoice_outer_repository
             )
             return Ok(f"{OkMessage.CREDIT_NOTE_SUCCESS.value}: {str(tracking)}")
     except Exception as e:
@@ -238,6 +245,8 @@ def create_data_set_send(
     credit_note_general_public,
     repository,
     electronic_postmark_repository,
+    subsidiary_repository,
+    invoice_outer_repository
 ):
     try:
         regimen_fiscal_id = credit_note_fixed_data.get("cat_regimenfiscal_sat_id")
@@ -264,8 +273,6 @@ def create_data_set_send(
         regimen_fiscal_entity_company = repository.get_data_by_id(
             CatRegimenfiscalSat, regimen_fiscal_id_company
         )
-        
-        zip_code_value = getattr(credit_note_fixed_data, "zip_code", "")
 
         description = None
         quantity = None
@@ -317,12 +324,13 @@ def create_data_set_send(
             "municipio": credit_note_fixed_data.get("borough", ""),
         }
         client = FixedDataCreditNote(**client_fixed_data)
+        
         for detail in credit_note_details:
             body = {}
             traslado_ieps_body = {}
             traslado_concepto_body_set = []
             retencion_body = RetencionCreditNote()
-            description = detail.get("description", "")
+            description = detail.get("description")
             
             clave_unidad_id = detail["cat_claveunidad_sat_id"]
             producto_servicio_id = detail["cat_producto_servicio_id"]
@@ -419,7 +427,7 @@ def create_data_set_send(
             decimales = Decimal("0.0001")
             body = BodyCreditNote(
                 objeto_impuesto=iva_entity.objeto_impuesto,
-                comentario=credit_note.comments,
+                comentario=description,
                 cuenta_predial="",
                 cantidad=str(Decimal(detail.get("quantity"))),
                 concepto=description,
@@ -521,16 +529,23 @@ def create_data_set_send(
             "moneda": moneda_entity.short_name,
             "procesoId": str(1),
             "iva": f"{Decimal(credit_note.iva_amount):.2f}",
-            "ivapct": str(iva_entity.tax_percentage),
+            "ivapct": str(int(iva_entity.tax_percentage)),
             "forma_pago": forma_pago_entity.formapago_sat,
             "metodo_pago": metodo_pago_entity.short_name,
             "id_direccion_emision": str(serie_entity.sender_address_id),
             "serie": serie_entity.short_name,
             "regimen_fiscal_emisor": regimen_fiscal_entity_company.regimenfiscal_sat,
+            "domicilio_fiscal_receptor":replace_none(get_zipcode(subsidiary_repository,
+                                                               credit_note_fixed_data.get("rfc"), company_ids,
+                                                               credit_note.company_id,
+                                                               credit_note.subsidiary_id,
+                                                               credit_note_fixed_data.get("zip_code"))),
             "lugar_expedicion": company_entity.zip_code,
             "num_cta_pago": "",
             "ri": company_entity.ri,
-            "id_externo": credit_note_fixed_data.get("cie_sap", ""),
+            "id_externo": replace_none(invoice_outer_repository.get_invoice_outer_value(credit_note.company_id,
+                                                                                        credit_note_fixed_data.get("customer_id"),
+                                                                                        credit_note_fixed_data.get("cie_sap"))),
             "total_traslados": f"{float(credit_note.iva_amount):.2f}",
             "total_retenidos": f"{float(iva_amount_withheld or 0):.2f}",
             "incluir_domicilio_pdf": "",
@@ -585,7 +600,7 @@ def create_data_set_send(
 def search_credit_note(data, context):
     try:
         page = data.get("page", 1)
-        page_size = data.get("page_size", 10)
+        page_size = data.get("page_size", 5)
 
         with SessionManager() as session_manager:
             credit_note_repository = CreditNoteRepository(session_manager)
