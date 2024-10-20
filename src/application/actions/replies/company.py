@@ -5,7 +5,6 @@ from application.actions.custom_action import register_action
 from domain.entities.catalogs.subsidiary_companies import *
 from domain.entities.companies.company import Company, CompanyNames, CompanyNamesRegimen
 from domain.entities.filter import CompanyNamesRegimenFilter
-from domain.repositories.business_areas.business_areas_repository import BusinessAreasRepository
 from domain.repositories.companies.company import CompanyRepository
 from domain.utils.constants import TZ
 from domain.utils.consults import get_object_status_id
@@ -49,18 +48,12 @@ def create_subsidiary_company(information, context):
         with SessionManager() as session_manager:
             user = context["email"]
             data = information
-            data_entity = SubsidiaryCompaniesFilter(**data)
+            
             repository = CompanyRepository(SubsidiaryCompanies, session_manager)
-
-            for subsidiary_company in data_entity.subsidiary_companies_ids:
-                data_subsidiary_company = SubsidiaryCompanies()
-                data_subsidiary_company.subsidiary_company_id = subsidiary_company.subsidiary_company_id
-                data_subsidiary_company.subsidiary_id = data_entity.subsidiary_companies.subsidiary_id
-                data_subsidiary_company.company_id = subsidiary_company.company_id
-                data_subsidiary_company.object_status_id = data_entity.subsidiary_companies.object_status_id
-                data_subsidiary_company.society = data_entity.subsidiary_companies.society
+            for data_sub in data['subsidiary_companies']:
+                data_subsidiary_company = SubsidiaryCompanies(**data_sub)
                 data_subsidiary_company.created_by = user
-                data_subsidiary_company.created_at=pendulum.now(tz=TZ)
+                data_subsidiary_company.created_at = pendulum.now(tz=TZ)
                 repository.subsidiary_company_add(data_subsidiary_company)
 
             return Ok("subsidiary_company created successfully")
@@ -149,7 +142,7 @@ def create_company_name_regimen(information, context):
                 company_name_regimen.created_by = user
                 company_name_regimen.created_at = pendulum.now(tz=TZ)
 
-                company_repository.company_names_add(company_name_regimen)
+            company_repository.company_names_regimen_add(company_name_regimen)
 
             return Ok("Company_Names_With_Regimen created successfully")
     except Exception as e:
@@ -210,27 +203,5 @@ def create_company_name_regimen(information, context):
 
             return Ok("Company_Names_With_Regimen updated successfully")
 
-            #data_entity = CompanyNamesRegimenFilter(**data)
-            #company_name = data_entity.company_name
-            # company_repository = CompanyRepository(CompanyNames, session_manager)
-            # company_name.created_by = user
-            # company_name.created_at = pendulum.now(tz=TZ)
-
-            # company_repository.company_names_update(company_name)
-
-            # company_name_regimen = data_entity.company_name_regimen
-
-            # for row_company_name_regimen in company_name_regimen:
-            #     model_company_name_regimen = CompanyNamesRegimen()
-            #     model_company_name_regimen.company_name_regimen_id = row_company_name_regimen.company_name_regimen_id
-            #     model_company_name_regimen.company_name_id = row_company_name_regimen.company_name_id
-            #     model_company_name_regimen.cat_regimenfiscal_sat_id = row_company_name_regimen.cat_regimenfiscal_sat_id
-            #     model_company_name_regimen.object_status_id = row_company_name_regimen.object_status_id
-            #     model_company_name_regimen.updated_by = user
-            #     model_company_name_regimen.updated_at = pendulum.now(tz=TZ)
-
-            #     company_repository.company_names_regimen_update(model_company_name_regimen)            
-
-            #return Ok("Company_Names updated successfully")
     except Exception as e:
         return Err(f"Error: no se ha completado la replica de datos\n {str(e)}")

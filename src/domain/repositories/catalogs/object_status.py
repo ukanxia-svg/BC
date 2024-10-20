@@ -2,8 +2,6 @@ from typing import List
 from domain.entities.catalogs.object_status import ObjectStatus
 from domain.repositories.base_repository import BaseRepository
 from sqlalchemy import MetaData, select, update
-from domain.utils.status_enums import Generico
-
 class ObjectStatusRepository(BaseRepository):
     def __init__(self, model, session) -> None:
         super().__init__(model, session)

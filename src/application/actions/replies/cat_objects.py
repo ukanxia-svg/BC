@@ -6,9 +6,7 @@ from application.actions.custom_action import register_action
 from domain.entities.catalogs.object_status import ObjectStatus
 from infrastructure.session_manager import SessionManager
 from domain.entities.catalogs.cat_object import CatObjects
-from domain.entities.catalogs.cat_status import CatStatus
 from domain.repositories.catalogs.cat_object import CatObjectRepository
-from domain.repositories.catalogs.cat_status import CatStatusRepository
 from domain.repositories.catalogs.object_status import ObjectStatusRepository
 from domain.entities.filter import ObjectStatusFilter
 from domain.utils.constants import TZ
