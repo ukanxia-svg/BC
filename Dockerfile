@@ -2,6 +2,11 @@ FROM 606212394872.dkr.ecr.us-east-1.amazonaws.com/ds-python:3.11-slim AS base
 
 WORKDIR /app
 
+RUN useradd -m nonrootuser
+
+RUN mkdir -p /app /home/nonrootuser/.aws && \
+    chown -R nonrootuser:nonrootuser /app /home/nonrootuser/.aws
+
 RUN mkdir -p /root/.aws
 
 RUN apt-get update && \
@@ -36,6 +41,8 @@ FROM 606212394872.dkr.ecr.us-east-1.amazonaws.com/ds-python:3.11-slim  AS final
 
 ENV PROTOCOL_BUFFERS_PYTHON_IMPLEMENTATION=python
 
+RUN useradd -m nonrootuser
+
 WORKDIR /app
 
 COPY --from=base /usr/local/lib/python3.11/site-packages/ /usr/local/lib/python3.11/site-packages/
@@ -43,5 +50,8 @@ COPY --from=base /usr/local/lib/python3.11/site-packages/ /usr/local/lib/python3
 COPY ./src /app
 
 COPY global-bundle.pem /app/global-bundle.pem
+
+RUN chown -R nonrootuser:nonrootuser /app
+USER nonrootuser
 
 CMD ["python", "app.py"]

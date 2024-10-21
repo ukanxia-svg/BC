@@ -1,3 +1,9 @@
+## 0.111.3 (2024-10-21)
+
+### Fix
+
+- Actualización de usuario noroot en Dockerfile
+
 ## 0.111.2 (2024-10-21)
 
 ### Fix
