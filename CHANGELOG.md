@@ -1,3 +1,42 @@
+## 0.111.4 (2024-10-21)
+
+### Fix
+
+- **CU_Cambio-Numero-Cantidad-Texto_SAMP**: Se cambia el valor del subtotal por la cantidad en string
+
+## 0.111.3 (2024-10-21)
+
+### Fix
+
+- Actualización de usuario noroot en Dockerfile
+
+## 0.111.2 (2024-10-21)
+
+### Fix
+
+- **CU_Data-Response-Relationship_Payments_SAMP**: SE añaden los nuevos cambios para el despliege del pipeline EKS
+- **CU_Data-Response-Relationship_Payments_SAMP**: Se quidat el comentario de rollback
+- **CU_Data-Response-Relationship_Payments_SAMP**: git merge dev
+- **CU_Data-Response-Relationship_Payments_SAMP**: Se quita el comentario de la cadena
+- ***-CU_Data-Response-Relationship_Payments_SAMP**: Se añade la información para el reporte de aplicación pagos
+- **CU-86duv3um6-Cambio-de-dato-accounting-JoseErnestoSamano**: Se suben cambios para darle formato al archivo
+
+## 0.111.1 (2024-10-19)
+
+### Fix
+
+- fixes in events addition of parameters in session manager
+- fixes in events addition of parameters in session manager
+- fixes in events addition of parameters in session manager
+- solving bugs
+- solving bugs
+
+## 0.111.0 (2024-10-18)
+
+### Feat
+
+- Uncollectible invoice
+
 ## 0.110.0 (2024-10-17)
 
 ### Feat

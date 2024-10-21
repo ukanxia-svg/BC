@@ -934,11 +934,15 @@ class InvoicePromissoryNoteRepository:
     def get_data_promissory_note_invoice(self, invoice_promissory_note_id):
         query = (
             select(
-                Contract.name.label("contract_name"),
-                InvoiceFixData.formatted_folio.label("invoice_folio"),
+                Contract.short_name.label("contract_short_name"),
+                InvoiceFixData.formatted_folio.label("formatted_folio"),
                 ePromissoryNote.record_date.label("promissory_note_date"),
                 ePromissoryNote.created_by.label("promissory_note_created_by"),
                 InvoicePromissoryNote.related_amount.label("promissory_note_related_amount"),
+                ePromissoryNote.amount.label("promissory_note_amount"),
+                ePromissoryNote.promissory_note_id.label("promissory_note_id"),
+                ePromissoryNote.created_at.label("promissory_note_created_at"),
+                ePromissoryNote.consecutive.label("promissory_note_consecutive"),
             )
             .join(Contract, Contract.contract_id == InvoicePromissoryNote.contract_id)
             .join(Invoices, Invoices.invoice_id == InvoicePromissoryNote.invoice_id)
@@ -957,6 +961,35 @@ class InvoicePromissoryNoteRepository:
         result_data_promissory_note_invoice = self.session_manager.exec(query).one_or_none()  
         
         return result_data_promissory_note_invoice
+    
+    def get_balance_promissory_note_by_date(self, promissory_note_id, created_at):
+        print("promissory_note_id", promissory_note_id)
+               
+        promissory_note_invoice_related = (select(func.coalesce(func.sum(InvoicePromissoryNote.related_amount), 0).label(
+                    "related_amount"
+                ),).where(
+                InvoicePromissoryNote.promissory_note_id == promissory_note_id,
+                InvoicePromissoryNote.created_at <= created_at
+            ))
+        
+        promissory_note_invoice_related = self.session_manager.exec(promissory_note_invoice_related).all()
+
+        query = (
+            select(
+                (
+                    ePromissoryNote.amount
+                ).label("total_balance"),
+            )
+        ).where(ePromissoryNote.promissory_note_id == promissory_note_id)
+
+        result = self.session_manager.exec(query).first()
+        
+        fotmates_result = {
+            "promissory_note_invoice_related": promissory_note_invoice_related,
+            "total_balance": result
+        }
+
+        return fotmates_result
     
     def get_balance_invoice_promissory_notes(self, invoice_data):
         if hasattr(invoice_data, 'invoice_id'):

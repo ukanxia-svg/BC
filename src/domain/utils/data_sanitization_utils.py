@@ -1,5 +1,6 @@
 import uuid
 from decimal import Decimal
+from num2words import num2words
 from sqlmodel import SQLModel
 from datetime import datetime, date, time
 from collections.abc import Mapping, Iterable
@@ -26,7 +27,10 @@ def deep_type_to_string(data, replace=""):
 
     # Handle SQLModel objects by converting them to a dictionary
     elif isinstance(data, SQLModel):
-        return {key: deep_type_to_string(value, replace) for key, value in data.model_dump().items()}
+        return {
+            key: deep_type_to_string(value, replace)
+            for key, value in data.model_dump().items()
+        }
 
     # Handle mapping types like dict
     elif isinstance(data, Mapping):
@@ -93,3 +97,14 @@ def sanatize_data(props, replace=""):
         results.append(result)
 
     return results
+
+
+def float_to_amount_string(number):
+    if type(number) == float:
+        amount = str(number).split(".")
+        if float(amount[1]) == 0:
+            return f"{num2words(amount[0], lang='es')}".upper()
+
+        return f"{num2words(amount[0], lang='es', )} punto {num2words(amount[1], lang='es')}".upper()
+
+    return number
