@@ -840,8 +840,7 @@ def create_relationship_payment_invoice(payload_data, context):
 
                     DOMAIN_EVENTS[context["event"]][0]["data"] = data_domain
 
-                    relationship_payment_invoice.apply_rollback()
-                    # relationship_payment_invoice.store_data()
+                    relationship_payment_invoice.store_data()
 
                     return Ok(
                         {
@@ -1232,8 +1231,7 @@ def create_relationship_payment_invoice(payload_data, context):
 
                     report_data_final = replace_to_str(report_data_final)
 
-                    relationship_payment_invoice.apply_rollback()
-                    # relationship_payment_invoice.store_data()
+                    relationship_payment_invoice.store_data()
 
                     return Ok(
                         {
