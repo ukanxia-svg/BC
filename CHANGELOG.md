@@ -1,3 +1,14 @@
+## 0.111.2 (2024-10-21)
+
+### Fix
+
+- **CU_Data-Response-Relationship_Payments_SAMP**: SE añaden los nuevos cambios para el despliege del pipeline EKS
+- **CU_Data-Response-Relationship_Payments_SAMP**: Se quidat el comentario de rollback
+- **CU_Data-Response-Relationship_Payments_SAMP**: git merge dev
+- **CU_Data-Response-Relationship_Payments_SAMP**: Se quita el comentario de la cadena
+- ***-CU_Data-Response-Relationship_Payments_SAMP**: Se añade la información para el reporte de aplicación pagos
+- **CU-86duv3um6-Cambio-de-dato-accounting-JoseErnestoSamano**: Se suben cambios para darle formato al archivo
+
 ## 0.111.1 (2024-10-19)
 
 ### Fix
