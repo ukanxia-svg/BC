@@ -31,6 +31,7 @@ from domain.entities.promissory_note.promissory_notes import (
     PromissoryNote as ePromissoryNote,
 )
 from domain.utils.constants import DecimalsLimits
+from domain.utils.data_sanitization_utils import float_to_amount_string
 from domain.utils.status_enums import Facturas, Pagos, PromissoryNote, PagosCopan
 
 from infrastructure.session_manager import SessionManager
@@ -772,7 +773,9 @@ def create_relationship_payment_invoice(payload_data, context):
                         "reference_bankfeed": payments_applied[0].reference_bankfeed,
                         "payment_date": payments_applied[0].payment_date,
                         "subtotal": payments_applied[0].subtotal_amount,
-                        "name_subtotal": "Uno peso",
+                        "name_subtotal": (
+                            f"{float_to_amount_string(payments_applied[0].subtotal_amount)} {payments_applied[0].moneda_short_name}"
+                        ),
                         "created_by": payments_applied[0].created_by,
                         "created_at": payments_applied[0].created_at,
                         "name_moneda_sat": payments_applied[0].moneda_short_name,
@@ -1145,7 +1148,9 @@ def create_relationship_payment_invoice(payload_data, context):
                                 "reference_bankfeed": payment_item.reference_bankfeed,
                                 "payment_date": payment_item.payment_date,
                                 "subtotal": payment_item.subtotal_amount,
-                                "name_subtotal": "Uno peso",
+                                "name_subtotal": (
+                                    f"{float_to_amount_string(payment_item.subtotal_amount)} {payment_item.moneda_short_name}"
+                                ),
                                 "created_by": payment_item.created_by,
                                 "created_at": payment_item.created_at,
                                 "name_moneda_sat": payment_item.moneda_short_name,
