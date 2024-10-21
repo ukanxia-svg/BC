@@ -1,3 +1,9 @@
+## 0.111.4 (2024-10-21)
+
+### Fix
+
+- **CU_Cambio-Numero-Cantidad-Texto_SAMP**: Se cambia el valor del subtotal por la cantidad en string
+
 ## 0.111.3 (2024-10-21)
 
 ### Fix
