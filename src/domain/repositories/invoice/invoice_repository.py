@@ -965,11 +965,11 @@ class InvoiceRepository(BaseRepository):
             "data": invoices_with_cancellation_status,
         }
 
-    def get_invoices_for_credit_notes(self, filter: FilterBilling, page: int, page_size: int):
+    def get_invoices_for_credit_notes(self, filter: FilterBilling):
         CatTaxesIva = aliased(CatTaxes, name="cat_taxes_iva")
         CatTaxesIeps = aliased(CatTaxes, name="cat_taxes_ieps")
         CatTaxesWithheldIva = aliased(CatTaxes, name="cat_taxes_withheld_iva")
-
+        
         query = (
             select(
                 Invoices.invoice_id.label("invoice_id"),
@@ -1039,25 +1039,29 @@ class InvoiceRepository(BaseRepository):
             .join(
                 InvoiceDetails,
                 Invoices.invoice_id == InvoiceDetails.invoice_id,
-                isouter=True,
             )
-            .join(
+            .join(CatTaxes, Invoices.iva_cat_taxes_id == CatTaxes.cat_tax_id)
+            .outerjoin(
                 CatTaxesIva,
                 Invoices.iva_cat_taxes_id == CatTaxesIva.cat_tax_id,
-                isouter=True,
             )
-            .join(
+            .outerjoin(
                 CatTaxesIeps,
                 InvoiceDetails.ieps_cat_taxes_id == CatTaxesIeps.cat_tax_id,
-                isouter=True,
             )
-            .join(
+            .outerjoin(
                 CatTaxesWithheldIva,
                 InvoiceDetails.withheld_iva_cat_taxes_id
                 == CatTaxesWithheldIva.cat_tax_id,
-                isouter=True,
             )
         )
+        
+        from sqlalchemy.dialects import postgresql
+        
+        compiled_stmt = query.compile(
+            dialect=postgresql.dialect(), compile_kwargs={"literal_binds": True}
+        )
+        print(compiled_stmt, '22222')
 
         if filter.date_init:
             date_init = datetime.strptime(filter.date_init, "%d/%m/%Y")
@@ -1068,16 +1072,25 @@ class InvoiceRepository(BaseRepository):
                 filter.date_end + " 23:59:59.999999-0600", "%d/%m/%Y %H:%M:%S.%f%z"
             )
             query = query.where(Invoices.date_invoice <= date_end)
-
-        raw_invoices = self.session.session.execute(query).all()
-
-        invoices = []
-        for item in raw_invoices:
-            invoice_dict = item._asdict()
-            invoices.append(invoice_dict)
-        if len(invoices) > 0:
-            updated_invoices = []
-            for item in invoices:
+         
+        per_page = int(filter.page_size) if filter.page_size > 0 else 5
+        page = int(filter.page) if filter.page > 0 else 1
+                         
+        pagination = PaginationTest(
+            session=self.session.session,
+            query=query,
+            page=page,
+            per_page=per_page,
+        )
+        
+        invoices_list = []
+        for invoice in pagination.items:
+            invoice_data = invoice._asdict()
+            invoices_list.append(invoice_data)
+        
+        updated_invoices = []
+        if len(invoices_list) > 0:
+            for item in invoices_list:
                 balance, total = InvoiceBalanceRepository(
                     self.session.session
                 ).calc_invoice_balance(item.get("invoice_id"))
@@ -1085,18 +1098,6 @@ class InvoiceRepository(BaseRepository):
                 if balance is not None and balance > 0:
                     item["balance"] = balance
                     updated_invoices.append(item)
-                    
-        pagination = PaginationTest(
-            session=self.session_manager.session,
-            query=updated_invoices,
-            page=page,
-            per_page=page_size,
-        )
-        
-        invoices_list = []
-        for invoice in pagination.items:
-            invoice_data = invoice._asdict()
-            invoices_list.append(invoice_data)
 
         result = {
             "total_records": pagination.total_records,
@@ -1107,7 +1108,7 @@ class InvoiceRepository(BaseRepository):
             "prev_page": pagination.prev_page,
             "has_next": pagination.has_next,
             "has_prev": pagination.has_prev,
-            "data": invoices_list,
+            "data": updated_invoices,
         }
         
         return result

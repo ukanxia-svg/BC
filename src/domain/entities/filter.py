@@ -62,6 +62,9 @@ class FilterBillingCreditNotes(BaseModel):
     date_end: Optional[str] = Field(default=None)
     page: Optional[int] = Field(default=0)
     page_size: Optional[int] = Field(default=0)
+    customer_id: Optional[uuid.UUID] = Field(default=None)
+    company_id: Optional[uuid.UUID] = Field(default=None)
+    
 
 class UpdateCustomer(BaseModel):
     associate: Optional[bool] = Field(default=0)
@@ -98,6 +101,9 @@ class FilterCreditNotes(BaseModel):
     cancellation_request_status: Optional[str] = Field(default=None)
     cancellation_request_date: Optional[datetime.datetime] = Field(default=None)
     uuid_postmark: Optional[uuid.UUID] = Field(default=None)
+    subsidiary_id: Optional[uuid.UUID] = Field(default=None)
+    page: Optional[int] = Field(default=0)
+    page_size: Optional[int] = Field(default=0)
 
 
 class FilterInvoiceForCFDIRelationship(BaseModel):

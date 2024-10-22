@@ -120,7 +120,6 @@ class CreditNoteRepository:
                 Company.name.label("company"),
                 Company.short_name.label("short_name_company"),
                 Company.issuing_company_id,
-                # func.coalesce(CustomerNames.rfc, '').label('rfc_company'),
                 CreditNoteFixedData.name.label("cliente_name"),
                 CreditNoteFixedData.short_name.label("cliente_short_name"),
                 CreditNoteFixedData.formatted_folio.label("folio_NC"),
@@ -161,9 +160,6 @@ class CreditNoteRepository:
                 credit_note_invoices_subquery.c.credit_note_invoices,
             )
             .join(Company, CreditNote.company_id == Company.company_id)
-            # .join(
-            #     CustomerNames, Company.company_id == CustomerNames.company_id, isouter=True
-            # )
             .join(
                 CatMonedaSat,
                 CreditNote.moneda_sat_id == CatMonedaSat.cat_moneda_sat_id,
@@ -331,7 +327,7 @@ class CreditNoteRepository:
 
         
 
-    def credit_note_cfdi_search(self, filter: FilterBilling, isAFilteredSearch):
+    def credit_note_cfdi_search(self, filter: FilterCreditNotes, isAFilteredSearch, page: int, page_size: int):
         query = (
             select(
                 CreditNote.credit_note_id.label("id"),
@@ -347,6 +343,20 @@ class CreditNoteRepository:
                 CreditNoteFixedData.formatted_folio.label("folio_NC"),
                 ElectronicPostmark.tracking_folio,
                 CatMonedaSat.short_name.label("currency"),
+            )
+            .join(
+                Company, CreditNote.company_id == Company.company_id,
+                isouter=True,    
+            )
+            .where(
+                (CreditNote.company_id == filter.company_id)
+            )
+            .join(
+                Customers, CreditNote.customer_id == Customers.customer_id,
+                isouter=True,
+            )
+            .where(
+                (CreditNote.customer_id == filter.customer_ids)
             )
             .join(
                 CreditNoteFixedData, CreditNote.credit_note_id == CreditNoteFixedData.credit_note_id,
@@ -377,11 +387,12 @@ class CreditNoteRepository:
             )
             .join(
                 ElectronicPostmark, CreditNote.credit_note_id == ElectronicPostmark.cfdi_id,
-                # isouter=True,
+                isouter=True,
             )
             .join(
                 CatMonedaSat,
                 CreditNote.moneda_sat_id == CatMonedaSat.cat_moneda_sat_id,
+                isouter=True,
             )
         )
 
@@ -390,8 +401,8 @@ class CreditNoteRepository:
                 query = query.where(CreditNote.company_id == filter.company_id)
             if filter.subsidiary_id:
                 query = query.where(CreditNote.subsidiary_id == filter.subsidiary_id)
-            if filter.customer_id:
-                query = query.where(CreditNote.customer_id == filter.customer_id)
+            if filter.customer_ids:
+                query = query.where(CreditNote.customer_id.in_(filter.customer_ids.split(",")))
             if filter.date_init:
                 date = datetime.strptime(filter.date_init, "%d/%m/%Y").date()
                 query = query.where(CreditNote.credit_note_date >= date)
@@ -401,7 +412,32 @@ class CreditNoteRepository:
                 )
                 query = query.where(CreditNote.credit_note_date <= date)
 
-        return self.session_manager.session.execute(query).all()
+        pagination = PaginationTest(
+            session=self.session_manager.session,
+            query=query,
+            page=page,
+            per_page=page_size,
+        )
+        
+        credit_note_list = []
+        for credit_note in pagination.items:
+            credit_note_data = credit_note._asdict()
+            credit_note_list.append(credit_note_data)
+
+        result = {
+            "total_records": pagination.total_records,
+            "page": pagination.page,
+            "per_page": pagination.per_page,
+            "total_pages": pagination.total_pages,
+            "next_page": pagination.next_page,
+            "prev_page": pagination.prev_page,
+            "has_next": pagination.has_next,
+            "has_prev": pagination.has_prev,
+            "data": credit_note_list,
+        }
+        
+        return result
+    
 
     def get_tipo_relacion_by_document_type(self, cat_document_type_id):
         query = (

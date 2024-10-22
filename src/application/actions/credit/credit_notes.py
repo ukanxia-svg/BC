@@ -48,7 +48,7 @@ from domain.utils.response_message import OkMessage
 from domain.utils.status_enums import DocumentTypes, Facturas, NotasDeCredito
 from infrastructure.session_manager import SessionManager
 from application.actions.custom_action import register_action
-from domain.entities.filter import FilterCreditNotes, FilterBilling
+from domain.entities.filter import FilterBillingCreditNotes, FilterCreditNotes, FilterBilling
 from domain.utils.constants import ActionTypes, ErrorCode
 
 from domain.entities.credit.credit import (
@@ -611,23 +611,12 @@ def search_credit_note(data, context):
                 case ActionTypes.CFDI_RELATIONSHIP_SEARCH.value:
                     filter = FilterCreditNotes(**data["filter_billing"])
                     is_filtered_search = True
-                    results = credit_note_repository.credit_note_cfdi_search(
+                    return Ok(credit_note_repository.credit_note_cfdi_search(
                         filter, is_filtered_search, page, page_size
-                    )
+                    ))
                 case _:
                     return Err(ErrorCode.CASE_NOT_VALID.value)
 
-            if results == None or len(results) == 0:
-                return Ok([]);
-
-            formatted_results = [
-                replace_to_str(
-                    {column: getattr(result, column) for column in result._fields}
-                )
-                for result in results
-            ]
-
-            return Ok(formatted_results)
     except Exception as e:
         logger.error(e)
         return Err(ErrorCode.UNEXPECTED_ERROR.value)
@@ -636,15 +625,10 @@ def search_credit_note(data, context):
 @register_action("billing-collect.credit-note-invoice.list.in")
 def invoices_list(data, context):
     try:
-        page = data.get("page", 1)
-        page_size = data.get("page_size", 5)
         with SessionManager() as session_manager:
             repository = InvoiceRepository(Invoices, session_manager)
-            results = repository.get_invoices_for_credit_notes(FilterCreditNotes(**data), page, page_size)
-            if not results:
-                return Ok([])
-
-            return Ok(results)
+            filter=FilterBillingCreditNotes(**data)
+            return Ok(repository.get_invoices_for_credit_notes(filter))
     except Exception as e:
         return Err(f"Unexpected error: {str(e)}")
 
