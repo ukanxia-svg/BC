@@ -1,3 +1,10 @@
+## 0.111.5 (2024-10-22)
+
+### Fix
+
+- Se realizan cambios por pruebas en DEV desde Front.
+- se modifica subsidiary-company.
+
 ## 0.111.4 (2024-10-21)
 
 ### Fix
