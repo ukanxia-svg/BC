@@ -45,7 +45,7 @@ class CatalogsRepository:
                     query = select(CatInvoiceSubTypes).where(CatInvoiceSubTypes.cat_invoice_type_id == cat_invoice_type_id)
 
                 if model_class_name == "CatInvoiceOperationClass":
-                    query = select(CatInvoiceOperationClass).where(CatInvoiceOperationClass.cat_invoice_operation_class_id == cat_invoice_subcategory_id)
+                    query = select(CatInvoiceOperationClass).where(CatInvoiceOperationClass.cat_invoice_subcategory_id == cat_invoice_subcategory_id)
                 
                 # Filtrar por status y subsidiary_id
                 if status: 
@@ -62,5 +62,57 @@ class CatalogsRepository:
                     {key: value for key, value in instance.model_dump().items() 
                     if key not in ModelBase.__fields__ and not isinstance(value, (Session, list))} 
                     for instance in instances]
+
+        return results
+    
+
+    def listClassificationCatalogs(self, catalogs: list):
+        results = {}
+        for catalog in catalogs['filter']:
+            model_class_name = catalog['model_class']
+            status = catalog['status']
+            subsidiary_id = catalog.get('subsidiary_id', None)
+            cat_invoice_type_id = catalog.get('cat_invoice_type_id', None)
+            cat_invoice_subcategory_id = catalog.get('cat_invoice_subcategory_id', None)
+            model_class = MODEL_MAP.get(model_class_name)
+            if model_class:
+                query = select(model_class)
+
+                if model_class_name == "CatInvoiceSubTypes":
+                    query = select(CatInvoiceSubTypes).where(
+                        CatInvoiceSubTypes.cat_invoice_type_id == cat_invoice_type_id
+                    )
+                    instances = self.session_manager.session.exec(query).all()
+                    results[model_class_name] = [instance.model_dump() for instance in instances]
+                
+                if model_class_name == "CatInvoiceOperationClass":
+                    query = select(CatInvoiceOperationClass).where(
+                        CatInvoiceOperationClass.cat_invoice_subcategory_id == cat_invoice_subcategory_id
+                    )
+                    instances = self.session_manager.session.exec(query).all()
+                    results[model_class_name] = [instance.model_dump() for instance in instances]
+
+                if model_class_name == "SubsidiaryInvoiceTypes":
+                    query = (
+                        select(SubsidiaryInvoiceTypes, CatInvoicingTypes)
+                        .join(CatInvoicingTypes, SubsidiaryInvoiceTypes.cat_invoice_type_id == CatInvoicingTypes.cat_invoice_type_id)
+                        .where(SubsidiaryInvoiceTypes.object_status_id == status)
+                        .where(SubsidiaryInvoiceTypes.subsidiary_id == subsidiary_id)
+                    )
+                    instances = self.session_manager.session.exec(query).all()
+                    results[model_class_name] = [
+                        {
+                            "subsidiary_id": subsidiary.subsidiary_id,
+                            "object_status_id": subsidiary.object_status_id,
+                            "cat_invoice_type_id": subsidiary.cat_invoice_type_id,
+                            "subsidiary_invoice_type_id": subsidiary.subsidiary_invoice_type_id,
+                            "long_name": cat_invoice.long_name  
+                        }
+                        for subsidiary, cat_invoice in instances]
+                
+                if model_class_name not in results:
+                    query = select(model_class).where(model_class.object_status_id == status)
+                    instances = self.session_manager.session.exec(query).all()
+                    results[model_class_name] = [instance.model_dump() for instance in instances]
 
         return results
