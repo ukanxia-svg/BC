@@ -1347,7 +1347,6 @@ class InvoiceRepository(BaseRepository):
         compiled_stmt = query.compile(
             dialect=postgresql.dialect(), compile_kwargs={"literal_binds": True}
         )
-        print(compiled_stmt, '22222')
 
         if filter.date_init:
             date_init = datetime.strptime(filter.date_init, "%d/%m/%Y")

@@ -434,7 +434,6 @@ class CreditNoteRepository:
             "has_prev": pagination.has_prev,
             "data": credit_note_list,
         }
-        
         return result
     
 
