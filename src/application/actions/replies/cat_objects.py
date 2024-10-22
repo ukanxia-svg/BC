@@ -100,9 +100,11 @@ def update_object(information, context):
                 objects_status.object_status_id = data_entity.object_status_ids[i]
                 objects_status.cat_status_id = status.cat_status_id
                 objects_status.cat_object_id = cat_object.cat_object_id
+                objects_status.created_by = user
+                objects_status.created_at = pendulum.now(tz=TZ)
                 objects_status.updated_by = user
                 objects_status.updated_at = pendulum.now(tz=TZ)
-                object_status_repository.object_status_update(objects_status)
+                object_status_repository.object_status_add(objects_status)
                 i+=1
 
         return Ok("Cat_Object updated successfully")

@@ -13,9 +13,7 @@ class SessionManager:
         if CONNECTION_STRING is None:
             utils = Utils("secretsmanager", "us-east-1")
             DB_SECRET = json.loads(utils.get_secret(os.environ["DB_SECRET_NAME"]))
-            #CONNECTION_STRING = DB_SECRET["connection_string"]
-            CONNECTION_STRING = ("postgresql://dbbilling:<}8,!0Czu=1TiX>%@localhost:5433/postgres")            
-      
+            CONNECTION_STRING = DB_SECRET["connection_string"]      
 
         self.engine = create_engine(CONNECTION_STRING, pool_size=5, max_overflow=5, pool_timeout=30, pool_recycle=1800 )
         self.session = Session(self.engine)

@@ -4,7 +4,8 @@ from sqlalchemy import select, update
 from application.actions.custom_action import register_action
 from domain.entities.catalogs.subsidiary_companies import *
 from domain.entities.companies.company import Company, CompanyNames, CompanyNamesRegimen
-from domain.entities.filter import CompanyNamesRegimenFilter
+from domain.entities.companies.subsidiary import SubsidiaryWithCompanies
+from domain.entities.filter import CompanyNameWithRegimen
 from domain.repositories.companies.company import CompanyRepository
 from domain.utils.constants import TZ
 from domain.utils.consults import get_object_status_id
@@ -50,8 +51,15 @@ def create_subsidiary_company(information, context):
             data = information
             
             repository = CompanyRepository(SubsidiaryCompanies, session_manager)
-            for data_sub in data['subsidiary_companies']:
-                data_subsidiary_company = SubsidiaryCompanies(**data_sub)
+            class_data = SubsidiaryWithCompanies(**data)
+
+            for data_sub in class_data.subsidiary_companies:
+                data_subsidiary_company = SubsidiaryCompanies()
+                data_subsidiary_company.subsidiary_company_id = data_sub.subsidiary_company_id
+                data_subsidiary_company.subsidiary_id = data_sub.subsidiary_id
+                data_subsidiary_company.company_id = data_sub.company_id
+                data_subsidiary_company.object_status_id = data_sub.object_status_id
+                data_subsidiary_company.society = data_sub.society
                 data_subsidiary_company.created_by = user
                 data_subsidiary_company.created_at = pendulum.now(tz=TZ)
                 repository.subsidiary_company_add(data_subsidiary_company)
@@ -65,13 +73,21 @@ def update_subsidiary_company(information, context):
     try:
         with SessionManager() as session_manager:
             user = context["email"]
-            data_entity = information
-            data_subsidiary_company = SubsidiaryCompanies(**data_entity)
+            data = information
+            
+            class_data = SubsidiaryWithCompanies(**data)
             repository = CompanyRepository(SubsidiaryCompanies, session_manager)
 
-            data_subsidiary_company.updated_by = user
-            data_subsidiary_company.updated_at= pendulum.now(tz=TZ)
-            repository.subsidiary_company_update(data_subsidiary_company)
+            for data_sub in class_data.subsidiary_companies:
+                data_subsidiary_company = SubsidiaryCompanies()
+                data_subsidiary_company.subsidiary_company_id = data_sub.subsidiary_company_id
+                data_subsidiary_company.subsidiary_id = data_sub.subsidiary_id
+                data_subsidiary_company.company_id = data_sub.company_id
+                data_subsidiary_company.object_status_id = data_sub.object_status_id
+                data_subsidiary_company.society = data_sub.society
+                data_subsidiary_company.updated_by = user
+                data_subsidiary_company.updated_at= pendulum.now(tz=TZ)
+                repository.subsidiary_company_update(data_subsidiary_company)
 
             return Ok("subsidiary_company updated successfully")
     except Exception as e:
@@ -83,7 +99,7 @@ def create_subsidiary_company_business(information, context):
         with SessionManager() as session_manager:
             user = context["email"]
             data = information
-            data_entity = SubsidiaryCompanyBusinessFiler(**data)
+            data_entity = SubsidiaryCompanyWithBusiness(**data)
             repository = CompanyRepository(SubsidiaryCompanyBusiness, session_manager)
 
             for subsidiary_company_business in data_entity.subsidiary_company_business_ids:
@@ -125,7 +141,7 @@ def create_company_name_regimen(information, context):
             user = context["email"]
             data = information
 
-            data_entity = CompanyNamesRegimenFilter(**data)
+            data_entity = CompanyNameWithRegimen(**data)
             company_name = data_entity.company_name
 
             company_repository = CompanyRepository(CompanyNames, session_manager)

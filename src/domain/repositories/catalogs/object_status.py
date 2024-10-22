@@ -13,9 +13,9 @@ class ObjectStatusRepository(BaseRepository):
 
     def object_status_update(self, object_status: ObjectStatus):
         query = update(ObjectStatus).where(ObjectStatus.object_status_id == object_status.object_status_id).values(
+            object_status_id = object_status.object_status_id,
             cat_object_id = object_status.cat_object_id,
             cat_status_id = object_status.cat_status_id,
-            object_status_id = object_status.object_status_id,
             updated_by = object_status.updated_by,
             updated_at = object_status.updated_at
         )
