@@ -529,7 +529,7 @@ def create_data_set_send(
             "moneda": moneda_entity.short_name,
             "procesoId": str(1),
             "iva": f"{Decimal(credit_note.iva_amount):.2f}",
-            "ivapct": str(iva_entity.tax_percentage),
+            "ivapct": str(int(iva_entity.tax_percentage)),
             "forma_pago": forma_pago_entity.formapago_sat,
             "metodo_pago": metodo_pago_entity.short_name,
             "id_direccion_emision": str(serie_entity.sender_address_id),
@@ -600,7 +600,7 @@ def create_data_set_send(
 def search_credit_note(data, context):
     try:
         page = data.get("page", 1)
-        page_size = data.get("page_size", 10)
+        page_size = data.get("page_size", 5)
 
         with SessionManager() as session_manager:
             credit_note_repository = CreditNoteRepository(session_manager)

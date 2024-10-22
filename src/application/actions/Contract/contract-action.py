@@ -99,7 +99,7 @@ def update_contract_id(data, context):
             contracts_invoice_repository.delete_and_reinsert_invoices(invoice_ids, contract_origin, contract_destiny)
             return Ok({'message': 'Contracts IDs updated successfully'})
         except Exception as e:
-            return Err({'message': str(e)}, status_code=400)
+            return Err({'message': str(e)})
 
 
 

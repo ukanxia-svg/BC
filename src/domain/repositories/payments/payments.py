@@ -11,18 +11,17 @@ from domain.entities.catalogs.object_status import ObjectStatus
 from domain.entities.catalogs.cat_status import CatStatus
 from domain.entities.catalogs.cat_conversion_type import cat_conversion_type
 from domain.entities.contracts.contracts import Contract
+from domain.entities.customers.customers import Customers
 from domain.entities.invoice.contract_invoice import ContractInvoice
 from domain.entities.invoice.invoice_fix_data import InvoiceFixData
 from domain.entities.payments.payments import Payment
 from domain.entities.invoice.invoices import Invoices as Invoice
 from domain.entities.companies.company import Company
-from domain.entities.companies.subsidiary import Subsidiaries
 from domain.entities.models import PaymentInvoice
 from domain.entities.payments.bank_deposit import BankDeposit
 from domain.entities.catalogs.cat_banking_institutions import CatBankingInstitution
 from domain.entities.payments.payment_bank_deposit import PaymentBankDeposit
 from domain.entities.catalogs.cat_concept_payment import ConceptPayment
-from domain.entities.filter import FilterBilling, UpdateCustomer
 from datetime import datetime
 from sqlalchemy import MetaData, Table, alias
 from domain.entities.filter import FilterPaymentInvoice
@@ -176,10 +175,11 @@ class PaymentRepository:
             payment_table.company_id == companies_table.c.company_id,
             is_outer=True,
         )
-        
+
         query_builder.add_join(
             ConceptPayment,
-            payment_table.cat_concept_payment_id == ConceptPayment.cat_concept_payment_id,
+            payment_table.cat_concept_payment_id
+            == ConceptPayment.cat_concept_payment_id,
             is_outer=True,
         )
 
@@ -571,7 +571,7 @@ class RelationshipPaymentInvoiceRepository:
                 ).label("amount_related"),
                 func.coalesce(Payment.retention, 0).label("retention"),
                 Payment.cat_banking_institution_id,
-                CatBankingInstitution.name.label("cat_banking_name") 
+                CatBankingInstitution.name.label("cat_banking_name"),
             )
             .select_from(Payment)
             .join(
@@ -589,9 +589,17 @@ class RelationshipPaymentInvoiceRepository:
                 stmt_amount_related_payment,
                 Payment.payment_id == stmt_amount_related_payment.c.payment_id,
                 isouter=True,
-            ).join(CatBankingInstitution, Payment.cat_banking_institution_id == CatBankingInstitution.cat_banking_institution_id, isouter=True)
+            )
+            .join(
+                CatBankingInstitution,
+                Payment.cat_banking_institution_id
+                == CatBankingInstitution.cat_banking_institution_id,
+                isouter=True,
+            )
         )
-        stmt_payments = stmt_payments.where(Payment.cat_banking_institution_id.isnot(None))
+        stmt_payments = stmt_payments.where(
+            Payment.cat_banking_institution_id.isnot(None)
+        )
         stmt_payments = stmt_payments.join(
             CatStatus, ObjectStatus.cat_status_id == CatStatus.cat_status_id
         )
@@ -1204,8 +1212,37 @@ class RelationshipPaymentInvoiceRepository:
 
         print(ids)
         if model == Payment:
-            query = select(Payment.payment_id, Payment.object_status_id, Payment.created_by).where(
-                Payment.payment_id.in_(ids)
+            query = (
+                select(
+                    Payment.payment_id,
+                    Payment.object_status_id,
+                    Payment.payment_date,
+                    Payment.created_by,
+                    Payment.created_at,
+                    Payment.reference_bankfeed,
+                    Payment.subtotal_amount,
+                    Customers.name,
+                    Customers.short_name,
+                    CatBankingInstitution.short_name.label("bank_short_name"),
+                    CatFormaPagoSat.name.label("formapago_short_name"),
+                    CatMonedaSat.short_name.label("moneda_short_name"),
+                )
+                .join(Customers, Customers.customer_id == Payment.customer_id)
+                .join(
+                    CatBankingInstitution,
+                    CatBankingInstitution.cat_banking_institution_id
+                    == Payment.cat_banking_institution_id,
+                )
+                .join(
+                    CatFormaPagoSat,
+                    CatFormaPagoSat.cat_formapago_sat_id
+                    == Payment.cat_formapago_sat_id,
+                )
+                .join(
+                    CatMonedaSat,
+                    CatMonedaSat.cat_moneda_sat_id == Payment.cat_moneda_sat_id,
+                )
+                .where(Payment.payment_id.in_(ids))
             )
 
         elif model == Invoice:

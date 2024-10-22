@@ -5,10 +5,13 @@ from datetime import datetime
 from sqlmodel import select, func
 from sqlalchemy.orm import aliased
 from sqlalchemy import Table, MetaData, case, extract
+from domain.utils.data_sanitization_utils import deep_type_to_string
 
 from domain.entities.catalogs.business_areas import BusinessAreas
 from domain.entities.catalogs.cat_formapago_sat import CatFormaPagoSat
-from domain.entities.catalogs.cat_invoice_operation_class import CatInvoiceOperationClass
+from domain.entities.catalogs.cat_invoice_operation_class import (
+    CatInvoiceOperationClass,
+)
 from domain.entities.catalogs.cat_invoice_subcategories import CatInvoiceSubTypes
 from domain.entities.catalogs.cat_invoicing_types import CatInvoicingTypes
 from domain.entities.catalogs.cat_metodopago_sat import CatMetodoPagoSat
@@ -112,7 +115,7 @@ class InvoiceRepository(BaseRepository):
         current_invoice.object_status_id = Facturas.CANCELADO.value
 
     def check_invoice_usage(self, invoice_id):
-        query = select(Invoices.object_status_id).where(
+        query = select(Invoices).where(
             Invoices.invoice_id == invoice_id
         )
         current_invoice = self.session_manager.session.exec(query).first()
@@ -133,10 +136,11 @@ class InvoiceRepository(BaseRepository):
         is_stamped = self.session_manager.session.exec(query).all()
 
         # Determinar las condiciones para cancelar o forzar cancelación
-        is_pending_payment = str(current_invoice) == Facturas.PENDIENTE_DE_PAGO.value
+        is_pending_payment = str(current_invoice.object_status_id) == Facturas.PENDIENTE_DE_PAGO.value
         no_credit_notes = len(appears_in_credit_notes) == 0
         no_payments = len(appears_in_payments) == 0
         has_stamp = len(is_stamped) > 0
+        is_uncollectible = current_invoice.receivable_class_id if(is_pending_payment) else None
 
         res = {
             "is_cancellable": is_pending_payment
@@ -145,6 +149,7 @@ class InvoiceRepository(BaseRepository):
             and has_stamp,
             "is_forced_cancellable": is_pending_payment
             or str(current_invoice) == Facturas.ENV_CANCELACION.value,
+            "is_uncollectible": is_uncollectible
         }
 
         return Ok(res)
@@ -515,6 +520,48 @@ class InvoiceRepository(BaseRepository):
         except Exception as e:
             logger.error(f"Error fetching invoice details: {str(e)}")
             return {"error": f"Unexpected error: {str(e)}"}
+ 
+    def get_short_invoice_details_by_invoice_id(self, invoice_id):
+        try:
+            query = (
+                select(
+                    func.json_build_object(
+                        "invoice_id", Invoices.invoice_id,
+                    # Información del cliente o receptor (eliminada para simplicidad)
+                    
+                        "invoice_details", func.json_agg(
+                            func.json_build_object(
+                                "invoice_detail_id", InvoiceDetails.invoice_detail_id,
+                                "quantity", InvoiceDetails.quantity,
+                                "unit_price", InvoiceDetails.unit_price,
+                                "description", InvoiceDetails.description,
+                                "cost_center", InvoiceDetails.cost_center,
+                                "producto_servicio_value", CatProductosServiciosSat.descripcion.label("producto_servicio_description"),
+                                "unitMeasure", func.json_build_object(
+                                "description", CatClaveunidadSat.description.label("unidad_description")
+                                )
+                            )
+                        ).label("invoice_details") 
+                    )
+                )
+                .select_from(Invoices)
+                .join(InvoiceDetails, Invoices.invoice_id == InvoiceDetails.invoice_id)
+                .outerjoin(CatProductosServiciosSat, InvoiceDetails.cat_producto_servicio_id == CatProductosServiciosSat.cat_producto_servicio_id)
+                .outerjoin(CatClaveunidadSat, InvoiceDetails.cat_claveunidad_sat_id == CatClaveunidadSat.cat_claveunidad_sat_id)
+                .join(InvoiceFixData, InvoiceFixData.invoice_id == Invoices.invoice_id)
+                .where(Invoices.invoice_id == invoice_id)  # Filtramos por ID de la factura
+                .group_by(Invoices.invoice_id, InvoiceFixData.invoice_fixed_data_id)
+            )
+
+            result = self.session.session.exec(query).first()
+            print('\n\n\n\nRESULTS\n\n\n\n', result)
+            return result
+
+        except Exception as e:
+            logger.error(f"Error fetching invoice details: {str(e)}")
+            return {"error": f"Unexpected error: {str(e)}"}
+
+
 
     def update_invoice(
         self,
@@ -1418,6 +1465,16 @@ class InvoiceRepository(BaseRepository):
             for item in self.session_manager.session.execute(final_query).all()
         ]
 
+    def set_uncollectible(self, invoice_id):
+        query = select(Invoices).where(Invoices.invoice_id == invoice_id)
+        current_invoice = self.session_manager.session.exec(query).one()
+
+        if(Facturas.COBRABLE.value == deep_type_to_string(current_invoice.receivable_class_id)):
+            current_invoice.receivable_class_id = Facturas.INCOBRABLE.value
+            return("INCOBRABLE")
+        else:
+            current_invoice.receivable_class_id = Facturas.COBRABLE.value
+            return("COBRABLE")
 
 class InvoiceFixDataRepository(BaseRepository):
     def __init__(self, model, session) -> None:
@@ -1521,8 +1578,8 @@ class InvoiceBalanceRepository:
         except Exception as e:
             logging.error(f"get_relationship_payment_invoice_detail: {e}")
             return Err(ErrorMessage.INVOICE_BALANCE_NOT_FOUND.value)
-        
-    def get_data_invoice(self, invoice_id, created_at, cat_moneda_sat_id):
+
+    def get_data_invoice(self, invoice_id, created_at):
         balance = 0
         subtotal_payment = 0
         subtotal_relationship = 0
@@ -1531,16 +1588,16 @@ class InvoiceBalanceRepository:
                 "credit_note_related"
             ),
         ).where(CreditNoteInvoice.invoice_id == invoice_id)
-        
+
         credit_note_related = self.session_manager.exec(
             credit_note_related
         ).one_or_none()
-        
+
         payment_invoice_related = select(PaymentInvoice).where(
-                PaymentInvoice.invoice_id == invoice_id,
-                PaymentInvoice.created_at <= created_at
-            )
-        
+            PaymentInvoice.invoice_id == invoice_id,
+            PaymentInvoice.created_at <= created_at,
+        )
+
         payment_invoice_related = self.session_manager.exec(
             payment_invoice_related
         ).all()
@@ -1548,34 +1605,28 @@ class InvoiceBalanceRepository:
         subtotal_invoice = select(func.coalesce(Invoices.subtotal, 0)).where(
             Invoices.invoice_id == invoice_id
         )
-        
-        name_cat_moneda_sat = select(CatMonedaSat.name).where(          
-            CatMonedaSat.cat_moneda_sat_id == cat_moneda_sat_id
-        )
-        
-        name_cat_moneda_sat = self.session_manager.exec(name_cat_moneda_sat).one_or_none()
-        
+
         iva_invoice = (
             select(CatTaxes.tax_percentage)
             .select_from(Invoices)
             .join(CatTaxes, CatTaxes.cat_tax_id == Invoices.iva_cat_taxes_id)
             .where(Invoices.invoice_id == invoice_id)
         )
-        
+
         iva_invoice = self.session_manager.exec(iva_invoice).one_or_none()
-        
+
         invoice_data = (
             select(
                 Invoices,
                 Customers.name.label("customer_name"),
+                Customers.short_name.label("customer_short_name"),
                 InvoiceFixData.formatted_folio.label("formatted_folio"),
                 Invoices.date_invoice.label("date_invoice"),
-                Invoices.subtotal.label("subtotal")
+                Invoices.subtotal.label("subtotal"),
             )
             .select_from(Invoices)
             .join(Customers, Customers.customer_id == Invoices.customer_id)
             .join(Company, Company.company_id == Invoices.company_id)
-            .join(CatMonedaSat, CatMonedaSat.cat_moneda_sat_id == cat_moneda_sat_id, isouter=True)
             .join(InvoiceFixData, InvoiceFixData.invoice_id == Invoices.invoice_id)
             .where(Invoices.invoice_id == invoice_id)
         )
@@ -1627,26 +1678,27 @@ class InvoiceBalanceRepository:
             - (float(subtotal_payment) + float(credit_note_related)),
             2,
         )
-        
+
         iva_balance = (iva_invoice * float(balance)) / 100
-        
+
         total_balance = float(balance) + float(iva_balance)
-        
-        data_fotmat = {
+
+        data_format = {
             "balance": balance,
             "subtotal_invoice": subtotal_invoice,
-            "name_cat_moneda_sat": name_cat_moneda_sat,
             "iva_balance": iva_balance,
             "total_balance": total_balance,
             "iva_invoice": iva_invoice,
             "customer_name": invoice_data.customer_name,
             "formatted_folio": invoice_data.formatted_folio,
             "date_invoice": invoice_data.date_invoice,
-            "subtotal": invoice_data.subtotal
+            "subtotal": invoice_data.subtotal,
+            "customer_short_name": invoice_data.customer_short_name,
         }
 
-        return data_fotmat
-        
+        return data_format
+
+
 class FilteredInvoiceRepository(BaseRepository):
     def __init__(self, model, session) -> None:
         super().__init__(model, session)
