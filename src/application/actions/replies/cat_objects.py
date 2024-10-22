@@ -6,9 +6,7 @@ from application.actions.custom_action import register_action
 from domain.entities.catalogs.object_status import ObjectStatus
 from infrastructure.session_manager import SessionManager
 from domain.entities.catalogs.cat_object import CatObjects
-from domain.entities.catalogs.cat_status import CatStatus
 from domain.repositories.catalogs.cat_object import CatObjectRepository
-from domain.repositories.catalogs.cat_status import CatStatusRepository
 from domain.repositories.catalogs.object_status import ObjectStatusRepository
 from domain.entities.filter import ObjectStatusFilter
 from domain.utils.constants import TZ
@@ -102,9 +100,11 @@ def update_object(information, context):
                 objects_status.object_status_id = data_entity.object_status_ids[i]
                 objects_status.cat_status_id = status.cat_status_id
                 objects_status.cat_object_id = cat_object.cat_object_id
+                objects_status.created_by = user
+                objects_status.created_at = pendulum.now(tz=TZ)
                 objects_status.updated_by = user
                 objects_status.updated_at = pendulum.now(tz=TZ)
-                object_status_repository.object_status_update(objects_status)
+                object_status_repository.object_status_add(objects_status)
                 i+=1
 
         return Ok("Cat_Object updated successfully")

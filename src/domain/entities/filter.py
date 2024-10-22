@@ -217,7 +217,7 @@ class ObjectStatusFilter(ModelBase):
     status: List[CatStatus] = []
     object_status_ids: List[str] = []
 
-class CompanyNamesRegimenFilter(ModelBase):
+class CompanyNameWithRegimen(ModelBase):
     company_name: CompanyNames = Field(default=None)
     company_name_regimen: List[CompanyNamesRegimen] = []
 

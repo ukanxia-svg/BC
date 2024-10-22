@@ -13,7 +13,7 @@ class SessionManager:
         if CONNECTION_STRING is None:
             utils = Utils("secretsmanager", "us-east-1")
             DB_SECRET = json.loads(utils.get_secret(os.environ["DB_SECRET_NAME"]))
-            CONNECTION_STRING = DB_SECRET["connection_string"]
+            CONNECTION_STRING = DB_SECRET["connection_string"]      
 
         self.engine = create_engine(
             CONNECTION_STRING,
