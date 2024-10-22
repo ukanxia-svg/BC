@@ -1342,12 +1342,6 @@ class InvoiceRepository(BaseRepository):
             )
         )
         
-        from sqlalchemy.dialects import postgresql
-        
-        compiled_stmt = query.compile(
-            dialect=postgresql.dialect(), compile_kwargs={"literal_binds": True}
-        )
-
         if filter.date_init:
             date_init = datetime.strptime(filter.date_init, "%d/%m/%Y")
             query = query.where(Invoices.date_invoice >= date_init)
@@ -1395,7 +1389,6 @@ class InvoiceRepository(BaseRepository):
             "has_prev": pagination.has_prev,
             "data": updated_invoices,
         }
-        
         return result
 
     def get_object_status_ids(self):
