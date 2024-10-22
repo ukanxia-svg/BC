@@ -12,6 +12,11 @@ from domain.entities.catalogs.cat_invoice_operation_class import CatInvoiceOpera
 from domain.entities.catalogs.cat_invoice_subcategories import CatInvoiceSubTypes
 from domain.entities.catalogs.cat_invoicing_types import CatInvoicingTypes
 from domain.entities.catalogs.cat_metodopago_sat import CatMetodoPagoSat
+from domain.entities.catalogs.cat_sansa_airplanes import CatSansaAirplanes
+from domain.entities.catalogs.cat_sansa_destinities import CatSansaDestinities
+from domain.entities.catalogs.cat_sansa_passengers import CatSansaPassengers
+from domain.entities.catalogs.cat_sansa_rates import CatSansaRates
+from domain.entities.catalogs.cat_sansa_tripulations import CatSansaTripulations
 from domain.entities.customers.customer_names import CustomerNames
 from domain.entities.invoice.flight_plan import FlightPlan
 from domain.entities.payments.payments import Payment
@@ -273,7 +278,47 @@ class InvoiceRepository(BaseRepository):
                                 "flight_plan_destination", FlightPlan.baggage_pieces,
                                 "flight_plan_passenger", FlightPlan.baggage_kg,
                                 "flight_plan_rate", FlightPlan.overnight,
-                                #TODO: Falta agregar info con las tablas que tiene relacion
+                                "cat_sansa_airplane", func.json_build_object(
+                                    "cat_sansa_airplane_id", FlightPlan.cat_sansa_airplane_id,
+                                    "name", CatSansaAirplanes.name,
+                                    "register", CatSansaAirplanes.register,
+                                    "fitted_maximum", CatSansaAirplanes.fitted_maximum,
+                                    "cost_center", CatSansaAirplanes.cost_center,
+
+                                ),
+                                "cat_sansa_tripulation", func.json_build_object(
+                                    "cat_sansa_tripulation_id", FlightPlan.cat_sansa_tripulation_id,
+                                    "name", CatSansaTripulations.name,
+                                    "short_name", CatSansaTripulations.short_name,                                    
+                                ),
+                                "cat_sansa_passenger", func.json_build_object(
+                                    "cat_sansa_passenger_id", FlightPlan.cat_sansa_passenger_id,
+                                    "name", CatSansaPassengers.name,
+                                    "short_name", CatSansaPassengers.short_name,
+                                    "long_name", CatSansaPassengers.long_name,
+                                    "cost_center", CatSansaPassengers.cost_center,
+                                ),
+                                "cat_sansa_rate", func.json_build_object(
+                                    "cat_sansa_rate_id", FlightPlan.cat_sansa_rate_id,
+                                    "name", CatSansaRates.name,
+                                    "flight_hour", CatSansaRates.flight_hour,
+                                    "hour_delay", CatSansaRates.hour_delay,
+                                    "discount", CatSansaRates.discount,
+                                    "luggage", CatSansaRates.luggage,
+                                    "weight", CatSansaRates.weight,
+                                    "overnight", CatSansaRates.overnight,
+                                    
+                                ),
+                                "cat_sansa_destiny", func.json_build_object(
+                                    "cat_sansa_destiny_id", FlightPlan.cat_sansa_destiny_id,
+                                    "destiny_name", CatSansaDestinities.destiny_name,
+                                    "destiny_code", CatSansaDestinities.destiny_code,
+                                ),
+                                "cat_sansa_origin", func.json_build_object(
+                                    "cat_sansa_origin_id", FlightPlan.cat_sansa_origin_id,
+                                    "origin_name", CatSansaDestinities.destiny_name,
+                                    "origin_code", CatSansaDestinities.destiny_code,
+                                )
                             ),
                         )
                         ).label("invoice_details"),  # Nombramos el array como "invoice_details"
@@ -346,6 +391,7 @@ class InvoiceRepository(BaseRepository):
                         "customer_address_id", InvoiceFixData.customer_address_id,
                         "customer_id", InvoiceFixData.customer_id,
                         "cat_usocfdi_sat_id", InvoiceFixData.cat_usocfdi_sat_id,
+                        "rfc", InvoiceFixData.rfc,
 
                         # Información de customer names
                         "customer_names", func.json_build_object(
@@ -397,7 +443,15 @@ class InvoiceRepository(BaseRepository):
                     "company", func.json_build_object(
                         "company_id", Invoices.company_id,
                         "name", Company.name,
-                        "short_name", Company.short_name
+                        "short_name", Company.short_name,
+                        "cat_serie", func.json_build_object(
+                            "cat_serie_id", Invoices.cat_serie_id,
+                            "name", CatSeries.name,
+                            "short_name", CatSeries.short_name,
+                            "long_name", CatSeries.long_name,
+                            "sender_address_id", CatSeries.sender_address_id,
+                            "is_electronic", CatSeries.is_electronic,
+                        ).label("cat_serie"),
                     ).label("company"),
                 ) 
                 )
@@ -419,11 +473,18 @@ class InvoiceRepository(BaseRepository):
                 .join(CatMonedaSat, Invoices.cat_moneda_sat_id == CatMonedaSat.cat_moneda_sat_id)
                 .join(CatTaxes, Invoices.iva_cat_taxes_id == CatTaxes.cat_tax_id)  # Join para impuestos IVA
                 .join(BusinessAreas, Invoices.business_area_id == BusinessAreas.business_area_id)
+                .join(CatSeries, Invoices.cat_serie_id == CatSeries.cat_serie_id)
                 .outerjoin(IepsTax, InvoiceDetails.ieps_cat_taxes_id == IepsTax.cat_tax_id)  # Outer join para impuestos IEPS
                 .outerjoin(WithheldIvaTax, InvoiceDetails.withheld_iva_cat_taxes_id == WithheldIvaTax.cat_tax_id)  # Outer join para IVA retenido
                 .outerjoin(InvoiceCuentaTerceros, InvoiceDetails.invoice_detail_id == InvoiceCuentaTerceros.invoice_detail_id)
                 .outerjoin(CatRegimenfiscalSatCuentaTerceros, InvoiceCuentaTerceros.cat_regimenfiscal_sat_id == CatRegimenfiscalSatCuentaTerceros.cat_regimenfiscal_sat_id)
                 .outerjoin(FlightPlan, InvoiceDetails.invoice_detail_id == FlightPlan.invoice_detail_id)  # Outer join con FlightPlan
+                .outerjoin(CatSansaAirplanes, FlightPlan.cat_sansa_airplane_id == CatSansaAirplanes.cat_sansa_airplane_id)
+                .outerjoin(CatSansaRates, FlightPlan.cat_sansa_rate_id == CatSansaRates.cat_sansa_rate_id)
+                .outerjoin(CatSansaPassengers, FlightPlan.cat_sansa_passenger_id == CatSansaPassengers.cat_sansa_passenger_id)
+                .outerjoin(CatSansaDestinities, FlightPlan.cat_sansa_destiny_id == CatSansaDestinities.cat_sansa_destiny_id)
+                .outerjoin(CatSansaTripulations, FlightPlan.cat_sansa_tripulation_id == CatSansaTripulations.cat_sansa_tripulation_id)
+
                 .where(Invoices.invoice_id == invoice_id) # Filtramos por ID de la factura
                 .group_by(
                     Invoices.invoice_id,
@@ -442,6 +503,7 @@ class InvoiceRepository(BaseRepository):
                     CatInvoicingTypes.cat_invoice_type_id,
                     CatInvoiceSubTypes.cat_invoice_subcategory_id,
                     CatInvoiceOperationClass.cat_invoice_operation_class_id,
+                    CatSeries.cat_serie_id,
                 )
             )
 
@@ -832,6 +894,8 @@ class InvoiceRepository(BaseRepository):
                 InvoiceFixData.short_name,
                 InvoiceFixData.customer_id,
                 InvoiceFixData.rfc,
+                InvoiceFixData.cp,
+                InvoiceFixData.domicilio,
                 InvoiceFixData.formatted_folio,
                 CatStatus.name.label("status"),
                 CatMonedaSat.name.label("currency"),
@@ -839,8 +903,12 @@ class InvoiceRepository(BaseRepository):
                 Invoices.company_id,
                 Company.issuing_company_id,
                 Company.name.label("company"),
-                CatMetodoPagoSat.name.label("metodo_pago"),
+                CatMetodoPagoSat.short_name.label("metodo_pago"),
+                CatMetodoPagoSat.metodopago_sat,
                 CatFormaPagoSat.name.label("forma_pago"),
+                CatFormaPagoSat.formapago_sat,
+                CatRegimenfiscalSat.name.label("regimen_fiscal"),
+                CatRegimenfiscalSat.regimenfiscal_sat,
                 ElectronicPostmark.document_name,
                 ElectronicPostmark.uuid_postmark,
                 ElectronicPostmark.tracking_folio,
@@ -884,24 +952,26 @@ class InvoiceRepository(BaseRepository):
                 Invoices.invoice_id == ElectronicPostmark.cfdi_id,
                 isouter=True,
             )
+            .join(
+                CatRegimenfiscalSat,
+                InvoiceFixData.cat_regimenfiscal_sat_id
+                == CatRegimenfiscalSat.cat_regimenfiscal_sat_id,
+            )
             .group_by(
                 Invoices.invoice_id,
-                InvoiceFixData.name,
+                InvoiceFixData.invoice_fixed_data_id,
                 CustomerNames.customer_name,
-                InvoiceFixData.short_name,
-                InvoiceFixData.customer_id,
-                InvoiceFixData.rfc,
-                InvoiceFixData.formatted_folio,
                 CatStatus.name,
                 CatMonedaSat.name,
                 CatMonedaSat.short_name,
                 Company.issuing_company_id,
                 Company.name,
-                CatMetodoPagoSat.name,
-                CatFormaPagoSat.name,
+                CatMetodoPagoSat.cat_metodopago_sat_id,
+                CatFormaPagoSat.cat_formapago_sat_id,
                 ElectronicPostmark.document_name,
                 ElectronicPostmark.uuid_postmark,
                 ElectronicPostmark.tracking_folio,
+                CatRegimenfiscalSat.cat_regimenfiscal_sat_id,
             )
         )
 

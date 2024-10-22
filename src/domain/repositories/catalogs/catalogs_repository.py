@@ -26,6 +26,8 @@ class CatalogsRepository:
             model_class_name = catalog['model_class']
             status = catalog['status']
             subsidiary_id = catalog.get('subsidiary_id', None)
+            limit = catalog.get('limit', None)
+            searchName = catalog.get('searchName', None)
             cat_invoice_type_id = catalog.get('cat_invoice_type_id', None)
             cat_invoice_subcategory_id = catalog.get('cat_invoice_subcategory_id', None)
             model_class = MODEL_MAP.get(model_class_name)
@@ -53,6 +55,26 @@ class CatalogsRepository:
 
                 if subsidiary_id:
                     query = query.where(model_class.subsidiary_id == subsidiary_id)
+
+                 # Aplicar limit si existe
+                if limit:
+                    query = query.limit(int(limit))
+
+                # Aplicar busqueda por name
+                if searchName:
+                    if model_class_name == 'CatSansaDestinities':
+                        search_conditions = (
+                            model_class.destiny_name.ilike(f"%{searchName}%")
+                            | model_class.destiny_code.ilike(f"%{searchName}%")
+                            )
+                    else:
+                        search_conditions = (
+                        model_class.short_name.ilike(f"%{searchName}%")
+                        | model_class.long_name.ilike(f"%{searchName}%")
+                        | model_class.name.ilike(f"%{searchName}%")
+                        )
+                        
+                    query = query.where(search_conditions)
 
                 # exec query
                 instances = self.session_manager.session.exec(query).all()
