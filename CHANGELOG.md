@@ -1,3 +1,17 @@
+## 0.112.0 (2024-10-22)
+
+### Feat
+
+- **ds-protobus-version**: ds-protobus version is changed
+- **86duxrnzh**: Credit note pagination is added
+- **86duxrnzh**: pagination process
+
+### Fix
+
+- **Extra-code-is-deleted**: Extra code is deleted
+- **print-is-deleted**: print is deleted
+- **space**: deleted space
+
 ## 0.111.5 (2024-10-22)
 
 ### Fix
