@@ -1,3 +1,10 @@
+## 0.112.1 (2024-10-23)
+
+### Fix
+
+- **CU-86duv3um6-bug-traking-pagos-accounting-JoseErnestoSamano**: se sube na correccion en el codigo
+- **CU-86duv3um6-bug-traking-pagos-accounting-JoseErnestoSamano**: Se sube la coirreccion de los pagares en la aplicacion pago factura
+
 ## 0.112.0 (2024-10-22)
 
 ### Feat
