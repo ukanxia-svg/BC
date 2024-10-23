@@ -823,7 +823,12 @@ class InvoicePromissoryNoteRepository:
                 .join(CatStatus, CatStatus.cat_status_id == ObjectStatus.cat_status_id)
                 .order_by(ePromissoryNote.expiration_date.asc())
             )
-
+            
+            query = query.where(ePromissoryNote.object_status_id.in_([
+                PromissoryNote.PENDIENTE.value,
+                PromissoryNote.PARCIALMENTE.value
+                ]))
+            
             if company_id:
                 query = query.where(Contract.company_id == company_id)
             if customer_id:
@@ -1024,4 +1029,14 @@ class InvoicePromissoryNoteRepository:
 
         return balance
 
+    def exist_promissory_note_invoice(self, contract_id, invoice_id):
+        
+        query = select(InvoicePromissoryNote).where(
+            InvoicePromissoryNote.contract_id == contract_id,
+            InvoicePromissoryNote.invoice_id == invoice_id,
+        )
+        
+        exist_promissory_note_invoice = self.session_manager.exec(query).one_or_none()
+        
+        return exist_promissory_note_invoice
         

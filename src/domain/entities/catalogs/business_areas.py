@@ -35,7 +35,7 @@ class BusinessAreasProductsId(ModelBase, Table = True):
     business_area_product_id: uuid.UUID = Field(default=None)
     product_id: uuid.UUID = Field(default=None)
 
-class BusinessAreaProductsFilter(ModelBase):
+class BusinessAreasWithProducts(ModelBase):
     BusinessAreas_products: BusinessAreasProducts
     BusinessAreas_products_ids: list[BusinessAreasProductsId]
 
