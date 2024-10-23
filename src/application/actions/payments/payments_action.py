@@ -1299,8 +1299,7 @@ def process_promissory_notes_for_contracts(
             if exist_promissory_note_invoice:
                 exist_promissory_note_invoice.amount_related =+ amount_related_finaly
                 
-                exist_promissory_note_invoice.related_tax_amount =+ ((amount_related_finaly)
-                    * float(promissory_note.get("tax_percentage", 0)) / 100)
+                exist_promissory_note_invoice.related_tax_amount =+ (related_tax_amount)
             else:
 
                 related_invoice_promissory_note_date = datetime.strptime(
@@ -1314,8 +1313,7 @@ def process_promissory_notes_for_contracts(
                     "contract_id": contract,
                     "related_amount": amount_related_finaly,
                     "cat_tax_id": invoice.tax_id,
-                    "related_tax_amount": (amount_related_finaly)
-                    * float(promissory_note.get("tax_percentage", 0)) / 100,
+                    "related_tax_amount": related_tax_amount,
                     "invoice_promissory_note_date": related_invoice_promissory_note_date,
                     "invoice_promissory_note_user": data.created_by,
                     "exchange_rate_amount": invoice.exchange_rate,
