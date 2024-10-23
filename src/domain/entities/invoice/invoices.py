@@ -62,7 +62,6 @@ class Invoices(ModelBase, table=True):
         default=None, foreign_key=f"{SCHEMA_BILLING}.cat_moneda_sat.cat_moneda_sat_id"
     )
     business_area_id: uuid.UUID = Field(default=None)
-    business_area: str = Field(default=None)
     observations: str = Field(default=None)
     exchange_rate: str = Field(default=None)
     payment_condition: str = Field(default=None)
