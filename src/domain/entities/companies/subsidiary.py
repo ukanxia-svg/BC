@@ -1,8 +1,10 @@
 from typing import TYPE_CHECKING
+from domain.entities.catalogs.subsidiary_companies import SubsidiaryCompanies
 from domain.utils.constants import SCHEMA_BILLING
 from ..base_entity import ModelBase
 from sqlmodel import Field, Relationship
 import uuid
+from typing import List
 
 if TYPE_CHECKING:
     from domain.entities.customers.shared_customers import SharedCustomers
@@ -35,4 +37,7 @@ class SubsidiaryAdress(ModelBase, table=True):
     short_name: str = Field(default=None)
     long_name: str = Field(default=None)
     object_status_id: uuid.UUID = Field(default=None, foreign_key=f"{SCHEMA_BILLING}.object_status.object_status_id")
+
+class SubsidiaryWithCompanies(ModelBase):
+    subsidiary_companies: List[SubsidiaryCompanies] = []
 
