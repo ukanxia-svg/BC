@@ -1267,6 +1267,8 @@ def process_promissory_notes_for_contracts(
         )
 
         new_amount_related = amount_related
+        
+        
 
         for promissory_note in promissory_notes:
 
@@ -1276,35 +1278,53 @@ def process_promissory_notes_for_contracts(
                 return generated_data
 
             balance = float(promissory_note.get("balance"))
+            
+            if balance == 0:
+                continue
 
             if float(amount_related_finaly) > balance:
                 amount_related_finaly = balance
             elif float(amount_related_finaly) < balance:
                 amount_related_finaly = float(amount_related_finaly)
+                
+            related_tax_amount = amount_related_finaly * float(promissory_note.get("tax_percentage", 0)) / 100
+            
+            if amount_related_finaly == 0 or related_tax_amount == 0:
+                continue
+            
+            exist_promissory_note_invoice = relationship_payment_invoice.exist_promissory_note_invoice(
+                contract, invoice.invoice_id
+            )
 
-            related_invoice_promissory_note_date = datetime.strptime(
-                data.payment_invoice_relation_date, "%d/%m/%Y"
-            ).strftime("%Y-%m-%d")
+            if exist_promissory_note_invoice:
+                exist_promissory_note_invoice.amount_related =+ amount_related_finaly
+                
+                exist_promissory_note_invoice.related_tax_amount =+ ((amount_related_finaly)
+                    * float(promissory_note.get("tax_percentage", 0)) / 100)
+            else:
 
-            invoice_promissory_note_data = {
-                "invoice_promissory_note_id": str(uuid7()),
-                "invoice_id": invoice.invoice_id,
-                "promissory_note_id": promissory_note.get("promissory_note_id"),
-                "contract_id": contract,
-                "related_amount": amount_related_finaly,
-                "cat_tax_id": invoice.tax_id,
-                "related_tax_amount": amount_related_finaly
-                * float(promissory_note.get("tax_percentage", 0))
-                / 100,
-                "invoice_promissory_note_date": related_invoice_promissory_note_date,
-                "invoice_promissory_note_user": data.created_by,
-                "exchange_rate_amount": invoice.exchange_rate,
-            }
+                related_invoice_promissory_note_date = datetime.strptime(
+                    data.payment_invoice_relation_date, "%d/%m/%Y"
+                ).strftime("%Y-%m-%d")
 
-            generated_data.append(invoice_promissory_note_data)
+                exist_promissory_note_invoice = {
+                    "invoice_promissory_note_id": str(uuid7()),
+                    "invoice_id": invoice.invoice_id,
+                    "promissory_note_id": promissory_note.get("promissory_note_id"),
+                    "contract_id": contract,
+                    "related_amount": amount_related_finaly,
+                    "cat_tax_id": invoice.tax_id,
+                    "related_tax_amount": (amount_related_finaly)
+                    * float(promissory_note.get("tax_percentage", 0)) / 100,
+                    "invoice_promissory_note_date": related_invoice_promissory_note_date,
+                    "invoice_promissory_note_user": data.created_by,
+                    "exchange_rate_amount": invoice.exchange_rate,
+                }
+
+                generated_data.append(invoice_promissory_note_data)
 
             invoice_promissory_note_data = InvoicePromissoryNote(
-                **invoice_promissory_note_data
+                **exist_promissory_note_invoice
             )
 
             relationship_payment_invoice.insert_invoice_promissory_notes(
