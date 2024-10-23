@@ -836,6 +836,7 @@ class InvoiceRepository(BaseRepository):
                 InvoiceFixData.customer_id,
                 InvoiceFixData.rfc,
                 InvoiceFixData.formatted_folio,
+                ObjectStatus.object_status_id,
                 CatStatus.name.label("status"),
                 CatMonedaSat.name.label("currency"),
                 CatMonedaSat.short_name.label("cat_moneda_sat"),
@@ -905,6 +906,7 @@ class InvoiceRepository(BaseRepository):
                 ElectronicPostmark.document_name,
                 ElectronicPostmark.uuid_postmark,
                 ElectronicPostmark.tracking_folio,
+                ObjectStatus.object_status_id
             )
         )
 

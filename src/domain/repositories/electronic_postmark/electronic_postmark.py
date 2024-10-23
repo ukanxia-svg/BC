@@ -6,6 +6,7 @@ from sqlalchemy import text
 from domain.entities.credit.credit import CfdisRelationship
 from sqlmodel import select
 from uuid_extensions import uuid7
+from domain.utils.status_enums import Generico
 from domain.entities.invoice.electronic_postmark import ElectronicPostmark
 from domain.entities.credit.credit import CreditNote, CreditNoteFixedData
 from domain.strategies.credit_note_strategy import CreditNoteStrategy
@@ -175,13 +176,17 @@ class ElectronicPostmarkRepository:
             "cat_document_type_id": str(document_type_id),
         }
 
+        query = select(ElectronicPostmark).where(ElectronicPostmark.cfdi_id == id)
+        previous_register = self.session_manager.session.exec(query).one()
+        if(previous_register):
+            previos_register.object_status_id = Generico.INACTIVO.value
+
         electronic_postmark = ElectronicPostmark(
             electronic_postmark_id=data_electronic_postmark["electronic_postmark_id"],
             cfdi_id=data_electronic_postmark["cfdi_id"],
             tracking_folio=data_electronic_postmark["tracking_folio"],
             cat_document_type_id=data_electronic_postmark["cat_document_type_id"],
         )
-
         self.session_manager.session.add(electronic_postmark)
         self.session_manager.session.commit()
 
