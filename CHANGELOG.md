@@ -1,3 +1,14 @@
+## 0.113.0 (2024-10-24)
+
+### Feat
+
+- replica de contratos y pagares con nuevos campos
+- integracion, guardado de contrato con montos en tabla de balances
+
+### Fix
+
+- actualizacion de la version de protobus
+
 ## 0.112.4 (2024-10-24)
 
 ### Fix
