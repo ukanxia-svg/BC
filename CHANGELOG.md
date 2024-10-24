@@ -1,3 +1,12 @@
+## 0.113.1 (2024-10-24)
+
+### Fix
+
+- Syntax error
+- Upgrade version
+- Fixes for revive and non collectible functions
+- Updates for uncollectable invoices
+
 ## 0.113.0 (2024-10-24)
 
 ### Feat
