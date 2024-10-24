@@ -17,8 +17,5 @@ class GeneralPublic(ModelBase, table=True):
         foreign_key=f"{SCHEMA_BILLING}.cat_periodicidad_sat.cat_periodicidad_sat_id",
     )
     year: str = Field(default=None)
-    short_name: str = Field(default=None)
-    name: str = Field(default=None)
-    long_name: str = Field(default=None)
     object_status_id: uuid.UUID = Field(default=None)
     cat_document_type_id: uuid.UUID = Field(default=None)

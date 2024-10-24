@@ -1,3 +1,46 @@
+## 0.113.0 (2024-10-24)
+
+### Feat
+
+- replica de contratos y pagares con nuevos campos
+- integracion, guardado de contrato con montos en tabla de balances
+
+### Fix
+
+- actualizacion de la version de protobus
+
+## 0.112.4 (2024-10-24)
+
+### Fix
+
+- **nueva-version-dev**: nueva version dev
+- **se-eliminan-campos-innecesarios**: se eliminan campos no utilizados
+
+## 0.112.3 (2024-10-24)
+
+### Fix
+
+- cambios en clientes hijos para aceptar valores preferentes
+- actualizacion de clientes desde negotiation con nuevo esquema de protos
+- creacion de clientes desde negotiation con nuevo esquema de protos
+
+### Refactor
+
+- cabios en clientes internos y padres
+
+## 0.112.2 (2024-10-23)
+
+### Fix
+
+- **CU-86duv3um6-bug-traking-pagos-accounting-JoseErnestoSamano**: Se suben cambios paras correcion en la insersion de pagares en la app de pago factura
+
+## 0.112.1 (2024-10-23)
+
+### Fix
+
+- **CU-86duv3um6-bug-traking-pagos-accounting-JoseErnestoSamano**: se sube na correccion en el codigo
+- **CU-86duv3um6-bug-traking-pagos-accounting-JoseErnestoSamano**: Se sube la coirreccion de los pagares en la aplicacion pago factura
+
 ## 0.112.0 (2024-10-22)
 
 ### Feat
