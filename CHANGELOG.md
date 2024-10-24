@@ -1,3 +1,10 @@
+## 0.112.4 (2024-10-24)
+
+### Fix
+
+- **nueva-version-dev**: nueva version dev
+- **se-eliminan-campos-innecesarios**: se eliminan campos no utilizados
+
 ## 0.112.3 (2024-10-24)
 
 ### Fix
