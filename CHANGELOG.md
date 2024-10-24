@@ -1,3 +1,21 @@
+## 0.112.3 (2024-10-24)
+
+### Fix
+
+- cambios en clientes hijos para aceptar valores preferentes
+- actualizacion de clientes desde negotiation con nuevo esquema de protos
+- creacion de clientes desde negotiation con nuevo esquema de protos
+
+### Refactor
+
+- cabios en clientes internos y padres
+
+## 0.112.2 (2024-10-23)
+
+### Fix
+
+- **CU-86duv3um6-bug-traking-pagos-accounting-JoseErnestoSamano**: Se suben cambios paras correcion en la insersion de pagares en la app de pago factura
+
 ## 0.112.1 (2024-10-23)
 
 ### Fix

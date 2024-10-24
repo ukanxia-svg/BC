@@ -600,7 +600,7 @@ def create_relationship_payment_invoice(payload_data, context):
                                     generated_promissory_notes = (
                                         process_promissory_notes_for_contracts(
                                             contracts,
-                                            amount_related,
+                                            float(amount_related),
                                             invoice,
                                             data,
                                             relation_invoice_promissory_notes,
@@ -969,7 +969,7 @@ def create_relationship_payment_invoice(payload_data, context):
                                     generated_promissory_notes = (
                                         process_promissory_notes_for_contracts(
                                             contracts,
-                                            payment.amount_relate_payment,
+                                            float(payment.amount_relate_payment),
                                             data.invoices_list[0],
                                             data,
                                             relation_invoice_promissory_notes,
@@ -1297,9 +1297,25 @@ def process_promissory_notes_for_contracts(
             )
 
             if exist_promissory_note_invoice:
-                exist_promissory_note_invoice.amount_related =+ amount_related_finaly
+                exist_promissory_note_invoice.related_amount =+ amount_related_finaly
                 
                 exist_promissory_note_invoice.related_tax_amount =+ (related_tax_amount)
+                
+                generated_data.append({
+                    "invoice_promissory_note_id": exist_promissory_note_invoice.invoice_promissory_note_id,
+                    "invoice_id": exist_promissory_note_invoice.invoice_id,
+                    "promissory_note_id": exist_promissory_note_invoice.promissory_note_id,
+                    "contract_id": exist_promissory_note_invoice.contract_id,
+                    "related_amount": exist_promissory_note_invoice.related_amount,
+                    "cat_tax_id": exist_promissory_note_invoice.cat_tax_id,
+                    "related_tax_amount":  exist_promissory_note_invoice.related_tax_amount,
+                    "invoice_promissory_note_date": exist_promissory_note_invoice.invoice_promissory_note_date,
+                    "invoice_promissory_note_user": exist_promissory_note_invoice.invoice_promissory_note_user,
+                    "exchange_rate_amount": exist_promissory_note_invoice.exchange_rate_amount,
+                })
+                
+                invoice_promissory_note_data = exist_promissory_note_invoice
+                
             else:
 
                 related_invoice_promissory_note_date = datetime.strptime(
@@ -1319,11 +1335,11 @@ def process_promissory_notes_for_contracts(
                     "exchange_rate_amount": invoice.exchange_rate,
                 }
 
-                generated_data.append(invoice_promissory_note_data)
+                generated_data.append(exist_promissory_note_invoice)
 
-            invoice_promissory_note_data = InvoicePromissoryNote(
-                **exist_promissory_note_invoice
-            )
+                invoice_promissory_note_data = InvoicePromissoryNote(
+                    **exist_promissory_note_invoice
+                )
 
             relationship_payment_invoice.insert_invoice_promissory_notes(
                 invoice_promissory_note_data

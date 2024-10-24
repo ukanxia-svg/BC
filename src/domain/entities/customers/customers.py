@@ -6,6 +6,7 @@ import pendulum
 from domain.entities.base_entity import ModelBase
 from sqlmodel import Field, Relationship, SQLModel
 from typing import TYPE_CHECKING, List, Optional
+from domain.entities.customers.customer_name_regimenfiscal import CustomerNameRegimenFiscal
 from domain.entities.customers.customer_names import CustomerNames
 from domain.utils.constants import SCHEMA_BILLING, TZ
 from domain.entities.customers.shared_customers import SharedCustomers
@@ -112,8 +113,11 @@ class CustomerAccounts(ModelBase, table=True):
 class CustomerRegister(Base):
     customer: Customers
     customer_accounts: List[CustomerAccounts]
-    shared_customer: SharedCustomers
-    customer_names: CustomerNames
+    shared_customer: Optional[SharedCustomers]
+    customer_names: Optional[CustomerNames]
+    customer_names_regimen: Optional[List[CustomerNameRegimenFiscal]]
+    customer_names_list: Optional[List[CustomerNames]]
+    shared_customer_list: Optional[List[SharedCustomers]]
     
 class SubsidiaryCustomerCreditDays(ModelBase, table=True):
     __tablename__ = "subsidiary_customer_class_credit_days"
