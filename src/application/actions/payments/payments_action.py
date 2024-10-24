@@ -1661,14 +1661,6 @@ def delete_relationship_payment_invoice(data, context):
                 )
                 return Err(ErrorMessage.EXIST_PAYMENT_RECEIPT.value)
 
-            if RelationshipPaymentInvoiceRepository(session).validate_PaymentReceipt(
-                payment_id
-            ):
-                logger.error(
-                    f" delete_relationship_payment_invoice: { ErrorMessage.EXIST_PAYMENT_RECEIPT.value}"
-                )
-                return Err(ErrorMessage.EXIST_PAYMENT_RECEIPT.value)
-
             for ids in payment_invoices:
                 payment_invoice_result = RelationshipPaymentInvoiceRepository(
                     session
