@@ -1194,7 +1194,10 @@ def document_cancellation(data, context):
             case DocumentTypes.FACTURA.value:
                 if (not invoice_repository.check_invoice_usage(data["general_cancellation_data"]["document_uuid"]).value):
                     return Err(ErrorCode.INVOICE_ALREADY_USED.value)
-                result = cfdi_repository.cancel_document(data, context, Invoices, Facturas.ENV_CANCELACION.value)
+                elif(data.get("cancellation_type") == "SUST"):
+                    result = cfdi_repository.cancel_document(data, context, Invoices, Facturas.CANCELADA_POR_SUSTITUCION.value)
+                else:
+                    result = cfdi_repository.cancel_document(data, context, Invoices, Facturas.ENV_CANCELACION.value)
             case DocumentTypes.NOTA_CREDITO.value:
                 result = cfdi_repository.cancel_document(data, context, CreditNote, NotasDeCredito.ENV_CANCELACION.value)
             case _:
@@ -1205,7 +1208,8 @@ def document_cancellation(data, context):
                 for r in result:
                     electronic_postmark = electronic_postmark_repository.generate_electronic_postmark_data(
                         postmark_id if postmark_id else uuid7(),
-                        data.get("interfactura_cancellation_data").get("type_doc_uuid")
+                        data.get("interfactura_cancellation_data").get("type_doc_uuid"),
+                        "BAJA"
                     )
                     data["general_cancellation_data"]["request_id"] = electronic_postmark[0]["tracking_folio"]
                     data["interfactura_cancellation_data"]["sat_uuid"] = r["uuid_postmark"]
@@ -1226,7 +1230,8 @@ def document_cancellation(data, context):
 
                 electronic_postmark = electronic_postmark_repository.generate_electronic_postmark_data(
                     postmark_id if postmark_id else uuid7(),
-                    data.get("interfactura_cancellation_data").get("type_doc_uuid")
+                    data.get("interfactura_cancellation_data").get("type_doc_uuid"),
+                    "BAJA"
                 )
 
                 data["general_cancellation_data"]["request_id"] = electronic_postmark[0]["tracking_folio"]
@@ -1245,7 +1250,7 @@ def set_uncollectible(data, context):
     with SessionManager() as session_manager:
         invoice_repository = InvoiceRepository(Invoices, session_manager)
 
-        response = invoice_repository.set_uncollectible(data.get("invoice_id"))
+        response = invoice_repository.set_uncollectible(data.get("invoice_ids"))
 
         DOMAIN_EVENTS["billing-collect.document.set-uncollectible.out"][0]["data"] = (
             deep_type_to_string(data)
