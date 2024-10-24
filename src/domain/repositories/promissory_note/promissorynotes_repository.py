@@ -46,7 +46,7 @@ class PromissoryNoteRepository:
 
     def promissory_note_integration_update(self, promissory_note: ePromissoryNote):
         query = update(ePromissoryNote).where(
-            ePromissoryNote.promissory_note_id == promissory_note.promissory_note_id
+            ePromissoryNote.contract_id == promissory_note.contract_id
         ).values(
             {
                 "consecutive": promissory_note.consecutive,
@@ -56,6 +56,8 @@ class PromissoryNoteRepository:
                 "tax_amount": promissory_note.tax_amount,
                 "tax_id": promissory_note.tax_id,
                 "object_status_id": promissory_note.object_status_id,
+                "settled_amount": promissory_note.settled_amount,
+                "applied_amount": promissory_note.applied_amount,
                 "updated_by": promissory_note.updated_by,
                 "updated_at": promissory_note.updated_at,
             }
