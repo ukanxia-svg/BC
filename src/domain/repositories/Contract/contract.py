@@ -172,6 +172,11 @@ class ContractRepository:
         self.session_manager.session.flush()
 
     def update_contract(self, data: Contract):
+        query = select(Contract).where(Contract.contract_id == data.contract_id)
+        exists_contract = self.session_manager.session.exec(query).all()
+        if not exists_contract:
+            raise Exception("Contract not found")
+        
         query = update(Contract).where(Contract.contract_id == data.contract_id).values(
             short_name=data.short_name,
             long_name=data.long_name,
@@ -196,6 +201,22 @@ class ContractRepository:
             overbill_amount=data.overbill_amount
         )
         self.session_manager.session.execute(query)
+        self.session_manager.session.flush()
+
+    def add_contract_balance(self, data: balances_contracts):
+        query = select(balances_contracts).where(balances_contracts.contract_id == data.contract_id)
+        exists_balance = self.session_manager.session.exec(query).all()
+        if exists_balance:
+            query = update(balances_contracts).where(balances_contracts.contract_id == data.contract_id).values(
+                contract_amount=data.contract_amount,
+                invoiced_amount=data.invoiced_amount,
+                payment_amount=data.payment_amount,
+                settled_amount=data.settled_amount,
+                final_balance_estimated=data.final_balance_estimated
+            )
+            self.session_manager.session.execute(query)
+        else:
+            self.session_manager.session.add(data)
         self.session_manager.session.flush()
 
     def get_available_balance_by_contract(self, filter:FilterContractsByContractId):
