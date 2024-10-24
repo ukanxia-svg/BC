@@ -4,7 +4,7 @@ import time
 import pendulum
 from sqlalchemy import text
 from domain.entities.credit.credit import CfdisRelationship
-from sqlmodel import select
+from sqlmodel import select, and_
 from uuid_extensions import uuid7
 from domain.utils.status_enums import Generico
 from domain.entities.invoice.electronic_postmark import ElectronicPostmark
@@ -161,7 +161,7 @@ class ElectronicPostmarkRepository:
             logger.error(f"Unexpected error: {str(e)}")
         return None
 
-    def generate_electronic_postmark_data(self, id, document_type_id):
+    def generate_electronic_postmark_data(self, id, document_type_id, operation_type = "ALTA"):
         electronic_next_val = self.get_tracking_folio_next()
         if electronic_next_val is None:
             raise ValueError("Failed to get the next tracking folio value")
@@ -176,18 +176,45 @@ class ElectronicPostmarkRepository:
             "cat_document_type_id": str(document_type_id),
         }
 
-        query = select(ElectronicPostmark).where(ElectronicPostmark.cfdi_id == id)
-        previous_register = self.session_manager.session.exec(query).one()
-        if(previous_register):
-            previos_register.object_status_id = Generico.INACTIVO.value
-
         electronic_postmark = ElectronicPostmark(
             electronic_postmark_id=data_electronic_postmark["electronic_postmark_id"],
             cfdi_id=data_electronic_postmark["cfdi_id"],
             tracking_folio=data_electronic_postmark["tracking_folio"],
             cat_document_type_id=data_electronic_postmark["cat_document_type_id"],
+            operation_type=operation_type
         )
-        self.session_manager.session.add(electronic_postmark)
+
+        if(operation_type == "BAJA"):
+            query = select(ElectronicPostmark).where(
+                and_(
+                    ElectronicPostmark.cfdi_id == id,
+                    ElectronicPostmark.operation_type == "ALTA"
+                )
+            )
+            creation_register = self.session_manager.session.exec(query).one()
+            creation_register.object_status_id = Generico.INACTIVO.value
+            electronic_postmark.object_status_id = Generico.ACTIVO.value
+            self.session_manager.session.add(electronic_postmark)
+        else if(operation_type == "REVIVIR"):
+            query = select(ElectronicPostmark).where(
+                and_(
+                    ElectronicPostmark.cfdi_id == id,
+                    ElectronicPostmark.operation_type == "BAJA",
+                    ElectronicPostmark.object_status_id == Generico.ACTIVO.value
+                )
+            )
+            cancellation_register = self.session_manager.session.exec(query).one()
+            cancellation_register.object_status_id = Generico.INACTIVO.value
+            query = select(ElectronicPostmark).where(
+                and_(
+                    ElectronicPostmark.cfdi_id == id,
+                    ElectronicPostmark.operation_type == "ALTA"
+                )
+            )
+            creation_register = self.session_manager.session.exec(query).one()
+            creation_register.object_status_id = Generico.ACTIVO.value
+        else:
+            self.session_manager.session.add(electronic_postmark)
         self.session_manager.session.commit()
 
         return data_electronic_postmark, electronic_next_val

@@ -15,12 +15,14 @@ def set_new_status(data, context):
     with SessionManager() as session_manager:
         cfdis_repository = CFDIRepository(session_manager)
 
-        match(data.get("cat_document_type_id")):
-            case DocumentTypes.FACTURA.value:
-                cfdis_repository.change_status(Invoices, data.get("document_id"), data.get("object_status_id"))
-            case DocumentTypes.NOTA_CREDITO.value:
-                cfdis_repository.change_status(CreditNote, data.get("document_id"), data.get("object_status_id"))
-            case _:
-                return Err(ErrorCode.NOT_SUPPORTED_DOCUMENT.value)
+        for document_id in data.get("document_ids"):
+            match(data.get("cat_document_type_id")):
+                case DocumentTypes.FACTURA.value:
+                    cfdis_repository.change_status(Invoices, document_id, data.get("object_status_id"))
+                case DocumentTypes.NOTA_CREDITO.value:
+                    cfdis_repository.change_status(CreditNote, document_id, data.get("object_status_id"))
+                case _:
+                    return Err(ErrorCode.NOT_SUPPORTED_DOCUMENT.value)
+            generate_electronic_postmark_data(document_id, data.get("cat_document_type_id"), True, "REVIVIR")
 
         return Ok("Changed status")
