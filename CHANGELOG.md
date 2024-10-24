@@ -1,3 +1,11 @@
+## 0.113.2 (2024-10-24)
+
+### Fix
+
+- **CU_Validacion-Desaplicar-Pago-Complemento_SAMP**: Se quita el codigo duplicado
+- **CU_Validacion-Desaplicar-Pago-Complemento_SAMP**: Se Añade la validadición para desaplicación de pagos con complementos
+- **CU_Cambio-Numero-Cantidad-Texto_SAMP**: Se añade la validación para la desaplicación de Pagos y el complemento activo
+
 ## 0.113.1 (2024-10-24)
 
 ### Fix
