@@ -195,7 +195,7 @@ class ElectronicPostmarkRepository:
             creation_register.object_status_id = Generico.INACTIVO.value
             electronic_postmark.object_status_id = Generico.ACTIVO.value
             self.session_manager.session.add(electronic_postmark)
-        else if(operation_type == "REVIVIR"):
+        elif(operation_type == "REVIVIR"):
             query = select(ElectronicPostmark).where(
                 and_(
                     ElectronicPostmark.cfdi_id == id,
