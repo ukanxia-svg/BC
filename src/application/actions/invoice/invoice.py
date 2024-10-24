@@ -789,7 +789,6 @@ def flight_plane_create(
             cat_sansa_rate_id
         )
 
-        # SE OBTIENEN LOS VALORES
         fact_flight_date = data_flight_plan.flight_date
         fact_arrival_hour = datetime.strptime(
             fact_flight_date + " " + data_flight_plan.arrival_hour, "%d-%m-%Y %H:%M"
@@ -811,8 +810,7 @@ def flight_plane_create(
         fact_rate_overnight = int(data_cat_sansa_rates.overnight)
         fact_discount = data_cat_sansa_rates.discount
         exchange_rate = float(exchange_rate)
-
-        # HACIENDO LOS CALCULOS
+ 
         total_minuts = hour_rate / 60
         if fact_arrival_hour < fact_checkin_hour:
             fact_arrival_hour += timedelta(days=1)
@@ -836,8 +834,7 @@ def flight_plane_create(
         amount_iva = amount_subtotal * 0.16
         amount_total = (amount_subtotal + amount_iva) * exchange_rate
 
-        try:
-            # FLIGHT PLAN
+        try: 
             data_flight_plan.flight_plan_id = uuid7()
             data_flight_plan.invoice_id = invoice_id
             data_flight_plan.invoice_detail_id = detail.invoice_detail_id
@@ -847,7 +844,6 @@ def flight_plane_create(
             data_flight_plan.created_by = email
             data_flight_plan.updated_by = email
             repository.insert(data_flight_plan)
-
             return Ok("Flight Plan created successful")
         except Exception as e:
             return Err(ErrorCode.EVENT_NOT_FOUND.value)
