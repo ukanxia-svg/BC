@@ -1,3 +1,11 @@
+## 0.113.4 (2024-10-25)
+
+### Fix
+
+- correccion de busqueda de coincidencias por nombre, short name y long name
+- se pone un order by por asc name en los catalogos
+- optimizacion de consulta de catalogos
+
 ## 0.113.3 (2024-10-25)
 
 ### Fix
