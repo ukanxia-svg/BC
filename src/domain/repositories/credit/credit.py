@@ -54,7 +54,7 @@ class CreditNoteRepository:
 
     def credit_note_add(self, creditNote: CreditNote):
         creditNote.created_at = pendulum.now(tz=TZ)
-        creditNote.credit_note_date =  str(pendulum.now(tz=TZ).format("DD/MM/YYYY"))
+        creditNote.credit_note_date =  pendulum.now(tz=TZ)
         creditNote.object_status_id = NotasDeCredito.PENDIENTE_DE_RELACIONAR.value
 
         self.session_manager.session.add(creditNote)
