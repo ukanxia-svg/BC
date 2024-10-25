@@ -789,7 +789,6 @@ def flight_plane_create(
             cat_sansa_rate_id
         )
 
-        # SE OBTIENEN LOS VALORES
         fact_flight_date = data_flight_plan.flight_date
         fact_arrival_hour = datetime.strptime(
             fact_flight_date + " " + data_flight_plan.arrival_hour, "%d-%m-%Y %H:%M"
@@ -811,8 +810,7 @@ def flight_plane_create(
         fact_rate_overnight = int(data_cat_sansa_rates.overnight)
         fact_discount = data_cat_sansa_rates.discount
         exchange_rate = float(exchange_rate)
-
-        # HACIENDO LOS CALCULOS
+ 
         total_minuts = hour_rate / 60
         if fact_arrival_hour < fact_checkin_hour:
             fact_arrival_hour += timedelta(days=1)
@@ -836,8 +834,7 @@ def flight_plane_create(
         amount_iva = amount_subtotal * 0.16
         amount_total = (amount_subtotal + amount_iva) * exchange_rate
 
-        try:
-            # FLIGHT PLAN
+        try: 
             data_flight_plan.flight_plan_id = uuid7()
             data_flight_plan.invoice_id = invoice_id
             data_flight_plan.invoice_detail_id = detail.invoice_detail_id
@@ -847,7 +844,6 @@ def flight_plane_create(
             data_flight_plan.created_by = email
             data_flight_plan.updated_by = email
             repository.insert(data_flight_plan)
-
             return Ok("Flight Plan created successful")
         except Exception as e:
             return Err(ErrorCode.EVENT_NOT_FOUND.value)
@@ -1198,7 +1194,10 @@ def document_cancellation(data, context):
             case DocumentTypes.FACTURA.value:
                 if (not invoice_repository.check_invoice_usage(data["general_cancellation_data"]["document_uuid"]).value):
                     return Err(ErrorCode.INVOICE_ALREADY_USED.value)
-                result = cfdi_repository.cancel_document(data, context, Invoices, Facturas.ENV_CANCELACION.value)
+                elif(data.get("cancellation_type") == "SUST"):
+                    result = cfdi_repository.cancel_document(data, context, Invoices, Facturas.CANCELADA_POR_SUSTITUCION.value)
+                else:
+                    result = cfdi_repository.cancel_document(data, context, Invoices, Facturas.ENV_CANCELACION.value)
             case DocumentTypes.NOTA_CREDITO.value:
                 result = cfdi_repository.cancel_document(data, context, CreditNote, NotasDeCredito.ENV_CANCELACION.value)
             case _:
@@ -1209,7 +1208,8 @@ def document_cancellation(data, context):
                 for r in result:
                     electronic_postmark = electronic_postmark_repository.generate_electronic_postmark_data(
                         postmark_id if postmark_id else uuid7(),
-                        data.get("interfactura_cancellation_data").get("type_doc_uuid")
+                        data.get("interfactura_cancellation_data").get("type_doc_uuid"),
+                        "BAJA"
                     )
                     data["general_cancellation_data"]["request_id"] = electronic_postmark[0]["tracking_folio"]
                     data["interfactura_cancellation_data"]["sat_uuid"] = r["uuid_postmark"]
@@ -1230,7 +1230,8 @@ def document_cancellation(data, context):
 
                 electronic_postmark = electronic_postmark_repository.generate_electronic_postmark_data(
                     postmark_id if postmark_id else uuid7(),
-                    data.get("interfactura_cancellation_data").get("type_doc_uuid")
+                    data.get("interfactura_cancellation_data").get("type_doc_uuid"),
+                    "BAJA"
                 )
 
                 data["general_cancellation_data"]["request_id"] = electronic_postmark[0]["tracking_folio"]
@@ -1249,7 +1250,7 @@ def set_uncollectible(data, context):
     with SessionManager() as session_manager:
         invoice_repository = InvoiceRepository(Invoices, session_manager)
 
-        response = invoice_repository.set_uncollectible(data.get("invoice_id"))
+        response = invoice_repository.set_uncollectible(data.get("invoice_ids"))
 
         DOMAIN_EVENTS["billing-collect.document.set-uncollectible.out"][0]["data"] = (
             deep_type_to_string(data)

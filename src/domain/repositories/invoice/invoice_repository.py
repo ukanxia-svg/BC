@@ -1119,6 +1119,7 @@ class InvoiceRepository(BaseRepository):
                 InvoiceFixData.customer_id,
                 InvoiceFixData.rfc,
                 InvoiceFixData.formatted_folio,
+                ObjectStatus.object_status_id,
                 CatStatus.name.label("status"),
                 CatMonedaSat.name.label("currency"),
                 CatMonedaSat.short_name.label("cat_moneda_sat"),
@@ -1188,6 +1189,7 @@ class InvoiceRepository(BaseRepository):
                 ElectronicPostmark.document_name,
                 ElectronicPostmark.uuid_postmark,
                 ElectronicPostmark.tracking_folio,
+                ObjectStatus.object_status_id
             )
         )
 
@@ -1630,16 +1632,17 @@ class InvoiceRepository(BaseRepository):
             for item in self.session_manager.session.execute(final_query).all()
         ]
 
-    def set_uncollectible(self, invoice_id):
-        query = select(Invoices).where(Invoices.invoice_id == invoice_id)
-        current_invoice = self.session_manager.session.exec(query).one()
+    def set_uncollectible(self, invoice_ids):
+        for invoice_id in invoice_ids:
+            query = select(Invoices).where(Invoices.invoice_id == invoice_id)
+            current_invoice = self.session_manager.session.exec(query).one()
 
-        if(Facturas.COBRABLE.value == deep_type_to_string(current_invoice.receivable_class_id)):
-            current_invoice.receivable_class_id = Facturas.INCOBRABLE.value
-            return("INCOBRABLE")
-        else:
-            current_invoice.receivable_class_id = Facturas.COBRABLE.value
-            return("COBRABLE")
+            if(Facturas.COBRABLE.value == deep_type_to_string(current_invoice.receivable_class_id)):
+                current_invoice.receivable_class_id = Facturas.INCOBRABLE.value
+            else:
+                current_invoice.receivable_class_id = Facturas.COBRABLE.value
+        self.session_manager.session.commit()
+        return Ok("Uncollectible done")
 
 class InvoiceFixDataRepository(BaseRepository):
     def __init__(self, model, session) -> None:

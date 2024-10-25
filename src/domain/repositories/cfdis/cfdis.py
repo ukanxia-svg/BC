@@ -4,6 +4,7 @@ from domain.utils.constants import TZ
 from domain.entities.credit.credit import CfdisRelationship
 from domain.entities.invoice.electronic_postmark import ElectronicPostmark
 from domain.entities.catalogs.cat_motivocancelacion_sat import CatMotivocancelacionSat
+from domain.utils.constants import ErrorCode
 
 class CFDIRepository:
     def __init__(self, session_manager) -> None:
@@ -24,8 +25,12 @@ class CFDIRepository:
             self.session_manager.session.delete(cfdi_relationship)
             self.session_manager.session.commit()
 
+    def change_status(self, entity, document_id, new_status):
+        current_document = self.session_manager.session.get(entity, document_id)
+        current_document.object_status_id = new_status
+
     def get_cfdi_related_documents(self, data, entity):
-        current_invoice = self.session_manager.session.get(entity, data.get("cfdi_id"))
+        current_document = self.session_manager.session.get(entity, data.get("cfdi_id"))
 
         query = select(CfdisRelationship).where(CfdisRelationship.document_id == data.get("cfdi_id"))
         new_uuid = []
@@ -40,7 +45,7 @@ class CFDIRepository:
         query = select(
             Company.issuing_company_id
         ).where(
-            Company.company_id == current_invoice.company_id
+            Company.company_id == current_document.company_id
         )
         issuing_company_id = self.session_manager.session.exec(query).first()
         
