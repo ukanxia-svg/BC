@@ -1,3 +1,9 @@
+## 0.113.6 (2024-10-25)
+
+### Fix
+
+- **se-eliminan-object-status-sin-uso**: se elimina object_status
+
 ## 0.113.5 (2024-10-25)
 
 ### Fix
