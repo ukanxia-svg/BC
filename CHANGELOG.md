@@ -1,3 +1,47 @@
+## 0.113.4 (2024-10-25)
+
+### Fix
+
+- correccion de busqueda de coincidencias por nombre, short name y long name
+- se pone un order by por asc name en los catalogos
+- optimizacion de consulta de catalogos
+
+## 0.113.3 (2024-10-25)
+
+### Fix
+
+- **date**: date format is changed
+- **86duz6e1d**: process to pagination fixed
+- **86duz6e1d**: date and forma_pago_entity are changed
+
+## 0.113.2 (2024-10-24)
+
+### Fix
+
+- **CU_Validacion-Desaplicar-Pago-Complemento_SAMP**: Se quita el codigo duplicado
+- **CU_Validacion-Desaplicar-Pago-Complemento_SAMP**: Se Añade la validadición para desaplicación de pagos con complementos
+- **CU_Cambio-Numero-Cantidad-Texto_SAMP**: Se añade la validación para la desaplicación de Pagos y el complemento activo
+
+## 0.113.1 (2024-10-24)
+
+### Fix
+
+- Syntax error
+- Upgrade version
+- Fixes for revive and non collectible functions
+- Updates for uncollectable invoices
+
+## 0.113.0 (2024-10-24)
+
+### Feat
+
+- replica de contratos y pagares con nuevos campos
+- integracion, guardado de contrato con montos en tabla de balances
+
+### Fix
+
+- actualizacion de la version de protobus
+
 ## 0.112.4 (2024-10-24)
 
 ### Fix

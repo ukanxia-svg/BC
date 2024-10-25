@@ -261,7 +261,7 @@ def create_data_set_send(
         iva_entity = repository.get_data_by_id(CatTaxes, iva_id)
 
         forma_pago_id = credit_note.cat_formapago_sat_id
-        forma_pago_entity = repository.get_data_by_id(CatFormaPagoSat, forma_pago_id)
+        forma_pago_entity = repository.get_data_by_id(CatFormaPagoSat, forma_pago_id) if forma_pago_id else ''
 
         metodo_pago_id = credit_note.cat_metodopago_sat_id
         metodo_pago_entity = repository.get_data_by_id(CatMetodoPagoSat, metodo_pago_id)
