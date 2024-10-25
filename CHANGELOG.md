@@ -1,3 +1,9 @@
+## 0.113.5 (2024-10-25)
+
+### Fix
+
+- creacion de contrato, validacion de llenado de direcciones de cliente (codigo)
+
 ## 0.113.4 (2024-10-25)
 
 ### Fix
