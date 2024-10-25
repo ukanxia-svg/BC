@@ -8,7 +8,7 @@ from domain.entities.invoice.subsidiary_invoice_types import SubsidiaryInvoiceTy
 from domain.entities.catalogs.cat_invoice_subcategories import CatInvoiceSubTypes
 from domain.entities.catalogs.cat_invoice_operation_class import CatInvoiceOperationClass
 
-from sqlmodel import Session, select, or_, func
+from sqlmodel import Session, select, or_, func, literal
 from typing import List, Optional
 from datetime import datetime
 
@@ -77,11 +77,11 @@ class CatalogsRepository:
                             | model_class.destiny_code.ilike(f"%{searchName}%")
                             )
                     else:
-                        search_conditions = (
-                        model_class.short_name.ilike(f"%{searchName}%")
-                        | model_class.long_name.ilike(f"%{searchName}%")
-                        | model_class.name.ilike(f"%{searchName}%")
-                        )
+                        search_conditions = or_(
+                            model_class.long_name.ilike(f"%{searchName}%") if hasattr(model_class, 'long_name') else literal(False),
+                            model_class.short_name.ilike(f"%{searchName}%") if hasattr(model_class, 'short_name') else literal(False),
+                            model_class.name.ilike(f"%{searchName}%")
+                            )
                         
                     query = query.where(search_conditions)
 
