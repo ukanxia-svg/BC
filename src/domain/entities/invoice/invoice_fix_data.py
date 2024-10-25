@@ -32,7 +32,6 @@ class InvoiceFixData(ModelBase, table=True):
     cie_sap : str = Field(default=None)
     customer_name_id : uuid.UUID = Field(default=None)
     customer_address_id : uuid.UUID = Field(default=None)
-    object_status_id : uuid.UUID = Field(default=None)
     formatted_folio: str = Field(default=None)
     country_sat_key: str = Field(default=None)
 
