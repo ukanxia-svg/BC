@@ -24,3 +24,5 @@ class PromissoryNote(ModelBase, table=True):
     settled: Optional[int] = Field(default=None)
     record_date: Optional[datetime.datetime] = Field(default=None)
     expiration_date: Optional[datetime.datetime] = Field(default=None)
+    settled_amount: Optional[int] = Field(default=None)
+    applied_amount: Optional[int] = Field(default=None)

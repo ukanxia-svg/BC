@@ -1,3 +1,77 @@
+## 0.113.2 (2024-10-24)
+
+### Fix
+
+- **CU_Validacion-Desaplicar-Pago-Complemento_SAMP**: Se quita el codigo duplicado
+- **CU_Validacion-Desaplicar-Pago-Complemento_SAMP**: Se Añade la validadición para desaplicación de pagos con complementos
+- **CU_Cambio-Numero-Cantidad-Texto_SAMP**: Se añade la validación para la desaplicación de Pagos y el complemento activo
+
+## 0.113.1 (2024-10-24)
+
+### Fix
+
+- Syntax error
+- Upgrade version
+- Fixes for revive and non collectible functions
+- Updates for uncollectable invoices
+
+## 0.113.0 (2024-10-24)
+
+### Feat
+
+- replica de contratos y pagares con nuevos campos
+- integracion, guardado de contrato con montos en tabla de balances
+
+### Fix
+
+- actualizacion de la version de protobus
+
+## 0.112.4 (2024-10-24)
+
+### Fix
+
+- **nueva-version-dev**: nueva version dev
+- **se-eliminan-campos-innecesarios**: se eliminan campos no utilizados
+
+## 0.112.3 (2024-10-24)
+
+### Fix
+
+- cambios en clientes hijos para aceptar valores preferentes
+- actualizacion de clientes desde negotiation con nuevo esquema de protos
+- creacion de clientes desde negotiation con nuevo esquema de protos
+
+### Refactor
+
+- cabios en clientes internos y padres
+
+## 0.112.2 (2024-10-23)
+
+### Fix
+
+- **CU-86duv3um6-bug-traking-pagos-accounting-JoseErnestoSamano**: Se suben cambios paras correcion en la insersion de pagares en la app de pago factura
+
+## 0.112.1 (2024-10-23)
+
+### Fix
+
+- **CU-86duv3um6-bug-traking-pagos-accounting-JoseErnestoSamano**: se sube na correccion en el codigo
+- **CU-86duv3um6-bug-traking-pagos-accounting-JoseErnestoSamano**: Se sube la coirreccion de los pagares en la aplicacion pago factura
+
+## 0.112.0 (2024-10-22)
+
+### Feat
+
+- **ds-protobus-version**: ds-protobus version is changed
+- **86duxrnzh**: Credit note pagination is added
+- **86duxrnzh**: pagination process
+
+### Fix
+
+- **Extra-code-is-deleted**: Extra code is deleted
+- **print-is-deleted**: print is deleted
+- **space**: deleted space
+
 ## 0.111.5 (2024-10-22)
 
 ### Fix

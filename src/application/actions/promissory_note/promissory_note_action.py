@@ -454,7 +454,7 @@ def promissory_note_integration_replica_create(data, context):
         
         if "contract_integration_id" in promissory_note:
             promissory_note["contract_id"] = promissory_note.pop("contract_integration_id")
-        
+
         promissory_note["created_at"] = pendulum.now(tz=TZ)
         promissory_note["created_by"] = usuario
 

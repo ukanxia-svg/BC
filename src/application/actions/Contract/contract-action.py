@@ -1,5 +1,6 @@
 import logging
 from sqlalchemy.exc import IntegrityError
+from domain.entities.contracts.balances_contracts import balances_contracts
 from domain.utils.constants import ErrorCode
 
 import pendulum
@@ -19,6 +20,7 @@ from domain.entities.contracts.contracts import Contract
 from domain.entities.contracts.contracts_invoice import ContractsInvoice
 from domain.entities.filter import FilterContractsByCompanyClientYear
 from domain.entities.filter import FilterContractsByContractId
+from uuid_extensions import uuid7
 
 
 logger = logging.getLogger(__name__)
@@ -102,8 +104,6 @@ def update_contract_id(data, context):
             return Err({'message': str(e)})
 
 
-
-
 @register_action("negotiation.contracts-clone-integration.created")
 def integration_contract_create(data, context):
     try:
@@ -119,12 +119,26 @@ def integration_contract_create(data, context):
         if ("contract_integration_id" in contract):
             contract["contract_id"] = contract["contract_integration_id"]
 
+        creation_date = pendulum.now(tz=TZ)
+        balance_contract = balances_contracts(**{
+            "balance_contract_id": uuid7(),
+            "contract_id": contract["contract_id"],
+            "object_status_id": contract["object_status_id"],
+            "contract_amount": contract["amount"],
+            "invoiced_amount": contract["invoiced_amount"],
+            "payment_amount": contract["payed_amount"],
+            "settled_amount": contract["settled_amount"],
+            "created_by": usuario,
+            "created_at": creation_date,
+        })
+
         data_contract = Contract(**contract)
         with SessionManager() as session_manager:
             data_contract.created_by = usuario
-            data_contract.created_at = pendulum.now(tz=TZ)
+            data_contract.created_at = creation_date
             contract_repo = ContractRepository(session_manager)
             contract_repo.create_contract(data_contract)
+            contract_repo.add_contract_balance(balance_contract)
             return Ok("Contract created successfully")
     except Exception as e:
         return Err(f"Error creating contract: {e}")
@@ -141,15 +155,27 @@ def negotiation_contract_create(data, context):
             contract = data['contracts_integration']
         if not "business_area_id" in contract:
             raise Exception(f"{ErrorCode.INVALID_DATA}: business_area_id is required")
-        if ("contract_integration_id" in contract):
-            contract["contract_id"] = contract["contract_integration_id"]
+
+        creation_date = pendulum.now(tz=TZ)
+        balance_contract = balances_contracts(**{
+            "balance_contract_id": uuid7(),
+            "contract_id": contract["contract_id"],
+            "object_status_id": contract["object_status_id"],
+            "contract_amount": contract["amount"],
+            "invoiced_amount": contract["invoiced_amount"],
+            "payment_amount": contract["payed_amount"],
+            "settled_amount": contract["settled_amount"],
+            "created_by": usuario,
+            "created_at": creation_date,
+        })
 
         data_contract = Contract(**contract)
         with SessionManager() as session_manager:
             data_contract.created_by = usuario
-            data_contract.created_at = pendulum.now(tz=TZ)
+            data_contract.created_at = creation_date
             contract_repo = ContractRepository(session_manager)
             contract_repo.create_contract(data_contract)
+            contract_repo.add_contract_balance(balance_contract)
             return Ok("Contract created successfully")
     except Exception as e:
         return Err(f"Error creating contract: {e}")
@@ -164,15 +190,30 @@ def integration_contract_update(data, context):
             contract = data['contract']
         elif 'contracts_integration' in data:
             contract = data['contracts_integration']
+        if not "business_area_id" in contract:
+            raise Exception(f"{ErrorCode.INVALID_DATA}: business_area_id is required")
         if ("contract_integration_id" in contract):
             contract["contract_id"] = contract["contract_integration_id"]
 
+        creation_date = pendulum.now(tz=TZ)
+        balance_contract = balances_contracts(**{
+            "balance_contract_id": uuid7(),
+            "contract_id": contract["contract_id"],
+            "object_status_id": contract["object_status_id"],
+            "contract_amount": contract["amount"],
+            "invoiced_amount": contract["invoiced_amount"],
+            "payment_amount": contract["payed_amount"],
+            "settled_amount": contract["settled_amount"],
+            "created_by": usuario,
+            "created_at": creation_date,
+        })
         data_contract = Contract(**contract)
         with SessionManager() as session_manager:
             data_contract.updated_by = usuario
-            data_contract.updated_at = pendulum.now(tz=TZ)
+            data_contract.updated_at = creation_date
             contract_repo = ContractRepository(session_manager)
             contract_repo.update_contract(data_contract)
+            contract_repo.add_contract_balance(balance_contract)
             return Ok("Contract updated successfully")
     except Exception as e:
         return Err(f"Error updating contract: {e}")
@@ -187,15 +228,28 @@ def negotiation_contract_update(data, context):
             contract = data['contract']
         elif 'contracts_integration' in data:
             contract = data['contracts_integration']
-        if ("contract_integration_id" in contract):
-            contract["contract_id"] = contract["contract_integration_id"]
+        if not "business_area_id" in contract:
+            raise Exception(f"{ErrorCode.INVALID_DATA}: business_area_id is required")
 
+        creation_date = pendulum.now(tz=TZ)
+        balance_contract = balances_contracts(**{
+            "balance_contract_id": uuid7(),
+            "contract_id": contract["contract_id"],
+            "object_status_id": contract["object_status_id"],
+            "contract_amount": contract["amount"],
+            "invoiced_amount": contract["invoiced_amount"],
+            "payment_amount": contract["payed_amount"],
+            "settled_amount": contract["settled_amount"],
+            "created_by": usuario,
+            "created_at": creation_date,
+        })
         data_contract = Contract(**contract)
         with SessionManager() as session_manager:
             data_contract.updated_by = usuario
-            data_contract.updated_at = pendulum.now(tz=TZ)
+            data_contract.updated_at = creation_date
             contract_repo = ContractRepository(session_manager)
             contract_repo.update_contract(data_contract)
+            contract_repo.add_contract_balance(balance_contract)
             return Ok("Contract updated successfully")
     except Exception as e:
         return Err(f"Error updating contract: {e}")

@@ -944,6 +944,7 @@ class InvoiceRepository(BaseRepository):
                 InvoiceFixData.cp,
                 InvoiceFixData.domicilio,
                 InvoiceFixData.formatted_folio,
+                ObjectStatus.object_status_id,
                 CatStatus.name.label("status"),
                 CatMonedaSat.name.label("currency"),
                 CatMonedaSat.short_name.label("cat_moneda_sat"),
@@ -1019,6 +1020,7 @@ class InvoiceRepository(BaseRepository):
                 ElectronicPostmark.uuid_postmark,
                 ElectronicPostmark.tracking_folio,
                 CatRegimenfiscalSat.cat_regimenfiscal_sat_id,
+                ObjectStatus.object_status_id
             )
         )
 
@@ -1086,7 +1088,7 @@ class InvoiceRepository(BaseRepository):
         CatTaxesIva = aliased(CatTaxes, name="cat_taxes_iva")
         CatTaxesIeps = aliased(CatTaxes, name="cat_taxes_ieps")
         CatTaxesWithheldIva = aliased(CatTaxes, name="cat_taxes_withheld_iva")
-
+        
         query = (
             select(
                 Invoices.invoice_id.label("invoice_id"),
@@ -1156,26 +1158,23 @@ class InvoiceRepository(BaseRepository):
             .join(
                 InvoiceDetails,
                 Invoices.invoice_id == InvoiceDetails.invoice_id,
-                isouter=True,
             )
-            .join(
+            .join(CatTaxes, Invoices.iva_cat_taxes_id == CatTaxes.cat_tax_id)
+            .outerjoin(
                 CatTaxesIva,
                 Invoices.iva_cat_taxes_id == CatTaxesIva.cat_tax_id,
-                isouter=True,
             )
-            .join(
+            .outerjoin(
                 CatTaxesIeps,
                 InvoiceDetails.ieps_cat_taxes_id == CatTaxesIeps.cat_tax_id,
-                isouter=True,
             )
-            .join(
+            .outerjoin(
                 CatTaxesWithheldIva,
                 InvoiceDetails.withheld_iva_cat_taxes_id
                 == CatTaxesWithheldIva.cat_tax_id,
-                isouter=True,
             )
         )
-
+        
         if filter.date_init:
             date_init = datetime.strptime(filter.date_init, "%d/%m/%Y")
             query = query.where(Invoices.date_invoice >= date_init)
@@ -1185,16 +1184,25 @@ class InvoiceRepository(BaseRepository):
                 filter.date_end + " 23:59:59.999999-0600", "%d/%m/%Y %H:%M:%S.%f%z"
             )
             query = query.where(Invoices.date_invoice <= date_end)
-
-        raw_invoices = self.session.session.execute(query).all()
-
-        invoices = []
-        for item in raw_invoices:
-            invoice_dict = item._asdict()
-            invoices.append(invoice_dict)
-        if len(invoices) > 0:
-            updated_invoices = []
-            for item in invoices:
+         
+        per_page = int(filter.page_size) if filter.page_size > 0 else 5
+        page = int(filter.page) if filter.page > 0 else 1
+                         
+        pagination = PaginationTest(
+            session=self.session.session,
+            query=query,
+            page=page,
+            per_page=per_page,
+        )
+        
+        invoices_list = []
+        for invoice in pagination.items:
+            invoice_data = invoice._asdict()
+            invoices_list.append(invoice_data)
+        
+        updated_invoices = []
+        if len(invoices_list) > 0:
+            for item in invoices_list:
                 balance, total = InvoiceBalanceRepository(
                     self.session.session
                 ).calc_invoice_balance(item.get("invoice_id"))
@@ -1203,7 +1211,18 @@ class InvoiceRepository(BaseRepository):
                     item["balance"] = balance
                     updated_invoices.append(item)
 
-        return updated_invoices
+        result = {
+            "total_records": pagination.total_records,
+            "page": pagination.page,
+            "per_page": pagination.per_page,
+            "total_pages": pagination.total_pages,
+            "next_page": pagination.next_page,
+            "prev_page": pagination.prev_page,
+            "has_next": pagination.has_next,
+            "has_prev": pagination.has_prev,
+            "data": updated_invoices,
+        }
+        return result
 
     def get_object_status_ids(self):
         query = select(ObjectStatus.object_status_id, CatStatus.name).join(
@@ -1465,16 +1484,17 @@ class InvoiceRepository(BaseRepository):
             for item in self.session_manager.session.execute(final_query).all()
         ]
 
-    def set_uncollectible(self, invoice_id):
-        query = select(Invoices).where(Invoices.invoice_id == invoice_id)
-        current_invoice = self.session_manager.session.exec(query).one()
+    def set_uncollectible(self, invoice_ids):
+        for invoice_id in invoice_ids:
+            query = select(Invoices).where(Invoices.invoice_id == invoice_id)
+            current_invoice = self.session_manager.session.exec(query).one()
 
-        if(Facturas.COBRABLE.value == deep_type_to_string(current_invoice.receivable_class_id)):
-            current_invoice.receivable_class_id = Facturas.INCOBRABLE.value
-            return("INCOBRABLE")
-        else:
-            current_invoice.receivable_class_id = Facturas.COBRABLE.value
-            return("COBRABLE")
+            if(Facturas.COBRABLE.value == deep_type_to_string(current_invoice.receivable_class_id)):
+                current_invoice.receivable_class_id = Facturas.INCOBRABLE.value
+            else:
+                current_invoice.receivable_class_id = Facturas.COBRABLE.value
+        self.session_manager.session.commit()
+        return Ok("Uncollectible done")
 
 class InvoiceFixDataRepository(BaseRepository):
     def __init__(self, model, session) -> None:
