@@ -1,3 +1,11 @@
+## 0.113.3 (2024-10-25)
+
+### Fix
+
+- **date**: date format is changed
+- **86duz6e1d**: process to pagination fixed
+- **86duz6e1d**: date and forma_pago_entity are changed
+
 ## 0.113.2 (2024-10-24)
 
 ### Fix

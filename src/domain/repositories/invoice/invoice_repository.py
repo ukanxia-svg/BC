@@ -1097,10 +1097,10 @@ class InvoiceRepository(BaseRepository):
                 Invoices.object_status_id,
                 Invoices.company_id,
                 Invoices.subsidiary_id,
-                Invoices.product_id,
+                # Invoices.product_id,
                 Invoices.date_invoice,
                 Invoices.date_create,
-                Invoices.date_upgrade,
+                # Invoices.date_upgrade,
                 Invoices.subtotal,
                 Invoices.total,
                 Invoices.iva_amount,
@@ -1112,13 +1112,13 @@ class InvoiceRepository(BaseRepository):
                 Invoices.cat_metodopago_sat_id,
                 Invoices.cat_formapago_sat_id,
                 Invoices.cat_moneda_sat_id,
-                Invoices.business_area,
-                Invoices.observations,
+                # Invoices.business_area,
+                # Invoices.observations,
                 Invoices.exchange_rate,
                 Invoices.payment_condition,
                 Invoices.cost_center,
                 Invoices.is_electronic,
-                Invoices.requesting_user,
+                # Invoices.requesting_user,
                 Invoices.discount,
                 Invoices.cat_invoice_outer_id_id,
                 Invoices.type_retained,
@@ -1133,46 +1133,21 @@ class InvoiceRepository(BaseRepository):
                 CatTaxesWithheldIva.tax_percentage.label("withheld_iva_percentage"),
             )
             .select_from(Invoices)
-            .join(
-                Customers, Invoices.customer_id == Customers.customer_id, isouter=True
-            )
-            .join(
-                CatMonedaSat,
-                Invoices.cat_moneda_sat_id == CatMonedaSat.cat_moneda_sat_id,
-                isouter=True,
-            )
-            .join(
-                ObjectStatus,
-                Invoices.object_status_id == ObjectStatus.object_status_id,
-                isouter=True,
-            )
+            .join(Customers, Invoices.customer_id == Customers.customer_id, isouter=True)
+            .join(CatMonedaSat, Invoices.cat_moneda_sat_id == CatMonedaSat.cat_moneda_sat_id, isouter=True)
+            .join(ObjectStatus, Invoices.object_status_id == ObjectStatus.object_status_id, isouter=True)
+            .join(CatStatus, ObjectStatus.cat_status_id == CatStatus.cat_status_id, isouter=True)
+            .join(InvoiceDetails, Invoices.invoice_id == InvoiceDetails.invoice_id, isouter=True)
+            .outerjoin(CatTaxesIva, Invoices.iva_cat_taxes_id == CatTaxesIva.cat_tax_id)
+            .outerjoin(CatTaxesIeps, InvoiceDetails.ieps_cat_taxes_id == CatTaxesIeps.cat_tax_id)
+            .outerjoin(CatTaxesWithheldIva, InvoiceDetails.withheld_iva_cat_taxes_id == CatTaxesWithheldIva.cat_tax_id)
             .where(
-                (Invoices.object_status_id == Facturas.PENDIENTE_DE_PAGO.value)
-                | (Invoices.object_status_id == Facturas.PAGADA_PARCIALMENTE.value)
+                (Invoices.customer_id == filter.customer_id) &
+                (Invoices.company_id == filter.company_id) &
+                ((Invoices.object_status_id == Facturas.PENDIENTE_DE_PAGO.value) |
+                (Invoices.object_status_id == Facturas.PAGADA_PARCIALMENTE.value))
             )
-            .join(
-                CatStatus,
-                ObjectStatus.cat_status_id == CatStatus.cat_status_id,
-                isouter=True,
-            )
-            .join(
-                InvoiceDetails,
-                Invoices.invoice_id == InvoiceDetails.invoice_id,
-            )
-            .join(CatTaxes, Invoices.iva_cat_taxes_id == CatTaxes.cat_tax_id)
-            .outerjoin(
-                CatTaxesIva,
-                Invoices.iva_cat_taxes_id == CatTaxesIva.cat_tax_id,
-            )
-            .outerjoin(
-                CatTaxesIeps,
-                InvoiceDetails.ieps_cat_taxes_id == CatTaxesIeps.cat_tax_id,
-            )
-            .outerjoin(
-                CatTaxesWithheldIva,
-                InvoiceDetails.withheld_iva_cat_taxes_id
-                == CatTaxesWithheldIva.cat_tax_id,
-            )
+            .distinct() 
         )
         
         if filter.date_init:
@@ -1184,7 +1159,11 @@ class InvoiceRepository(BaseRepository):
                 filter.date_end + " 23:59:59.999999-0600", "%d/%m/%Y %H:%M:%S.%f%z"
             )
             query = query.where(Invoices.date_invoice <= date_end)
-         
+        if filter.company_id is not None:
+            query = query.where(Invoices.company_id == filter.company_id)
+        if filter.customer_id is not None:
+            query = query.where(Invoices.customer_id == filter.customer_id)
+            
         per_page = int(filter.page_size) if filter.page_size > 0 else 5
         page = int(filter.page) if filter.page > 0 else 1
                          
