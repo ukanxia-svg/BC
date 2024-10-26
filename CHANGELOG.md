@@ -1,3 +1,9 @@
+## 0.113.7 (2024-10-26)
+
+### Fix
+
+- **CU-86duv3um6-bug-traking-pagos-accounting-JoseErnestoSamano**: Se corrige calculo de balance en pagares
+
 ## 0.113.6 (2024-10-25)
 
 ### Fix
