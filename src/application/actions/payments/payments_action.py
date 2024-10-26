@@ -1271,8 +1271,6 @@ def process_promissory_notes_for_contracts(
         )
 
         new_amount_related = amount_related
-        
-        
 
         for promissory_note in promissory_notes:
 
@@ -1282,7 +1280,7 @@ def process_promissory_notes_for_contracts(
                 return generated_data
 
             balance = float(promissory_note.get("balance"))
-            
+
             if balance == 0:
                 continue
 
@@ -1290,36 +1288,44 @@ def process_promissory_notes_for_contracts(
                 amount_related_finaly = balance
             elif float(amount_related_finaly) < balance:
                 amount_related_finaly = float(amount_related_finaly)
-                
-            related_tax_amount = amount_related_finaly * float(promissory_note.get("tax_percentage", 0)) / 100
-            
+
+            related_tax_amount = (
+                amount_related_finaly
+                * float(promissory_note.get("tax_percentage", 0))
+                / 100
+            )
+
             if amount_related_finaly == 0 or related_tax_amount == 0:
                 continue
-            
-            exist_promissory_note_invoice = relationship_payment_invoice.exist_promissory_note_invoice(
-                contract, invoice.invoice_id
+
+            exist_promissory_note_invoice = (
+                relationship_payment_invoice.exist_promissory_note_invoice(
+                    contract, invoice.invoice_id
+                )
             )
 
             if exist_promissory_note_invoice:
-                exist_promissory_note_invoice.related_amount =+ amount_related_finaly
-                
-                exist_promissory_note_invoice.related_tax_amount =+ (related_tax_amount)
-                
-                generated_data.append({
-                    "invoice_promissory_note_id": exist_promissory_note_invoice.invoice_promissory_note_id,
-                    "invoice_id": exist_promissory_note_invoice.invoice_id,
-                    "promissory_note_id": exist_promissory_note_invoice.promissory_note_id,
-                    "contract_id": exist_promissory_note_invoice.contract_id,
-                    "related_amount": exist_promissory_note_invoice.related_amount,
-                    "cat_tax_id": exist_promissory_note_invoice.cat_tax_id,
-                    "related_tax_amount":  exist_promissory_note_invoice.related_tax_amount,
-                    "invoice_promissory_note_date": exist_promissory_note_invoice.invoice_promissory_note_date,
-                    "invoice_promissory_note_user": exist_promissory_note_invoice.invoice_promissory_note_user,
-                    "exchange_rate_amount": exist_promissory_note_invoice.exchange_rate_amount,
-                })
-                
+                exist_promissory_note_invoice.related_amount = +amount_related_finaly
+
+                exist_promissory_note_invoice.related_tax_amount = +(related_tax_amount)
+
+                generated_data.append(
+                    {
+                        "invoice_promissory_note_id": exist_promissory_note_invoice.invoice_promissory_note_id,
+                        "invoice_id": exist_promissory_note_invoice.invoice_id,
+                        "promissory_note_id": exist_promissory_note_invoice.promissory_note_id,
+                        "contract_id": exist_promissory_note_invoice.contract_id,
+                        "related_amount": exist_promissory_note_invoice.related_amount,
+                        "cat_tax_id": exist_promissory_note_invoice.cat_tax_id,
+                        "related_tax_amount": exist_promissory_note_invoice.related_tax_amount,
+                        "invoice_promissory_note_date": exist_promissory_note_invoice.invoice_promissory_note_date,
+                        "invoice_promissory_note_user": exist_promissory_note_invoice.invoice_promissory_note_user,
+                        "exchange_rate_amount": exist_promissory_note_invoice.exchange_rate_amount,
+                    }
+                )
+
                 invoice_promissory_note_data = exist_promissory_note_invoice
-                
+
             else:
 
                 related_invoice_promissory_note_date = datetime.strptime(
@@ -1650,6 +1656,15 @@ def delete_relationship_payment_invoice(data, context):
         session = SessionManager().session
         with session.begin():
             invoices_ids = []
+
+            if RelationshipPaymentInvoiceRepository(session).validate_PaymentReceipt(
+                payment_id
+            ):
+                logger.error(
+                    f" delete_relationship_payment_invoice: { ErrorMessage.EXIST_PAYMENT_RECEIPT.value}"
+                )
+                return Err(ErrorMessage.EXIST_PAYMENT_RECEIPT.value)
+
             for ids in payment_invoices:
                 payment_invoice_result = RelationshipPaymentInvoiceRepository(
                     session
