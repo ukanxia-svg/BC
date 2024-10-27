@@ -48,7 +48,7 @@ from domain.utils.response_message import OkMessage
 from domain.utils.status_enums import DocumentTypes, Facturas, NotasDeCredito
 from infrastructure.session_manager import SessionManager
 from application.actions.custom_action import register_action
-from domain.entities.filter import FilterBillingCreditNotes, FilterCreditNotes, FilterBilling
+from domain.entities.filter import FilterBillingCreditNotes, FilterCreditNotes
 from domain.utils.constants import ActionTypes, ErrorCode
 
 from domain.entities.credit.credit import (
@@ -609,7 +609,7 @@ def search_credit_note(data, context):
                     filter = FilterCreditNotes(**data["filter_credit_notes"])
                     return Ok(credit_note_repository.credit_note_search(filter, page, page_size))
                 case ActionTypes.CFDI_RELATIONSHIP_SEARCH.value:
-                    filter = FilterCreditNotes(**data["filter_billing"])
+                    filter = FilterBillingCreditNotes(**data["filter_billing"])
                     is_filtered_search = True
                     return Ok(credit_note_repository.credit_note_cfdi_search(
                         filter, is_filtered_search, page, page_size
