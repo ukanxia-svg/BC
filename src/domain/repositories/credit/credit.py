@@ -254,7 +254,7 @@ class CreditNoteRepository:
             "prev_page": pagination.prev_page,
             "has_next": pagination.has_next,
             "has_prev": pagination.has_prev,
-            "data": credit_note_list,
+            "data": credit_note_list if credit_note_list else [],
         }
         return result
 
@@ -365,10 +365,11 @@ class CreditNoteRepository:
             "prev_page": pagination.prev_page,
             "has_next": pagination.has_next,
             "has_prev": pagination.has_prev,
-            "data": credit_note_list,
+            "data": credit_note_list if credit_note_list else []
         }
+
         return result
-    
+            
 
     def get_tipo_relacion_by_document_type(self, cat_document_type_id):
         query = (
