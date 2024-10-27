@@ -1,3 +1,14 @@
+## 0.114.0 (2024-10-27)
+
+### Feat
+
+- **ds-protobus-version**: ds-protobus version is changed
+
+### Fix
+
+- **fixed-credit-note-relarionship**: credit note relationship is fixed
+- **data**: data is changed in credit notes
+
 ## 0.113.7 (2024-10-26)
 
 ### Fix
