@@ -1,3 +1,9 @@
+## 0.114.2 (2024-10-28)
+
+### Fix
+
+- varios busgfixes en clientes padres
+
 ## 0.114.1 (2024-10-28)
 
 ### Refactor
