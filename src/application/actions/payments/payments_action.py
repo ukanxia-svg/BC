@@ -848,7 +848,7 @@ def create_relationship_payment_invoice(payload_data, context):
                     return Ok(
                         {
                             "status": OkMessage.SUCCESSFUL_OPERATION.name,
-                            "data_report": report_data_final,
+                            "data_reports": report_data_final,
                         }
                     )
                 except Exception as e:
@@ -976,9 +976,7 @@ def create_relationship_payment_invoice(payload_data, context):
                                         )
                                     )
 
-                                    for (
-                                        promissory_note_data
-                                    ) in generated_promissory_notes:
+                                    for (promissory_note_data) in generated_promissory_notes:
                                         invoice_promissory_note_id = (
                                             promissory_note_data[
                                                 "invoice_promissory_note_id"
@@ -997,6 +995,12 @@ def create_relationship_payment_invoice(payload_data, context):
                                             data_promissory_note_invoice.promissory_note_id,
                                             data_promissory_note_invoice.promissory_note_created_at,
                                         )
+                                        
+                                        related_total = 0
+                                        
+                                        for item_promissory in format_data_invoice_promissory_note:
+                                            if item_promissory["invoice_promissory_note_id"] == str(invoice_promissory_note_id):
+                                                related_total =+ float(item_promissory["related_amount"])
 
                                         balance = float(
                                             balance_promissory_notes["total_balance"]
@@ -1005,6 +1009,7 @@ def create_relationship_payment_invoice(payload_data, context):
                                             + balance_promissory_notes[
                                                 "promissory_note_invoice_related"
                                             ][0]
+                                            + related_total
                                         )
 
                                         invoice_promissory_note_data = {
@@ -1206,8 +1211,7 @@ def create_relationship_payment_invoice(payload_data, context):
                                     str(payment_invoice.payment_invoice_id)
                                     in reports_dict
                                 ):
-                                    for (
-                                        data_promissory_notes
+                                    for ( data_promissory_notes
                                     ) in format_data_invoice_promissory_note:
                                         if (
                                             data_promissory_notes[
@@ -1241,7 +1245,7 @@ def create_relationship_payment_invoice(payload_data, context):
                     return Ok(
                         {
                             "status": OkMessage.SUCCESSFUL_OPERATION.name,
-                            "Relationship": report_data_final,
+                            "data_reports": report_data_final,
                         }
                     )
                 except Exception as e:

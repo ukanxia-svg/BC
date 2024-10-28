@@ -1,3 +1,32 @@
+## 0.114.0 (2024-10-27)
+
+### Feat
+
+- **ds-protobus-version**: ds-protobus version is changed
+
+### Fix
+
+- **fixed-credit-note-relarionship**: credit note relationship is fixed
+- **data**: data is changed in credit notes
+
+## 0.113.7 (2024-10-26)
+
+### Fix
+
+- **CU-86duv3um6-bug-traking-pagos-accounting-JoseErnestoSamano**: Se corrige calculo de balance en pagares
+
+## 0.113.6 (2024-10-25)
+
+### Fix
+
+- **se-eliminan-object-status-sin-uso**: se elimina object_status
+
+## 0.113.5 (2024-10-25)
+
+### Fix
+
+- creacion de contrato, validacion de llenado de direcciones de cliente (codigo)
+
 ## 0.113.4 (2024-10-25)
 
 ### Fix

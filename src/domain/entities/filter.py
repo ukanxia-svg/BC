@@ -58,6 +58,7 @@ class FilterBilling(BaseModel):
     uuid_postmark: Optional[uuid.UUID] = Field(default=None)
 
 class FilterBillingCreditNotes(BaseModel):
+    subsidiary_id: Optional[uuid.UUID] = Field(default=None)
     date_init: Optional[str] = Field(default=None)
     date_end: Optional[str] = Field(default=None)
     page: Optional[int] = Field(default=0)

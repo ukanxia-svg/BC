@@ -1199,7 +1199,7 @@ class InvoiceRepository(BaseRepository):
             "prev_page": pagination.prev_page,
             "has_next": pagination.has_next,
             "has_prev": pagination.has_prev,
-            "data": updated_invoices,
+            "data": updated_invoices if updated_invoices else [],
         }
         return result
 
