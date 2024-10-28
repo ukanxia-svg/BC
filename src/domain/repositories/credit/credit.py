@@ -47,14 +47,14 @@ class CreditNoteRepository:
         self.session_manager = session_manager
 
     def create_credit_note(self, credit_note: CreditNote) -> CreditNote:
-        credit_note.created_at = pendulum.now(tz=TZ)
-        credit_note.credit_note_date = pendulum.now(tz=TZ)
+        credit_note.created_at = pendulum.now(TZ).start_of('day')
+        credit_note.credit_note_date = pendulum.now(TZ).start_of('day')
         credit_note.object_status_id = NotasDeCredito.PENDIENTE_DE_RELACIONAR.value
         self.session_manager.session.add(credit_note)
 
     def credit_note_add(self, creditNote: CreditNote):
-        creditNote.created_at = pendulum.now(tz=TZ)
-        creditNote.credit_note_date =  pendulum.now(tz=TZ)
+        creditNote.created_at = pendulum.now(TZ).start_of('day')
+        creditNote.credit_note_date =  pendulum.now(TZ).start_of('day')
         creditNote.object_status_id = NotasDeCredito.PENDIENTE_DE_RELACIONAR.value
 
         self.session_manager.session.add(creditNote)
@@ -421,7 +421,7 @@ class CreditNoteRepository:
                 credit_instance.number = folio
                 credit_instance.updated_by = user
                 credit_instance.object_status_id = NotasDeCredito.RELACIONADA.value
-                credit_instance.updated_at = pendulum.now(tz=TZ)
+                credit_instance.updated_at = pendulum.now(TZ).start_of('day')
 
         query = query_builder.build()
 
@@ -443,7 +443,7 @@ class CreditNoteRepository:
         results = self.session_manager.session.exec(query).all()
         for invoice_fixed_data_result in results:
             if invoice_fixed_data_result:
-                invoice_fixed_data_result.updated_at = pendulum.now(tz=TZ)
+                invoice_fixed_data_result.updated_at = pendulum.now(TZ).start_of('day')
                 invoice_fixed_data_result.updated_by = user
 
         query = query_builder.build()
@@ -477,7 +477,7 @@ class CreditNoteRepository:
         current_credit_note = self.session_manager.session.exec(query).one()
 
         current_credit_note.cancellation_user = user
-        current_credit_note.date_cancel = pendulum.now(tz=TZ)
+        current_credit_note.date_cancel = pendulum.now(TZ).start_of('day')
         current_credit_note.cat_reasons_cancellation_id = data.get("interfactura_cancellation_data").get("cancellation_reason_uuid")
         current_credit_note.reason_cancellation_forced = data.get("interfactura_cancellation_data").get("cancellation_comments")
         current_credit_note.object_status_id = NotasDeCredito.CANCELADO.value
@@ -487,7 +487,7 @@ class CreditNoteDetailRepository:
         self.session_manager = session_manager
 
     def credit_note_detail_add(self, creditNoteDetail: CreditNoteDetail):
-        creditNoteDetail.created_at = pendulum.now(tz=TZ)
+        creditNoteDetail.created_at = pendulum.now(TZ).start_of('day')
 
         self.session_manager.session.add(creditNoteDetail)
 
@@ -497,7 +497,7 @@ class CreditNoteFixedDataRepository:
         self.session_manager = session_manager
 
     def credit_note_fixed_data_add(self, creditNoteFixedData: CreditNoteFixedData):
-        creditNoteFixedData.created_at = pendulum.now(tz=TZ)
+        creditNoteFixedData.created_at = pendulum.now(TZ).start_of('day')
 
         self.session_manager.session.add(creditNoteFixedData)
 
@@ -517,7 +517,7 @@ class CreditNoteInvoiceRepository:
         self.session_manager = session_manager
 
     def add_credit_note_invoince(self, creditNoteInvoice: CreditNoteInvoice):
-        creditNoteInvoice.created_at = pendulum.now(tz=TZ)
+        creditNoteInvoice.created_at = pendulum.now(TZ).start_of('day')
 
         self.session_manager.session.add(creditNoteInvoice)
 
