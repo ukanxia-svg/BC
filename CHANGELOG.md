@@ -1,3 +1,78 @@
+## 0.114.2 (2024-10-28)
+
+### Fix
+
+- varios busgfixes en clientes padres
+
+## 0.114.1 (2024-10-28)
+
+### Refactor
+
+- **86dv0w0q5**: Dates are refactored
+- **86duzqkae**: Calculations are refactored
+
+## 0.114.0 (2024-10-27)
+
+### Feat
+
+- **ds-protobus-version**: ds-protobus version is changed
+
+### Fix
+
+- **fixed-credit-note-relarionship**: credit note relationship is fixed
+- **data**: data is changed in credit notes
+
+## 0.113.7 (2024-10-26)
+
+### Fix
+
+- **CU-86duv3um6-bug-traking-pagos-accounting-JoseErnestoSamano**: Se corrige calculo de balance en pagares
+
+## 0.113.6 (2024-10-25)
+
+### Fix
+
+- **se-eliminan-object-status-sin-uso**: se elimina object_status
+
+## 0.113.5 (2024-10-25)
+
+### Fix
+
+- creacion de contrato, validacion de llenado de direcciones de cliente (codigo)
+
+## 0.113.4 (2024-10-25)
+
+### Fix
+
+- correccion de busqueda de coincidencias por nombre, short name y long name
+- se pone un order by por asc name en los catalogos
+- optimizacion de consulta de catalogos
+
+## 0.113.3 (2024-10-25)
+
+### Fix
+
+- **date**: date format is changed
+- **86duz6e1d**: process to pagination fixed
+- **86duz6e1d**: date and forma_pago_entity are changed
+
+## 0.113.2 (2024-10-24)
+
+### Fix
+
+- **CU_Validacion-Desaplicar-Pago-Complemento_SAMP**: Se quita el codigo duplicado
+- **CU_Validacion-Desaplicar-Pago-Complemento_SAMP**: Se Añade la validadición para desaplicación de pagos con complementos
+- **CU_Cambio-Numero-Cantidad-Texto_SAMP**: Se añade la validación para la desaplicación de Pagos y el complemento activo
+
+## 0.113.1 (2024-10-24)
+
+### Fix
+
+- Syntax error
+- Upgrade version
+- Fixes for revive and non collectible functions
+- Updates for uncollectable invoices
+
 ## 0.113.0 (2024-10-24)
 
 ### Feat

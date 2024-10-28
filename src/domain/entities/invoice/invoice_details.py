@@ -31,7 +31,6 @@ class InvoiceDetails(ModelBase, table=True):
     objeto_impuesto: str = Field(default=None)
     discount: str = Field(default=None)
     numero_identificacion: str = Field(default=None)
-    object_status_id: uuid.UUID = Field(default=None)
     cost_center: str = Field(default=None)
 
     invoice_data_detail: "Invoices" = Relationship(back_populates="link_invoices_detail")
