@@ -1,3 +1,9 @@
+## 0.114.4 (2024-10-28)
+
+### Fix
+
+- se quita la propiedad del model invocie business_area
+
 ## 0.114.3 (2024-10-28)
 
 ### Fix
