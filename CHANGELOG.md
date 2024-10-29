@@ -1,3 +1,15 @@
+## 0.114.5 (2024-10-28)
+
+### Fix
+
+- **86dv18rmx**: It is fixed that a payment method can be set or not
+
+## 0.114.4 (2024-10-28)
+
+### Fix
+
+- se quita la propiedad del model invocie business_area
+
 ## 0.114.3 (2024-10-28)
 
 ### Fix
