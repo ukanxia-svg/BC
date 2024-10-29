@@ -1,3 +1,9 @@
+## 0.114.11 (2024-10-29)
+
+### Fix
+
+- se coloca por defecto el estatus activo en la relacion razon social - regimen
+
 ## 0.114.10 (2024-10-29)
 
 ### Fix
