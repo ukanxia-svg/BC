@@ -264,11 +264,11 @@ class InvoiceRepository(BaseRepository):
                                 "cuenta_terceros_cp", InvoiceCuentaTerceros.cp,
                                 # Información del régimen fiscal
                                 "regimen_fiscal", func.json_build_object(
-                                    "cat_regimenfiscal_sat_id", CatRegimenfiscalSat.cat_regimenfiscal_sat_id,
-                                    "regimenfiscal_sat", CatRegimenfiscalSat.regimenfiscal_sat,
-                                    "short_name", CatRegimenfiscalSat.short_name,
-                                    "name", CatRegimenfiscalSat.name,
-                                    "long_name", CatRegimenfiscalSat.long_name,
+                                    "cat_regimenfiscal_sat_id", CatRegimenfiscalSatCuentaTerceros.cat_regimenfiscal_sat_id,
+                                    "regimenfiscal_sat", CatRegimenfiscalSatCuentaTerceros.regimenfiscal_sat,
+                                    "short_name", CatRegimenfiscalSatCuentaTerceros.short_name,
+                                    "name", CatRegimenfiscalSatCuentaTerceros.name,
+                                    "long_name", CatRegimenfiscalSatCuentaTerceros.long_name,
                                     ),
                             ),
 
