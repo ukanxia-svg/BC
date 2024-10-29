@@ -1,3 +1,9 @@
+## 0.114.6 (2024-10-29)
+
+### Fix
+
+- cuentaterceros tabla en su objeto
+
 ## 0.114.5 (2024-10-28)
 
 ### Fix
