@@ -655,7 +655,6 @@ def create_data_set_send(
                     )
                     whitheld_to_head = True
                     body.retencion.append(retencion_body)
-
             renglon += 1
             body_set.append(body)
         
