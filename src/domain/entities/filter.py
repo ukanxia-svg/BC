@@ -59,6 +59,7 @@ class FilterBilling(BaseModel):
     cat_invoices_types_ids: Optional[list] = Field(default=[])
 
 class FilterBillingCreditNotes(BaseModel):
+    subsidiary_id: Optional[uuid.UUID] = Field(default=None)
     date_init: Optional[str] = Field(default=None)
     date_end: Optional[str] = Field(default=None)
     page: Optional[int] = Field(default=0)

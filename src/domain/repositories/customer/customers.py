@@ -451,6 +451,11 @@ class CustomerRepository:
         return results
     
     def update_customer(self, data: Customers):
+        query = select(Customers).where(Customers.customer_id == data.customer_id)
+        exists_customer = self.session_manager.session.exec(query).one_or_none()
+        if not exists_customer:
+            raise Exception("Customer not found")
+        
         query = update(Customers).where(Customers.customer_id == data.customer_id).values(
             name = data.name,
             short_name = data.short_name,
@@ -476,6 +481,10 @@ class CustomerNameRepository:
         self.session_manager.session.flush()
     
     def customer_name_update(self, customer_name: CustomerNames):
+        query = select(CustomerNames).where(CustomerNames.customer_name_id == customer_name.customer_name_id)
+        exist_customer_name = self.session_manager.session.exec(query).one_or_none()
+        if not exist_customer_name:
+            raise Exception("Customer name not found")
         query = update(CustomerNames).where(CustomerNames.customer_name_id == customer_name.customer_name_id).values(
             customer_id = customer_name.customer_id,
             customer_name = customer_name.customer_name,
@@ -506,36 +515,60 @@ class CustomerAddressRepository:
         self.session_manager = session_manager
 
     def fill_customer_address_name_fields(self, customer_address: CustomerAddress):
-        query = select(CatCountries).where(CatCountries.cat_country_id == customer_address.cat_country_id)
-        country = self.session_manager.session.exec(query).one()
-        customer_address.country = country.name
+        try:
+            query = select(CatCountries).where(CatCountries.cat_country_id == customer_address.cat_country_id)
+            country = self.session_manager.session.exec(query).one()
+            customer_address.country = country.name
+        except NoResultFound:
+            customer_address.country = None
 
-        query = select(CatStates).where(CatStates.cat_state_id == customer_address.cat_state_id)
-        state = self.session_manager.session.exec(query).one()
-        customer_address.state = state.name
+        try:
+            query = select(CatStates).where(CatStates.cat_state_id == customer_address.cat_state_id)
+            state = self.session_manager.session.exec(query).one()
+            customer_address.state = state.name
+        except NoResultFound:
+            customer_address.state = None
 
-        query = select(CatCities).where(CatCities.cat_city_id == customer_address.cat_city_id)
-        city = self.session_manager.session.exec(query).one()
-        customer_address.borough = city.name
+        try:
+            query = select(CatCities).where(CatCities.cat_city_id == customer_address.cat_city_id)
+            city = self.session_manager.session.exec(query).one()
+            customer_address.borough = city.name
+        except NoResultFound:
+            customer_address.borough = None
 
-        query = select(CatMunicipalities).where(CatMunicipalities.cat_municipality_id == customer_address.cat_municipality_id)
-        municipality = self.session_manager.session.exec(query).one()
-        customer_address.locality = municipality.name
+        try:
+            query = select(CatMunicipalities).where(CatMunicipalities.cat_municipality_id == customer_address.cat_municipality_id)
+            municipality = self.session_manager.session.exec(query).one()
+            customer_address.locality = municipality.name
+        except NoResultFound:
+            customer_address.locality = None
 
-        query = select(CatZips).where(CatZips.cat_zip_id == customer_address.cat_zip_id)
-        zip_code = self.session_manager.session.exec(query).one()
-        customer_address.zip_code = zip_code.zip_code
+        try:
+            query = select(CatZips).where(CatZips.cat_zip_id == customer_address.cat_zip_id)
+            zip_code = self.session_manager.session.exec(query).one()
+            customer_address.zip_code = zip_code.zip_code
+        except NoResultFound:
+            customer_address.zip_code = None
 
-        query = select(CatNeighborhoods).where(CatNeighborhoods.cat_neighborhood_id == customer_address.cat_neighborhood_id)
-        neighborhood = self.session_manager.session.exec(query).one()
-        customer_address.neighborhood = neighborhood.name
+        try:
+            query = select(CatNeighborhoods).where(CatNeighborhoods.cat_neighborhood_id == customer_address.cat_neighborhood_id)
+            neighborhood = self.session_manager.session.exec(query).one()
+            customer_address.neighborhood = neighborhood.name
+        except NoResultFound:
+            customer_address.neighborhood = None
 
         return customer_address
 
     def customer_address_add(self, customer_address: CustomerAddress):
+        registered_addresses = self.session_manager.session.query(func.count(CustomerAddress.customer_address_id)).filter(CustomerAddress.customer_name_id == customer_address.customer_name_id).scalar()
         self.session_manager.session.add(customer_address)
+        return registered_addresses == 0
     
     def customer_address_update(self, customer_address: CustomerAddress):
+        query = select(CustomerAddress).where(CustomerAddress.customer_address_id == customer_address.customer_address_id)
+        exists_customer_address = self.session_manager.session.exec(query).one_or_none()
+        if not exists_customer_address:
+            raise Exception("Customer address not found")
         query = update(CustomerAddress).where(CustomerAddress.customer_address_id == customer_address.customer_address_id).values(
             borough = customer_address.borough,
             cat_city_id = customer_address.cat_city_id,
@@ -642,7 +675,12 @@ class SharedCustomerRepository:
         self.session_manager.session.flush()
 
     def shared_customer_update(self, shared_customer: SharedCustomers):
-        query = update(SharedCustomers).where(SharedCustomers.shared_customer_id == shared_customer.shared_customer_id).values(
+        query = select(SharedCustomers).where(SharedCustomers.customer_id == shared_customer.customer_id)
+        exist_shared_customer = self.session_manager.session.exec(query).one_or_none()
+        if not exist_shared_customer:
+            raise Exception("Shared customer not found")
+        query = update(SharedCustomers).where(SharedCustomers.customer_id == shared_customer.customer_id).values(
+            shared_customer_id = shared_customer.shared_customer_id,
             customer_id = shared_customer.customer_id,
             subsidiary_id = shared_customer.subsidiary_id,
             object_status_id = shared_customer.object_status_id,

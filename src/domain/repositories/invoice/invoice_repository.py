@@ -187,7 +187,6 @@ class InvoiceRepository(BaseRepository):
                         "date_invoice", Invoices.date_invoice,
                         "date_create", Invoices.date_create,
                         "date_upgrade", Invoices.date_upgrade,
-                        "business_area", Invoices.business_area,
                         "date_maturity", Invoices.date_maturity,
                         "date_block_customer", Invoices.date_block_customer,
                         "date_printed", Invoices.date_printed,
@@ -1218,7 +1217,7 @@ class InvoiceRepository(BaseRepository):
             "prev_page": pagination.prev_page,
             "has_next": pagination.has_next,
             "has_prev": pagination.has_prev,
-            "data": updated_invoices,
+            "data": updated_invoices if updated_invoices else [],
         }
         return result
 
