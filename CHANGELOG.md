@@ -1,3 +1,22 @@
+## 0.114.10 (2024-10-29)
+
+### Fix
+
+- **CU-86duv3um6-bug-traking-pagos-accounting-JoseErnestoSamano**: Se sube la nueva version de protobus
+- **CU-86duv3um6-bug-traking-pagos-accounting-JoseErnestoSamano**: Se suben cambios para la parte de integracion
+
+## 0.114.9 (2024-10-29)
+
+### Fix
+
+- More fixes to flows
+
+## 0.114.8 (2024-10-29)
+
+### Fix
+
+- is_preference se coloca como True en el regimen fiscal
+
 ## 0.114.7 (2024-10-29)
 
 ### Fix
