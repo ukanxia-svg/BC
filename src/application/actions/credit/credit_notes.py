@@ -108,24 +108,25 @@ def create_credit_note(data, context):
                             "quantity",
                             "subtotal",
                             "iva_amount",
+                            "total"
                         ]
                     ):
+                        iva_id = credit_note.iva_cat_taxes_id
+                        iva_entity = repository.get_data_by_id(CatTaxes, iva_id)
+                        
+                        detail["subtotal"] = round(detail["total"] / (1 + iva_entity.tax_number), 2)
+                        data["subtotal"] = round(float(data["subtotal"]) + detail["subtotal"], 2)
+
+                        detail["iva_amount"] = round(detail["subtotal"] * iva_entity.tax_number, 2)
+                        data["iva_amount"] = round(data["iva_amount"] + detail["iva_amount"], 2)
+
+                        data["total"] = round(data["total"] + detail["total"], 2)
+                        
                         data["ieps_amount"] = float(data.get("ieps_amount", 0))
                         ieps_amount = float(detail.get("ieps_amount", 0))
-
-                        detail["subtotal"] = detail["unit_price"] * detail["quantity"]
-                        data["subtotal"] = float(data["subtotal"]) + detail["subtotal"]
-
-                        detail["iva_amount"] = detail["subtotal"] * (
-                            detail["iva_amount"] / 100
-                        )
-                        data["iva_amount"] += detail["iva_amount"]
-
                         detail["ieps_amount"] = ieps_amount
                         data["ieps_amount"] += detail["ieps_amount"]
 
-                        detail["total"] = detail["subtotal"] + detail["iva_amount"]
-                        data["total"] += detail["total"]
 
                         credit_note_detail_repository = CreditNoteDetailRepository(
                             session_manager
@@ -530,7 +531,7 @@ def create_data_set_send(
             "procesoId": str(1),
             "iva": f"{Decimal(credit_note.iva_amount):.2f}",
             "ivapct": str(int(iva_entity.tax_percentage)),
-            "forma_pago": forma_pago_entity.formapago_sat,
+            "forma_pago": forma_pago_entity.formapago_sat if forma_pago_entity else "",
             "metodo_pago": metodo_pago_entity.short_name,
             "id_direccion_emision": str(serie_entity.sender_address_id),
             "serie": serie_entity.short_name,
