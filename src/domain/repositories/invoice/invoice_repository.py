@@ -187,7 +187,6 @@ class InvoiceRepository(BaseRepository):
                         "date_invoice", Invoices.date_invoice,
                         "date_create", Invoices.date_create,
                         "date_upgrade", Invoices.date_upgrade,
-                        "business_area", Invoices.business_area,
                         "date_maturity", Invoices.date_maturity,
                         "date_block_customer", Invoices.date_block_customer,
                         "date_printed", Invoices.date_printed,
@@ -265,11 +264,11 @@ class InvoiceRepository(BaseRepository):
                                 "cuenta_terceros_cp", InvoiceCuentaTerceros.cp,
                                 # Información del régimen fiscal
                                 "regimen_fiscal", func.json_build_object(
-                                    "cat_regimenfiscal_sat_id", CatRegimenfiscalSat.cat_regimenfiscal_sat_id,
-                                    "regimenfiscal_sat", CatRegimenfiscalSat.regimenfiscal_sat,
-                                    "short_name", CatRegimenfiscalSat.short_name,
-                                    "name", CatRegimenfiscalSat.name,
-                                    "long_name", CatRegimenfiscalSat.long_name,
+                                    "cat_regimenfiscal_sat_id", CatRegimenfiscalSatCuentaTerceros.cat_regimenfiscal_sat_id,
+                                    "regimenfiscal_sat", CatRegimenfiscalSatCuentaTerceros.regimenfiscal_sat,
+                                    "short_name", CatRegimenfiscalSatCuentaTerceros.short_name,
+                                    "name", CatRegimenfiscalSatCuentaTerceros.name,
+                                    "long_name", CatRegimenfiscalSatCuentaTerceros.long_name,
                                     ),
                             ),
 
@@ -960,6 +959,7 @@ class InvoiceRepository(BaseRepository):
                 ElectronicPostmark.document_name,
                 ElectronicPostmark.uuid_postmark,
                 ElectronicPostmark.tracking_folio,
+                ElectronicPostmark.error,
             )
             .join(InvoiceFixData, Invoices.invoice_id == InvoiceFixData.invoice_id)
             .join(Company, Invoices.company_id == Company.company_id)
@@ -1005,6 +1005,11 @@ class InvoiceRepository(BaseRepository):
                 InvoiceFixData.cat_regimenfiscal_sat_id
                 == CatRegimenfiscalSat.cat_regimenfiscal_sat_id,
             )
+            .join(
+                InvoiceClassification,
+                InvoiceClassification.invoice_id
+                == Invoices.invoice_id,
+            )
             .group_by(
                 Invoices.invoice_id,
                 InvoiceFixData.invoice_fixed_data_id,
@@ -1016,11 +1021,10 @@ class InvoiceRepository(BaseRepository):
                 Company.name,
                 CatMetodoPagoSat.cat_metodopago_sat_id,
                 CatFormaPagoSat.cat_formapago_sat_id,
-                ElectronicPostmark.document_name,
-                ElectronicPostmark.uuid_postmark,
-                ElectronicPostmark.tracking_folio,
+                ElectronicPostmark.electronic_postmark_id,
                 CatRegimenfiscalSat.cat_regimenfiscal_sat_id,
-                ObjectStatus.object_status_id
+                ObjectStatus.object_status_id,
+                InvoiceClassification.invoice_id
             )
         )
 
@@ -1034,18 +1038,32 @@ class InvoiceRepository(BaseRepository):
             query = query.where(Invoices.customer_id.in_(filters.customers_ids))
         if filters.coin_ids:
             query = query.where(Invoices.cat_moneda_sat_id.in_(filters.coin_ids))
-        if filters.date_init and filters.date_end:
-            date_init = datetime.strptime(filters.date_init, "%d/%m/%Y").date()
-            date_end = datetime.strptime(filters.date_end, "%d/%m/%Y").date()
-            query = query.where(
-                func.date(Invoices.date_invoice).between(date_init, date_end)
-            )
+        if filters.cat_invoices_types_ids:
+            query = query.where(InvoiceClassification.cat_invoice_type_id.in_(filters.cat_invoices_types_ids))
+        # Convierte las fechas sólo si están presentes en los filtros
+        date_init = datetime.strptime(filters.date_init, "%d/%m/%Y").date() if filters.date_init else None
+        date_end = datetime.strptime(filters.date_end, "%d/%m/%Y").date() if filters.date_end else None
+
+        # Aplica las condiciones según la disponibilidad de las fechas
+        if date_init and date_end:
+            query = query.where(func.date(Invoices.date_invoice).between(date_init, date_end))
+        elif date_init:
+            query = query.where(Invoices.date_invoice == date_init)
+        elif date_end:
+            query = query.where(Invoices.date_invoice == date_end)
+
+        if filters.folio_interface_init and filters.folio_interface_end:
+                    query = query.where(
+                        ElectronicPostmark.tracking_folio.between(
+                            filters.folio_interface_init, filters.folio_interface_end
+                        )
+                    )
         if filters.folio_invoice_init and filters.folio_invoice_end:
-            query = query.where(
-                ElectronicPostmark.tracking_folio.between(
-                    filters.folio_invoice_init, filters.folio_invoice_end
-                )
-            )
+                    query = query.where(
+                        Invoices.folio.between(
+                            filters.folio_invoice_init, filters.folio_invoice_end
+                        )
+                    )
         if filters.amount_init and filters.amount_end:
             query = query.where(
                 Invoices.total.between(filters.amount_init, filters.amount_end)
@@ -1199,7 +1217,7 @@ class InvoiceRepository(BaseRepository):
             "prev_page": pagination.prev_page,
             "has_next": pagination.has_next,
             "has_prev": pagination.has_prev,
-            "data": updated_invoices,
+            "data": updated_invoices if updated_invoices else [],
         }
         return result
 

@@ -1,3 +1,94 @@
+## 0.114.11 (2024-10-29)
+
+### Fix
+
+- se coloca por defecto el estatus activo en la relacion razon social - regimen
+
+## 0.114.10 (2024-10-29)
+
+### Fix
+
+- **CU-86duv3um6-bug-traking-pagos-accounting-JoseErnestoSamano**: Se sube la nueva version de protobus
+- **CU-86duv3um6-bug-traking-pagos-accounting-JoseErnestoSamano**: Se suben cambios para la parte de integracion
+
+## 0.114.9 (2024-10-29)
+
+### Fix
+
+- More fixes to flows
+
+## 0.114.8 (2024-10-29)
+
+### Fix
+
+- is_preference se coloca como True en el regimen fiscal
+
+## 0.114.7 (2024-10-29)
+
+### Fix
+
+- correccion de filtros avanzados
+
+## 0.114.6 (2024-10-29)
+
+### Fix
+
+- cuentaterceros tabla en su objeto
+
+## 0.114.5 (2024-10-28)
+
+### Fix
+
+- **86dv18rmx**: It is fixed that a payment method can be set or not
+
+## 0.114.4 (2024-10-28)
+
+### Fix
+
+- se quita la propiedad del model invocie business_area
+
+## 0.114.3 (2024-10-28)
+
+### Fix
+
+- Flows fixes
+
+## 0.114.2 (2024-10-28)
+
+### Fix
+
+- varios busgfixes en clientes padres
+
+## 0.114.1 (2024-10-28)
+
+### Refactor
+
+- **86dv0w0q5**: Dates are refactored
+- **86duzqkae**: Calculations are refactored
+
+## 0.114.0 (2024-10-27)
+
+### Feat
+
+- **ds-protobus-version**: ds-protobus version is changed
+
+### Fix
+
+- **fixed-credit-note-relarionship**: credit note relationship is fixed
+- **data**: data is changed in credit notes
+
+## 0.113.7 (2024-10-26)
+
+### Fix
+
+- **CU-86duv3um6-bug-traking-pagos-accounting-JoseErnestoSamano**: Se corrige calculo de balance en pagares
+
+## 0.113.6 (2024-10-25)
+
+### Fix
+
+- **se-eliminan-object-status-sin-uso**: se elimina object_status
+
 ## 0.113.5 (2024-10-25)
 
 ### Fix

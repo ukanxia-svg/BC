@@ -190,6 +190,7 @@ def process_invoice_data(data, context):
                     data_invoice.date_block_customer = (
                             data_invoice.date_invoice + timedelta(days=int(blocking_days))
                     )
+                    data_invoice.receivable_class_id = Facturas.COBRABLE.value
 
                     discount = Decimal(0.0)
                     subtotal = Decimal(0.0)
@@ -1209,7 +1210,7 @@ def document_cancellation(data, context):
             case "SUST":
                 for r in result:
                     electronic_postmark = electronic_postmark_repository.generate_electronic_postmark_data(
-                        postmark_id if postmark_id else uuid7(),
+                        data.get("general_cancellation_data").get("document_uuid"),
                         data.get("interfactura_cancellation_data").get("type_doc_uuid"),
                         "BAJA"
                     )
@@ -1231,7 +1232,7 @@ def document_cancellation(data, context):
                         )
 
                 electronic_postmark = electronic_postmark_repository.generate_electronic_postmark_data(
-                    postmark_id if postmark_id else uuid7(),
+                    data.get("general_cancellation_data").get("document_uuid"),
                     data.get("interfactura_cancellation_data").get("type_doc_uuid"),
                     "BAJA"
                 )

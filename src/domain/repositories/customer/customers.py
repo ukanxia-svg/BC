@@ -560,7 +560,9 @@ class CustomerAddressRepository:
         return customer_address
 
     def customer_address_add(self, customer_address: CustomerAddress):
+        registered_addresses = self.session_manager.session.query(func.count(CustomerAddress.customer_address_id)).filter(CustomerAddress.customer_name_id == customer_address.customer_name_id).scalar()
         self.session_manager.session.add(customer_address)
+        return registered_addresses == 0
     
     def customer_address_update(self, customer_address: CustomerAddress):
         query = select(CustomerAddress).where(CustomerAddress.customer_address_id == customer_address.customer_address_id)
@@ -673,11 +675,12 @@ class SharedCustomerRepository:
         self.session_manager.session.flush()
 
     def shared_customer_update(self, shared_customer: SharedCustomers):
-        query = select(SharedCustomers).where(SharedCustomers.shared_customer_id == shared_customer.shared_customer_id)
+        query = select(SharedCustomers).where(SharedCustomers.customer_id == shared_customer.customer_id)
         exist_shared_customer = self.session_manager.session.exec(query).one_or_none()
         if not exist_shared_customer:
             raise Exception("Shared customer not found")
-        query = update(SharedCustomers).where(SharedCustomers.shared_customer_id == shared_customer.shared_customer_id).values(
+        query = update(SharedCustomers).where(SharedCustomers.customer_id == shared_customer.customer_id).values(
+            shared_customer_id = shared_customer.shared_customer_id,
             customer_id = shared_customer.customer_id,
             subsidiary_id = shared_customer.subsidiary_id,
             object_status_id = shared_customer.object_status_id,
