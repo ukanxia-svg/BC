@@ -1,3 +1,9 @@
+## 0.114.7 (2024-10-29)
+
+### Fix
+
+- correccion de filtros avanzados
+
 ## 0.114.6 (2024-10-29)
 
 ### Fix
