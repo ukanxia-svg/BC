@@ -1,3 +1,9 @@
+## 0.114.8 (2024-10-29)
+
+### Fix
+
+- is_preference se coloca como True en el regimen fiscal
+
 ## 0.114.7 (2024-10-29)
 
 ### Fix
