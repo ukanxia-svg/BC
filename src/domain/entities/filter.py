@@ -56,6 +56,7 @@ class FilterBilling(BaseModel):
     company_ids: Optional[list] = Field(default=[])
     coin_ids: Optional[list] = Field(default=[])
     uuid_postmark: Optional[uuid.UUID] = Field(default=None)
+    cat_invoices_types_ids: Optional[list] = Field(default=[])
 
 class FilterBillingCreditNotes(BaseModel):
     subsidiary_id: Optional[uuid.UUID] = Field(default=None)
