@@ -348,14 +348,14 @@ def create_data_set_send(
                 base=str(Decimal(
                     str(
                         float(detail.get("quantity")) *
-                        float(detail.get("unit_price"))
+                        float(detail.get("subtotal"))
                     )).quantize(Decimal('0.01'), rounding=ROUND_DOWN)),
                 importe=str(
                     Decimal(
                         str(
                             float(iva_entity.tax_number) *
                             float(detail.get("quantity")) *
-                             float(detail.get("unit_price"))
+                             float(detail.get("subtotal"))
                         )).quantize(Decimal('0.01'), rounding=ROUND_DOWN)),
                 factor="Tasa",
                 impuesto="002",
@@ -533,7 +533,7 @@ def create_data_set_send(
             "ivapct": str(int(iva_entity.tax_percentage)),
             "forma_pago": forma_pago_entity.formapago_sat if forma_pago_entity else "",
             "metodo_pago": metodo_pago_entity.short_name,
-            "id_direccion_emision": str(serie_entity.sender_address_id, ''),
+            "id_direccion_emision": str(int(serie_entity.sender_address_id)),
             "serie": serie_entity.short_name,
             "regimen_fiscal_emisor": regimen_fiscal_entity_company.regimenfiscal_sat,
             "domicilio_fiscal_receptor":replace_none(get_zipcode(subsidiary_repository,
