@@ -1,3 +1,10 @@
+## 0.114.15 (2024-10-30)
+
+### Fix
+
+- **CU-86dv0eyk5_Implementacion-Vista-Customers_SAMP**: Merge a DEV y Cambio de ds-protobus 3.24.9
+- **CU-86dv0eyk5_Implementacion-Vista-Customers_SAMP**: Se añade el nuevo método para la Vista de clientes
+
 ## 0.114.14 (2024-10-30)
 
 ### Fix
