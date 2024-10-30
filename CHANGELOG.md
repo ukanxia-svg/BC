@@ -1,3 +1,16 @@
+## 0.114.12 (2024-10-30)
+
+### Fix
+
+- **se-corrige-calculos-de-descuento**: calculos en descuenti y informacion global
+- **se-corrige-calculo-de-descuento**: se corige calculo de descuentos
+
+## 0.114.11 (2024-10-29)
+
+### Fix
+
+- se coloca por defecto el estatus activo en la relacion razon social - regimen
+
 ## 0.114.10 (2024-10-29)
 
 ### Fix
