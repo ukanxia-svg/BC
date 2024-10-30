@@ -1,3 +1,48 @@
+## 0.114.15 (2024-10-30)
+
+### Fix
+
+- **CU-86dv0eyk5_Implementacion-Vista-Customers_SAMP**: Merge a DEV y Cambio de ds-protobus 3.24.9
+- **CU-86dv0eyk5_Implementacion-Vista-Customers_SAMP**: Se añade el nuevo método para la Vista de clientes
+
+## 0.114.14 (2024-10-30)
+
+### Fix
+
+- version de protobus 3.24.8
+
+## 0.114.13 (2024-10-30)
+
+### Fix
+
+- actualizacion de ds-protobus 3.24.6
+
+## 0.114.12 (2024-10-30)
+
+### Fix
+
+- **se-corrige-calculos-de-descuento**: calculos en descuenti y informacion global
+- **se-corrige-calculo-de-descuento**: se corige calculo de descuentos
+
+## 0.114.11 (2024-10-29)
+
+### Fix
+
+- se coloca por defecto el estatus activo en la relacion razon social - regimen
+
+## 0.114.10 (2024-10-29)
+
+### Fix
+
+- **CU-86duv3um6-bug-traking-pagos-accounting-JoseErnestoSamano**: Se sube la nueva version de protobus
+- **CU-86duv3um6-bug-traking-pagos-accounting-JoseErnestoSamano**: Se suben cambios para la parte de integracion
+
+## 0.114.9 (2024-10-29)
+
+### Fix
+
+- More fixes to flows
+
 ## 0.114.8 (2024-10-29)
 
 ### Fix
