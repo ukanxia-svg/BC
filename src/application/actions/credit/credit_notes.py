@@ -48,7 +48,7 @@ from domain.utils.response_message import OkMessage
 from domain.utils.status_enums import DocumentTypes, Facturas, NotasDeCredito
 from infrastructure.session_manager import SessionManager
 from application.actions.custom_action import register_action
-from domain.entities.filter import FilterBillingCreditNotes, FilterCreditNotes, FilterBilling
+from domain.entities.filter import FilterBillingCreditNotes, FilterCreditNotes
 from domain.utils.constants import ActionTypes, ErrorCode
 
 from domain.entities.credit.credit import (
@@ -108,24 +108,25 @@ def create_credit_note(data, context):
                             "quantity",
                             "subtotal",
                             "iva_amount",
+                            "total"
                         ]
                     ):
+                        iva_id = credit_note.iva_cat_taxes_id
+                        iva_entity = repository.get_data_by_id(CatTaxes, iva_id)
+                        
+                        detail["subtotal"] = round(detail["total"] / (1 + iva_entity.tax_number), 2)
+                        data["subtotal"] = round(float(data["subtotal"]) + detail["subtotal"], 2)
+
+                        detail["iva_amount"] = round(detail["subtotal"] * iva_entity.tax_number, 2)
+                        data["iva_amount"] = round(data["iva_amount"] + detail["iva_amount"], 2)
+
+                        data["total"] = round(data["total"] + detail["total"], 2)
+                        
                         data["ieps_amount"] = float(data.get("ieps_amount", 0))
                         ieps_amount = float(detail.get("ieps_amount", 0))
-
-                        detail["subtotal"] = detail["unit_price"] * detail["quantity"]
-                        data["subtotal"] = float(data["subtotal"]) + detail["subtotal"]
-
-                        detail["iva_amount"] = detail["subtotal"] * (
-                            detail["iva_amount"] / 100
-                        )
-                        data["iva_amount"] += detail["iva_amount"]
-
                         detail["ieps_amount"] = ieps_amount
                         data["ieps_amount"] += detail["ieps_amount"]
 
-                        detail["total"] = detail["subtotal"] + detail["iva_amount"]
-                        data["total"] += detail["total"]
 
                         credit_note_detail_repository = CreditNoteDetailRepository(
                             session_manager
@@ -261,7 +262,7 @@ def create_data_set_send(
         iva_entity = repository.get_data_by_id(CatTaxes, iva_id)
 
         forma_pago_id = credit_note.cat_formapago_sat_id
-        forma_pago_entity = repository.get_data_by_id(CatFormaPagoSat, forma_pago_id) if forma_pago_id else ''
+        forma_pago_entity = repository.get_data_by_id(CatFormaPagoSat, forma_pago_id)
 
         metodo_pago_id = credit_note.cat_metodopago_sat_id
         metodo_pago_entity = repository.get_data_by_id(CatMetodoPagoSat, metodo_pago_id)
@@ -530,7 +531,7 @@ def create_data_set_send(
             "procesoId": str(1),
             "iva": f"{Decimal(credit_note.iva_amount):.2f}",
             "ivapct": str(int(iva_entity.tax_percentage)),
-            "forma_pago": forma_pago_entity.formapago_sat,
+            "forma_pago": forma_pago_entity.formapago_sat if forma_pago_entity else "",
             "metodo_pago": metodo_pago_entity.short_name,
             "id_direccion_emision": str(serie_entity.sender_address_id),
             "serie": serie_entity.short_name,
@@ -609,7 +610,7 @@ def search_credit_note(data, context):
                     filter = FilterCreditNotes(**data["filter_credit_notes"])
                     return Ok(credit_note_repository.credit_note_search(filter, page, page_size))
                 case ActionTypes.CFDI_RELATIONSHIP_SEARCH.value:
-                    filter = FilterCreditNotes(**data["filter_billing"])
+                    filter = FilterBillingCreditNotes(**data["filter_billing"])
                     is_filtered_search = True
                     return Ok(credit_note_repository.credit_note_cfdi_search(
                         filter, is_filtered_search, page, page_size

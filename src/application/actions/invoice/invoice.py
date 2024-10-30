@@ -190,6 +190,7 @@ def process_invoice_data(data, context):
                     data_invoice.date_block_customer = (
                             data_invoice.date_invoice + timedelta(days=int(blocking_days))
                     )
+                    data_invoice.receivable_class_id = Facturas.COBRABLE.value
 
                     discount = Decimal(0.0)
                     subtotal = Decimal(0.0)
@@ -218,7 +219,7 @@ def process_invoice_data(data, context):
                                 detail_tasa_iva_ieps = replace_none(details.get("ieps_amount"), "0")
 
                                 detail_subtotal = Decimal(round_up(detail_quantity,6)) * Decimal(round_up(detail_unit_price,6))
-                                detail_subtotal = round_up(float(detail_subtotal) - float(detail_discount),4)
+                                # detail_subtotal = round_up(float(detail_subtotal) - float(detail_discount),4)
 
                                 detail_calculated_iva_witheld = Decimal(detail_tasa_iva_witheld) * Decimal(
                                     detail_subtotal)
@@ -237,7 +238,7 @@ def process_invoice_data(data, context):
                         retained_discount = import_retained_calculations(amount_retained, type_retained, subtotal)
 
                     iva = float(subtotal) * tasa_iva
-                    total = (((float(iva) + float(subtotal))) - float(invoice_calculated_iva_witheld)) - float(retained_discount)
+                    total = (((float(iva) + float(subtotal))) - float(invoice_calculated_iva_witheld)) - float(retained_discount) - float(discount)
                     data_invoice.subtotal = str(round_up_totals(Decimal(subtotal)))
                     data_invoice.total = str(round_up_totals(Decimal(total)))
                     data_invoice.iva_amount = str(round_up_totals(Decimal(iva)))
@@ -573,15 +574,16 @@ def create_data_set_send(
                 tasa_cuota=str(data.get('tax_number')),
                 base=str(round_up(Decimal(
                     str(
-                        float(details.get("quantity")) *
-                        float(details.get("unit_price"))
+                        (float(details.get("quantity")) *
+                        float(details.get("unit_price"))) - 
+                        float(details.get("discount"))
                     )),decimals)),
                 importe=str(round_up(
                     Decimal(
                         str(
                             float(data.get('tax_number')) *
-                            float(details.get("quantity")) *
-                            float(details.get("unit_price"))
+                            (float(details.get("quantity")) *
+                            float(details.get("unit_price")))
                         )),decimals)),
                 factor="Tasa",
                 impuesto="002",
@@ -622,10 +624,10 @@ def create_data_set_send(
             if a_cuenta_tercero:
                 if validate_cuenta_terceros(a_cuenta_tercero):
                     cuenta_tercero_set = CuentaTerceros(
-                        rfc=a_cuenta_tercero.get("rfc"),
-                        name=a_cuenta_tercero.get("name"),
-                        address=a_cuenta_tercero.get("cp"),
-                        regimen_fiscal="fix",
+                        rfc=a_cuenta_tercero.get("rfc",""),
+                        name=a_cuenta_tercero.get("name",""),
+                        address=a_cuenta_tercero.get("cp",""),
+                        regimen_fiscal=a_cuenta_tercero.get("regimenfiscal_sat",""),
                     )
                     body.cuenta_terceros = cuenta_tercero_set
 
@@ -653,12 +655,12 @@ def create_data_set_send(
                     )
                     whitheld_to_head = True
                     body.retencion.append(retencion_body)
-
             renglon += 1
             body_set.append(body)
+        
         traslado_header_set = Traslado(
             tasa_cuota=str(data.get('tax_number')),
-            base=str(round_up_totals(Decimal(data_invoice.subtotal))),
+            base=str(round_up_totals(Decimal(data_invoice.subtotal) - Decimal(data_invoice.discount))),
             importe=str(round_up_totals(Decimal(data_invoice.iva_amount))),
             factor="Tasa",
             impuesto="002",
@@ -1207,7 +1209,7 @@ def document_cancellation(data, context):
             case "SUST":
                 for r in result:
                     electronic_postmark = electronic_postmark_repository.generate_electronic_postmark_data(
-                        postmark_id if postmark_id else uuid7(),
+                        data.get("general_cancellation_data").get("document_uuid"),
                         data.get("interfactura_cancellation_data").get("type_doc_uuid"),
                         "BAJA"
                     )
@@ -1229,7 +1231,7 @@ def document_cancellation(data, context):
                         )
 
                 electronic_postmark = electronic_postmark_repository.generate_electronic_postmark_data(
-                    postmark_id if postmark_id else uuid7(),
+                    data.get("general_cancellation_data").get("document_uuid"),
                     data.get("interfactura_cancellation_data").get("type_doc_uuid"),
                     "BAJA"
                 )

@@ -153,6 +153,8 @@ def negotiation_contract_create(data, context):
             contract = data['contract']
         elif 'contracts_integration' in data:
             contract = data['contracts_integration']
+        if ("contract_integration_id" in contract):
+            contract["contract_id"] = contract["contract_integration_id"]
         if not "business_area_id" in contract:
             raise Exception(f"{ErrorCode.INVALID_DATA}: business_area_id is required")
 
@@ -228,6 +230,8 @@ def negotiation_contract_update(data, context):
             contract = data['contract']
         elif 'contracts_integration' in data:
             contract = data['contracts_integration']
+        if ("contract_integration_id" in contract):
+            contract["contract_id"] = contract["contract_integration_id"]
         if not "business_area_id" in contract:
             raise Exception(f"{ErrorCode.INVALID_DATA}: business_area_id is required")
 
