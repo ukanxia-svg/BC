@@ -16,13 +16,20 @@ def payment_receipt_apply(data, context):
     try:
 
         with SessionManager() as session_manager:
-            repository = PaymentReceiptRepository(PaymentReceipt, session_manager)    
-            data_receipt = PaymentReceipt(**data)
+            repository = PaymentReceiptRepository(PaymentReceipt, session_manager)  
+            
+            data_receipt = {
+                "payment_id": data['payment_complement_integration'].get('payment_id'),
+                "invoice_id": data['payment_complement_integration'].get('invoice_id'),
+                "rel_id": data['payment_complement_integration'].get('rel_id'),
+                "is_available": data['payment_complement_integration'].get('is_available'),
+            }
+            
             filter = FilterPaymentReceipt()
-            filter.payment_id = data_receipt.payment_id
-            filter.invoice_id = data_receipt.invoice_id
-            filter.rel_id = data_receipt.rel_id
-            filter.is_available = data_receipt.is_available
+            filter.payment_id = data_receipt['payment_id']
+            filter.invoice_id = data_receipt['invoice_id']
+            filter.rel_id = data_receipt['rel_id']
+            filter.is_available = data_receipt['is_available']
 
             result_validation = repository.get_payment_receipt(filter)
 
