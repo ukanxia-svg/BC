@@ -1,3 +1,9 @@
+## 0.114.17 (2024-10-30)
+
+### Fix
+
+- se agrega subsidiary_id a la entidad customer address
+
 ## 0.114.16 (2024-10-30)
 
 ### Fix
