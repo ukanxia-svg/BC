@@ -1,3 +1,11 @@
+## 0.114.16 (2024-10-30)
+
+### Fix
+
+- se agrega subsidiary_id a la entidad customer address
+- actualizacion de protobus
+- se implementan estrategias para los catalogos
+
 ## 0.114.15 (2024-10-30)
 
 ### Fix
