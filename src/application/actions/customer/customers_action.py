@@ -521,3 +521,16 @@ def get_customer_regimen_fiscal_by_customer_name_id(data, context):
             )
         )
         return Ok(customer_names)
+
+
+@register_action("billing-collect.customer-view.list-in")
+def get_customers_view_list(data, context):
+    with SessionManager() as session_manager:
+        filters = FilterBilling(**data)
+        customers_list = CustomerRepository(session_manager).get_customers_view_list(
+            filters
+        )
+
+        customers_list = [replace_to_str(item) for item in customers_list]
+
+        return Ok(customers_list)
