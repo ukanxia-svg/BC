@@ -237,7 +237,7 @@ def process_invoice_data(data, context):
                         type_retained = import_retained.get("type_retained", "fixed")
                         retained_discount = import_retained_calculations(amount_retained, type_retained, subtotal)
 
-                    iva = float(subtotal + float(invoice_calculated_iva_ieps)) * tasa_iva
+                    iva = float((float(subtotal) - float(discount)) + float(invoice_calculated_iva_ieps)) * tasa_iva
                     total = (((float(iva) + float(subtotal)) + float(invoice_calculated_iva_ieps)) - float(invoice_calculated_iva_witheld)) - float(retained_discount) - float(discount)
                     data_invoice.subtotal = str(round_up_totals(Decimal(subtotal)))
                     data_invoice.total = str(round_up_totals(Decimal(total)))
@@ -248,7 +248,7 @@ def process_invoice_data(data, context):
                     data_invoice.amount_retained = str(round_up_totals(Decimal(amount_retained)))
                     data_invoice.type_retained = type_retained
                     repository.insert(data_invoice)
-
+                    
                     if global_invoice.get("contracts"):
                         data_invoice_contracts = global_invoice.get("contracts")
                         for contracts in data_invoice_contracts:

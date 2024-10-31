@@ -1,3 +1,9 @@
+## 0.114.22 (2024-10-31)
+
+### Fix
+
+- **ajuste-en-calculo-de-descuento**: ajuste en calculo de descuento
+
 ## 0.114.21 (2024-10-31)
 
 ### Fix
