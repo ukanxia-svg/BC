@@ -165,9 +165,9 @@ def create_credit_note(data, context):
                         total = Decimal(total)
                         if balance is None or balance <= 0:
                             selected_invoice.object_status_id = Facturas.PAGADA.value
-                        elif balance == invoice_data.get("total_related"):
+                        elif balance == invoice_data.get("subtotal_related"):
                             selected_invoice.object_status_id = Facturas.PAGADA.value
-                        elif invoice_data.get("total_related") == total:
+                        elif invoice_data.get("total_related") == balance:
                             selected_invoice.object_status_id = (
                                 Facturas.PENDIENTE_DE_PAGO.value
                             )
@@ -601,7 +601,7 @@ def create_data_set_send(
 def search_credit_note(data, context):
     try:
         page = data.get("page", 1)
-        page_size = data.get("page_size", 5)
+        page_size = data.get("page_size", 15)
 
         with SessionManager() as session_manager:
             credit_note_repository = CreditNoteRepository(session_manager)
@@ -620,6 +620,29 @@ def search_credit_note(data, context):
     except Exception as e:
         logger.error(e)
         return Err(ErrorCode.UNEXPECTED_ERROR.value)
+
+
+# @register_action("billing-collect.credit-note-invoices.search.in")
+# def search_credit_note_invoices(data, context):
+#     try:
+#         with SessionManager() as session_manager:
+#             repository = InvoiceRepository(Invoices, session_manager)
+#             filter=FilterCreditNotes(**data)
+#             results = repository.get_search_credit_notes_invoices(filter)
+
+#             if results == None or len(results) == 0:
+#                 return Ok("No results")
+
+#             formatted_results = [
+#                 replace_to_str(
+#                     {column: getattr(result, column) for column in result._fields}
+#                 )
+#                 for result in results
+#             ]
+
+#             return Ok(formatted_results)
+#     except Exception as e:
+#         return Err(f"Unexpected error: {str(e)}")
 
 
 @register_action("billing-collect.credit-note-invoice.list.in")
