@@ -1,3 +1,27 @@
+## 0.114.20 (2024-10-31)
+
+### Fix
+
+- **deleted-space**: space is deleted
+- **fuction**: function is deleted
+- **deleted-fuction**: function is deleted
+- **output-json**: output json is fixed
+- **proceso-de-conceptos**: proceso de conceptos
+
+## 0.114.19 (2024-10-31)
+
+### Fix
+
+- **ajuste-en-calculo-de-ieps**: ajuste en calculo de ieps
+
+## 0.114.18 (2024-10-31)
+
+### Fix
+
+- Se corrige filtro sin reconocer.
+- se reestablece cadena de conexion por defecto.
+- Se Eliminan entidades y modifican filtros company_products y company_products_subsidiary.
+
 ## 0.114.17 (2024-10-30)
 
 ### Fix
