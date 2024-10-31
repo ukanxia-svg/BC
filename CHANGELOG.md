@@ -1,3 +1,13 @@
+## 0.114.20 (2024-10-31)
+
+### Fix
+
+- **deleted-space**: space is deleted
+- **fuction**: function is deleted
+- **deleted-fuction**: function is deleted
+- **output-json**: output json is fixed
+- **proceso-de-conceptos**: proceso de conceptos
+
 ## 0.114.19 (2024-10-31)
 
 ### Fix
