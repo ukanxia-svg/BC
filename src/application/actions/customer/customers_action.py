@@ -23,6 +23,7 @@ from domain.entities.customers.customer_name_regimenfiscal import (
 )
 from domain.entities.filter import FilterBilling, UpdateCustomer
 from domain.utils.data_sanitization_utils import deep_type_to_string
+from domain.utils.status_enums import Generico
 from infrastructure.session_manager import SessionManager
 from domain.repositories.customer.customers import (
     CustomerAccountRepository,
@@ -146,6 +147,7 @@ def customer_create_in(information, context):
         for regimen in customer_names_regimen:
             regimen.created_by = usuario
             regimen.created_at = pendulum.now(tz=TZ)
+            regimen.object_status_id = Generico.ACTIVO.value
             customer_name_regimen_repo.customer_regimen_add(regimen)
             
         return Ok("Customer created")
@@ -239,6 +241,7 @@ def customer_update(information, context):
             customer_name_regimen_repo.customer_regimen_delete(regimen.customer_name_id)
             regimen.updated_by = usuario
             regimen.updated_at = pendulum.now(tz=TZ)
+            regimen.object_status_id = Generico.ACTIVO.value
             customer_name_regimen_repo.customer_regimen_add(regimen)
     return Ok("Customer updated")
 
@@ -298,6 +301,7 @@ def customer_name_with_regimen_create(information, context):
                 )
             item["updated_by"] = usuario
             item["updated_at"] = pendulum.now(tz=TZ)
+            item["object_status_id"] = Generico.ACTIVO.value
             customer_name_regimen = CustomerNameRegimenFiscal(**item)
             customer_name_regimen_repo.customer_regimen_add(customer_name_regimen)
 
@@ -346,6 +350,7 @@ def customer_name_with_regimen_update(information, context):
                 )
             item["updated_by"] = usuario
             item["updated_at"] = pendulum.now(tz=TZ)
+            item["object_status_id"] = Generico.ACTIVO.value
             customer_name_regimen = CustomerNameRegimenFiscal(**item)
             customer_name_regimen_repo.customer_regimen_add(customer_name_regimen)
 
@@ -521,3 +526,16 @@ def get_customer_regimen_fiscal_by_customer_name_id(data, context):
             )
         )
         return Ok(customer_names)
+
+
+@register_action("billing-collect.customer-view.list-in")
+def get_customers_view_list(data, context):
+    with SessionManager() as session_manager:
+        filters = FilterBilling(**data)
+        customers_list = CustomerRepository(session_manager).get_customers_view_list(
+            filters
+        )
+
+        customers_list = [replace_to_str(item) for item in customers_list]
+
+        return Ok(customers_list)

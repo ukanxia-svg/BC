@@ -171,7 +171,7 @@ def create_company_name_regimen(information, context):
             user = context["email"]
             data = information
             
-            data_entity = CompanyNamesRegimenFilter(**data)
+            data_entity = CompanyNameWithRegimen(**data)
             company_name_id = data_entity.company_name.company_name_id
             data_entity.company_name.updated_by = user
 

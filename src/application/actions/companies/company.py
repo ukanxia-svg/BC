@@ -1,18 +1,13 @@
 import logging
-import pendulum
 from sqlalchemy.exc import IntegrityError
 from result import Ok, Err
 from domain.entities.companies.company import Company
-from domain.entities.companies.company_products import CompanyProducts
+from domain.utils import replace_to_str
 from domain.utils.constants import TZ, ErrorCode
-
 from domain.entities.filter import FilterCompaniSubsidiaryProducts, FilterCompanySeries
 from infrastructure.session_manager import SessionManager
 from domain.repositories.companies.company import CompanyRepository
-from domain.utils.replace_to_str import replace_to_str
 from application.actions.custom_action import register_action
-from infrastructure.session_transaction import session_transaction
-
 
 logger = logging.getLogger(__name__)
 
