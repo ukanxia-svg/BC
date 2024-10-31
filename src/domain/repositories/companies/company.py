@@ -1,23 +1,13 @@
 from sqlalchemy import MetaData, update
-from sqlalchemy.orm import joinedload
-from domain.entities.catalogs.cat_object import CatObjects
-from domain.entities.catalogs.cat_status import CatStatus
-from domain.entities.catalogs.object_status import ObjectStatus
 from domain.entities.catalogs.subsidiary_companies import *
 from domain.entities.companies.company import Company, CompanyNames, CompanyNamesRegimen
-from domain.entities.companies.products import Products
-from domain.entities.companies.company_products import CompanyProducts
-from domain.entities.companies.company_product_subsidiary import (
-    CompanyProductSubsidiary,
-)
 from domain.entities.catalogs.cat_series import CatSeries
 from domain.entities.catalogs.cat_regimenfiscal_sat import CatRegimenfiscalSat
+from domain.entities.companies.products import Products
 from domain.repositories.base_repository import BaseRepository
 from domain.entities.filter import FilterCompanySeries
 from sqlmodel import select, or_, func, and_
 from typing import List, Optional
-from domain.utils.status_enums import Generico
-
 
 class CompanyRepository(BaseRepository):
     def __init__(self, model, session) -> None:
@@ -96,15 +86,9 @@ class CompanyRepository(BaseRepository):
             return []
         query = (
             select(Products)
-            .join(CompanyProducts, CompanyProducts.product_id == Products.product_id)
-            .join(
-                CompanyProductSubsidiary,
-                CompanyProductSubsidiary.company_product_id
-                == CompanyProducts.company_product_id,
-            )
             .where(
-                (CompanyProducts.company_id == company_id)
-                & (CompanyProductSubsidiary.subsidiary_id == subsidiary_id)
+                (SubsidiaryCompanies.company_id == company_id)
+                & (SubsidiaryCompanies.subsidiary_id == subsidiary_id)
             )
         )
         results = self.session_manager.session.exec(query).all()
@@ -228,7 +212,6 @@ class CompanyRepository(BaseRepository):
         results = self.session_manager.session.exec(query).all()
 
         formatted_results = []
-        # print(company, "company")
         for company in results:
             formatted_results.append(
                 {
@@ -254,7 +237,11 @@ class CompanyRepository(BaseRepository):
         return formatted_results
 
     def list_company_with_search(self, filters: Optional[FilterCompanySeries] = None) -> list[dict]:
-        statement = select(Company.company_id, Company.ri, Company.zip_code, CatRegimenfiscalSat.cat_regimenfiscal_sat_id, CatRegimenfiscalSat.regimenfiscal_sat, Company.name, Company.object_status_id).distinct().join(CompanyProducts, Company.company_id == CompanyProducts.company_id).join(CompanyProductSubsidiary, CompanyProducts.company_product_id == CompanyProductSubsidiary.company_product_id).join(CatRegimenfiscalSat, CatRegimenfiscalSat.cat_regimenfiscal_sat_id == Company.regimen_fiscal_id).where(CompanyProductSubsidiary.subsidiary_id == filters.subsidiary_id)
+        statement = select(
+            Company.company_id, Company.ri, Company.zip_code, CatRegimenfiscalSat.cat_regimenfiscal_sat_id, CatRegimenfiscalSat.regimenfiscal_sat, 
+            Company.name, Company.object_status_id).distinct().join(SubsidiaryCompanies, Company.company_id == SubsidiaryCompanies.company_id
+            ).join(CatRegimenfiscalSat, CatRegimenfiscalSat.cat_regimenfiscal_sat_id == Company.regimen_fiscal_id
+            ).where(SubsidiaryCompanies.subsidiary_id == filters.subsidiary_id)
 
         if filters.search_companies:
             search_pattern = f"%{filters.search_companies.upper()}%"
@@ -304,39 +291,6 @@ class CompanyRepository(BaseRepository):
         query = select(Company.issuing_company_id).where(Company.company_id == company_id)
 
         return self.session_manager.session.exec(query).one()
-
-    def company_product_add(self, company_product: CompanyProducts):
-        self.session_manager.session.add(company_product)
-        self.session_manager.session.flush()
-
-    def company_product_update(self, company_id: str, company_products: List[dict]):
-        query = select(CompanyProducts).where(CompanyProducts.company_id == company_id)
-        original_company_products = self.session_manager.session.execute(query).scalars().all()
-        original_ids = [str(company_product.company_product_id) for company_product in original_company_products]
-        incoming_ids = [str(company_product["company_product_id"]) for company_product in company_products]
-
-        update_company_products = [company_product for company_product in original_company_products if str(company_product.company_product_id) in incoming_ids]
-        new_company_products = [CompanyProducts(**company_product) for company_product in company_products if company_product["company_product_id"] not in original_ids]
-        deactivated_company_products = [company_product for company_product in original_company_products if str(company_product.company_product_id) not in incoming_ids]
-
-        for company_product in update_company_products:
-            query = update(CompanyProducts).where(CompanyProducts.company_product_id == company_product.company_product_id).values(
-                company_id=company_id,
-                product_id=company_product.product_id,
-            )
-            self.session_manager.session.execute(query)
-            self.session_manager.session.flush()
-        
-        for company_product in deactivated_company_products:
-            query = update(CompanyProducts).where(CompanyProducts.company_product_id == company_product.company_product_id).values(
-                object_status_id = Generico.INACTIVO.value
-            )
-            self.session_manager.session.execute(query)
-            self.session_manager.session.flush()
-
-        for company_product in new_company_products:
-            company_product.company_id = company_id
-            self.company_product_add(company_product)
 
     def company_add(self, company: Company):
         self.session_manager.session.add(company)

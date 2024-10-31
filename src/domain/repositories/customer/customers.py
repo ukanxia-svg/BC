@@ -16,11 +16,11 @@ from domain.entities.filter import FilterBilling, UpdateCustomer
 from domain.entities.catalogs.cat_regimenfiscal_sat import CatRegimenfiscalSat
 from domain.entities.customers.customer_address_preference import CustomerAddressPreference
 from domain.entities.customers.customer_names_preference import CustomerNamesPreferences
-from sqlmodel import func, or_, select, and_, text
+from sqlmodel import func, or_, select, and_, text, column
 from typing import List, Optional
 from sqlalchemy.orm import selectinload
 from sqlalchemy.orm.exc import NoResultFound
-from domain.utils.constants import SCHEMA_BILLING
+from domain.utils.constants import MAX_ROWS, SCHEMA_BILLING
 from domain.utils.status_enums import CustomerAddressStatus, StatusClient, Generico, StatusCustomerNames
 
 class CustomerRepository:
@@ -456,7 +456,7 @@ class CustomerRepository:
         exists_customer = self.session_manager.session.exec(query).one_or_none()
         if not exists_customer:
             raise Exception("Customer not found")
-        
+
         query = update(Customers).where(Customers.customer_id == data.customer_id).values(
             name = data.name,
             short_name = data.short_name,
@@ -474,76 +474,41 @@ class CustomerRepository:
         self.session_manager.session.flush() 
 
     def get_customers_view_list(self, filter):
-        print(filter.subsidiary_id)
-        query = select(
-            text(
-                """object_status_id,
-                subsidiary_id,
-                name,
-                customer_id,
-                customer_integration_id,
-                short_name,
-                cie_sap,
-                customer_name_id,
-                customer_name,
-                rfc,
-                street,
-                indoor_number,
-                customer_address_id,
-                outdoor_number,
-                country,
-                state,city,
-                municipality,
-                zip_code,
-                neighborhood,
-                regimen_fiscal,
-                cat_regimenfiscal_sat_id,
-                regimenfiscal_sat"""
-            )
-        ).select_from(text(f'"{SCHEMA_BILLING}".customers_view'))
+
+        columns = [
+            "object_status_id", "subsidiary_id", "name",
+            "customer_id", "customer_integration_id", "short_name",
+            "cie_sap", "customer_name_id", "customer_name",
+            "rfc", "street", "indoor_number", "customer_address_id",
+            "outdoor_number", "country", "state", "city", "municipality",
+            "zip_code", "neighborhood", "regimen_fiscal", 
+            "cat_regimenfiscal_sat_id", "regimenfiscal_sat",
+        ]
+
+        query = select(*(column(col) for col in columns)).select_from(
+            text(f'"{SCHEMA_BILLING}".customers_view')
+        )
 
         if filter.subsidiary_id:
-            query = query.where(text(f"subsidiary_id = '{filter.subsidiary_id}' "))
+            query = query.where(column("subsidiary_id") == filter.subsidiary_id)
 
         if filter.name:
-            query = query.where(text(f"""
-                                    (upper(name) like ('%{filter.name.upper()}%')
-                                    or upper(short_name) like upper('%{filter.name.upper()}%')
-                                    or upper(customer_name) like upper('%{filter.name.upper()}%')
-                                    or upper(rfc) like upper('%{filter.name.upper()}%') )  
-                                     """))
-        
-        query = query.limit(50)
-        results = self.session_manager.session.execute(query).all()
+            query = query.where(
+                or_(
+                    func.upper(column("name")).like(f"%{filter.name.upper()}%"),
+                    func.upper(column("short_name")).like(f"%{filter.name.upper()}%"),
+                    func.upper(column("customer_name")).like(
+                        f"%{filter.name.upper()}%"
+                    ),
+                    func.upper(column("rfc")).like(f"%{filter.name.upper()}%"),
+                )
+            )
 
-        results_view = [
-            {
-                "object_status_id": row.object_status_id,
-                "subsidiary_id": row.subsidiary_id,
-                "name": row.name,
-                "customer_id": row.customer_id,
-                "customer_integration_id": row.customer_integration_id,
-                "short_name": row.short_name,
-                "cie_sap": row.cie_sap,
-                "customer_name_id": row.customer_name_id,
-                "customer_name": row.customer_name,
-                "rfc": row.rfc,
-                "street": row.street,
-                "indoor_number": row.indoor_number,
-                "customer_address_id": row.customer_address_id,
-                "outdoor_number": row.outdoor_number,
-                "country": row.country,
-                "state": row.state,
-                "city": row.city,
-                "municipality": row.municipality,
-                "zip_code": row.zip_code,
-                "neighborhood": row.neighborhood,
-                "regimen_fiscal": row.regimen_fiscal,
-                "cat_regimenfiscal_sat_id": row.cat_regimenfiscal_sat_id,
-                "regimenfiscal_sat": row.regimenfiscal_sat,
-            }
-            for row in results
-        ]
+        query = query.limit(MAX_ROWS)
+
+        results = self.session_manager.session.exec(query).all()
+
+        results_view = [{col: getattr(row, col) for col in columns} for row in results]
 
         return results_view
 

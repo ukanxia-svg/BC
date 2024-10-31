@@ -617,21 +617,9 @@ def search_credit_note(data, context):
                     ))
                 case _:
                     return Err(ErrorCode.CASE_NOT_VALID.value)
-
     except Exception as e:
         logger.error(e)
         return Err(ErrorCode.UNEXPECTED_ERROR.value)
-
-
-@register_action("billing-collect.credit-note-invoices.search.in")
-def search_credit_note_invoices(data, context):
-    try:
-        with SessionManager() as session_manager:
-            repository = InvoiceRepository(Invoices, session_manager)
-            filter=FilterCreditNotes(**data)
-            return Ok(repository.get_search_credit_notes_invoices(filter))
-    except Exception as e:
-        return Err(f"Unexpected error: {str(e)}")
 
 
 @register_action("billing-collect.credit-note-invoice.list.in")

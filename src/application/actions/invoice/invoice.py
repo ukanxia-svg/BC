@@ -230,15 +230,15 @@ def process_invoice_data(data, context):
                                 subtotal += Decimal(round_up(detail_subtotal,4))
                                 discount += Decimal(round_up(detail_discount,4))
 
-                    subtotal = float(subtotal) + float(invoice_calculated_iva_ieps)
+                    subtotal = float(subtotal)
 
                     if import_retained:
                         amount_retained = float(import_retained.get("amount_retained", 0))
                         type_retained = import_retained.get("type_retained", "fixed")
                         retained_discount = import_retained_calculations(amount_retained, type_retained, subtotal)
 
-                    iva = float(subtotal) * tasa_iva
-                    total = (((float(iva) + float(subtotal))) - float(invoice_calculated_iva_witheld)) - float(retained_discount) - float(discount)
+                    iva = float(subtotal + float(invoice_calculated_iva_ieps)) * tasa_iva
+                    total = (((float(iva) + float(subtotal)) + float(invoice_calculated_iva_ieps)) - float(invoice_calculated_iva_witheld)) - float(retained_discount) - float(discount)
                     data_invoice.subtotal = str(round_up_totals(Decimal(subtotal)))
                     data_invoice.total = str(round_up_totals(Decimal(total)))
                     data_invoice.iva_amount = str(round_up_totals(Decimal(iva)))
@@ -497,7 +497,7 @@ def create_data_set_send(
             total_retenidos=replace_none(
                 str(round_up_totals(float(data_invoice.iva_amount_withheld))), ""
             ),
-            total_traslados=str(round_up_totals(Decimal(data_invoice.iva_amount))),
+            total_traslados=str(round_up_totals(Decimal(data_invoice.iva_amount) + Decimal(data_invoice.ieps_amount) )),
             incluir_domicilio_pdf="1" if data.get('show_address_pdf',"") else "",
             fixed_data=fixed_data_set,
             retencion=[],
@@ -535,33 +535,19 @@ def create_data_set_send(
             traslado_concepto_body_set = []
             retencion_body = Retencion()
             decimals = int(replace_none(details.get("decimals"), "4"))
+            importe_ieps = Decimal(0.0)
 
             if details.get("ieps_amount"):
                 if float(details.get("ieps_amount")) > 0:
+                    base_ieps_detail = Decimal(0.0)
                     ieps_arr_details.append(details.get("ieps_amount"))
-                    importe_ieps = float(
-                        float(details.get("ieps_amount"))
-                        * (
-                                float(details.get("quantity"))
-                                * float(details.get("unit_price"))
-                        )
-                    )
+                    tasa_ieps_detail = details.get("ieps_amount", "")
+                    importe_ieps = Decimal(round_up(float((float(details.get("quantity")) * float(details.get("unit_price")))  * float(tasa_ieps_detail)),decimals))
+                    base_ieps_detail = Decimal(str(round_up(float(float(details.get("quantity"))* float(details.get("unit_price"))),decimals,)))
+
                     traslado_ieps_body = Traslado(
-                        tasa_cuota=str(
-                            round_up(float(details.get("ieps_amount")), decimals)
-                        ),
-                        base=str(
-                            round_up(
-                                float(
-                                    float(
-                                        float(details.get("quantity"))
-                                        * float(details.get("unit_price"))
-                                    )
-                                    - importe_ieps
-                                ),
-                                decimals,
-                            )
-                        ),
+                        tasa_cuota=str(round_up(float(tasa_ieps_detail), decimals)),
+                        base= str(base_ieps_detail), 
                         importe=str(round_up(float(importe_ieps), decimals)),
                         factor="Tasa",
                         impuesto="003",
@@ -576,14 +562,16 @@ def create_data_set_send(
                     str(
                         (float(details.get("quantity")) *
                         float(details.get("unit_price"))) - 
-                        float(details.get("discount"))
+                        float(details.get("discount")) + 
+                        float(importe_ieps)
                     )),decimals)),
                 importe=str(round_up(
                     Decimal(
                         str(
                             float(data.get('tax_number')) *
-                            (float(details.get("quantity")) *
-                            float(details.get("unit_price")))
+                            ((float(details.get("quantity")) *
+                            float(details.get("unit_price"))) + 
+                            float(importe_ieps)) 
                         )),decimals)),
                 factor="Tasa",
                 impuesto="002",
@@ -600,9 +588,7 @@ def create_data_set_send(
                 importe=str(round_up(str(float(details.get("quantity")) * float(details.get("unit_price"))),4)),
                 precio_unitario=replace_none(details.get("unit_price"), ""),
                 unidad_medida_m_u=replace_none(details.get("unidad_medida_m_u"), ""),
-                producto_servicio=replace_none(
-                    details.get("producto_servicio_value"), ""
-                ),
+                producto_servicio=replace_none(details.get("producto_servicio_value"), ""),
                 unidad_medida=replace_none(details.get("clave_unidad_value"), ""),
                 descripcion=replace_none(details.get("description"), ""),
                 descuento=replace_none(details.get("discount"), ""),
@@ -660,7 +646,7 @@ def create_data_set_send(
         
         traslado_header_set = Traslado(
             tasa_cuota=str(data.get('tax_number')),
-            base=str(round_up_totals(Decimal(data_invoice.subtotal) - Decimal(data_invoice.discount))),
+            base=str(round_up_totals(Decimal(data_invoice.subtotal) + Decimal(data_invoice.ieps_amount) - Decimal(data_invoice.discount))),
             importe=str(round_up_totals(Decimal(data_invoice.iva_amount))),
             factor="Tasa",
             impuesto="002",
@@ -674,7 +660,7 @@ def create_data_set_send(
                 traslado_header_set = Traslado(
                     tasa_cuota=str(traslado_ieps),
                     base=str(round_up_totals(float(data_invoice.subtotal))),
-                    importe=str(round_up_totals(float(data_invoice.iva_amount))),
+                    importe=str(round_up_totals(float(data_invoice.ieps_amount))),
                     factor="Tasa",
                     impuesto="003",
                     codigo_multiple="TrasladoConcepto",
