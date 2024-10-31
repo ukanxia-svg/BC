@@ -1,3 +1,11 @@
+## 0.114.18 (2024-10-31)
+
+### Fix
+
+- Se corrige filtro sin reconocer.
+- se reestablece cadena de conexion por defecto.
+- Se Eliminan entidades y modifican filtros company_products y company_products_subsidiary.
+
 ## 0.114.17 (2024-10-30)
 
 ### Fix
