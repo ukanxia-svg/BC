@@ -1,3 +1,9 @@
+## 0.114.21 (2024-10-31)
+
+### Fix
+
+- **CU-86dv22tv4-Fixes-Customer-view_SAMP**: Se cambia la consulta para la vista
+
 ## 0.114.20 (2024-10-31)
 
 ### Fix
