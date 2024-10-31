@@ -617,7 +617,6 @@ def search_credit_note(data, context):
                     ))
                 case _:
                     return Err(ErrorCode.CASE_NOT_VALID.value)
-
     except Exception as e:
         logger.error(e)
         return Err(ErrorCode.UNEXPECTED_ERROR.value)
