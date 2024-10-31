@@ -1,3 +1,9 @@
+## 0.114.19 (2024-10-31)
+
+### Fix
+
+- **ajuste-en-calculo-de-ieps**: ajuste en calculo de ieps
+
 ## 0.114.18 (2024-10-31)
 
 ### Fix
