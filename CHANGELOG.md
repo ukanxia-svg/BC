@@ -1,3 +1,9 @@
+## 0.115.1 (2024-10-31)
+
+### Fix
+
+- se corrige actualizacion de direcciones, protobus 3.26.1
+
 ## 0.115.0 (2024-10-31)
 
 ### Feat
