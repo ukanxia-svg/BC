@@ -1,3 +1,27 @@
+## 0.115.4 (2024-11-01)
+
+### Fix
+
+- Addendas registers fix
+
+## 0.115.3 (2024-11-01)
+
+### Fix
+
+- Se agrega addenda_id en la consulta
+
+## 0.115.2 (2024-11-01)
+
+### Fix
+
+- Updated version
+
+## 0.115.1 (2024-10-31)
+
+### Fix
+
+- se corrige actualizacion de direcciones, protobus 3.26.1
+
 ## 0.115.0 (2024-10-31)
 
 ### Feat

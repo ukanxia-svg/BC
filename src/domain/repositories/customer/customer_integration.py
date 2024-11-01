@@ -136,6 +136,9 @@ class CustomerAddressIntegrationRepository:
         self.session_manager.session.flush()
     
     def customer_address_integration_update(self, customer_address: CustomerAddressIntegration):
+        exists_customer_address = self.session_manager.session.get(CustomerAddressIntegration, customer_address.customer_address_integration_id)
+        if not exists_customer_address:
+            raise Exception("Customer Address not found")
         query = update(CustomerAddressIntegration).where(CustomerAddressIntegration.customer_address_integration_id == customer_address.customer_address_integration_id).values(
             name=customer_address.name,
             short_name=customer_address.short_name,
