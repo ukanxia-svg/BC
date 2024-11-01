@@ -105,6 +105,7 @@ class ControlsForAddendaRepository:
 
     def controls_for_addenda_get(self, customer_id, addenda_id):
         query = select(         
+            Addenda.addenda_id,
             ControlsForAddenda.controls_for_addenda_id,
             ControlsForAddenda.pac_name,
             ControlsForAddenda.control_position,
