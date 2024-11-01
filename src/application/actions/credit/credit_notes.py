@@ -622,27 +622,27 @@ def search_credit_note(data, context):
         return Err(ErrorCode.UNEXPECTED_ERROR.value)
 
 
-# @register_action("billing-collect.credit-note-invoices.search.in")
-# def search_credit_note_invoices(data, context):
-#     try:
-#         with SessionManager() as session_manager:
-#             repository = InvoiceRepository(Invoices, session_manager)
-#             filter=FilterCreditNotes(**data)
-#             results = repository.get_search_credit_notes_invoices(filter)
+@register_action("billing-collect.credit-note-invoices.search.in")
+def search_credit_note_invoices(data, context):
+    try:
+        with SessionManager() as session_manager:
+            repository = InvoiceRepository(Invoices, session_manager)
+            filter=FilterCreditNotes(**data)
+            results = repository.get_search_credit_notes_invoices(filter)
 
-#             if results == None or len(results) == 0:
-#                 return Ok("No results")
+            if results == None or len(results) == 0:
+                return Ok("No results")
 
-#             formatted_results = [
-#                 replace_to_str(
-#                     {column: getattr(result, column) for column in result._fields}
-#                 )
-#                 for result in results
-#             ]
+            formatted_results = [
+                replace_to_str(
+                    {column: getattr(result, column) for column in result._fields}
+                )
+                for result in results
+            ]
 
-#             return Ok(formatted_results)
-#     except Exception as e:
-#         return Err(f"Unexpected error: {str(e)}")
+            return Ok(formatted_results)
+    except Exception as e:
+        return Err(f"Unexpected error: {str(e)}")
 
 
 @register_action("billing-collect.credit-note-invoice.list.in")
