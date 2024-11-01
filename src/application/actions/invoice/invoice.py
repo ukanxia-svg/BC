@@ -352,8 +352,8 @@ def process_invoice_data(data, context):
                                 RegistersAddendasHeaders(**register_header)
                             )
 
-                    if global_invoice.get("registers_addendas_details"):
-                        for register_detail in global_invoice.get("registers_addendas_details", []):
+                    if global_invoice.get("invoice_details").get("registers_addendas_details"):
+                        for register_detail in global_invoice.get("invoice_details").get("registers_addendas_details"):
                             register_addendas_repository.add_details_register(
                                 RegistersAddendasDetails(**register_detail)
                             )
