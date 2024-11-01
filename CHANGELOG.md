@@ -1,3 +1,9 @@
+## 0.115.3 (2024-11-01)
+
+### Fix
+
+- Se agrega addenda_id en la consulta
+
 ## 0.115.2 (2024-11-01)
 
 ### Fix
