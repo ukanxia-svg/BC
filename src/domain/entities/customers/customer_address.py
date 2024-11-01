@@ -34,6 +34,7 @@ class CustomerAddress(ModelBase, table=True):
     country: str = Field(default=None)
     object_status_id: uuid.UUID = Field(default=None)
     subsidiary_id: uuid.UUID = Field(default=None)
+    
 
     customer_name_data_customer_address: List["CustomerNames"] = Relationship(
         back_populates="link_customer_address"
