@@ -1,3 +1,12 @@
+## 0.115.5 (2024-11-02)
+
+### Fix
+
+- **86dv1v48x**: proceso de bugs
+- **86dv1v48x**: proceso de bugs
+- **se-filtra-por-status-uso-de-CDFI**: Uso de cfdi se filtra por status activo
+- **86dv2d9a2**: credit note list
+
 ## 0.115.4 (2024-11-01)
 
 ### Fix
