@@ -84,7 +84,7 @@ class UpdateCustomer(BaseModel):
 
 class FilterCreditNotes(BaseModel):
     credit_note_id: Optional[uuid.UUID] = Field(default=None)
-    company_id: Optional[uuid.UUID] = Field(default=None)
+    company_id: Optional[str] = Field(default=None)
     serial: Optional[str] = Field(default=None)
     credit_note_folio_start: Optional[str] = Field(default=None)
     credit_note_folio_end: Optional[str] = Field(default=None)
