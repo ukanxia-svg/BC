@@ -130,6 +130,13 @@ def integration_contract_create(data, context):
                 f"{ErrorCode.INVALID_DATA}: no primary key found in contract"
             )
         
+        overbill_authorization = int(
+            contract.get('billing_overdraft', 0)
+        ) == 1
+        contract["overbill_authorization"] = overbill_authorization
+        contract["overbill_amount"] = contract.get(
+            'billing_overdraft_amount', 0)
+        
         creation_date = pendulum.now(tz=TZ)
         balance_contract = balances_contracts(**{
             "balance_contract_id": uuid7(),
@@ -181,6 +188,13 @@ def negotiation_contract_create(data, context):
                 f"{ErrorCode.INVALID_DATA}: no primary key found in contract"
             )
         
+        overbill_authorization = int(
+            contract.get('billing_overdraft', 0)
+        ) == 1
+        contract["overbill_authorization"] = overbill_authorization
+        contract["overbill_amount"] = contract.get(
+            'billing_overdraft_amount', 0)
+
         creation_date = pendulum.now(tz=TZ)
         balance_contract = balances_contracts(**{
             "balance_contract_id": uuid7(),
@@ -228,6 +242,13 @@ def integration_contract_update(data, context):
             raise Exception(
                 f"{ErrorCode.INVALID_DATA}: no primary key found in contract"
             )
+        
+        overbill_authorization = int(
+            contract.get('billing_overdraft', 0)
+        ) == 1
+        contract["overbill_authorization"] = overbill_authorization
+        contract["overbill_amount"] = contract.get(
+            'billing_overdraft_amount', 0)
         
         creation_date = pendulum.now(tz=TZ)
         balance_contract = balances_contracts(**{
