@@ -77,8 +77,9 @@ def fix_customer_name(customer_names):
 @register_action("negotiation.customers.created")
 def customer_create_in(information, context):
     with SessionManager() as session_manager:
-        usuario = context["email"]
         customer = information["customer"]
+        usuario = customer.get("created_by", context["email"])
+        creation_date = customer.get("created_at", pendulum.now(tz=TZ))
         customer_accounts = information["customer_accounts"]
         for item in customer_accounts:
             item["account_sap"] = item.pop("sap_account", None)
@@ -126,13 +127,13 @@ def customer_create_in(information, context):
 
         customer_repository = CustomerRepository(session_manager)
         customer.created_by = usuario
-        customer.created_at = pendulum.now(tz=TZ)
+        customer.created_at = creation_date
         customer_repository.customer_add(customer)
 
         customer_account_repository = CustomerAccountRepository(session_manager)
         for account in customer_accounts:
             account.created_by = usuario
-            account.created_at = pendulum.now(tz=TZ)
+            account.created_at = creation_date
             customer_account_repository.customer_accounts_add(account)
 
         shared_customer_repository = SharedCustomerRepository(session_manager)
@@ -143,7 +144,7 @@ def customer_create_in(information, context):
         )
         for shared_customer  in shared_customers:
             shared_customer.created_by = usuario
-            shared_customer.created_at = pendulum.now(tz=TZ)
+            shared_customer.created_at = creation_date
             shared_customer_repository.shared_customer_add(shared_customer)
         
         customer_names = (
@@ -156,7 +157,7 @@ def customer_create_in(information, context):
         is_customer_name_preference_set = len(customer_name_preference) > 0
         for customer_name in customer_names:
             customer_name.created_by = usuario
-            customer_name.created_at = pendulum.now(tz=TZ)
+            customer_name.created_at = creation_date
 
             customer_name_repository.customer_name_add(customer_name)
             if not is_customer_name_preference_set:
@@ -184,7 +185,7 @@ def customer_create_in(information, context):
         )
         for regimen in customer_names_regimen:
             regimen.created_by = usuario
-            regimen.created_at = pendulum.now(tz=TZ)
+            regimen.created_at = creation_date
             regimen.object_status_id = Generico.ACTIVO.value
             customer_name_regimen_repo.customer_regimen_add(regimen)
             
@@ -195,8 +196,9 @@ def customer_create_in(information, context):
 @register_action("negotiation.customers.updated")
 def customer_update(information, context):
     with SessionManager() as session_manager:
-        usuario = context["email"]
         customer = information["customer"]
+        usuario = customer.get("updated_by", context["email"])
+        update_date = customer.get("updated_at", pendulum.now(tz=TZ))
         customer_accounts = information["customer_accounts"]
         for item in customer_accounts:
             item["account_sap"] = item.pop("sap_account", None)
@@ -245,7 +247,7 @@ def customer_update(information, context):
 
         customer_repository = CustomerRepository(session_manager)
         customer.updated_by = usuario
-        customer.updated_at = pendulum.now(tz=TZ)
+        customer.updated_at = update_date
         customer_repository.update_customer(customer)
 
         customer_account_repository = CustomerAccountRepository(session_manager)
@@ -254,7 +256,7 @@ def customer_update(information, context):
         )
         for account in customer_accounts:
             account.updated_by = usuario
-            account.updated_at = pendulum.now(tz=TZ)
+            account.updated_at = update_date
             customer_account_repository.customer_accounts_add(account)
 
         shared_customer_repository = SharedCustomerRepository(session_manager)
@@ -265,7 +267,7 @@ def customer_update(information, context):
         )
         for shared_customer in shared_customers:
             shared_customer.updated_by = usuario
-            shared_customer.updated_at = pendulum.now(tz=TZ)
+            shared_customer.updated_at = update_date
             shared_customer_repository.shared_customer_update(shared_customer)
         
         customer_name_repository = CustomerNameRepository(session_manager)
@@ -277,7 +279,7 @@ def customer_update(information, context):
         is_customer_name_preference_data_set = len(customer_name_preference) > 0
         for customer_name in customer_names:
             customer_name.updated_by = usuario
-            customer_name.updated_at = pendulum.now(tz=TZ)
+            customer_name.updated_at = update_date
             
             customer_name_repository.customer_name_update(customer_name)
             if is_customer_name_preference_data_set:
@@ -304,7 +306,7 @@ def customer_update(information, context):
                 regimen.customer_name_id
             )
             regimen.updated_by = usuario
-            regimen.updated_at = pendulum.now(tz=TZ)
+            regimen.updated_at = update_date
             regimen.object_status_id = Generico.ACTIVO.value
             customer_name_regimen_repo.customer_regimen_add(regimen)
     return Ok("Customer updated")
@@ -324,9 +326,9 @@ def shared_customer_create(information, context):
 @register_action("negotiation.customer-names-with-regimen.created")
 def customer_name_with_regimen_create(information, context):
     with SessionManager() as session_manager:
-        usuario = context["email"]
-
         customer_name = information["customer_name"]
+        usuario = customer_name.get("created_by", context["email"])
+        creation_time = customer_name.get("created_at", pendulum.now(tz=TZ))
         customer_name_preference = get_customer_names_preference(customer_name)
         is_customer_name_preference_data_set = len(customer_name_preference) > 0
         customer_name_regimen = information["customer_name_regimen"]
@@ -339,7 +341,7 @@ def customer_name_with_regimen_create(information, context):
         customer_name = CustomerNames(**information["customer_name"])
 
         customer_name.created_by = usuario
-        customer_name.created_at = pendulum.now(tz=TZ)
+        customer_name.created_at = creation_time
 
         customer_names_repo = CustomerNameRepository(session_manager)
         customer_names_repo.customer_name_add(customer_name)
@@ -374,9 +376,10 @@ def customer_name_with_regimen_create(information, context):
                 item["customer_name_regimenfiscal_id"] = item.pop(
                     "customer_names_regimen_id"
                 )
-            item["updated_by"] = usuario
-            item["updated_at"] = pendulum.now(tz=TZ)
+            item["created_by"] = usuario
+            item["created_at"] = creation_time
             item["object_status_id"] = Generico.ACTIVO.value
+            item["is_preference"] = item.pop("is_preference", 0) == 1
             customer_name_regimen = CustomerNameRegimenFiscal(**item)
             customer_name_regimen_repo.customer_regimen_add(
                 customer_name_regimen
@@ -389,8 +392,9 @@ def customer_name_with_regimen_create(information, context):
 @register_action("negotiation.customer-names-with-regimen.updated")
 def customer_name_with_regimen_update(information, context):
     with SessionManager() as session_manager:
-        usuario = context["email"]
         customer_name = information["customer_name"]
+        usuario = customer_name.get("updated_by", context["email"])
+        update_time = customer_name.get("updated_at", pendulum.now(tz=TZ))
         customer_name_preference = get_customer_names_preference(customer_name)
         is_customer_name_preference_data_set = len(customer_name_preference) > 0
         customer_name_regimen = information["customer_name_regimen"]
@@ -401,7 +405,7 @@ def customer_name_with_regimen_update(information, context):
         information["customer_name"] = customer_name
         customer_name = CustomerNames(**information["customer_name"])
         customer_name.updated_by = usuario
-        customer_name.updated_at = pendulum.now(tz=TZ)
+        customer_name.updated_at = update_time
         customer_names_repo = CustomerNameRepository(session_manager)
         customer_names_repo.customer_name_update(customer_name)
         customer_name_regimen_repo = CustomerNameRegimenRepository(
@@ -438,8 +442,9 @@ def customer_name_with_regimen_update(information, context):
                     "customer_names_regimen_id"
                 )
             item["updated_by"] = usuario
-            item["updated_at"] = pendulum.now(tz=TZ)
+            item["updated_at"] = update_time
             item["object_status_id"] = Generico.ACTIVO.value
+            item["is_preference"] = item.pop("is_preference", 0) == 1
             customer_name_regimen = CustomerNameRegimenFiscal(**item)
             customer_name_regimen_repo.customer_regimen_add(customer_name_regimen)
 
@@ -563,7 +568,6 @@ def get_list_all_customers(data, context):
         formatted_results = [replace_to_str(customer) for customer in search_results]
 
         return Ok(formatted_results)
-
 
 @register_action("billing-collect.customer.search-and-list-all.in")
 def get_search_or_list_customers(data, context):
