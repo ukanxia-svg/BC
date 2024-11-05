@@ -1,3 +1,9 @@
+## 0.115.11 (2024-11-05)
+
+### Fix
+
+- se soluciona bug de RS preferente de cliente hijo
+
 ## 0.115.10 (2024-11-05)
 
 ### Fix
