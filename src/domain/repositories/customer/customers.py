@@ -1,10 +1,14 @@
 from sqlalchemy import delete, update
+from domain.entities.customers.customer_address_integration_preference import CustomerAddressIntegrationPreference
+from domain.entities.customers.customer_names_integration import CustomerNamesIntegration
+from domain.entities.customers.customer_names_regimen_integration import CustomerNameIntegrationRegimenFiscal
 from domain.entities.customers.customers import CustomerAccounts, Customers, SubsidiaryCustomerClassBlockDays, SubsidiaryCustomerCreditDays
 from domain.entities.customers.customer_address import CustomerAddress
 from domain.entities.customers.customer_names import CustomerNames
 from domain.entities.customers.customer_name_regimenfiscal import (
     CustomerNameRegimenFiscal,
 )
+from domain.entities.customers.customers_integration import CustomersIntegration, SharedCustomersIntegration
 from domain.entities.customers.shared_customers import SharedCustomers
 from domain.entities.catalogs.cat_countries import CatCountries
 from domain.entities.catalogs.cat_states import CatStates
@@ -367,7 +371,15 @@ class CustomerRepository:
             .join(CatNeighborhoods, CustomerAddress.cat_neighborhood_id == CatNeighborhoods.cat_neighborhood_id, isouter=True)
             .distinct(Customers.customer_id)
             .order_by(Customers.customer_id, CustomerNames.customer_name_id)
-            .where(SharedCustomers.subsidiary_id == filters.subsidiary_id, SharedCustomers.object_status_id.in_(filters.object_status_ids))
+            .where(SharedCustomers.subsidiary_id == filters.subsidiary_id, SharedCustomers.object_status_id.in_(["01905186-a60a-7293-9a3c-0b5c22cb80df"]))
+            )
+
+        query = query.where(
+                or_(
+                    func.upper(Customers.name).like(f"%BAY%"),
+                    func.upper(CustomerNames.customer_name).like(f"%BAY%"),
+                    func.upper(Customers.short_name).like(f"%BAY%")
+                )
             )
 
         customers_preferences = []
@@ -511,6 +523,84 @@ class CustomerRepository:
         results_view = [{col: getattr(row, col) for col in columns} for row in results]
 
         return results_view
+
+    def get_customer_integration_list(self, filter_customer):
+        print('-----------------------------------')
+        print(filter_customer)
+        query = (
+            select(
+                CustomersIntegration.customer_id,
+                CustomersIntegration.customer_integration_id.label("customer_id_default"),
+                CustomersIntegration.customer_integration_id,
+                CustomersIntegration.name,
+                CustomersIntegration.short_name,
+                CustomersIntegration.short_name.label("short_name_default"),
+                CustomersIntegration.short_name.label("short_name_integration"),
+                CustomersIntegration.account_sap_cie,
+                SharedCustomersIntegration.subsidiary_id,
+                SharedCustomersIntegration.object_status_id,
+                CustomerNamesIntegration.customer_name_integration_id,
+                CustomerNamesIntegration.name,
+                CustomerNamesIntegration.rfc,
+                CatRegimenfiscalSat.name.label("regimen_fiscal"),
+                CatRegimenfiscalSat.cat_regimenfiscal_sat_id,
+                CatRegimenfiscalSat.regimenfiscal_sat,
+            )
+            .join(
+                SharedCustomersIntegration, 
+                and_(
+                    SharedCustomersIntegration.customer_integration_id == CustomersIntegration.customer_integration_id,
+                    SharedCustomersIntegration.subsidiary_id == filter_customer.subsidiary_id
+                    )
+
+            )
+            .join(
+                CustomerNamesIntegration, 
+                and_( 
+                    CustomerNamesIntegration.customer_integration_id == CustomersIntegration.customer_integration_id,
+                    CustomerNamesIntegration.subsidiary_id == filter_customer.subsidiary_id,
+                    CustomerNamesIntegration.object_status_id == StatusCustomerNames.ACTIVO.value
+                )
+            )
+            .join(
+                CustomerNameIntegrationRegimenFiscal,
+                CustomerNameIntegrationRegimenFiscal.customer_name_integration_id == CustomerNamesIntegration.customer_name_integration_id
+            )
+            .join(
+                CatRegimenfiscalSat,
+                CatRegimenfiscalSat.cat_regimenfiscal_sat_id == CustomerNameIntegrationRegimenFiscal.cat_regimenfiscal_sat_id
+            )
+            .join(
+                CustomerAddressIntegrationPreference,
+                and_(
+                    CustomerAddressIntegrationPreference.customer_name_integration_id == CustomerNamesIntegration.customer_name_integration_id,
+                    CustomerAddressIntegrationPreference.subsidiary_id == filter_customer.subsidiary_id
+                    )
+            )
+            .join(
+
+            )
+        )
+
+        if filter_customer.subsidiary_id:
+            query = query.where(SharedCustomersIntegration.subsidiary_id == filter_customer.subsidiary_id)
+
+        if filter_customer.name:
+            query = query.where(
+                or_(
+                    func.upper(CustomerNamesIntegration.name).like(f"%{filter.name.upper()}%"),
+                    func.upper(CustomerNamesIntegration.short_name).like(f"%{filter.name.upper()}%"),
+                    func.upper(CustomerNamesIntegration.rfc).like(f"%{filter.name.upper()}%")
+                )
+            )
+
+        query = query.limit(MAX_ROWS)
+
+        results = self.session_manager.session.exec(query).all()
+
+        return results
+
+
 
 
 class CustomerNameRepository:

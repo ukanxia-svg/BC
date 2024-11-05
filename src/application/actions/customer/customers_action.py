@@ -532,7 +532,7 @@ def get_customer_regimen_fiscal_by_customer_name_id(data, context):
 def get_customers_view_list(data, context):
     with SessionManager() as session_manager:
         filters = FilterBilling(**data)
-        customers_list = CustomerRepository(session_manager).get_customers_view_list(
+        customers_list = CustomerRepository(session_manager).get_customer_integration_list(
             filters
         )
 
