@@ -144,7 +144,7 @@ class CreditNoteRepository:
         )
 
         if filter.company_id is not None:
-            query = query.where(CreditNote.company_id == filter.company_id)
+            query = query.where(CreditNote.company_id.in_(filter.company_id.split(",")))
         if filter.credit_note_folio_start:
             query = query.where(CreditNote.number >= filter.credit_note_folio_start)
         if filter.credit_note_folio_end:

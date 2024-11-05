@@ -83,7 +83,7 @@ from typing import List
 logger = logging.getLogger(__name__)
 
 
-class InvoiceRepository(BaseRepository):
+class  InvoiceRepository(BaseRepository):
     def __init__(self, model, session) -> None:
         super().__init__(model, session)
         self.metadata = MetaData()
@@ -559,7 +559,6 @@ class InvoiceRepository(BaseRepository):
         except Exception as e:
             logger.error(f"Error fetching invoice details: {str(e)}")
             return {"error": f"Unexpected error: {str(e)}"}
-
 
 
     def update_invoice(
@@ -1160,10 +1159,8 @@ class InvoiceRepository(BaseRepository):
             .outerjoin(CatTaxesIeps, InvoiceDetails.ieps_cat_taxes_id == CatTaxesIeps.cat_tax_id)
             .outerjoin(CatTaxesWithheldIva, InvoiceDetails.withheld_iva_cat_taxes_id == CatTaxesWithheldIva.cat_tax_id)
             .where(
-                (Invoices.customer_id == filter.customer_id) &
-                (Invoices.company_id == filter.company_id) &
-                ((Invoices.object_status_id == Facturas.PENDIENTE_DE_PAGO.value) |
-                (Invoices.object_status_id == Facturas.PAGADA_PARCIALMENTE.value))
+                (Invoices.object_status_id == Facturas.PENDIENTE_DE_PAGO.value) |
+                (Invoices.object_status_id == Facturas.PAGADA_PARCIALMENTE.value)
             )
             .distinct() 
         )

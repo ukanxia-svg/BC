@@ -1,3 +1,23 @@
+## 0.115.10 (2024-11-05)
+
+### Fix
+
+- correccion de relationShip en addendas
+- Fixed insert of addenda in invoice
+
+## 0.115.9 (2024-11-05)
+
+### Fix
+
+- **ajuste-iva-retenido**: ajuste iva retenido
+
+## 0.115.8 (2024-11-05)
+
+### Fix
+
+- **86dv2d96c**: se arreglan calculos del json de salida
+- **86dv2c9vb,-86dv2d8vx**: Se arregla regimen fiscal y controles para compañia en notas de credito
+
 ## 0.115.7 (2024-11-05)
 
 ### Fix
