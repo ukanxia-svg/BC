@@ -1,3 +1,9 @@
+## 0.115.6 (2024-11-05)
+
+### Fix
+
+- **CU-86duv3um6-bug-traking-pagos-accounting-JoseErnestoSamano**: se sube cambio para ver el tema del error en la integracion quie recibimos de pagos
+
 ## 0.115.5 (2024-11-02)
 
 ### Fix
