@@ -424,15 +424,16 @@ def validate_amount_to_relate(session_manager, promissory_note_repository, data)
 @register_action("negotiation.promissory-notes-integration.created")
 def promissory_note_replica_create(data, context):
     try:
-        usuario = context["email"]
         promissory_note = data["promissory_notes_integration"]
         if "promissory_note_integration_id" in promissory_note:
             promissory_note["promissory_note_id"] = promissory_note.pop("promissory_note_integration_id")
         
         if "contract_integration_id" in promissory_note:
             promissory_note["contract_id"] = promissory_note.pop("contract_integration_id")
-        
-        promissory_note["created_at"] = pendulum.now(tz=TZ)
+
+        creation_date = promissory_note.get("created_at", pendulum.now(tz=TZ))
+        usuario = promissory_note.get("created_by", context["email"])
+        promissory_note["created_at"] = creation_date
         promissory_note["created_by"] = usuario
 
         with SessionManager() as session_manager:
@@ -447,7 +448,6 @@ def promissory_note_replica_create(data, context):
 @register_action("negotiation.promissory-notes-clone-integration.created")
 def promissory_note_integration_replica_create(data, context):
     try:
-        usuario = context["email"]
         promissory_note = data["promissory_notes_integration"]
         if "promissory_note_integration_id" in promissory_note:
             promissory_note["promissory_note_id"] = promissory_note.pop("promissory_note_integration_id")
@@ -455,7 +455,9 @@ def promissory_note_integration_replica_create(data, context):
         if "contract_integration_id" in promissory_note:
             promissory_note["contract_id"] = promissory_note.pop("contract_integration_id")
 
-        promissory_note["created_at"] = pendulum.now(tz=TZ)
+        creation_date = promissory_note.get("created_at", pendulum.now(tz=TZ))
+        usuario = promissory_note.get("created_by", context["email"])
+        promissory_note["created_at"] = creation_date
         promissory_note["created_by"] = usuario
 
         with SessionManager() as session_manager:
@@ -470,7 +472,6 @@ def promissory_note_integration_replica_create(data, context):
 @register_action("negotiation.promissory-notes-integration.updated")
 def promissory_note_replica_update(data, context):
     try:
-        usuario = context["email"]
         promissory_note = data["promissory_notes_integration"]
         if "promissory_note_integration_id" in promissory_note:
             promissory_note["promissory_note_id"] = promissory_note.pop("promissory_note_integration_id")
@@ -478,7 +479,9 @@ def promissory_note_replica_update(data, context):
         if "contract_integration_id" in promissory_note:
             promissory_note["contract_id"] = promissory_note.pop("contract_integration_id")
         
-        promissory_note["updated_at"] = pendulum.now(tz=TZ)
+        update_date = promissory_note.get("updated_at", pendulum.now(tz=TZ))
+        usuario = promissory_note.get("updated_by", context["email"])
+        promissory_note["updated_at"] = update_date
         promissory_note["updated_by"] = usuario
         data_promissory_note = PromissoryNoteEntity(**promissory_note)
 
@@ -493,7 +496,6 @@ def promissory_note_replica_update(data, context):
 @register_action("negotiation.promissory-notes-clone-integration.updated")
 def promissory_note_integration_replica_update(data, context):
     try:
-        usuario = context["email"]
         promissory_note = data["promissory_notes_integration"]
         if "promissory_note_integration_id" in promissory_note:
             promissory_note["promissory_note_id"] = promissory_note.pop("promissory_note_integration_id")
@@ -501,7 +503,9 @@ def promissory_note_integration_replica_update(data, context):
         if "contract_integration_id" in promissory_note:
             promissory_note["contract_id"] = promissory_note.pop("contract_integration_id")
         
-        promissory_note["updated_at"] = pendulum.now(tz=TZ)
+        update_date = promissory_note.get("updated_at", pendulum.now(tz=TZ))
+        usuario = promissory_note.get("updated_by", context["email"])
+        promissory_note["updated_at"] = update_date
         promissory_note["updated_by"] = usuario
         data_promissory_note = PromissoryNoteEntity(**promissory_note)
 

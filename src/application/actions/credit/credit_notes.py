@@ -1,7 +1,7 @@
 import logging
 from result import Ok, Err
 from sqlmodel import select
-from decimal import ROUND_DOWN, ROUND_HALF_UP, Decimal
+from decimal import ROUND_DOWN, ROUND_FLOOR, ROUND_HALF_UP, Decimal
 from application.events_manager import DOMAIN_EVENTS
 from domain.entities.catalogs.cat_claveunidad_sat import CatClaveunidadSat
 from domain.entities.catalogs.cat_formapago_sat import CatFormaPagoSat
@@ -45,6 +45,7 @@ from domain.utils.data_sanitization_utils import deep_type_to_string
 from domain.utils.get_zip_code import get_zipcode
 from domain.utils.replace_to_str import replace_none, replace_to_str
 from domain.utils.response_message import OkMessage
+from domain.utils.rounder import round_up
 from domain.utils.status_enums import DocumentTypes, Facturas, NotasDeCredito
 from infrastructure.session_manager import SessionManager
 from application.actions.custom_action import register_action
@@ -345,18 +346,24 @@ def create_data_set_send(
             
             traslado_concepto_body_set.append(TrasladoCreditNote(
                 tasa_cuota=str(iva_entity.tax_number),
-                base=str(Decimal(
-                    str(
-                        float(detail.get("quantity")) *
-                        float(detail.get("subtotal"))
-                    )).quantize(Decimal('0.01'), rounding=ROUND_DOWN)),
-                importe=str(
-                    Decimal(
-                        str(
-                            float(iva_entity.tax_number) *
-                            float(detail.get("quantity")) *
-                             float(detail.get("subtotal"))
-                        )).quantize(Decimal('0.01'), rounding=ROUND_DOWN)),
+                base = str(
+                    round_up(
+                        Decimal(
+                            float(detail.get("quantity")) * float(detail.get("subtotal"))
+                        ),
+                        decimals=2
+                    )
+                ),
+                importe = str(
+                    round_up(
+                        Decimal(
+                            float(iva_entity.tax_number) * 
+                            float(detail.get("quantity")) * 
+                            float(detail.get("subtotal"))
+                        ),
+                        decimals=2
+                    )
+                ),
                 factor="Tasa",
                 impuesto="002",
                 codigo_multiple="TrasladoConcepto",
@@ -448,8 +455,8 @@ def create_data_set_send(
         
         traslado_header_set = TrasladoCreditNote(
             tasa_cuota=str(iva_entity.tax_number),
-            base=str(Decimal(credit_note.subtotal).quantize(Decimal('0.01'), rounding=ROUND_DOWN)), 
-            importe=str(Decimal(credit_note.iva_amount).quantize(Decimal('0.01'), rounding=ROUND_DOWN)),
+            base = str(round_up(Decimal(credit_note.subtotal),decimals=2)),
+            importe = str(round_up(Decimal(credit_note.iva_amount),decimals=2)),
             factor="Tasa",
             impuesto="002",
             codigo_multiple="TrasladoConcepto",
@@ -496,7 +503,7 @@ def create_data_set_send(
 
                 related_cfdi.append(
                     CfdiRelacionado(
-                        uuid_postmark=str(electronic_postmark_entity.uuid_postmark),
+                        uuid_postmark=str(electronic_postmark_entity.uuid_postmark) if electronic_postmark_entity and electronic_postmark_entity.uuid_postmark else "",
                         relation_type=relation_type_entity.tiporelacion_sat,
                     )
                 )
@@ -514,7 +521,7 @@ def create_data_set_send(
 
                 related_cfdi.append(
                     CfdiRelacionado(
-                        uuid_postmark=electronicPostmark_entity,
+                        uid_postmark=str(electronic_postmark_entity.uuid_postmark) if electronic_postmark_entity and electronic_postmark_entity.uuid_postmark else "",
                         relation_type=relation_type_entity.tiporelacion_sat,
                     )
                 )

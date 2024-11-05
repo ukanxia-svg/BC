@@ -1160,10 +1160,8 @@ class InvoiceRepository(BaseRepository):
             .outerjoin(CatTaxesIeps, InvoiceDetails.ieps_cat_taxes_id == CatTaxesIeps.cat_tax_id)
             .outerjoin(CatTaxesWithheldIva, InvoiceDetails.withheld_iva_cat_taxes_id == CatTaxesWithheldIva.cat_tax_id)
             .where(
-                (Invoices.customer_id == filter.customer_id) &
-                (Invoices.company_id == filter.company_id) &
-                ((Invoices.object_status_id == Facturas.PENDIENTE_DE_PAGO.value) |
-                (Invoices.object_status_id == Facturas.PAGADA_PARCIALMENTE.value))
+                (Invoices.object_status_id == Facturas.PENDIENTE_DE_PAGO.value) |
+                (Invoices.object_status_id == Facturas.PAGADA_PARCIALMENTE.value)
             )
             .distinct() 
         )

@@ -1,3 +1,34 @@
+## 0.115.9 (2024-11-05)
+
+### Fix
+
+- **ajuste-iva-retenido**: ajuste iva retenido
+
+## 0.115.8 (2024-11-05)
+
+### Fix
+
+- **86dv2d96c**: se arreglan calculos del json de salida
+- **86dv2c9vb,-86dv2d8vx**: Se arregla regimen fiscal y controles para compañia en notas de credito
+
+## 0.115.7 (2024-11-05)
+
+### Fix
+
+- campo erroneo en customer_names_integration
+- revision de campos create y update en clientes
+- correccion de campo account_sap en clientes
+- revision de campos created y updated en entidad de pagares
+- se actualiza el metodo update de pagares
+- se actualizan metodos de contratos con campos faltantes
+- se agregan campos overbill_authorization y ovarbill_amount
+
+## 0.115.6 (2024-11-05)
+
+### Fix
+
+- **CU-86duv3um6-bug-traking-pagos-accounting-JoseErnestoSamano**: se sube cambio para ver el tema del error en la integracion quie recibimos de pagos
+
 ## 0.115.5 (2024-11-02)
 
 ### Fix

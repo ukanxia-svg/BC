@@ -8,7 +8,7 @@ from infrastructure.session_manager import SessionManager
 
 @register_action("billing-collect.usocfdi-filter-tax-regime.list.in")
 def exponer_catalogo(data, context):
-    tax_regime_id = data.get("regimenfiscal_sat")
+    tax_regime_id = data.get("cat_regimenfiscal_sat_id")
     if not tax_regime_id:
         return Ok([])
 
