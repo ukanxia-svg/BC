@@ -1,3 +1,16 @@
+## 0.115.10 (2024-11-05)
+
+### Fix
+
+- correccion de relationShip en addendas
+- Fixed insert of addenda in invoice
+
+## 0.115.9 (2024-11-05)
+
+### Fix
+
+- **ajuste-iva-retenido**: ajuste iva retenido
+
 ## 0.115.8 (2024-11-05)
 
 ### Fix

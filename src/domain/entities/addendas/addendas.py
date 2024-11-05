@@ -1,4 +1,5 @@
 import uuid
+from domain.entities.invoice.invoice_details import InvoiceDetails
 from domain.entities.invoice.invoices import Invoices
 from domain.utils.constants import SCHEMA_BILLING
 from typing import Optional
@@ -74,5 +75,7 @@ class RegistersAddendasDetails(ModelBase, table=True):
     control_for_addenda_id: Optional[uuid.UUID] = Field(default=None)
     addenda_control_value: Optional[str] = Field(default=None)
     pac_name: Optional[str] = Field(default=None)
-    invoice_id: Optional[uuid.UUID] = Field(default=None)
-    invoice_detail_id: Optional[uuid.UUID] = Field(default=None)
+    invoice_id: uuid.UUID = Field(default=None, foreign_key=f"{SCHEMA_BILLING}.invoices.invoice_id")
+    invoice_detail_id: Optional[uuid.UUID] = Field(default=None, foreign_key=f"{SCHEMA_BILLING}.invoice_details.invoice_detail_id")
+    addenda_header_invoice_details: "Invoices" = Relationship(back_populates="link_addenda_header_invoice_details")
+    addenda_details_invoice: "InvoiceDetails" = Relationship(back_populates="link_addenda_details_invoice")
