@@ -109,16 +109,34 @@ def integration_contract_create(data, context):
     try:
         usuario = context['email']
         contract = {}
-        
-        if 'contract' in data:
-            contract = data['contract']
-        elif 'contracts_integration' in data:
-            contract = data['contracts_integration']
-        if not "business_area_id" in contract:
-            raise Exception(f"{ErrorCode.INVALID_DATA}: business_area_id is required")
-        if ("contract_integration_id" in contract):
-            contract["contract_id"] = contract["contract_integration_id"]
 
+        contract = data.get('contracts_integration', data.get('contract', None))
+        if contract is None:
+            raise Exception(f"{ErrorCode.INVALID_DATA}: contract data not found")
+        
+        if not "business_area_id" in contract:
+            raise Exception(
+                f"{ErrorCode.INVALID_DATA}: business_area_id is required"
+            )
+        
+        contract["contract_id"] = contract.get(
+            "contract_integration_id",contract.get(
+                "contract_id", None
+            )
+        )
+
+        if contract["contract_id"] is None:
+            raise Exception(
+                f"{ErrorCode.INVALID_DATA}: no primary key found in contract"
+            )
+        
+        overbill_authorization = int(
+            contract.get('billing_overdraft', 0)
+        ) == 1
+        contract["overbill_authorization"] = overbill_authorization
+        contract["overbill_amount"] = contract.get(
+            'billing_overdraft_amount', 0)
+        
         creation_date = pendulum.now(tz=TZ)
         balance_contract = balances_contracts(**{
             "balance_contract_id": uuid7(),
@@ -128,14 +146,14 @@ def integration_contract_create(data, context):
             "invoiced_amount": contract["invoiced_amount"],
             "payment_amount": contract["payed_amount"],
             "settled_amount": contract["settled_amount"],
-            "created_by": usuario,
-            "created_at": creation_date,
+            "created_by": data.get('created_by', usuario),
+            "created_at": data.get('created_at', creation_date),
         })
 
         data_contract = Contract(**contract)
         with SessionManager() as session_manager:
-            data_contract.created_by = usuario
-            data_contract.created_at = creation_date
+            data_contract.created_by = contract.get('created_by', usuario)
+            data_contract.created_at = contract.get('created_at', creation_date)
             contract_repo = ContractRepository(session_manager)
             contract_repo.create_contract(data_contract)
             contract_repo.add_contract_balance(balance_contract)
@@ -149,14 +167,33 @@ def negotiation_contract_create(data, context):
         usuario = context['email']
         contract = {}
         
-        if 'contract' in data:
-            contract = data['contract']
-        elif 'contracts_integration' in data:
-            contract = data['contracts_integration']
-        if ("contract_integration_id" in contract):
-            contract["contract_id"] = contract["contract_integration_id"]
+        contract = data.get('contracts_integration', data.get('contract', None))
+        if contract is None:
+            raise Exception(
+                f"{ErrorCode.INVALID_DATA}: contract data not found"
+            )
+        
         if not "business_area_id" in contract:
-            raise Exception(f"{ErrorCode.INVALID_DATA}: business_area_id is required")
+            raise Exception(
+                f"{ErrorCode.INVALID_DATA}: business_area_id is required"
+            )
+        
+        contract["contract_id"] = contract.get(
+            "contract_integration_id",contract.get(
+                "contract_id", None
+            )
+        )
+        if contract["contract_id"] is None:
+            raise Exception(
+                f"{ErrorCode.INVALID_DATA}: no primary key found in contract"
+            )
+        
+        overbill_authorization = int(
+            contract.get('billing_overdraft', 0)
+        ) == 1
+        contract["overbill_authorization"] = overbill_authorization
+        contract["overbill_amount"] = contract.get(
+            'billing_overdraft_amount', 0)
 
         creation_date = pendulum.now(tz=TZ)
         balance_contract = balances_contracts(**{
@@ -167,14 +204,14 @@ def negotiation_contract_create(data, context):
             "invoiced_amount": contract["invoiced_amount"],
             "payment_amount": contract["payed_amount"],
             "settled_amount": contract["settled_amount"],
-            "created_by": usuario,
-            "created_at": creation_date,
+            "created_by": data.get('created_by', usuario),
+            "created_at": data.get('created_at', creation_date),
         })
 
         data_contract = Contract(**contract)
         with SessionManager() as session_manager:
-            data_contract.created_by = usuario
-            data_contract.created_at = creation_date
+            data_contract.created_by = contract.get('created_by', usuario)
+            data_contract.created_at = contract.get('created_at', creation_date)
             contract_repo = ContractRepository(session_manager)
             contract_repo.create_contract(data_contract)
             contract_repo.add_contract_balance(balance_contract)
@@ -187,16 +224,32 @@ def integration_contract_update(data, context):
     try:
         usuario = context['email']
         contract = {}
-        
-        if 'contract' in data:
-            contract = data['contract']
-        elif 'contracts_integration' in data:
-            contract = data['contracts_integration']
-        if not "business_area_id" in contract:
-            raise Exception(f"{ErrorCode.INVALID_DATA}: business_area_id is required")
-        if ("contract_integration_id" in contract):
-            contract["contract_id"] = contract["contract_integration_id"]
+        contract = data.get('contracts_integration', data.get('contract', None))
+        if contract is None:
+            raise Exception(
+                f"{ErrorCode.INVALID_DATA}: contract data not found"
+            )
 
+        if not "business_area_id" in contract:
+            raise Exception(
+                f"{ErrorCode.INVALID_DATA}: business_area_id is required"
+            )
+
+        contract["contract_id"] = contract.get(
+            "contract_integration_id",contract.get("contract_id", None)
+        )
+        if contract["contract_id"] is None:
+            raise Exception(
+                f"{ErrorCode.INVALID_DATA}: no primary key found in contract"
+            )
+        
+        overbill_authorization = int(
+            contract.get('billing_overdraft', 0)
+        ) == 1
+        contract["overbill_authorization"] = overbill_authorization
+        contract["overbill_amount"] = contract.get(
+            'billing_overdraft_amount', 0)
+        
         creation_date = pendulum.now(tz=TZ)
         balance_contract = balances_contracts(**{
             "balance_contract_id": uuid7(),
@@ -206,13 +259,13 @@ def integration_contract_update(data, context):
             "invoiced_amount": contract["invoiced_amount"],
             "payment_amount": contract["payed_amount"],
             "settled_amount": contract["settled_amount"],
-            "created_by": usuario,
-            "created_at": creation_date,
+            "updated_by": data.get('updated_by', usuario),
+            "updated_at": data.get('updated_at', creation_date),
         })
         data_contract = Contract(**contract)
         with SessionManager() as session_manager:
-            data_contract.updated_by = usuario
-            data_contract.updated_at = creation_date
+            data_contract.updated_by = contract.get('updated_by', usuario)
+            data_contract.updated_at = contract.get('updated_at', creation_date)
             contract_repo = ContractRepository(session_manager)
             contract_repo.update_contract(data_contract)
             contract_repo.add_contract_balance(balance_contract)
@@ -225,15 +278,34 @@ def negotiation_contract_update(data, context):
     try:
         usuario = context['email']
         contract = {}
+        contract = data.get('contracts_integration', data.get('contract', None))
+        if contract is None:
+            raise Exception(
+                f"{ErrorCode.INVALID_DATA}: contract data not found"
+            )
         
-        if 'contract' in data:
-            contract = data['contract']
-        elif 'contracts_integration' in data:
-            contract = data['contracts_integration']
-        if ("contract_integration_id" in contract):
-            contract["contract_id"] = contract["contract_integration_id"]
         if not "business_area_id" in contract:
-            raise Exception(f"{ErrorCode.INVALID_DATA}: business_area_id is required")
+            raise Exception(
+                f"{ErrorCode.INVALID_DATA}: business_area_id is required"
+            )
+        
+        contract["contract_id"] = contract.get(
+            "contract_integration_id",contract.get(
+                "contract_id", None
+            )
+        )
+
+        if contract["contract_id"] is None:
+            raise Exception(
+                f"{ErrorCode.INVALID_DATA}: no primary key found in contract"
+            )
+        
+        overbill_authorization = int(
+            contract.get('billing_overdraft', 0)
+        ) == 1
+        contract["overbill_authorization"] = overbill_authorization
+        contract["overbill_amount"] = contract.get(
+            'billing_overdraft_amount', 0)
 
         creation_date = pendulum.now(tz=TZ)
         balance_contract = balances_contracts(**{
@@ -244,13 +316,13 @@ def negotiation_contract_update(data, context):
             "invoiced_amount": contract["invoiced_amount"],
             "payment_amount": contract["payed_amount"],
             "settled_amount": contract["settled_amount"],
-            "created_by": usuario,
-            "created_at": creation_date,
+            "updated_by": data.get('updated_by', usuario),
+            "updated_at": data.get('updated_at', creation_date),
         })
         data_contract = Contract(**contract)
         with SessionManager() as session_manager:
-            data_contract.updated_by = usuario
-            data_contract.updated_at = creation_date
+            data_contract.updated_by = contract.get('updated_by', usuario)
+            data_contract.updated_at = contract.get('updated_at', creation_date)
             contract_repo = ContractRepository(session_manager)
             contract_repo.update_contract(data_contract)
             contract_repo.add_contract_balance(balance_contract)

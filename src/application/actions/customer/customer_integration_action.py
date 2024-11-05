@@ -28,7 +28,7 @@ def customer_clone_create_in(information, context):
                     if preference == "true":
                         customer_name_preference = [
                             customer_name["customer_name_integration_id"],
-                            customer_name["customer__integration_id"],
+                            customer_name["customer_integration_id"],
                             customer_name["subsidiary_id"]
                         ]
                         break
