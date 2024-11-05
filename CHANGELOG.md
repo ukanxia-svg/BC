@@ -1,3 +1,9 @@
+## 0.115.9 (2024-11-05)
+
+### Fix
+
+- **ajuste-iva-retenido**: ajuste iva retenido
+
 ## 0.115.8 (2024-11-05)
 
 ### Fix
