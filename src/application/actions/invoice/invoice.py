@@ -352,11 +352,11 @@ def process_invoice_data(data, context):
                                 RegistersAddendasHeaders(**register_header)
                             )
 
-                    if global_invoice.get("invoice_details").get("registers_addendas_details"):
-                        for register_detail in global_invoice.get("invoice_details").get("registers_addendas_details"):
-                            register_addendas_repository.add_details_register(
-                                RegistersAddendasDetails(**register_detail)
-                            )
+                    # if global_invoice.get("invoice_details").get("registers_addendas_details"):
+                    #     for register_detail in global_invoice.get("invoice_details").get("registers_addendas_details"):
+                    #         register_addendas_repository.add_details_register(
+                    #             RegistersAddendasDetails(**register_detail)
+                    #         )
 
                     manual_send = global_invoice.get("manual_send",False)
 
@@ -477,9 +477,7 @@ def create_data_set_send(
             forma_pago=replace_none(data.get("forma_pago_value"), ""),
             metodo_pago=replace_none(data.get("metodo_pago_value"), ""),
             id_direccion_emision=replace_none(data.get("sender_address_id", "")),
-            regimen_fiscal_emisor=replace_none(
-                data.get("regimen_fiscal_emisor_value"), ""
-            ),
+            regimen_fiscal_emisor=replace_none(data.get("regimen_fiscal_emisor_value"), ""),
             domicilio_fiscal_receptor=replace_none(get_zipcode(subsidiary_repository,
                                                                data_invoice_fixed.rfc, data.get("company_id"),
                                                                data.get("subsidiary_id"),
@@ -488,12 +486,11 @@ def create_data_set_send(
             lugar_expedicion=replace_none(data.get("zip_code_company"), ""),
             num_cta_pago="",
             ri=replace_none(data.get("ri"), ""),
-            residencia_fiscal=replace_none(replace_none(data_invoice_fixed.country_sat_key, data_invoice_fixed.country),
-                                           ""),
+            residencia_fiscal=replace_none(replace_none(data_invoice_fixed.country_sat_key, data_invoice_fixed.country),""),
             serie=replace_none(data.get("serie_value", "")),
             id_externo=replace_none(invoice_outer_repository.get_invoice_outer_value(data.get("company_id"),
                                                                                      data_invoice_fixed.customer_id,
-                                                                                     data_invoice_fixed.cie_sap)),
+                                                                                     replace_none(data_invoice_fixed.cie_sap,""))),
             total_retenidos=replace_none(
                 str(round_up_totals(float(data_invoice.iva_amount_withheld))), ""
             ),
@@ -628,13 +625,7 @@ def create_data_set_send(
                                 * float(details.get("unit_price"))
                             )),decimals)
                         ),
-                        importe=str(round_up((
-                            float(
-                                float(details.get("quantity"))
-                                * float(details.get("unit_price"))
-                            )
-                            * float(details.get("iva_amount_withheld"))
-                        )),decimals),
+                        importe = str(round_up((float(details.get("quantity")) * float(details.get("unit_price")) * float(details.get("iva_amount_withheld"))), decimals)),
                         codigo_multiple="RetencionConcepto",
                         factor="Tasa",
                         impuesto="002",

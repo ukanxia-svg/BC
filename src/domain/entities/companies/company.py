@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from domain.entities.invoice.invoices import Invoices
     from domain.entities.catalogs.cat_series import CatSeries
+    from domain.entities.catalogs.cat_invoices_outer_id import CatInvoicesOuterId
 
 class Company(ModelBase, table=True):
     __tablename__ = "companies"
@@ -33,6 +34,8 @@ class Company(ModelBase, table=True):
 
     linkCompany: list["Invoices"] = Relationship(back_populates="company")
     linkCatSeries: list["CatSeries"] = Relationship(back_populates="company")
+    linkCompanyOuter: "CatInvoicesOuterId" = Relationship(back_populates="company")
+
 
 class CompanyNames(ModelBase, table=True):
     __tablename__ = "company_names"
