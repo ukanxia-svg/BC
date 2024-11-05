@@ -1,3 +1,10 @@
+## 0.115.12 (2024-11-05)
+
+### Fix
+
+- **version-protobus**: se cambia la version del protobus
+- **86dv3ycju**: calculos de json de salida y cambios en evento de detalle de notas
+
 ## 0.115.11 (2024-11-05)
 
 ### Fix
