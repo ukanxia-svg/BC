@@ -209,6 +209,7 @@ def process_invoice_data(data, context):
                                 tasa_iva,
                                 exchange_rate,
                                 repository,
+                                register_addendas_repository
                         ):
                             for details in data_invoice_details:
                                 detail_quantity = details.get("quantity")
@@ -350,12 +351,6 @@ def process_invoice_data(data, context):
                         for register_header in global_invoice.get("registers_addendas_headers", []):
                             register_addendas_repository.add_header_register(
                                 RegistersAddendasHeaders(**register_header)
-                            )
-
-                    if global_invoice.get("invoice_details").get("registers_addendas_details"):
-                        for register_detail in global_invoice.get("invoice_details").get("registers_addendas_details"):
-                            register_addendas_repository.add_details_register(
-                                RegistersAddendasDetails(**register_detail)
                             )
 
                     manual_send = global_invoice.get("manual_send",False)
@@ -837,12 +832,11 @@ def flight_plane_create(
             return Err(ErrorCode.EVENT_NOT_FOUND.value)
 
 def invoices_details_insert(
-        data, email, invoice_id, tasa_iva, exchange_rate, repository
+        data, email, invoice_id, tasa_iva, exchange_rate, repository, register_addendas_repository
 ):
     try:
 
         for details in data:
-
             quantity = details.get("quantity")
             unit_price = details.get("unit_price")
             discount = float(round_up(to_fixed(details.get("discount","0")),4))
@@ -890,6 +884,12 @@ def invoices_details_insert(
                 )
 
             a_cuenta_terceros = details.get("invoice_cuenta_terceros")
+
+            if(details.get("registers_addendas_details")):
+                for addenda_detail in details.get("registers_addendas_details"):
+                    register_addendas_repository.add_details_register(
+                        RegistersAddendasDetails(**addenda_detail)
+                    )
 
             if a_cuenta_terceros:
                 invoice_cuenta_terceros(
