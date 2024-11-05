@@ -91,9 +91,7 @@ class CustomerAccountsIntegration(ModelBase, table=True):
     account_group_sap_id: uuid.UUID = Field(default=None)
     customer_integration_id: uuid.UUID = Field(default=None)
     account_sap: int = Field(default=None)
-    sap_account: int = Field(default=None)
     associated_account: int = Field(default=None)
-    account_sap_final: int = Field(default=None)
     object_status_id: uuid.UUID = Field(default=None)
 
 class SharedCustomersIntegration(ModelBase, table=True):
