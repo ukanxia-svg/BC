@@ -83,7 +83,7 @@ from typing import List
 logger = logging.getLogger(__name__)
 
 
-class InvoiceRepository(BaseRepository):
+class  InvoiceRepository(BaseRepository):
     def __init__(self, model, session) -> None:
         super().__init__(model, session)
         self.metadata = MetaData()
@@ -559,7 +559,6 @@ class InvoiceRepository(BaseRepository):
         except Exception as e:
             logger.error(f"Error fetching invoice details: {str(e)}")
             return {"error": f"Unexpected error: {str(e)}"}
-
 
 
     def update_invoice(
