@@ -1,3 +1,15 @@
+## 0.115.7 (2024-11-05)
+
+### Fix
+
+- campo erroneo en customer_names_integration
+- revision de campos create y update en clientes
+- correccion de campo account_sap en clientes
+- revision de campos created y updated en entidad de pagares
+- se actualiza el metodo update de pagares
+- se actualizan metodos de contratos con campos faltantes
+- se agregan campos overbill_authorization y ovarbill_amount
+
 ## 0.115.6 (2024-11-05)
 
 ### Fix
