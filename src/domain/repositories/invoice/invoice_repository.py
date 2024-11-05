@@ -1182,7 +1182,7 @@ class InvoiceRepository(BaseRepository):
         if filter.customer_id is not None:
             query = query.where(Invoices.customer_id == filter.customer_id)
             
-        per_page = int(filter.page_size) if filter.page_size > 0 else 5
+        per_page = int(filter.page_size) if filter.page_size > 0 else 15
         page = int(filter.page) if filter.page > 0 else 1
                          
         pagination = PaginationTest(

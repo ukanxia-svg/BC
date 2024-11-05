@@ -16,16 +16,17 @@ from domain.entities.filter import FilterBilling, UpdateCustomer
 from domain.entities.catalogs.cat_regimenfiscal_sat import CatRegimenfiscalSat
 from domain.entities.customers.customer_address_preference import CustomerAddressPreference
 from domain.entities.customers.customer_names_preference import CustomerNamesPreferences
-from sqlmodel import func, or_, select, and_
+from sqlmodel import func, or_, select, and_, text, column
 from typing import List, Optional
 from sqlalchemy.orm import selectinload
 from sqlalchemy.orm.exc import NoResultFound
+from domain.utils.constants import MAX_ROWS, SCHEMA_BILLING
 from domain.utils.status_enums import CustomerAddressStatus, StatusClient, Generico, StatusCustomerNames
 
 class CustomerRepository:
     def __init__(self, session_manager) -> None:
         self.session_manager = session_manager
-    
+
     def customer_add(self, customer: Customers):
         customer.customer_diamond = customer.customer_diamond == 1
         self.session_manager.session.add(customer)
@@ -119,7 +120,7 @@ class CustomerRepository:
             result_list.append(customer_dict)
 
         return result_list
-    
+
     def apply_customer_filters(self, filters: FilterBilling = None):
         query = select(
             Customers
@@ -128,7 +129,7 @@ class CustomerRepository:
         ).where(
             SharedCustomers.subsidiary_id == filters.subsidiary_id
         )
-        
+
         if(filters.search_customer):
             search_pattern = f"%{filters.search_customer.upper()}%"
             query = query.where(
@@ -196,7 +197,7 @@ class CustomerRepository:
                 })
 
             return formatted_results
-        
+
         query.where(
                 or_(
                     func.upper(Customers.name).contains(f"%{name.upper()}%"),
@@ -257,7 +258,7 @@ class CustomerRepository:
     def get_customer_by_id(self, customer_id: str):
         query = select(Customers).where(Customers.customer_id == customer_id)
         return self.session_manager.session.exec(query).one()
-    
+
     def get_standard_customer_data(self, search_customer: Optional[str] = None) -> List[dict]:
         query = select(Customers).options(selectinload(Customers.link_customer_name))
         if search_customer:
@@ -324,7 +325,7 @@ class CustomerRepository:
 
     def format_preferred_customer_data(self, preferred_customer):
         customer, customer_name, regimen_fiscal, customer_address, customer_names_preference, customer_address_preference = preferred_customer
-        
+
         regimen_info = regimen_fiscal if hasattr(regimen_fiscal, 'regimenfiscal_sat') else None
 
         preferred_customer_info = {
@@ -368,13 +369,13 @@ class CustomerRepository:
             .order_by(Customers.customer_id, CustomerNames.customer_name_id)
             .where(SharedCustomers.subsidiary_id == filters.subsidiary_id, SharedCustomers.object_status_id.in_(filters.object_status_ids))
             )
-                        
+
         customers_preferences = []
         results = self.session_manager.session.exec(query).all()
         for result in results:
             customers_preferences.append({"customer_id": result.customer_id, "customer_address_id": result.customer_address_id, "customer_name_id": result.customer_name_id, "name": result.name, "short_name": result.short_name ,"customer_name": result.customer_name, "rfc": result.rfc, "street": result.street, "neighborhood": result.neighborhood, "outdoor_number": result.outdoor_number ,"zip_code": result.zip_code, "regimen_fiscal": result.regimen_fiscal, "cat_regimenfiscal_sat_id": result.cat_regimenfiscal_sat_id, "regimenfiscal_sat": result.regimenfiscal_sat, "country": result.country, "sat_key": result.sat_key, "state": result.state, "indoor_number": result.indoor_number, "municipality": result.municipality, "city": result.city, "cie_sap": result.cie_sap, "object_status_id": result.object_status_id }) 
         return customers_preferences
-    
+
     def get_customers_names_by_id(self, customer_id: str) -> List[dict]:
         query = select(CustomerNames).where(CustomerNames.customer_id == customer_id and CustomerNames.object_status_id == StatusCustomerNames.ACTIVO.value)
         results = self.session_manager.session.exec(query).all()
@@ -382,7 +383,7 @@ class CustomerRepository:
         for result in results:
             customers_names.append({"customer_id": result.customer_id, "customer_name_id": result.customer_name_id ,"customer_name": result.customer_name, "rfc": result.rfc }) 
         return customers_names
-    
+
     def get_addresses_by_customer_name_id(self, customer_name_id: str) -> List[dict]:
         query = select(CustomerAddress).where(CustomerAddress.customer_name_id == customer_name_id and CustomerAddress.object_status_id == CustomerAddressStatus.ACTIVO.value)
         results = self.session_manager.session.exec(query).all()
@@ -390,7 +391,7 @@ class CustomerRepository:
         for result in results:
             addresses.append({"customer_address_id": result.customer_address_id, "street": result.street, "zip_code": result.zip_code, "locality": result.locality, "borough": result.borough, "outdoor_number": result.outdoor_number, "indoor_number": result.indoor_number, "neighborhood": result.neighborhood, "country": result.country, "state": result.state }) 
         return addresses
-    
+
     def get_customer_regimen_fiscal_by_customer_name_id(self, customer_name_id: str) -> List[dict]:
         query = (
         select(
@@ -407,7 +408,7 @@ class CustomerRepository:
         for result in results:
             regimens.append({"regimenfiscal_sat": result.regimenfiscal_sat, "regimen_fiscal": result.name, "cat_regimenfiscal_sat_id": result.cat_regimenfiscal_sat_id }) 
         return regimens
-    
+
     def get_credit_days(self, customer_id, subsidiary_id):
         query = select(
             SubsidiaryCustomerCreditDays.credit_days
@@ -427,7 +428,7 @@ class CustomerRepository:
             results = 0
 
         return results
-    
+
     def get_customer_blocking_date(self, customer_id, subsidiary_id):
         query = select(
             SubsidiaryCustomerClassBlockDays.block_days.label("block_days"),
@@ -449,13 +450,13 @@ class CustomerRepository:
             results = [0, 0, 0]
 
         return results
-    
+
     def update_customer(self, data: Customers):
         query = select(Customers).where(Customers.customer_id == data.customer_id)
         exists_customer = self.session_manager.session.exec(query).one_or_none()
         if not exists_customer:
             raise Exception("Customer not found")
-        
+
         query = update(Customers).where(Customers.customer_id == data.customer_id).values(
             name = data.name,
             short_name = data.short_name,
@@ -471,7 +472,47 @@ class CustomerRepository:
         )
         self.session_manager.session.execute(query)
         self.session_manager.session.flush() 
-        
+
+    def get_customers_view_list(self, filter):
+
+        columns = [
+            "object_status_id", "subsidiary_id", "name",
+            "customer_id", "customer_integration_id", "short_name",
+            "cie_sap", "customer_name_id", "customer_name",
+            "rfc", "street", "indoor_number", "customer_address_id",
+            "outdoor_number", "country", "state", "city", "municipality",
+            "zip_code", "neighborhood", "regimen_fiscal", 
+            "cat_regimenfiscal_sat_id", "regimenfiscal_sat",
+        ]
+
+        query = select(*(column(col) for col in columns)).select_from(
+            text(f'"{SCHEMA_BILLING}".customers_view')
+        )
+
+        if filter.subsidiary_id:
+            query = query.where(column("subsidiary_id") == filter.subsidiary_id)
+
+        if filter.name:
+            query = query.where(
+                or_(
+                    func.upper(column("name")).like(f"%{filter.name.upper()}%"),
+                    func.upper(column("short_name")).like(f"%{filter.name.upper()}%"),
+                    func.upper(column("customer_name")).like(
+                        f"%{filter.name.upper()}%"
+                    ),
+                    func.upper(column("rfc")).like(f"%{filter.name.upper()}%"),
+                )
+            )
+
+        query = query.limit(MAX_ROWS)
+
+        results = self.session_manager.session.exec(query).all()
+
+        results_view = [{col: getattr(row, col) for col in columns} for row in results]
+
+        return results_view
+
+
 class CustomerNameRepository:
     def __init__(self, session_manager) -> None:
         self.session_manager = session_manager

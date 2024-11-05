@@ -165,9 +165,9 @@ def create_credit_note(data, context):
                         total = Decimal(total)
                         if balance is None or balance <= 0:
                             selected_invoice.object_status_id = Facturas.PAGADA.value
-                        elif balance == invoice_data.get("total_related"):
+                        elif balance == invoice_data.get("subtotal_related"):
                             selected_invoice.object_status_id = Facturas.PAGADA.value
-                        elif invoice_data.get("total_related") == total:
+                        elif invoice_data.get("total_related") == balance:
                             selected_invoice.object_status_id = (
                                 Facturas.PENDIENTE_DE_PAGO.value
                             )
@@ -348,14 +348,14 @@ def create_data_set_send(
                 base=str(Decimal(
                     str(
                         float(detail.get("quantity")) *
-                        float(detail.get("unit_price"))
+                        float(detail.get("subtotal"))
                     )).quantize(Decimal('0.01'), rounding=ROUND_DOWN)),
                 importe=str(
                     Decimal(
                         str(
                             float(iva_entity.tax_number) *
                             float(detail.get("quantity")) *
-                             float(detail.get("unit_price"))
+                             float(detail.get("subtotal"))
                         )).quantize(Decimal('0.01'), rounding=ROUND_DOWN)),
                 factor="Tasa",
                 impuesto="002",
@@ -365,10 +365,10 @@ def create_data_set_send(
             if "ieps_cat_taxes_id" in detail and detail["ieps_cat_taxes_id"]:
                 ieps_id = detail["ieps_cat_taxes_id"]
                 ieps_entity = repository.get_data_by_id(CatTaxes, ieps_id)
-                ieps_amount = f"{Decimal(detail.get('ieps_amount', 0)):.4f}" or 0
-                subtotal = f"{Decimal(credit_note.subtotal):.4f}" or 0
+                ieps_amount = f"{Decimal(detail.get('ieps_amount', 0)):.2f}" or 0
+                subtotal = f"{Decimal(credit_note.subtotal):.2f}" or 0
                 importe_ieps = (
-                    f"{Decimal(ieps_amount) * Decimal(quantity) * Decimal(unit_price):.4f}"
+                    f"{Decimal(ieps_amount) * ( Decimal(quantity) * Decimal(unit_price)):.2f}"
                 )
                 
                 if float(detail.get("ieps_amount")) > 0:
@@ -382,7 +382,7 @@ def create_data_set_send(
                     )
                     traslado_ieps_body = TrasladoCreditNote(
                         tasa_cuota=str(
-                            round(float(detail.get("ieps_amount")), 4)
+                            round(float(detail.get("ieps_amount")), 2)
                         ),
                         base=str(
                             round(
@@ -393,10 +393,10 @@ def create_data_set_send(
                                     )
                                     - importe_ieps
                                 ),
-                                4,
+                                2,
                             )
                         ),
-                        importe=str(round(float(importe_ieps), 4)),
+                        importe=str(round(float(importe_ieps), 2)),
                         factor="Tasa",
                         impuesto="003",
                         codigo_multiple="TrasladoConcepto",
@@ -412,12 +412,12 @@ def create_data_set_send(
                 vat_withheld_entity = repository.get_data_by_id(
                     CatTaxes, vat_withheld_id
                 )
-                vat_withheld_amount = f"{Decimal(detail.get('iva_amount_withheld', 0)):.4f}" or 0
+                vat_withheld_amount = f"{Decimal(detail.get('iva_amount_withheld', 0)):.2f}" or 0
                 
                 retencion_body = RetencionCreditNote(
                     tasa_cuota=vat_withheld_amount,
-                    base=f"{Decimal(subtotal) - Decimal(importe_ieps):.4f}",
-                    importe=f"{Decimal(credit_note.subtotal):.4f}",
+                    base=f"{Decimal(subtotal) - Decimal(importe_ieps):.2f}",
+                    importe=f"{Decimal(credit_note.subtotal):.2f}",
                     codigo_multiple="RetencionConcepto",
                     factor="Tasa",
                     impuesto="002",
@@ -430,7 +430,7 @@ def create_data_set_send(
                 objeto_impuesto=iva_entity.objeto_impuesto,
                 comentario=description,
                 cuenta_predial="",
-                cantidad=str(Decimal(detail.get("quantity"))),
+                cantidad = f"{Decimal(detail.get('quantity')):.2f}",
                 concepto=description,
                 importe=str((Decimal(detail.get("unit_price", 0)) * Decimal(detail.get("quantity", 0))).quantize(decimales, rounding=ROUND_HALF_UP)),
                 descripcion=description,
@@ -533,7 +533,7 @@ def create_data_set_send(
             "ivapct": str(int(iva_entity.tax_percentage)),
             "forma_pago": forma_pago_entity.formapago_sat if forma_pago_entity else "",
             "metodo_pago": metodo_pago_entity.short_name,
-            "id_direccion_emision": str(serie_entity.sender_address_id),
+            "id_direccion_emision": str(int(serie_entity.sender_address_id)),
             "serie": serie_entity.short_name,
             "regimen_fiscal_emisor": regimen_fiscal_entity_company.regimenfiscal_sat,
             "domicilio_fiscal_receptor":replace_none(get_zipcode(subsidiary_repository,
@@ -601,7 +601,7 @@ def create_data_set_send(
 def search_credit_note(data, context):
     try:
         page = data.get("page", 1)
-        page_size = data.get("page_size", 5)
+        page_size = data.get("page_size", 15)
 
         with SessionManager() as session_manager:
             credit_note_repository = CreditNoteRepository(session_manager)
@@ -617,10 +617,32 @@ def search_credit_note(data, context):
                     ))
                 case _:
                     return Err(ErrorCode.CASE_NOT_VALID.value)
-
     except Exception as e:
         logger.error(e)
         return Err(ErrorCode.UNEXPECTED_ERROR.value)
+
+
+@register_action("billing-collect.credit-note-invoices.search.in")
+def search_credit_note_invoices(data, context):
+    try:
+        with SessionManager() as session_manager:
+            repository = InvoiceRepository(Invoices, session_manager)
+            filter=FilterCreditNotes(**data)
+            results = repository.get_search_credit_notes_invoices(filter)
+
+            if results == None or len(results) == 0:
+                return Ok("No results")
+
+            formatted_results = [
+                replace_to_str(
+                    {column: getattr(result, column) for column in result._fields}
+                )
+                for result in results
+            ]
+
+            return Ok(formatted_results)
+    except Exception as e:
+        return Err(f"Unexpected error: {str(e)}")
 
 
 @register_action("billing-collect.credit-note-invoice.list.in")

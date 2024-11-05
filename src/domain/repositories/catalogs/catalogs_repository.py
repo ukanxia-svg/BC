@@ -13,6 +13,7 @@ from typing import List, Optional
 from datetime import datetime
 
 from domain.entity_config import MODEL_MAP
+from domain.factory.catalog_generic.FilterStrategyFactory import FilterStrategyFactory
 
 
 class CatalogsRepository:
@@ -26,63 +27,26 @@ class CatalogsRepository:
         results = {}
         for catalog in catalogs['filter']:
             model_class_name = catalog['model_class']
-            status = catalog['status']
-            subsidiary_id = catalog.get('subsidiary_id', None)
             limit = catalog.get('limit', None)
             searchName = catalog.get('searchName', None)
-            cat_invoice_type_id = catalog.get('cat_invoice_type_id', None)
-            cat_invoice_subcategory_id = catalog.get('cat_invoice_subcategory_id', None)
-            model_class = MODEL_MAP.get(model_class_name)
+            model_class = MODEL_MAP[model_class_name]
             if model_class:
                 query = select(model_class)
 
-                if 'CatTaxes' in model_class_name:
-                    query = select(model_class).join(SubsidiaryTaxes, model_class.cat_tax_id == SubsidiaryTaxes.cat_tax_id).where(SubsidiaryTaxes.subsidiary_id == subsidiary_id)
-                
-                if 'CatClaveunidadSat' in model_class_name:
-                    query = select(model_class).join(CatClaveunidadSubsidiary, model_class.cat_claveunidad_sat_id == CatClaveunidadSubsidiary.cat_clave_unidad_sat_id).where(CatClaveunidadSubsidiary.subsidiary_id == subsidiary_id)
+                # Seleccionar y aplicar la estrategia de filtrado
+                filter_strategy = FilterStrategyFactory.get_strategy(model_class_name)
+                query = filter_strategy.apply_filters(query, catalog, model_class)
 
-                if model_class_name == "CatInvoicingTypes":
-                    query = select(model_class).join(SubsidiaryInvoiceTypes, model_class.cat_invoice_type_id == SubsidiaryInvoiceTypes.cat_invoice_type_id).where(SubsidiaryInvoiceTypes.subsidiary_id == subsidiary_id)
-
-                if model_class_name == "CatInvoiceSubTypes" and cat_invoice_type_id:
-                    query = select(CatInvoiceSubTypes).where(CatInvoiceSubTypes.cat_invoice_type_id == cat_invoice_type_id)
-
-                if model_class_name == "CatInvoiceOperationClass":
-                    query = select(CatInvoiceOperationClass).where(CatInvoiceOperationClass.cat_invoice_subcategory_id == cat_invoice_subcategory_id)
-                
-                # Filtrar por status y subsidiary_id
-                if status: 
-                    query = query.where(model_class.object_status_id == status)
-
-                 # Aplicar limit si existe
+                 # Aplicar límite y ordenamiento
                 if limit:
                     query = query.limit(int(limit))
 
-                # aplicar ordenamiento ascendente
-                if model_class_name == 'CatSansaDestinities':
-                    query = query.order_by(model_class.destiny_name.asc())
-                elif model_class_name == 'CatClaveunidadSat':
-                    query = query.order_by(model_class.description.asc())
-                elif model_class_name == 'CatProductosServiciosSat':
-                    query = query.order_by(model_class.descripcion.asc())
-                else:
-                    query = query.order_by(model_class.name.asc())
+                # Aplicar ordenamiento
+                query = self.apply_ordering(query, model_class, model_class_name)
 
-                # Aplicar busqueda por name
+                # Aplicar condiciones de búsqueda si se proporciona `searchName`
                 if searchName:
-                    if model_class_name == 'CatSansaDestinities':
-                        search_conditions = ( 
-                            model_class.destiny_name.ilike(f"%{searchName}%")
-                            | model_class.destiny_code.ilike(f"%{searchName}%")
-                            )
-                    else:
-                        search_conditions = or_(
-                            model_class.long_name.ilike(f"%{searchName}%") if hasattr(model_class, 'long_name') else literal(False),
-                            model_class.short_name.ilike(f"%{searchName}%") if hasattr(model_class, 'short_name') else literal(False),
-                            model_class.name.ilike(f"%{searchName}%")
-                            )
-                        
+                    search_conditions = self.build_search_conditions(model_class, model_class_name, searchName)
                     query = query.where(search_conditions)
 
                 # exec query
@@ -147,3 +111,29 @@ class CatalogsRepository:
                     results[model_class_name] = [instance.model_dump() for instance in instances]
 
         return results
+    
+
+    def build_search_conditions(self, model_class, model_class_name, searchName):
+        """Construye condiciones de búsqueda."""
+        if model_class_name == 'CatSansaDestinities':
+            return (
+                model_class.destiny_name.ilike(f"%{searchName}%") |
+                model_class.destiny_code.ilike(f"%{searchName}%")
+            )
+        else:
+            return or_(
+                model_class.long_name.ilike(f"%{searchName}%") if hasattr(model_class, 'long_name') else literal(False),
+                model_class.short_name.ilike(f"%{searchName}%") if hasattr(model_class, 'short_name') else literal(False),
+                model_class.name.ilike(f"%{searchName}%")
+            )
+        
+    def apply_ordering(self, query, model_class, model_class_name):
+        """Aplica el ordenamiento ascendente basado en el tipo de catálogo."""
+        if model_class_name == 'CatSansaDestinities':
+            return query.order_by(model_class.destiny_name.asc())
+        elif model_class_name == 'CatClaveunidadSat':
+            return query.order_by(model_class.description.asc())
+        elif model_class_name == 'CatProductosServiciosSat':
+            return query.order_by(model_class.descripcion.asc())
+        else:
+            return query.order_by(model_class.name.asc())

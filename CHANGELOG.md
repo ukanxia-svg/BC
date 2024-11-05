@@ -1,3 +1,131 @@
+## 0.115.5 (2024-11-02)
+
+### Fix
+
+- **86dv1v48x**: proceso de bugs
+- **86dv1v48x**: proceso de bugs
+- **se-filtra-por-status-uso-de-CDFI**: Uso de cfdi se filtra por status activo
+- **86dv2d9a2**: credit note list
+
+## 0.115.4 (2024-11-01)
+
+### Fix
+
+- Addendas registers fix
+
+## 0.115.3 (2024-11-01)
+
+### Fix
+
+- Se agrega addenda_id en la consulta
+
+## 0.115.2 (2024-11-01)
+
+### Fix
+
+- Updated version
+
+## 0.115.1 (2024-10-31)
+
+### Fix
+
+- se corrige actualizacion de direcciones, protobus 3.26.1
+
+## 0.115.0 (2024-10-31)
+
+### Feat
+
+- **bugs**: bugs is fixed
+
+## 0.114.22 (2024-10-31)
+
+### Fix
+
+- **ajuste-en-calculo-de-descuento**: ajuste en calculo de descuento
+
+## 0.114.21 (2024-10-31)
+
+### Fix
+
+- **CU-86dv22tv4-Fixes-Customer-view_SAMP**: Se cambia la consulta para la vista
+
+## 0.114.20 (2024-10-31)
+
+### Fix
+
+- **deleted-space**: space is deleted
+- **fuction**: function is deleted
+- **deleted-fuction**: function is deleted
+- **output-json**: output json is fixed
+- **proceso-de-conceptos**: proceso de conceptos
+
+## 0.114.19 (2024-10-31)
+
+### Fix
+
+- **ajuste-en-calculo-de-ieps**: ajuste en calculo de ieps
+
+## 0.114.18 (2024-10-31)
+
+### Fix
+
+- Se corrige filtro sin reconocer.
+- se reestablece cadena de conexion por defecto.
+- Se Eliminan entidades y modifican filtros company_products y company_products_subsidiary.
+
+## 0.114.17 (2024-10-30)
+
+### Fix
+
+- se agrega subsidiary_id a la entidad customer address
+
+## 0.114.16 (2024-10-30)
+
+### Fix
+
+- se agrega subsidiary_id a la entidad customer address
+- actualizacion de protobus
+- se implementan estrategias para los catalogos
+
+## 0.114.15 (2024-10-30)
+
+### Fix
+
+- **CU-86dv0eyk5_Implementacion-Vista-Customers_SAMP**: Merge a DEV y Cambio de ds-protobus 3.24.9
+- **CU-86dv0eyk5_Implementacion-Vista-Customers_SAMP**: Se añade el nuevo método para la Vista de clientes
+
+## 0.114.14 (2024-10-30)
+
+### Fix
+
+- version de protobus 3.24.8
+
+## 0.114.13 (2024-10-30)
+
+### Fix
+
+- actualizacion de ds-protobus 3.24.6
+
+## 0.114.12 (2024-10-30)
+
+### Fix
+
+- **se-corrige-calculos-de-descuento**: calculos en descuenti y informacion global
+- **se-corrige-calculo-de-descuento**: se corige calculo de descuentos
+
+## 0.114.11 (2024-10-29)
+
+### Fix
+
+- se coloca por defecto el estatus activo en la relacion razon social - regimen
+
+## 0.114.10 (2024-10-29)
+
+### Fix
+
+- **CU-86duv3um6-bug-traking-pagos-accounting-JoseErnestoSamano**: Se sube la nueva version de protobus
+- **CU-86duv3um6-bug-traking-pagos-accounting-JoseErnestoSamano**: Se suben cambios para la parte de integracion
+
 ## 0.114.9 (2024-10-29)
 
 ### Fix
