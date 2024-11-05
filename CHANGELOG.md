@@ -1,3 +1,42 @@
+## 0.115.7 (2024-11-05)
+
+### Fix
+
+- campo erroneo en customer_names_integration
+- revision de campos create y update en clientes
+- correccion de campo account_sap en clientes
+- revision de campos created y updated en entidad de pagares
+- se actualiza el metodo update de pagares
+- se actualizan metodos de contratos con campos faltantes
+- se agregan campos overbill_authorization y ovarbill_amount
+
+## 0.115.6 (2024-11-05)
+
+### Fix
+
+- **CU-86duv3um6-bug-traking-pagos-accounting-JoseErnestoSamano**: se sube cambio para ver el tema del error en la integracion quie recibimos de pagos
+
+## 0.115.5 (2024-11-02)
+
+### Fix
+
+- **86dv1v48x**: proceso de bugs
+- **86dv1v48x**: proceso de bugs
+- **se-filtra-por-status-uso-de-CDFI**: Uso de cfdi se filtra por status activo
+- **86dv2d9a2**: credit note list
+
+## 0.115.4 (2024-11-01)
+
+### Fix
+
+- Addendas registers fix
+
+## 0.115.3 (2024-11-01)
+
+### Fix
+
+- Se agrega addenda_id en la consulta
+
 ## 0.115.2 (2024-11-01)
 
 ### Fix
