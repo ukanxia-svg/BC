@@ -50,6 +50,6 @@ def payment_receipt_apply(data, context):
 
     except Exception as e:
         logger.error(f"Unexpected error: {str(e)}")
-        raise Exception(f"{ErrorCode.INTERNAL_ERROR.value}")
+        return Err(ErrorCode.UNEXPECTED_ERROR.value + str(e))
 
 
