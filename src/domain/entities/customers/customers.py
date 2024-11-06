@@ -112,7 +112,6 @@ class CustomerAccounts(ModelBase, table=True):
     account_group_sap_id: uuid.UUID = Field(default=None)
     account_sap: int = Field(default=None)
     associated_account: int = Field(default=None)
-    account_sap: int = Field(default=None)
     object_status_id: uuid.UUID = Field(default=None)
 
 class CustomerRegister(Base):
