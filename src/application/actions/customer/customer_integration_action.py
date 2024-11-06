@@ -28,7 +28,7 @@ def customer_clone_create_in(information, context):
                     if preference == "true":
                         customer_name_preference = [
                             customer_name["customer_name_integration_id"],
-                            customer_name["customer__integration_id"],
+                            customer_name["customer_integration_id"],
                             customer_name["subsidiary_id"]
                         ]
                         break
@@ -73,7 +73,8 @@ def customer_clone_create_in(information, context):
                 if len(customer_name_preference) > 0:
                     custommer_names_preference_repo = CustomerNamesIntegrationPreferencesRepository(session_manager)
                     preference_data = {
-                        "customer_name_id": customer_name_preference[0],
+                        "customer_names_integration_preference_id": uuid7(),
+                        "customer_name_integration_id": customer_name_preference[0],
                         "customer_integration_id": customer_name_preference[1],
                         "subsidiary_id": customer_name_preference[2]
                     }
@@ -145,6 +146,7 @@ def customer_update(information, context):
             if len(customer_name_preference) > 0:
                 custommer_names_preference_repo = CustomerNamesIntegrationPreferencesRepository(session_manager)
                 preference_data = {
+                    "customer_names_integration_preference_id": uuid7(),
                     "customer_name_integration_id": customer_name_preference[0],
                     "customer_integration_id": customer_name_preference[1],
                     "subsidiary_id": customer_name_preference[2]

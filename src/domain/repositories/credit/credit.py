@@ -144,7 +144,7 @@ class CreditNoteRepository:
         )
 
         if filter.company_id is not None:
-            query = query.where(CreditNote.company_id == filter.company_id)
+            query = query.where(CreditNote.company_id.in_(filter.company_id.split(",")))
         if filter.credit_note_folio_start:
             query = query.where(CreditNote.number >= filter.credit_note_folio_start)
         if filter.credit_note_folio_end:
@@ -340,48 +340,8 @@ class CreditNoteRepository:
                 CreditNote.credit_note_id
                 == credit_note_invoices_subquery.c.credit_note_id,
             )
+            .where(CreditNote.credit_note_id == filter.credit_note_id)
         )
-
-        if filter.company_id is not None:
-            query = query.where(CreditNote.company_id == filter.company_id)
-        if filter.credit_note_folio_start:
-            query = query.where(CreditNote.number >= filter.credit_note_folio_start)
-        if filter.credit_note_folio_end:
-            query = query.where(CreditNote.number <= filter.credit_note_folio_end)
-        if filter.date_init:
-            date = datetime.strptime(filter.date_init, "%d/%m/%Y").date()
-            query = query.where(CreditNote.credit_note_date >= date)
-        if filter.date_end:
-            date = datetime.strptime(filter.date_end, "%d/%m/%Y").date()
-            query = query.where(CreditNote.credit_note_date <= date)
-        if filter.customer_ids != None:
-            query = query.where(
-                CreditNote.customer_id.in_(filter.customer_ids.split(","))
-            )
-        if filter.client_names != None:
-            query = query.where(Customers.name.in_(filter.client_names.split(",")))
-        if filter.client_short_names != None:
-            query = query.where(
-                Customers.short_name.in_(filter.client_short_names.split(","))
-            )
-        if filter.status != None:
-            query = query.where(filter.status == ObjectStatus.object_status_id)
-        if filter.subtotal_start != None:
-            query = query.where(CreditNote.subtotal >= filter.subtotal_start)
-        if filter.subtotal_end != None:
-            query = query.where(CreditNote.subtotal <= filter.subtotal_end)
-        if filter.tax != None:
-            query = query.where(CreditNote.iva_amount == filter.tax)
-        if filter.total != None:
-            query = query.where(CreditNote.total == filter.total)
-        if filter.currency != None:
-            query = query.where(filter.currency == CatMonedaSat.cat_moneda_sat_id)
-        if filter.uuid_postmark != None:
-            query = query.where(
-                ElectronicPostmark.uuid_postmark == filter.uuid_postmark
-            )
-        if filter.credit_note_id != None:
-            query = query.where(CreditNote.credit_note_id == filter.credit_note_id)
         
         return self.session_manager.session.exec(query).all()
     

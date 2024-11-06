@@ -44,15 +44,29 @@ logger = logging.getLogger(__name__)
 def get_customer_names_preference(customer_names):
     customer_name_preference = []
     if type(customer_names) == dict:
-        if customer_names.get("preference", False) and customer_names["preference"] == "true":
-            customer_name_preference = [customer_names["customer_name_id"], customer_names["customer_id"], customer_names["subsidiary_id"]]
+        if customer_names.get(
+            "preference", False) and customer_names["preference"] == "true":
+            customer_name_preference = ([
+                customer_names["customer_name_id"], 
+                customer_names["customer_id"], 
+                customer_names["subsidiary_id"]
+            ])
     elif type(customer_names) == list:
         for item in customer_names:
-            if item.get("preference", False) and item["preference"] == "true":
-                customer_name_preference = [item["customer_name_id"], item["customer_id"], item["subsidiary_id"]]
+            if item.get(
+                "preference", False) and item["preference"] == "true":
+                customer_name_preference = ([
+                    item["customer_name_id"], 
+                    item["customer_id"], 
+                    item["subsidiary_id"]
+                ])
                 break
     elif type(customer_names) == CustomerNames:
-        customer_name_preference = [customer_names.customer_name_id, customer_names.customer_id, customer_names.subsidiary_id] if customer_names.customer_name_id else []
+        customer_name_preference = [
+            customer_names.customer_name_id, 
+            customer_names.customer_id, 
+            customer_names.subsidiary_id
+        ] if customer_names.customer_name_id else []
     return customer_name_preference
 
 def fix_customer_name(customer_names):
@@ -63,8 +77,9 @@ def fix_customer_name(customer_names):
 @register_action("negotiation.customers.created")
 def customer_create_in(information, context):
     with SessionManager() as session_manager:
-        usuario = context["email"]
         customer = information["customer"]
+        usuario = customer.get("created_by", context["email"])
+        creation_date = customer.get("created_at", pendulum.now(tz=TZ))
         customer_accounts = information["customer_accounts"]
         shared_customer = information.get("shared_customer", SharedCustomers())
         customer_names = information.get("customer_names", CustomerNames())
@@ -80,7 +95,9 @@ def customer_create_in(information, context):
         shared_customer_list = information.get("shared_customer_list", [])
         customer_name_preference = get_customer_names_preference(customer_names)
         if len(customer_name_preference) == 0:
-            customer_name_preference = get_customer_names_preference(customer_names_list)
+            customer_name_preference = get_customer_names_preference(
+                customer_names_list
+            )
         data_customer = {
             "customer": customer,
             "customer_accounts": customer_accounts,
@@ -90,7 +107,11 @@ def customer_create_in(information, context):
             "customer_names_list": customer_names_list,
             "shared_customer_list": shared_customer_list,
         }
-        customer_names = [customer_names] if customer_names_list == [] else customer_names_list
+        customer_names = (
+            [customer_names] 
+            if customer_names_list == [] 
+            else customer_names_list
+        )
         fix_customer_name(customer_names)
         json = CustomerRegister(**data_customer)
 
@@ -104,49 +125,65 @@ def customer_create_in(information, context):
 
         customer_repository = CustomerRepository(session_manager)
         customer.created_by = usuario
-        customer.created_at = pendulum.now(tz=TZ)
+        customer.created_at = creation_date
         customer_repository.customer_add(customer)
 
         customer_account_repository = CustomerAccountRepository(session_manager)
         for account in customer_accounts:
             account.created_by = usuario
-            account.created_at = pendulum.now(tz=TZ)
+            account.created_at = creation_date
             customer_account_repository.customer_accounts_add(account)
 
         shared_customer_repository = SharedCustomerRepository(session_manager)
-        shared_customers = [shared_customer] if shared_customer_list == [] else shared_customer_list
+        shared_customers = (
+            [shared_customer]
+            if shared_customer_list == [] 
+            else shared_customer_list
+        )
         for shared_customer  in shared_customers:
             shared_customer.created_by = usuario
-            shared_customer.created_at = pendulum.now(tz=TZ)
+            shared_customer.created_at = creation_date
             shared_customer_repository.shared_customer_add(shared_customer)
         
-        customer_names = [customer_names] if customer_names_list == [] else customer_names_list
+        customer_names = (
+            [customer_names] 
+            if customer_names_list == [] 
+            else customer_names_list
+        )
         customer_name_repository = CustomerNameRepository(session_manager)
 
         is_customer_name_preference_set = len(customer_name_preference) > 0
         for customer_name in customer_names:
             customer_name.created_by = usuario
-            customer_name.created_at = pendulum.now(tz=TZ)
+            customer_name.created_at = creation_date
 
             customer_name_repository.customer_name_add(customer_name)
             if not is_customer_name_preference_set:
                 customer_name_preference = get_customer_names_preference(customer_name)
-                customer_names_preference_repo = CustomerNamesPreferencesRepository(session_manager)
+                customer_names_preference_repo = (
+                    CustomerNamesPreferencesRepository(session_manager)
+                )
                 preference_data = {
                     "customer_names_preference_id": uuid7(),
                     "customer_name_id": customer_name_preference[0],
                     "customer_id": customer_name_preference[1],
                     "subsidiary_id": customer_name_preference[2],
                 }
-                customer_names_preference = CustomerNamesPreferences(**preference_data)
-                customer_names_preference_repo.customer_name_preference_add(customer_names_preference)
+                customer_names_preference = (
+                    CustomerNamesPreferences(**preference_data)
+                )
+                customer_names_preference_repo.customer_name_preference_add(
+                    customer_names_preference
+                )
                 is_customer_name_preference_set = True
 
         
-        customer_name_regimen_repo = CustomerNameRegimenRepository(session_manager)
+        customer_name_regimen_repo = CustomerNameRegimenRepository(
+            session_manager
+        )
         for regimen in customer_names_regimen:
             regimen.created_by = usuario
-            regimen.created_at = pendulum.now(tz=TZ)
+            regimen.created_at = creation_date
             regimen.object_status_id = Generico.ACTIVO.value
             customer_name_regimen_repo.customer_regimen_add(regimen)
             
@@ -157,9 +194,12 @@ def customer_create_in(information, context):
 @register_action("negotiation.customers.updated")
 def customer_update(information, context):
     with SessionManager() as session_manager:
-        usuario = context["email"]
         customer = information["customer"]
+        usuario = customer.get("updated_by", context["email"])
+        update_date = customer.get("updated_at", pendulum.now(tz=TZ))
         customer_accounts = information["customer_accounts"]
+        for item in customer_accounts:
+            item["account_sap"] = item.pop("sap_account", None)
         shared_customer = information.get("shared_customer", SharedCustomers())
         customer_names = information.get("customer_names", CustomerNames())
         customer_names_regimen = information.get(
@@ -175,7 +215,9 @@ def customer_update(information, context):
         shared_customer_list = information.get("shared_customer_list", [])
         customer_name_preference = get_customer_names_preference(customer_names)
         if len(customer_name_preference) == 0:
-            customer_name_preference = get_customer_names_preference(customer_names_list)
+            customer_name_preference = get_customer_names_preference(
+                customer_names_list
+            )
         data_customer = {
             "customer": customer,
             "customer_accounts": customer_accounts,
@@ -185,7 +227,11 @@ def customer_update(information, context):
             "customer_names_list": customer_names_list,
             "shared_customer_list": shared_customer_list,
         }
-        customer_names = [customer_names] if customer_names_list == [] else customer_names_list
+        customer_names = (
+            [customer_names] 
+            if customer_names_list == [] 
+            else customer_names_list
+        )
         fix_customer_name(customer_names)
         json = CustomerRegister(**data_customer)
 
@@ -199,33 +245,45 @@ def customer_update(information, context):
 
         customer_repository = CustomerRepository(session_manager)
         customer.updated_by = usuario
-        customer.updated_at = pendulum.now(tz=TZ)
+        customer.updated_at = update_date
         customer_repository.update_customer(customer)
 
         customer_account_repository = CustomerAccountRepository(session_manager)
-        customer_account_repository.customer_accounts_delete(customer.customer_id)
+        customer_account_repository.customer_accounts_delete(
+            customer.customer_id
+        )
         for account in customer_accounts:
             account.updated_by = usuario
-            account.updated_at = pendulum.now(tz=TZ)
+            account.updated_at = update_date
             customer_account_repository.customer_accounts_add(account)
 
         shared_customer_repository = SharedCustomerRepository(session_manager)
-        shared_customers = [shared_customer] if shared_customer_list == [] else shared_customer_list
+        shared_customers = (
+            [shared_customer] 
+            if shared_customer_list == [] 
+            else shared_customer_list
+        )
         for shared_customer in shared_customers:
             shared_customer.updated_by = usuario
-            shared_customer.updated_at = pendulum.now(tz=TZ)
+            shared_customer.updated_at = update_date
             shared_customer_repository.shared_customer_update(shared_customer)
         
         customer_name_repository = CustomerNameRepository(session_manager)
-        customer_names = [customer_names] if customer_names_list == [] else customer_names_list
+        customer_names = (
+            [customer_names] 
+            if customer_names_list == [] 
+            else customer_names_list
+        )
         is_customer_name_preference_data_set = len(customer_name_preference) > 0
         for customer_name in customer_names:
             customer_name.updated_by = usuario
-            customer_name.updated_at = pendulum.now(tz=TZ)
+            customer_name.updated_at = update_date
             
             customer_name_repository.customer_name_update(customer_name)
             if is_customer_name_preference_data_set:
-                customer_names_preference_repo = CustomerNamesPreferencesRepository(session_manager)
+                customer_names_preference_repo = (
+                    CustomerNamesPreferencesRepository(session_manager)
+                )
                 preference_data = {
                     "customer_names_preference_id": uuid7(),
                     "customer_name_id": customer_name_preference[0],
@@ -233,14 +291,20 @@ def customer_update(information, context):
                     "subsidiary_id": customer_name_preference[2],
                 }
                 customer_names_preference = CustomerNamesPreferences(**preference_data)
-                customer_names_preference_repo.customer_name_preference_add(customer_names_preference)
+                customer_names_preference_repo.customer_name_preference_add(
+                    customer_names_preference
+                )
                 is_customer_name_preference_data_set = False
         
-        customer_name_regimen_repo = CustomerNameRegimenRepository(session_manager)
+        customer_name_regimen_repo = CustomerNameRegimenRepository(
+            session_manager
+        )
         for regimen in customer_names_regimen:
-            customer_name_regimen_repo.customer_regimen_delete(regimen.customer_name_id)
+            customer_name_regimen_repo.customer_regimen_delete(
+                regimen.customer_name_id
+            )
             regimen.updated_by = usuario
-            regimen.updated_at = pendulum.now(tz=TZ)
+            regimen.updated_at = update_date
             regimen.object_status_id = Generico.ACTIVO.value
             customer_name_regimen_repo.customer_regimen_add(regimen)
     return Ok("Customer updated")
@@ -260,9 +324,9 @@ def shared_customer_create(information, context):
 @register_action("negotiation.customer-names-with-regimen.created")
 def customer_name_with_regimen_create(information, context):
     with SessionManager() as session_manager:
-        usuario = context["email"]
-
         customer_name = information["customer_name"]
+        usuario = customer_name.get("created_by", context["email"])
+        creation_time = customer_name.get("created_at", pendulum.now(tz=TZ))
         customer_name_preference = get_customer_names_preference(customer_name)
         is_customer_name_preference_data_set = len(customer_name_preference) > 0
         customer_name_regimen = information["customer_name_regimen"]
@@ -275,35 +339,49 @@ def customer_name_with_regimen_create(information, context):
         customer_name = CustomerNames(**information["customer_name"])
 
         customer_name.created_by = usuario
-        customer_name.created_at = pendulum.now(tz=TZ)
+        customer_name.created_at = creation_time
 
         customer_names_repo = CustomerNameRepository(session_manager)
         customer_names_repo.customer_name_add(customer_name)
 
         if is_customer_name_preference_data_set:
-            customer_names_preference_repo = CustomerNamesPreferencesRepository(session_manager)
+            customer_names_preference_repo = CustomerNamesPreferencesRepository(
+                session_manager
+            )
             preference_data = {
                 "customer_names_preference_id": uuid7(),
                 "customer_name_id": customer_name_preference[0],
                 "customer_id": customer_name_preference[1],
                 "subsidiary_id": customer_name_preference[2],
             }
-            customer_names_preference = CustomerNamesPreferences(**preference_data)
-            customer_names_preference_repo.customer_name_preference_add(customer_names_preference)
+            customer_names_preference = CustomerNamesPreferences(
+                **preference_data
+            )
+            customer_names_preference_repo.customer_name_preference_add(
+                customer_names_preference
+            )
 
-        customer_name_regimen = [customer_name_regimen] if type(customer_name_regimen) == dict else customer_name_regimen
+        customer_name_regimen = (
+            [customer_name_regimen]
+            if type(customer_name_regimen) == dict else customer_name_regimen
+        )
 
-        customer_name_regimen_repo = CustomerNameRegimenRepository(session_manager)
+        customer_name_regimen_repo = CustomerNameRegimenRepository(
+            session_manager
+        )
         for item in customer_name_regimen:
             if "customer_names_regimen_id" in item:
                 item["customer_name_regimenfiscal_id"] = item.pop(
                     "customer_names_regimen_id"
                 )
-            item["updated_by"] = usuario
-            item["updated_at"] = pendulum.now(tz=TZ)
+            item["created_by"] = usuario
+            item["created_at"] = creation_time
             item["object_status_id"] = Generico.ACTIVO.value
+            item["is_preference"] = item.pop("is_preference", 0) == 1
             customer_name_regimen = CustomerNameRegimenFiscal(**item)
-            customer_name_regimen_repo.customer_regimen_add(customer_name_regimen)
+            customer_name_regimen_repo.customer_regimen_add(
+                customer_name_regimen
+            )
 
         return Ok("Customer name created")
 
@@ -312,8 +390,9 @@ def customer_name_with_regimen_create(information, context):
 @register_action("negotiation.customer-names-with-regimen.updated")
 def customer_name_with_regimen_update(information, context):
     with SessionManager() as session_manager:
-        usuario = context["email"]
         customer_name = information["customer_name"]
+        usuario = customer_name.get("updated_by", context["email"])
+        update_time = customer_name.get("updated_at", pendulum.now(tz=TZ))
         customer_name_preference = get_customer_names_preference(customer_name)
         is_customer_name_preference_data_set = len(customer_name_preference) > 0
         customer_name_regimen = information["customer_name_regimen"]
@@ -324,33 +403,46 @@ def customer_name_with_regimen_update(information, context):
         information["customer_name"] = customer_name
         customer_name = CustomerNames(**information["customer_name"])
         customer_name.updated_by = usuario
-        customer_name.updated_at = pendulum.now(tz=TZ)
+        customer_name.updated_at = update_time
         customer_names_repo = CustomerNameRepository(session_manager)
         customer_names_repo.customer_name_update(customer_name)
-        customer_name_regimen_repo = CustomerNameRegimenRepository(session_manager)
+        customer_name_regimen_repo = CustomerNameRegimenRepository(
+            session_manager
+        )
         customer_name_regimen_repo.customer_regimen_delete(
             customer_name.customer_name_id
         )
         if is_customer_name_preference_data_set:
-            customer_names_preference_repo = CustomerNamesPreferencesRepository(session_manager)
+            customer_names_preference_repo = CustomerNamesPreferencesRepository(
+                session_manager
+            )
             preference_data = {
                 "customer_names_preference_id": uuid7(),
                 "customer_name_id": customer_name_preference[0],
                 "customer_id": customer_name_preference[1],
                 "subsidiary_id": customer_name_preference[2],
             }
-            customer_names_preference = CustomerNamesPreferences(**preference_data)
-            customer_names_preference_repo.customer_name_preference_add(customer_names_preference)
+            customer_names_preference = CustomerNamesPreferences(
+                **preference_data
+            )
+            customer_names_preference_repo.customer_name_preference_add(
+                customer_names_preference
+            )
 
-        customer_name_regimen = [customer_name_regimen] if type(customer_name_regimen) == dict else customer_name_regimen
+        customer_name_regimen = (
+            [customer_name_regimen] 
+            if type(customer_name_regimen) == dict else customer_name_regimen
+        )
+
         for item in customer_name_regimen:
             if "customer_names_regimen_id" in item:
                 item["customer_name_regimenfiscal_id"] = item.pop(
                     "customer_names_regimen_id"
                 )
             item["updated_by"] = usuario
-            item["updated_at"] = pendulum.now(tz=TZ)
+            item["updated_at"] = update_time
             item["object_status_id"] = Generico.ACTIVO.value
+            item["is_preference"] = item.pop("is_preference", 0) == 1
             customer_name_regimen = CustomerNameRegimenFiscal(**item)
             customer_name_regimen_repo.customer_regimen_add(customer_name_regimen)
 
@@ -474,7 +566,6 @@ def get_list_all_customers(data, context):
         formatted_results = [replace_to_str(customer) for customer in search_results]
 
         return Ok(formatted_results)
-
 
 @register_action("billing-collect.customer.search-and-list-all.in")
 def get_search_or_list_customers(data, context):

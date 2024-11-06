@@ -48,19 +48,21 @@ class PromissoryNoteRepository:
         query = update(ePromissoryNote).where(
             ePromissoryNote.contract_id == promissory_note.contract_id
         ).values(
-            {
-                "consecutive": promissory_note.consecutive,
-                "amount": promissory_note.amount,
-                "contract_id": promissory_note.contract_id,
-                "settled": promissory_note.settled,
-                "tax_amount": promissory_note.tax_amount,
-                "tax_id": promissory_note.tax_id,
-                "object_status_id": promissory_note.object_status_id,
-                "settled_amount": promissory_note.settled_amount,
-                "applied_amount": promissory_note.applied_amount,
-                "updated_by": promissory_note.updated_by,
-                "updated_at": promissory_note.updated_at,
-            }
+            contract_id = promissory_note.contract_id,
+            object_status_id = promissory_note.object_status_id,
+            promisory_note_type_id = promissory_note.promissory_note_type_id,
+            tax_id = promissory_note.tax_id,
+            amount = promissory_note.amount,
+            tax_amount = promissory_note.tax_amount,
+            consecutive = promissory_note.consecutive,
+            reference = promissory_note.reference,
+            settled = promissory_note.settled,
+            record_date = promissory_note.record_date,
+            expiration_date = promissory_note.expiration_date,
+            settled_amount = promissory_note.settled_amount,
+            applied_amount = promissory_note.applied_amount,
+            updated_by = promissory_note.updated_by,
+            updated_at = promissory_note.updated_at,
         )
         self.session_manager.session.exec(query)
         self.session_manager.session.flush()
