@@ -178,11 +178,20 @@ def partial_payment_create_in(information, context):
     payment_id = first_payment_info.get("payment_id")
 
     bank_deposit_id = payment_repository.get_validate_bank_deposit(payment_id)
+    
+    bank_deposit = bank_deposit_repository.get_payment_id(bank_deposit_id)
+    
+    bank_deposit.object_status_id = PagosCopan.ASOCIADO.value
+
+    if len(payments_data) == 1:
+        bank_deposit.customer_id = payments_data[0]["customer_id"]
+        bank_deposit.customer_integration_id = payments_data[0]["customer_integration_id"]
 
     for payment_info in payments_data:
         if "payment_id" in payment_info and len(payment_info) == 1:
             update_data = {"object_status_id": Pagos.CANCELADO_COPAN.value}
             update = {payment_info["payment_id"]: update_data}
+
         else:
             tax = tax_repository.get_cat_taxes(payment_info.get("cat_tax_id"))
             subtotal_amount = payment_info.get("total_amount") / (1 + tax.tax_number)
@@ -199,14 +208,19 @@ def partial_payment_create_in(information, context):
                 }
             )
 
+            
+
             payments_dicts.append(payment_dict)
 
     if len(payments_data) == 1 and len(payment_info) != 1:
         PaymentRepository(session).update_payment(payments_dicts[0])
+
+        
     else:
         PaymentRepository(session).bulk_insert_partials(payments_dicts)
 
     PaymentRepository(session).update_payment_object_status(update)
+    bank_deposit_repository.deposit_add(bank_deposit)
 
     try:
 
@@ -240,6 +254,7 @@ def get_payment_list(filters, context):
 
         filters["company_ids"] = [c_id for c_id in filters.get("company_ids", [])]
         filters["customers_ids"] = [c_id for c_id in filters.get("customers_ids", [])]
+        filters["customer_integration_ids"] = [c_id for c_id in filters.get("customer_integration_ids", [])]
 
         filters_billing = FilterBilling(**filters)
 
@@ -307,20 +322,35 @@ def disassociate_payment(payment_info, context):
                 "cat_tax_id": None,
                 "tax_amount": 0,
                 "object_status_id": Pagos.CREADO_COPAN.value,
+                "customer_integration_id": None
             }
         )
         PaymentRepository(session.session).update_payment(payment_dict)
 
+
+        payment_result = PaymentRepository(session).get_payment_id(
+                    payment_dict.get("payment_id")
+                )
+        
+        bank_deposit = BankDepositRepository(session).get_payment_id(payment_result.bank_deposit_id)
+
+        if bank_deposit:
+            bank_deposit.customer_id = None
+            bank_deposit.customer_integration_id = None
+            bank_deposit.object_status_id = PagosCopan.NO_ASOCIADO.value
+
+            BankDepositRepository(session).deposit_add(bank_deposit)
+
         try:
-            payment_result = PaymentRepository(session).get_payment_id(
-                payment_dict.get("payment_id")
-            )
+            
+            bank_deposit = BankDepositRepository(session).get_payment_id(payment_result.bank_deposit_id)
 
             payment_result = validate_floats(payment_result)
 
-            DOMAIN_EVENTS[context["event"]][0]["data"] = replace_to_str(
-                payment_result.dict()
-            )
+            DOMAIN_EVENTS[context["event"]][0]["data"] = {
+                "payment": [replace_to_str(payment_result.dict())],
+                "bank_deposit": replace_to_str(bank_deposit.dict()),
+            }
 
             return Ok("Debug created")
 

@@ -12,6 +12,7 @@ from domain.entities.catalogs.cat_status import CatStatus
 from domain.entities.catalogs.cat_conversion_type import cat_conversion_type
 from domain.entities.contracts.contracts import Contract
 from domain.entities.customers.customers import Customers
+from domain.entities.customers.customers_integration import CustomersIntegration
 from domain.entities.integration.payment_receipt import PaymentReceipt
 from domain.entities.invoice.contract_invoice import ContractInvoice
 from domain.entities.invoice.invoice_fix_data import InvoiceFixData
@@ -160,6 +161,7 @@ class PaymentRepository:
             payment_table.customer_id == customers_table.c.customer_id,
             is_outer=True,
         )
+        
         query_builder.add_join(
             cat_banking_institution_table,
             payment_table.cat_banking_institution_id
@@ -184,6 +186,12 @@ class PaymentRepository:
             is_outer=True,
         )
 
+        query_builder.add_join(
+            CustomersIntegration,
+            payment_table.customer_integration_id == CustomersIntegration.customer_integration_id,
+            is_outer=True
+        )
+
         if filter_billing.date_init or filter_billing.date_end:
             query_builder.add_date_range_condition(
                 payment_table.payment_date,
@@ -201,7 +209,8 @@ class PaymentRepository:
         query_builder.add_select_columns(
             Payment.payment_id,
             Payment.customer_id,
-            customers_table.c.name.label("customer_name"),
+            func.coalesce(CustomersIntegration.name, customers_table.c.name).label("customer_name"),
+            func.coalesce(CustomersIntegration.short_name, customers_table.c.short_name).label("short_name"),
             Payment.subsidiary_id,
             subsidiaries_table.c.name.label("subsidiary_name"),
             Payment.company_id,
@@ -231,10 +240,15 @@ class PaymentRepository:
             ConceptPayment.description.label("concept_payment_description"),
         )
 
-        if filter_billing.customers_ids != []:
+        if filter_billing.customer_integration_ids != []:
+            query_builder.add_condition(
+                Payment.customer_integration_id.in_(filter_billing.customer_integration_ids)
+            )
+        elif filter_billing.customers_ids != []:
             query_builder.add_condition(
                 Payment.customer_id.in_(filter_billing.customers_ids)
             )
+
         if filter_billing.company_ids != []:
             query_builder.add_condition(
                 Payment.company_id.in_(filter_billing.company_ids)
@@ -1071,6 +1085,7 @@ class RelationshipPaymentInvoiceRepository:
                 select(
                     PaymentInvoice.payment_invoice_id.label("payment_invoice_id"),
                     InvoiceFixData.formatted_folio.label("formatted_folio"),
+                    func.coalesce(CustomersIntegration.short_name, Customers.short_name).label("short_name"),
                     Invoice.date_invoice.label("date_invoice"),
                     Contract.short_name.label("contract_short_name"),
                     PaymentInvoice.reference_bankfeed.label("reference_bankfeed"),
@@ -1089,6 +1104,12 @@ class RelationshipPaymentInvoiceRepository:
                 )
                 .join(PaymentInvoice, PaymentInvoice.invoice_id == Invoice.invoice_id)
                 .join(InvoiceFixData, Invoice.invoice_id == InvoiceFixData.invoice_id)
+                .join(Customers, Customers.customer_id == InvoiceFixData.customer_id)
+                .join(
+                    CustomersIntegration, 
+                    CustomersIntegration.customer_integration_id ==  InvoiceFixData.customer_integration_id, 
+                    isouter=True
+                )
                 .join(CatTaxes, CatTaxes.cat_tax_id == Invoice.iva_cat_taxes_id)
                 .join(
                     ContractInvoice,
@@ -1125,6 +1146,7 @@ class RelationshipPaymentInvoiceRepository:
                                 if item.formatted_folio
                                 else WITHOUT_FOLIO
                             ),
+                            "short_name": item.short_name,
                             "date_invoice": (item.date_invoice),
                             "contract_short_name": (
                                 item.contract_short_name

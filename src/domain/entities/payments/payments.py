@@ -34,3 +34,4 @@ class Payment(ModelBase, table=True):
     financial_expense_apply: Optional[bool] = Field(default=False)
     bank_deposit_id: Optional[uuid.UUID] = Field(default=None)
     cat_concept_payment_id: Optional[uuid.UUID] = Field(default=None)
+    customer_integration_id: Optional[uuid.UUID] = Field(default=None)

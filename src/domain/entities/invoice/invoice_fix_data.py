@@ -34,6 +34,7 @@ class InvoiceFixData(ModelBase, table=True):
     customer_address_id : uuid.UUID = Field(default=None)
     formatted_folio: str = Field(default=None)
     country_sat_key: str = Field(default=None)
-
+    customer_integration_id: uuid.UUID = Field(default=None)
+    
     invoice_fix_data : "Invoices" = Relationship(back_populates = "link_invoices_fix_data")
     regimen_fiscal : "CatRegimenfiscalSat" = Relationship(back_populates = "link_regimen_fiscales")
