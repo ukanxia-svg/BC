@@ -151,6 +151,9 @@ def customer_create_in(information, context):
             else customer_names_list
         )
         customer_name_repository = CustomerNameRepository(session_manager)
+        customer_names_preference_repo = (
+                    CustomerNamesPreferencesRepository(session_manager)
+                )
 
         is_customer_name_preference_set = len(customer_name_preference) > 0
         for customer_name in customer_names:
@@ -160,14 +163,15 @@ def customer_create_in(information, context):
             customer_name_repository.customer_name_add(customer_name)
             if not is_customer_name_preference_set:
                 customer_name_preference = get_customer_names_preference(customer_name)
-                customer_names_preference_repo = (
-                    CustomerNamesPreferencesRepository(session_manager)
-                )
+                is_customer_name_preference_set = True
+            if len(customer_name_preference) > 0:
                 preference_data = {
                     "customer_names_preference_id": uuid7(),
                     "customer_name_id": customer_name_preference[0],
                     "customer_id": customer_name_preference[1],
                     "subsidiary_id": customer_name_preference[2],
+                    "created_by": usuario,
+                    "created_at": creation_date,
                 }
                 customer_names_preference = (
                     CustomerNamesPreferences(**preference_data)
@@ -175,7 +179,7 @@ def customer_create_in(information, context):
                 customer_names_preference_repo.customer_name_preference_add(
                     customer_names_preference
                 )
-                is_customer_name_preference_set = True
+                customer_name_preference = []
 
         
         customer_name_regimen_repo = CustomerNameRegimenRepository(
@@ -289,6 +293,8 @@ def customer_update(information, context):
                     "customer_name_id": customer_name_preference[0],
                     "customer_id": customer_name_preference[1],
                     "subsidiary_id": customer_name_preference[2],
+                    "updated_by": usuario,
+                    "updated_at": update_date,
                 }
                 customer_names_preference = CustomerNamesPreferences(**preference_data)
                 customer_names_preference_repo.customer_name_preference_add(
@@ -353,6 +359,8 @@ def customer_name_with_regimen_create(information, context):
                 "customer_name_id": customer_name_preference[0],
                 "customer_id": customer_name_preference[1],
                 "subsidiary_id": customer_name_preference[2],
+                "created_by": usuario,
+                "created_at": creation_time,
             }
             customer_names_preference = CustomerNamesPreferences(
                 **preference_data
@@ -421,6 +429,8 @@ def customer_name_with_regimen_update(information, context):
                 "customer_name_id": customer_name_preference[0],
                 "customer_id": customer_name_preference[1],
                 "subsidiary_id": customer_name_preference[2],
+                "updated_by": usuario,
+                "updated_at": update_time,
             }
             customer_names_preference = CustomerNamesPreferences(
                 **preference_data
@@ -463,10 +473,15 @@ def customer_name_preference_create(information, context):
 @register_action("negotiation.customer-address.created")
 def customer_address_create(information, context):
     with SessionManager() as session_manager:
+        usuario = information.get("created_by", context["email"])
+        creation_time = information.get("created_at", pendulum.now(tz=TZ))
         customer_address = information
         customer_address["indoor_number"] = customer_address.pop("numinside") if "numinside" in customer_address else ""
         customer_address["outdoor_number"] = customer_address.pop("numoutside") if "numoutside" in customer_address else ""
         customer_address_preference  = information.get("preference", False)
+
+        customer_address["created_by"] = usuario
+        customer_address["created_at"] = creation_time
 
         data_customer_address = CustomerAddress(**customer_address)
         customer_address_repository = CustomerAddressRepository(session_manager)
@@ -484,6 +499,8 @@ def customer_address_create(information, context):
                 "customer_address_id": data_customer_address.customer_address_id,
                 "customer_name_id": data_customer_address.customer_name_id,
                 "subsidiary_id": data_customer_address.subsidiary_id,
+                "created_by": usuario,
+                "created_at": creation_time,
             }
             customer_address_preference = CustomerAddressPreference(**preference_data)
             customer_address_preference_repo.customer_adress_preference_add(customer_address_preference)
@@ -494,12 +511,17 @@ def customer_address_create(information, context):
 @register_action("negotiation.customer-address.updated")
 def customer_address_update(information, context):
     with SessionManager() as session_manager:
+        usuario = information.get("updated_by", context["email"])
+        update_time = information.get("updated_at", pendulum.now(tz=TZ))
         customer_address = information
-        data_customer_address = CustomerAddress(**customer_address)
         customer_address["indoor_number"] = customer_address.pop("numinside") if "numinside" in customer_address else ""
         customer_address["outdoor_number"] = customer_address.pop("numoutside") if "numoutside" in customer_address else ""
         customer_address_preference  = information.get("preference", False)
 
+        customer_address["updated_by"] = usuario
+        customer_address["updated_at"] = update_time
+
+        data_customer_address = CustomerAddress(**customer_address)
         customer_address_repository = CustomerAddressRepository(session_manager)
         data_customer_address = (
             customer_address_repository.fill_customer_address_name_fields(
@@ -514,6 +536,8 @@ def customer_address_update(information, context):
                 "customer_address_id": data_customer_address.customer_address_id,
                 "customer_name_id": data_customer_address.customer_name_id,
                 "subsidiary_id": data_customer_address.subsidiary_id,
+                "updated_by": usuario,
+                "updated_at": update_time,
             }
             customer_address_preference = CustomerAddressPreference(**preference_data)
             customer_address_preference_repo.customer_adress_preference_add(customer_address_preference)
