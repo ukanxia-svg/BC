@@ -621,7 +621,7 @@ class CustomerRepository:
             )
         )
 
-        query = query.where(SharedCustomersIntegration.customer_id.in_(filter_customer.object_status_ids))
+        query = query.where(SharedCustomersIntegration.customer_integration_id.in_(filter_customer.object_status_ids))
 
         if filter_customer.subsidiary_id:
             query = query.where(SharedCustomersIntegration.subsidiary_id == filter_customer.subsidiary_id)
