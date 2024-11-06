@@ -1,3 +1,9 @@
+## 0.115.13 (2024-11-06)
+
+### Fix
+
+- **CU-86duv3um6-bug-traking-pagos-accounting-JoseErnestoSamano**: Se sube correccion para complemento de pago
+
 ## 0.115.12 (2024-11-05)
 
 ### Fix
