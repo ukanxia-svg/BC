@@ -81,8 +81,6 @@ def customer_create_in(information, context):
         usuario = customer.get("created_by", context["email"])
         creation_date = customer.get("created_at", pendulum.now(tz=TZ))
         customer_accounts = information["customer_accounts"]
-        for item in customer_accounts:
-            item["account_sap"] = item.pop("sap_account", None)
         shared_customer = information.get("shared_customer", SharedCustomers())
         customer_names = information.get("customer_names", CustomerNames())
         customer_names_regimen = information.get("customer_names_regimen", [])

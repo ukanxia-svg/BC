@@ -128,7 +128,6 @@ def create_credit_note(data, context):
                         detail["ieps_amount"] = ieps_amount
                         data["ieps_amount"] += detail["ieps_amount"]
 
-
                         credit_note_detail_repository = CreditNoteDetailRepository(
                             session_manager
                         )
@@ -375,7 +374,7 @@ def create_data_set_send(
                 ieps_amount = f"{Decimal(detail.get('ieps_amount', 0)):.2f}" or 0
                 subtotal = f"{Decimal(credit_note.subtotal):.2f}" or 0
                 importe_ieps = (
-                    f"{Decimal(ieps_amount) * ( Decimal(quantity) * Decimal(unit_price)):.2f}"
+                    f"{Decimal(ieps_amount) * ( Decimal(quantity) * Decimal(subtotal)):.2f}"
                 )
                 
                 if float(detail.get("ieps_amount")) > 0:
@@ -384,7 +383,7 @@ def create_data_set_send(
                         float(detail.get("ieps_amount"))
                         * (
                                 float(detail.get("quantity"))
-                                * float(detail.get("unit_price"))
+                                * float(detail.get("subtotal"))
                         )
                     )
                     traslado_ieps_body = TrasladoCreditNote(
@@ -396,7 +395,7 @@ def create_data_set_send(
                                 float(
                                     float(
                                         float(detail.get("quantity"))
-                                        * float(detail.get("unit_price"))
+                                        * float(detail.get("subtotal"))
                                     )
                                     - importe_ieps
                                 ),
@@ -432,16 +431,16 @@ def create_data_set_send(
                 whitheld_to_head = True
                 body.retencion.append(retencion_body)    
             
-            decimales = Decimal("0.0001")
+            decimales = Decimal("0.01")
             body = BodyCreditNote(
                 objeto_impuesto=iva_entity.objeto_impuesto,
                 comentario=description,
                 cuenta_predial="",
                 cantidad = f"{Decimal(detail.get('quantity')):.2f}",
                 concepto=description,
-                importe=str((Decimal(detail.get("unit_price", 0)) * Decimal(detail.get("quantity", 0))).quantize(decimales, rounding=ROUND_HALF_UP)),
+                importe=str((Decimal(detail.get("subtotal", 0)) * Decimal(detail.get("quantity", 0))).quantize(decimales, rounding=ROUND_HALF_UP)),
                 descripcion=description,
-                precio_unitario=str(Decimal(detail.get("unit_price", 0)).quantize(decimales, rounding=ROUND_HALF_UP)),
+                precio_unitario=str(Decimal(detail.get("subtotal", 0)).quantize(decimales, rounding=ROUND_HALF_UP)),
                 unidad_medida_m_u=clave_unidad_entity.description,
                 producto_servicio=producto_servicio_entity.cat_producto_servicio,
                 unidad_medida=clave_unidad_entity.claveunidad_sat,
@@ -540,7 +539,7 @@ def create_data_set_send(
             "ivapct": str(int(iva_entity.tax_percentage)),
             "forma_pago": forma_pago_entity.formapago_sat if forma_pago_entity else "",
             "metodo_pago": metodo_pago_entity.short_name,
-            "id_direccion_emision": str(int(serie_entity.sender_address_id)),
+            "id_direccion_emision": str(serie_entity.sender_address_id),
             "serie": serie_entity.short_name,
             "regimen_fiscal_emisor": regimen_fiscal_entity_company.regimenfiscal_sat,
             "domicilio_fiscal_receptor":replace_none(get_zipcode(subsidiary_repository,
@@ -633,12 +632,12 @@ def search_credit_note(data, context):
 def search_credit_note_invoices(data, context):
     try:
         with SessionManager() as session_manager:
-            repository = InvoiceRepository(Invoices, session_manager)
-            filter=FilterCreditNotes(**data)
+            repository = CreditNoteRepository(session_manager)
+            filter = FilterCreditNotes(**data)
             results = repository.get_search_credit_notes_invoices(filter)
 
             if results == None or len(results) == 0:
-                return Ok("No results")
+                return Ok([]) 
 
             formatted_results = [
                 replace_to_str(

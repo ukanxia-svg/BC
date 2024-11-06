@@ -1,3 +1,22 @@
+## 0.115.13 (2024-11-06)
+
+### Fix
+
+- **CU-86duv3um6-bug-traking-pagos-accounting-JoseErnestoSamano**: Se sube correccion para complemento de pago
+
+## 0.115.12 (2024-11-05)
+
+### Fix
+
+- **version-protobus**: se cambia la version del protobus
+- **86dv3ycju**: calculos de json de salida y cambios en evento de detalle de notas
+
+## 0.115.11 (2024-11-05)
+
+### Fix
+
+- se soluciona bug de RS preferente de cliente hijo
+
 ## 0.115.10 (2024-11-05)
 
 ### Fix
