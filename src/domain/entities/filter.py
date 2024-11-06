@@ -56,7 +56,17 @@ class FilterBilling(BaseModel):
     company_ids: Optional[list] = Field(default=[])
     coin_ids: Optional[list] = Field(default=[])
     uuid_postmark: Optional[uuid.UUID] = Field(default=None)
+    cat_invoices_types_ids: Optional[list] = Field(default=[])
 
+class FilterBillingCreditNotes(BaseModel):
+    subsidiary_id: Optional[uuid.UUID] = Field(default=None)
+    date_init: Optional[str] = Field(default=None)
+    date_end: Optional[str] = Field(default=None)
+    page: Optional[int] = Field(default=0)
+    page_size: Optional[int] = Field(default=0)
+    customer_id: Optional[uuid.UUID] = Field(default=None)
+    company_id: Optional[uuid.UUID] = Field(default=None)
+    
 
 class UpdateCustomer(BaseModel):
     associate: Optional[bool] = Field(default=0)
@@ -74,7 +84,7 @@ class UpdateCustomer(BaseModel):
 
 class FilterCreditNotes(BaseModel):
     credit_note_id: Optional[uuid.UUID] = Field(default=None)
-    company_id: Optional[uuid.UUID] = Field(default=None)
+    company_id: Optional[str] = Field(default=None)
     serial: Optional[str] = Field(default=None)
     credit_note_folio_start: Optional[str] = Field(default=None)
     credit_note_folio_end: Optional[str] = Field(default=None)
@@ -93,6 +103,9 @@ class FilterCreditNotes(BaseModel):
     cancellation_request_status: Optional[str] = Field(default=None)
     cancellation_request_date: Optional[datetime.datetime] = Field(default=None)
     uuid_postmark: Optional[uuid.UUID] = Field(default=None)
+    subsidiary_id: Optional[uuid.UUID] = Field(default=None)
+    page: Optional[int] = Field(default=0)
+    page_size: Optional[int] = Field(default=0)
 
 
 class FilterInvoiceForCFDIRelationship(BaseModel):
@@ -206,7 +219,7 @@ class ObjectStatusFilter(ModelBase):
     status: List[CatStatus] = []
     object_status_ids: List[str] = []
 
-class CompanyNamesRegimenFilter(ModelBase):
+class CompanyNameWithRegimen(ModelBase):
     company_name: CompanyNames = Field(default=None)
     company_name_regimen: List[CompanyNamesRegimen] = []
 

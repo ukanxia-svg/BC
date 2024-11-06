@@ -1,16 +1,19 @@
 from domain.entities.base_entity import ModelBase
+from domain.entities.catalogs.cat_clave_unidad_subsidiary import CatClaveunidadSubsidiary
 from domain.entities.catalogs.cat_claveunidad_sat import CatClaveunidadSat
 from domain.entities.catalogs.cat_taxes import CatTaxes
 from domain.entities.catalogs.cat_invoicing_types import CatInvoicingTypes
+from domain.entities.catalogs.subsidiary_taxes import SubsidiaryTaxes
 from domain.entities.invoice.subsidiary_invoice_types import SubsidiaryInvoiceTypes
 from domain.entities.catalogs.cat_invoice_subcategories import CatInvoiceSubTypes
 from domain.entities.catalogs.cat_invoice_operation_class import CatInvoiceOperationClass
 
-from sqlmodel import Session, select, or_, func
+from sqlmodel import Session, select, or_, func, literal
 from typing import List, Optional
 from datetime import datetime
 
 from domain.entity_config import MODEL_MAP
+from domain.factory.catalog_generic.FilterStrategyFactory import FilterStrategyFactory
 
 
 class CatalogsRepository:
@@ -24,35 +27,27 @@ class CatalogsRepository:
         results = {}
         for catalog in catalogs['filter']:
             model_class_name = catalog['model_class']
-            status = catalog['status']
-            subsidiary_id = catalog.get('subsidiary_id', None)
-            cat_invoice_type_id = catalog.get('cat_invoice_type_id', None)
-            cat_invoice_subcategory_id = catalog.get('cat_invoice_subcategory_id', None)
-            model_class = MODEL_MAP.get(model_class_name)
+            limit = catalog.get('limit', None)
+            searchName = catalog.get('searchName', None)
+            model_class = MODEL_MAP[model_class_name]
             if model_class:
                 query = select(model_class)
 
-                if 'SubsidiaryTaxes' in model_class_name:
-                    query = select(CatTaxes).join(model_class, model_class.cat_tax_id == CatTaxes.cat_tax_id)
-                
-                if 'CatClaveunidadSubsidiary' in model_class_name:
-                    query = select(CatClaveunidadSat).join(model_class, model_class.cat_clave_unidad_sat_id == CatClaveunidadSat.cat_claveunidad_sat_id)
+                # Seleccionar y aplicar la estrategia de filtrado
+                filter_strategy = FilterStrategyFactory.get_strategy(model_class_name)
+                query = filter_strategy.apply_filters(query, catalog, model_class)
 
-                if model_class_name == "SubsidiaryInvoiceTypes":
-                    query = select(CatInvoicingTypes).join(model_class, model_class.cat_invoice_type_id == CatInvoicingTypes.cat_invoice_type_id)
+                 # Aplicar límite y ordenamiento
+                if limit:
+                    query = query.limit(int(limit))
 
-                if model_class_name == "CatInvoiceSubTypes" and cat_invoice_type_id:
-                    query = select(CatInvoiceSubTypes).where(CatInvoiceSubTypes.cat_invoice_type_id == cat_invoice_type_id)
+                # Aplicar ordenamiento
+                query = self.apply_ordering(query, model_class, model_class_name)
 
-                if model_class_name == "CatInvoiceOperationClass":
-                    query = select(CatInvoiceOperationClass).where(CatInvoiceOperationClass.cat_invoice_subcategory_id == cat_invoice_subcategory_id)
-                
-                # Filtrar por status y subsidiary_id
-                if status: 
-                    query = query.where(model_class.object_status_id == status)
-
-                if subsidiary_id:
-                    query = query.where(model_class.subsidiary_id == subsidiary_id)
+                # Aplicar condiciones de búsqueda si se proporciona `searchName`
+                if searchName:
+                    search_conditions = self.build_search_conditions(model_class, model_class_name, searchName)
+                    query = query.where(search_conditions)
 
                 # exec query
                 instances = self.session_manager.session.exec(query).all()
@@ -116,3 +111,29 @@ class CatalogsRepository:
                     results[model_class_name] = [instance.model_dump() for instance in instances]
 
         return results
+    
+
+    def build_search_conditions(self, model_class, model_class_name, searchName):
+        """Construye condiciones de búsqueda."""
+        if model_class_name == 'CatSansaDestinities':
+            return (
+                model_class.destiny_name.ilike(f"%{searchName}%") |
+                model_class.destiny_code.ilike(f"%{searchName}%")
+            )
+        else:
+            return or_(
+                model_class.long_name.ilike(f"%{searchName}%") if hasattr(model_class, 'long_name') else literal(False),
+                model_class.short_name.ilike(f"%{searchName}%") if hasattr(model_class, 'short_name') else literal(False),
+                model_class.name.ilike(f"%{searchName}%")
+            )
+        
+    def apply_ordering(self, query, model_class, model_class_name):
+        """Aplica el ordenamiento ascendente basado en el tipo de catálogo."""
+        if model_class_name == 'CatSansaDestinities':
+            return query.order_by(model_class.destiny_name.asc())
+        elif model_class_name == 'CatClaveunidadSat':
+            return query.order_by(model_class.description.asc())
+        elif model_class_name == 'CatProductosServiciosSat':
+            return query.order_by(model_class.descripcion.asc())
+        else:
+            return query.order_by(model_class.name.asc())

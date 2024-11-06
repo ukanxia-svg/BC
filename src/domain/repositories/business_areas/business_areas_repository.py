@@ -1,4 +1,3 @@
-from typing import Optional
 from sqlalchemy import MetaData, update
 from sqlmodel import or_, select, func
 from domain.entities.companies.company import Company

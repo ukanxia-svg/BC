@@ -46,19 +46,23 @@ class PromissoryNoteRepository:
 
     def promissory_note_integration_update(self, promissory_note: ePromissoryNote):
         query = update(ePromissoryNote).where(
-            ePromissoryNote.promissory_note_id == promissory_note.promissory_note_id
+            ePromissoryNote.contract_id == promissory_note.contract_id
         ).values(
-            {
-                "consecutive": promissory_note.consecutive,
-                "amount": promissory_note.amount,
-                "contract_id": promissory_note.contract_id,
-                "settled": promissory_note.settled,
-                "tax_amount": promissory_note.tax_amount,
-                "tax_id": promissory_note.tax_id,
-                "object_status_id": promissory_note.object_status_id,
-                "updated_by": promissory_note.updated_by,
-                "updated_at": promissory_note.updated_at,
-            }
+            contract_id = promissory_note.contract_id,
+            object_status_id = promissory_note.object_status_id,
+            promisory_note_type_id = promissory_note.promissory_note_type_id,
+            tax_id = promissory_note.tax_id,
+            amount = promissory_note.amount,
+            tax_amount = promissory_note.tax_amount,
+            consecutive = promissory_note.consecutive,
+            reference = promissory_note.reference,
+            settled = promissory_note.settled,
+            record_date = promissory_note.record_date,
+            expiration_date = promissory_note.expiration_date,
+            settled_amount = promissory_note.settled_amount,
+            applied_amount = promissory_note.applied_amount,
+            updated_by = promissory_note.updated_by,
+            updated_at = promissory_note.updated_at,
         )
         self.session_manager.session.exec(query)
         self.session_manager.session.flush()
@@ -823,7 +827,12 @@ class InvoicePromissoryNoteRepository:
                 .join(CatStatus, CatStatus.cat_status_id == ObjectStatus.cat_status_id)
                 .order_by(ePromissoryNote.expiration_date.asc())
             )
-
+            
+            query = query.where(ePromissoryNote.object_status_id.in_([
+                PromissoryNote.PENDIENTE.value,
+                PromissoryNote.PARCIALMENTE.value
+                ]))
+            
             if company_id:
                 query = query.where(Contract.company_id == company_id)
             if customer_id:
@@ -1024,4 +1033,14 @@ class InvoicePromissoryNoteRepository:
 
         return balance
 
+    def exist_promissory_note_invoice(self, contract_id, invoice_id):
+        
+        query = select(InvoicePromissoryNote).where(
+            InvoicePromissoryNote.contract_id == contract_id,
+            InvoicePromissoryNote.invoice_id == invoice_id,
+        )
+        
+        exist_promissory_note_invoice = self.session_manager.exec(query).one_or_none()
+        
+        return exist_promissory_note_invoice
         

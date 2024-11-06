@@ -50,7 +50,7 @@ def create_subsidiary_address(information, context):
             cat_object_repository = SubsidiariesRepository(SubsidiaryAdress, session_manager)
             cat_object_repository.subsidiary_address_add(subsidiary_adress)
 
-            return Ok("Subsidiary_Adress created successfully")
+            return Ok("Subsidiary_Address created successfully")
     except Exception as e:
         return Err(f"Error: no se ha completado la replica de datos\n {str(e)}")
 
@@ -68,7 +68,7 @@ def update_subsidiary_address(information, context):
 
             cat_object_repository = SubsidiariesRepository(SubsidiaryAdress, session_manager)
             cat_object_repository.subsidiary_address_update(subsidiary_adress)
-            return Ok("Subsidiary_Adress updated successfully")
+            return Ok("Subsidiary_Address updated successfully")
     except Exception as e:
         return Err(f"Error: no se ha completado la replica de datos\n {str(e)}")
     

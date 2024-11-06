@@ -12,6 +12,7 @@ from domain.entities.catalogs.cat_status import CatStatus
 from domain.entities.catalogs.cat_conversion_type import cat_conversion_type
 from domain.entities.contracts.contracts import Contract
 from domain.entities.customers.customers import Customers
+from domain.entities.integration.payment_receipt import PaymentReceipt
 from domain.entities.invoice.contract_invoice import ContractInvoice
 from domain.entities.invoice.invoice_fix_data import InvoiceFixData
 from domain.entities.payments.payments import Payment
@@ -1257,3 +1258,13 @@ class RelationshipPaymentInvoiceRepository:
         result = self.session.exec(query).all()
 
         return result
+
+    def validate_PaymentReceipt(self, payment_id):
+        query = select(PaymentReceipt.is_available).where(
+            PaymentReceipt.payment_id == payment_id
+        )
+        is_available = self.session.exec(query).one_or_none()
+        if is_available:
+            return True if str(is_available).lower() == "true" else False
+
+        return False

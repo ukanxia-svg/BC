@@ -1,3 +1,381 @@
+## 0.115.13 (2024-11-06)
+
+### Fix
+
+- **CU-86duv3um6-bug-traking-pagos-accounting-JoseErnestoSamano**: Se sube correccion para complemento de pago
+
+## 0.115.12 (2024-11-05)
+
+### Fix
+
+- **version-protobus**: se cambia la version del protobus
+- **86dv3ycju**: calculos de json de salida y cambios en evento de detalle de notas
+
+## 0.115.11 (2024-11-05)
+
+### Fix
+
+- se soluciona bug de RS preferente de cliente hijo
+
+## 0.115.10 (2024-11-05)
+
+### Fix
+
+- correccion de relationShip en addendas
+- Fixed insert of addenda in invoice
+
+## 0.115.9 (2024-11-05)
+
+### Fix
+
+- **ajuste-iva-retenido**: ajuste iva retenido
+
+## 0.115.8 (2024-11-05)
+
+### Fix
+
+- **86dv2d96c**: se arreglan calculos del json de salida
+- **86dv2c9vb,-86dv2d8vx**: Se arregla regimen fiscal y controles para compañia en notas de credito
+
+## 0.115.7 (2024-11-05)
+
+### Fix
+
+- campo erroneo en customer_names_integration
+- revision de campos create y update en clientes
+- correccion de campo account_sap en clientes
+- revision de campos created y updated en entidad de pagares
+- se actualiza el metodo update de pagares
+- se actualizan metodos de contratos con campos faltantes
+- se agregan campos overbill_authorization y ovarbill_amount
+
+## 0.115.6 (2024-11-05)
+
+### Fix
+
+- **CU-86duv3um6-bug-traking-pagos-accounting-JoseErnestoSamano**: se sube cambio para ver el tema del error en la integracion quie recibimos de pagos
+
+## 0.115.5 (2024-11-02)
+
+### Fix
+
+- **86dv1v48x**: proceso de bugs
+- **86dv1v48x**: proceso de bugs
+- **se-filtra-por-status-uso-de-CDFI**: Uso de cfdi se filtra por status activo
+- **86dv2d9a2**: credit note list
+
+## 0.115.4 (2024-11-01)
+
+### Fix
+
+- Addendas registers fix
+
+## 0.115.3 (2024-11-01)
+
+### Fix
+
+- Se agrega addenda_id en la consulta
+
+## 0.115.2 (2024-11-01)
+
+### Fix
+
+- Updated version
+
+## 0.115.1 (2024-10-31)
+
+### Fix
+
+- se corrige actualizacion de direcciones, protobus 3.26.1
+
+## 0.115.0 (2024-10-31)
+
+### Feat
+
+- **bugs**: bugs is fixed
+
+## 0.114.22 (2024-10-31)
+
+### Fix
+
+- **ajuste-en-calculo-de-descuento**: ajuste en calculo de descuento
+
+## 0.114.21 (2024-10-31)
+
+### Fix
+
+- **CU-86dv22tv4-Fixes-Customer-view_SAMP**: Se cambia la consulta para la vista
+
+## 0.114.20 (2024-10-31)
+
+### Fix
+
+- **deleted-space**: space is deleted
+- **fuction**: function is deleted
+- **deleted-fuction**: function is deleted
+- **output-json**: output json is fixed
+- **proceso-de-conceptos**: proceso de conceptos
+
+## 0.114.19 (2024-10-31)
+
+### Fix
+
+- **ajuste-en-calculo-de-ieps**: ajuste en calculo de ieps
+
+## 0.114.18 (2024-10-31)
+
+### Fix
+
+- Se corrige filtro sin reconocer.
+- se reestablece cadena de conexion por defecto.
+- Se Eliminan entidades y modifican filtros company_products y company_products_subsidiary.
+
+## 0.114.17 (2024-10-30)
+
+### Fix
+
+- se agrega subsidiary_id a la entidad customer address
+
+## 0.114.16 (2024-10-30)
+
+### Fix
+
+- se agrega subsidiary_id a la entidad customer address
+- actualizacion de protobus
+- se implementan estrategias para los catalogos
+
+## 0.114.15 (2024-10-30)
+
+### Fix
+
+- **CU-86dv0eyk5_Implementacion-Vista-Customers_SAMP**: Merge a DEV y Cambio de ds-protobus 3.24.9
+- **CU-86dv0eyk5_Implementacion-Vista-Customers_SAMP**: Se añade el nuevo método para la Vista de clientes
+
+## 0.114.14 (2024-10-30)
+
+### Fix
+
+- version de protobus 3.24.8
+
+## 0.114.13 (2024-10-30)
+
+### Fix
+
+- actualizacion de ds-protobus 3.24.6
+
+## 0.114.12 (2024-10-30)
+
+### Fix
+
+- **se-corrige-calculos-de-descuento**: calculos en descuenti y informacion global
+- **se-corrige-calculo-de-descuento**: se corige calculo de descuentos
+
+## 0.114.11 (2024-10-29)
+
+### Fix
+
+- se coloca por defecto el estatus activo en la relacion razon social - regimen
+
+## 0.114.10 (2024-10-29)
+
+### Fix
+
+- **CU-86duv3um6-bug-traking-pagos-accounting-JoseErnestoSamano**: Se sube la nueva version de protobus
+- **CU-86duv3um6-bug-traking-pagos-accounting-JoseErnestoSamano**: Se suben cambios para la parte de integracion
+
+## 0.114.9 (2024-10-29)
+
+### Fix
+
+- More fixes to flows
+
+## 0.114.8 (2024-10-29)
+
+### Fix
+
+- is_preference se coloca como True en el regimen fiscal
+
+## 0.114.7 (2024-10-29)
+
+### Fix
+
+- correccion de filtros avanzados
+
+## 0.114.6 (2024-10-29)
+
+### Fix
+
+- cuentaterceros tabla en su objeto
+
+## 0.114.5 (2024-10-28)
+
+### Fix
+
+- **86dv18rmx**: It is fixed that a payment method can be set or not
+
+## 0.114.4 (2024-10-28)
+
+### Fix
+
+- se quita la propiedad del model invocie business_area
+
+## 0.114.3 (2024-10-28)
+
+### Fix
+
+- Flows fixes
+
+## 0.114.2 (2024-10-28)
+
+### Fix
+
+- varios busgfixes en clientes padres
+
+## 0.114.1 (2024-10-28)
+
+### Refactor
+
+- **86dv0w0q5**: Dates are refactored
+- **86duzqkae**: Calculations are refactored
+
+## 0.114.0 (2024-10-27)
+
+### Feat
+
+- **ds-protobus-version**: ds-protobus version is changed
+
+### Fix
+
+- **fixed-credit-note-relarionship**: credit note relationship is fixed
+- **data**: data is changed in credit notes
+
+## 0.113.7 (2024-10-26)
+
+### Fix
+
+- **CU-86duv3um6-bug-traking-pagos-accounting-JoseErnestoSamano**: Se corrige calculo de balance en pagares
+
+## 0.113.6 (2024-10-25)
+
+### Fix
+
+- **se-eliminan-object-status-sin-uso**: se elimina object_status
+
+## 0.113.5 (2024-10-25)
+
+### Fix
+
+- creacion de contrato, validacion de llenado de direcciones de cliente (codigo)
+
+## 0.113.4 (2024-10-25)
+
+### Fix
+
+- correccion de busqueda de coincidencias por nombre, short name y long name
+- se pone un order by por asc name en los catalogos
+- optimizacion de consulta de catalogos
+
+## 0.113.3 (2024-10-25)
+
+### Fix
+
+- **date**: date format is changed
+- **86duz6e1d**: process to pagination fixed
+- **86duz6e1d**: date and forma_pago_entity are changed
+
+## 0.113.2 (2024-10-24)
+
+### Fix
+
+- **CU_Validacion-Desaplicar-Pago-Complemento_SAMP**: Se quita el codigo duplicado
+- **CU_Validacion-Desaplicar-Pago-Complemento_SAMP**: Se Añade la validadición para desaplicación de pagos con complementos
+- **CU_Cambio-Numero-Cantidad-Texto_SAMP**: Se añade la validación para la desaplicación de Pagos y el complemento activo
+
+## 0.113.1 (2024-10-24)
+
+### Fix
+
+- Syntax error
+- Upgrade version
+- Fixes for revive and non collectible functions
+- Updates for uncollectable invoices
+
+## 0.113.0 (2024-10-24)
+
+### Feat
+
+- replica de contratos y pagares con nuevos campos
+- integracion, guardado de contrato con montos en tabla de balances
+
+### Fix
+
+- actualizacion de la version de protobus
+
+## 0.112.4 (2024-10-24)
+
+### Fix
+
+- **nueva-version-dev**: nueva version dev
+- **se-eliminan-campos-innecesarios**: se eliminan campos no utilizados
+
+## 0.112.3 (2024-10-24)
+
+### Fix
+
+- cambios en clientes hijos para aceptar valores preferentes
+- actualizacion de clientes desde negotiation con nuevo esquema de protos
+- creacion de clientes desde negotiation con nuevo esquema de protos
+
+### Refactor
+
+- cabios en clientes internos y padres
+
+## 0.112.2 (2024-10-23)
+
+### Fix
+
+- **CU-86duv3um6-bug-traking-pagos-accounting-JoseErnestoSamano**: Se suben cambios paras correcion en la insersion de pagares en la app de pago factura
+
+## 0.112.1 (2024-10-23)
+
+### Fix
+
+- **CU-86duv3um6-bug-traking-pagos-accounting-JoseErnestoSamano**: se sube na correccion en el codigo
+- **CU-86duv3um6-bug-traking-pagos-accounting-JoseErnestoSamano**: Se sube la coirreccion de los pagares en la aplicacion pago factura
+
+## 0.112.0 (2024-10-22)
+
+### Feat
+
+- **ds-protobus-version**: ds-protobus version is changed
+- **86duxrnzh**: Credit note pagination is added
+- **86duxrnzh**: pagination process
+
+### Fix
+
+- **Extra-code-is-deleted**: Extra code is deleted
+- **print-is-deleted**: print is deleted
+- **space**: deleted space
+
+## 0.111.5 (2024-10-22)
+
+### Fix
+
+- Se realizan cambios por pruebas en DEV desde Front.
+- se modifica subsidiary-company.
+
+## 0.111.4 (2024-10-21)
+
+### Fix
+
+- **CU_Cambio-Numero-Cantidad-Texto_SAMP**: Se cambia el valor del subtotal por la cantidad en string
+
+## 0.111.3 (2024-10-21)
+
+### Fix
+
+- Actualización de usuario noroot en Dockerfile
+
 ## 0.111.2 (2024-10-21)
 
 ### Fix

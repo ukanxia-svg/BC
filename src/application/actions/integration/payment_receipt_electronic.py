@@ -16,13 +16,20 @@ def payment_receipt_apply(data, context):
     try:
 
         with SessionManager() as session_manager:
-            repository = PaymentReceiptRepository(PaymentReceipt, session_manager)    
-            data_receipt = PaymentReceipt(**data)
+            repository = PaymentReceiptRepository(PaymentReceipt, session_manager)  
+            
+            data_receipt = {
+                "payment_id": data['payment_complement_integration'].get('payment_id'),
+                "invoice_id": data['payment_complement_integration'].get('invoice_id'),
+                "rel_id": data['payment_complement_integration'].get('rel_id'),
+                "is_available": data['payment_complement_integration'].get('is_available'),
+            }
+            
             filter = FilterPaymentReceipt()
-            filter.payment_id = data_receipt.payment_id
-            filter.invoice_id = data_receipt.invoice_id
-            filter.rel_id = data_receipt.rel_id
-            filter.is_available = data_receipt.is_available
+            filter.payment_id = data_receipt['payment_id']
+            filter.invoice_id = data_receipt['invoice_id']
+            filter.rel_id = data_receipt['rel_id']
+            filter.is_available = data_receipt['is_available']
 
             result_validation = repository.get_payment_receipt(filter)
 
@@ -36,13 +43,14 @@ def payment_receipt_apply(data, context):
                 filter.integration_payment_receipt_id = integration_payment_receipt_id
                 repository.update_payment_receipt_apply(filter)
             else:
-                data_receipt.integration_payment_receipt_id = uuid7()
-                repository.insert(data_receipt)
+                data_receipt['integration_payment_receipt_id']  = uuid7()
+                payment_receipt_instance = PaymentReceipt(**data_receipt)
+                repository.insert(payment_receipt_instance)
 
             return Ok(f"changes accepted successful")
 
     except Exception as e:
         logger.error(f"Unexpected error: {str(e)}")
-        raise Exception(f"{ErrorCode.INTERNAL_ERROR.value}")
+        return Err(ErrorCode.UNEXPECTED_ERROR.value + str(e))
 
 

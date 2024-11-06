@@ -9,6 +9,7 @@ if TYPE_CHECKING:
     from src.domain.entities.invoice.invoice_cuenta_terceros import InvoiceCuentaTerceros
     from src.domain.entities.invoice.flight_plan import FlightPlan
     from domain.entities.catalogs.cat_productos_servicios_sat import CatProductosServiciosSat
+    from domain.entities.addendas.addendas import RegistersAddendasDetails
 
 class InvoiceDetails(ModelBase, table=True):
     __tablename__ = "invoice_details"
@@ -31,10 +32,10 @@ class InvoiceDetails(ModelBase, table=True):
     objeto_impuesto: str = Field(default=None)
     discount: str = Field(default=None)
     numero_identificacion: str = Field(default=None)
-    object_status_id: uuid.UUID = Field(default=None)
     cost_center: str = Field(default=None)
 
     invoice_data_detail: "Invoices" = Relationship(back_populates="link_invoices_detail")
     productos_servicios: "CatProductosServiciosSat" = Relationship(back_populates="link_productos_servicios")
     link_invoices_cuenta_terceos_detail: list["InvoiceCuentaTerceros"] = Relationship(back_populates="invoice_cuenta_terceros_detail")
     link_invoice_detai_flight_plan: list["FlightPlan"] = Relationship(back_populates="invoice_detail_data_flight_plan")
+    link_addenda_details_invoice: list["RegistersAddendasDetails"] = Relationship(back_populates="addenda_details_invoice")

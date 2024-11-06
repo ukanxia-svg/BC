@@ -72,7 +72,7 @@ def create_business_areas_products(information, context):
         with SessionManager() as session_manager:
             user = context["email"]
             data_entity = information
-            class_data = BusinessAreaProductsFilter(**data_entity)
+            class_data = BusinessAreasWithProducts(**data_entity)
             repository = BusinessAreasRepository(BusinessAreasProducts, session_manager)
 
             for BusinessAreas_Product in class_data.BusinessAreas_products_ids:

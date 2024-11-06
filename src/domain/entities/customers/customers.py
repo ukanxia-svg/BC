@@ -6,6 +6,7 @@ import pendulum
 from domain.entities.base_entity import ModelBase
 from sqlmodel import Field, Relationship, SQLModel
 from typing import TYPE_CHECKING, List, Optional
+from domain.entities.customers.customer_name_regimenfiscal import CustomerNameRegimenFiscal
 from domain.entities.customers.customer_names import CustomerNames
 from domain.utils.constants import SCHEMA_BILLING, TZ
 from domain.entities.customers.shared_customers import SharedCustomers
@@ -13,6 +14,8 @@ from domain.entities.customers.shared_customers import SharedCustomers
 if TYPE_CHECKING:
     from domain.entities.invoice.invoices import Invoices
     from domain.entities.companies.subsidiary import Subsidiaries
+    from domain.entities.catalogs.cat_invoices_outer_id import CatInvoicesOuterId
+
 
 
 class Base(ModelBase):
@@ -68,6 +71,9 @@ class Customers(ModelBase, table=True):
     link_subsidiary: "Subsidiaries" = Relationship(
         back_populates="link_customers"
     )
+    link_customers_outer: "CatInvoicesOuterId" = Relationship(
+        back_populates="link_customers"
+    )
 
 class BaseEntity(Base):
     __table_args__ = {"schema": SCHEMA_BILLING, "extend_existing": True}
@@ -106,14 +112,16 @@ class CustomerAccounts(ModelBase, table=True):
     account_group_sap_id: uuid.UUID = Field(default=None)
     account_sap: int = Field(default=None)
     associated_account: int = Field(default=None)
-    account_sap: int = Field(default=None)
     object_status_id: uuid.UUID = Field(default=None)
 
 class CustomerRegister(Base):
     customer: Customers
     customer_accounts: List[CustomerAccounts]
-    shared_customer: SharedCustomers
-    customer_names: CustomerNames
+    shared_customer: Optional[SharedCustomers]
+    customer_names: Optional[CustomerNames]
+    customer_names_regimen: Optional[List[CustomerNameRegimenFiscal]]
+    customer_names_list: Optional[List[CustomerNames]]
+    shared_customer_list: Optional[List[SharedCustomers]]
     
 class SubsidiaryCustomerCreditDays(ModelBase, table=True):
     __tablename__ = "subsidiary_customer_class_credit_days"
