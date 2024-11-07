@@ -1,3 +1,10 @@
+## 0.115.14 (2024-11-07)
+
+### Fix
+
+- actualizacion de la version de ds-protobus 3.28.5
+- multiples bugfixes en la creacion de las entidades de cliente
+
 ## 0.115.13 (2024-11-06)
 
 ### Fix
