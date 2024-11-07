@@ -553,7 +553,6 @@ class  InvoiceRepository(BaseRepository):
             )
 
             result = self.session.session.exec(query).first()
-            print('\n\n\n\nRESULTS\n\n\n\n', result)
             return result
 
         except Exception as e:
@@ -624,7 +623,6 @@ class  InvoiceRepository(BaseRepository):
                 invoice_classification.c.cat_invoice_subcategory_id,
                 invoice_classification.c.cat_invoice_operation_class_id,
                 invoice_classification.c.cat_payment_invoice_id,
-                invoice_classification.c.object_status_id,
             )
             .select_from(invoice_classification)
             .where(invoice_classification.c.invoice_id == invoice_id)
@@ -1159,8 +1157,10 @@ class  InvoiceRepository(BaseRepository):
             .outerjoin(CatTaxesIeps, InvoiceDetails.ieps_cat_taxes_id == CatTaxesIeps.cat_tax_id)
             .outerjoin(CatTaxesWithheldIva, InvoiceDetails.withheld_iva_cat_taxes_id == CatTaxesWithheldIva.cat_tax_id)
             .where(
-                (Invoices.object_status_id == Facturas.PENDIENTE_DE_PAGO.value) |
-                (Invoices.object_status_id == Facturas.PAGADA_PARCIALMENTE.value)
+                (Invoices.customer_id == filter.customer_id) &
+                (Invoices.company_id == filter.company_id) &
+                ((Invoices.object_status_id == Facturas.PENDIENTE_DE_PAGO.value) |
+                (Invoices.object_status_id == Facturas.PAGADA_PARCIALMENTE.value))
             )
             .distinct() 
         )
@@ -1712,7 +1712,6 @@ class InvoiceBalanceRepository:
 
         return data_format
 
-
 class FilteredInvoiceRepository(BaseRepository):
     def __init__(self, model, session) -> None:
         super().__init__(model, session)
@@ -1744,7 +1743,7 @@ class FilteredInvoiceRepository(BaseRepository):
         updated_data = self.session_manager.session.exec(stmt2).all()
 
         invoice_fix_data_dict = {
-            fix_data.invoice_id: fix_data.formatted_folio for fix_data in updated_data
+            fix_data.invoice_id: fix_data.formatted_folio for fix_data in updated_data if fix_data.formatted_folio
         }
 
         formatted_results = [
@@ -1758,5 +1757,6 @@ class FilteredInvoiceRepository(BaseRepository):
                 "cost_center": result.cost_center,
             }
             for result in results
+            if result.invoice_id in invoice_fix_data_dict
         ]
         return formatted_results
