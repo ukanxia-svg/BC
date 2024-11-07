@@ -1,3 +1,10 @@
+## 0.116.2 (2024-11-07)
+
+### Fix
+
+- removed colorama
+- reverting invoice_repository to version from 2 days ago
+
 ## 0.116.1 (2024-11-07)
 
 ### Fix
