@@ -1,3 +1,10 @@
+## 0.116.1 (2024-11-07)
+
+### Fix
+
+- merge conflicts
+- fixed merge errors
+
 ## 0.116.0 (2024-11-07)
 
 ### Fix
