@@ -52,9 +52,9 @@ class Customers(ModelBase, table=True):
     sap_reference: str = Field(default=None)
     cie_sap: str = Field(default=None)
     subsidiary_id: str = Field(default=None, foreign_key=f"{SCHEMA_BILLING}.subsidiaries.subsidiary_id")
-    object_status_id: uuid.UUID = Field(default=None, foreign_key=f"{SCHEMA_BILLING}.object_status.object_status_id")
     cat_customer_classification_id: Optional[uuid.UUID] = Field(default=None)
     customer_diamond: int = Field(default=0)
+    customer_number: int = Field(default=0)
     
     link_customer_name: List["CustomerNames"] = Relationship(
         back_populates="customer_data_customer_name"

@@ -22,3 +22,4 @@ class CustomerNamesRegimenIntergation(ModelBase, table=True):
     customer_name_regimen_integration_id: uuid.UUID = Field(primary_key=True, default=None)
     customer_name_integration_id: uuid.UUID = Field(default=None, foreign_key=f"{SCHEMA_BILLING}.customer_names_integration.customer_name_integration_id")
     cat_regimenfiscal_sat_id: uuid.UUID = Field(default=None, foreign_key=f"{SCHEMA_BILLING}.cat_regimenfiscal_sat.cat_regimenfiscal_sat_id")
+    is_preference: bool = Field(default=True)

@@ -58,6 +58,7 @@ def build_invoice_data(records):
             invoice = {
                 "invoice_id": invoice_id,
                 "total": str(total),
+                "customer_id":  record.get("customer_id", ""),
                 "subtotal": str(subTotal),
                 "exchange_rate": record.get("TIPOCAMBIO", ""),
                 "observations": record.get("OBSERVACIONES", ""),
