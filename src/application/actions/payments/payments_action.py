@@ -378,7 +378,6 @@ def get_invoices_to_relate(_filterspaymentinvoice, context):
         ).get_invoices_list(filters_args)
 
         for invoice in invoices_result["invoices"]:
-            invoice_date = pendulum.parse(str(invoice.invoice_date), strict=False)
 
             invoices.append(
                 ResponseInvoice(
@@ -392,7 +391,7 @@ def get_invoices_to_relate(_filterspaymentinvoice, context):
                         else invoice.subtotal
                     ),
                     tax_id=invoice.tax_id,
-                    tax_percentage=invoice.short_name,
+                    tax_percentage=invoice.tax_short_name,
                     company_id=invoice.company_id,
                     company_name=invoice.company_name,
                     customer_id=invoice.customer_id,
@@ -403,6 +402,8 @@ def get_invoices_to_relate(_filterspaymentinvoice, context):
                     object_status_id=invoice.object_status_id,
                     invoice_date=str(invoice.invoice_date),
                     contract_name=invoice.contract_name,
+                    customer_integration_id=invoice.customer_integration_id,
+                    short_name=invoice.short_name
                 )
             )
 
@@ -453,7 +454,7 @@ def get_payments_to_relate(_filterspaymentinvoice, context):
                         else payment.subtotal_amount
                     ),
                     tax_id=payment.tax_id,
-                    tax_percentage=payment.short_name,
+                    tax_percentage=payment.tax_short_name,
                     financial_expense=(
                         payment.financial_expense if payment.financial_expense else 0
                     ),
@@ -469,6 +470,8 @@ def get_payments_to_relate(_filterspaymentinvoice, context):
                     financial_expense_apply=payment.financial_expense_apply,
                     cat_banking_institution_id=payment.cat_banking_institution_id,
                     cat_banking_name=payment.cat_banking_name,
+                    customer_integration_id=payment.customer_integration_id,
+                    short_name=payment.short_name
                 )
             )
 
