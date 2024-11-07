@@ -47,54 +47,65 @@ from domain.entities.catalogs.object_status import ObjectStatus
 import pprint
 
 import logging
-from colorama import Fore, Style, init
+# from colorama import Fore, Style, init
 
 # Initialize colorama
-init(autoreset=True)
+# init(autoreset=True)
 
-# Define a custom logging formatter that adds colors
-class CustomFormatter(logging.Formatter):
-    # Colors for different log levels
-    FORMATS = {
-        logging.DEBUG: Fore.BLUE + Style.BRIGHT +"%(message)s" + Style.RESET_ALL,
-        logging.INFO: Fore.GREEN + Style.BRIGHT +"%(message)s" + Style.RESET_ALL,
-        logging.FATAL: Fore.RED + Style.BRIGHT + "%(message)s" + Style.RESET_ALL,
-        logging.WARNING: Fore.YELLOW + Style.BRIGHT + "%(message)s" + Style.RESET_ALL,
-        logging.ERROR: Fore.RED + Style.BRIGHT + "%(message)s" + Style.RESET_ALL,
-        logging.CRITICAL: Fore.MAGENTA + Style.BRIGHT + "%(message)s" + Style.RESET_ALL,
-    }
+# # Define a custom logging formatter that adds colors
+# class CustomFormatter(logging.Formatter):
+#     # Colors for different log levels
+#     FORMATS = {
+#         logging.DEBUG: Fore.BLUE + Style.BRIGHT +"%(message)s" + Style.RESET_ALL,
+#         logging.INFO: Fore.GREEN + Style.BRIGHT +"%(message)s" + Style.RESET_ALL,
+#         logging.FATAL: Fore.RED + Style.BRIGHT + "%(message)s" + Style.RESET_ALL,
+#         logging.WARNING: Fore.YELLOW + Style.BRIGHT + "%(message)s" + Style.RESET_ALL,
+#         logging.ERROR: Fore.RED + Style.BRIGHT + "%(message)s" + Style.RESET_ALL,
+#         logging.CRITICAL: Fore.MAGENTA + Style.BRIGHT + "%(message)s" + Style.RESET_ALL,
+#     }
 
-    def format(self, record):
-        # Format the log message with colors
-        log_fmt = self.FORMATS.get(record.levelno)
+#     def format(self, record):
+#         # Format the log message with colors
+#         log_fmt = self.FORMATS.get(record.levelno)
 
-        # If the message contains long objects, pretty-print them without truncating
-        if isinstance(record.msg, (dict, list)):
-            # Pretty print the object without truncation
-            record.msg = pprint.pformat(record.msg, indent=2, width=80)
-        # For strings longer than 200 characters, just format but don't truncate
-        elif isinstance(record.msg, str):
-            record.msg = record.msg
+#         # If the message contains long objects, pretty-print them without truncating
+#         if isinstance(record.msg, (dict, list)):
+#             # Pretty print the object without truncation
+#             record.msg = pprint.pformat(record.msg, indent=2, width=80)
+#         # For strings longer than 200 characters, just format but don't truncate
+#         elif isinstance(record.msg, str):
+#             record.msg = record.msg
 
-        formatter = logging.Formatter(log_fmt)
-        return formatter.format(record)
+#         formatter = logging.Formatter(log_fmt)
+#         return formatter.format(record)
 
-# Create a logger
-logger = logging.getLogger("MyLogger")
+# # Create a logger
+# logger = logging.getLogger("MyLogger")
 
-# Prevent multiple handlers from being added
-if not logger.hasHandlers():
-    # Create a console handler and set its formatter
-    ch = logging.StreamHandler()
-    ch.setFormatter(CustomFormatter())
-    # Add the handler to the logger
-    logger.addHandler(ch)
+# # Prevent multiple handlers from being added
+# if not logger.hasHandlers():
+#     # Create a console handler and set its formatter
+#     ch = logging.StreamHandler()
+#     ch.setFormatter(CustomFormatter())
+#     # Add the handler to the logger
+#     logger.addHandler(ch)
     
-# Set logger level
-logger.setLevel(logging.DEBUG)
+# # Set logger level
+# logger.setLevel(logging.DEBUG)
 
-# Disable log propagation to avoid duplicates
-logger.propagate = False
+# # Disable log propagation to avoid duplicates
+# logger.propagate = False
+
+
+
+
+
+
+
+
+
+
+
 
 # logging.basicConfig(level=logging.INFO)
 # logger = logging.getLogger(__name__)

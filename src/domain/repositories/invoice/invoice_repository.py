@@ -553,6 +553,7 @@ class  InvoiceRepository(BaseRepository):
             )
 
             result = self.session.session.exec(query).first()
+            print('\n\n\n\nRESULTS\n\n\n\n', result)
             return result
 
         except Exception as e:
@@ -1711,6 +1712,7 @@ class InvoiceBalanceRepository:
         }
 
         return data_format
+
 
 class FilteredInvoiceRepository(BaseRepository):
     def __init__(self, model, session) -> None:
