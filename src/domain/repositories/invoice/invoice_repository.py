@@ -1154,12 +1154,18 @@ class  InvoiceRepository(BaseRepository):
             .join(ObjectStatus, Invoices.object_status_id == ObjectStatus.object_status_id, isouter=True)
             .join(CatStatus, ObjectStatus.cat_status_id == CatStatus.cat_status_id, isouter=True)
             .join(InvoiceDetails, Invoices.invoice_id == InvoiceDetails.invoice_id, isouter=True)
+            .join(ElectronicPostmark, 
+                Invoices.invoice_id == ElectronicPostmark.cfdi_id, 
+                isouter=True
+            )
+            .where(
+                ElectronicPostmark.operation_type == "ALTA"
+            )
             .outerjoin(CatTaxesIva, Invoices.iva_cat_taxes_id == CatTaxesIva.cat_tax_id)
             .outerjoin(CatTaxesIeps, InvoiceDetails.ieps_cat_taxes_id == CatTaxesIeps.cat_tax_id)
             .outerjoin(CatTaxesWithheldIva, InvoiceDetails.withheld_iva_cat_taxes_id == CatTaxesWithheldIva.cat_tax_id)
             .where(
-                (Invoices.customer_id == filter.customer_id) &
-                (Invoices.company_id == filter.company_id) &
+                (CatRegimenfiscalSat.object_status_id == Generico.ACTIVO.value) &
                 ((Invoices.object_status_id == Facturas.PENDIENTE_DE_PAGO.value) |
                 (Invoices.object_status_id == Facturas.PAGADA_PARCIALMENTE.value))
             )
