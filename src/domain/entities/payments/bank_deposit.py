@@ -38,3 +38,4 @@ class BankDeposit(SQLModel, table=True):
     created_at: Optional[datetime] = Field(default=None)
     updated_by: Optional[str] = Field(default=None)
     updated_at: Optional[datetime] = Field(default=None)
+    customer_integration_id: Optional[uuid.UUID] =Field(default=None)

@@ -4,6 +4,9 @@ from decimal import Decimal, InvalidOperation
 import logging
 
 from sqlalchemy.sql import operators
+from sqlalchemy.orm import aliased
+from sqlmodel import select, and_
+
 
 from domain.entities.customers.customer_address_preference import CustomerAddressPreference
 from application.actions.invoice.invoice import validate_balance_contract
@@ -11,6 +14,7 @@ from domain.entities.catalogs.cat_claveunidad_sat import CatClaveunidadSat
 from domain.entities.catalogs.cat_documents_type import CatDocumentsType
 from domain.entities.catalogs.cat_formapago_sat import CatFormaPagoSat
 from domain.entities.catalogs.cat_invoice_operation_class import CatInvoiceOperationClass
+from domain.entities.catalogs.business_areas import BusinessAreas
 from domain.entities.catalogs.cat_invoice_subcategories import CatInvoiceSubTypes
 from domain.entities.catalogs.cat_invoicing_types import CatInvoicingTypes
 from domain.entities.catalogs.cat_meses_sat import CatMesesSat
@@ -31,15 +35,69 @@ from domain.entities.customers.customer_names import CustomerNames
 from domain.entities.customers.customers import Customers
 from domain.entities.invoice.electronic_postmark import ElectronicPostmark
 from domain.entities.invoice.invoices import Invoices
+from domain.entities.catalogs.subsidiary_companies import SubsidiaryCompanies
 from domain.repositories.base_repository import BaseRepository, criteria_with_operators
 from domain.utils.business_constants import Business_constants
 from domain.utils.constants import ErrorCode
 from domain.utils.data_sanitization_utils import sanatize_data
 from domain.utils.validation_data import is_numeric
 from infrastructure.session_manager import SessionManager
+from domain.entities.catalogs.object_status import ObjectStatus
 
-logging.basicConfig(level=logging.INFO)
-logger = logging.getLogger(__name__)
+import pprint
+
+import logging
+from colorama import Fore, Style, init
+
+# Initialize colorama
+init(autoreset=True)
+
+# Define a custom logging formatter that adds colors
+class CustomFormatter(logging.Formatter):
+    # Colors for different log levels
+    FORMATS = {
+        logging.DEBUG: Fore.BLUE + Style.BRIGHT +"%(message)s" + Style.RESET_ALL,
+        logging.INFO: Fore.GREEN + Style.BRIGHT +"%(message)s" + Style.RESET_ALL,
+        logging.FATAL: Fore.RED + Style.BRIGHT + "%(message)s" + Style.RESET_ALL,
+        logging.WARNING: Fore.YELLOW + Style.BRIGHT + "%(message)s" + Style.RESET_ALL,
+        logging.ERROR: Fore.RED + Style.BRIGHT + "%(message)s" + Style.RESET_ALL,
+        logging.CRITICAL: Fore.MAGENTA + Style.BRIGHT + "%(message)s" + Style.RESET_ALL,
+    }
+
+    def format(self, record):
+        # Format the log message with colors
+        log_fmt = self.FORMATS.get(record.levelno)
+
+        # If the message contains long objects, pretty-print them without truncating
+        if isinstance(record.msg, (dict, list)):
+            # Pretty print the object without truncation
+            record.msg = pprint.pformat(record.msg, indent=2, width=80)
+        # For strings longer than 200 characters, just format but don't truncate
+        elif isinstance(record.msg, str):
+            record.msg = record.msg
+
+        formatter = logging.Formatter(log_fmt)
+        return formatter.format(record)
+
+# Create a logger
+logger = logging.getLogger("MyLogger")
+
+# Prevent multiple handlers from being added
+if not logger.hasHandlers():
+    # Create a console handler and set its formatter
+    ch = logging.StreamHandler()
+    ch.setFormatter(CustomFormatter())
+    # Add the handler to the logger
+    logger.addHandler(ch)
+    
+# Set logger level
+logger.setLevel(logging.DEBUG)
+
+# Disable log propagation to avoid duplicates
+logger.propagate = False
+
+# logging.basicConfig(level=logging.INFO)
+# logger = logging.getLogger(__name__)
 
 
 class ValidationErrorCodes:
@@ -59,6 +117,7 @@ class ValidationErrorCodes:
     TIPOCAMBIO_REQUIRED_FOR_NON_MXN = "TIPOCAMBIO_REQUIRED_FOR_NON_MXN"
     TIPOCAMBIO_MUST_BE_NUMERIC = "TIPOCAMBIO_MUST_BE_NUMERIC"
     OBSERVATIONS_TOO_LONG = "OBSERVATIONS_TOO_LONG"
+    CONCEPT_TOO_LONG = 'CONCEPT_TOO_LONG'
     RFC_VALIDATION_DEPENDENCY_FAILED = "RFC_VALIDATION_DEPENDENCY_FAILED"
     INVALID_RFC_FORMAT = "INVALID_RFC_FORMAT"
     RFC_NOT_STRING = "RFC_NOT_STRING"
@@ -90,6 +149,81 @@ class ValidationErrorCodes:
         return f"{base_code}_{field_name.upper()}"
 
 
+    
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+# ##################################################################################################################################################
+# ##################################################################################################################################################
+# ##################################################################################################################################################
+# ##################################################################################################################################################
+# ##################### M A I N - F U N C T I O N ##################################################################################################
+# ##################################################################################################################################################
+# ##################################################################################################################################################
+# ##################################################################################################################################################
+# ##################################################################################################################################################
+# ##################################################################################################################################################
+# ##################################################################################################################################################
+# ##################################################################################################################################################
+# ##################################################################################################################################################
+
+fieldcounter = 0
+
+
+
+
+
+
+
+
+
+
+
+
+        
+# ##################################################################################################################################################
+# ##################################################################################################################################################
+# ##################################################################################################################################################
+# ##################################################################################################################################################
+# ##################################################################################################################################################
+# ####################### M E T O D O S ###########################################################################################################################
+# ##################################################################################################################################################
+# ##################################################################################################################################################
+# ##################################################################################################################################################
+# ##################################################################################################################################################
+# ##################################################################################################################################################
+# ##################################################################################################################################################
+
+
+
+
+
 def add_error(record_errors, field, code, message):
     specific_code = ValidationErrorCodes.get_specific_code(code, field)
     record_errors[field] = {
@@ -99,17 +233,25 @@ def add_error(record_errors, field, code, message):
     }
 
 
+
+
+
 def validate_customer_address_preference(record, record_errors, data_storage, session):
+    logger.warning(f'000X - Validate customer address preference \n DATA_STORAGE: {data_storage} ' )
+
     """
     Valida que exista una entrada en customer_address_preference para el customer_name_id dado.
     """
     customer = data_storage.get('ID')
     customer_names = data_storage.get('RFC')
+    logger.critical(f'0003 - Validate customer address preference \n customer: {customer} , customer_names:  {customer_names}' )
 
     if not customer or not customer_names:
         return
 
     customer_id = customer[0].get('customer_id') if isinstance(customer, list) else customer.get('customer_id')
+    logger.critical(f'0003 - Validate customer address preference \n customer_ID: {customer_id} ' )
+
     if not customer_id:
         add_error(
             record_errors,
@@ -122,6 +264,7 @@ def validate_customer_address_preference(record, record_errors, data_storage, se
     customer_name_id = customer_names[0].get('customer_name_id') if isinstance(customer_names,
                                                                                list) else customer_names.get(
         'customer_name_id')
+    logger.error(f'customer_name_id : {customer_name_id}')
     if not customer_name_id:
         add_error(
             record_errors,
@@ -137,6 +280,7 @@ def validate_customer_address_preference(record, record_errors, data_storage, se
         {"customer_name_id": (operators.eq, clean_record_value(customer_name_id))},
         "CUSTOMER_ADDRESS_PREFERENCE"
     )
+    logger.error(f'address_pref : {address_pref}')
 
     if not address_pref:
         error_message = "No se encontraron datos en 'customer_address_preference' para el 'customer_name_id' proporcionado."
@@ -158,6 +302,8 @@ def validate_invoice_cuenta_terceros(record, record_errors):
     required_cuenta_terceros_fields = ["RFC_CA", "RAZON_CA", "REGIMEN_CA", "CP_CA"]
 
     has_any_cuenta_terceros_field = any(record.get(field) for field in required_cuenta_terceros_fields)
+    logger.debug(f'0011 - validate_invoice_cuenta_terceros, has_any_cuenta_terceros_field: {has_any_cuenta_terceros_field}')
+
 
     if has_any_cuenta_terceros_field:
         for field in required_cuenta_terceros_fields:
@@ -173,6 +319,7 @@ def validate_invoice_cuenta_terceros(record, record_errors):
 def validate_tipocambio(record, record_errors):
     moneda = record.get('MONEDA')
     tipocambio = record.get('TIPOCAMBIO')
+    logger.error(f'0012 - validate_tipocambio, MONEDA: {moneda}, tipocambio: {tipocambio}')
 
     if moneda == 'MXN':
         if tipocambio != '1':
@@ -212,6 +359,7 @@ def validate_tipocambio(record, record_errors):
 def validate_contrato_based_on_cc(record, record_errors, is_contrato_required):
     cc = record.get('CC')
     contrato = record.get('CONTRATO')
+    logger.debug(f'0008 - hitting validate_contrato_based_on_cc \n\n\n COST_CENTER CC:{cc} -- CONTRATO: {contrato} -- IS CONTRATO REQUIRED: {is_contrato_required}')
 
     if not cc or cc.strip() == '':
         if is_contrato_required:
@@ -228,6 +376,8 @@ def validate_contrato_based_on_cc(record, record_errors, is_contrato_required):
 
 
 def validate_rfc(record, record_errors, data_storage):
+    logger.info('00XX - hitting VALIDATE RFC method')
+                #  ndata storage:', data_storage, '\n\n record:', record)
     if "ID" not in data_storage or not data_storage["ID"]:
         add_error(
             record_errors,
@@ -238,6 +388,8 @@ def validate_rfc(record, record_errors, data_storage):
         return
 
     rfc = record.get("RFC")
+    # logger.critical(f'0004 VALIDATE RFC - RFC: {rfc}' )
+
     if rfc and isinstance(rfc, str):
         rfc_cleaned = rfc.replace("-", "").strip()
         rfc_regex = re.compile(r'^(?:[A-ZÑ&]{3}|[A-ZÑ&]{4})\d{6}(?:[0-9A-Z]{3})$')
@@ -427,10 +579,14 @@ def validation_for_cfdis_relationship(record, session, record_errors, data_stora
 
 
 def validate_main_record_fields(record, record_errors):
+    logger.info(f'0010 - validate_main_record_fields, record: {record}, record_errors: {record_errors}')
     fields_to_validate = [
-        "RFC", "ID", "TASA_IVA", "MONEDA", "RI", "TIPOINGRESO", "TIPOFACT",
-        "SUBTIPOFACT", "CLASEOPERACION", "CP", "USO", "MPAGO", "SERIE",
-        "OBSERVACIONES", "FORMA", "AREA", "SOLICITAFACT"
+         "ID", "RFC", "TASA_IVA","MONEDA",
+        "RI", 
+        "TIPOINGRESO","TIPOFACT", "SUBTIPOFACT", "CLASEOPERACION", 
+        "CP", "USO", "MPAGO",
+        "SERIE",
+        "OBSERVACIONES","FORMA","AREA", "SOLICITAFACT"
     ]
 
     for field in fields_to_validate:
@@ -453,9 +609,20 @@ def validate_observations(record, record_errors):
             "OBSERVACIONES no puede exceder 250 caracteres."
         )
 
+def validate_solicitafact(record, record_errors):
+    solicitafact = record.get("SOLICITAFACT")
+    if solicitafact and len(solicitafact) > 40:
+        add_error(
+            record_errors,
+            "SOLICITAFACT",
+            ValidationErrorCodes.OBSERVATIONS_TOO_LONG,
+            "SOLICITAFACT no puede exceder 40 caracteres."
+        )
+
 
 def validate_batch_invoice_details(record, record_errors, session, data_storage):
-    detail_fields_to_validate = ["CANTIDAD", "PRECIOUNITARIO", "DESCUENTO", "PRODUCTO", "MEDIDA"]
+    logger.error('0024 - HITTING validate_batch_invoice_details')
+    detail_fields_to_validate = ["CANTIDAD", "PRECIOUNITARIO", "DESCUENTO", "PRODUCTO", "MEDIDA", "CONCEPTO"]
 
     if 'BatchInvoiceDetailData' not in record or not isinstance(record['BatchInvoiceDetailData'], list):
         record_errors['BatchInvoiceDetailData'] = [{
@@ -476,6 +643,7 @@ def validate_batch_invoice_details(record, record_errors, session, data_storage)
             detail_errors = {}
             detail_data = {}
             cantidad = detail.get("CANTIDAD")
+            logger.fatal(f'0026 - CANTIDAD - DENTRO DE BatchInvoiceDetailData - {cantidad}')
             if cantidad is None or cantidad == '':
                 add_error(
                     detail_errors,
@@ -504,6 +672,8 @@ def validate_batch_invoice_details(record, record_errors, session, data_storage)
                     )
 
             precio_unitario = detail.get("PRECIOUNITARIO")
+            logger.fatal(f'0027 - PRECIOUNITARIO - DENTRO DE BatchInvoiceDetailData - {precio_unitario}')
+
             if precio_unitario is None or precio_unitario == '':
                 add_error(
                     detail_errors,
@@ -532,6 +702,7 @@ def validate_batch_invoice_details(record, record_errors, session, data_storage)
                     )
 
             descuento = detail.get("DESCUENTO")
+            logger.fatal(f'0028 - DESCUENTO -  DENTRO DE BatchInvoiceDetailData - {descuento}')
             if descuento is None or descuento == '':
                 descuento = 0.0
                 detail_data["DESCUENTO"] = descuento
@@ -556,6 +727,8 @@ def validate_batch_invoice_details(record, record_errors, session, data_storage)
                     )
 
             producto = detail.get("PRODUCTO")
+            logger.fatal(f'0029 - PRODUCTO -  DENTRO DE BatchInvoiceDetailData - {producto}')
+
             if not producto:
                 add_error(
                     detail_errors,
@@ -577,6 +750,8 @@ def validate_batch_invoice_details(record, record_errors, session, data_storage)
                         detail_data['PRODUCTO'] = product
 
             medida = detail.get("MEDIDA")
+            logger.fatal(f'0030 - MEDIDA -  DENTRO DE BatchInvoiceDetailData - {medida}')
+
             if not medida:
                 add_error(
                     detail_errors,
@@ -596,6 +771,30 @@ def validate_batch_invoice_details(record, record_errors, session, data_storage)
                             "MEDIDA",
                         )
                         detail_data['MEDIDA'] = medida
+
+            concepto = detail.get("CONCEPTO")
+            logger.fatal(f'0030 - CONCEPTO -  DENTRO DE BatchInvoiceDetailData - {concepto}')
+
+            if not concepto:
+                add_error(
+                    detail_errors,
+                    "CONCEPTO",
+                    ValidationErrorCodes.MISSING_FIELD,
+                    "El campo 'CONCEPTO' es requerido."
+                )
+            else:
+                medida_valid = validate_medida(detail, session, detail_errors)
+                if medida_valid:
+                    medida_id = detail.get("MEDIDA")
+                    if medida_id:
+                        medida = validate(
+                            session,
+                            CatClaveunidadSat,
+                            {"claveunidad_sat": (operators.eq, clean_record_value(medida_id))},
+                            "MEDIDA",
+                        )
+                        detail_data['MEDIDA'] = medida
+
 
             if ("DESCUENTO" not in detail_errors) and ("PRECIOUNITARIO" not in detail_errors):
                 try:
@@ -633,11 +832,14 @@ def validate_batch_invoice_details(record, record_errors, session, data_storage)
             else:
                 details_data.append(detail_data)
 
-        logger.info(f"Subtotal total calculado: {subtotal_calculado}")
+        logger.info(f"Subtotal total calculado: {subtotal_calculado}\n\n")
         data_storage['BatchInvoiceDetailData'] = details_data
+        logger.info(f"0031 DATA BEFORE TRY FUNCTION: DETAILS_DATA > {details_data}\n\n")
 
         try:
             is_rfc_public = data_storage.get('is_rfc_public', False)
+            logger.warning(f"XOXO IS_RFC_PUBLIC INSIDE TRY FUNCTION: {is_rfc_public}\n\n")
+
             if 'CONTRATO' in data_storage and data_storage['CONTRATO']:
                 with SessionManager() as session_manager:
                     available_to_bill, failed_contract_name = validate_balance_contract(
@@ -652,8 +854,8 @@ def validate_batch_invoice_details(record, record_errors, session, data_storage)
                             f"El contrato '{record['CONTRATO']}' no tiene saldo suficiente."
                         )
             else:
-
-                if not is_rfc_public:
+                # REMOVING NOT AND SETS IS_RFC_PUBLIC AS TRUE
+                if is_rfc_public:
                     add_error(
                         record_errors,
                         'CONTRATO',
@@ -688,6 +890,20 @@ def validate_medida(detail, session, errors):
             return False
         return True
     return False
+
+def validate_concepto(detail, errors):
+    concepto_detail = detail.get("CONCEPTO")
+    if not concepto_detail:
+        return False
+    if len(concepto_detail) > 250:
+        add_error(
+            errors,
+            "CONCEPTO",
+            ValidationErrorCodes.CONCEPTO_TOO_LONG,
+            "CONCEPTO no puede exceder 250 caracteres."
+        )
+    return True
+
 
 
 def validate_numeric_field(detail, field_name, errors, greater_than_zero=False, non_negative=False):
@@ -774,15 +990,96 @@ def validate(
 
 
 def validate_field(field_name, record, session, record_errors, data_storage={}, is_rfc_public=False):
+    global fieldcounter
+    fieldcounter += 1
+    logger.fatal(f'\n-------------------------------- N E X T --------------------------------\n')
+    logger.debug(f'XXXX -VALIDATING FIELDS RECORD {record}')
+    # logger.critical(f'DATA_STORAGE: {data_storage}')
+
+    logger.info(f'0009 - VALIDATING FIELD #{fieldcounter} - {field_name}  \n FIELD NAME:{field_name},\n record_errors: {record_errors}, \n')
+    logger.fatal(f'\n-------------------------------- Q U E R Y #{fieldcounter} - {field_name} --------------------------------\n')
+   
+   
+   
+   
+   
+   
+   
+   
+   
+   
+    # if field_name == "SERIE":
+    #     SubsidiaryCompanies_alias1 = aliased(SubsidiaryCompanies)
+    #     SubsidiaryCompanies_alias2 = aliased(SubsidiaryCompanies)
+
+
+
+    # if "SERIE" not in data_storage or not data_storage["SERIE"]:
+    #     logger.critical(f'XX01 - ADDING ERROR!')
+    #     add_error(
+    #         record_errors,
+    #         "RI",
+    #         ValidationErrorCodes.NOT_FOUND,
+    #         "El campo 'SERIE' debe ser validado antes de 'RI'."
+    #     )
+    #     # return
+    # logger.critical(f'XX02 - DATA_STORAGE {data_storage}!')
+
+    # # Retrieve 'company_id' from 'SERIE' validation
+    # serie_result = data_storage["SERIE"][0]  # Get the first result
+    # logger.critical(f'XX03 - SERIE RESULT {serie_result}!')
+    # company_id = serie_result.get('company_id', None)
+    # logger.critical(f'XX00 - company_id {company_id}!')
+
+    # if not company_id:
+    #     logger.critical(f'XX00 - NOT company_id!')
+    #     add_error(
+    #         record_errors,
+    #         "RI",
+    #         ValidationErrorCodes.NOT_FOUND,
+    #         "No se pudo obtener 'company_id' desde 'SERIE'."
+    #     )
+    #     return
+    
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    # if field_name == "RI":
+    #     if "SERIE" in data_storage and data_storage["SERIE"]:
+    #         logger.critical('ACTIVADO')
+    #         # Assuming 'data_storage["SERIE"]' is a list of results
+    #         serie_result = data_storage["SERIE"][0]  # Get the first result
+    #         company_id = getattr(serie_result, 'company_id', None)
+    #         if not company_id:
+    #             add_error(
+    #                 record_errors,
+    #                 "RI",
+    #                 ValidationErrorCodes.NOT_FOUND,
+    #                 "No se pudo obtener 'company_id' desde 'SERIE'."
+    #             )
+    #             return
+    #     else:
+    #         add_error(
+    #             record_errors,
+    #             "RI",
+    #             ValidationErrorCodes.NOT_FOUND,
+    #             "El campo 'SERIE' debe ser validado antes de 'RI'."
+    #         )
+    #         return
+        
     field_validations = {
-        "RFC": {
-            "model": CustomerNames,
-            "criteria": {"rfc": (operators.eq, clean_record_value(record.get("RFC")))},
-            "joins": None,
-            "additional_criteria": None,
-            "required": True,
-            "expected_type": str,
-        },
+
         "ID": {
             "model": Customers,
             "criteria": {
@@ -790,7 +1087,29 @@ def validate_field(field_name, record, session, record_errors, data_storage={}, 
                 "object_status_id": (
                     operators.eq,
                     "01905186-4fed-7080-aeee-9c71a939f69a",
+                    # "01905186-4ff0-7041-93a3-404eff394ff9",
+
                 ),
+            },
+            "joins": None,
+            "additional_criteria": None,
+            "required": True,
+            "expected_type": str,
+        },
+        "RFC": {
+            "model": CustomerNames,
+            "criteria": {
+                "rfc": (operators.eq, clean_record_value(record.get("RFC"))),
+                "subsidiary_id": (
+                    operators.eq,
+                    "019055d0-7a3c-7972-87f3-b52706b4fc67"
+                ),
+                "object_status_id": (
+                operators.eq,
+                # "01905186-4fed-7080-aeee-9c71a939f69a",
+                "01905186-4ff0-7041-93a3-404eff394ff9",
+                ),
+
             },
             "joins": None,
             "additional_criteria": None,
@@ -843,14 +1162,42 @@ def validate_field(field_name, record, session, record_errors, data_storage={}, 
                 "tax_number": "tax_number",
             },
         },
-        "RI": {
-            "model": Company,
-            "criteria": {"ri": (operators.eq, clean_record_value(record.get("RI")))},
+        # "RI": {
+        #     "model": Company,
+        #     "criteria": {
+        #         "ri": (
+        #             operators.eq,
+        #             clean_record_value(record.get("RI"))
+        #         ),
+        #     "company_id": (operators.eq, company_id),
+        #     },
+        #     "joins": [
+        #         (
+        #             SubsidiaryCompanies,
+        #             Company.company_id,
+        #             SubsidiaryCompanies.company_id
+        #         ),
+        #     ],
+        #     "additional_criteria": {
+        #         SubsidiaryCompanies: {
+        #             "subsidiary_id": (
+        #                 operators.eq,
+        #                 "019055d0-7a3c-7972-87f3-b52706b4fc67"
+        #             ),
+        #         },
+        #     },
+        #     "required": True,
+        #     "expected_type": str,
+        #     "update_fields": {"company_id": "company_id"},
+        # },
+
+        "AREA": {
+            "model": BusinessAreas,
+            "criteria": {"short_name": (operators.eq, clean_record_value(record.get("AREA")))},
             "joins": None,
             "additional_criteria": None,
             "required": True,
             "expected_type": str,
-            "update_fields": {"company_id": "company_id"},
         },
         "TIPOINGRESO": {
             "model": CatPaymentInvoice,
@@ -987,20 +1334,61 @@ def validate_field(field_name, record, session, record_errors, data_storage={}, 
                 "cat_metodopago_sat_id": "cat_metodopago_sat_id",
             },
         },
-        "SERIE": {
-            "model": CatSeries,
-            "criteria": {
-                "short_name": (operators.eq, clean_record_value(record.get("SERIE"))),
-                "object_status_id": (
-                    operators.eq,
-                    "01905186-4ff0-7041-93a3-404eff394ff9",
-                ),
-            },
-            "joins": None,
-            "additional_criteria": None,
-            "required": True,
-            "expected_type": str,
-        },
+    #     "SERIE": {
+    #         "model": CatSeries,
+    #         "criteria": {
+    #             "short_name": (operators.eq, clean_record_value(record.get("SERIE"))),
+    #             "is_electronic": (operators.eq, True),
+    #             "cat_document_type_id": (operators.eq, "019051c3-b390-7e3a-bf88-1eb4b8bd424d"),
+    #             "subsidiary_id": (operators.eq, "019055d0-7a3c-7972-87f3-b52706b4fc67"),
+    #         },
+    #         "joins": [
+    # # Join with Company
+    #             (
+    #                 Company,
+    #                 CatSeries.company_id,
+    #                 Company.company_id,
+    #             ),
+    # # Join with SubsidiaryCompanies on two conditions
+    #             (
+    #                 SubsidiaryCompanies_alias1,
+    #                 CatSeries.subsidiary_id,
+    #                 SubsidiaryCompanies_alias1.subsidiary_id,
+    #             ),
+    #         # Join with SubsidiaryCompanies_alias2 on company_id
+    #             (
+    #                 SubsidiaryCompanies_alias2,
+    #                 Company.company_id,
+    #                 SubsidiaryCompanies_alias2.company_id,
+    #             ),
+    # # Join with ObjectStatus
+    #             (
+    #                 ObjectStatus,
+    #                 CatSeries.object_status_id,
+    #                 ObjectStatus.object_status_id,
+    #             ),
+       
+    #         ],
+    #         "additional_criteria": {
+    #             ObjectStatus: {
+    #                 "cat_object_id": (operators.eq, "019050f1-d0a3-7f6f-ad49-a7dba45765a4"),
+    #                 "cat_status_id": (operators.eq, "01905161-6f94-7e38-98ff-f0d5a55d4c72"),
+    #             },
+    #               Company: {
+    #                 "ri": (
+    #                     operators.eq, 
+    #                     clean_record_value(record.get("RI"))
+    #                 ),
+    #             },
+    #         },
+    #         "required": True,
+    #         "expected_type": str,
+    #         "update_fields": {
+    #             "cat_serie_id": "cat_serie_id",
+    #             "company_id": "company_id",
+    #         },
+    #     },
+
         "PRODUCTO": {
             "model": CatProductosServiciosSat,
             "criteria": {
@@ -1067,15 +1455,26 @@ def validate_field(field_name, record, session, record_errors, data_storage={}, 
             "required": True,
             "expected_type": str,
         }
+   
     }
 
     validation = field_validations.get(field_name)
+
+    logger.critical(f'XXX1 - {field_name} VALIDATION: {validation}')
+
     if not validation:
+        logger.fatal(f'\n-------------------------------- N E X T --------------------------------\n')
+
         logger.warning(f"No hay reglas de validación definidas para el campo '{field_name}'. Se omitirá.")
         return
-
-    if field_name == "CONTRATO" and is_rfc_public:
+# ADDING NOT IN IS_RFC_PUBLIC
+    logger.error(f'////////////////////////////////////x0001{is_rfc_public}')
+    if field_name == "CONTRATO" and not is_rfc_public:
+        logger.error(f'////////////////////////////////////x0002{not is_rfc_public}')
         if not record.get("CONTRATO"):
+            logger.fatal(f'\n-------------------------------- N E X T --------------------------------\n')
+
+
             logger.info(
                 f"Se omitirá la validación de 'CONTRATO' ya que es opcional cuando el RFC es público en general.")
             return
@@ -1094,6 +1493,8 @@ def validate_field(field_name, record, session, record_errors, data_storage={}, 
 
     expected_type = validation.get("expected_type")
     field_value = record.get(field_name)
+    logger.debug(f'>>>>>> FIELD VALUE AFTER VALIDATION >>>>>>   {field_name} : {field_value}\n')
+
 
     if expected_type:
         if expected_type == float:
@@ -1160,7 +1561,8 @@ def validate_field(field_name, record, session, record_errors, data_storage={}, 
         validation.get("selected_columns"),
         False
     )
-
+    print('\n')
+    logger.warning(f'>>> RESULT: {result}')
     data_storage[field_name] = result
 
     if result is None and required:
@@ -1171,15 +1573,260 @@ def validate_field(field_name, record, session, record_errors, data_storage={}, 
             f"No se encontró el valor '{clean_record_value(record.get(field_name))}' para el campo '{field_name}'."
         )
 
+def validate_ri(record, session, record_errors, data_storage):
+    logger.critical(f'XX00 - RI Validation triggered!')
+
+    # Ensure 'SERIE' data is available
+    if "SERIE" not in data_storage or not data_storage["SERIE"]:
+        logger.critical(f'XX01 - ADDING ERROR!')
+        add_error(
+            record_errors,
+            "RI",
+            ValidationErrorCodes.NOT_FOUND,
+            "El campo 'SERIE' debe ser validado antes de 'RI'."
+        )
+        return
+
+    logger.error(f'XXX9 - data_storage: {data_storage}')
+    # Retrieve 'company_id' from 'SERIE' validationXX00 - SERIE
+
+    serie_result = data_storage["SERIE"][0]  # Get the first result
+    logger.critical(f'XX02 - SERIE for RI > {serie_result}!')
+    company_id = serie_result.get('company_id', None)
+    logger.critical(f'XX03 - company_id {company_id}!')
+
+    if not company_id:
+        logger.critical(f'XX04 - NOT company_id!')
+        add_error(
+            record_errors,
+            "RI",
+            ValidationErrorCodes.NOT_FOUND,
+            "No se pudo obtener 'company_id' desde 'SERIE'."
+        )
+        return
+
+    # Prepare the validation for 'RI'
+    validation = {
+        "model": Company,
+        "criteria": {
+            "ri": (
+                operators.eq,
+                clean_record_value(record.get("RI"))
+            ),
+            "company_id": (operators.eq, company_id),
+        },
+        "joins": [
+            (
+                SubsidiaryCompanies,
+                Company.company_id,
+                SubsidiaryCompanies.company_id
+            ),
+        ],
+        "additional_criteria": {
+            SubsidiaryCompanies: {
+                "subsidiary_id": (
+                    operators.eq,
+                    "019055d0-7a3c-7972-87f3-b52706b4fc67"
+                ),
+            },
+        },
+        "required": True,
+        "expected_type": str,
+        "update_fields": {"company_id": "company_id"},
+    }
+
+    # Perform the validation
+    result = validate(
+        session,
+        validation["model"],
+        validation["criteria"],
+        "RI",
+        validation["joins"],
+        validation["additional_criteria"],
+        validation.get("selected_columns"),
+        False
+    )
+
+    # Store the result
+    if result:
+        data_storage["RI"] = result
+    else:
+        add_error(
+            record_errors,
+            "RI",
+            ValidationErrorCodes.NOT_FOUND,
+            f"No se encontró el valor '{clean_record_value(record.get('RI'))}' para el campo 'RI'."
+        )
+
+
+def validate_serie(record, session, record_errors, data_storage):
+    logger.warning(f'>>>>>>>>>>>>>>>>>>AFTER VALIDATE_SERIE>>>>>>>>>>>>>>>>>>>>>>\n\nRECORD{record}\n\nDATA_STORAGE{data_storage}')
+
+    # if field_name == "SERIE":
+    SubsidiaryCompanies_alias1 = aliased(SubsidiaryCompanies)
+    SubsidiaryCompanies_alias2 = aliased(SubsidiaryCompanies)
+    logger.error(f'ALIASES: {SubsidiaryCompanies_alias1},{SubsidiaryCompanies_alias2}  ')
+    # else:
+    #     SubsidiaryCompanies_alias1 = SubsidiaryCompanies
+    #     SubsidiaryCompanies_alias2 = SubsidiaryCompanies
+
+
+
+    # if "SERIE" not in data_storage or not data_storage["SERIE"]:
+    #     logger.critical(f'0X0X - NO SERIE DATA!')
+    #     add_error(
+    #         record_errors,
+    #         "RI",
+    #         ValidationErrorCodes.NOT_FOUND,
+    #         "El campo 'SERIE' debe ser validado antes de 'RI'."
+    #     )
+    #     # return
+    # logger.critical(f'XX00 - DATA_STORAGE {data_storage}!')
+
+    # Retrieve 'company_id' from 'SERIE' validation
+    serie_result = data_storage["SERIE"]  # Get the first result
+    logger.critical(f'XX0X - SERIE RESULT {serie_result}!')
+    company_id = serie_result.get('company_id', None)
+    logger.critical(f'XX01 - company_id {company_id}!')
+
+    if not company_id:
+        logger.critical(f'XX02 - NOT company_id!')
+        add_error(
+            record_errors,
+            "RI",
+            ValidationErrorCodes.NOT_FOUND,
+            "No se pudo obtener 'company_id' desde 'SERIE'."
+        )
+        return
+    
+
+
+    validation = {
+
+        "model": CatSeries,
+        "criteria": {
+            "short_name": (operators.eq, clean_record_value(record.get("SERIE"))),
+            "is_electronic": (operators.eq, True),
+            "cat_document_type_id": (operators.eq, "019051c3-b390-7e3a-bf88-1eb4b8bd424d"),
+            "subsidiary_id": (operators.eq, "019055d0-7a3c-7972-87f3-b52706b4fc67"),
+        },
+        "joins": [
+    # Join with Company
+            (
+                Company,
+                CatSeries.company_id,
+                Company.company_id,
+            ),
+    # Join with SubsidiaryCompanies on two conditions
+            (
+                SubsidiaryCompanies_alias1,
+                CatSeries.subsidiary_id,
+                SubsidiaryCompanies_alias1.subsidiary_id,
+            ),
+            # Join with SubsidiaryCompanies_alias2 on company_id
+            (
+                SubsidiaryCompanies_alias2,
+                Company.company_id,
+                                                    SubsidiaryCompanies_alias2.company_id,
+            ),
+    # Join with ObjectStatus
+            (
+                ObjectStatus,
+                CatSeries.object_status_id,
+                ObjectStatus.object_status_id,
+            ),
+       
+        ],
+        "additional_criteria": {
+            ObjectStatus: {
+                "cat_object_id": (operators.eq, "019050f1-d0a3-7f6f-ad49-a7dba45765a4"),
+                "cat_status_id": (operators.eq, "01905161-6f94-7e38-98ff-f0d5a55d4c72"),
+            },
+              Company: {
+                "ri": (
+                    operators.eq, 
+                    clean_record_value(record.get("RI"))
+                ),
+            },
+        },
+        "required": True,
+        "expected_type": str,
+        "update_fields": {
+            "cat_serie_id": "cat_serie_id",
+            "company_id": "company_id",
+        },
+    
+    }
+
+    # Perform the validation
+    result = validate(
+        session,
+        validation["model"],
+        validation["criteria"],
+        "SERIE",
+        validation["joins"],
+        validation["additional_criteria"],
+        validation.get("selected_columns"),
+        False
+    )
+
+    # Store the result
+    if result:
+        data_storage["SERIE"] = result
+    else:
+        add_error(
+            record_errors,
+            "SERIE",
+            ValidationErrorCodes.NOT_FOUND,
+            f"No se encontró el valor '{clean_record_value(record.get('RI'))}' para el campo 'RI'."
+        )
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 def batch_validation(session, data, errors):
+    counter = 0
+    logger.error(f'\n-------------------------------- N E X T --------------------------------\n')
+    logger.info(f'0003 - entering batch_validation\n\n data: {data}')
     data_storage_list = []
 
     if isinstance(data, str):
+        logger.fatal(f'\n-------------------------------- N E X T --------------------------------\n')
+
+        logger.warning(f'XXXX - isinstance :\n\n data: {data}')
+
         try:
             data = json.loads(data)
+            logger.fatal(f'\n-------------------------------- N E X T --------------------------------\n')
+
+            logger.warning(f'0003 - isinstance - batch_validation\n\n data: {data}')
+
         except json.JSONDecodeError as e:
-            logger.error(f"Error al decodificar JSON: {str(e)}")
+            # logger.error(f"Error al decodificar JSON: {str(e)}")
             return {
                 'errors': [{
                     'ID': None,
@@ -1193,28 +1840,72 @@ def batch_validation(session, data, errors):
                 }],
                 'data_storage': []
             }
-
+  
     for record in data:
+        counter += 1
+        innercounter = 0
+        logger.fatal(f'\n\nProcessing record {counter}\n\n')
         record_errors = {}
         record_data_storage = {}
+        logger.fatal(f'\n-------------------------------- N E X T --------------------------------\n')
 
-        logger.info(f"Procesando registro: {record.get('ID')}")
+        logger.warning(f'0004 -  batch_validation \n for record in data loop, \n\nrecord_data_storage: {record_data_storage} \n\n record: {record}')
+        logger.fatal(f'\n-------------------------------- N E X T --------------------------------\n')
+
+        logger.info(f"0005 - Procesando  RECORD ID: {record.get('ID')}")
 
         rfc = record.get("RFC")
+        logger.fatal(f'\n-------------------------------- N E X T --------------------------------\n')
+
+        logger.info(f"0006 - RFC : {record.get('RFC')}")
+
         is_rfc_public = rfc == Business_constants.RFC_GENERAL_PUBLIC
+        logger.fatal(f'\n-------------------------------- N E X T --------------------------------\n')
+
+        logger.warning(f"0007 - IS RFC PUBLIC ? >>>: {is_rfc_public}")
 
         fields_to_validate = [
-            "RFC", "ID", "TASA_IVA", "MONEDA", "RI", "TIPOINGRESO", "TIPOFACT",
-            "SUBTIPOFACT", "CLASEOPERACION", "CP", "USO", "MPAGO", "SERIE",
+            "RFC", "ID","TASA_IVA", "MONEDA", 
+            "RI",
+            "TIPOINGRESO", 
+             "TIPOFACT",
+             "SUBTIPOFACT", "CLASEOPERACION", 
+            "CP", 
+            "AREA",
+            "OBSERVACIONES",
+            "CONCEPTO",
+            "SOLICITAFACT",
+            "USO", 
+            "MPAGO", 
+            "SERIE",
             "FORMA",
         ]
+        logger.fatal(f'\n-------------------------------- N E X T --------------------------------\n')
+
+        logger.debug(f'0008 - FIELDS TO VALIDATE {fields_to_validate}')
 
         for field_name in fields_to_validate:
+            innercounter += 1
+            logger.fatal(f'\n-------------------------------- N E X T --------------------------------\n')
+
+            logger.debug(f'XXXX - VALIDATING FIELDS - Field #{innercounter} - {field_name}\n')
+
             if field_name == "CONTRATO":
+                logger.fatal(f'\n-------------------------------- N E X T --------------------------------\n')
+
+                logger.info(f"0008 B) - ES CONTRATO ? >>>: {field_name}")
+
                 continue
             validate_field(field_name, record, session, record_errors, record_data_storage, is_rfc_public)
+        
+        # logger.info(f'>>>>>>>>>>>>>>>>>>BEFORE VALIDATE_SERIE>>>>>>>>>>>>>>>>>>>>>>\n\nRECORD_DATA_STORAGE{record_data_storage}')
+        # validate_serie(record, session, record_errors, record_data_storage)
+        # logger.info(f'>>>>>>>>>>>>>>>>>>BEFORE VALIDATE_RI>>>>>>>>>>>>>>>>>>>>>>\n\nRECORD_DATA_STORAGE{record_data_storage}')
 
-        validate_contrato_based_on_cc(record, record_errors, not is_rfc_public)
+        # validate_ri(record, session, record_errors, record_data_storage)
+        validate_contrato_based_on_cc(record, record_errors, 
+                                    #   not 
+                                      is_rfc_public)
 
         validate_field("CONTRATO", record, session, record_errors, record_data_storage, is_rfc_public)
 
@@ -1234,31 +1925,66 @@ def batch_validation(session, data, errors):
 
         validate_customer_address_preference(record, record_errors, record_data_storage, session)
 
-        required_fields = ["ID", "CONTRATO", "TASA_IVA", "MONEDA"]
+        required_fields = ["ID", "CONTRATO", 
+        "TASA_IVA",
+         "MONEDA"
+        ]
+        logger.fatal(f'\n-------------------------------- N E X T --------------------------------\n')
+        logger.info(f'0010 - required Fields {required_fields}')
         id_present = "ID" in record_data_storage and record_data_storage.get("ID") is not None
+        logger.fatal(f'\n-------------------------------- N E X T --------------------------------\n')
+        logger.info(f'0011 - RECORD DATA STORAGE {record_data_storage} ')
+        logger.warning(f'0012 - ID_PRESENT: {id_present}, record_data_storage ')
+
+
 
         if id_present:
+            logger.fatal(f'0012 - ID_PRESENT   IS present !')
             required_fields_conditionally = [field for field in required_fields if
-                                             not (field == "CONTRATO" and is_rfc_public)]
+                                             not (field == "CONTRATO" and not is_rfc_public)]
+            logger.error(f'0013 - required_fields_conditionally {required_fields_conditionally}\n')
             if all(key in record_data_storage for key in required_fields_conditionally):
                 id_info = record_data_storage.get('ID')[0] if isinstance(record_data_storage.get('ID'),
                                                                          list) else record_data_storage.get('ID')
+                logger.warning(f'0014 - id_info {id_info}\n')
                 contrato_info = record_data_storage.get('CONTRATO')[0] if isinstance(
                     record_data_storage.get('CONTRATO'), list) else record_data_storage.get('CONTRATO')
+                
+                logger.error(f'0015 - contrato_info {contrato_info}\n')
+
+                cost_center_info = record.get('CC')
+                logger.critical(f'XXXX - cost_center_info {cost_center_info}\n')
+
                 iva_info = record_data_storage.get('TASA_IVA')[0] if isinstance(record_data_storage.get('TASA_IVA'),
                                                                                 list) else record_data_storage.get(
                     'TASA_IVA')
+                
+                logger.error(f'0016 - IVA INFO {iva_info}\n')
+
                 moneda_info = record_data_storage.get('MONEDA')[0] if isinstance(record_data_storage.get('MONEDA'),
                                                                                  list) else record_data_storage.get(
                     'MONEDA')
+                logger.error(f'0017 - MONEDA INFO {moneda_info}\n')
 
                 id_customer_id = id_info.get('customer_id') if id_info else None
+                logger.error(f'0018 - ID_CUSTOMER_ID - id_info {id_customer_id}\n')
+
                 contrato_customer_id = contrato_info.get('customer_id') if contrato_info else None
+                logger.error(f'0019 - contrato_customer_id - contrato_info {contrato_customer_id}\n')
+
                 contrato_moneda_id = contrato_info.get('cat_moneda_sat_id') if contrato_info else None
+                logger.error(f'0020 - contrato_moneda_id - contrato_info {contrato_moneda_id}\n')
+
                 contrato_iva_id = contrato_info.get('cat_tax_id') if contrato_info else None
+                logger.error(f'0021 - contrato_iva_id - contrato_info {contrato_iva_id}\n')
 
                 id_iva_info = iva_info.get('cat_tax_id') if iva_info else None
+
+                logger.error(f'0022 - id_iva_info {id_iva_info}\n')
+
                 id_moneda_info = moneda_info.get('cat_moneda_sat_id') if moneda_info else None
+                logger.error(f'0023 - id_moneda_info {id_moneda_info}\n')
+
 
                 if id_customer_id and contrato_customer_id and id_customer_id != contrato_customer_id:
                     logger.error("Error: El 'customer_id' en 'ID' y 'CONTRATO' no coinciden.")
@@ -1312,7 +2038,8 @@ def batch_validation(session, data, errors):
                         ValidationErrorCodes.MISSING_FIELD,
                         "El campo 'ID' está ausente o no tiene datos válidos."
                     )
-                if not is_rfc_public and contrato_info is None:
+                # REMOVING NOT FROM IS_RFC_PUBLIC ADDED COST_CENTER_INFO
+                if  is_rfc_public and contrato_info is None and cost_center_info is None:
                     add_error(
                         record_errors,
                         'CONTRATO',
@@ -1342,7 +2069,7 @@ def batch_validation(session, data, errors):
                         record_errors,
                         key,
                         ValidationErrorCodes.MISSING_FIELD,
-                        f"Faltan datos para realizar la validación de coincidencia entre 'ID' y '{key}'."
+                        f"Faltan datos para realizar la validación de coincidencia entre 'ID' y '>{key}'."
                     )
 
                 if 'ID' in missing_keys:
@@ -1471,6 +2198,8 @@ def batch_validation(session, data, errors):
 
         validate_observations(record, record_errors)
 
+        validate_solicitafact(record, record_errors)
+
         if record_errors:
             errors.append({
                 'ID': record.get('ID'),
@@ -1487,8 +2216,14 @@ def batch_validation(session, data, errors):
             'data_storage': record_data_storage
         })
 
-        logger.info(f"Terminó de procesar el registro: {record.get('ID')}")
-        logger.debug(f"Errores para este registro: {record_errors}")
-        logger.debug(f"Datos almacenados para este registro: {record_data_storage}")
+        logger.error(f"Terminó de procesar el registro - ID: {record.get('ID')}")
+        # logger.debug(f"Errores para este registro: {record_errors}")
+        logger.info(f"Datos almacenados para este registro : \n RECORD_DATA_STORAGE: {record_data_storage}")
 
     return {'errors': errors, 'data_storage': data_storage_list}
+
+
+
+
+
+

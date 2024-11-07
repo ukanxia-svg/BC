@@ -136,6 +136,7 @@ class FilterPaymentInvoice(BaseModel):
     company_id: Optional[str] = Field(default=None)
     date_init: Optional[str] = Field(default=None)
     date_end: Optional[str] = Field(default=None)
+    customer_integration_id: Optional[uuid.UUID] = Field(default=None)
 
     def __init__(self, **kwargs):
         BaseModel.__init__(self, **kwargs)

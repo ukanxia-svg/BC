@@ -43,8 +43,9 @@ def payment_receipt_apply(data, context):
                 filter.integration_payment_receipt_id = integration_payment_receipt_id
                 repository.update_payment_receipt_apply(filter)
             else:
-                data_receipt.integration_payment_receipt_id = uuid7()
-                repository.insert(data_receipt)
+                data_receipt['integration_payment_receipt_id']  = uuid7()
+                payment_receipt_instance = PaymentReceipt(**data_receipt)
+                repository.insert(payment_receipt_instance)
 
             return Ok(f"changes accepted successful")
 

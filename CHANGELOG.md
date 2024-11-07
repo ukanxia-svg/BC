@@ -1,3 +1,42 @@
+## 0.116.1 (2024-11-07)
+
+### Fix
+
+- merge conflicts
+- fixed merge errors
+
+## 0.116.0 (2024-11-07)
+
+### Fix
+
+- cfdi changes fixes
+
+## 0.115.14 (2024-11-07)
+
+### Fix
+
+- actualizacion de la version de ds-protobus 3.28.5
+- multiples bugfixes en la creacion de las entidades de cliente
+
+## 0.115.13 (2024-11-06)
+
+### Fix
+
+- **CU-86duv3um6-bug-traking-pagos-accounting-JoseErnestoSamano**: Se sube correccion para complemento de pago
+
+## 0.115.12 (2024-11-05)
+
+### Fix
+
+- **version-protobus**: se cambia la version del protobus
+- **86dv3ycju**: calculos de json de salida y cambios en evento de detalle de notas
+
+## 0.115.11 (2024-11-05)
+
+### Fix
+
+- se soluciona bug de RS preferente de cliente hijo
+
 ## 0.115.10 (2024-11-05)
 
 ### Fix

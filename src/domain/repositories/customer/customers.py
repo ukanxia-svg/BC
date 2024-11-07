@@ -636,7 +636,7 @@ class CustomerRepository:
             )
         )
 
-        query = query.where(SharedCustomersIntegration.customer_id.in_(filter_customer.object_status_ids))
+        query = query.where(SharedCustomersIntegration.customer_integration_id.in_(filter_customer.object_status_ids))
 
         if filter_customer.subsidiary_id:
             query = query.where(SharedCustomersIntegration.subsidiary_id == filter_customer.subsidiary_id)
@@ -794,7 +794,7 @@ class CustomerNamesPreferencesRepository:
     def customer_name_preference_add(self, customer_name_preferences: CustomerNamesPreferences):
         query = select(CustomerNamesPreferences).where(
             and_(
-                CustomerNamesPreferences.customer_name_id == customer_name_preferences.customer_name_id,
+                CustomerNamesPreferences.customer_id == customer_name_preferences.customer_id,
                 CustomerNamesPreferences.subsidiary_id == customer_name_preferences.subsidiary_id
             )
         )
@@ -802,10 +802,11 @@ class CustomerNamesPreferencesRepository:
         if exist_customer_name_preference:
             query = update(CustomerNamesPreferences).where(
                 and_(
-                    CustomerNamesPreferences.customer_name_id == customer_name_preferences.customer_name_id,
+                    CustomerNamesPreferences.customer_id == customer_name_preferences.customer_id,
                     CustomerNamesPreferences.subsidiary_id == customer_name_preferences.subsidiary_id
                 )
             ).values(
+                customer_names_preference_id = customer_name_preferences.customer_names_preference_id,
                 customer_id = customer_name_preferences.customer_id,
                 customer_name_id = customer_name_preferences.customer_name_id,
                 subsidiary_id = customer_name_preferences.subsidiary_id,
