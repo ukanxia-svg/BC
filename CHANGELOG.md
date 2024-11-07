@@ -1,3 +1,9 @@
+## 0.116.3 (2024-11-07)
+
+### Fix
+
+- **ajuste-en-decimales-y-output-de-xml**: ajuste en decimales
+
 ## 0.116.2 (2024-11-07)
 
 ### Fix
