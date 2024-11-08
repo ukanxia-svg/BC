@@ -1,3 +1,9 @@
+## 0.116.5 (2024-11-08)
+
+### Fix
+
+- revision campo por campo de updates en entidades de cliente, se corrige preferente
+
 ## 0.116.4 (2024-11-08)
 
 ### Refactor
