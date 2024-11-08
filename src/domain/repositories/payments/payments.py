@@ -246,7 +246,10 @@ class PaymentRepository:
             )
         elif filter_billing.customers_ids != []:
             query_builder.add_condition(
-                Payment.customer_id.in_(filter_billing.customers_ids)
+                and_(
+                    Payment.customer_id.in_(filter_billing.customers_ids),
+                    Payment.customer_integration_id.is_(None)
+                )
             )
 
         if filter_billing.company_ids != []:
@@ -484,7 +487,8 @@ class RelationshipPaymentInvoiceRepository:
             )
         elif _filterpaymentinvoice.customer_id:
             stmt_invoices = stmt_invoices.where(
-                Invoice.customer_id == _filterpaymentinvoice.customer_id
+                and_(Invoice.customer_id == _filterpaymentinvoice.customer_id,
+                     InvoiceFixData.customer_integration_id.is_(None))
             )
 
         if (
@@ -651,7 +655,9 @@ class RelationshipPaymentInvoiceRepository:
             )
         elif _filterpaymentinvoice.customer_id:
             stmt_payments = stmt_payments.where(
-                Payment.customer_id == _filterpaymentinvoice.customer_id
+               and_(Payment.customer_id == _filterpaymentinvoice.customer_id,
+                    Payment.customer_integration_id.is_(None)
+                )
             )
 
         if (

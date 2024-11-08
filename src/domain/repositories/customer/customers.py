@@ -1,7 +1,7 @@
 from sqlalchemy import delete, update
 from domain.entities.customers.customer_address_integration import CustomerAddressIntegration
 from domain.entities.customers.customer_address_integration_preference import CustomerAddressIntegrationPreference
-from domain.entities.customers.customer_names_integration import CustomerNamesIntegration
+from domain.entities.customers.customer_names_integration import CustomerNamesIntegration, CustomerNamesRegimenIntergation
 from domain.entities.customers.customer_names_integration_preference import CustomerNamesIntegrationPreferences
 from domain.entities.customers.customer_names_regimen_integration import CustomerNameIntegrationRegimenFiscal
 from domain.entities.customers.customers import CustomerAccounts, Customers, SubsidiaryCustomerClassBlockDays, SubsidiaryCustomerCreditDays
@@ -10,7 +10,7 @@ from domain.entities.customers.customer_names import CustomerNames
 from domain.entities.customers.customer_name_regimenfiscal import (
     CustomerNameRegimenFiscal,
 )
-from domain.entities.customers.customers_integration import CustomersIntegration, SharedCustomersIntegration
+from domain.entities.customers.customers_integration import CustomerAccountsIntegration, CustomersIntegration, SharedCustomersIntegration
 from domain.entities.customers.shared_customers import SharedCustomers
 from domain.entities.catalogs.cat_countries import CatCountries
 from domain.entities.catalogs.cat_states import CatStates
@@ -522,16 +522,16 @@ class CustomerRepository:
         
         columns = [
             "customer_id","customer_id_principal","customer_integration_id", "name",
-             "short_name", "short_name_principal",
-            "cie_sap","subsidiary_id", "object_status_id", "customer_name_integration_id", "customer_name",
-            "rfc", "regimen_fiscal", "cat_regimenfiscal_sat_id", "country", "state", "city", "municipality","zip_code",
-             "neighborhood", 
+            "short_name", "short_name_principal", "cie_sap","subsidiary_id", "object_status_id", 
+            "customer_name_integration_id", "customer_name", "rfc", "regimen_fiscal", 
+            "cat_regimenfiscal_sat_id", "country", "state", "city", "municipality","zip_code",
+            "neighborhood", "outdoor_number", "indoor_number", "sat_key", "reference_key"
         ]
 
         if filter_customer.action_type:
             columns =[
             "customer_id","customer_id_principal","customer_integration_id", "name",
-             "short_name", "short_name_principal",
+             "short_name", "short_name_principal", "reference_key"
         ]
 
         query = (
@@ -542,9 +542,10 @@ class CustomerRepository:
                 CustomersIntegration.name,
                 CustomersIntegration.short_name,
                 CustomersIntegration.short_name.label("short_name_principal"),
-                CustomersIntegration.account_sap_cie.label("cie_sap"),
+                CustomerAccountsIntegration.account_sap.label("cie_sap"),
                 SharedCustomersIntegration.subsidiary_id,
                 SharedCustomersIntegration.object_status_id,
+                SharedCustomersIntegration.reference_key,
                 CustomerNamesIntegration.customer_name_integration_id,
                 CustomerNamesIntegration.name.label("customer_name"),
                 CustomerNamesIntegration.rfc,
@@ -552,9 +553,12 @@ class CustomerRepository:
                 CatRegimenfiscalSat.cat_regimenfiscal_sat_id,
                 CatRegimenfiscalSat.regimenfiscal_sat,
                 CatCountries.name.label("country"),
+                CatCountries.sat_key,
                 CatStates.name.label("state"),
                 CatCities.name.label( "city"),
                 CatMunicipalities.name.label( "municipality"),
+                CustomerAddressIntegration.numinside.label("indoor_number"),
+                CustomerAddressIntegration.numoutside.label("outdoor_number"),
                 CatZips.zip_code.label("zip_code"),
                 CatNeighborhoods.name.label("neighborhood")
             )
@@ -579,12 +583,17 @@ class CustomerRepository:
                 )
             )
             .join(
-                CustomerNameIntegrationRegimenFiscal,
-                CustomerNameIntegrationRegimenFiscal.customer_name_integration_id == CustomerNamesIntegration.customer_name_integration_id
+                CustomerNamesRegimenIntergation,
+                and_(CustomerNamesRegimenIntergation.customer_name_integration_id == CustomerNamesIntegration.customer_name_integration_id,
+                     CustomerNamesRegimenIntergation.is_preference== True)
             )
             .join(
                 CatRegimenfiscalSat,
                 CatRegimenfiscalSat.cat_regimenfiscal_sat_id == CustomerNameIntegrationRegimenFiscal.cat_regimenfiscal_sat_id
+            )
+            .join(
+                CustomerAccountsIntegration,
+                CustomerAccountsIntegration.customer_integration_id == SharedCustomersIntegration.customer_integration_id
             )
             .join(
                 CustomerAddressIntegrationPreference,
