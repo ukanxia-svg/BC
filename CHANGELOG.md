@@ -1,3 +1,9 @@
+## 0.116.4 (2024-11-08)
+
+### Refactor
+
+- **86dv4jxd9,-86dv4hn1p**: Se cambia la decha a que tengan horas, el status al buscar facturas y decimales en json de salida
+
 ## 0.116.3 (2024-11-07)
 
 ### Fix
