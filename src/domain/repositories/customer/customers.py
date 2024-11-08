@@ -1,3 +1,4 @@
+import uuid
 from sqlalchemy import delete, update
 from domain.entities.customers.customers import CustomerAccounts, Customers, SubsidiaryCustomerClassBlockDays, SubsidiaryCustomerCreditDays
 from domain.entities.customers.customer_address import CustomerAddress
@@ -463,12 +464,14 @@ class CustomerRepository:
             long_name = data.long_name,
             rfc = data.rfc,
             zip_code = data.zip_code,
-            object_status_id = data.object_status_id,
+            sap_reference = data.sap_reference,
+            cie_sap = data.cie_sap,
             subsidiary_id = data.subsidiary_id,
-            created_by = data.created_by,
+            cat_customer_classification_id = data.cat_customer_classification_id,
+            customer_diamond = data.customer_diamond == 1,
+            customer_number = data.customer_number,
             updated_by = data.updated_by,
             updated_at = data.updated_at,
-            created_at = data.created_at
         )
         self.session_manager.session.execute(query)
         self.session_manager.session.flush() 
@@ -673,7 +676,7 @@ class CustomerAddressPreferenceRepository:
     def customer_adress_preference_add(self, customer_address_preference: CustomerAddressPreference):
         query = select(CustomerAddressPreference).where(
             and_(
-                CustomerAddressPreference.customer_address_id == customer_address_preference.customer_address_id,
+                CustomerAddressPreference.customer_name_id == customer_address_preference.customer_name_id,
                 CustomerAddressPreference.subsidiary_id == customer_address_preference.subsidiary_id
             )
         )
@@ -681,10 +684,11 @@ class CustomerAddressPreferenceRepository:
         if exist_customer_address_preference:
             query = update(CustomerAddressPreference).where(
                 and_(
-                    CustomerAddressPreference.customer_address_id == customer_address_preference.customer_address_id,
+                    CustomerAddressPreference.customer_name_id == customer_address_preference.customer_address_id,
                     CustomerAddressPreference.subsidiary_id == customer_address_preference.subsidiary_id
                 )
             ).values(
+                customer_address_preference_id = customer_address_preference.customer_address_preference_id,
                 customer_name_id = customer_address_preference.customer_name_id,
                 customer_address_id = customer_address_preference.customer_address_id,
                 subsidiary_id = customer_address_preference.subsidiary_id,
@@ -704,7 +708,7 @@ class CustomerAccountRepository:
         self.session_manager.session.add(customer_account)
 
     def customer_accounts_delete(self, customer_id: str):
-        query = delete(CustomerAccounts).where(CustomerAccounts.customer_id == customer_id)
+        query = delete(CustomerAccounts).where(CustomerAccounts.customer_id == uuid.UUID(customer_id))
         self.session_manager.session.execute(query)
         self.session_manager.session.flush()
 
@@ -725,6 +729,7 @@ class SharedCustomerRepository:
             shared_customer_id = shared_customer.shared_customer_id,
             customer_id = shared_customer.customer_id,
             subsidiary_id = shared_customer.subsidiary_id,
+            reference_key = shared_customer.reference_key,
             object_status_id = shared_customer.object_status_id,
             updated_by = shared_customer.updated_by,
             updated_at = shared_customer.updated_at

@@ -61,10 +61,10 @@ class CustomerAccountsIntegrationRepository:
             account_group_sap_id=customer_account.account_group_sap_id,
             customer_integration_id=customer_account.customer_integration_id,
             account_sap=customer_account.account_sap,
-            sap_account=customer_account.sap_account,
             associated_account=customer_account.associated_account,
-            account_sap_final=customer_account.account_sap_final,
-            object_status_id=customer_account.object_status_id
+            object_status_id=customer_account.object_status_id,
+            updated_by=customer_account.updated_by,
+            updated_at=customer_account.updated_at
         )
         self.session_manager.session.execute(query)
         self.session_manager.session.flush()
@@ -78,10 +78,14 @@ class SharedCustomerIntegrationRepository:
         self.session_manager.session.flush()
 
     def shared_customer_integration_update(self, shared_customer: SharedCustomersIntegration):
-        query = update(SharedCustomersIntegration).where(SharedCustomersIntegration.shared_customer_integration_id == shared_customer.shared_customer_integration_id).values(
+        query = update(SharedCustomersIntegration).where(SharedCustomersIntegration.customer_integration_id == shared_customer.customer_integration_id).values(
             shared_customer_integration_id=shared_customer.shared_customer_integration_id,
+            customer_integration_id=shared_customer.customer_integration_id,
+            subsidiary_id=shared_customer.subsidiary_id,
             object_status_id=shared_customer.object_status_id,
             reference_key=shared_customer.reference_key,
+            updated_by=shared_customer.updated_by,
+            updated_at=shared_customer.updated_at
         )
         self.session_manager.session.execute(query)
         self.session_manager.session.flush()
@@ -160,7 +164,9 @@ class CustomerAddressIntegrationRepository:
             phone_1=customer_address.phone_1,
             phone_2=customer_address.phone_2,
             email_1=customer_address.email_1,
-            email_2=customer_address.email_2
+            email_2=customer_address.email_2,
+            updated_by=customer_address.updated_by,
+            updated_at=customer_address.updated_at
         )
         self.session_manager.session.execute(query)
         self.session_manager.session.flush()
@@ -173,7 +179,7 @@ class CustomerNamesIntegrationPreferencesRepository:
     def customer_name_integration_preference_add(self, customer_name_preferences: CustomerNamesIntegrationPreferences):
         query = select(CustomerNamesIntegrationPreferences).where(
             and_(
-                CustomerNamesIntegrationPreferences.customer_name_integration_id == customer_name_preferences.customer_name_integration_id,
+                CustomerNamesIntegrationPreferences.customer_integration_id == customer_name_preferences.customer_integration_id,
                 CustomerNamesIntegrationPreferences.subsidiary_id == customer_name_preferences.subsidiary_id
             )
         )
@@ -181,7 +187,7 @@ class CustomerNamesIntegrationPreferencesRepository:
         if exist_customer_name_preference:
             query = update(CustomerNamesIntegrationPreferences).where(
                 and_(
-                    CustomerNamesIntegrationPreferences.customer_name_integration_id == customer_name_preferences.customer_name_integration_id,
+                    CustomerNamesIntegrationPreferences.customer_integration_id == customer_name_preferences.customer_integration_id,
                     CustomerNamesIntegrationPreferences.subsidiary_id == customer_name_preferences.subsidiary_id
                 )
             ).values(
@@ -202,20 +208,21 @@ class CustomerAddressIntegrationPreferenceRepository:
     def customer_adress_preference_add(self, customer_address_preference: CustomerAddressIntegrationPreference):
         query = select(CustomerAddressIntegrationPreference).where(
             and_(
-                CustomerAddressIntegrationPreference.customer_address_integration_id == customer_address_preference.customer_address_integration_id,
-                CustomerAddressIntegrationPreference.subsidiary_id == customer_address_preference.subsidiary_id
+                CustomerAddressIntegrationPreference.customer_name_integration_id== customer_address_preference.customer_name_integration_id,
+                CustomerAddressIntegrationPreference.subsidiary_id == customer_address_preference.subsidiary_id,
             )
         )
         exist_customer_address_preference = self.session_manager.session.exec(query).one_or_none()
         if exist_customer_address_preference:
             query = update(CustomerAddressIntegrationPreference).where(
                 and_(
-                    CustomerAddressIntegrationPreference.customer_address_id == customer_address_preference.customer_address_integration_id,
+                    CustomerAddressIntegrationPreference.customer_name_integration_id == customer_address_preference.customer_name_integration_id,
                     CustomerAddressIntegrationPreference.subsidiary_id == customer_address_preference.subsidiary_id
                 )
             ).values(
-                customer_name_id = customer_address_preference.customer_name_integration_id,
-                customer_address_id = customer_address_preference.customer_address_integration_id,
+                customer_address_integration_preference_id = customer_address_preference.customer_address_integration_preference_id,
+                customer_name_integration_id = customer_address_preference.customer_name_integration_id,
+                customer_address_integration_id = customer_address_preference.customer_address_integration_id,
                 subsidiary_id = customer_address_preference.subsidiary_id,
                 updated_by = customer_address_preference.updated_by,
                 updated_at = customer_address_preference.updated_at
