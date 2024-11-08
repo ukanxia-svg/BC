@@ -47,13 +47,13 @@ class CreditNoteRepository:
         self.session_manager = session_manager
 
     def create_credit_note(self, credit_note: CreditNote) -> CreditNote:
-        credit_note.created_at = pendulum.now(TZ).start_of('day')
+        credit_note.created_at = pendulum.now(tz=TZ)
         credit_note.credit_note_date = pendulum.now(TZ).start_of('day')
         credit_note.object_status_id = NotasDeCredito.PENDIENTE_DE_RELACIONAR.value
         self.session_manager.session.add(credit_note)
 
     def credit_note_add(self, creditNote: CreditNote):
-        creditNote.created_at = pendulum.now(TZ).start_of('day')
+        creditNote.created_at = pendulum.now(tz=TZ)
         creditNote.credit_note_date =  pendulum.now(TZ).start_of('day')
         creditNote.object_status_id = NotasDeCredito.PENDIENTE_DE_RELACIONAR.value
 
@@ -574,7 +574,7 @@ class CreditNoteDetailRepository:
         self.session_manager = session_manager
 
     def credit_note_detail_add(self, creditNoteDetail: CreditNoteDetail):
-        creditNoteDetail.created_at = pendulum.now(TZ).start_of('day')
+        creditNoteDetail.created_at = pendulum.now(tz=TZ)
 
         self.session_manager.session.add(creditNoteDetail)
 
@@ -584,7 +584,7 @@ class CreditNoteFixedDataRepository:
         self.session_manager = session_manager
 
     def credit_note_fixed_data_add(self, creditNoteFixedData: CreditNoteFixedData):
-        creditNoteFixedData.created_at = pendulum.now(TZ).start_of('day')
+        creditNoteFixedData.created_at = pendulum.now(tz=TZ)
 
         self.session_manager.session.add(creditNoteFixedData)
 
@@ -604,7 +604,7 @@ class CreditNoteInvoiceRepository:
         self.session_manager = session_manager
 
     def add_credit_note_invoince(self, creditNoteInvoice: CreditNoteInvoice):
-        creditNoteInvoice.created_at = pendulum.now(TZ).start_of('day')
+        creditNoteInvoice.created_at = pendulum.now(tz=TZ)
 
         self.session_manager.session.add(creditNoteInvoice)
 

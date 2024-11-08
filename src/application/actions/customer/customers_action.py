@@ -202,8 +202,6 @@ def customer_update(information, context):
         usuario = customer.get("updated_by", context["email"])
         update_date = customer.get("updated_at", pendulum.now(tz=TZ))
         customer_accounts = information["customer_accounts"]
-        for item in customer_accounts:
-            item["account_sap"] = item.pop("sap_account", None)
         shared_customer = information.get("shared_customer", SharedCustomers())
         customer_names = information.get("customer_names", CustomerNames())
         customer_names_regimen = information.get(
@@ -257,6 +255,7 @@ def customer_update(information, context):
             customer.customer_id
         )
         for account in customer_accounts:
+            account.created_by = usuario
             account.updated_by = usuario
             account.updated_at = update_date
             customer_account_repository.customer_accounts_add(account)
@@ -309,6 +308,7 @@ def customer_update(information, context):
             customer_name_regimen_repo.customer_regimen_delete(
                 regimen.customer_name_id
             )
+            regimen.created_by = usuario
             regimen.updated_by = usuario
             regimen.updated_at = update_date
             regimen.object_status_id = Generico.ACTIVO.value
