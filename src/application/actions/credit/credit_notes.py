@@ -457,6 +457,9 @@ def create_data_set_send(
                 electronic_postmark_entity = repository.get_data_by_cfdi_id(
                     ElectronicPostmark, cfdi_id
                 )
+                
+                if not electronic_postmark_entity or not electronic_postmark_entity.uuid_postmark:
+                    return Err(ErrorCode.MISSING_UUID_POSTMARK.value)
 
                 related_cfdi.append(
                     CfdiRelacionado(
@@ -475,6 +478,9 @@ def create_data_set_send(
                 electronicPostmark_entity = repository.get_data_by_cfdi_id(
                     ElectronicPostmark, cfdi_id
                 )
+                
+                if not electronic_postmark_entity or not electronic_postmark_entity.uuid_postmark:
+                    return Err(ErrorCode.MISSING_UUID_POSTMARK.value)
 
                 related_cfdi.append(
                     CfdiRelacionado(

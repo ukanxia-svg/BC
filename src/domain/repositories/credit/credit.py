@@ -102,6 +102,7 @@ class CreditNoteRepository:
                 CreditNoteDetail.ieps_amount,
                 ElectronicPostmark.tracking_folio,
                 ElectronicPostmark.uuid_postmark,
+                ElectronicPostmark.postmark_date,
                 CreditNote.iva_cat_taxes_id,
                 CreditNoteDetail.ieps_cat_taxes_id,
                 CreditNoteDetail.withheld_iva_cat_taxes_id,
@@ -251,7 +252,6 @@ class CreditNoteRepository:
             select(
                 CreditNote.credit_note_id.label("id"),
                 CreditNote.number,
-                CreditNote.credit_note_date.label("fecha"),
                 CreditNote.created_at,
                 CreditNote.iva_amount,
                 CreditNote.company_id,
