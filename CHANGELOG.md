@@ -1,3 +1,10 @@
+## 0.116.6 (2024-11-09)
+
+### Fix
+
+- **86dv4z4b6**: se arregla compañia, se pone error si no viene uuid_postmark, se manda portmark_date
+- **86dv4pjbn**: En la query para traer las notas de credito se hace el filtrado por mas de una compañia o cliente
+
 ## 0.116.5 (2024-11-08)
 
 ### Fix
