@@ -177,6 +177,7 @@ class FilterContract(BaseModel):
     contract_year: Optional[str] = Field(default=None)
     customer_id: Optional[uuid.UUID] = Field(default=None)
     company_id: Optional[uuid.UUID] = Field(default=None)
+    customer_integration_id: Optional[uuid.UUID] = Field(default=None)
 
 class FilterCompanySeries(BaseModel):
     company_id: Optional[uuid.UUID] = Field(default=None)
@@ -205,6 +206,7 @@ class FilterPromissoryNote(BaseModel):
     date_init: Optional[str] = Field(default=None)
     date_end: Optional[str] = Field(default=None)
     promissory_note_id: Optional[uuid.UUID] = Field(default=None)
+    customer_integration_id: Optional[uuid.UUID] = Field(default=None)
 
 class FilterBusinessAreas(BaseModel):
     company_id: Optional[uuid.UUID] = Field(default=None)

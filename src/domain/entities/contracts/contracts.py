@@ -39,3 +39,5 @@ class Contract(ModelBase, table=True):
     overbill_authorization: Optional[bool] = Field(default=False)
     overbill_amount: Optional[int] = Field(default=None)
     business_area_id: uuid.UUID = Field(default=None)
+    customer_integration_id: uuid.UUID = Field(default=None)
+    contract_integration_id: uuid.UUID = Field(default=None)

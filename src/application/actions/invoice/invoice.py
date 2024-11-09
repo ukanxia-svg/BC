@@ -545,7 +545,7 @@ def create_data_set_send(
 
                     traslado_ieps_body = Traslado(
                         tasa_cuota=str(round_up(float(tasa_ieps_detail), decimals)),
-                        base= str(base_ieps_detail), 
+                        base= str(round_up(base_ieps_detail,2)), 
                         importe=str(round_up(float(importe_ieps), decimals)),
                         factor="Tasa",
                         impuesto="003",
@@ -562,7 +562,7 @@ def create_data_set_send(
                         float(details.get("unit_price"))) - 
                         float(details.get("discount")) + 
                         float(importe_ieps)
-                    )),decimals)),
+                    )),6)),
                 importe=str(round_up(
                     Decimal(
                         str(
@@ -655,7 +655,7 @@ def create_data_set_send(
                     importe=str(round_up_totals(float(data_invoice.ieps_amount))),
                     factor="Tasa",
                     impuesto="003",
-                    codigo_multiple="TrasladoConcepto",
+                    codigo_multiple="cfdiImpuestos",
                 )
                 header_set.traslado.append(traslado_header_set)
 
@@ -663,12 +663,14 @@ def create_data_set_send(
             retencion_arr_details = list(set(retencion_arr_details))
             for retencion_whitheld in retencion_arr_details:
                 retencion_header_set = Traslado(
-                    tasa_cuota=str(retencion_whitheld),
-                    base=str(round_up_totals(float(data_invoice.subtotal))),
+                    tasa_cuota="",
+                    base="",
+                    factor="",
+                    # tasa_cuota=str(retencion_whitheld),
+                    # base=str(round_up_totals(float(data_invoice.subtotal))),
                     importe=str(round_up_totals(float(data_invoice.iva_amount_withheld))),
-                    factor="Tasa",
                     impuesto="002",
-                    codigo_multiple="TrasladoConcepto",
+                    codigo_multiple="cfdiImpuestos",
                 )
                 header_set.retencion.append(retencion_header_set)
 

@@ -1,16 +1,16 @@
+import uuid
 from sqlalchemy import delete, update
 from domain.entities.customers.customer_address_integration import CustomerAddressIntegration
 from domain.entities.customers.customer_address_integration_preference import CustomerAddressIntegrationPreference
-from domain.entities.customers.customer_names_integration import CustomerNamesIntegration
+from domain.entities.customers.customer_names_integration import CustomerNamesIntegration, CustomerNamesRegimenIntergation
 from domain.entities.customers.customer_names_integration_preference import CustomerNamesIntegrationPreferences
-from domain.entities.customers.customer_names_regimen_integration import CustomerNameIntegrationRegimenFiscal
 from domain.entities.customers.customers import CustomerAccounts, Customers, SubsidiaryCustomerClassBlockDays, SubsidiaryCustomerCreditDays
 from domain.entities.customers.customer_address import CustomerAddress
 from domain.entities.customers.customer_names import CustomerNames
 from domain.entities.customers.customer_name_regimenfiscal import (
     CustomerNameRegimenFiscal,
 )
-from domain.entities.customers.customers_integration import CustomersIntegration, SharedCustomersIntegration
+from domain.entities.customers.customers_integration import CustomerAccountsIntegration, CustomersIntegration, SharedCustomersIntegration
 from domain.entities.customers.shared_customers import SharedCustomers
 from domain.entities.catalogs.cat_countries import CatCountries
 from domain.entities.catalogs.cat_states import CatStates
@@ -484,12 +484,14 @@ class CustomerRepository:
             long_name = data.long_name,
             rfc = data.rfc,
             zip_code = data.zip_code,
-            object_status_id = data.object_status_id,
+            sap_reference = data.sap_reference,
+            cie_sap = data.cie_sap,
             subsidiary_id = data.subsidiary_id,
-            created_by = data.created_by,
+            cat_customer_classification_id = data.cat_customer_classification_id,
+            customer_diamond = data.customer_diamond == 1,
+            customer_number = data.customer_number,
             updated_by = data.updated_by,
             updated_at = data.updated_at,
-            created_at = data.created_at
         )
         self.session_manager.session.execute(query)
         self.session_manager.session.flush() 
@@ -537,16 +539,16 @@ class CustomerRepository:
         
         columns = [
             "customer_id","customer_id_principal","customer_integration_id", "name",
-             "short_name", "short_name_principal",
-            "cie_sap","subsidiary_id", "object_status_id", "customer_name_integration_id", "customer_name",
-            "rfc", "regimen_fiscal", "cat_regimenfiscal_sat_id", "country", "state", "city", "municipality","zip_code",
-             "neighborhood", 
+            "short_name", "short_name_principal", "cie_sap","subsidiary_id", "object_status_id", 
+            "customer_name_integration_id", "customer_name", "rfc", "regimen_fiscal", 
+            "cat_regimenfiscal_sat_id", "country", "state", "city", "municipality","zip_code",
+            "neighborhood", "outdoor_number", "indoor_number", "sat_key", "reference_key"
         ]
 
         if filter_customer.action_type:
             columns =[
             "customer_id","customer_id_principal","customer_integration_id", "name",
-             "short_name", "short_name_principal",
+             "short_name", "short_name_principal", "reference_key"
         ]
 
         query = (
@@ -557,9 +559,10 @@ class CustomerRepository:
                 CustomersIntegration.name,
                 CustomersIntegration.short_name,
                 CustomersIntegration.short_name.label("short_name_principal"),
-                CustomersIntegration.account_sap_cie.label("cie_sap"),
+                CustomerAccountsIntegration.account_sap.label("cie_sap"),
                 SharedCustomersIntegration.subsidiary_id,
                 SharedCustomersIntegration.object_status_id,
+                SharedCustomersIntegration.reference_key,
                 CustomerNamesIntegration.customer_name_integration_id,
                 CustomerNamesIntegration.name.label("customer_name"),
                 CustomerNamesIntegration.rfc,
@@ -567,9 +570,12 @@ class CustomerRepository:
                 CatRegimenfiscalSat.cat_regimenfiscal_sat_id,
                 CatRegimenfiscalSat.regimenfiscal_sat,
                 CatCountries.name.label("country"),
+                CatCountries.sat_key,
                 CatStates.name.label("state"),
                 CatCities.name.label( "city"),
                 CatMunicipalities.name.label( "municipality"),
+                CustomerAddressIntegration.numinside.label("indoor_number"),
+                CustomerAddressIntegration.numoutside.label("outdoor_number"),
                 CatZips.zip_code.label("zip_code"),
                 CatNeighborhoods.name.label("neighborhood")
             )
@@ -594,12 +600,17 @@ class CustomerRepository:
                 )
             )
             .join(
-                CustomerNameIntegrationRegimenFiscal,
-                CustomerNameIntegrationRegimenFiscal.customer_name_integration_id == CustomerNamesIntegration.customer_name_integration_id
+                CustomerNamesRegimenIntergation,
+                and_(CustomerNamesRegimenIntergation.customer_name_integration_id == CustomerNamesIntegration.customer_name_integration_id,
+                     CustomerNamesRegimenIntergation.is_preference== True)
             )
             .join(
                 CatRegimenfiscalSat,
-                CatRegimenfiscalSat.cat_regimenfiscal_sat_id == CustomerNameIntegrationRegimenFiscal.cat_regimenfiscal_sat_id
+                CatRegimenfiscalSat.cat_regimenfiscal_sat_id == CustomerNamesRegimenIntergation.cat_regimenfiscal_sat_id
+            )
+            .join(
+                CustomerAccountsIntegration,
+                CustomerAccountsIntegration.customer_integration_id == SharedCustomersIntegration.customer_integration_id
             )
             .join(
                 CustomerAddressIntegrationPreference,
@@ -660,8 +671,6 @@ class CustomerRepository:
         results_view = [{col: getattr(row, col) for col in columns} for row in results]
 
         return results_view
-
-
 
 
 class CustomerNameRepository:
@@ -824,7 +833,7 @@ class CustomerAddressPreferenceRepository:
     def customer_adress_preference_add(self, customer_address_preference: CustomerAddressPreference):
         query = select(CustomerAddressPreference).where(
             and_(
-                CustomerAddressPreference.customer_address_id == customer_address_preference.customer_address_id,
+                CustomerAddressPreference.customer_name_id == customer_address_preference.customer_name_id,
                 CustomerAddressPreference.subsidiary_id == customer_address_preference.subsidiary_id
             )
         )
@@ -832,10 +841,11 @@ class CustomerAddressPreferenceRepository:
         if exist_customer_address_preference:
             query = update(CustomerAddressPreference).where(
                 and_(
-                    CustomerAddressPreference.customer_address_id == customer_address_preference.customer_address_id,
+                    CustomerAddressPreference.customer_name_id == customer_address_preference.customer_address_id,
                     CustomerAddressPreference.subsidiary_id == customer_address_preference.subsidiary_id
                 )
             ).values(
+                customer_address_preference_id = customer_address_preference.customer_address_preference_id,
                 customer_name_id = customer_address_preference.customer_name_id,
                 customer_address_id = customer_address_preference.customer_address_id,
                 subsidiary_id = customer_address_preference.subsidiary_id,
@@ -855,7 +865,7 @@ class CustomerAccountRepository:
         self.session_manager.session.add(customer_account)
 
     def customer_accounts_delete(self, customer_id: str):
-        query = delete(CustomerAccounts).where(CustomerAccounts.customer_id == customer_id)
+        query = delete(CustomerAccounts).where(CustomerAccounts.customer_id == uuid.UUID(customer_id))
         self.session_manager.session.execute(query)
         self.session_manager.session.flush()
 
@@ -876,6 +886,7 @@ class SharedCustomerRepository:
             shared_customer_id = shared_customer.shared_customer_id,
             customer_id = shared_customer.customer_id,
             subsidiary_id = shared_customer.subsidiary_id,
+            reference_key = shared_customer.reference_key,
             object_status_id = shared_customer.object_status_id,
             updated_by = shared_customer.updated_by,
             updated_at = shared_customer.updated_at

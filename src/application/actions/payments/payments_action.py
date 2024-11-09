@@ -185,7 +185,7 @@ def partial_payment_create_in(information, context):
 
     if len(payments_data) == 1:
         bank_deposit.customer_id = payments_data[0]["customer_id"]
-        bank_deposit.customer_integration_id = payments_data[0]["customer_integration_id"]
+        bank_deposit.customer_integration_id = payments_data[0].get("customer_integration_id")
 
     for payment_info in payments_data:
         if "payment_id" in payment_info and len(payment_info) == 1:

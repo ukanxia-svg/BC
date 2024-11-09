@@ -331,7 +331,7 @@ def customer_address_update(information, context):
                 preference_data = {
                     "customer_address_integration_preference_id": uuid7(),
                     "customer_address_integration_id": customer_address["customer_address_integration_id"],
-                    "customer_name_integration_id": customer_address["customer_integration_id"],
+                    "customer_name_integration_id": customer_address["customer_name_integration_id"],
                     "subsidiary_id": customer_address["subsidiary_id"],
                     "updated_by": usuario,
                     "updated_at": update_time
