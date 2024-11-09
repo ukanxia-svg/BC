@@ -48,6 +48,7 @@ class ErrorCode(Enum):
     )
     INVOICE_ALREADY_USED = "La factura ya ha sido utilizada"
     NOT_SUPPORTED_DOCUMENT = "Documento no reconocido"
+    MISSING_UUID_POSTMARK = 'Missing uuid_postmark attribute'
 
 
 class ActionTypes(Enum):
