@@ -3,7 +3,7 @@ import traceback
 
 from result import Err
 from sqlalchemy import func, update
-from sqlmodel import select
+from sqlmodel import and_, select
 from datetime import datetime
 
 from domain.entities.catalogs.cat_invoicing_types import CatInvoicingTypes
@@ -11,6 +11,7 @@ from domain.entities.catalogs.cat_moneda_sat import CatMonedaSat
 from domain.entities.contracts.contracts import Contract
 from domain.entities.credit.credit import CreditNoteInvoice
 from domain.entities.customers.customers import Customers
+from domain.entities.customers.customers_integration import CustomersIntegration
 from domain.entities.filter import FilterPromissoryNote
 from domain.entities.invoice.contract_invoice import ContractInvoice
 from domain.entities.invoice.invoices import Invoices
@@ -296,8 +297,8 @@ class PromissoryNoteRepository:
                         ePromissoryNote.amount
                         - amount_related_promissory_note.c.related_amount
                     ).label("balance"),
-                    Customers.customer_id,
-                    Customers.short_name.label("customer_short_name"),
+                    func.coalesce(CustomersIntegration.customer_integration_id, Customers.customer_id).label("customer_id"),
+                    func.coalesce(CustomersIntegration.short_name, Customers.short_name).label("customer_short_name"),
                     Contract.contract_id,
                     Contract.short_name.label("contract_short_name"),
                     ePromissoryNote.settled,
@@ -316,6 +317,10 @@ class PromissoryNoteRepository:
                 )
                 .join(Contract, Contract.contract_id == ePromissoryNote.contract_id)
                 .join(Customers, Customers.customer_id == Contract.customer_id)
+                .join(CustomersIntegration, 
+                      CustomersIntegration.customer_integration_id == Contract.customer_integration_id, 
+                      isouter=True
+                )
                 .join(
                     CatTaxes,
                     CatTaxes.cat_tax_id == ePromissoryNote.tax_id,
@@ -337,9 +342,15 @@ class PromissoryNoteRepository:
                 query = query.where(
                     Contract.company_id == _filterPromissory_note.company_id
                 )
+            
+            if _filterPromissory_note.customer_integration_id:
+                query = query.where(
+                    CustomersIntegration.customer_integration_id == _filterPromissory_note.customer_integration_id
+                )
             if _filterPromissory_note.customer_id:
                 query = query.where(
-                    Customers.customer_id == _filterPromissory_note.customer_id
+                    and_(Contract.customer_id == _filterPromissory_note.customer_id,
+                         Contract.customer_integration_id.is_(None))
                 )
             if _filterPromissory_note.contract_id:
                 query = query.where(
@@ -644,9 +655,15 @@ class PromissoryNoteRepository:
                 query = query.where(
                     Contract.company_id == _filterPromissory_note.company_id
                 )
-            if _filterPromissory_note.customer_id:
+            
+            if _filterPromissory_note.customer_integration_id:
                 query = query.where(
-                    Contract.customer_id == _filterPromissory_note.customer_id
+                    Contract.customer_integration_id == _filterPromissory_note.customer_integration_id
+                )
+            elif _filterPromissory_note.customer_id:
+                query = query.where(
+                    and_(Contract.customer_id == _filterPromissory_note.customer_id,
+                         Contract.customer_integration_id.is_(None))
                 )
             if _filterPromissory_note.contract_id:
                 query = query.where(

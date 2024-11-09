@@ -4,7 +4,6 @@ from domain.entities.customers.customer_address_integration import CustomerAddre
 from domain.entities.customers.customer_address_integration_preference import CustomerAddressIntegrationPreference
 from domain.entities.customers.customer_names_integration import CustomerNamesIntegration, CustomerNamesRegimenIntergation
 from domain.entities.customers.customer_names_integration_preference import CustomerNamesIntegrationPreferences
-from domain.entities.customers.customer_names_regimen_integration import CustomerNameIntegrationRegimenFiscal
 from domain.entities.customers.customers import CustomerAccounts, Customers, SubsidiaryCustomerClassBlockDays, SubsidiaryCustomerCreditDays
 from domain.entities.customers.customer_address import CustomerAddress
 from domain.entities.customers.customer_names import CustomerNames
@@ -592,7 +591,7 @@ class CustomerRepository:
             )
             .join(
                 CatRegimenfiscalSat,
-                CatRegimenfiscalSat.cat_regimenfiscal_sat_id == CustomerNameIntegrationRegimenFiscal.cat_regimenfiscal_sat_id
+                CatRegimenfiscalSat.cat_regimenfiscal_sat_id == CustomerNamesRegimenIntergation.cat_regimenfiscal_sat_id
             )
             .join(
                 CustomerAccountsIntegration,
@@ -657,8 +656,6 @@ class CustomerRepository:
         results_view = [{col: getattr(row, col) for col in columns} for row in results]
 
         return results_view
-
-
 
 
 class CustomerNameRepository:
