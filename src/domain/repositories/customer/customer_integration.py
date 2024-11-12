@@ -221,7 +221,15 @@ class CustomerAddressIntegrationRepository:
             email_1=customer_address.email_1,
             email_2=customer_address.email_2,
             updated_by=customer_address.updated_by,
-            updated_at=customer_address.updated_at
+            updated_at=customer_address.updated_at,
+            outdoor_number=customer_address.outdoor_number,
+            indoor_number=customer_address.indoor_number,
+            country=customer_address.country,
+            state=customer_address.state,
+            borough=customer_address.borough,
+            locality=customer_address.locality,
+            zip_code=customer_address.zip_code,
+            neighborhood=customer_address.neighborhood
         )
         self.session_manager.session.execute(query)
         self.session_manager.session.flush()
