@@ -1,3 +1,15 @@
+## 0.117.0 (2024-11-12)
+
+### Feat
+
+- la RS del hijo tambien lo es del padre  (clientes)
+- replica de direcciones de cliente hijo: campos de nombre
+
+### Fix
+
+- update customer address integration
+- revision de campos de customer address integration
+
 ## 0.116.7 (2024-11-12)
 
 ### Fix
