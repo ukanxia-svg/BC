@@ -265,6 +265,12 @@ class PaymentRepository:
             None,
         ]
 
+        if filter_billing.status:
+            ObjectsValidate = [
+                Pagos.TOTALMENTE_APLICADO_COPAN.value,
+                Pagos.PARCIALMENTE_APLICADO_COPAN.value
+            ]
+
         query_builder = query_builder.add_condition(
             Payment.object_status_id.in_(ObjectsValidate)
         )
