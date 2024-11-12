@@ -121,12 +121,29 @@ def create_credit_note(data, context):
                         detail["iva_amount"] = round(detail["subtotal"] * iva_entity.tax_number, 2)
                         data["iva_amount"] = round(data["iva_amount"] + detail["iva_amount"], 2)
 
-                        data["total"] = round(data["total"] + detail["total"], 2)
+                        # data["total"] = round(data["total"] + detail["total"], 2)
                         
                         data["ieps_amount"] = float(data.get("ieps_amount", 0))
                         ieps_amount = float(detail.get("ieps_amount", 0))
-                        detail["ieps_amount"] = ieps_amount
-                        data["ieps_amount"] += detail["ieps_amount"]
+                        detail["ieps_amount"] = round(ieps_amount, 2)
+                        data["ieps_amount"] += round(detail["ieps_amount"], 2)
+                        
+                        data["iva_amount_withheld"] = float(data.get("iva_amount_withheld", 0))
+                        iva_amount_withheld = float(detail.get("iva_amount_withheld", 0))
+                        detail["iva_amount_withheld"] = round(iva_amount_withheld, 2)
+                        data["iva_amount_withheld"] += round(detail["iva_amount_withheld"], 2)
+                        
+                        discount = float(detail.get("discount", 0)) 
+                        if discount > 0:
+                            detail["discount"] = round(detail["subtotal"] * (discount / 100), 2)
+                        else:
+                            detail["discount"] = 0
+                        data["amount_retained"] = round(data["amount_retained"] + detail["discount"], 2)
+
+                        if data["amount_retained"]  > 0:
+                            data["total"] = round(data.get("total", 0) + detail["total"] - data["amount_retained"] , 2)
+                        else:
+                            data["total"] = round(data.get("total", 0) + detail["total"], 2)
 
                         credit_note_detail_repository = CreditNoteDetailRepository(
                             session_manager
@@ -276,8 +293,6 @@ def create_data_set_send(
         )
 
         description = None
-        quantity = None
-        unit_price = None
         iva_amount_withheld = None
         impuestos = []
         related_cfdi = []
@@ -357,7 +372,7 @@ def create_data_set_send(
                 ieps_id = detail["ieps_cat_taxes_id"]
                 ieps_entity = repository.get_data_by_id(CatTaxes, ieps_id)
                 ieps_amount = Decimal(detail.get("ieps_amount", 0))
-                subtotal = Decimal(credit_note.subtotal)
+                # subtotal = Decimal(credit_note.subtotal)
                 
                 if ieps_amount > 0:
                     ieps_arr_details.append(ieps_amount)
@@ -389,6 +404,8 @@ def create_data_set_send(
                     factor="Tasa",
                     impuesto="002"
                 )
+                whitheld_to_head = True
+                body.retencion.append(retencion_body)
             
             body = BodyCreditNote(
                 objeto_impuesto=iva_entity.objeto_impuesto,
