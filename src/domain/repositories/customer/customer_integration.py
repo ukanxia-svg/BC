@@ -1,5 +1,12 @@
 from sqlalchemy import and_, update
+from sqlalchemy.orm.exc import NoResultFound
 from sqlmodel import select
+from domain.entities.catalogs.cat_cities import CatCities
+from domain.entities.catalogs.cat_countries import CatCountries
+from domain.entities.catalogs.cat_municipalities import CatMunicipalities
+from domain.entities.catalogs.cat_neighborhoods import CatNeighborhoods
+from domain.entities.catalogs.cat_states import CatStates
+from domain.entities.catalogs.cat_zips import CatZips
 from domain.entities.customers.customer_address_integration_preference import CustomerAddressIntegrationPreference
 from domain.entities.customers.customer_names_integration_preference import CustomerNamesIntegrationPreferences
 from domain.entities.customers.customer_address_integration import CustomerAddressIntegration
@@ -138,12 +145,60 @@ class CustomerAddressIntegrationRepository:
     def customer_address_integration_add(self, customer_address: CustomerAddressIntegration):
         self.session_manager.session.add(customer_address)
         self.session_manager.session.flush()
+
+
+    def fill_customer_address_name_fields(self, customer_address: CustomerAddressIntegration):
+        try:
+            query = select(CatCountries).where(CatCountries.cat_country_id == customer_address.cat_country_id)
+            country = self.session_manager.session.exec(query).one()
+            customer_address.country = country.name
+        except NoResultFound:
+            customer_address.country = None
+
+        try:
+            query = select(CatStates).where(CatStates.cat_state_id == customer_address.cat_state_id)
+            state = self.session_manager.session.exec(query).one()
+            customer_address.state = state.name
+        except NoResultFound:
+            customer_address.state = None
+
+        try:
+            query = select(CatCities).where(CatCities.cat_city_id == customer_address.cat_city_id)
+            city = self.session_manager.session.exec(query).one()
+            customer_address.borough = city.name
+        except NoResultFound:
+            customer_address.borough = None
+
+        try:
+            query = select(CatMunicipalities).where(CatMunicipalities.cat_municipality_id == customer_address.cat_municipality_id)
+            municipality = self.session_manager.session.exec(query).one()
+            customer_address.locality = municipality.name
+        except NoResultFound:
+            customer_address.locality = None
+
+        try:
+            query = select(CatZips).where(CatZips.cat_zip_id == customer_address.cat_zip_id)
+            zip_code = self.session_manager.session.exec(query).one()
+            customer_address.zip_code = zip_code.zip_code
+        except NoResultFound:
+            customer_address.zip_code = None
+
+        try:
+            query = select(CatNeighborhoods).where(CatNeighborhoods.cat_neighborhood_id == customer_address.cat_neighborhood_id)
+            neighborhood = self.session_manager.session.exec(query).one()
+            customer_address.neighborhood = neighborhood.name
+        except NoResultFound:
+            customer_address.neighborhood = None
+
+        return customer_address
     
     def customer_address_integration_update(self, customer_address: CustomerAddressIntegration):
         exists_customer_address = self.session_manager.session.get(CustomerAddressIntegration, customer_address.customer_address_integration_id)
         if not exists_customer_address:
             raise Exception("Customer Address not found")
-        query = update(CustomerAddressIntegration).where(CustomerAddressIntegration.customer_address_integration_id == customer_address.customer_address_integration_id).values(
+        query = update(CustomerAddressIntegration).where(
+            CustomerAddressIntegration.customer_address_integration_id == customer_address.customer_address_integration_id
+            ).values(
             name=customer_address.name,
             short_name=customer_address.short_name,
             long_name=customer_address.long_name,

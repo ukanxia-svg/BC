@@ -286,14 +286,21 @@ def customer_name_clone_update(information, context):
 def customer_address_create(information, context):
     try:
         customer_address = information["customers_address_integration"]
+        customer_address["indoor_number"] = customer_address.pop("numinside", "")
+        customer_address["outdoor_number"] = customer_address.pop("numoutside", "")
         preference = customer_address.pop("preference", False)
         usuario = customer_address.get("created_by", context["email"])
         creation_time = customer_address.get("created_at", pendulum.now(TZ))
-        data_customer_address = CustomerAddressIntegration(**customer_address)
         with SessionManager() as session_manager:
+            data_customer_address = CustomerAddressIntegration(**customer_address)
             data_customer_address.created_by = usuario
             data_customer_address.created_at = creation_time
             customer_address_repo = CustomerAddressIntegrationRepository(session_manager)
+            data_customer_address = (
+                customer_address_repo.fill_customer_address_name_fields(
+                    data_customer_address
+                )
+            )
             customer_address_repo.customer_address_integration_add(data_customer_address)
             if preference == 'true':
                 preference_data = {
@@ -321,11 +328,18 @@ def customer_address_update(information, context):
         preference = customer_address.pop("preference", False)
         usuario = customer_address.get("updated_by", context["email"])
         update_time = customer_address.get("updated_at", pendulum.now(TZ))
+        customer_address["indoor_number"] = customer_address.pop("numinside", "")
+        customer_address["outdoor_number"] = customer_address.pop("numoutside", "")
         data_customer_address = CustomerAddressIntegration(**customer_address)
         with SessionManager() as session_manager:
+            customer_address_repo = CustomerAddressIntegrationRepository(session_manager)
             data_customer_address.updated_by = usuario
             data_customer_address.updated_at = update_time
-            customer_address_repo = CustomerAddressIntegrationRepository(session_manager)
+            data_customer_address = (
+                customer_address_repo.fill_customer_address_name_fields(
+                    data_customer_address
+                )
+            )
             customer_address_repo.customer_address_integration_update(data_customer_address)
             if preference == 'true':
                 preference_data = {
