@@ -614,7 +614,7 @@ def get_customers_names_by_id(data, context):
         filters = FilterBilling(**data)
         customer_name_repo = CustomerRepository(session_manager)
         customer_names = customer_name_repo.get_customers_names_by_id(
-            filters.customer_id
+            filters.customer_id, filters.customer_integration_id
         )
         return Ok(customer_names)
 
@@ -625,7 +625,8 @@ def get_addresses_by_customer_name_id(data, context):
         filters = UpdateCustomer(**data)
         customer_name_repo = CustomerRepository(session_manager)
         customer_names = customer_name_repo.get_addresses_by_customer_name_id(
-            filters.customer_name_id
+            filters.customer_name_id,
+            filters.customer_name_integration_id
         )
         return Ok(customer_names)
 
@@ -637,7 +638,8 @@ def get_customer_regimen_fiscal_by_customer_name_id(data, context):
         customer_name_repo = CustomerRepository(session_manager)
         customer_names = (
             customer_name_repo.get_customer_regimen_fiscal_by_customer_name_id(
-                filters.customer_name_id
+                filters.customer_name_id,
+                filters.customer_name_integration_id
             )
         )
         return Ok(customer_names)

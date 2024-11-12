@@ -1034,6 +1034,8 @@ class  InvoiceRepository(BaseRepository):
             )
         if filters.customers_ids:
             query = query.where(Invoices.customer_id.in_(filters.customers_ids))
+        if filters.customer_integration_ids:
+            query = query.where(InvoiceFixData.customer_integration_id.in_(filters.customer_integration_ids))
         if filters.coin_ids:
             query = query.where(Invoices.cat_moneda_sat_id.in_(filters.coin_ids))
         if filters.cat_invoices_types_ids:
