@@ -1,3 +1,9 @@
+## 0.116.7 (2024-11-12)
+
+### Fix
+
+- se actualiza version de message handler
+
 ## 0.116.6 (2024-11-09)
 
 ### Fix
