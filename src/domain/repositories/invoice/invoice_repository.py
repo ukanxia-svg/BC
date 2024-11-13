@@ -2,7 +2,7 @@ import logging
 import pendulum
 from result import Err, Ok
 from datetime import datetime
-from sqlmodel import select, func
+from sqlmodel import and_, select, func
 from sqlalchemy.orm import aliased
 from sqlalchemy import Table, MetaData, case, extract
 from domain.utils.data_sanitization_utils import deep_type_to_string
@@ -958,6 +958,16 @@ class  InvoiceRepository(BaseRepository):
                 ElectronicPostmark.uuid_postmark,
                 ElectronicPostmark.tracking_folio,
                 ElectronicPostmark.error,
+                case(
+                (
+                    and_(
+                        ElectronicPostmark.uuid_postmark.is_(None),
+                        Invoices.object_status_id.notin_([Facturas.CANCELADO.value, Facturas.ENV_CANCELACION.value])
+                    ),
+                    True,
+                ),
+                else_=False,
+            ).label('view_xml'),
             )
             .join(InvoiceFixData, Invoices.invoice_id == InvoiceFixData.invoice_id)
             .join(Company, Invoices.company_id == Company.company_id)

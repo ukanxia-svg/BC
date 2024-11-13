@@ -177,7 +177,7 @@ def process_invoice_data(data, context):
                         blocking_days = blocking_days[0]
 
                     data_invoice.customer_id = data_invoice_fixed.customer_id
-                    data_invoice.date_invoice = pendulum.now(tz=TZ)
+                    data_invoice.date_invoice = pendulum.now(tz=TZ).start_of("day")
                     data_invoice.date_create = pendulum.now(tz=TZ)
                     data_invoice.date_upgrade = pendulum.now(tz=TZ)
                     data_invoice.is_electronic = True
