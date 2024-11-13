@@ -476,8 +476,8 @@ def customer_address_create(information, context):
         usuario = information.get("created_by", context["email"])
         creation_time = information.get("created_at", pendulum.now(tz=TZ))
         customer_address = information
-        customer_address["indoor_number"] = customer_address.pop("numinside") if "numinside" in customer_address else ""
-        customer_address["outdoor_number"] = customer_address.pop("numoutside") if "numoutside" in customer_address else ""
+        customer_address["indoor_number"] = customer_address.pop("numinside", "")
+        customer_address["outdoor_number"] = customer_address.pop("numoutside", "")
         customer_address_preference  = information.get("preference", False)
 
         customer_address["created_by"] = usuario
@@ -514,8 +514,8 @@ def customer_address_update(information, context):
         usuario = information.get("updated_by", context["email"])
         update_time = information.get("updated_at", pendulum.now(tz=TZ))
         customer_address = information
-        customer_address["indoor_number"] = customer_address.pop("numinside") if "numinside" in customer_address else ""
-        customer_address["outdoor_number"] = customer_address.pop("numoutside") if "numoutside" in customer_address else ""
+        customer_address["indoor_number"] = customer_address.pop("numinside", "")
+        customer_address["outdoor_number"] = customer_address.pop("numoutside", "")
         customer_address_preference  = information.get("preference", False)
 
         customer_address["updated_by"] = usuario
