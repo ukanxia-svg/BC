@@ -1,3 +1,9 @@
+## 0.117.7 (2024-11-13)
+
+### Fix
+
+- **CU_Fix-Consulta-Pagare-Factura_SAMP**: Se corrige la consulta de Facturas en la Aplaciíon Pagare-Factura
+
 ## 0.117.6 (2024-11-13)
 
 ### Fix
