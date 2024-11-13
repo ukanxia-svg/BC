@@ -1,3 +1,9 @@
+## 0.117.3 (2024-11-13)
+
+### Fix
+
+- se agrega columna customer_number a cliente hijo
+
 ## 0.117.2 (2024-11-13)
 
 ### Fix
