@@ -2,7 +2,7 @@ import logging
 import pendulum
 from result import Err, Ok
 from datetime import datetime
-from sqlmodel import select, func
+from sqlmodel import and_, select, func
 from sqlalchemy.orm import aliased
 from sqlalchemy import Table, MetaData, case, extract
 from domain.utils.data_sanitization_utils import deep_type_to_string
@@ -141,7 +141,7 @@ class  InvoiceRepository(BaseRepository):
         no_payments = len(appears_in_payments) == 0
         has_stamp = len(is_stamped) > 0
         is_uncollectible = current_invoice.receivable_class_id if(is_pending_payment) else None
-
+        
         res = {
             "is_cancellable": is_pending_payment
             and no_credit_notes
@@ -624,7 +624,6 @@ class  InvoiceRepository(BaseRepository):
                 invoice_classification.c.cat_invoice_subcategory_id,
                 invoice_classification.c.cat_invoice_operation_class_id,
                 invoice_classification.c.cat_payment_invoice_id,
-                invoice_classification.c.object_status_id,
             )
             .select_from(invoice_classification)
             .where(invoice_classification.c.invoice_id == invoice_id)
@@ -959,6 +958,16 @@ class  InvoiceRepository(BaseRepository):
                 ElectronicPostmark.uuid_postmark,
                 ElectronicPostmark.tracking_folio,
                 ElectronicPostmark.error,
+                case(
+                (
+                    and_(
+                        ElectronicPostmark.uuid_postmark.is_(None),
+                        Invoices.object_status_id.notin_([Facturas.CANCELADO.value, Facturas.ENV_CANCELACION.value])
+                    ),
+                    True,
+                ),
+                else_=False,
+            ).label('view_xml'),
             )
             .join(InvoiceFixData, Invoices.invoice_id == InvoiceFixData.invoice_id)
             .join(Company, Invoices.company_id == Company.company_id)
@@ -997,7 +1006,7 @@ class  InvoiceRepository(BaseRepository):
             .join(
                 ElectronicPostmark,
                 Invoices.invoice_id == ElectronicPostmark.cfdi_id,
-                isouter=True,
+                isouter=True
             )
             .join(
                 CatRegimenfiscalSat,
@@ -1026,7 +1035,7 @@ class  InvoiceRepository(BaseRepository):
                 InvoiceClassification.invoice_id
             )
         )
-
+        query = query.where(ElectronicPostmark.object_status_id == Generico.ACTIVO.value)
         if filters.company_ids:
             query = query.where(Invoices.company_id.in_(filters.company_ids))
         if filters.object_status_ids:
@@ -1035,6 +1044,8 @@ class  InvoiceRepository(BaseRepository):
             )
         if filters.customers_ids:
             query = query.where(Invoices.customer_id.in_(filters.customers_ids))
+        if filters.customer_integration_ids:
+            query = query.where(InvoiceFixData.customer_integration_id.in_(filters.customer_integration_ids))
         if filters.coin_ids:
             query = query.where(Invoices.cat_moneda_sat_id.in_(filters.coin_ids))
         if filters.cat_invoices_types_ids:
@@ -1155,12 +1166,20 @@ class  InvoiceRepository(BaseRepository):
             .join(ObjectStatus, Invoices.object_status_id == ObjectStatus.object_status_id, isouter=True)
             .join(CatStatus, ObjectStatus.cat_status_id == CatStatus.cat_status_id, isouter=True)
             .join(InvoiceDetails, Invoices.invoice_id == InvoiceDetails.invoice_id, isouter=True)
+            .join(ElectronicPostmark, 
+                Invoices.invoice_id == ElectronicPostmark.cfdi_id, 
+                isouter=True
+            )
+            .where(
+                ElectronicPostmark.operation_type == "ALTA"
+            )
             .outerjoin(CatTaxesIva, Invoices.iva_cat_taxes_id == CatTaxesIva.cat_tax_id)
             .outerjoin(CatTaxesIeps, InvoiceDetails.ieps_cat_taxes_id == CatTaxesIeps.cat_tax_id)
             .outerjoin(CatTaxesWithheldIva, InvoiceDetails.withheld_iva_cat_taxes_id == CatTaxesWithheldIva.cat_tax_id)
             .where(
-                (Invoices.object_status_id == Facturas.PENDIENTE_DE_PAGO.value) |
-                (Invoices.object_status_id == Facturas.PAGADA_PARCIALMENTE.value)
+                (CatRegimenfiscalSat.object_status_id == Generico.ACTIVO.value) &
+                ((Invoices.object_status_id == Facturas.PENDIENTE_DE_PAGO.value) |
+                (Invoices.object_status_id == Facturas.PAGADA_PARCIALMENTE.value))
             )
             .distinct() 
         )
@@ -1744,7 +1763,7 @@ class FilteredInvoiceRepository(BaseRepository):
         updated_data = self.session_manager.session.exec(stmt2).all()
 
         invoice_fix_data_dict = {
-            fix_data.invoice_id: fix_data.formatted_folio for fix_data in updated_data
+            fix_data.invoice_id: fix_data.formatted_folio for fix_data in updated_data if fix_data.formatted_folio
         }
 
         formatted_results = [
@@ -1758,5 +1777,6 @@ class FilteredInvoiceRepository(BaseRepository):
                 "cost_center": result.cost_center,
             }
             for result in results
+            if result.invoice_id in invoice_fix_data_dict
         ]
         return formatted_results

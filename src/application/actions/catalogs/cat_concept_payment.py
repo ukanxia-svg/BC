@@ -1,6 +1,7 @@
 from application.actions.custom_action import register_action
 from domain.entities.filter import FilterBilling
 from domain.repositories.catalogs.cat_concept_payment_repository import (
+    BankLinkRepository,
     ConceptPaymentRepository,
 )
 from result import Ok
@@ -17,3 +18,13 @@ def search_cat_concept_payment(_filters, context):
             session_manager
         ).get_concept_payment(filter_billing)
         return Ok((concept_payments))
+
+
+@register_action("billing-collect.bank-link.list.in")
+def search_cat_concept_payment(_filters, context):
+    filter_billing = FilterBilling(**_filters)
+    with SessionManager() as session_manager:
+        bank_links = BankLinkRepository(
+            session_manager
+        ).get_bank_link(filter_billing)
+        return Ok((bank_links))

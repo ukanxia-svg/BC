@@ -26,6 +26,8 @@ class ResponseInvoice(BaseModel):
     invoice_status: Optional[str] = Field(default=None)
     invoice_date: Optional[str] = Field(default=None)
     contract_name: Optional[str] = Field(default=None)
+    customer_integration_id: Optional[uuid.UUID] = Field(default=None)
+    short_name: Optional[str] = Field(default=None)
 
 
 class ResponsePayment(BaseModel):
@@ -50,6 +52,8 @@ class ResponsePayment(BaseModel):
     financial_expense_apply: Optional[bool] = Field(default=False)
     cat_banking_institution_id: uuid.UUID = Field(default=None)
     cat_banking_name:Optional[str] = Field(default=None)
+    customer_integration_id: Optional[uuid.UUID] = Field(default=None)
+    short_name: Optional[str] = Field(default=None)
 
 
 class Pagination(BaseModel):
