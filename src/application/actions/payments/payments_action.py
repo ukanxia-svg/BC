@@ -1997,7 +1997,7 @@ def validate_floats(data):
     return data
 
 
-@register_action("billing-collect.payment.applied.list.in")
+@register_action("billing-collect.payment-applied.list.in")
 def get_payment_applied_list(filters, context):
     result = {}
     filters_payment =  FilterBilling(**filters)
