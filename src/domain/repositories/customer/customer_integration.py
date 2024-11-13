@@ -55,7 +55,8 @@ class CustomerIntegrationRepository:
             customer_slogan=customer.customer_slogan,
             customer_logo=customer.customer_logo,
             customer_history=customer.customer_history,
-            cofepris_permission_number=customer.cofepris_permission_number
+            cofepris_permission_number=customer.cofepris_permission_number,
+            customer_number=customer.customer_number,
         )
         self.session_manager.session.execute(query)
         self.session_manager.session.flush() 
