@@ -73,12 +73,14 @@ def customer_clone_create_in(information, context):
                     customer_name.created_by = usuario
                     customer_name.created_at = creation_time
                     customer_name_repo.customer_name_add(customer_name)
+                    customer_name_repo.create_parent_customer_name(customer_name)
                 
                 regimenfiscal_repo = CustomerNameRegimenIntegrationRepository(session_manager)
                 for regimen in customer_names_regimen:
                     regimen.created_by = usuario
                     regimen.created_at = creation_time
                     regimenfiscal_repo.customer_name_regimen_integration_add(regimen)
+                    regimenfiscal_repo.add_regimen_to_parent_customer_name(regimen)
                 
                 if len(customer_name_preference) > 0:
                     customer_names_preference_repo = CustomerNamesIntegrationPreferencesRepository(session_manager)
@@ -158,12 +160,14 @@ def customer_update(information, context):
                 customer_name.updated_by = usuario
                 customer_name.updated_at = update_time
                 customer_name_repo.customer_name_update(customer_name)
+                customer_name_repo.update_parent_customer_name(customer_name)
             
             regimenfiscal_repo = CustomerNameRegimenIntegrationRepository(session_manager)
             for regimen in customer_names_regimen:
                 regimen.created_by = usuario
                 regimen.created_at = update_time
                 regimenfiscal_repo.customer_name_regimen_integration_add(regimen)
+                regimenfiscal_repo.update_regimen_in_parent_customer_name(regimen)
 
 
             if len(customer_name_preference) > 0:
@@ -204,6 +208,7 @@ def customer_name_clone_create(information, context):
             data_customer_name.created_at = creation_time
             customer_name_repo = CustomerNamesIntegrationRepository(session_manager)
             customer_name_repo.customer_name_add(data_customer_name)
+            customer_name_repo.create_parent_customer_name(data_customer_name)
 
             if preference == 'true':
                 preference_data =  {
@@ -229,6 +234,7 @@ def customer_name_clone_create(information, context):
                 regimen.created_by = usuario
                 regimen.created_at = creation_time
                 regimen_fiscal_repo.customer_name_regimen_integration_add(regimen)
+                regimen_fiscal_repo.add_regimen_to_parent_customer_name(regimen)
     except Exception as e:
         logger.error(e)
         return Err(ErrorCode.INVALID_DATA.value)
@@ -252,6 +258,7 @@ def customer_name_clone_update(information, context):
             data_customer_name.updated_at = update_time
             customer_name_repo = CustomerNamesIntegrationRepository(session_manager)
             customer_name_repo.customer_name_update(data_customer_name)
+            customer_name_repo.update_parent_customer_name(data_customer_name)
 
             if preference == 'true':
                 preference_data =  {
@@ -276,6 +283,7 @@ def customer_name_clone_update(information, context):
                 regimen.updated_by = usuario
                 regimen.updated_at = update_time
                 regimen_fiscal_repo.customer_name_regimen_integration_update(regimen)
+                regimen_fiscal_repo.add_regimen_to_parent_customer_name(regimen)
     except Exception as e:
         logger.error(e)
         return Err(ErrorCode.INVALID_DATA.value)
@@ -286,14 +294,21 @@ def customer_name_clone_update(information, context):
 def customer_address_create(information, context):
     try:
         customer_address = information["customers_address_integration"]
+        customer_address["indoor_number"] = customer_address.pop("numinside", "")
+        customer_address["outdoor_number"] = customer_address.pop("numoutside", "")
         preference = customer_address.pop("preference", False)
         usuario = customer_address.get("created_by", context["email"])
         creation_time = customer_address.get("created_at", pendulum.now(TZ))
-        data_customer_address = CustomerAddressIntegration(**customer_address)
         with SessionManager() as session_manager:
+            data_customer_address = CustomerAddressIntegration(**customer_address)
             data_customer_address.created_by = usuario
             data_customer_address.created_at = creation_time
             customer_address_repo = CustomerAddressIntegrationRepository(session_manager)
+            data_customer_address = (
+                customer_address_repo.fill_customer_address_name_fields(
+                    data_customer_address
+                )
+            )
             customer_address_repo.customer_address_integration_add(data_customer_address)
             if preference == 'true':
                 preference_data = {
@@ -321,17 +336,24 @@ def customer_address_update(information, context):
         preference = customer_address.pop("preference", False)
         usuario = customer_address.get("updated_by", context["email"])
         update_time = customer_address.get("updated_at", pendulum.now(TZ))
+        customer_address["indoor_number"] = customer_address.pop("numinside", "")
+        customer_address["outdoor_number"] = customer_address.pop("numoutside", "")
         data_customer_address = CustomerAddressIntegration(**customer_address)
         with SessionManager() as session_manager:
+            customer_address_repo = CustomerAddressIntegrationRepository(session_manager)
             data_customer_address.updated_by = usuario
             data_customer_address.updated_at = update_time
-            customer_address_repo = CustomerAddressIntegrationRepository(session_manager)
+            data_customer_address = (
+                customer_address_repo.fill_customer_address_name_fields(
+                    data_customer_address
+                )
+            )
             customer_address_repo.customer_address_integration_update(data_customer_address)
             if preference == 'true':
                 preference_data = {
                     "customer_address_integration_preference_id": uuid7(),
                     "customer_address_integration_id": customer_address["customer_address_integration_id"],
-                    "customer_name_integration_id": customer_address["customer_integration_id"],
+                    "customer_name_integration_id": customer_address["customer_name_integration_id"],
                     "subsidiary_id": customer_address["subsidiary_id"],
                     "updated_by": usuario,
                     "updated_at": update_time

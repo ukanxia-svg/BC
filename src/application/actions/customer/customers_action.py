@@ -202,8 +202,6 @@ def customer_update(information, context):
         usuario = customer.get("updated_by", context["email"])
         update_date = customer.get("updated_at", pendulum.now(tz=TZ))
         customer_accounts = information["customer_accounts"]
-        for item in customer_accounts:
-            item["account_sap"] = item.pop("sap_account", None)
         shared_customer = information.get("shared_customer", SharedCustomers())
         customer_names = information.get("customer_names", CustomerNames())
         customer_names_regimen = information.get(
@@ -257,6 +255,7 @@ def customer_update(information, context):
             customer.customer_id
         )
         for account in customer_accounts:
+            account.created_by = usuario
             account.updated_by = usuario
             account.updated_at = update_date
             customer_account_repository.customer_accounts_add(account)
@@ -309,6 +308,7 @@ def customer_update(information, context):
             customer_name_regimen_repo.customer_regimen_delete(
                 regimen.customer_name_id
             )
+            regimen.created_by = usuario
             regimen.updated_by = usuario
             regimen.updated_at = update_date
             regimen.object_status_id = Generico.ACTIVO.value
@@ -476,8 +476,8 @@ def customer_address_create(information, context):
         usuario = information.get("created_by", context["email"])
         creation_time = information.get("created_at", pendulum.now(tz=TZ))
         customer_address = information
-        customer_address["indoor_number"] = customer_address.pop("numinside") if "numinside" in customer_address else ""
-        customer_address["outdoor_number"] = customer_address.pop("numoutside") if "numoutside" in customer_address else ""
+        customer_address["indoor_number"] = customer_address.pop("numinside", "")
+        customer_address["outdoor_number"] = customer_address.pop("numoutside", "")
         customer_address_preference  = information.get("preference", False)
 
         customer_address["created_by"] = usuario
@@ -514,8 +514,8 @@ def customer_address_update(information, context):
         usuario = information.get("updated_by", context["email"])
         update_time = information.get("updated_at", pendulum.now(tz=TZ))
         customer_address = information
-        customer_address["indoor_number"] = customer_address.pop("numinside") if "numinside" in customer_address else ""
-        customer_address["outdoor_number"] = customer_address.pop("numoutside") if "numoutside" in customer_address else ""
+        customer_address["indoor_number"] = customer_address.pop("numinside", "")
+        customer_address["outdoor_number"] = customer_address.pop("numoutside", "")
         customer_address_preference  = information.get("preference", False)
 
         customer_address["updated_by"] = usuario
@@ -614,7 +614,7 @@ def get_customers_names_by_id(data, context):
         filters = FilterBilling(**data)
         customer_name_repo = CustomerRepository(session_manager)
         customer_names = customer_name_repo.get_customers_names_by_id(
-            filters.customer_id
+            filters.customer_id, filters.customer_integration_id
         )
         return Ok(customer_names)
 
@@ -625,7 +625,8 @@ def get_addresses_by_customer_name_id(data, context):
         filters = UpdateCustomer(**data)
         customer_name_repo = CustomerRepository(session_manager)
         customer_names = customer_name_repo.get_addresses_by_customer_name_id(
-            filters.customer_name_id
+            filters.customer_name_id,
+            filters.customer_name_integration_id
         )
         return Ok(customer_names)
 
@@ -637,17 +638,31 @@ def get_customer_regimen_fiscal_by_customer_name_id(data, context):
         customer_name_repo = CustomerRepository(session_manager)
         customer_names = (
             customer_name_repo.get_customer_regimen_fiscal_by_customer_name_id(
-                filters.customer_name_id
+                filters.customer_name_id,
+                filters.customer_name_integration_id
             )
         )
         return Ok(customer_names)
 
 
-@register_action("billing-collect.customer-view.list-in")
-def get_customers_view_list(data, context):
+@register_action("billing-collect.customer-account-short.list-in")
+def get_customer_integration_short_list(data, context):
     with SessionManager() as session_manager:
         filters = FilterBilling(**data)
-        customers_list = CustomerRepository(session_manager).get_customers_view_list(
+        filters.action_type = "short"
+        customers_list = CustomerRepository(session_manager).get_customer_integration_list(
+            filters
+        )
+
+        customers_list = [replace_to_str(item) for item in customers_list]
+
+        return Ok(customers_list)
+
+@register_action("billing-collect.customer-account.list-in")
+def get_customer_integration_list(data, context):
+    with SessionManager() as session_manager:
+        filters = FilterBilling(**data)
+        customers_list = CustomerRepository(session_manager).get_customer_integration_list(
             filters
         )
 

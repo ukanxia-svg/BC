@@ -7,6 +7,7 @@ from application.events_manager import DOMAIN_EVENTS
 from domain.entities.catalogs.cat_taxes import CatTaxes
 from domain.entities.invoice.invoices import Invoices
 from domain.repositories.base_repository import BaseRepository
+from domain.repositories.customer.customer_integration import CustomerIntegrationRepository
 from domain.repositories.invoice.invoice_repository import (
     InvoiceBalanceRepository,
 )
@@ -110,6 +111,14 @@ def payment_create_in(information, context):
     with SessionManager() as session_manager:
         data_bank_deposit = BankDeposit(**information)
         data_payment = Payment(**information)
+
+        #Validamos el cliente hijo
+        if data_payment.customer_integration_id:
+            customer_parent = CustomerIntegrationRepository(session_manager).get_customer_integration_by_id(data_payment.customer_integration_id)
+            if customer_parent:
+                data_payment.customer_id = customer_parent.customer_id
+                data_bank_deposit.customer_id = customer_parent.customer_id
+
         usuario = context["email"]
         tax = CatTaxesRepository(session_manager).get_cat_taxes(data_payment.cat_tax_id)
         tax_amount = data_payment.subtotal_amount * tax.tax_number
@@ -173,17 +182,37 @@ def partial_payment_create_in(information, context):
         tax_repository = CatTaxesRepository(session_manager)
         payment_repository = PaymentRepository(session_manager)
         bank_deposit_repository = BankDepositRepository(session_manager)
+        customer_int_repository = CustomerIntegrationRepository(session_manager)
 
     first_payment_info = payments_data[0]
     payment_id = first_payment_info.get("payment_id")
 
     bank_deposit_id = payment_repository.get_validate_bank_deposit(payment_id)
+    
+    bank_deposit = bank_deposit_repository.get_payment_id(bank_deposit_id)
+    
+    bank_deposit.object_status_id = PagosCopan.ASOCIADO.value
+
+    if len(payments_data) == 1:
+        if payments_data[0].get("customer_integration_id"):
+            bank_deposit.customer_integration_id = payments_data[0].get("customer_integration_id")
+            customer_integration = customer_int_repository.get_customer_integration_by_id(payments_data[0].get("customer_integration_id"))
+            if customer_integration:
+                bank_deposit.customer_id = customer_integration.customer_id
 
     for payment_info in payments_data:
         if "payment_id" in payment_info and len(payment_info) == 1:
             update_data = {"object_status_id": Pagos.CANCELADO_COPAN.value}
             update = {payment_info["payment_id"]: update_data}
+
         else:
+            
+            if payment_info.get("customer_integration_id"):
+                customer_integration = customer_int_repository.get_customer_integration_by_id(payments_data[0].get("customer_integration_id"))
+                if customer_integration:
+                    payment_info["customer_id"] = customer_integration.customer_id
+
+
             tax = tax_repository.get_cat_taxes(payment_info.get("cat_tax_id"))
             subtotal_amount = payment_info.get("total_amount") / (1 + tax.tax_number)
             tax_amount = payment_info.get("total_amount") - subtotal_amount
@@ -199,14 +228,19 @@ def partial_payment_create_in(information, context):
                 }
             )
 
+            
+
             payments_dicts.append(payment_dict)
 
     if len(payments_data) == 1 and len(payment_info) != 1:
         PaymentRepository(session).update_payment(payments_dicts[0])
+
+        
     else:
         PaymentRepository(session).bulk_insert_partials(payments_dicts)
 
     PaymentRepository(session).update_payment_object_status(update)
+    bank_deposit_repository.deposit_add(bank_deposit)
 
     try:
 
@@ -240,6 +274,7 @@ def get_payment_list(filters, context):
 
         filters["company_ids"] = [c_id for c_id in filters.get("company_ids", [])]
         filters["customers_ids"] = [c_id for c_id in filters.get("customers_ids", [])]
+        filters["customer_integration_ids"] = [c_id for c_id in filters.get("customer_integration_ids", [])]
 
         filters_billing = FilterBilling(**filters)
 
@@ -307,20 +342,35 @@ def disassociate_payment(payment_info, context):
                 "cat_tax_id": None,
                 "tax_amount": 0,
                 "object_status_id": Pagos.CREADO_COPAN.value,
+                "customer_integration_id": None
             }
         )
         PaymentRepository(session.session).update_payment(payment_dict)
 
+
+        payment_result = PaymentRepository(session).get_payment_id(
+                    payment_dict.get("payment_id")
+                )
+        
+        bank_deposit = BankDepositRepository(session).get_payment_id(payment_result.bank_deposit_id)
+
+        if bank_deposit:
+            bank_deposit.customer_id = None
+            bank_deposit.customer_integration_id = None
+            bank_deposit.object_status_id = PagosCopan.NO_ASOCIADO.value
+
+            BankDepositRepository(session).deposit_add(bank_deposit)
+
         try:
-            payment_result = PaymentRepository(session).get_payment_id(
-                payment_dict.get("payment_id")
-            )
+            
+            bank_deposit = BankDepositRepository(session).get_payment_id(payment_result.bank_deposit_id)
 
             payment_result = validate_floats(payment_result)
 
-            DOMAIN_EVENTS[context["event"]][0]["data"] = replace_to_str(
-                payment_result.dict()
-            )
+            DOMAIN_EVENTS[context["event"]][0]["data"] = {
+                "payment": [replace_to_str(payment_result.dict())],
+                "bank_deposit": replace_to_str(bank_deposit.dict()),
+            }
 
             return Ok("Debug created")
 
@@ -348,7 +398,6 @@ def get_invoices_to_relate(_filterspaymentinvoice, context):
         ).get_invoices_list(filters_args)
 
         for invoice in invoices_result["invoices"]:
-            invoice_date = pendulum.parse(str(invoice.invoice_date), strict=False)
 
             invoices.append(
                 ResponseInvoice(
@@ -362,7 +411,7 @@ def get_invoices_to_relate(_filterspaymentinvoice, context):
                         else invoice.subtotal
                     ),
                     tax_id=invoice.tax_id,
-                    tax_percentage=invoice.short_name,
+                    tax_percentage=invoice.tax_short_name,
                     company_id=invoice.company_id,
                     company_name=invoice.company_name,
                     customer_id=invoice.customer_id,
@@ -373,6 +422,8 @@ def get_invoices_to_relate(_filterspaymentinvoice, context):
                     object_status_id=invoice.object_status_id,
                     invoice_date=str(invoice.invoice_date),
                     contract_name=invoice.contract_name,
+                    customer_integration_id=invoice.customer_integration_id,
+                    short_name=invoice.short_name
                 )
             )
 
@@ -423,7 +474,7 @@ def get_payments_to_relate(_filterspaymentinvoice, context):
                         else payment.subtotal_amount
                     ),
                     tax_id=payment.tax_id,
-                    tax_percentage=payment.short_name,
+                    tax_percentage=payment.tax_short_name,
                     financial_expense=(
                         payment.financial_expense if payment.financial_expense else 0
                     ),
@@ -439,6 +490,8 @@ def get_payments_to_relate(_filterspaymentinvoice, context):
                     financial_expense_apply=payment.financial_expense_apply,
                     cat_banking_institution_id=payment.cat_banking_institution_id,
                     cat_banking_name=payment.cat_banking_name,
+                    customer_integration_id=payment.customer_integration_id,
+                    short_name=payment.short_name
                 )
             )
 
@@ -1942,3 +1995,23 @@ def validate_floats(data):
             setattr(data, key, 0)
 
     return data
+
+
+@register_action("billing-collect.payment-applied.list.in")
+def get_payment_applied_list(filters, context):
+    result = {}
+    filters_payment =  FilterBilling(**filters)
+    try:
+        session = SessionManager().session
+        with session.begin():
+            payment_invoice = PaymentRepository(
+                session
+            ).get_payment_application_list(filters_payment)
+
+            return Ok(payment_invoice)
+        
+        if not payment_invoice:
+            return Ok([])
+        return Ok(payment_invoice)
+    except Exception as e:
+        return Err(f"Unexpected error: {str(e)}")

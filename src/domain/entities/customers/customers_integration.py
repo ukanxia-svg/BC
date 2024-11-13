@@ -64,13 +64,14 @@ class CustomersIntegration(ModelBase, table=True):
     customer_parent_id: uuid.UUID = Field(default=None)
     customer_special: int = Field(default=0)
     customer_diamond: int = Field(default=0)
-    cat_customer_classification_id: Optional[uuid.UUID] = Field(default=None)
+    cat_customer_classification_id: uuid.UUID = Field(default=None)
     account_sap_cie: int = Field(default=None)
     fundation_date: str = Field(default=None)
     customer_slogan: str = Field(default=None)
     customer_logo: str = Field(default=None)
     customer_history: str = Field(default=None)
     cofepris_permission_number: str = Field(default=None)
+    customer_number: str = Field(default=None)
 
 class BaseEntity(Base):
     __table_args__ = {"schema": SCHEMA_BILLING, "extend_existing": True}

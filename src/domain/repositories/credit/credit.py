@@ -47,13 +47,13 @@ class CreditNoteRepository:
         self.session_manager = session_manager
 
     def create_credit_note(self, credit_note: CreditNote) -> CreditNote:
-        credit_note.created_at = pendulum.now(TZ).start_of('day')
+        credit_note.created_at = pendulum.now(tz=TZ)
         credit_note.credit_note_date = pendulum.now(TZ).start_of('day')
         credit_note.object_status_id = NotasDeCredito.PENDIENTE_DE_RELACIONAR.value
         self.session_manager.session.add(credit_note)
 
     def credit_note_add(self, creditNote: CreditNote):
-        creditNote.created_at = pendulum.now(TZ).start_of('day')
+        creditNote.created_at = pendulum.now(tz=TZ)
         creditNote.credit_note_date =  pendulum.now(TZ).start_of('day')
         creditNote.object_status_id = NotasDeCredito.PENDIENTE_DE_RELACIONAR.value
 
@@ -102,6 +102,7 @@ class CreditNoteRepository:
                 CreditNoteDetail.ieps_amount,
                 ElectronicPostmark.tracking_folio,
                 ElectronicPostmark.uuid_postmark,
+                ElectronicPostmark.postmark_date,
                 CreditNote.iva_cat_taxes_id,
                 CreditNoteDetail.ieps_cat_taxes_id,
                 CreditNoteDetail.withheld_iva_cat_taxes_id,
@@ -143,8 +144,9 @@ class CreditNoteRepository:
             .distinct() 
         )
 
-        if filter.company_id is not None:
-            query = query.where(CreditNote.company_id.in_(filter.company_id.split(",")))
+        if filter.company_id != None:
+            company_ids_list = [company_id.strip() for company_id in filter.company_id.split(",")]
+            query = query.where(CreditNote.company_id.in_(company_ids_list))
         if filter.credit_note_folio_start:
             query = query.where(CreditNote.number >= filter.credit_note_folio_start)
         if filter.credit_note_folio_end:
@@ -156,15 +158,14 @@ class CreditNoteRepository:
             date = datetime.strptime(filter.date_end, "%d/%m/%Y").date()
             query = query.where(CreditNote.credit_note_date <= date)
         if filter.customer_ids != None:
-            query = query.where(
-                CreditNote.customer_id.in_(filter.customer_ids.split(","))
-            )
+            customer_ids_list = [customer_id.strip() for customer_id in filter.customer_ids.split(",")]
+            query = query.where(CreditNote.customer_id.in_(customer_ids_list))
         if filter.client_names != None:
-            query = query.where(Customers.name.in_(filter.client_names.split(",")))
+            client_names_list = [name.strip() for name in filter.client_names.split(",")]
+            query = query.where(Customers.name.in_(client_names_list))
         if filter.client_short_names != None:
-            query = query.where(
-                Customers.short_name.in_(filter.client_short_names.split(","))
-            )
+            client_short_list = [short_name.strip() for short_name in filter.client_short_names.split(",")]
+            query = query.where(Customers.short_name.in_(client_short_list))
         if filter.status != None:
             query = query.where(filter.status == ObjectStatus.object_status_id)
         if filter.subtotal_start != None:
@@ -251,7 +252,6 @@ class CreditNoteRepository:
             select(
                 CreditNote.credit_note_id.label("id"),
                 CreditNote.number,
-                CreditNote.credit_note_date.label("fecha"),
                 CreditNote.created_at,
                 CreditNote.iva_amount,
                 CreditNote.company_id,
@@ -574,7 +574,7 @@ class CreditNoteDetailRepository:
         self.session_manager = session_manager
 
     def credit_note_detail_add(self, creditNoteDetail: CreditNoteDetail):
-        creditNoteDetail.created_at = pendulum.now(TZ).start_of('day')
+        creditNoteDetail.created_at = pendulum.now(tz=TZ)
 
         self.session_manager.session.add(creditNoteDetail)
 
@@ -584,7 +584,7 @@ class CreditNoteFixedDataRepository:
         self.session_manager = session_manager
 
     def credit_note_fixed_data_add(self, creditNoteFixedData: CreditNoteFixedData):
-        creditNoteFixedData.created_at = pendulum.now(TZ).start_of('day')
+        creditNoteFixedData.created_at = pendulum.now(tz=TZ)
 
         self.session_manager.session.add(creditNoteFixedData)
 
@@ -604,7 +604,7 @@ class CreditNoteInvoiceRepository:
         self.session_manager = session_manager
 
     def add_credit_note_invoince(self, creditNoteInvoice: CreditNoteInvoice):
-        creditNoteInvoice.created_at = pendulum.now(TZ).start_of('day')
+        creditNoteInvoice.created_at = pendulum.now(tz=TZ)
 
         self.session_manager.session.add(creditNoteInvoice)
 

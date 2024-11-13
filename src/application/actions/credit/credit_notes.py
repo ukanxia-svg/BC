@@ -121,12 +121,30 @@ def create_credit_note(data, context):
                         detail["iva_amount"] = round(detail["subtotal"] * iva_entity.tax_number, 2)
                         data["iva_amount"] = round(data["iva_amount"] + detail["iva_amount"], 2)
 
-                        data["total"] = round(data["total"] + detail["total"], 2)
+                        # data["total"] = round(data["total"] + detail["total"], 2)
                         
                         data["ieps_amount"] = float(data.get("ieps_amount", 0))
                         ieps_amount = float(detail.get("ieps_amount", 0))
-                        detail["ieps_amount"] = ieps_amount
-                        data["ieps_amount"] += detail["ieps_amount"]
+                        detail["ieps_amount"] = round(ieps_amount, 2)
+                        data["ieps_amount"] += round(detail["ieps_amount"], 2)
+                        
+                        data["iva_amount_withheld"] = float(data.get("iva_amount_withheld", 0))
+                        iva_amount_withheld = float(detail.get("iva_amount_withheld", 0))
+                        detail["iva_amount_withheld"] = round(iva_amount_withheld, 2)
+                        data["iva_amount_withheld"] += round(detail["iva_amount_withheld"], 2)
+                        
+                        data["amount_retained"] = data.get("amount_retained", 0.0)
+                        discount = float(detail.get("discount", 0)) 
+                        if discount > 0:
+                            detail["discount"] = round(detail["subtotal"] * (discount / 100), 2)
+                        else:
+                            detail["discount"] = 0
+                        data["amount_retained"] = round(data["amount_retained"] + detail["discount"], 2)
+
+                        if data["amount_retained"] > 0:
+                            data["total"] = round(data.get("total", 0) + detail["total"] - data["amount_retained"], 2)
+                        else:
+                            data["total"] = round(data.get("total", 0) + detail["total"], 2)
 
                         credit_note_detail_repository = CreditNoteDetailRepository(
                             session_manager
@@ -276,8 +294,6 @@ def create_data_set_send(
         )
 
         description = None
-        quantity = None
-        unit_price = None
         iva_amount_withheld = None
         impuestos = []
         related_cfdi = []
@@ -289,6 +305,7 @@ def create_data_set_send(
         ieps_arr_details = []
         ieps_to_head = False
         whitheld_to_head = False
+        decimales = Decimal("0.01")
 
         if credit_note_general_public is not None and credit_note_general_public.get(
             "general_public_id"
@@ -345,24 +362,8 @@ def create_data_set_send(
             
             traslado_concepto_body_set.append(TrasladoCreditNote(
                 tasa_cuota=str(iva_entity.tax_number),
-                base = str(
-                    round_up(
-                        Decimal(
-                            float(detail.get("quantity")) * float(detail.get("subtotal"))
-                        ),
-                        decimals=2
-                    )
-                ),
-                importe = str(
-                    round_up(
-                        Decimal(
-                            float(iva_entity.tax_number) * 
-                            float(detail.get("quantity")) * 
-                            float(detail.get("subtotal"))
-                        ),
-                        decimals=2
-                    )
-                ),
+                base=str((Decimal(detail.get("subtotal", 0)) * Decimal(detail.get("quantity", 0))).quantize(decimales, rounding=ROUND_HALF_UP)),
+                importe=str(round_up(Decimal(float(iva_entity.tax_number) * float(detail.get("quantity")) * float(detail.get("subtotal"))), decimals=2)),
                 factor="Tasa",
                 impuesto="002",
                 codigo_multiple="TrasladoConcepto",
@@ -371,67 +372,42 @@ def create_data_set_send(
             if "ieps_cat_taxes_id" in detail and detail["ieps_cat_taxes_id"]:
                 ieps_id = detail["ieps_cat_taxes_id"]
                 ieps_entity = repository.get_data_by_id(CatTaxes, ieps_id)
-                ieps_amount = f"{Decimal(detail.get('ieps_amount', 0)):.2f}" or 0
-                subtotal = f"{Decimal(credit_note.subtotal):.2f}" or 0
-                importe_ieps = (
-                    f"{Decimal(ieps_amount) * ( Decimal(quantity) * Decimal(subtotal)):.2f}"
-                )
+                ieps_amount = Decimal(detail.get("ieps_amount", 0))
+                # subtotal = Decimal(credit_note.subtotal)
                 
-                if float(detail.get("ieps_amount")) > 0:
-                    ieps_arr_details.append(detail.get("ieps_amount"))
-                    importe_ieps = float(
-                        float(detail.get("ieps_amount"))
-                        * (
-                                float(detail.get("quantity"))
-                                * float(detail.get("subtotal"))
-                        )
-                    )
+                if ieps_amount > 0:
+                    ieps_arr_details.append(ieps_amount)
+                    importe_ieps = round_up(Decimal(float(detail.get("quantity")) * float(detail.get("subtotal")) * float(ieps_amount)), decimals=2)
+                    base_ieps_detail = round_up(Decimal(float(detail.get("quantity")) * float(detail.get("subtotal"))), decimals=2)
+                    
                     traslado_ieps_body = TrasladoCreditNote(
-                        tasa_cuota=str(
-                            round(float(detail.get("ieps_amount")), 2)
-                        ),
-                        base=str(
-                            round(
-                                float(
-                                    float(
-                                        float(detail.get("quantity"))
-                                        * float(detail.get("subtotal"))
-                                    )
-                                    - importe_ieps
-                                ),
-                                2,
-                            )
-                        ),
-                        importe=str(round(float(importe_ieps), 2)),
+                        tasa_cuota=str(round_up(ieps_amount, decimals=2)),
+                        base=str(base_ieps_detail),
+                        importe=str(importe_ieps),
                         factor="Tasa",
                         impuesto="003",
-                        codigo_multiple="TrasladoConcepto",
+                        codigo_multiple="TrasladoConcepto"
                     )
+                    
                     ieps_to_head = True
                     traslado_concepto_body_set.append(traslado_ieps_body)
 
-            if (
-                "withheld_iva_cat_taxes_id" in detail
-                and detail["withheld_iva_cat_taxes_id"]
-            ):
-                vat_withheld_id = detail.withheld_iva_cat_taxes_id
-                vat_withheld_entity = repository.get_data_by_id(
-                    CatTaxes, vat_withheld_id
-                )
-                vat_withheld_amount = f"{Decimal(detail.get('iva_amount_withheld', 0)):.2f}" or 0
+
+            if "withheld_iva_cat_taxes_id" in detail and detail["withheld_iva_cat_taxes_id"]:
+                vat_withheld_id = detail["withheld_iva_cat_taxes_id"]
+                vat_withheld_entity = repository.get_data_by_id(CatTaxes, vat_withheld_id)
+                vat_withheld_amount = Decimal(detail.get("iva_amount_withheld", 0))
                 
                 retencion_body = RetencionCreditNote(
-                    tasa_cuota=vat_withheld_amount,
-                    base=f"{Decimal(subtotal) - Decimal(importe_ieps):.2f}",
-                    importe=f"{Decimal(credit_note.subtotal):.2f}",
+                    tasa_cuota=str(round(vat_withheld_amount, decimals=0.01)),
+                    base=str(round(float(detail.get("quantity")) * float(detail.get("subtotal")) - float(importe_ieps), decimals=0.01)),
                     codigo_multiple="RetencionConcepto",
                     factor="Tasa",
-                    impuesto="002",
+                    impuesto="002"
                 )
                 whitheld_to_head = True
-                body.retencion.append(retencion_body)    
+                body.retencion.append(retencion_body)
             
-            decimales = Decimal("0.01")
             body = BodyCreditNote(
                 objeto_impuesto=iva_entity.objeto_impuesto,
                 comentario=description,
@@ -454,11 +430,11 @@ def create_data_set_send(
         
         traslado_header_set = TrasladoCreditNote(
             tasa_cuota=str(iva_entity.tax_number),
-            base = str(round_up(Decimal(credit_note.subtotal),decimals=2)),
-            importe = str(round_up(Decimal(credit_note.iva_amount),decimals=2)),
+            base=str(credit_note.subtotal),
+            importe=str(round_up(Decimal(credit_note.iva_amount), decimals=2)),
             factor="Tasa",
             impuesto="002",
-            codigo_multiple="TrasladoConcepto",
+            codigo_multiple="TrasladoConcepto"
         )
         impuestos.append(traslado_header_set)
 
@@ -467,8 +443,8 @@ def create_data_set_send(
             for traslado_ieps in ieps_arr_details:
                 traslado_header_set = TrasladoCreditNote(
                     tasa_cuota=str(traslado_ieps),
-                    base=str(round(float(credit_note.subtotal), 2)),
-                    importe=str(round(float(credit_note.iva_amount), 2)),
+                    base=str(credit_note.subtotal),
+                    importe=str(round(float(credit_note.iva_amount), decimals=0.01)),
                     factor="Tasa",
                     impuesto="003",
                     codigo_multiple="TrasladoConcepto",
@@ -480,8 +456,8 @@ def create_data_set_send(
             for retencion_whitheld in retencion_arr_details:
                 retencion_header_set = TrasladoCreditNote(
                     tasa_cuota=str(retencion_whitheld),
-                    base=str(round(float(credit_note.subtotal), 2)),
-                    importe=str(round(float(credit_note.iva_amount_withheld), 2)),
+                    base=str(credit_note.subtotal),
+                    importe=str(round(float(credit_note.iva_amount_withheld), decimals=0.01)),
                     factor="Tasa",
                     impuesto="002",
                     codigo_multiple="TrasladoConcepto",
@@ -499,10 +475,13 @@ def create_data_set_send(
                 electronic_postmark_entity = repository.get_data_by_cfdi_id(
                     ElectronicPostmark, cfdi_id
                 )
+                
+                if not electronic_postmark_entity or not electronic_postmark_entity.uuid_postmark:
+                    return Err(ErrorCode.MISSING_UUID_POSTMARK.value)
 
                 related_cfdi.append(
                     CfdiRelacionado(
-                        uuid_postmark=str(electronic_postmark_entity.uuid_postmark) if electronic_postmark_entity and electronic_postmark_entity.uuid_postmark else "",
+                        uuid_postmark=str(electronic_postmark_entity.uuid_postmark),
                         relation_type=relation_type_entity.tiporelacion_sat,
                     )
                 )
@@ -517,10 +496,13 @@ def create_data_set_send(
                 electronicPostmark_entity = repository.get_data_by_cfdi_id(
                     ElectronicPostmark, cfdi_id
                 )
+                
+                if not electronic_postmark_entity or not electronic_postmark_entity.uuid_postmark:
+                    return Err(ErrorCode.MISSING_UUID_POSTMARK.value)
 
                 related_cfdi.append(
                     CfdiRelacionado(
-                        uid_postmark=str(electronic_postmark_entity.uuid_postmark) if electronic_postmark_entity and electronic_postmark_entity.uuid_postmark else "",
+                        uuid_postmark=electronicPostmark_entity,
                         relation_type=relation_type_entity.tiporelacion_sat,
                     )
                 )

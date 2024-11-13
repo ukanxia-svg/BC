@@ -1,3 +1,101 @@
+## 0.117.5 (2024-11-13)
+
+### Fix
+
+- **CU-Cambio-Consulta-Aplciaciion-Pago_SAMP**: Merge a dev  actualizacion de version
+- **CU-86dv3ekw2-Back-Client-Integration_dev**: Merge a dev
+- se actualiza version de protobus
+- se modifican los eventos de clientes para filtrar por clientes hijos
+- join con customer account, se pone limit y se pone filtro para buscar por coincidencias, name, short name, rfc y cuenta
+- **CU-Cambio-Consulta-Aplciaciion-Pago_SAMP**: Se añade la consulta para pagos y nuevos catalogos
+- **CU-Cambio-Consulta-Aplciaciion-Pago_SAMP**: Se cambian los Estatus para la pantalla de Aplcaición de Pago
+- **CU-86dv4kx79_Cliente-Integracion-Pagare_SAMP**: Actualizacion de version Protobus
+- **CU-86dv4kx79_Cliente-Integracion-Pagare_SAMP**: Se añaden los cambios para cliente integración en Pagares
+- **CU-86dv4kx79_Cliente-Integracion-Pagare_SAMP**: Ajuste consulta Cliente hijos
+- **CU-86dv4kx79_Cliente-Integracion-Pagares**: Se corrige la consulta del Cliente
+- **CU-86dv4bw9w_Cliente-Integracion-Pago-Factura_SAMP**: Actualizacion requirements ds-protobus
+- **CU-86dv4bw9w_Cliente-Integracion-Pago-Factura_SAMP**: Se Integra el Cliente Hijo para la pantalla de Aplicacion Pago-Factura
+- **CU-86dv4bw9w_Cliente-Integracion-Pago-Factura_SAMP**: Fix: Se cambia la variable de customer_id por customer_integration_id
+- **CU-86dv3xy3j_Consulta-Pagos-Cliente-Integracion_SAMP**: Actualizacion de protobus
+- **CU-86dv3ekw2_Metodos-Integracion-Cliente-Consulta_SAMP**: merge Rama principal update version protobus
+- **CU-86dv3ekw2_Metodos-Integracion-Cliente-Consulta_SAMP**: Consulta para la vista de Clientes (hijos, cuenta)
+- **CU-86dv3ekw2_Metodos-Integracion-Cliente-Consulta_SAMP**: Cambio de la consulta para clientes hijos
+
+## 0.117.4 (2024-11-13)
+
+### Fix
+
+- se agrega bandera para reenvio de xml y agrega start_of day en date invoice
+
+## 0.117.3 (2024-11-13)
+
+### Fix
+
+- se agrega columna customer_number a cliente hijo
+
+## 0.117.2 (2024-11-13)
+
+### Fix
+
+- **eliminar-duplicados**: eliminar duplicados
+
+## 0.117.1 (2024-11-13)
+
+### Refactor
+
+- **86dv580ud,-86dv58133-y-86dv5816y**: Se refactoriza el flujo de los impuestos en la funcion de crear nota y json de salida
+- **86dv58133**: Se refactoriza el flujo de los impuestos
+
+## 0.117.0 (2024-11-12)
+
+### Feat
+
+- la RS del hijo tambien lo es del padre  (clientes)
+- replica de direcciones de cliente hijo: campos de nombre
+
+### Fix
+
+- update customer address integration
+- revision de campos de customer address integration
+
+## 0.116.7 (2024-11-12)
+
+### Fix
+
+- se actualiza version de message handler
+
+## 0.116.6 (2024-11-09)
+
+### Fix
+
+- **86dv4z4b6**: se arregla compañia, se pone error si no viene uuid_postmark, se manda portmark_date
+- **86dv4pjbn**: En la query para traer las notas de credito se hace el filtrado por mas de una compañia o cliente
+
+## 0.116.5 (2024-11-08)
+
+### Fix
+
+- revision campo por campo de updates en entidades de cliente, se corrige preferente
+
+## 0.116.4 (2024-11-08)
+
+### Refactor
+
+- **86dv4jxd9,-86dv4hn1p**: Se cambia la decha a que tengan horas, el status al buscar facturas y decimales en json de salida
+
+## 0.116.3 (2024-11-07)
+
+### Fix
+
+- **ajuste-en-decimales-y-output-de-xml**: ajuste en decimales
+
+## 0.116.2 (2024-11-07)
+
+### Fix
+
+- removed colorama
+- reverting invoice_repository to version from 2 days ago
+
 ## 0.116.1 (2024-11-07)
 
 ### Fix
