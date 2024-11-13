@@ -141,7 +141,7 @@ class  InvoiceRepository(BaseRepository):
         no_payments = len(appears_in_payments) == 0
         has_stamp = len(is_stamped) > 0
         is_uncollectible = current_invoice.receivable_class_id if(is_pending_payment) else None
-
+        
         res = {
             "is_cancellable": is_pending_payment
             and no_credit_notes
@@ -1006,7 +1006,7 @@ class  InvoiceRepository(BaseRepository):
             .join(
                 ElectronicPostmark,
                 Invoices.invoice_id == ElectronicPostmark.cfdi_id,
-                isouter=True,
+                isouter=True
             )
             .join(
                 CatRegimenfiscalSat,
@@ -1035,7 +1035,7 @@ class  InvoiceRepository(BaseRepository):
                 InvoiceClassification.invoice_id
             )
         )
-
+        query = query.where(ElectronicPostmark.object_status_id == Generico.ACTIVO.value)
         if filters.company_ids:
             query = query.where(Invoices.company_id.in_(filters.company_ids))
         if filters.object_status_ids:
