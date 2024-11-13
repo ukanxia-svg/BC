@@ -133,6 +133,7 @@ def create_credit_note(data, context):
                         detail["iva_amount_withheld"] = round(iva_amount_withheld, 2)
                         data["iva_amount_withheld"] += round(detail["iva_amount_withheld"], 2)
                         
+                        data["amount_retained"] = data.get("amount_retained", 0.0)
                         discount = float(detail.get("discount", 0)) 
                         if discount > 0:
                             detail["discount"] = round(detail["subtotal"] * (discount / 100), 2)
@@ -140,8 +141,8 @@ def create_credit_note(data, context):
                             detail["discount"] = 0
                         data["amount_retained"] = round(data["amount_retained"] + detail["discount"], 2)
 
-                        if data["amount_retained"]  > 0:
-                            data["total"] = round(data.get("total", 0) + detail["total"] - data["amount_retained"] , 2)
+                        if data["amount_retained"] > 0:
+                            data["total"] = round(data.get("total", 0) + detail["total"] - data["amount_retained"], 2)
                         else:
                             data["total"] = round(data.get("total", 0) + detail["total"], 2)
 
