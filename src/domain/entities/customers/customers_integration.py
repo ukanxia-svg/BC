@@ -71,6 +71,7 @@ class CustomersIntegration(ModelBase, table=True):
     customer_logo: str = Field(default=None)
     customer_history: str = Field(default=None)
     cofepris_permission_number: str = Field(default=None)
+    customer_number: str = Field(default=None)
 
 class BaseEntity(Base):
     __table_args__ = {"schema": SCHEMA_BILLING, "extend_existing": True}
