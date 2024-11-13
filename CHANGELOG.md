@@ -1,3 +1,9 @@
+## 0.117.6 (2024-11-13)
+
+### Fix
+
+- Fix in CatFormaPagoSat catalog query
+
 ## 0.117.5 (2024-11-13)
 
 ### Fix
