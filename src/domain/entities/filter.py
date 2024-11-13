@@ -58,6 +58,7 @@ class FilterBilling(BaseModel):
     uuid_postmark: Optional[uuid.UUID] = Field(default=None)
     cat_invoices_types_ids: Optional[list] = Field(default=[])
     customer_integration_ids: Optional[list] = Field(default=[])
+    customer_integration_id: Optional[uuid.UUID] = Field(default=None)
 
 
 class FilterBillingCreditNotes(BaseModel):
@@ -82,6 +83,7 @@ class UpdateCustomer(BaseModel):
     rfc: Optional[str] = Field(default=None)
     zip_code: Optional[str] = Field(default=None)
     sap_reference: Optional[str] = Field(default=None)
+    customer_name_integration_id: Optional[uuid.UUID] = Field(default=None)
 
 
 class FilterCreditNotes(BaseModel):

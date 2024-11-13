@@ -1,3 +1,46 @@
+## 0.117.4 (2024-11-13)
+
+### Fix
+
+- se agrega bandera para reenvio de xml y agrega start_of day en date invoice
+
+## 0.117.3 (2024-11-13)
+
+### Fix
+
+- se agrega columna customer_number a cliente hijo
+
+## 0.117.2 (2024-11-13)
+
+### Fix
+
+- **eliminar-duplicados**: eliminar duplicados
+
+## 0.117.1 (2024-11-13)
+
+### Refactor
+
+- **86dv580ud,-86dv58133-y-86dv5816y**: Se refactoriza el flujo de los impuestos en la funcion de crear nota y json de salida
+- **86dv58133**: Se refactoriza el flujo de los impuestos
+
+## 0.117.0 (2024-11-12)
+
+### Feat
+
+- la RS del hijo tambien lo es del padre  (clientes)
+- replica de direcciones de cliente hijo: campos de nombre
+
+### Fix
+
+- update customer address integration
+- revision de campos de customer address integration
+
+## 0.116.7 (2024-11-12)
+
+### Fix
+
+- se actualiza version de message handler
+
 ## 0.116.6 (2024-11-09)
 
 ### Fix
