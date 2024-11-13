@@ -1,3 +1,9 @@
+## 0.117.4 (2024-11-13)
+
+### Fix
+
+- se agrega bandera para reenvio de xml y agrega start_of day en date invoice
+
 ## 0.117.3 (2024-11-13)
 
 ### Fix
