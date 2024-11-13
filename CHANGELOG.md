@@ -1,3 +1,9 @@
+## 0.117.2 (2024-11-13)
+
+### Fix
+
+- **eliminar-duplicados**: eliminar duplicados
+
 ## 0.117.1 (2024-11-13)
 
 ### Refactor
