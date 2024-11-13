@@ -48,6 +48,13 @@ class CustomerIntegrationRepository:
         self.session_manager.session.execute(query)
         self.session_manager.session.flush() 
 
+    def get_customer_integration_by_id(self, customer_integration_d):
+        query = select(CustomersIntegration).where(CustomersIntegration.customer_integration_id == customer_integration_d)
+
+        results =  self.session_manager.session.exec(query).first()
+
+        return results
+
 class CustomerAccountsIntegrationRepository:
     def __init__(self, session_manager) -> None:
         self.session_manager = session_manager
