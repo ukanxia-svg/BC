@@ -34,7 +34,7 @@ class FilteredContractRepository(BaseRepository):
                 Contract.customer_id == filter.customer_id,
                 Contract.company_id == filter.company_id,
                 Contract.subsidiary_id == filter.subsidiary_id,
-                extract('year', Contract.created_at) == filter.year
+                 Contract.year == filter.year
             )
 
             results_contracts = self.session_manager.session.exec(stmt_contracts).all()
