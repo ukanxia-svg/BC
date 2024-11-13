@@ -1,3 +1,26 @@
+## 0.117.5 (2024-11-13)
+
+### Fix
+
+- **CU-Cambio-Consulta-Aplciaciion-Pago_SAMP**: Merge a dev  actualizacion de version
+- **CU-86dv3ekw2-Back-Client-Integration_dev**: Merge a dev
+- se actualiza version de protobus
+- se modifican los eventos de clientes para filtrar por clientes hijos
+- join con customer account, se pone limit y se pone filtro para buscar por coincidencias, name, short name, rfc y cuenta
+- **CU-Cambio-Consulta-Aplciaciion-Pago_SAMP**: Se añade la consulta para pagos y nuevos catalogos
+- **CU-Cambio-Consulta-Aplciaciion-Pago_SAMP**: Se cambian los Estatus para la pantalla de Aplcaición de Pago
+- **CU-86dv4kx79_Cliente-Integracion-Pagare_SAMP**: Actualizacion de version Protobus
+- **CU-86dv4kx79_Cliente-Integracion-Pagare_SAMP**: Se añaden los cambios para cliente integración en Pagares
+- **CU-86dv4kx79_Cliente-Integracion-Pagare_SAMP**: Ajuste consulta Cliente hijos
+- **CU-86dv4kx79_Cliente-Integracion-Pagares**: Se corrige la consulta del Cliente
+- **CU-86dv4bw9w_Cliente-Integracion-Pago-Factura_SAMP**: Actualizacion requirements ds-protobus
+- **CU-86dv4bw9w_Cliente-Integracion-Pago-Factura_SAMP**: Se Integra el Cliente Hijo para la pantalla de Aplicacion Pago-Factura
+- **CU-86dv4bw9w_Cliente-Integracion-Pago-Factura_SAMP**: Fix: Se cambia la variable de customer_id por customer_integration_id
+- **CU-86dv3xy3j_Consulta-Pagos-Cliente-Integracion_SAMP**: Actualizacion de protobus
+- **CU-86dv3ekw2_Metodos-Integracion-Cliente-Consulta_SAMP**: merge Rama principal update version protobus
+- **CU-86dv3ekw2_Metodos-Integracion-Cliente-Consulta_SAMP**: Consulta para la vista de Clientes (hijos, cuenta)
+- **CU-86dv3ekw2_Metodos-Integracion-Cliente-Consulta_SAMP**: Cambio de la consulta para clientes hijos
+
 ## 0.117.4 (2024-11-13)
 
 ### Fix
