@@ -1,3 +1,10 @@
+## 0.117.1 (2024-11-13)
+
+### Refactor
+
+- **86dv580ud,-86dv58133-y-86dv5816y**: Se refactoriza el flujo de los impuestos en la funcion de crear nota y json de salida
+- **86dv58133**: Se refactoriza el flujo de los impuestos
+
 ## 0.117.0 (2024-11-12)
 
 ### Feat
