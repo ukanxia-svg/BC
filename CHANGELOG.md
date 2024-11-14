@@ -1,3 +1,9 @@
+## 0.118.0 (2024-11-14)
+
+### Feat
+
+- **ds-protobus**: se cambia la version de ds-protobus
+
 ## 0.117.13 (2024-11-14)
 
 ### Fix
