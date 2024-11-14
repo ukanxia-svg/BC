@@ -1,3 +1,9 @@
+## 0.117.13 (2024-11-14)
+
+### Fix
+
+- **CU_Fix-Customer-Account_SAMP**: Se actualiza version protobus, corrige nomenclatura evento
+
 ## 0.117.12 (2024-11-14)
 
 ### Fix
