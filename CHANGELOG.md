@@ -1,3 +1,9 @@
+## 0.117.12 (2024-11-14)
+
+### Fix
+
+- **tracking-folio-y-uuid_portmark**: error si no viene tracking folio y las facturas se filtran si no traen uuid_postmark
+
 ## 0.117.11 (2024-11-14)
 
 ### Fix
