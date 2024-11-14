@@ -1,3 +1,9 @@
+## 0.117.8 (2024-11-14)
+
+### Fix
+
+- **86dv694y3**: condicion si no trae datos de clientes que no se haga la nota y si no trae el tracking
+
 ## 0.117.7 (2024-11-13)
 
 ### Fix
