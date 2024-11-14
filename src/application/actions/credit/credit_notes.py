@@ -93,6 +93,18 @@ def create_credit_note(data, context):
                 session_manager
             )
             subsidiary_repository = SubsidiariesRepository(CreditNote, session_manager)
+            
+            credit_note_fixed_data = data.get("credit_note_fixed_data")
+            if (
+                not credit_note_fixed_data or
+                not credit_note_fixed_data.get("cat_regimenfiscal_sat_id") or
+                not credit_note_fixed_data.get("cat_usocfdi_sat_id") or
+                not credit_note_fixed_data.get("rfc") or
+                not credit_note_fixed_data.get("usocfdi_sat") or
+                not credit_note_fixed_data.get("zip_code")
+            ):
+                return Err(ErrorCode.UNEXPECTED_ERROR.value)
+            
             credit_note = CreditNote(**data)
             invoice_outer_repository = CatInvoicesOuterIdRepository(session_manager)
             credit_note.created_by = email
@@ -120,8 +132,6 @@ def create_credit_note(data, context):
 
                         detail["iva_amount"] = round(detail["subtotal"] * iva_entity.tax_number, 2)
                         data["iva_amount"] = round(data["iva_amount"] + detail["iva_amount"], 2)
-
-                        # data["total"] = round(data["total"] + detail["total"], 2)
                         
                         data["ieps_amount"] = float(data.get("ieps_amount", 0))
                         ieps_amount = float(detail.get("ieps_amount", 0))
@@ -249,6 +259,10 @@ def create_credit_note(data, context):
                 subsidiary_repository,
                 invoice_outer_repository
             )
+            
+            if not isinstance(tracking, str) or not tracking.isdigit():
+                return Err(ErrorCode.UNEXPECTED_ERROR.value)
+            
             return Ok(f"{OkMessage.CREDIT_NOTE_SUCCESS.value}: {str(tracking)}")
     except Exception as e:
         logger.error(e)
