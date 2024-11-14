@@ -1,3 +1,10 @@
+## 0.117.9 (2024-11-14)
+
+### Fix
+
+- **espacio**: se quita espacio
+- **quitar-validacion**: se quita validacion de cat_usocfdi_sat_id porque no se envia desde el front
+
 ## 0.117.8 (2024-11-14)
 
 ### Fix
