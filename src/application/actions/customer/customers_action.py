@@ -658,7 +658,7 @@ def get_customer_integration_short_list(data, context):
 
         return Ok(customers_list)
 
-@register_action("billing-collect.customer-account.list-in")
+@register_action("billing-collect.customer-account.list.in")
 def get_customer_integration_list(data, context):
     with SessionManager() as session_manager:
         filters = FilterBilling(**data)

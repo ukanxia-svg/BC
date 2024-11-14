@@ -304,7 +304,7 @@ class PaymentRepository:
             func.coalesce(CustomersIntegration.name, Customers.name).label("customer_name"),
             func.coalesce(CustomersIntegration.short_name, Customers.short_name).label("short_name"),
             Payment.subsidiary_id,
-            Subsidiaries.c.name.label("subsidiary_name"),
+            Subsidiaries.name.label("subsidiary_name"),
             Payment.company_id,
             Company.name.label("company_name"),
             Payment.payment_date,
