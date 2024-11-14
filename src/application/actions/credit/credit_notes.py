@@ -177,7 +177,6 @@ def create_credit_note(data, context):
                     credit_note_invoice_repository.add_credit_note_invoince(
                         credit_note_invoice
                     )
-
                     invoice_id = invoice_data.get("invoice_id")
                     selected_invoice = session_manager.session.get(Invoices, invoice_id)
                     if selected_invoice:
