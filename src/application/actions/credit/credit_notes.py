@@ -98,7 +98,6 @@ def create_credit_note(data, context):
             if (
                 not credit_note_fixed_data or
                 not credit_note_fixed_data.get("cat_regimenfiscal_sat_id") or
-                not credit_note_fixed_data.get("cat_usocfdi_sat_id") or
                 not credit_note_fixed_data.get("rfc") or
                 not credit_note_fixed_data.get("usocfdi_sat") or
                 not credit_note_fixed_data.get("zip_code")
@@ -178,7 +177,6 @@ def create_credit_note(data, context):
                     credit_note_invoice_repository.add_credit_note_invoince(
                         credit_note_invoice
                     )
-
                     invoice_id = invoice_data.get("invoice_id")
                     selected_invoice = session_manager.session.get(Invoices, invoice_id)
                     if selected_invoice:
