@@ -1171,7 +1171,8 @@ class  InvoiceRepository(BaseRepository):
                 isouter=True
             )
             .where(
-                ElectronicPostmark.operation_type == "ALTA"
+                ElectronicPostmark.operation_type == "ALTA",
+                ElectronicPostmark.uuid_postmark != None
             )
             .outerjoin(CatTaxesIva, Invoices.iva_cat_taxes_id == CatTaxesIva.cat_tax_id)
             .outerjoin(CatTaxesIeps, InvoiceDetails.ieps_cat_taxes_id == CatTaxesIeps.cat_tax_id)
