@@ -1,3 +1,10 @@
+## 0.117.11 (2024-11-14)
+
+### Fix
+
+- Fix evento customers-account actualizacion ds-protobus 3.33.7
+- **CU_Fix-Evento-Update-Requitements_SAMP**: Fix evento customers-account actualizacion ds-protobus 3.33.7
+
 ## 0.117.10 (2024-11-14)
 
 ### Fix
