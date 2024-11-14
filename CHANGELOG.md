@@ -1,3 +1,9 @@
+## 0.117.10 (2024-11-14)
+
+### Fix
+
+- **CU_Fix-Query-Payments-Applied_SAMP**: Se cambia el Query para los pagos aplicados en la validaicon con el cliente
+
 ## 0.117.9 (2024-11-14)
 
 ### Fix
