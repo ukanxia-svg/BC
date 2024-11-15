@@ -1,7 +1,6 @@
 import math
 from decimal import Decimal, ROUND_HALF_UP
 
-
 def round_up(number, decimals=0):
     if isinstance(number, str):
         number = float(number)
