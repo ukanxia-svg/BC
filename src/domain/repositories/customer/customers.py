@@ -378,8 +378,7 @@ class CustomerRepository:
             )
         
          # Aplicar límite y ordenamiento
-        if filters.max_rows:
-            query = query.limit(filters.max_rows)
+        query = query.limit(filters.max_rows if filters.max_rows else MAX_ROWS )
         
         if filters.search_customer:
             query = query.filter(

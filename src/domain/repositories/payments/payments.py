@@ -374,7 +374,7 @@ class PaymentRepository:
         if filters_payment.customers_ids != []:
             query = query.where(
                 and_(
-                    Payment.customers_ids.in_(filters_payment.customers_ids)),
+                    Payment.customer_id.in_(filters_payment.customers_ids)),
                     Payment.customer_integration_id.is_(None))
         
         if (
@@ -413,7 +413,7 @@ class PaymentRepository:
                 query = query.where(Invoice.date_invoice <= end)
 
 
-            if (filters_payment.folio_invoice_init and filters_payment.folio_interface_end ):
+            if (filters_payment.folio_invoice_init and filters_payment.folio_invoice_end ):
                 query = query.where(
                     Invoice.folio.between(
                         int(filters_payment.folio_invoice_init),
