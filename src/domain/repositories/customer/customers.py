@@ -891,6 +891,7 @@ class CustomerAddressRepository:
             outdoor_number = customer_address.outdoor_number,
             state = customer_address.state,
             street = customer_address.street,
+            subsidiary_id = customer_address.subsidiary_id,
             updated_at = customer_address.updated_at,
             updated_by = customer_address.updated_by,
             zip_code = customer_address.zip_code
