@@ -1,3 +1,9 @@
+## 0.119.2 (2024-11-15)
+
+### Fix
+
+- **CU_Fix-Customer-Account_SAMP**: Ajuste de limite en consulta cliente / fix consulta pagos
+
 ## 0.119.1 (2024-11-15)
 
 ### Fix
