@@ -82,7 +82,7 @@ from domain.entities.filter import (
     FilterInvoicesByCompanyClientYear
 )
 from domain.utils.status_proxy import StatusProxy
-from domain.utils.status_enums import Generico
+from domain.utils.status_enums import Generico, Taxes
 from domain.entities.contracts.contracts_invoice import ContractsInvoice
 from domain.utils.replace_to_str import replace_none
 from application.events_manager import DOMAIN_EVENTS
@@ -209,7 +209,8 @@ def process_invoice_data(data, context):
                                 tasa_iva,
                                 exchange_rate,
                                 repository,
-                                register_addendas_repository
+                                register_addendas_repository,
+                                session_manager
                         ):
                             for details in data_invoice_details:
                                 detail_quantity = details.get("quantity")
@@ -449,6 +450,8 @@ def create_data_set_send(
         manual_send
 ):
     try:
+        is_exento = data.get("iva_cat_taxes_id", "") == Taxes.EXENTO.value
+
         fixed_data_set = FixedData(
             estado=data.get("invoice_fixed_data").get("state", ""),
             colonia=data.get("invoice_fixed_data").get("locality", ""),
@@ -466,16 +469,16 @@ def create_data_set_send(
             short_name=data_invoice_fixed.short_name
         )
         header_set = Header(
-            iva=str(round_up_totals(Decimal(data_invoice.iva_amount))),
+            iva = "" if is_exento else str(round_up_totals(Decimal(data_invoice.iva_amount))),
             total=str(round_up_totals(Decimal(data_invoice.total))),
             subtotal=str(round_up_totals((Decimal(data_invoice.subtotal)))),
             tipo_cambio=replace_none(data_invoice.exchange_rate, ""),
             observaciones=replace_none(data_invoice.observations, ""),
             moneda=replace_none(data.get("moneda_value"), ""),
             sociedad="",
-            ivapct=replace_none(str(data.get("tax_value")), ""),
+            ivapct= "" if is_exento else replace_none(str(data.get("tax_value")), ""),
             descuento=replace_none(str(data_invoice.discount), ""),
-            forma_pago=replace_none(data.get("forma_pago_value"), ""),
+            forma_pago=replace_none(data.get("forma_pago_value"), "99"),
             metodo_pago=replace_none(data.get("metodo_pago_value"), ""),
             id_direccion_emision=replace_none(data.get("sender_address_id", "")),
             regimen_fiscal_emisor=replace_none(data.get("regimen_fiscal_emisor_value"), ""),
@@ -506,6 +509,9 @@ def create_data_set_send(
         )
 
         general_public_set = {}
+
+
+
         if data_general_public:
             general_public_set = GeneralPublicData(
                 meses=data_general_public["meses_value"],
@@ -555,7 +561,7 @@ def create_data_set_send(
                     traslado_concepto_body_set.append(traslado_ieps_body)
 
             traslado_body = Traslado(
-                tasa_cuota=str(data.get('tax_number')),
+                tasa_cuota= "" if is_exento else str(data.get('tax_number')),
                 base=str(round_up(Decimal(
                     str(
                         (float(details.get("quantity")) *
@@ -563,15 +569,15 @@ def create_data_set_send(
                         float(details.get("discount")) + 
                         float(importe_ieps)
                     )),6)),
-                importe=str(round_up(
+                importe= "" if is_exento else (str(round_up(
                     Decimal(
                         str(
                             float(data.get('tax_number')) *
                             ((float(details.get("quantity")) *
                             float(details.get("unit_price"))) + 
                             float(importe_ieps)) 
-                        )),decimals)),
-                factor="Tasa",
+                        )),decimals))),
+                factor= "Exento" if is_exento else "Tasa",
                 impuesto="002",
                 codigo_multiple="TrasladoConcepto",
             )
@@ -640,7 +646,7 @@ def create_data_set_send(
             tasa_cuota=str(data.get('tax_number')),
             base=str(round_up_totals(Decimal(data_invoice.subtotal) + Decimal(data_invoice.ieps_amount) - Decimal(data_invoice.discount))),
             importe=str(round_up_totals(Decimal(data_invoice.iva_amount))),
-            factor="Tasa",
+            factor= "Exento" if is_exento else "Tasa",
             impuesto="002",
             codigo_multiple="TrasladoConcepto",
         )
@@ -758,80 +764,75 @@ def import_retained_calculations(amount_retained, type_retained, subtotal):
     return 0
 
 def flight_plane_create(
-        data, email, invoice_id, detail: InvoiceDetails, iva, exchange_rate, repository
+        data, email, detail: InvoiceDetails, exchange_rate, repository, session_manager
 ):
     data_flight_plan = FlightPlan(**data)
     cat_sansa_rate_id = data.get("cat_sansa_rate_id")
 
-    with SessionManager() as session_manager:
-        cat_sansa_rates_repository = CatSansaRatesRepository(
-            CatSansaRates, session_manager
-        )
-        data_cat_sansa_rates = cat_sansa_rates_repository.get_cat_sansa_rate_by_id(
-            cat_sansa_rate_id
-        )
+    cat_sansa_rates_repository = CatSansaRatesRepository(CatSansaRates, session_manager)
+    data_cat_sansa_rates = cat_sansa_rates_repository.get_cat_sansa_rate_by_id(cat_sansa_rate_id)
 
-        fact_flight_date = data_flight_plan.flight_date
-        fact_arrival_hour = datetime.strptime(
-            fact_flight_date + " " + data_flight_plan.arrival_hour, "%d-%m-%Y %H:%M"
-        )
-        fact_checkin_hour = datetime.strptime(
-            fact_flight_date + " " + data_flight_plan.checkin_hour, "%d-%m-%Y %H:%M"
-        )
-        hour_rate = int(data_cat_sansa_rates.flight_hour)
-        fact_await_time = datetime.strptime(data_flight_plan.await_time, "%H:%M").time()
+    fact_flight_date = data_flight_plan.flight_date
+    fact_arrival_hour = datetime.strptime(
+        fact_flight_date + " " + data_flight_plan.arrival_hour, "%d-%m-%Y %H:%M"
+    )
+    fact_checkin_hour = datetime.strptime(
+        fact_flight_date + " " + data_flight_plan.checkin_hour, "%d-%m-%Y %H:%M"
+    )
+    hour_rate = int(data_cat_sansa_rates.flight_hour)
+    fact_await_time = datetime.strptime(data_flight_plan.await_time, "%H:%M").time()
 
-        fact_await_time_minuts = fact_await_time.hour * 60 + fact_await_time.minute
+    fact_await_time_minuts = fact_await_time.hour * 60 + fact_await_time.minute
 
-        fact_hour_delay = int(data_cat_sansa_rates.hour_delay)
-        fact_baggage_kg = int(data_flight_plan.baggage_kg)
-        fact_weight = int(data_cat_sansa_rates.weight)
-        fact_baggage_pieces = int(data_flight_plan.baggage_pieces)
-        fact_luggage = int(data_cat_sansa_rates.luggage)
-        fact_overnight = int(data_flight_plan.overnight)
-        fact_rate_overnight = int(data_cat_sansa_rates.overnight)
-        fact_discount = data_cat_sansa_rates.discount
-        exchange_rate = float(exchange_rate)
- 
-        total_minuts = hour_rate / 60
-        if fact_arrival_hour < fact_checkin_hour:
-            fact_arrival_hour += timedelta(days=1)
+    fact_hour_delay = int(data_cat_sansa_rates.hour_delay)
+    fact_baggage_kg = int(data_flight_plan.baggage_kg)
+    fact_weight = int(data_cat_sansa_rates.weight)
+    fact_baggage_pieces = int(data_flight_plan.baggage_pieces)
+    fact_luggage = int(data_cat_sansa_rates.luggage)
+    fact_overnight = int(data_flight_plan.overnight)
+    fact_rate_overnight = int(data_cat_sansa_rates.overnight)
+    fact_discount = data_cat_sansa_rates.discount
+    exchange_rate = float(exchange_rate)
 
-        fact_diferencia = fact_arrival_hour - fact_checkin_hour
-        fact_diferencia_minutes = fact_diferencia.total_seconds() / 60
+    total_minuts = hour_rate / 60
+    if fact_arrival_hour < fact_checkin_hour:
+        fact_arrival_hour += timedelta(days=1)
 
-        sum_total_minuts = fact_diferencia_minutes + fact_await_time_minuts
-        amount_minuts_flight = fact_diferencia_minutes * total_minuts
-        amount_await_minutes = fact_await_time_minuts * fact_hour_delay
-        amount_baggage_kg = fact_baggage_kg * fact_weight
-        amount_overnight = fact_overnight * fact_rate_overnight
-        amount_luggage = fact_baggage_pieces * fact_luggage
-        amount_subtotal = (
-                                  amount_minuts_flight
-                                  + amount_await_minutes
-                                  + amount_baggage_kg
-                                  + amount_luggage
-                                  + amount_overnight
-                          ) - float(fact_discount)
-        amount_iva = amount_subtotal * 0.16
-        amount_total = (amount_subtotal + amount_iva) * exchange_rate
+    fact_diferencia = fact_arrival_hour - fact_checkin_hour
+    fact_diferencia_minutes = fact_diferencia.total_seconds() / 60
 
-        try: 
-            data_flight_plan.flight_plan_id = uuid7()
-            data_flight_plan.invoice_id = invoice_id
-            data_flight_plan.invoice_detail_id = detail.invoice_detail_id
-            detail.subtotal = amount_subtotal
-            detail.total = amount_total
-            amount_iva = iva
-            data_flight_plan.created_by = email
-            data_flight_plan.updated_by = email
-            repository.insert(data_flight_plan)
-            return Ok("Flight Plan created successful")
-        except Exception as e:
+    sum_total_minuts = fact_diferencia_minutes + fact_await_time_minuts
+    amount_minuts_flight = fact_diferencia_minutes * total_minuts
+    amount_await_minutes = fact_await_time_minuts * fact_hour_delay
+    amount_baggage_kg = fact_baggage_kg * fact_weight
+    amount_overnight = fact_overnight * fact_rate_overnight
+    amount_luggage = fact_baggage_pieces * fact_luggage
+    amount_subtotal = (
+                                amount_minuts_flight
+                                + amount_await_minutes
+                                + amount_baggage_kg
+                                + amount_luggage
+                                + amount_overnight
+                        ) - float(fact_discount)
+    amount_iva = amount_subtotal * 0.16
+    amount_total = (amount_subtotal + amount_iva) * exchange_rate
+
+    try: 
+        data_flight_plan.flight_plan_id = uuid7()
+        data_flight_plan.invoice_id = detail.invoice_id
+        data_flight_plan.invoice_detail_id = detail.invoice_detail_id
+        detail.subtotal = amount_subtotal
+        detail.total = amount_total
+        amount_iva =  detail.iva_amount
+        data_flight_plan.created_by = email
+        data_flight_plan.updated_by = email
+        repository.insert(data_flight_plan)
+        return Ok("Flight Plan created successful")
+    except Exception as e:
             return Err(ErrorCode.EVENT_NOT_FOUND.value)
 
 def invoices_details_insert(
-        data, email, invoice_id, tasa_iva, exchange_rate, repository, register_addendas_repository
+        data, email, invoice_id, tasa_iva, exchange_rate, repository, register_addendas_repository, session_manager
 ):
     try:
 
@@ -875,11 +876,10 @@ def invoices_details_insert(
                 flight_plane_create(
                     details.get("flight_plan"),
                     email,
-                    invoice_id,
                     detail,
-                    iva,
                     exchange_rate,
                     repository,
+                    session_manager
                 )
 
             a_cuenta_terceros = details.get("invoice_cuenta_terceros")
