@@ -1,3 +1,15 @@
+## 0.118.2 (2024-11-15)
+
+### Fix
+
+- se muestra informacion adicional de la excepcion lanzada cuando no se genera el token de descarga
+
+## 0.118.1 (2024-11-15)
+
+### Fix
+
+- **ajuste-en-iva-exento,-ajuste-en-forma-de-pago**: ajuste iva exento y forma pago
+
 ## 0.118.0 (2024-11-14)
 
 ### Feat
