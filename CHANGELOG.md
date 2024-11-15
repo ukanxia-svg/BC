@@ -1,3 +1,13 @@
+## 0.119.0 (2024-11-15)
+
+### Feat
+
+- la direccion asociada a una RS de un cliente hijo se asocia con la RS en el cliente padre
+
+### Fix
+
+- bug, se actualiza el id de sucursal en direcciones
+
 ## 0.118.2 (2024-11-15)
 
 ### Fix
