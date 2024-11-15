@@ -1,3 +1,9 @@
+## 0.119.1 (2024-11-15)
+
+### Fix
+
+- **CU_Fix_Query-Customer-Account_SAMP**: Fix Consulta Pagos / Paginacion
+
 ## 0.119.0 (2024-11-15)
 
 ### Feat
