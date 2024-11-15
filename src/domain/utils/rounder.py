@@ -9,7 +9,6 @@ def round_up(number, decimals=0):
     factor = 10 ** decimals
     return math.ceil(number * factor) / factor
 
-
 def to_fixed(number):
     if isinstance(number, str):
         number = float(number)
