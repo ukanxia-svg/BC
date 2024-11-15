@@ -304,7 +304,7 @@ class PaymentRepository:
             func.coalesce(CustomersIntegration.name, Customers.name).label("customer_name"),
             func.coalesce(CustomersIntegration.short_name, Customers.short_name).label("short_name"),
             Payment.subsidiary_id,
-            Subsidiaries.c.name.label("subsidiary_name"),
+            Subsidiaries.name.label("subsidiary_name"),
             Payment.company_id,
             Company.name.label("company_name"),
             Payment.payment_date,
@@ -346,7 +346,7 @@ class PaymentRepository:
         query = query.where(
             and_(
                 Payment.subsidiary_id == filters_payment.subsidiary_id,
-                Payment.s+object.in_(ObjectsValidate)
+                Payment.object_status_id.in_(ObjectsValidate)
             )
         )
 
@@ -370,7 +370,10 @@ class PaymentRepository:
             query = query.where(Payment.customer_integration_id.in_(filters_payment.customer_integration_ids))
 
         if filters_payment.customers_ids != []:
-            query = query.where(Payment.customer_integration_id.in_(filters_payment.customers_ids))
+            query = query.where(
+                and_(
+                    Payment.customers_ids.in_(filters_payment.customers_ids)),
+                    Payment.customer_integration_id.is_(None))
         
         if (
             filters_payment.folio_interface_init

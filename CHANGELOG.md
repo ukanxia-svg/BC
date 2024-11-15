@@ -1,3 +1,41 @@
+## 0.118.0 (2024-11-14)
+
+### Feat
+
+- **ds-protobus**: se cambia la version de ds-protobus
+
+## 0.117.13 (2024-11-14)
+
+### Fix
+
+- **CU_Fix-Customer-Account_SAMP**: Se actualiza version protobus, corrige nomenclatura evento
+
+## 0.117.12 (2024-11-14)
+
+### Fix
+
+- **tracking-folio-y-uuid_portmark**: error si no viene tracking folio y las facturas se filtran si no traen uuid_postmark
+
+## 0.117.11 (2024-11-14)
+
+### Fix
+
+- Fix evento customers-account actualizacion ds-protobus 3.33.7
+- **CU_Fix-Evento-Update-Requitements_SAMP**: Fix evento customers-account actualizacion ds-protobus 3.33.7
+
+## 0.117.10 (2024-11-14)
+
+### Fix
+
+- **CU_Fix-Query-Payments-Applied_SAMP**: Se cambia el Query para los pagos aplicados en la validaicon con el cliente
+
+## 0.117.9 (2024-11-14)
+
+### Fix
+
+- **espacio**: se quita espacio
+- **quitar-validacion**: se quita validacion de cat_usocfdi_sat_id porque no se envia desde el front
+
 ## 0.117.8 (2024-11-14)
 
 ### Fix
