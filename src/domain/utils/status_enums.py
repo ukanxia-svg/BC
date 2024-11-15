@@ -240,3 +240,13 @@ class CustomerAddressStatus(Enum):
         obj._value_ = id
         obj.descripcion = descripcion
         return obj
+
+@unique
+class Taxes(Enum):
+    EXENTO = ("01905718-6b15-74a1-af21-3b40e607b4dd", "EXENTO")
+
+    def __new__(cls, id, descripcion):
+        obj = object.__new__(cls)
+        obj._value_ = id
+        obj.descripcion = descripcion
+        return obj
