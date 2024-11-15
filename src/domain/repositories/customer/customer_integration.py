@@ -8,6 +8,7 @@ from domain.entities.catalogs.cat_municipalities import CatMunicipalities
 from domain.entities.catalogs.cat_neighborhoods import CatNeighborhoods
 from domain.entities.catalogs.cat_states import CatStates
 from domain.entities.catalogs.cat_zips import CatZips
+from domain.entities.customers.customer_address import CustomerAddress
 from domain.entities.customers.customer_address_integration_preference import CustomerAddressIntegrationPreference
 from domain.entities.customers.customer_name_regimenfiscal import CustomerNameRegimenFiscal
 from domain.entities.customers.customer_names import CustomerNames
@@ -15,7 +16,7 @@ from domain.entities.customers.customer_names_integration_preference import Cust
 from domain.entities.customers.customer_address_integration import CustomerAddressIntegration
 from domain.entities.customers.customer_names_integration import CustomerNamesIntegration, CustomerNamesRegimenIntergation
 from domain.entities.customers.customers_integration import CustomerAccountsIntegration, CustomersIntegration, SharedCustomersIntegration
-from domain.utils.status_enums import Generico, StatusCustomerNames
+from domain.utils.status_enums import CustomerAddressStatus, StatusCustomerNames
 from uuid_extensions import uuid7
 
 
@@ -296,6 +297,64 @@ class CustomerAddressIntegrationRepository:
             locality=customer_address.locality,
             zip_code=customer_address.zip_code,
             neighborhood=customer_address.neighborhood
+        )
+        self.session_manager.session.execute(query)
+        self.session_manager.session.flush()
+    
+    def create_parent_customer_address(self, customer_address: CustomerAddressIntegration):
+        parent_address = CustomerAddress(
+            customer_address_id=customer_address.customer_address_integration_id,
+            customer_name_id=customer_address.customer_name_integration_id,
+            street=customer_address.street,
+            outdoor_number=customer_address.outdoor_number,
+            indoor_number=customer_address.indoor_number,
+            neighborhood=customer_address.neighborhood,
+            zip_code=customer_address.zip_code,
+            locality=customer_address.locality,
+            borough=customer_address.borough,
+            cat_region_id=customer_address.cat_region_id,
+            cat_country_id=customer_address.cat_country_id,
+            cat_state_id=customer_address.cat_state_id,
+            cat_city_id=customer_address.cat_city_id,
+            cat_municipality_id=customer_address.cat_municipality_id,
+            cat_zip_id=customer_address.cat_zip_id,
+            cat_neighborhood_id=customer_address.cat_neighborhood_id,
+            cat_customer_address_type_id=customer_address.cat_customer_address_type_id,
+            state=customer_address.state,
+            country=customer_address.country,
+            object_status_id=CustomerAddressStatus.INACTIVO.value,
+            created_at=customer_address.created_at,
+            created_by=customer_address.created_by,
+            subsidiary_id=customer_address.subsidiary_id
+        )
+        self.session_manager.session.add(parent_address)
+        self.session_manager.session.flush()
+
+    def update_parent_customer_address(self, customer_address: CustomerAddressIntegration):
+        query = update(CustomerAddress).where(
+            CustomerAddress.customer_address_id == customer_address.customer_address_integration_id).values(
+                customer_name_id=customer_address.customer_name_integration_id,
+                street=customer_address.street,
+                outdoor_number=customer_address.outdoor_number,
+                indoor_number=customer_address.indoor_number,
+                neighborhood=customer_address.neighborhood,
+                zip_code=customer_address.zip_code,
+                locality=customer_address.locality,
+                borough=customer_address.borough,
+                cat_region_id=customer_address.cat_region_id,
+                cat_country_id=customer_address.cat_country_id,
+                cat_state_id=customer_address.cat_state_id,
+                cat_city_id=customer_address.cat_city_id,
+                cat_municipality_id=customer_address.cat_municipality_id,
+                cat_zip_id=customer_address.cat_zip_id,
+                cat_neighborhood_id=customer_address.cat_neighborhood_id,
+                cat_customer_address_type_id=customer_address.cat_customer_address_type_id,
+                state=customer_address.state,
+                country=customer_address.country,
+                object_status_id=CustomerAddressStatus.INACTIVO.value,
+                updated_by=customer_address.updated_by,
+                updated_at=customer_address.updated_at,
+                subsidiary_id=customer_address.subsidiary_id
         )
         self.session_manager.session.execute(query)
         self.session_manager.session.flush()
