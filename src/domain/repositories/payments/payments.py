@@ -33,8 +33,9 @@ from domain.utils.data_sanitization_utils import formattedStartEndDate
 from domain.utils.paginate import paginate
 from domain.utils.requests import RequestRPaymentInvoice
 import logging
-from domain.utils.constants import TZ, WITHOUT_FOLIO, WITHOUT_CONTRACT
+from domain.utils.constants import MAX_ROWS, TZ, WITHOUT_FOLIO, WITHOUT_CONTRACT
 from sqlalchemy import Boolean
+from domain.utils.responses import PaginationTest
 from domain.utils.status_enums import Facturas, Pagos
 from domain.utils.response_message import ErrorMessage
 
@@ -334,12 +335,13 @@ class PaymentRepository:
         .join(Customers, Customers.customer_id == Payment.customer_id)
         .join(CustomersIntegration, CustomersIntegration.customer_integration_id == Payment.customer_integration_id, isouter=True)
         .join(Subsidiaries, Subsidiaries.subsidiary_id == Payment.subsidiary_id)
+        .join(Company, Company.company_id == Payment.company_id)
         .join(CatTaxes, CatTaxes.cat_tax_id == Payment.cat_tax_id)
         .join(CatFormaPagoSat, CatFormaPagoSat.cat_formapago_sat_id == Payment.cat_formapago_sat_id)
         .join(CatBankingInstitution, CatBankingInstitution.cat_banking_institution_id == Payment.cat_banking_institution_id)
         .join(CatMonedaSat, CatMonedaSat.cat_moneda_sat_id == Payment.cat_moneda_sat_id)
         .join(ObjectStatus, ObjectStatus.object_status_id == Payment.object_status_id)
-        .join(CatStatus, CatStatus.cat_status_id == ObjectStatus.cat_status)
+        .join(CatStatus, CatStatus.cat_status_id == ObjectStatus.cat_status_id)
         .join(ConceptPayment, ConceptPayment.cat_concept_payment_id == Payment.cat_concept_payment_id)
         )
 
@@ -426,6 +428,27 @@ class PaymentRepository:
             
             if filters_payment.uuid_postmark: 
                 query = query.where(ElectronicPostmark.cfdi_id == filters_payment.uuid_postmark)
+
+        pagination = PaginationTest(
+            session=self.session,
+            query=query,
+            page=int(filters_payment.page if filters_payment.page else 1),
+            per_page=int(filters_payment.max_rows if filters_payment.max_rows else MAX_ROWS),
+        )
+
+        payments_rows = [payments._asdict() for payments in pagination.items]
+
+        return {
+            "total_records": pagination.total_records,
+            "page": pagination.page,
+            "per_page": pagination.per_page,
+            "total_pages": pagination.total_pages,
+            "next_page": pagination.next_page,
+            "prev_page": pagination.prev_page,
+            "has_next": pagination.has_next,
+            "has_prev": pagination.has_prev,
+            "data": payments_rows
+        }
 
 
 class PaymentBankDepositRepository:
