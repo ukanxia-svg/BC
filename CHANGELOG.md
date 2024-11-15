@@ -1,3 +1,11 @@
+## 0.119.3 (2024-11-15)
+
+### Fix
+
+- **fix-round**: fix round
+- **ajuste-decimales**: ajuste decimales
+- **ajuste-decimales**: ajuste de decimales
+
 ## 0.119.2 (2024-11-15)
 
 ### Fix
