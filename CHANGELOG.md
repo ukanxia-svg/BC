@@ -1,3 +1,51 @@
+## 0.119.3 (2024-11-15)
+
+### Fix
+
+- **fix-round**: fix round
+- **ajuste-decimales**: ajuste decimales
+- **ajuste-decimales**: ajuste de decimales
+
+## 0.119.2 (2024-11-15)
+
+### Fix
+
+- **CU_Fix-Customer-Account_SAMP**: Ajuste de limite en consulta cliente / fix consulta pagos
+
+## 0.119.1 (2024-11-15)
+
+### Fix
+
+- **CU_Fix_Query-Customer-Account_SAMP**: Fix Consulta Pagos / Paginacion
+
+## 0.119.0 (2024-11-15)
+
+### Feat
+
+- la direccion asociada a una RS de un cliente hijo se asocia con la RS en el cliente padre
+
+### Fix
+
+- bug, se actualiza el id de sucursal en direcciones
+
+## 0.118.2 (2024-11-15)
+
+### Fix
+
+- se muestra informacion adicional de la excepcion lanzada cuando no se genera el token de descarga
+
+## 0.118.1 (2024-11-15)
+
+### Fix
+
+- **ajuste-en-iva-exento,-ajuste-en-forma-de-pago**: ajuste iva exento y forma pago
+
+## 0.118.0 (2024-11-14)
+
+### Feat
+
+- **ds-protobus**: se cambia la version de ds-protobus
+
 ## 0.117.13 (2024-11-14)
 
 ### Fix
