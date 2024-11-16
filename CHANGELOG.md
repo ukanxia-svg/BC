@@ -1,3 +1,13 @@
+## 0.120.0 (2024-11-16)
+
+### Feat
+
+- **86dv6k0aq**: se agrega customer_integration_id
+
+### Fix
+
+- **add-space**: space is added
+
 ## 0.119.3 (2024-11-15)
 
 ### Fix
