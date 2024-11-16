@@ -263,6 +263,7 @@ def create_credit_note(data, context):
                             return Ok(f"{OkMessage.CREDIT_NOTE_SUCCESS.value}: {str(tracking)}")
                         else:
                             return Err(f"{ErrorCode.UNEXPECTED_ERROR.value}: {str(tracking)}")
+                        
     except Exception as e:
         logger.error(e)
         return Err(ErrorCode.UNEXPECTED_ERROR.value)
