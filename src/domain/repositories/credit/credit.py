@@ -160,6 +160,9 @@ class CreditNoteRepository:
         if filter.customer_ids != None:
             customer_ids_list = [customer_id.strip() for customer_id in filter.customer_ids.split(",")]
             query = query.where(CreditNote.customer_id.in_(customer_ids_list))
+        if filter.customer_integration_ids != None:
+            customer_integration_ids_list = [customer_integration_id.strip() for customer_integration_id in filter.customer_integration_ids.split(",")]
+            query = query.where(CreditNoteFixedData.customer_integration_id.in_(customer_integration_ids_list))
         if filter.client_names != None:
             client_names_list = [name.strip() for name in filter.client_names.split(",")]
             query = query.where(Customers.name.in_(client_names_list))

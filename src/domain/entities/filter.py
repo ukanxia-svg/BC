@@ -69,8 +69,7 @@ class FilterBillingCreditNotes(BaseModel):
     page_size: Optional[int] = Field(default=0)
     customer_id: Optional[uuid.UUID] = Field(default=None)
     company_id: Optional[uuid.UUID] = Field(default=None)
-    
-
+    customer_integration_id: Optional[uuid.UUID] = Field(default=None)
 class UpdateCustomer(BaseModel):
     associate: Optional[bool] = Field(default=0)
     payment_id: Optional[uuid.UUID] = Field(default=None)
@@ -110,6 +109,7 @@ class FilterCreditNotes(BaseModel):
     subsidiary_id: Optional[uuid.UUID] = Field(default=None)
     page: Optional[int] = Field(default=0)
     page_size: Optional[int] = Field(default=0)
+    customer_integration_ids: Optional[str] = Field(default=None)
 
 
 class FilterInvoiceForCFDIRelationship(BaseModel):
