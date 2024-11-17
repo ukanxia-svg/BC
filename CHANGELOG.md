@@ -1,3 +1,13 @@
+## 0.121.0 (2024-11-17)
+
+### Feat
+
+- **calculos-y-validacion**: calculos de json de salida y validacion de electronic posrmark
+
+### Fix
+
+- **query-de-las-facturas-relacionadas**: Se cambia un where
+
 ## 0.120.1 (2024-11-17)
 
 ### Fix
