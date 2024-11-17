@@ -1,3 +1,19 @@
+## 0.120.1 (2024-11-17)
+
+### Fix
+
+- **CU_Query_Customer-Account_SAMP**: Se añade el coalesce a los campos de name y short_name
+
+## 0.120.0 (2024-11-16)
+
+### Feat
+
+- **86dv6k0aq**: se agrega customer_integration_id
+
+### Fix
+
+- **add-space**: space is added
+
 ## 0.119.3 (2024-11-15)
 
 ### Fix
