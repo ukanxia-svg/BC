@@ -1172,13 +1172,13 @@ class  InvoiceRepository(BaseRepository):
             )
             .where(
                 ElectronicPostmark.operation_type == "ALTA",
-                ElectronicPostmark.uuid_postmark != None
+                ElectronicPostmark.uuid_postmark != None,
+                ElectronicPostmark.object_status_id == Generico.ACTIVO.value
             )
             .outerjoin(CatTaxesIva, Invoices.iva_cat_taxes_id == CatTaxesIva.cat_tax_id)
             .outerjoin(CatTaxesIeps, InvoiceDetails.ieps_cat_taxes_id == CatTaxesIeps.cat_tax_id)
             .outerjoin(CatTaxesWithheldIva, InvoiceDetails.withheld_iva_cat_taxes_id == CatTaxesWithheldIva.cat_tax_id)
             .where(
-                (CatRegimenfiscalSat.object_status_id == Generico.ACTIVO.value) &
                 ((Invoices.object_status_id == Facturas.PENDIENTE_DE_PAGO.value) |
                 (Invoices.object_status_id == Facturas.PAGADA_PARCIALMENTE.value))
             )
