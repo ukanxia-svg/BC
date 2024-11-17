@@ -45,7 +45,7 @@ from domain.utils.data_sanitization_utils import deep_type_to_string
 from domain.utils.get_zip_code import get_zipcode
 from domain.utils.replace_to_str import replace_none, replace_to_str
 from domain.utils.response_message import OkMessage
-from domain.utils.rounder import round_up
+from domain.utils.rounder import round_up, round_up_totals, safe_decimal
 from domain.utils.status_enums import DocumentTypes, Facturas, NotasDeCredito
 from infrastructure.session_manager import SessionManager
 from application.actions.custom_action import register_action
@@ -377,7 +377,7 @@ def create_data_set_send(
             traslado_concepto_body_set.append(TrasladoCreditNote(
                 tasa_cuota=str(iva_entity.tax_number),
                 base=str((Decimal(detail.get("subtotal", 0)) * Decimal(detail.get("quantity", 0))).quantize(decimales, rounding=ROUND_HALF_UP)),
-                importe=str(round_up(Decimal(float(iva_entity.tax_number) * float(detail.get("quantity")) * float(detail.get("subtotal"))), decimals=2)),
+                importe=f'{Decimal(detail.get("iva_amount")):.2f}',
                 factor="Tasa",
                 impuesto="002",
                 codigo_multiple="TrasladoConcepto",
@@ -444,8 +444,14 @@ def create_data_set_send(
         
         traslado_header_set = TrasladoCreditNote(
             tasa_cuota=str(iva_entity.tax_number),
-            base=str(credit_note.subtotal),
-            importe=str(round_up(Decimal(credit_note.iva_amount), decimals=2)),
+            base = str(
+                round_up_totals(
+                    safe_decimal(credit_note.subtotal) +
+                    safe_decimal(credit_note.ieps_amount) -
+                    safe_decimal(credit_note.amount_retained)
+                )
+            ),
+            importe=str(round_up_totals(safe_decimal(credit_note.iva_amount))),
             factor="Tasa",
             impuesto="002",
             codigo_multiple="TrasladoConcepto"
