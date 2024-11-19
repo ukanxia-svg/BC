@@ -96,7 +96,7 @@ class FilteredContractRepository(BaseRepository):
 
         if no_contract_invoices:
             results.append({
-                'contract_id': 'sin_contrato',
+                'contract_id': '',
                 'contract_short_name': 'SIN CONTRATO',
                 'invoices': no_contract_invoices
             })

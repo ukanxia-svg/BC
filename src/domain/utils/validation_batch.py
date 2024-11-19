@@ -229,6 +229,36 @@ fieldcounter = 0
 # ##################################################################################################################################################
 # ##################################################################################################################################################
 
+from sqlmodel import SQLModel
+
+
+
+def serialize_sqlmodel_obj(obj):
+    """
+    Recursively serializes SQLModel instances using Pydantic's .dict() method.
+    Handles nested structures and standard data types.
+    """
+    if isinstance(obj, list):
+        return [serialize_sqlmodel_obj(item) for item in obj]
+    elif isinstance(obj, dict):
+        return {key: serialize_sqlmodel_obj(value) for key, value in obj.items()}
+    elif isinstance(obj, SQLModel):
+        return obj.model_dump()
+    else:
+        return obj
+
+
+def clean_data(data):
+    if isinstance(data, list):
+        return [clean_data(item) for item in data]
+    elif isinstance(data, dict):
+        return {
+            k: clean_data(v)
+            for k, v in data.items()
+            if k != '_sa_instance_state' and not k.startswith('_')
+        }
+    else:
+        return data
 
 
 
@@ -1101,6 +1131,7 @@ def validate_field(field_name, record, session, record_errors, data_storage={}, 
                 "short_name": (operators.eq, clean_record_value(record.get("ID"))),
                 "object_status_id": (
                     operators.eq,
+                    
                     "01905186-4fed-7080-aeee-9c71a939f69a",
                     # "01905186-4ff0-7041-93a3-404eff394ff9",
 
@@ -2214,17 +2245,17 @@ def batch_validation(session, data, errors):
         validate_observations(record, record_errors)
 
         validate_solicitafact(record, record_errors)
-
         if record_errors:
             errors.append({
                 'IDx': record.get('ID'),
                 'errors': record_errors
             })
-        else:
-            errors.append({
-                'IDy': record.get('ID'),
-                'errors': {},
-            })
+        # else:
+        #     errors.append({
+        #         'IDy': record.get('ID'),
+        #         'errors': {},                
+        #     })
+
 
         data_storage_list.append({
             'IDz': record.get('ID'),
@@ -2234,6 +2265,9 @@ def batch_validation(session, data, errors):
         logger.error(f"Terminó de procesar el registro - ID: {record.get('ID')}")
         # logger.debug(f"Errores para este registro: {record_errors}")
         logger.info(f"Datos almacenados para este registro : \n RECORD_DATA_STORAGE: {record_data_storage}")
+
+    data_storage_list = clean_data(data_storage_list)
+    errors = clean_data(errors)
 
     logger.critical(f'XXXX- DATA STORAGE LIST: {data_storage_list}')
     return {'errors': errors, 'data_storage': data_storage_list}

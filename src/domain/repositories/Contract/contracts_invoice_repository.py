@@ -45,7 +45,7 @@ class ContractsInvoiceRepository(BaseRepository):
         return formatted_results
 
     def delete_and_reinsert_invoices(self, invoice_ids: List[str], contract_origin: str, contract_destiny: str):
-        if contract_origin == 'sin_contrato':
+        if not contract_origin:
             contract_origin = None
             invoices_to_move = self.session_manager.session.query(Invoices).filter(
                 Invoices.invoice_id.in_(invoice_ids)
