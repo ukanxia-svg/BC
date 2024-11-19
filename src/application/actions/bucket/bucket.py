@@ -73,4 +73,4 @@ def generate_token_for_download(data, context):
         token = create_download_jwt(new_data, verification)
         return Ok(token)
     except Exception as e:
-        return Err(f"Error: {ErrorCode.INVALID_DATA.value}")
+        return Err(f"Error: {ErrorCode.INVALID_DATA.value}: {str(e)}")

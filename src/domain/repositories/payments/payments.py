@@ -33,8 +33,9 @@ from domain.utils.data_sanitization_utils import formattedStartEndDate
 from domain.utils.paginate import paginate
 from domain.utils.requests import RequestRPaymentInvoice
 import logging
-from domain.utils.constants import TZ, WITHOUT_FOLIO, WITHOUT_CONTRACT
+from domain.utils.constants import MAX_ROWS, TZ, WITHOUT_FOLIO, WITHOUT_CONTRACT
 from sqlalchemy import Boolean
+from domain.utils.responses import PaginationTest
 from domain.utils.status_enums import Facturas, Pagos
 from domain.utils.response_message import ErrorMessage
 
@@ -304,7 +305,7 @@ class PaymentRepository:
             func.coalesce(CustomersIntegration.name, Customers.name).label("customer_name"),
             func.coalesce(CustomersIntegration.short_name, Customers.short_name).label("short_name"),
             Payment.subsidiary_id,
-            Subsidiaries.c.name.label("subsidiary_name"),
+            Subsidiaries.name.label("subsidiary_name"),
             Payment.company_id,
             Company.name.label("company_name"),
             Payment.payment_date,
@@ -334,21 +335,25 @@ class PaymentRepository:
         .join(Customers, Customers.customer_id == Payment.customer_id)
         .join(CustomersIntegration, CustomersIntegration.customer_integration_id == Payment.customer_integration_id, isouter=True)
         .join(Subsidiaries, Subsidiaries.subsidiary_id == Payment.subsidiary_id)
+        .join(Company, Company.company_id == Payment.company_id)
         .join(CatTaxes, CatTaxes.cat_tax_id == Payment.cat_tax_id)
         .join(CatFormaPagoSat, CatFormaPagoSat.cat_formapago_sat_id == Payment.cat_formapago_sat_id)
         .join(CatBankingInstitution, CatBankingInstitution.cat_banking_institution_id == Payment.cat_banking_institution_id)
         .join(CatMonedaSat, CatMonedaSat.cat_moneda_sat_id == Payment.cat_moneda_sat_id)
         .join(ObjectStatus, ObjectStatus.object_status_id == Payment.object_status_id)
-        .join(CatStatus, CatStatus.cat_status_id == ObjectStatus.cat_status)
+        .join(CatStatus, CatStatus.cat_status_id == ObjectStatus.cat_status_id)
         .join(ConceptPayment, ConceptPayment.cat_concept_payment_id == Payment.cat_concept_payment_id)
         )
 
         query = query.where(
             and_(
                 Payment.subsidiary_id == filters_payment.subsidiary_id,
-                Payment.s+object.in_(ObjectsValidate)
+                Payment.object_status_id.in_(ObjectsValidate)
             )
         )
+
+        if filters_payment.company_id:
+            query = query.where(Payment.company_id == filters_payment.company_id)
 
         if filters_payment.reference_bankfeed:
             query = query.where(Payment.reference_bankfeed.like(f"%{filters_payment.reference_bankfeed}%"))
@@ -358,19 +363,22 @@ class PaymentRepository:
                     filters_payment.date_init,
                     filters_payment.date_end,
                 )
-                query = query.where(Invoice.date_invoice.between(init, end))
+                query = query.where(Payment.payment_date.between(init, end))
         elif filters_payment.date_init:
             init, _ = formattedStartEndDate(filters_payment.date_init, None)
-            query = query.where(Invoice.date_invoice >= init)
+            query = query.where(Payment.payment_date >= init)
         elif filters_payment.date_end:
             _, end = formattedStartEndDate(None, filters_payment.date_end)
-            query = query.where(Invoice.date_invoice <= end)
+            query = query.where(Payment.payment_date <= end)
 
         if filters_payment.customer_integration_ids != []:
             query = query.where(Payment.customer_integration_id.in_(filters_payment.customer_integration_ids))
 
         if filters_payment.customers_ids != []:
-            query = query.where(Payment.customer_integration_id.in_(filters_payment.customers_ids))
+            query = query.where(
+                and_(
+                    Payment.customer_id.in_(filters_payment.customers_ids)),
+                    Payment.customer_integration_id.is_(None))
         
         if (
             filters_payment.folio_interface_init
@@ -408,7 +416,7 @@ class PaymentRepository:
                 query = query.where(Invoice.date_invoice <= end)
 
 
-            if (filters_payment.folio_invoice_init and filters_payment.folio_interface_end ):
+            if (filters_payment.folio_invoice_init and filters_payment.folio_invoice_end ):
                 query = query.where(
                     Invoice.folio.between(
                         int(filters_payment.folio_invoice_init),
@@ -423,6 +431,27 @@ class PaymentRepository:
             
             if filters_payment.uuid_postmark: 
                 query = query.where(ElectronicPostmark.cfdi_id == filters_payment.uuid_postmark)
+
+        pagination = PaginationTest(
+            session=self.session,
+            query=query,
+            page=int(filters_payment.page if filters_payment.page else 1),
+            per_page=int(filters_payment.max_rows if filters_payment.max_rows else MAX_ROWS),
+        )
+
+        payments_rows = [payments._asdict() for payments in pagination.items]
+
+        return {
+            "total_records": pagination.total_records,
+            "page": pagination.page,
+            "per_page": pagination.per_page,
+            "total_pages": pagination.total_pages,
+            "next_page": pagination.next_page,
+            "prev_page": pagination.prev_page,
+            "has_next": pagination.has_next,
+            "has_prev": pagination.has_prev,
+            "data": payments_rows
+        }
 
 
 class PaymentBankDepositRepository:

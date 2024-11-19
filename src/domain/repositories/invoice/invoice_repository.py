@@ -26,7 +26,7 @@ from domain.entities.payments.payments import Payment
 from domain.utils.responses import PaginationTest
 
 from ..base_repository import BaseRepository
-from domain.entities.filter import FilterBilling
+from domain.entities.filter import FilterBilling, FilterBillingCreditNotes
 from domain.entities.catalogs.cat_motivocancelacion_sat import CatMotivocancelacionSat
 from domain.entities.models import PaymentInvoice
 from domain.entities.credit.credit import CreditNote
@@ -1112,7 +1112,7 @@ class  InvoiceRepository(BaseRepository):
             "data": invoices_with_cancellation_status,
         }
 
-    def get_invoices_for_credit_notes(self, filter: FilterBilling):
+    def get_invoices_for_credit_notes(self, filter: FilterBillingCreditNotes):
         CatTaxesIva = aliased(CatTaxes, name="cat_taxes_iva")
         CatTaxesIeps = aliased(CatTaxes, name="cat_taxes_ieps")
         CatTaxesWithheldIva = aliased(CatTaxes, name="cat_taxes_withheld_iva")
@@ -1171,13 +1171,14 @@ class  InvoiceRepository(BaseRepository):
                 isouter=True
             )
             .where(
-                ElectronicPostmark.operation_type == "ALTA"
+                ElectronicPostmark.operation_type == "ALTA",
+                ElectronicPostmark.uuid_postmark != None,
+                ElectronicPostmark.object_status_id == Generico.ACTIVO.value
             )
             .outerjoin(CatTaxesIva, Invoices.iva_cat_taxes_id == CatTaxesIva.cat_tax_id)
             .outerjoin(CatTaxesIeps, InvoiceDetails.ieps_cat_taxes_id == CatTaxesIeps.cat_tax_id)
             .outerjoin(CatTaxesWithheldIva, InvoiceDetails.withheld_iva_cat_taxes_id == CatTaxesWithheldIva.cat_tax_id)
             .where(
-                (CatRegimenfiscalSat.object_status_id == Generico.ACTIVO.value) &
                 ((Invoices.object_status_id == Facturas.PENDIENTE_DE_PAGO.value) |
                 (Invoices.object_status_id == Facturas.PAGADA_PARCIALMENTE.value))
             )
@@ -1197,6 +1198,8 @@ class  InvoiceRepository(BaseRepository):
             query = query.where(Invoices.company_id == filter.company_id)
         if filter.customer_id is not None:
             query = query.where(Invoices.customer_id == filter.customer_id)
+        if filter.customer_integration_id:
+            query = query.where(InvoiceFixData.customer_integration_id == filter.customer_integration_id)
             
         per_page = int(filter.page_size) if filter.page_size > 0 else 15
         page = int(filter.page) if filter.page > 0 else 1

@@ -310,6 +310,7 @@ def customer_address_create(information, context):
                 )
             )
             customer_address_repo.customer_address_integration_add(data_customer_address)
+            customer_address_repo.create_parent_customer_address(data_customer_address)
             if preference == 'true':
                 preference_data = {
                     "customer_address_integration_preference_id": uuid7(),
@@ -349,6 +350,7 @@ def customer_address_update(information, context):
                 )
             )
             customer_address_repo.customer_address_integration_update(data_customer_address)
+            customer_address_repo.update_parent_customer_address(data_customer_address)
             if preference == 'true':
                 preference_data = {
                     "customer_address_integration_preference_id": uuid7(),

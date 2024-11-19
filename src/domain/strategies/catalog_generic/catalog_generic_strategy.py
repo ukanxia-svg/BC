@@ -65,3 +65,7 @@ class CatUsoCfdiSatFilterStrategy(CatalogFilterStrategy):
         if cat_regimenfiscal_sat_id:
             return query.join(RegimenfiscalUsocfdiSat, model_class.cat_usocfdi_sat_id == RegimenfiscalUsocfdiSat.cat_usocfdi_sat_id).where(RegimenfiscalUsocfdiSat.cat_regimenfiscal_sat_id == cat_regimenfiscal_sat_id)
         return query
+
+class CatFormaPagoSatFilterStrategy(CatalogFilterStrategy):
+    def apply_filters(self, query, catalog, model_class):
+        return query.where(model_class.formapago_sat.is_not(None))

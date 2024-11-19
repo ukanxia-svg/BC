@@ -1,3 +1,133 @@
+## 0.121.1 (2024-11-19)
+
+### Fix
+
+- **CU_Query-Payment-Applied_SAMP**: Ajuste compañia y fechas consulta pagos aplicados
+
+## 0.121.0 (2024-11-17)
+
+### Feat
+
+- **calculos-y-validacion**: calculos de json de salida y validacion de electronic posrmark
+
+### Fix
+
+- **query-de-las-facturas-relacionadas**: Se cambia un where
+
+## 0.120.1 (2024-11-17)
+
+### Fix
+
+- **CU_Query_Customer-Account_SAMP**: Se añade el coalesce a los campos de name y short_name
+
+## 0.120.0 (2024-11-16)
+
+### Feat
+
+- **86dv6k0aq**: se agrega customer_integration_id
+
+### Fix
+
+- **add-space**: space is added
+
+## 0.119.3 (2024-11-15)
+
+### Fix
+
+- **fix-round**: fix round
+- **ajuste-decimales**: ajuste decimales
+- **ajuste-decimales**: ajuste de decimales
+
+## 0.119.2 (2024-11-15)
+
+### Fix
+
+- **CU_Fix-Customer-Account_SAMP**: Ajuste de limite en consulta cliente / fix consulta pagos
+
+## 0.119.1 (2024-11-15)
+
+### Fix
+
+- **CU_Fix_Query-Customer-Account_SAMP**: Fix Consulta Pagos / Paginacion
+
+## 0.119.0 (2024-11-15)
+
+### Feat
+
+- la direccion asociada a una RS de un cliente hijo se asocia con la RS en el cliente padre
+
+### Fix
+
+- bug, se actualiza el id de sucursal en direcciones
+
+## 0.118.2 (2024-11-15)
+
+### Fix
+
+- se muestra informacion adicional de la excepcion lanzada cuando no se genera el token de descarga
+
+## 0.118.1 (2024-11-15)
+
+### Fix
+
+- **ajuste-en-iva-exento,-ajuste-en-forma-de-pago**: ajuste iva exento y forma pago
+
+## 0.118.0 (2024-11-14)
+
+### Feat
+
+- **ds-protobus**: se cambia la version de ds-protobus
+
+## 0.117.13 (2024-11-14)
+
+### Fix
+
+- **CU_Fix-Customer-Account_SAMP**: Se actualiza version protobus, corrige nomenclatura evento
+
+## 0.117.12 (2024-11-14)
+
+### Fix
+
+- **tracking-folio-y-uuid_portmark**: error si no viene tracking folio y las facturas se filtran si no traen uuid_postmark
+
+## 0.117.11 (2024-11-14)
+
+### Fix
+
+- Fix evento customers-account actualizacion ds-protobus 3.33.7
+- **CU_Fix-Evento-Update-Requitements_SAMP**: Fix evento customers-account actualizacion ds-protobus 3.33.7
+
+## 0.117.10 (2024-11-14)
+
+### Fix
+
+- **CU_Fix-Query-Payments-Applied_SAMP**: Se cambia el Query para los pagos aplicados en la validaicon con el cliente
+
+## 0.117.9 (2024-11-14)
+
+### Fix
+
+- **espacio**: se quita espacio
+- **quitar-validacion**: se quita validacion de cat_usocfdi_sat_id porque no se envia desde el front
+
+## 0.117.8 (2024-11-14)
+
+### Fix
+
+- **86dv694y3**: condicion si no trae datos de clientes que no se haga la nota y si no trae el tracking
+
+## 0.117.7 (2024-11-13)
+
+### Fix
+
+- **CU_Fix-Consulta-Pagare-Factura_SAMP**: Se corrige la consulta de Facturas en la Aplaciíon Pagare-Factura
+
+## 0.117.6 (2024-11-13)
+
+### Fix
+
+- Fix in CatFormaPagoSat catalog query
+
 ## 0.117.5 (2024-11-13)
 
 ### Fix

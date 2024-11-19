@@ -1,4 +1,9 @@
-from domain.strategies.catalog_generic.catalog_generic_strategy import CatClaveunidadSatFilterStrategy, CatInvoiceOperationClassFilterStrategy, CatInvoiceSubTypesFilterStrategy, CatInvoicingTypesFilterStrategy, CatUsoCfdiSatFilterStrategy, GeneralStatusFilterStrategy, SubsidiaryTaxesFilterStrategy
+from domain.strategies.catalog_generic.catalog_generic_strategy import (
+    CatClaveunidadSatFilterStrategy, CatInvoiceOperationClassFilterStrategy,
+    CatInvoiceSubTypesFilterStrategy, CatInvoicingTypesFilterStrategy,
+    CatUsoCfdiSatFilterStrategy, GeneralStatusFilterStrategy,
+    SubsidiaryTaxesFilterStrategy, CatFormaPagoSatFilterStrategy
+)
 
 
 class FilterStrategyFactory:
@@ -16,6 +21,8 @@ class FilterStrategyFactory:
             return CatInvoiceOperationClassFilterStrategy()
         if 'CatUsocfdiSat' in model_class_name:
             return CatUsoCfdiSatFilterStrategy()
+        if 'CatFormaPagoSat' in model_class_name:
+            return CatFormaPagoSatFilterStrategy()
         
         return GeneralStatusFilterStrategy()
 

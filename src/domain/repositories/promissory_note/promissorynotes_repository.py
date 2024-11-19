@@ -707,9 +707,6 @@ class PromissoryNoteRepository:
                 payed_amount = credit_note + payment
                 balance = payed_amount - promissory_note
 
-                if balance > subtotal:
-                    return Err(ErrorMessage.AMOUNT_TO_RELATE_EXCEED.value)
-
                 formatted_results.append(
                     {
                         "invoice_id": str(result.invoice_id),
