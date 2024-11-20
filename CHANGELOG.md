@@ -1,3 +1,9 @@
+## 0.122.1 (2024-11-20)
+
+### Refactor
+
+- se mejoran los mensajes de error al solicitar el token de descarga de archivos
+
 ## 0.122.0 (2024-11-19)
 
 ### Feat
