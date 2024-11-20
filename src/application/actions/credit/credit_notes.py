@@ -309,6 +309,7 @@ def create_data_set_send(
 
         description = None
         iva_amount_withheld = None
+        tasa_cuota_value = None
         impuestos = []
         related_cfdi = []
         importe_ieps = 0.0
@@ -412,11 +413,12 @@ def create_data_set_send(
                 vat_withheld_id = detail["withheld_iva_cat_taxes_id"]
                 vat_withheld_entity = repository.get_data_by_id(CatTaxes, vat_withheld_id)
                 retencion_arr_details.append(safe_decimal(detail.get("iva_amount_withheld")))
+                tasa_cuota_value = str(vat_withheld_entity.tax_number)
                 
                 retencion_body = RetencionCreditNote(
                     tasa_cuota=str(vat_withheld_entity.tax_number),
                     base=f"{Decimal(detail.get('subtotal')):.2f}",
-                    importe=str(round_up(float(detail.get("iva_amount_withheld")))),
+                    importe=str(round_up_totals(safe_decimal(credit_note.iva_amount_withheld))),
                     codigo_multiple="RetencionConcepto",
                     factor="Tasa",
                     impuesto="002"
@@ -469,20 +471,15 @@ def create_data_set_send(
                 impuestos.append(traslado_header_set)
 
         if whitheld_to_head:
-            retencion_arr_details = list(set(retencion_arr_details))
-            for retencion_whitheld in retencion_arr_details:
-                retencion_header_set = TrasladoCreditNote(
-                    tasa_cuota="",
-                    base="",
-                    factor="",
-                    # tasa_cuota=str(retencion_whitheld),
-                    # base=str(credit_note.subtotal),
-                    importe=str(round_up_totals(safe_decimal(credit_note.iva_amount_withheld))),
-                    # factor="Tasa",
-                    impuesto="002",
-                    codigo_multiple="TrasladoConcepto",
-                )
-                retencion.append(retencion_header_set)
+            retencion_header_set = TrasladoCreditNote(
+                tasa_cuota=tasa_cuota_value or str(vat_withheld_entity.tax_number), 
+                base =f"{Decimal(credit_note.subtotal):.2f}",
+                importe=str(round_up_totals(safe_decimal(credit_note.iva_amount_withheld))),
+                factor="Tasa",
+                impuesto="002",
+                codigo_multiple="TrasladoConcepto"
+            )
+            retencion.append(retencion_header_set)
     
         for invoice in credit_note_invoices:
             relation_type_id = credit_note.cat_tiporelacion_sat_id

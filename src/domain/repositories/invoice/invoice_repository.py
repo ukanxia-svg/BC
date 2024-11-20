@@ -1120,7 +1120,7 @@ class  InvoiceRepository(BaseRepository):
         query = (
             select(
                 Invoices.invoice_id.label("invoice_id"),
-                Invoices.folio,
+                InvoiceFixData.formatted_folio.label("folio"),
                 Invoices.customer_id,
                 Invoices.object_status_id,
                 Invoices.company_id,
@@ -1166,6 +1166,7 @@ class  InvoiceRepository(BaseRepository):
             .join(ObjectStatus, Invoices.object_status_id == ObjectStatus.object_status_id, isouter=True)
             .join(CatStatus, ObjectStatus.cat_status_id == CatStatus.cat_status_id, isouter=True)
             .join(InvoiceDetails, Invoices.invoice_id == InvoiceDetails.invoice_id, isouter=True)
+            .join(InvoiceFixData, Invoices.invoice_id == InvoiceFixData.invoice_id, isouter=True)
             .join(ElectronicPostmark, 
                 Invoices.invoice_id == ElectronicPostmark.cfdi_id, 
                 isouter=True
