@@ -1055,10 +1055,12 @@ class  InvoiceRepository(BaseRepository):
         date_end = datetime.strptime(filters.date_end, "%d/%m/%Y").date() if filters.date_end else None
 
         # Aplica las condiciones según la disponibilidad de las fechas
-        if date_init or date_end:
-            date_init = (date_init if date_init else datetime.now().date())
-            date_end = (date_end if date_end else datetime.now().date())
+        if date_init and date_end:
             query = query.where(func.date(Invoices.date_invoice).between(date_init, date_end))
+        elif date_init:
+            query = query.where(Invoices.date_invoice == date_init)
+        elif date_end:
+            query = query.where(Invoices.date_invoice == date_end)
 
         if filters.folio_interface_init and filters.folio_interface_end:
                     query = query.where(

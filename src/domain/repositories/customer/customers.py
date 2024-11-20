@@ -646,9 +646,9 @@ class CustomerRepository:
 
         if filter_customer.action_type:
             columns =[
-                "customer_id","customer_id_principal","customer_integration_id", "name",
-                "short_name", "short_name_principal", "reference_key"
-            ]
+            "customer_id","customer_id_principal","customer_integration_id", "name",
+             "short_name", "short_name_principal", "reference_key"
+        ]
 
         query = (
             select(
@@ -684,10 +684,11 @@ class CustomerRepository:
                     SharedCustomersIntegration.customer_integration_id == CustomersIntegration.customer_integration_id,
                     SharedCustomersIntegration.subsidiary_id == filter_customer.subsidiary_id
                     )
+
             )
             .join(
                 CustomerNamesIntegrationPreferences,
-                CustomerNamesIntegrationPreferences.customer_integration_id == SharedCustomersIntegration.customer_integration_id, isouter=True
+                CustomerNamesIntegrationPreferences.customer_integration_id == SharedCustomersIntegration.customer_integration_id
             )
             .join(
                 CustomerNamesIntegration, 
@@ -695,33 +696,33 @@ class CustomerRepository:
                     CustomerNamesIntegration.customer_name_integration_id == CustomerNamesIntegrationPreferences.customer_name_integration_id,
                     CustomerNamesIntegration.subsidiary_id == filter_customer.subsidiary_id,
                     CustomerNamesIntegration.object_status_id == StatusCustomerNames.ACTIVO.value
-                ), isouter=True
+                )
             )
             .join(
                 CustomerNamesRegimenIntergation,
                 and_(CustomerNamesRegimenIntergation.customer_name_integration_id == CustomerNamesIntegration.customer_name_integration_id,
-                     CustomerNamesRegimenIntergation.is_preference== True), isouter=True
+                     CustomerNamesRegimenIntergation.is_preference== True)
             )
             .join(
                 CatRegimenfiscalSat,
-                CatRegimenfiscalSat.cat_regimenfiscal_sat_id == CustomerNamesRegimenIntergation.cat_regimenfiscal_sat_id, isouter=True
+                CatRegimenfiscalSat.cat_regimenfiscal_sat_id == CustomerNamesRegimenIntergation.cat_regimenfiscal_sat_id
             )
             .join(
                 CustomerAccountsIntegration,
-                CustomerAccountsIntegration.customer_integration_id == SharedCustomersIntegration.customer_integration_id, isouter=True
+                CustomerAccountsIntegration.customer_integration_id == SharedCustomersIntegration.customer_integration_id
             )
             .join(
                 CustomerAddressIntegrationPreference,
                 and_(
                     CustomerAddressIntegrationPreference.customer_name_integration_id == CustomerNamesIntegration.customer_name_integration_id,
                     CustomerAddressIntegrationPreference.subsidiary_id == filter_customer.subsidiary_id
-                    ), isouter=True
+                    )
             )
             .join(
                 CustomerAddressIntegration,
                 and_(
                     CustomerAddressIntegration.customer_address_integration_id == CustomerAddressIntegrationPreference.customer_address_integration_id,
-                    CustomerAddressIntegration.object_status_id == CustomerAddressStatus.ACTIVO.value), isouter=True
+                    CustomerAddressIntegration.object_status_id == CustomerAddressStatus.ACTIVO.value)
             )
             .join(
                 CatCountries, CatCountries.cat_country_id == CustomerAddressIntegration.cat_country_id, isouter=True
@@ -745,6 +746,8 @@ class CustomerRepository:
             )
         )
 
+        query = query.where(SharedCustomersIntegration.object_status_id.in_(filter_customer.object_status_ids))
+        query = query.where(CustomersIntegration.customer_id.isnot(None))
 
         if filter_customer.subsidiary_id:
             query = query.where(SharedCustomersIntegration.subsidiary_id == filter_customer.subsidiary_id)
@@ -765,12 +768,9 @@ class CustomerRepository:
         query = query.limit(MAX_ROWS)
 
         results = self.session_manager.session.exec(query).all()
-        print("\n\n Results: \n")
-        print(results)
-        
+
         results_view = [{col: getattr(row, col) for col in columns} for row in results]
 
-        print("\n\n ACCOUNT \n\n")
         return results_view
 
 
