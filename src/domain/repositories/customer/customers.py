@@ -745,6 +745,8 @@ class CustomerRepository:
             )
         )
 
+        query = query.where(SharedCustomersIntegration.object_status_id.in_(filter_customer.object_status_ids))
+        query = query.where(CustomersIntegration.customer_id.isnot(None))
 
         if filter_customer.subsidiary_id:
             query = query.where(SharedCustomersIntegration.subsidiary_id == filter_customer.subsidiary_id)
@@ -765,12 +767,9 @@ class CustomerRepository:
         query = query.limit(MAX_ROWS)
 
         results = self.session_manager.session.exec(query).all()
-        print("\n\n Results: \n")
-        print(results)
-        
+
         results_view = [{col: getattr(row, col) for col in columns} for row in results]
 
-        print("\n\n ACCOUNT \n\n")
         return results_view
 
 
