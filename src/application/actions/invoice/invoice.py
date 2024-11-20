@@ -1223,6 +1223,7 @@ def document_cancellation(data, context):
 
                 data["general_cancellation_data"]["request_id"] = electronic_postmark[0]["tracking_folio"]
                 data["interfactura_cancellation_data"]["sat_uuid"] = result["uuid_postmark"]
+                data["interfactura_cancellation_data"]["sociedad_emisora_uuid"] = result["company_id"]
                 data["interfactura_cancellation_data"]["cancellation_reason"] = result["cat_motivo_cancelacion"] if \
                     result["cat_motivo_cancelacion"] else ""
 
@@ -1280,21 +1281,22 @@ def check_postmark_out(data, context):
                 result = cfdis_repository.get_cfdi_related_documents(data, CreditNote)
             case _:
                 return Err(ErrorCode.NOT_SUPPORTED_DOCUMENT.value)
-
-        if (result):
-            json = {
-                "cancellation_type": "SUST",
-                "general_cancellation_data": {
-                    "document_uuid": data.get("cfdi_id"),
-                },
-                "interfactura_cancellation_data": {
-                    "sat_uuid": data.get("uuid_postmark"),
-                    "sociedad_emisora_uuid": result["issuing_company_id"],
-                    "type_doc_uuid": data.get("cat_document_type_id"),
-                    "cancellation_reason_uuid": "019051f1-c331-7134-94a3-ad53da1a9249",
-                    "new_uuid_sat": result["new_uuid_sat"]
-                }
+            
+        if not result:
+            return Err(ErrorCode.NOT_SUPPORTED_DOCUMENT.value)
+        
+        json = {
+            "cancellation_type": "SUST",
+            "general_cancellation_data": {
+                "document_uuid": data.get("cfdi_id"),
+            },
+            "interfactura_cancellation_data": {
+                "sat_uuid": data.get("uuid_postmark"),
+                "sociedad_emisora_uuid": result["company_id"],
+                "type_doc_uuid": data.get("cat_document_type_id"),
+                "cancellation_reason_uuid": "019051f1-c331-7134-94a3-ad53da1a9249",
+                "new_uuid_sat": result["new_uuid_sat"]
             }
-            response = document_cancellation(json, context)
-
+        }
+        response = document_cancellation(json, context)
         return response
