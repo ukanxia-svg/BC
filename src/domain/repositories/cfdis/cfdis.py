@@ -50,7 +50,7 @@ class CFDIRepository:
         issuing_company_id = self.session_manager.session.exec(query).first()
         
         return {
-            "issuing_company_id": issuing_company_id,
+            "company_id": current_document.company_id,
             "new_uuid_sat": new_uuid,
         }
 
@@ -104,5 +104,6 @@ class CFDIRepository:
 
             return {
                 "uuid_postmark": electronic_postmark,
+                "company_id": current_document.company_id,
                 "cat_motivo_cancelacion": cat_motivo_cancelacion.motivocancelacion_sat
             }

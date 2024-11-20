@@ -1,3 +1,21 @@
+## 0.122.1 (2024-11-20)
+
+### Refactor
+
+- se mejoran los mensajes de error al solicitar el token de descarga de archivos
+
+## 0.122.0 (2024-11-19)
+
+### Feat
+
+- **Cambios-de-sociedad_emisora_uuid-para**: la cancelacion
+
+## 0.121.1 (2024-11-19)
+
+### Fix
+
+- **CU_Query-Payment-Applied_SAMP**: Ajuste compañia y fechas consulta pagos aplicados
+
 ## 0.121.0 (2024-11-17)
 
 ### Feat
