@@ -1405,7 +1405,7 @@ class  InvoiceRepository(BaseRepository):
             for policy in results
         ]
 
-    def invoice_update_by_postmark(self, cfdi_id, folio, user):
+    def invoice_update_by_postmark(self, cfdi_id, folio, user, operation_type):
         table = Invoices
         query_builder = QueryBuilder(table)
         query_builder.add_select_columns(Invoices.invoice_id, Invoices)
@@ -1423,7 +1423,8 @@ class  InvoiceRepository(BaseRepository):
                 invoice_instance.folio = folio
                 invoice_instance.updated_at = pendulum.now(tz=TZ)
                 invoice_instance.updated_by = user
-                invoice_instance.object_status_id = Facturas.PENDIENTE_DE_PAGO.value
+                invoice_instance.object_status_id = (Facturas.CANCELADO.value if operation_type == "BAJA" 
+                                                     else Facturas.PENDIENTE_DE_PAGO.value)
 
         self.session_manager.session.commit()
         query = query_builder.build()
