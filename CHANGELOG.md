@@ -1,3 +1,11 @@
+## 0.122.3 (2024-11-20)
+
+## 0.122.2 (2024-11-20)
+
+### Fix
+
+- **Cambios-de-estatus-despues-del**: timbrado
+
 ## 0.122.1 (2024-11-20)
 
 ### Refactor
