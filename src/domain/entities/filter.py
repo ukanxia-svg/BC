@@ -245,6 +245,7 @@ class FilterContractsByCompanyClientYear(BaseModel):
     year: Optional[str] = Field(default=None)  
     contract_id: Optional[uuid.UUID] = Field(default=None)
     short_name: Optional[uuid.UUID] = Field(default=None)
+    customer_integration_id: Optional [uuid.UUID] = Field(default=None)
 
 class FilterContractsInvoiceByInvoiceId(BaseModel):
     contract_id: Optional[uuid.UUID] = Field(default=None)

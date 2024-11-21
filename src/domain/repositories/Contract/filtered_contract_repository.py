@@ -29,12 +29,21 @@ class FilteredContractRepository(BaseRepository):
         self.session_manager = session
 
     def get_contracts_by_company_client_year(self, filter: FilterContractsByCompanyClientYear):
-        if filter.company_id and filter.customer_id and filter.year and filter.subsidiary_id:
+        if filter.company_id and filter.customer_id and filter.year and filter.subsidiary_id and filter.customer_integration_id:
             stmt_contracts = select(Contract).where(
                 Contract.customer_id == filter.customer_id,
                 Contract.company_id == filter.company_id,
                 Contract.subsidiary_id == filter.subsidiary_id,
-                 Contract.year == filter.year
+                Contract.year == filter.year,
+                Contract.customer_integration_id == filter.customer_integration_id
+
+            )
+        elif filter.company_id and filter.customer_id and filter.year and filter.subsidiary_id :
+            stmt_contracts = select(Contract).where(
+                Contract.customer_id == filter.customer_id,
+                Contract.company_id == filter.company_id,
+                Contract.subsidiary_id == filter.subsidiary_id,
+                Contract.year == filter.year,
             )
 
             results_contracts = self.session_manager.session.exec(stmt_contracts).all()
@@ -96,7 +105,7 @@ class FilteredContractRepository(BaseRepository):
 
         if no_contract_invoices:
             results.append({
-                'contract_id': '',
+                'contract_id': 'sin_contrato',
                 'contract_short_name': 'SIN CONTRATO',
                 'invoices': no_contract_invoices
             })
@@ -140,6 +149,11 @@ class FilteredContractRepository(BaseRepository):
                     InvoiceFixData.invoice_id == invoice.invoice_id
                 )
             ).first()
+            customer_integration_id = self.session_manager.session.exec(
+                select(InvoiceFixData.customer_integration_id).where(
+                    InvoiceFixData.invoice_id == invoice.invoice_id
+                )
+            ).first()
 
             result_set.append({
                 'invoice_id': invoice.invoice_id,
@@ -148,7 +162,9 @@ class FilteredContractRepository(BaseRepository):
                 'objecto_status_id_short_name': object_status_name_result,
                 'cat_invoice_type_short_name': cat_invoice_type_name,
                 'cat_invoice_subcategory_short_name': cat_invoice_subcategory_name,
-                'cat_payment_invoice_short_name': cat_payment_invoice_name
-            })
+                'cat_payment_invoice_short_name': cat_payment_invoice_name,
+                'customer_integration_id': customer_integration_id
 
+            })
+        print('result_set',result_set)
         return result_set
