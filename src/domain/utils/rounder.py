@@ -1,14 +1,12 @@
 import math
-from decimal import Decimal, ROUND_HALF_UP
-
+from decimal import Decimal, ROUND_HALF_UP, InvalidOperation
 
 def round_up(number, decimals=0):
     if isinstance(number, str):
         number = float(number)
     
     factor = 10 ** decimals
-    
-    return math.ceil(number * factor * 2) / (factor * 2)
+    return math.ceil(number * factor) / factor
 
 def to_fixed(number):
     if isinstance(number, str):
@@ -23,3 +21,9 @@ def round_up_totals(number):
     value_rounded = round_up(valor_decimal,4)
     valor_decimal = Decimal(str(value_rounded))
     return valor_decimal.quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)  
+
+def safe_decimal(value, default=0):
+    try:
+        return Decimal(value)
+    except (InvalidOperation, TypeError, ValueError):
+        return Decimal(default)

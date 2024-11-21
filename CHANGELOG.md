@@ -1,3 +1,496 @@
+## 0.123.0 (2024-11-21)
+
+### Feat
+
+- **impuestos**: se mejora y añade iva 0, exento, ieps e iva retenido
+
+### Fix
+
+- **espacio**: se borra espacio de más
+- **86dv5816y**: iva retenido
+
+### Refactor
+
+- **86dv5816y**: iva retenido
+
+## 0.122.7 (2024-11-21)
+
+### Fix
+
+- Logger for cancellation
+
+## 0.122.6 (2024-11-21)
+
+### Fix
+
+- Invoice
+
+## 0.122.5 (2024-11-21)
+
+### Fix
+
+- Uncollectible name change
+
+## 0.122.4 (2024-11-21)
+
+### Fix
+
+- **consulta-facturas**: consulta facturas
+- **ajuste-filtro-busqueda**: ajuste filtro busqueda
+
+## 0.122.3 (2024-11-20)
+
+## 0.122.2 (2024-11-20)
+
+### Fix
+
+- **Cambios-de-estatus-despues-del**: timbrado
+
+## 0.122.1 (2024-11-20)
+
+### Refactor
+
+- se mejoran los mensajes de error al solicitar el token de descarga de archivos
+
+## 0.122.0 (2024-11-19)
+
+### Feat
+
+- **Cambios-de-sociedad_emisora_uuid-para**: la cancelacion
+
+## 0.121.1 (2024-11-19)
+
+### Fix
+
+- **CU_Query-Payment-Applied_SAMP**: Ajuste compañia y fechas consulta pagos aplicados
+
+## 0.121.0 (2024-11-17)
+
+### Feat
+
+- **calculos-y-validacion**: calculos de json de salida y validacion de electronic posrmark
+
+### Fix
+
+- **query-de-las-facturas-relacionadas**: Se cambia un where
+
+## 0.120.1 (2024-11-17)
+
+### Fix
+
+- **CU_Query_Customer-Account_SAMP**: Se añade el coalesce a los campos de name y short_name
+
+## 0.120.0 (2024-11-16)
+
+### Feat
+
+- **86dv6k0aq**: se agrega customer_integration_id
+
+### Fix
+
+- **add-space**: space is added
+
+## 0.119.3 (2024-11-15)
+
+### Fix
+
+- **fix-round**: fix round
+- **ajuste-decimales**: ajuste decimales
+- **ajuste-decimales**: ajuste de decimales
+
+## 0.119.2 (2024-11-15)
+
+### Fix
+
+- **CU_Fix-Customer-Account_SAMP**: Ajuste de limite en consulta cliente / fix consulta pagos
+
+## 0.119.1 (2024-11-15)
+
+### Fix
+
+- **CU_Fix_Query-Customer-Account_SAMP**: Fix Consulta Pagos / Paginacion
+
+## 0.119.0 (2024-11-15)
+
+### Feat
+
+- la direccion asociada a una RS de un cliente hijo se asocia con la RS en el cliente padre
+
+### Fix
+
+- bug, se actualiza el id de sucursal en direcciones
+
+## 0.118.2 (2024-11-15)
+
+### Fix
+
+- se muestra informacion adicional de la excepcion lanzada cuando no se genera el token de descarga
+
+## 0.118.1 (2024-11-15)
+
+### Fix
+
+- **ajuste-en-iva-exento,-ajuste-en-forma-de-pago**: ajuste iva exento y forma pago
+
+## 0.118.0 (2024-11-14)
+
+### Feat
+
+- **ds-protobus**: se cambia la version de ds-protobus
+
+## 0.117.13 (2024-11-14)
+
+### Fix
+
+- **CU_Fix-Customer-Account_SAMP**: Se actualiza version protobus, corrige nomenclatura evento
+
+## 0.117.12 (2024-11-14)
+
+### Fix
+
+- **tracking-folio-y-uuid_portmark**: error si no viene tracking folio y las facturas se filtran si no traen uuid_postmark
+
+## 0.117.11 (2024-11-14)
+
+### Fix
+
+- Fix evento customers-account actualizacion ds-protobus 3.33.7
+- **CU_Fix-Evento-Update-Requitements_SAMP**: Fix evento customers-account actualizacion ds-protobus 3.33.7
+
+## 0.117.10 (2024-11-14)
+
+### Fix
+
+- **CU_Fix-Query-Payments-Applied_SAMP**: Se cambia el Query para los pagos aplicados en la validaicon con el cliente
+
+## 0.117.9 (2024-11-14)
+
+### Fix
+
+- **espacio**: se quita espacio
+- **quitar-validacion**: se quita validacion de cat_usocfdi_sat_id porque no se envia desde el front
+
+## 0.117.8 (2024-11-14)
+
+### Fix
+
+- **86dv694y3**: condicion si no trae datos de clientes que no se haga la nota y si no trae el tracking
+
+## 0.117.7 (2024-11-13)
+
+### Fix
+
+- **CU_Fix-Consulta-Pagare-Factura_SAMP**: Se corrige la consulta de Facturas en la Aplaciíon Pagare-Factura
+
+## 0.117.6 (2024-11-13)
+
+### Fix
+
+- Fix in CatFormaPagoSat catalog query
+
+## 0.117.5 (2024-11-13)
+
+### Fix
+
+- **CU-Cambio-Consulta-Aplciaciion-Pago_SAMP**: Merge a dev  actualizacion de version
+- **CU-86dv3ekw2-Back-Client-Integration_dev**: Merge a dev
+- se actualiza version de protobus
+- se modifican los eventos de clientes para filtrar por clientes hijos
+- join con customer account, se pone limit y se pone filtro para buscar por coincidencias, name, short name, rfc y cuenta
+- **CU-Cambio-Consulta-Aplciaciion-Pago_SAMP**: Se añade la consulta para pagos y nuevos catalogos
+- **CU-Cambio-Consulta-Aplciaciion-Pago_SAMP**: Se cambian los Estatus para la pantalla de Aplcaición de Pago
+- **CU-86dv4kx79_Cliente-Integracion-Pagare_SAMP**: Actualizacion de version Protobus
+- **CU-86dv4kx79_Cliente-Integracion-Pagare_SAMP**: Se añaden los cambios para cliente integración en Pagares
+- **CU-86dv4kx79_Cliente-Integracion-Pagare_SAMP**: Ajuste consulta Cliente hijos
+- **CU-86dv4kx79_Cliente-Integracion-Pagares**: Se corrige la consulta del Cliente
+- **CU-86dv4bw9w_Cliente-Integracion-Pago-Factura_SAMP**: Actualizacion requirements ds-protobus
+- **CU-86dv4bw9w_Cliente-Integracion-Pago-Factura_SAMP**: Se Integra el Cliente Hijo para la pantalla de Aplicacion Pago-Factura
+- **CU-86dv4bw9w_Cliente-Integracion-Pago-Factura_SAMP**: Fix: Se cambia la variable de customer_id por customer_integration_id
+- **CU-86dv3xy3j_Consulta-Pagos-Cliente-Integracion_SAMP**: Actualizacion de protobus
+- **CU-86dv3ekw2_Metodos-Integracion-Cliente-Consulta_SAMP**: merge Rama principal update version protobus
+- **CU-86dv3ekw2_Metodos-Integracion-Cliente-Consulta_SAMP**: Consulta para la vista de Clientes (hijos, cuenta)
+- **CU-86dv3ekw2_Metodos-Integracion-Cliente-Consulta_SAMP**: Cambio de la consulta para clientes hijos
+
+## 0.117.4 (2024-11-13)
+
+### Fix
+
+- se agrega bandera para reenvio de xml y agrega start_of day en date invoice
+
+## 0.117.3 (2024-11-13)
+
+### Fix
+
+- se agrega columna customer_number a cliente hijo
+
+## 0.117.2 (2024-11-13)
+
+### Fix
+
+- **eliminar-duplicados**: eliminar duplicados
+
+## 0.117.1 (2024-11-13)
+
+### Refactor
+
+- **86dv580ud,-86dv58133-y-86dv5816y**: Se refactoriza el flujo de los impuestos en la funcion de crear nota y json de salida
+- **86dv58133**: Se refactoriza el flujo de los impuestos
+
+## 0.117.0 (2024-11-12)
+
+### Feat
+
+- la RS del hijo tambien lo es del padre  (clientes)
+- replica de direcciones de cliente hijo: campos de nombre
+
+### Fix
+
+- update customer address integration
+- revision de campos de customer address integration
+
+## 0.116.7 (2024-11-12)
+
+### Fix
+
+- se actualiza version de message handler
+
+## 0.116.6 (2024-11-09)
+
+### Fix
+
+- **86dv4z4b6**: se arregla compañia, se pone error si no viene uuid_postmark, se manda portmark_date
+- **86dv4pjbn**: En la query para traer las notas de credito se hace el filtrado por mas de una compañia o cliente
+
+## 0.116.5 (2024-11-08)
+
+### Fix
+
+- revision campo por campo de updates en entidades de cliente, se corrige preferente
+
+## 0.116.4 (2024-11-08)
+
+### Refactor
+
+- **86dv4jxd9,-86dv4hn1p**: Se cambia la decha a que tengan horas, el status al buscar facturas y decimales en json de salida
+
+## 0.116.3 (2024-11-07)
+
+### Fix
+
+- **ajuste-en-decimales-y-output-de-xml**: ajuste en decimales
+
+## 0.116.2 (2024-11-07)
+
+### Fix
+
+- removed colorama
+- reverting invoice_repository to version from 2 days ago
+
+## 0.116.1 (2024-11-07)
+
+### Fix
+
+- merge conflicts
+- fixed merge errors
+
+## 0.116.0 (2024-11-07)
+
+### Fix
+
+- cfdi changes fixes
+
+## 0.115.14 (2024-11-07)
+
+### Fix
+
+- actualizacion de la version de ds-protobus 3.28.5
+- multiples bugfixes en la creacion de las entidades de cliente
+
+## 0.115.13 (2024-11-06)
+
+### Fix
+
+- **CU-86duv3um6-bug-traking-pagos-accounting-JoseErnestoSamano**: Se sube correccion para complemento de pago
+
+## 0.115.12 (2024-11-05)
+
+### Fix
+
+- **version-protobus**: se cambia la version del protobus
+- **86dv3ycju**: calculos de json de salida y cambios en evento de detalle de notas
+
+## 0.115.11 (2024-11-05)
+
+### Fix
+
+- se soluciona bug de RS preferente de cliente hijo
+
+## 0.115.10 (2024-11-05)
+
+### Fix
+
+- correccion de relationShip en addendas
+- Fixed insert of addenda in invoice
+
+## 0.115.9 (2024-11-05)
+
+### Fix
+
+- **ajuste-iva-retenido**: ajuste iva retenido
+
+## 0.115.8 (2024-11-05)
+
+### Fix
+
+- **86dv2d96c**: se arreglan calculos del json de salida
+- **86dv2c9vb,-86dv2d8vx**: Se arregla regimen fiscal y controles para compañia en notas de credito
+
+## 0.115.7 (2024-11-05)
+
+### Fix
+
+- campo erroneo en customer_names_integration
+- revision de campos create y update en clientes
+- correccion de campo account_sap en clientes
+- revision de campos created y updated en entidad de pagares
+- se actualiza el metodo update de pagares
+- se actualizan metodos de contratos con campos faltantes
+- se agregan campos overbill_authorization y ovarbill_amount
+
+## 0.115.6 (2024-11-05)
+
+### Fix
+
+- **CU-86duv3um6-bug-traking-pagos-accounting-JoseErnestoSamano**: se sube cambio para ver el tema del error en la integracion quie recibimos de pagos
+
+## 0.115.5 (2024-11-02)
+
+### Fix
+
+- **86dv1v48x**: proceso de bugs
+- **86dv1v48x**: proceso de bugs
+- **se-filtra-por-status-uso-de-CDFI**: Uso de cfdi se filtra por status activo
+- **86dv2d9a2**: credit note list
+
+## 0.115.4 (2024-11-01)
+
+### Fix
+
+- Addendas registers fix
+
+## 0.115.3 (2024-11-01)
+
+### Fix
+
+- Se agrega addenda_id en la consulta
+
+## 0.115.2 (2024-11-01)
+
+### Fix
+
+- Updated version
+
+## 0.115.1 (2024-10-31)
+
+### Fix
+
+- se corrige actualizacion de direcciones, protobus 3.26.1
+
+## 0.115.0 (2024-10-31)
+
+### Feat
+
+- **bugs**: bugs is fixed
+
+## 0.114.22 (2024-10-31)
+
+### Fix
+
+- **ajuste-en-calculo-de-descuento**: ajuste en calculo de descuento
+
+## 0.114.21 (2024-10-31)
+
+### Fix
+
+- **CU-86dv22tv4-Fixes-Customer-view_SAMP**: Se cambia la consulta para la vista
+
+## 0.114.20 (2024-10-31)
+
+### Fix
+
+- **deleted-space**: space is deleted
+- **fuction**: function is deleted
+- **deleted-fuction**: function is deleted
+- **output-json**: output json is fixed
+- **proceso-de-conceptos**: proceso de conceptos
+
+## 0.114.19 (2024-10-31)
+
+### Fix
+
+- **ajuste-en-calculo-de-ieps**: ajuste en calculo de ieps
+
+## 0.114.18 (2024-10-31)
+
+### Fix
+
+- Se corrige filtro sin reconocer.
+- se reestablece cadena de conexion por defecto.
+- Se Eliminan entidades y modifican filtros company_products y company_products_subsidiary.
+
+## 0.114.17 (2024-10-30)
+
+### Fix
+
+- se agrega subsidiary_id a la entidad customer address
+
+## 0.114.16 (2024-10-30)
+
+### Fix
+
+- se agrega subsidiary_id a la entidad customer address
+- actualizacion de protobus
+- se implementan estrategias para los catalogos
+
+## 0.114.15 (2024-10-30)
+
+### Fix
+
+- **CU-86dv0eyk5_Implementacion-Vista-Customers_SAMP**: Merge a DEV y Cambio de ds-protobus 3.24.9
+- **CU-86dv0eyk5_Implementacion-Vista-Customers_SAMP**: Se añade el nuevo método para la Vista de clientes
+
+## 0.114.14 (2024-10-30)
+
+### Fix
+
+- version de protobus 3.24.8
+
+## 0.114.13 (2024-10-30)
+
+### Fix
+
+- actualizacion de ds-protobus 3.24.6
+
+## 0.114.12 (2024-10-30)
+
+### Fix
+
+- **se-corrige-calculos-de-descuento**: calculos en descuenti y informacion global
+- **se-corrige-calculo-de-descuento**: se corige calculo de descuentos
+
+## 0.114.11 (2024-10-29)
+
+### Fix
+
+- se coloca por defecto el estatus activo en la relacion razon social - regimen
+
+## 0.114.10 (2024-10-29)
+
+### Fix
+
+- **CU-86duv3um6-bug-traking-pagos-accounting-JoseErnestoSamano**: Se sube la nueva version de protobus
+- **CU-86duv3um6-bug-traking-pagos-accounting-JoseErnestoSamano**: Se suben cambios para la parte de integracion
+
 ## 0.114.9 (2024-10-29)
 
 ### Fix

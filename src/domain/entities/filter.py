@@ -57,6 +57,9 @@ class FilterBilling(BaseModel):
     coin_ids: Optional[list] = Field(default=[])
     uuid_postmark: Optional[uuid.UUID] = Field(default=None)
     cat_invoices_types_ids: Optional[list] = Field(default=[])
+    customer_integration_ids: Optional[list] = Field(default=[])
+    customer_integration_id: Optional[uuid.UUID] = Field(default=None)
+
 
 class FilterBillingCreditNotes(BaseModel):
     subsidiary_id: Optional[uuid.UUID] = Field(default=None)
@@ -66,8 +69,7 @@ class FilterBillingCreditNotes(BaseModel):
     page_size: Optional[int] = Field(default=0)
     customer_id: Optional[uuid.UUID] = Field(default=None)
     company_id: Optional[uuid.UUID] = Field(default=None)
-    
-
+    customer_integration_id: Optional[uuid.UUID] = Field(default=None)
 class UpdateCustomer(BaseModel):
     associate: Optional[bool] = Field(default=0)
     payment_id: Optional[uuid.UUID] = Field(default=None)
@@ -80,11 +82,12 @@ class UpdateCustomer(BaseModel):
     rfc: Optional[str] = Field(default=None)
     zip_code: Optional[str] = Field(default=None)
     sap_reference: Optional[str] = Field(default=None)
+    customer_name_integration_id: Optional[uuid.UUID] = Field(default=None)
 
 
 class FilterCreditNotes(BaseModel):
     credit_note_id: Optional[uuid.UUID] = Field(default=None)
-    company_id: Optional[uuid.UUID] = Field(default=None)
+    company_id: Optional[str] = Field(default=None)
     serial: Optional[str] = Field(default=None)
     credit_note_folio_start: Optional[str] = Field(default=None)
     credit_note_folio_end: Optional[str] = Field(default=None)
@@ -106,6 +109,7 @@ class FilterCreditNotes(BaseModel):
     subsidiary_id: Optional[uuid.UUID] = Field(default=None)
     page: Optional[int] = Field(default=0)
     page_size: Optional[int] = Field(default=0)
+    customer_integration_ids: Optional[str] = Field(default=None)
 
 
 class FilterInvoiceForCFDIRelationship(BaseModel):
@@ -134,6 +138,7 @@ class FilterPaymentInvoice(BaseModel):
     company_id: Optional[str] = Field(default=None)
     date_init: Optional[str] = Field(default=None)
     date_end: Optional[str] = Field(default=None)
+    customer_integration_id: Optional[uuid.UUID] = Field(default=None)
 
     def __init__(self, **kwargs):
         BaseModel.__init__(self, **kwargs)
@@ -174,6 +179,7 @@ class FilterContract(BaseModel):
     contract_year: Optional[str] = Field(default=None)
     customer_id: Optional[uuid.UUID] = Field(default=None)
     company_id: Optional[uuid.UUID] = Field(default=None)
+    customer_integration_id: Optional[uuid.UUID] = Field(default=None)
 
 class FilterCompanySeries(BaseModel):
     company_id: Optional[uuid.UUID] = Field(default=None)
@@ -202,6 +208,7 @@ class FilterPromissoryNote(BaseModel):
     date_init: Optional[str] = Field(default=None)
     date_end: Optional[str] = Field(default=None)
     promissory_note_id: Optional[uuid.UUID] = Field(default=None)
+    customer_integration_id: Optional[uuid.UUID] = Field(default=None)
 
 class FilterBusinessAreas(BaseModel):
     company_id: Optional[uuid.UUID] = Field(default=None)

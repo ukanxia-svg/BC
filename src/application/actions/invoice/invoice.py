@@ -82,7 +82,7 @@ from domain.entities.filter import (
     FilterInvoicesByCompanyClientYear
 )
 from domain.utils.status_proxy import StatusProxy
-from domain.utils.status_enums import Generico
+from domain.utils.status_enums import Generico, Taxes
 from domain.entities.contracts.contracts_invoice import ContractsInvoice
 from domain.utils.replace_to_str import replace_none
 from application.events_manager import DOMAIN_EVENTS
@@ -177,7 +177,7 @@ def process_invoice_data(data, context):
                         blocking_days = blocking_days[0]
 
                     data_invoice.customer_id = data_invoice_fixed.customer_id
-                    data_invoice.date_invoice = pendulum.now(tz=TZ)
+                    data_invoice.date_invoice = pendulum.now(tz=TZ).start_of("day")
                     data_invoice.date_create = pendulum.now(tz=TZ)
                     data_invoice.date_upgrade = pendulum.now(tz=TZ)
                     data_invoice.is_electronic = True
@@ -209,6 +209,8 @@ def process_invoice_data(data, context):
                                 tasa_iva,
                                 exchange_rate,
                                 repository,
+                                register_addendas_repository,
+                                session_manager
                         ):
                             for details in data_invoice_details:
                                 detail_quantity = details.get("quantity")
@@ -219,7 +221,7 @@ def process_invoice_data(data, context):
                                 detail_tasa_iva_ieps = replace_none(details.get("ieps_amount"), "0")
 
                                 detail_subtotal = Decimal(round_up(detail_quantity,6)) * Decimal(round_up(detail_unit_price,6))
-                                detail_subtotal = round_up(float(detail_subtotal) - float(detail_discount),4)
+                                # detail_subtotal = round_up(float(detail_subtotal) - float(detail_discount),4)
 
                                 detail_calculated_iva_witheld = Decimal(detail_tasa_iva_witheld) * Decimal(
                                     detail_subtotal)
@@ -230,15 +232,15 @@ def process_invoice_data(data, context):
                                 subtotal += Decimal(round_up(detail_subtotal,4))
                                 discount += Decimal(round_up(detail_discount,4))
 
-                    subtotal = float(subtotal) + float(invoice_calculated_iva_ieps)
+                    subtotal = float(subtotal)
 
                     if import_retained:
                         amount_retained = float(import_retained.get("amount_retained", 0))
                         type_retained = import_retained.get("type_retained", "fixed")
                         retained_discount = import_retained_calculations(amount_retained, type_retained, subtotal)
 
-                    iva = float(subtotal) * tasa_iva
-                    total = (((float(iva) + float(subtotal))) - float(invoice_calculated_iva_witheld)) - float(retained_discount)
+                    iva = float((float(subtotal) - float(discount)) + float(invoice_calculated_iva_ieps)) * tasa_iva
+                    total = (((float(iva) + float(subtotal)) + float(invoice_calculated_iva_ieps)) - float(invoice_calculated_iva_witheld)) - float(retained_discount) - float(discount)
                     data_invoice.subtotal = str(round_up_totals(Decimal(subtotal)))
                     data_invoice.total = str(round_up_totals(Decimal(total)))
                     data_invoice.iva_amount = str(round_up_totals(Decimal(iva)))
@@ -248,7 +250,7 @@ def process_invoice_data(data, context):
                     data_invoice.amount_retained = str(round_up_totals(Decimal(amount_retained)))
                     data_invoice.type_retained = type_retained
                     repository.insert(data_invoice)
-
+                    
                     if global_invoice.get("contracts"):
                         data_invoice_contracts = global_invoice.get("contracts")
                         for contracts in data_invoice_contracts:
@@ -352,11 +354,11 @@ def process_invoice_data(data, context):
                                 RegistersAddendasHeaders(**register_header)
                             )
 
-                    if global_invoice.get("registers_addendas_details"):
-                        for register_detail in global_invoice.get("registers_addendas_details", []):
-                            register_addendas_repository.add_details_register(
-                                RegistersAddendasDetails(**register_detail)
-                            )
+                    # if global_invoice.get("invoice_details").get("registers_addendas_details"):
+                    #     for register_detail in global_invoice.get("invoice_details").get("registers_addendas_details"):
+                    #         register_addendas_repository.add_details_register(
+                    #             RegistersAddendasDetails(**register_detail)
+                    #         )
 
                     manual_send = global_invoice.get("manual_send",False)
 
@@ -448,6 +450,8 @@ def create_data_set_send(
         manual_send
 ):
     try:
+        is_exento = data.get("iva_cat_taxes_id", "") == Taxes.EXENTO.value
+
         fixed_data_set = FixedData(
             estado=data.get("invoice_fixed_data").get("state", ""),
             colonia=data.get("invoice_fixed_data").get("locality", ""),
@@ -465,21 +469,19 @@ def create_data_set_send(
             short_name=data_invoice_fixed.short_name
         )
         header_set = Header(
-            iva=str(round_up_totals(Decimal(data_invoice.iva_amount))),
+            iva = "" if is_exento else str(round_up_totals(Decimal(data_invoice.iva_amount))),
             total=str(round_up_totals(Decimal(data_invoice.total))),
             subtotal=str(round_up_totals((Decimal(data_invoice.subtotal)))),
             tipo_cambio=replace_none(data_invoice.exchange_rate, ""),
             observaciones=replace_none(data_invoice.observations, ""),
             moneda=replace_none(data.get("moneda_value"), ""),
             sociedad="",
-            ivapct=replace_none(str(data.get("tax_value")), ""),
+            ivapct= "" if is_exento else replace_none(str(data.get("tax_value")), ""),
             descuento=replace_none(str(data_invoice.discount), ""),
-            forma_pago=replace_none(data.get("forma_pago_value"), ""),
+            forma_pago=replace_none(data.get("forma_pago_value"), "99"),
             metodo_pago=replace_none(data.get("metodo_pago_value"), ""),
             id_direccion_emision=replace_none(data.get("sender_address_id", "")),
-            regimen_fiscal_emisor=replace_none(
-                data.get("regimen_fiscal_emisor_value"), ""
-            ),
+            regimen_fiscal_emisor=replace_none(data.get("regimen_fiscal_emisor_value"), ""),
             domicilio_fiscal_receptor=replace_none(get_zipcode(subsidiary_repository,
                                                                data_invoice_fixed.rfc, data.get("company_id"),
                                                                data.get("subsidiary_id"),
@@ -488,16 +490,15 @@ def create_data_set_send(
             lugar_expedicion=replace_none(data.get("zip_code_company"), ""),
             num_cta_pago="",
             ri=replace_none(data.get("ri"), ""),
-            residencia_fiscal=replace_none(replace_none(data_invoice_fixed.country_sat_key, data_invoice_fixed.country),
-                                           ""),
+            residencia_fiscal=replace_none(replace_none(data_invoice_fixed.country_sat_key, data_invoice_fixed.country),""),
             serie=replace_none(data.get("serie_value", "")),
             id_externo=replace_none(invoice_outer_repository.get_invoice_outer_value(data.get("company_id"),
                                                                                      data_invoice_fixed.customer_id,
-                                                                                     data_invoice_fixed.cie_sap)),
+                                                                                     replace_none(data_invoice_fixed.cie_sap,""))),
             total_retenidos=replace_none(
                 str(round_up_totals(float(data_invoice.iva_amount_withheld))), ""
             ),
-            total_traslados=str(round_up_totals(Decimal(data_invoice.iva_amount))),
+            total_traslados=str(round_up_totals(Decimal(data_invoice.iva_amount) + Decimal(data_invoice.ieps_amount) )),
             incluir_domicilio_pdf="1" if data.get('show_address_pdf',"") else "",
             fixed_data=fixed_data_set,
             retencion=[],
@@ -508,6 +509,9 @@ def create_data_set_send(
         )
 
         general_public_set = {}
+
+
+
         if data_general_public:
             general_public_set = GeneralPublicData(
                 meses=data_general_public["meses_value"],
@@ -535,33 +539,19 @@ def create_data_set_send(
             traslado_concepto_body_set = []
             retencion_body = Retencion()
             decimals = int(replace_none(details.get("decimals"), "4"))
+            importe_ieps = Decimal(0.0)
 
             if details.get("ieps_amount"):
                 if float(details.get("ieps_amount")) > 0:
+                    base_ieps_detail = Decimal(0.0)
                     ieps_arr_details.append(details.get("ieps_amount"))
-                    importe_ieps = float(
-                        float(details.get("ieps_amount"))
-                        * (
-                                float(details.get("quantity"))
-                                * float(details.get("unit_price"))
-                        )
-                    )
+                    tasa_ieps_detail = details.get("ieps_amount", "")
+                    importe_ieps = Decimal(round_up(float((float(details.get("quantity")) * float(details.get("unit_price")))  * float(tasa_ieps_detail)),decimals))
+                    base_ieps_detail = Decimal(str(round_up(float(float(details.get("quantity"))* float(details.get("unit_price"))),decimals,)))
+
                     traslado_ieps_body = Traslado(
-                        tasa_cuota=str(
-                            round_up(float(details.get("ieps_amount")), decimals)
-                        ),
-                        base=str(
-                            round_up(
-                                float(
-                                    float(
-                                        float(details.get("quantity"))
-                                        * float(details.get("unit_price"))
-                                    )
-                                    - importe_ieps
-                                ),
-                                decimals,
-                            )
-                        ),
+                        tasa_cuota=str(round_up(float(tasa_ieps_detail), decimals)),
+                        base= str(round_up(base_ieps_detail,2)), 
                         importe=str(round_up(float(importe_ieps), decimals)),
                         factor="Tasa",
                         impuesto="003",
@@ -571,20 +561,23 @@ def create_data_set_send(
                     traslado_concepto_body_set.append(traslado_ieps_body)
 
             traslado_body = Traslado(
-                tasa_cuota=str(data.get('tax_number')),
+                tasa_cuota= "" if is_exento else str(data.get('tax_number')),
                 base=str(round_up(Decimal(
                     str(
-                        float(details.get("quantity")) *
-                        float(details.get("unit_price"))
-                    )),decimals)),
-                importe=str(round_up(
+                        (float(details.get("quantity")) *
+                        float(details.get("unit_price"))) - 
+                        float(details.get("discount")) + 
+                        float(importe_ieps)
+                    )),6)),
+                importe= "" if is_exento else (str(round_up(
                     Decimal(
                         str(
                             float(data.get('tax_number')) *
-                            float(details.get("quantity")) *
-                            float(details.get("unit_price"))
-                        )),decimals)),
-                factor="Tasa",
+                            ((float(details.get("quantity")) *
+                            float(details.get("unit_price"))) + 
+                            float(importe_ieps)) 
+                        )),decimals))),
+                factor= "Exento" if is_exento else "Tasa",
                 impuesto="002",
                 codigo_multiple="TrasladoConcepto",
             )
@@ -599,9 +592,7 @@ def create_data_set_send(
                 importe=str(round_up(str(float(details.get("quantity")) * float(details.get("unit_price"))),4)),
                 precio_unitario=replace_none(details.get("unit_price"), ""),
                 unidad_medida_m_u=replace_none(details.get("unidad_medida_m_u"), ""),
-                producto_servicio=replace_none(
-                    details.get("producto_servicio_value"), ""
-                ),
+                producto_servicio=replace_none(details.get("producto_servicio_value"), ""),
                 unidad_medida=replace_none(details.get("clave_unidad_value"), ""),
                 descripcion=replace_none(details.get("description"), ""),
                 descuento=replace_none(details.get("discount"), ""),
@@ -623,10 +614,10 @@ def create_data_set_send(
             if a_cuenta_tercero:
                 if validate_cuenta_terceros(a_cuenta_tercero):
                     cuenta_tercero_set = CuentaTerceros(
-                        rfc=a_cuenta_tercero.get("rfc"),
-                        name=a_cuenta_tercero.get("name"),
-                        address=a_cuenta_tercero.get("cp"),
-                        regimen_fiscal="fix",
+                        rfc=a_cuenta_tercero.get("rfc",""),
+                        name=a_cuenta_tercero.get("name",""),
+                        address=a_cuenta_tercero.get("cp",""),
+                        regimen_fiscal=a_cuenta_tercero.get("regimenfiscal_sat",""),
                     )
                     body.cuenta_terceros = cuenta_tercero_set
 
@@ -641,27 +632,21 @@ def create_data_set_send(
                                 * float(details.get("unit_price"))
                             )),decimals)
                         ),
-                        importe=str(round_up((
-                            float(
-                                float(details.get("quantity"))
-                                * float(details.get("unit_price"))
-                            )
-                            * float(details.get("iva_amount_withheld"))
-                        )),decimals),
+                        importe = str(round_up((float(details.get("quantity")) * float(details.get("unit_price")) * float(details.get("iva_amount_withheld"))), decimals)),
                         codigo_multiple="RetencionConcepto",
                         factor="Tasa",
                         impuesto="002",
                     )
                     whitheld_to_head = True
                     body.retencion.append(retencion_body)
-
             renglon += 1
             body_set.append(body)
+        
         traslado_header_set = Traslado(
             tasa_cuota=str(data.get('tax_number')),
-            base=str(round_up_totals(Decimal(data_invoice.subtotal))),
+            base=str(round_up_totals(Decimal(data_invoice.subtotal) + Decimal(data_invoice.ieps_amount) - Decimal(data_invoice.discount))),
             importe=str(round_up_totals(Decimal(data_invoice.iva_amount))),
-            factor="Tasa",
+            factor= "Exento" if is_exento else "Tasa",
             impuesto="002",
             codigo_multiple="TrasladoConcepto",
         )
@@ -673,10 +658,10 @@ def create_data_set_send(
                 traslado_header_set = Traslado(
                     tasa_cuota=str(traslado_ieps),
                     base=str(round_up_totals(float(data_invoice.subtotal))),
-                    importe=str(round_up_totals(float(data_invoice.iva_amount))),
+                    importe=str(round_up_totals(float(data_invoice.ieps_amount))),
                     factor="Tasa",
                     impuesto="003",
-                    codigo_multiple="TrasladoConcepto",
+                    codigo_multiple="cfdiImpuestos",
                 )
                 header_set.traslado.append(traslado_header_set)
 
@@ -684,12 +669,14 @@ def create_data_set_send(
             retencion_arr_details = list(set(retencion_arr_details))
             for retencion_whitheld in retencion_arr_details:
                 retencion_header_set = Traslado(
-                    tasa_cuota=str(retencion_whitheld),
-                    base=str(round_up_totals(float(data_invoice.subtotal))),
+                    tasa_cuota="",
+                    base="",
+                    factor="",
+                    # tasa_cuota=str(retencion_whitheld),
+                    # base=str(round_up_totals(float(data_invoice.subtotal))),
                     importe=str(round_up_totals(float(data_invoice.iva_amount_withheld))),
-                    factor="Tasa",
                     impuesto="002",
-                    codigo_multiple="TrasladoConcepto",
+                    codigo_multiple="cfdiImpuestos",
                 )
                 header_set.retencion.append(retencion_header_set)
 
@@ -777,85 +764,79 @@ def import_retained_calculations(amount_retained, type_retained, subtotal):
     return 0
 
 def flight_plane_create(
-        data, email, invoice_id, detail: InvoiceDetails, iva, exchange_rate, repository
+        data, email, detail: InvoiceDetails, exchange_rate, repository, session_manager
 ):
     data_flight_plan = FlightPlan(**data)
     cat_sansa_rate_id = data.get("cat_sansa_rate_id")
 
-    with SessionManager() as session_manager:
-        cat_sansa_rates_repository = CatSansaRatesRepository(
-            CatSansaRates, session_manager
-        )
-        data_cat_sansa_rates = cat_sansa_rates_repository.get_cat_sansa_rate_by_id(
-            cat_sansa_rate_id
-        )
+    cat_sansa_rates_repository = CatSansaRatesRepository(CatSansaRates, session_manager)
+    data_cat_sansa_rates = cat_sansa_rates_repository.get_cat_sansa_rate_by_id(cat_sansa_rate_id)
 
-        fact_flight_date = data_flight_plan.flight_date
-        fact_arrival_hour = datetime.strptime(
-            fact_flight_date + " " + data_flight_plan.arrival_hour, "%d-%m-%Y %H:%M"
-        )
-        fact_checkin_hour = datetime.strptime(
-            fact_flight_date + " " + data_flight_plan.checkin_hour, "%d-%m-%Y %H:%M"
-        )
-        hour_rate = int(data_cat_sansa_rates.flight_hour)
-        fact_await_time = datetime.strptime(data_flight_plan.await_time, "%H:%M").time()
+    fact_flight_date = data_flight_plan.flight_date
+    fact_arrival_hour = datetime.strptime(
+        fact_flight_date + " " + data_flight_plan.arrival_hour, "%d-%m-%Y %H:%M"
+    )
+    fact_checkin_hour = datetime.strptime(
+        fact_flight_date + " " + data_flight_plan.checkin_hour, "%d-%m-%Y %H:%M"
+    )
+    hour_rate = int(data_cat_sansa_rates.flight_hour)
+    fact_await_time = datetime.strptime(data_flight_plan.await_time, "%H:%M").time()
 
-        fact_await_time_minuts = fact_await_time.hour * 60 + fact_await_time.minute
+    fact_await_time_minuts = fact_await_time.hour * 60 + fact_await_time.minute
 
-        fact_hour_delay = int(data_cat_sansa_rates.hour_delay)
-        fact_baggage_kg = int(data_flight_plan.baggage_kg)
-        fact_weight = int(data_cat_sansa_rates.weight)
-        fact_baggage_pieces = int(data_flight_plan.baggage_pieces)
-        fact_luggage = int(data_cat_sansa_rates.luggage)
-        fact_overnight = int(data_flight_plan.overnight)
-        fact_rate_overnight = int(data_cat_sansa_rates.overnight)
-        fact_discount = data_cat_sansa_rates.discount
-        exchange_rate = float(exchange_rate)
- 
-        total_minuts = hour_rate / 60
-        if fact_arrival_hour < fact_checkin_hour:
-            fact_arrival_hour += timedelta(days=1)
+    fact_hour_delay = int(data_cat_sansa_rates.hour_delay)
+    fact_baggage_kg = int(data_flight_plan.baggage_kg)
+    fact_weight = int(data_cat_sansa_rates.weight)
+    fact_baggage_pieces = int(data_flight_plan.baggage_pieces)
+    fact_luggage = int(data_cat_sansa_rates.luggage)
+    fact_overnight = int(data_flight_plan.overnight)
+    fact_rate_overnight = int(data_cat_sansa_rates.overnight)
+    fact_discount = data_cat_sansa_rates.discount
+    exchange_rate = float(exchange_rate)
 
-        fact_diferencia = fact_arrival_hour - fact_checkin_hour
-        fact_diferencia_minutes = fact_diferencia.total_seconds() / 60
+    total_minuts = hour_rate / 60
+    if fact_arrival_hour < fact_checkin_hour:
+        fact_arrival_hour += timedelta(days=1)
 
-        sum_total_minuts = fact_diferencia_minutes + fact_await_time_minuts
-        amount_minuts_flight = fact_diferencia_minutes * total_minuts
-        amount_await_minutes = fact_await_time_minuts * fact_hour_delay
-        amount_baggage_kg = fact_baggage_kg * fact_weight
-        amount_overnight = fact_overnight * fact_rate_overnight
-        amount_luggage = fact_baggage_pieces * fact_luggage
-        amount_subtotal = (
-                                  amount_minuts_flight
-                                  + amount_await_minutes
-                                  + amount_baggage_kg
-                                  + amount_luggage
-                                  + amount_overnight
-                          ) - float(fact_discount)
-        amount_iva = amount_subtotal * 0.16
-        amount_total = (amount_subtotal + amount_iva) * exchange_rate
+    fact_diferencia = fact_arrival_hour - fact_checkin_hour
+    fact_diferencia_minutes = fact_diferencia.total_seconds() / 60
 
-        try: 
-            data_flight_plan.flight_plan_id = uuid7()
-            data_flight_plan.invoice_id = invoice_id
-            data_flight_plan.invoice_detail_id = detail.invoice_detail_id
-            detail.subtotal = amount_subtotal
-            detail.total = amount_total
-            amount_iva = iva
-            data_flight_plan.created_by = email
-            data_flight_plan.updated_by = email
-            repository.insert(data_flight_plan)
-            return Ok("Flight Plan created successful")
-        except Exception as e:
+    sum_total_minuts = fact_diferencia_minutes + fact_await_time_minuts
+    amount_minuts_flight = fact_diferencia_minutes * total_minuts
+    amount_await_minutes = fact_await_time_minuts * fact_hour_delay
+    amount_baggage_kg = fact_baggage_kg * fact_weight
+    amount_overnight = fact_overnight * fact_rate_overnight
+    amount_luggage = fact_baggage_pieces * fact_luggage
+    amount_subtotal = (
+                                amount_minuts_flight
+                                + amount_await_minutes
+                                + amount_baggage_kg
+                                + amount_luggage
+                                + amount_overnight
+                        ) - float(fact_discount)
+    amount_iva = amount_subtotal * 0.16
+    amount_total = (amount_subtotal + amount_iva) * exchange_rate
+
+    try: 
+        data_flight_plan.flight_plan_id = uuid7()
+        data_flight_plan.invoice_id = detail.invoice_id
+        data_flight_plan.invoice_detail_id = detail.invoice_detail_id
+        detail.subtotal = amount_subtotal
+        detail.total = amount_total
+        amount_iva =  detail.iva_amount
+        data_flight_plan.created_by = email
+        data_flight_plan.updated_by = email
+        repository.insert(data_flight_plan)
+        return Ok("Flight Plan created successful")
+    except Exception as e:
             return Err(ErrorCode.EVENT_NOT_FOUND.value)
 
 def invoices_details_insert(
-        data, email, invoice_id, tasa_iva, exchange_rate, repository
+        data, email, invoice_id, tasa_iva, exchange_rate, repository, register_addendas_repository, session_manager
 ):
     try:
 
         for details in data:
-
             quantity = details.get("quantity")
             unit_price = details.get("unit_price")
             discount = float(round_up(to_fixed(details.get("discount","0")),4))
@@ -895,14 +876,19 @@ def invoices_details_insert(
                 flight_plane_create(
                     details.get("flight_plan"),
                     email,
-                    invoice_id,
                     detail,
-                    iva,
                     exchange_rate,
                     repository,
+                    session_manager
                 )
 
             a_cuenta_terceros = details.get("invoice_cuenta_terceros")
+
+            if(details.get("registers_addendas_details")):
+                for addenda_detail in details.get("registers_addendas_details"):
+                    register_addendas_repository.add_details_register(
+                        RegistersAddendasDetails(**addenda_detail)
+                    )
 
             if a_cuenta_terceros:
                 invoice_cuenta_terceros(
@@ -1237,9 +1223,12 @@ def document_cancellation(data, context):
 
                 data["general_cancellation_data"]["request_id"] = electronic_postmark[0]["tracking_folio"]
                 data["interfactura_cancellation_data"]["sat_uuid"] = result["uuid_postmark"]
+                data["interfactura_cancellation_data"]["sociedad_emisora_uuid"] = result["company_id"]
                 data["interfactura_cancellation_data"]["cancellation_reason"] = result["cat_motivo_cancelacion"] if \
                     result["cat_motivo_cancelacion"] else ""
 
+        logger.info(f"Event name: billing-collect.document.cancellation.in request_id: {context.request_id} - response: {data}")
+        
         DOMAIN_EVENTS["billing-collect.document.cancellation.in"][0]["data"] = (
             deep_type_to_string(data)
         )
@@ -1253,7 +1242,8 @@ def set_uncollectible(data, context):
 
         response = invoice_repository.set_uncollectible(data.get("invoice_ids"))
 
-        DOMAIN_EVENTS["billing-collect.document.set-uncollectible.out"][0]["data"] = (
+        logger.info(f"Event name: billing-collect.document.set-uncollectible.in request_id: {context.request_id} - response: {response}")
+        DOMAIN_EVENTS["billing-collect.document.set-uncollectible.in"][0]["data"] = (
             deep_type_to_string(data)
         )
 
@@ -1294,21 +1284,22 @@ def check_postmark_out(data, context):
                 result = cfdis_repository.get_cfdi_related_documents(data, CreditNote)
             case _:
                 return Err(ErrorCode.NOT_SUPPORTED_DOCUMENT.value)
-
-        if (result):
-            json = {
-                "cancellation_type": "SUST",
-                "general_cancellation_data": {
-                    "document_uuid": data.get("cfdi_id"),
-                },
-                "interfactura_cancellation_data": {
-                    "sat_uuid": data.get("uuid_postmark"),
-                    "sociedad_emisora_uuid": result["issuing_company_id"],
-                    "type_doc_uuid": data.get("cat_document_type_id"),
-                    "cancellation_reason_uuid": "019051f1-c331-7134-94a3-ad53da1a9249",
-                    "new_uuid_sat": result["new_uuid_sat"]
-                }
+            
+        if not result:
+            return Err(ErrorCode.NOT_SUPPORTED_DOCUMENT.value)
+        
+        json = {
+            "cancellation_type": "SUST",
+            "general_cancellation_data": {
+                "document_uuid": data.get("cfdi_id"),
+            },
+            "interfactura_cancellation_data": {
+                "sat_uuid": data.get("uuid_postmark"),
+                "sociedad_emisora_uuid": result["company_id"],
+                "type_doc_uuid": data.get("cat_document_type_id"),
+                "cancellation_reason_uuid": "019051f1-c331-7134-94a3-ad53da1a9249",
+                "new_uuid_sat": result["new_uuid_sat"]
             }
-            response = document_cancellation(json, context)
-
+        }
+        response = document_cancellation(json, context)
         return response

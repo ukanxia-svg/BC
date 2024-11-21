@@ -14,6 +14,8 @@ from domain.entities.customers.shared_customers import SharedCustomers
 if TYPE_CHECKING:
     from domain.entities.invoice.invoices import Invoices
     from domain.entities.companies.subsidiary import Subsidiaries
+    from domain.entities.catalogs.cat_invoices_outer_id import CatInvoicesOuterId
+
 
 
 class Base(ModelBase):
@@ -50,9 +52,9 @@ class Customers(ModelBase, table=True):
     sap_reference: str = Field(default=None)
     cie_sap: str = Field(default=None)
     subsidiary_id: str = Field(default=None, foreign_key=f"{SCHEMA_BILLING}.subsidiaries.subsidiary_id")
-    object_status_id: uuid.UUID = Field(default=None, foreign_key=f"{SCHEMA_BILLING}.object_status.object_status_id")
     cat_customer_classification_id: Optional[uuid.UUID] = Field(default=None)
     customer_diamond: int = Field(default=0)
+    customer_number: int = Field(default=0)
     
     link_customer_name: List["CustomerNames"] = Relationship(
         back_populates="customer_data_customer_name"
@@ -67,6 +69,9 @@ class Customers(ModelBase, table=True):
         back_populates="link_customers"
     )
     link_subsidiary: "Subsidiaries" = Relationship(
+        back_populates="link_customers"
+    )
+    link_customers_outer: "CatInvoicesOuterId" = Relationship(
         back_populates="link_customers"
     )
 
@@ -107,7 +112,6 @@ class CustomerAccounts(ModelBase, table=True):
     account_group_sap_id: uuid.UUID = Field(default=None)
     account_sap: int = Field(default=None)
     associated_account: int = Field(default=None)
-    account_sap: int = Field(default=None)
     object_status_id: uuid.UUID = Field(default=None)
 
 class CustomerRegister(Base):

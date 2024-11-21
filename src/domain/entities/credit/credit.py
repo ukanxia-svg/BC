@@ -64,6 +64,7 @@ class CreditNoteFixedData(ModelBase, table=True):
     country: Optional[str] = Field(default=None)
     cie_sap: Optional[str] = Field(default=None)
     formatted_folio: Optional[str] = Field(default=None)
+    customer_integration_id: Optional[uuid.UUID] = Field(default=None)
 
 
 class CreditNoteDetail(ModelBase, table=True):

@@ -141,7 +141,7 @@ def addenda_delete(data, context):
 
     return Ok("Deleted addenda successfully")
     
-@register_action("billing-collect.is-addenda-used.in")
+@register_action("billing-collect.is-addenda.used.in")
 def check_addenda_usage(data, context):
     with SessionManager() as session_manager:
         addendas_repository = AddendasRepository(session_manager)

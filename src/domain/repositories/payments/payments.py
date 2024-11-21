@@ -12,10 +12,13 @@ from domain.entities.catalogs.cat_type_tax import CatTypeTax
 from domain.entities.catalogs.object_status import ObjectStatus
 from domain.entities.catalogs.cat_status import CatStatus
 from domain.entities.catalogs.cat_conversion_type import cat_conversion_type
+from domain.entities.companies.subsidiary import Subsidiaries
 from domain.entities.contracts.contracts import Contract
 from domain.entities.customers.customers import Customers
+from domain.entities.customers.customers_integration import CustomersIntegration
 from domain.entities.integration.payment_receipt import PaymentReceipt
 from domain.entities.invoice.contract_invoice import ContractInvoice
+from domain.entities.invoice.electronic_postmark import ElectronicPostmark
 from domain.entities.invoice.invoice_fix_data import InvoiceFixData
 from domain.entities.payments.payments import Payment
 from domain.entities.invoice.invoices import Invoices as Invoice
@@ -29,11 +32,13 @@ from domain.entities.catalogs.cat_concept_payment import ConceptPayment
 from datetime import datetime
 from sqlalchemy import MetaData, Table, alias
 from domain.entities.filter import FilterPaymentInvoice
+from domain.utils.data_sanitization_utils import formattedStartEndDate
 from domain.utils.paginate import paginate
 from domain.utils.requests import RequestRPaymentInvoice
 import logging
-from domain.utils.constants import TZ, WITHOUT_FOLIO, WITHOUT_CONTRACT
+from domain.utils.constants import MAX_ROWS, TZ, WITHOUT_FOLIO, WITHOUT_CONTRACT
 from sqlalchemy import Boolean
+from domain.utils.responses import PaginationTest
 from domain.utils.status_enums import Facturas, Pagos
 from domain.utils.response_message import ErrorMessage
 
@@ -230,6 +235,7 @@ class PaymentRepository:
             payment_table.customer_id == customers_table.c.customer_id,
             is_outer=True,
         )
+
         query_builder.add_join(
             cat_banking_institution_table,
             payment_table.cat_banking_institution_id
@@ -254,6 +260,12 @@ class PaymentRepository:
             is_outer=True,
         )
 
+        query_builder.add_join(
+            CustomersIntegration,
+            payment_table.customer_integration_id == CustomersIntegration.customer_integration_id,
+            is_outer=True
+        )
+
         if filter_billing.date_init or filter_billing.date_end:
             query_builder.add_date_range_condition(
                 payment_table.payment_date,
@@ -271,7 +283,8 @@ class PaymentRepository:
         query_builder.add_select_columns(
             Payment.payment_id,
             Payment.customer_id,
-            customers_table.c.name.label("customer_name"),
+            func.coalesce(CustomersIntegration.name, customers_table.c.name).label("customer_name"),
+            func.coalesce(CustomersIntegration.short_name, customers_table.c.short_name).label("short_name"),
             Payment.subsidiary_id,
             subsidiaries_table.c.name.label("subsidiary_name"),
             Payment.company_id,
@@ -301,10 +314,18 @@ class PaymentRepository:
             ConceptPayment.description.label("concept_payment_description"),
         )
 
-        if filter_billing.customers_ids != []:
+        if filter_billing.customer_integration_ids != []:
             query_builder.add_condition(
-                Payment.customer_id.in_(filter_billing.customers_ids)
+                Payment.customer_integration_id.in_(filter_billing.customer_integration_ids)
             )
+        elif filter_billing.customers_ids != []:
+            query_builder.add_condition(
+                and_(
+                    Payment.customer_id.in_(filter_billing.customers_ids),
+                    Payment.customer_integration_id.is_(None)
+                )
+            )
+
         if filter_billing.company_ids != []:
             query_builder.add_condition(
                 Payment.company_id.in_(filter_billing.company_ids)
@@ -317,6 +338,12 @@ class PaymentRepository:
             Pagos.PARCIALMENTE_APLICADO_COPAN.value,
             None,
         ]
+
+        if filter_billing.status:
+            ObjectsValidate = [
+                Pagos.TOTALMENTE_APLICADO_COPAN.value,
+                Pagos.PARCIALMENTE_APLICADO_COPAN.value
+            ]
 
         query_builder = query_builder.add_condition(
             Payment.object_status_id.in_(ObjectsValidate)
@@ -334,6 +361,167 @@ class PaymentRepository:
     def get_validate_bank_deposit(self, payment_id):
         query = select(Payment.bank_deposit_id).where(Payment.payment_id == payment_id)
         return self.session.session.exec(query).one_or_none()
+
+    def get_payment_application_list(self, filters_payment):
+
+        ObjectsValidate = [
+                Pagos.TOTALMENTE_APLICADO_COPAN.value,
+                Pagos.PARCIALMENTE_APLICADO_COPAN.value
+            ]
+
+        query = (select(
+            Payment.payment_id,
+            Payment.customer_id,
+            func.coalesce(CustomersIntegration.name, Customers.name).label("customer_name"),
+            func.coalesce(CustomersIntegration.short_name, Customers.short_name).label("short_name"),
+            Payment.subsidiary_id,
+            Subsidiaries.name.label("subsidiary_name"),
+            Payment.company_id,
+            Company.name.label("company_name"),
+            Payment.payment_date,
+            Payment.total_amount,
+            Payment.subtotal_amount,
+            Payment.cat_tax_id,
+            CatTaxes.name.label("cat_tax_name"),
+            Payment.tax_amount,
+            Payment.financial_expense,
+            Payment.serial_number,
+            Payment.description,
+            Payment.bank_account,
+            Payment.bank_link,
+            Payment.cat_formapago_sat_id,
+            CatFormaPagoSat.long_name.label("cat_formapago_sat_name"),
+            Payment.cat_banking_institution_id,
+            CatBankingInstitution.name.label("cat_banking_institution_name"),
+            Payment.cat_moneda_sat_id,
+            CatMonedaSat.c_moneda.label("cat_moneda_sat_name"),
+            Payment.customers_reference_key,
+            Payment.reference_bankfeed,
+            Payment.object_status_id,
+            CatStatus.name.label("object_status_name"),
+            Payment.cat_concept_payment_id,
+            ConceptPayment.description.label("concept_payment_description"),
+        )
+        .join(Customers, Customers.customer_id == Payment.customer_id)
+        .join(CustomersIntegration, CustomersIntegration.customer_integration_id == Payment.customer_integration_id, isouter=True)
+        .join(Subsidiaries, Subsidiaries.subsidiary_id == Payment.subsidiary_id)
+        .join(Company, Company.company_id == Payment.company_id)
+        .join(CatTaxes, CatTaxes.cat_tax_id == Payment.cat_tax_id)
+        .join(CatFormaPagoSat, CatFormaPagoSat.cat_formapago_sat_id == Payment.cat_formapago_sat_id)
+        .join(CatBankingInstitution, CatBankingInstitution.cat_banking_institution_id == Payment.cat_banking_institution_id)
+        .join(CatMonedaSat, CatMonedaSat.cat_moneda_sat_id == Payment.cat_moneda_sat_id)
+        .join(ObjectStatus, ObjectStatus.object_status_id == Payment.object_status_id)
+        .join(CatStatus, CatStatus.cat_status_id == ObjectStatus.cat_status_id)
+        .join(ConceptPayment, ConceptPayment.cat_concept_payment_id == Payment.cat_concept_payment_id)
+        )
+
+        query = query.where(
+            and_(
+                Payment.subsidiary_id == filters_payment.subsidiary_id,
+                Payment.object_status_id.in_(ObjectsValidate)
+            )
+        )
+
+        if filters_payment.company_id:
+            query = query.where(Payment.company_id == filters_payment.company_id)
+
+        if filters_payment.reference_bankfeed:
+            query = query.where(Payment.reference_bankfeed.like(f"%{filters_payment.reference_bankfeed}%"))
+
+        if (filters_payment.date_init and filters_payment.date_end):
+                init, end = formattedStartEndDate(
+                    filters_payment.date_init,
+                    filters_payment.date_end,
+                )
+                query = query.where(Payment.payment_date.between(init, end))
+        elif filters_payment.date_init:
+            init, _ = formattedStartEndDate(filters_payment.date_init, None)
+            query = query.where(Payment.payment_date >= init)
+        elif filters_payment.date_end:
+            _, end = formattedStartEndDate(None, filters_payment.date_end)
+            query = query.where(Payment.payment_date <= end)
+
+        if filters_payment.customer_integration_ids != []:
+            query = query.where(Payment.customer_integration_id.in_(filters_payment.customer_integration_ids))
+
+        if filters_payment.customers_ids != []:
+            query = query.where(
+                and_(
+                    Payment.customer_id.in_(filters_payment.customers_ids)),
+                    Payment.customer_integration_id.is_(None))
+        
+        if (
+            filters_payment.folio_interface_init
+            or filters_payment.folio_interface_end
+            or filters_payment.folio_invoice_init
+            or filters_payment.folio_invoice_end
+            or filters_payment.uuid_postmark
+        ):
+            query = (query
+                     .join(PaymentInvoice, PaymentInvoice.payment_id == Payment.payment_id)
+                     .join(Invoice, Invoice.invoice_id == PaymentInvoice.invoice_id)
+                     .join(InvoiceFixData, InvoiceFixData.invoice_id == Invoice.invoice_id)
+                     .join(ElectronicPostmark, ElectronicPostmark.cfdi_id == Invoice.invoice_id)
+                     )
+
+            # folio_interface_init, folio_interface_end
+            # Se ocupan como Fechas
+            if (filters_payment.folio_interface_init and filters_payment.folio_interface_end):
+                init, end = formattedStartEndDate(
+                    filters_payment.folio_interface_init,
+                    filters_payment.folio_interface_end,
+                )
+                query = query.where(Invoice.date_invoice.between(init, end))
+
+            elif filters_payment.folio_interface_init:
+                init, _ = formattedStartEndDate(
+                    filters_payment.folio_interface_init, None
+                )
+                query = query.where(Invoice.date_invoice >= init)
+
+            elif filters_payment.folio_interface_end:
+                _, end = formattedStartEndDate(
+                    None, filters_payment.folio_interface_end
+                )
+                query = query.where(Invoice.date_invoice <= end)
+
+
+            if (filters_payment.folio_invoice_init and filters_payment.folio_invoice_end ):
+                query = query.where(
+                    Invoice.folio.between(
+                        int(filters_payment.folio_invoice_init),
+                        int(filters_payment.folio_invoice_end)
+                    )
+                )
+            elif filters_payment.folio_invoice_init:
+                query = query.where(Invoice.folio >= int(filters_payment.folio_invoice_init))
+
+            elif filters_payment.folio_invoice_end:
+                query = query.where(Invoice.folio <= int(filters_payment.folio_invoice_end))
+            
+            if filters_payment.uuid_postmark: 
+                query = query.where(ElectronicPostmark.cfdi_id == filters_payment.uuid_postmark)
+
+        pagination = PaginationTest(
+            session=self.session,
+            query=query,
+            page=int(filters_payment.page if filters_payment.page else 1),
+            per_page=int(filters_payment.max_rows if filters_payment.max_rows else MAX_ROWS),
+        )
+
+        payments_rows = [payments._asdict() for payments in pagination.items]
+
+        return {
+            "total_records": pagination.total_records,
+            "page": pagination.page,
+            "per_page": pagination.per_page,
+            "total_pages": pagination.total_pages,
+            "next_page": pagination.next_page,
+            "prev_page": pagination.prev_page,
+            "has_next": pagination.has_next,
+            "has_prev": pagination.has_prev,
+            "data": payments_rows
+        }
 
 
 class PaymentBankDepositRepository:
@@ -406,14 +594,10 @@ class RelationshipPaymentInvoiceRepository:
 
     def get_invoices_list(self, _filterpaymentinvoice: FilterPaymentInvoice):
 
-        UUID_EN_TRANSITO = Facturas.EN_TRANSITO.value
-        UUID_PAGADA_PARCIALMENTE = Facturas.PAGADA_PARCIALMENTE.value
-        UUID_PENDIENTE_DE_PAGO = Facturas.PENDIENTE_DE_PAGO.value
-
         FILTER_STATUS_PAYMENTS_INVOICES = [
-            UUID_EN_TRANSITO,
-            UUID_PAGADA_PARCIALMENTE,
-            UUID_PENDIENTE_DE_PAGO,
+            Facturas.EN_TRANSITO.value,
+            Facturas.PAGADA_PARCIALMENTE.value,
+            Facturas.PENDIENTE_DE_PAGO.value,
         ]
 
         stmt_amount_related_invoice = (
@@ -464,6 +648,8 @@ class RelationshipPaymentInvoiceRepository:
                 Invoice.observations,
                 Invoice.exchange_rate,
                 Invoice.customer_id,
+                InvoiceFixData.customer_integration_id,
+                func.coalesce(CustomersIntegration.short_name, Customers.short_name).label("short_name"),
                 Invoice.object_status_id,
                 Invoice.date_invoice.label("invoice_date"),
                 CatMonedaSat.c_moneda.label("currency_symbol"),
@@ -471,7 +657,7 @@ class RelationshipPaymentInvoiceRepository:
                 CatMonedaSat.cat_moneda_sat_id.label("currency_id"),
                 Company.company_id,
                 Company.name.label("company_name"),
-                CatTaxes.short_name,
+                CatTaxes.short_name.label("tax_short_name"),
                 CatTaxes.cat_tax_id.label("tax_id"),
                 (
                     stmt_amount_related_invoice.c.amount_related
@@ -512,6 +698,15 @@ class RelationshipPaymentInvoiceRepository:
                 Invoice.invoice_id == InvoiceFixData.invoice_id,
                 isouter=True,
             )
+            .join(
+                Customers,
+                Customers.customer_id == InvoiceFixData.customer_id
+            )
+            .join(
+                CustomersIntegration,
+                CustomersIntegration.customer_integration_id == InvoiceFixData.customer_integration_id,
+                isouter=True
+            )
         )
 
         stmt_invoices = stmt_invoices.join(
@@ -527,10 +722,14 @@ class RelationshipPaymentInvoiceRepository:
                 Invoice.company_id == _filterpaymentinvoice.company_id
             )
 
-        if _filterpaymentinvoice.customer_id != None:
-
+        if _filterpaymentinvoice.customer_integration_id:
+             stmt_invoices = stmt_invoices.where(
+                InvoiceFixData.customer_integration_id == _filterpaymentinvoice.customer_integration_id
+            )
+        elif _filterpaymentinvoice.customer_id:
             stmt_invoices = stmt_invoices.where(
-                Invoice.customer_id == _filterpaymentinvoice.customer_id
+                and_(Invoice.customer_id == _filterpaymentinvoice.customer_id,
+                     InvoiceFixData.customer_integration_id.is_(None))
             )
 
         if (
@@ -585,14 +784,10 @@ class RelationshipPaymentInvoiceRepository:
 
     def get_payments_list(self, _filterpaymentinvoice: FilterPaymentInvoice):
 
-        UUID_CREADO_COPAN = Pagos.CREADO_COPAN.value
-        UUID_SIN_APLICAR_COPAN = Pagos.SIN_APLICAR_COPAN.value
-        UUID_PARCIALMENTE_APLICADO_COPAN = Pagos.PARCIALMENTE_APLICADO_COPAN.value
-
         FILTER_STATUS_PAYMENTS = [
-            UUID_CREADO_COPAN,
-            UUID_SIN_APLICAR_COPAN,
-            UUID_PARCIALMENTE_APLICADO_COPAN,
+            Pagos.CREADO_COPAN.value,
+            Pagos.SIN_APLICAR_COPAN.value,
+            Pagos.PARCIALMENTE_APLICADO_COPAN.value
         ]
 
         stmt_amount_related_payment = (
@@ -625,6 +820,8 @@ class RelationshipPaymentInvoiceRepository:
                 Payment.company_id,
                 Payment.payment_date,
                 Payment.customer_id,
+                Payment.customer_integration_id,
+                func.coalesce(CustomersIntegration.short_name, Customers.short_name).label("short_name"),
                 Payment.object_status_id,
                 Payment.reference_bankfeed,
                 Payment.financial_expense_apply,
@@ -633,7 +830,7 @@ class RelationshipPaymentInvoiceRepository:
                 CatMonedaSat.short_name.label("currency_name"),
                 CatMonedaSat.name.label("type_currency"),
                 CatMonedaSat.cat_moneda_sat_id.label("currency_id"),
-                CatTaxes.short_name,
+                CatTaxes.short_name.label("tax_short_name"),
                 CatTaxes.cat_tax_id.label("tax_id"),
                 CatStatus.name.label("payment_status"),
                 (
@@ -667,6 +864,15 @@ class RelationshipPaymentInvoiceRepository:
                 == CatBankingInstitution.cat_banking_institution_id,
                 isouter=True,
             )
+            .join(
+                Customers, 
+                Customers.customer_id == Payment.customer_id
+            )
+            .join(
+                CustomersIntegration,
+                CustomersIntegration.customer_integration_id == Payment.customer_integration_id,
+                isouter=True
+            )
         )
         stmt_payments = stmt_payments.where(
             Payment.cat_banking_institution_id.isnot(None)
@@ -684,10 +890,15 @@ class RelationshipPaymentInvoiceRepository:
                 Payment.company_id == _filterpaymentinvoice.company_id
             )
 
-        if _filterpaymentinvoice.customer_id != None:
-
+        if _filterpaymentinvoice.customer_integration_id:
             stmt_payments = stmt_payments.where(
-                Payment.customer_id == _filterpaymentinvoice.customer_id
+                Payment.customer_integration_id == _filterpaymentinvoice.customer_integration_id
+            )
+        elif _filterpaymentinvoice.customer_id:
+            stmt_payments = stmt_payments.where(
+               and_(Payment.customer_id == _filterpaymentinvoice.customer_id,
+                    Payment.customer_integration_id.is_(None)
+                )
             )
 
         if (
@@ -1141,6 +1352,7 @@ class RelationshipPaymentInvoiceRepository:
                 select(
                     PaymentInvoice.payment_invoice_id.label("payment_invoice_id"),
                     InvoiceFixData.formatted_folio.label("formatted_folio"),
+                    func.coalesce(CustomersIntegration.short_name, Customers.short_name).label("short_name"),
                     Invoice.date_invoice.label("date_invoice"),
                     Contract.short_name.label("contract_short_name"),
                     PaymentInvoice.reference_bankfeed.label("reference_bankfeed"),
@@ -1159,6 +1371,12 @@ class RelationshipPaymentInvoiceRepository:
                 )
                 .join(PaymentInvoice, PaymentInvoice.invoice_id == Invoice.invoice_id)
                 .join(InvoiceFixData, Invoice.invoice_id == InvoiceFixData.invoice_id)
+                .join(Customers, Customers.customer_id == InvoiceFixData.customer_id)
+                .join(
+                    CustomersIntegration, 
+                    CustomersIntegration.customer_integration_id ==  InvoiceFixData.customer_integration_id, 
+                    isouter=True
+                )
                 .join(CatTaxes, CatTaxes.cat_tax_id == Invoice.iva_cat_taxes_id)
                 .join(
                     ContractInvoice,
@@ -1195,6 +1413,7 @@ class RelationshipPaymentInvoiceRepository:
                                 if item.formatted_folio
                                 else WITHOUT_FOLIO
                             ),
+                            "short_name": item.short_name,
                             "date_invoice": (item.date_invoice),
                             "contract_short_name": (
                                 item.contract_short_name

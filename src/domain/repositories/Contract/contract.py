@@ -1,5 +1,5 @@
 from sqlalchemy import update
-from sqlmodel import select
+from sqlmodel import and_, select
 from domain.entities.contracts.contracts import Contract
 from domain.entities.contracts.balances_contracts import balances_contracts
 from domain.entities.catalogs.cat_taxes import CatTaxes
@@ -25,10 +25,16 @@ class ContractRepository:
             return None
 
     def search_contract(self, filters: FilterContract):
-        query = select(Contract).where(True)
+        query = select(Contract)
 
-        if filters.customer_id:
-            query = query.where(Contract.customer_id == filters.customer_id)
+
+        if filters.customer_integration_id:
+            query = query.where(Contract.customer_integration_id == filters.customer_integration_id)
+        elif filters.customer_id:
+            query = query.where(
+                and_(Contract.customer_id == filters.customer_id,
+                     Contract.customer_integration_id.is_(None)))
+
         if filters.contract_year:
             query = query.where(Contract.year == filters.contract_year)
 

@@ -19,7 +19,7 @@ if TYPE_CHECKING:
     from domain.entities.catalogs.cat_metodopago_sat import CatMetodoPagoSat
     from domain.entities.catalogs.cat_formapago_sat import CatFormaPagoSat
     from domain.entities.catalogs.object_status import ObjectStatus
-    from domain.entities.addendas.addendas import RegistersAddendasHeaders
+    from domain.entities.addendas.addendas import RegistersAddendasHeaders, RegistersAddendasDetails
 
 class Invoices(ModelBase, table=True):
     __tablename__ = "invoices"
@@ -119,3 +119,4 @@ class Invoices(ModelBase, table=True):
         back_populates="invoice_cuenta"
     )
     link_addenda_header_invoice: list["RegistersAddendasHeaders"] = Relationship( back_populates="addenda_header_invoice" )
+    link_addenda_header_invoice_details: list["RegistersAddendasDetails"] = Relationship( back_populates="addenda_header_invoice_details" )

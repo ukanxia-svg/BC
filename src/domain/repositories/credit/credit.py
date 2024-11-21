@@ -24,6 +24,7 @@ from domain.entities.customers.customer_names import CustomerNames
 from domain.entities.customers.customers import Customers
 from domain.entities.filter import FilterBillingCreditNotes, FilterCreditNotes
 from domain.entities.invoice.electronic_postmark import ElectronicPostmark
+from domain.entities.invoice.invoice_fix_data import InvoiceFixData
 from domain.entities.invoice.invoices import Invoices
 from domain.entities.credit.credit import CreditNoteFixedData, CreditNoteInvoice
 from domain.entities.catalogs.cat_tiporelacion_sat import CatTiporelacionSat
@@ -38,7 +39,7 @@ from domain.strategies.credit_note_strategy import CreditNoteStrategy
 from domain.entities.catalogs.cat_series import CatSeries
 from domain.entities.companies.company import Company
 from domain.utils.responses import PaginationTest
-from domain.utils.status_enums import DocumentTypes, NotasDeCredito
+from domain.utils.status_enums import DocumentTypes, Generico, NotasDeCredito
 from infrastructure.session_manager import SessionManager
 
 
@@ -47,19 +48,174 @@ class CreditNoteRepository:
         self.session_manager = session_manager
 
     def create_credit_note(self, credit_note: CreditNote) -> CreditNote:
-        credit_note.created_at = pendulum.now(TZ).start_of('day')
+        credit_note.created_at = pendulum.now(tz=TZ)
         credit_note.credit_note_date = pendulum.now(TZ).start_of('day')
         credit_note.object_status_id = NotasDeCredito.PENDIENTE_DE_RELACIONAR.value
         self.session_manager.session.add(credit_note)
 
     def credit_note_add(self, creditNote: CreditNote):
-        creditNote.created_at = pendulum.now(TZ).start_of('day')
+        creditNote.created_at = pendulum.now(tz=TZ)
         creditNote.credit_note_date =  pendulum.now(TZ).start_of('day')
         creditNote.object_status_id = NotasDeCredito.PENDIENTE_DE_RELACIONAR.value
 
         self.session_manager.session.add(creditNote)
+        
 
     def credit_note_search(self, filter: FilterCreditNotes, page: int, page_size: int):
+        CatTaxesIva = aliased(CatTaxes, name="cat_taxes_iva")
+        CatTaxesIeps = aliased(CatTaxes, name="cat_taxes_ieps")
+        CatTaxesWithheldIva = aliased(CatTaxes, name="cat_taxes_withheld_iva")
+
+        document_type = DocumentTypes.NOTA_CREDITO.value
+
+        query = (
+            select(
+                CreditNote.credit_note_id.label("id"),
+                CreditNote.number,
+                CreditNote.credit_note_date.label("fecha"),
+                CreditNote.iva_amount,
+                CreditNote.company_id,
+                CreditNote.object_status_id,
+                CreditNote.subtotal,
+                CreditNote.total,
+                CreditNote.amount_retained,
+                CatSeries.long_name.label("serie"),
+                CatStatus.name.label("estatus"),
+                Company.name.label("company"),
+                Company.short_name.label("short_name_company"),
+                Company.issuing_company_id,
+                CreditNoteFixedData.name.label("cliente_name"),
+                CreditNoteFixedData.short_name.label("cliente_short_name"),
+                CreditNoteFixedData.formatted_folio.label("folio_NC"),
+                CreditNoteInvoice.credit_note_invoice_id.label("credit_note_invoice_id"),
+                CreditNoteInvoice.invoice_id,
+                CreditNoteInvoice.subtotal_related,
+                CreditNoteInvoice.tax_related,
+                CreditNoteInvoice.total_related,
+                CatUsocfdiSat.name.label("uso_fdi"),
+                Invoices.subtotal.label("subtotal_factura"),
+                Invoices.total.label("total_factura"),
+                InvoiceFixData.formatted_folio.label("folio_factura"),
+                CatMonedaSat.short_name.label("moneda"),
+                CatMonedaSat.cat_moneda_sat_id,
+                CatTaxes.name.label("iva_name"),
+                CreditNote.iva_amount_withheld,
+                CreditNoteDetail.ieps_amount,
+                ElectronicPostmark.tracking_folio,
+                ElectronicPostmark.uuid_postmark,
+                ElectronicPostmark.postmark_date,
+                CreditNote.iva_cat_taxes_id,
+                CreditNoteDetail.ieps_cat_taxes_id,
+                CreditNoteDetail.withheld_iva_cat_taxes_id,
+                CatMonedaSat.short_name.label("cat_moneda_sat_name"),
+                CatTaxesIva.tax_number.label("iva_number"),
+                CatTaxesIva.tax_percentage.label("iva_percentage"),
+                CatTaxesIeps.tax_number.label("ieps_number"),
+                CatTaxesIeps.tax_percentage.label("ieps_percentage"),
+                CatTaxesWithheldIva.tax_number.label("withheld_iva_number"),
+                CatTaxesWithheldIva.tax_percentage.label("withheld_iva_percentage")
+            )
+            .select_from(CreditNote)
+            .join(Company, CreditNote.company_id == Company.company_id, isouter=True)
+            .join(CatMonedaSat, CreditNote.moneda_sat_id == CatMonedaSat.cat_moneda_sat_id, isouter=True)
+            .join(ObjectStatus, CreditNote.object_status_id == ObjectStatus.object_status_id, isouter=True)
+            .join(CatStatus, ObjectStatus.cat_status_id == CatStatus.cat_status_id, isouter=True)
+            .join(Customers, CreditNote.customer_id == Customers.customer_id, isouter=True)
+            .join(CreditNoteInvoice, CreditNote.credit_note_id == CreditNoteInvoice.credit_note_id, isouter=True)
+            .join(Invoices, CreditNoteInvoice.invoice_id == Invoices.invoice_id, isouter=True)
+            .join(InvoiceFixData, Invoices.invoice_id == InvoiceFixData.invoice_id, isouter=True)
+            .join(ElectronicPostmark, 
+                (CreditNote.credit_note_id == ElectronicPostmark.cfdi_id) &
+                (CreditNote.cat_document_type_id == document_type), isouter=True
+            )
+            .join(CreditNoteFixedData, CreditNote.credit_note_id == CreditNoteFixedData.credit_note_id, isouter=True)
+            .join(CatRegimenfiscalSat, CreditNoteFixedData.cat_regimenfiscal_sat_id == CatRegimenfiscalSat.cat_regimenfiscal_sat_id, isouter=True)
+            .join(CatUsocfdiSat, CreditNoteFixedData.cat_usocfdi_sat_id == CatUsocfdiSat.cat_usocfdi_sat_id, isouter=True)
+            .join(CreditNoteDetail, CreditNote.credit_note_id == CreditNoteDetail.credit_note_id, isouter=True)
+            .join(CatProductosServiciosSat, CreditNoteDetail.cat_producto_servicio_id == CatProductosServiciosSat.cat_producto_servicio_id, isouter=True)
+            .join(CatClaveunidadSat, CreditNoteDetail.cat_claveunidad_sat_id == CatClaveunidadSat.cat_claveunidad_sat_id, isouter=True)
+            .join(Subsidiaries, CreditNote.subsidiary_id == Subsidiaries.subsidiary_id, isouter=True)
+            .join(CatFormaPagoSat, CreditNote.cat_formapago_sat_id == CatFormaPagoSat.cat_formapago_sat_id, isouter=True)
+            .join(Subjects, CreditNote.subject_id == Subjects.subject_id, isouter=True)
+            .join(CatSeries, CreditNote.cat_serie_id == CatSeries.cat_serie_id, isouter=True)
+            .join(CatMetodoPagoSat, CreditNote.cat_metodopago_sat_id == CatMetodoPagoSat.cat_metodopago_sat_id, isouter=True)
+            .join(CatTaxes, CreditNote.iva_cat_taxes_id == CatTaxes.cat_tax_id)
+            .outerjoin(CatTaxesIva, CreditNote.iva_cat_taxes_id == CatTaxesIva.cat_tax_id)
+            .outerjoin(CatTaxesIeps, CreditNoteDetail.ieps_cat_taxes_id == CatTaxesIeps.cat_tax_id)
+            .outerjoin(CatTaxesWithheldIva, CreditNoteDetail.withheld_iva_cat_taxes_id == CatTaxesWithheldIva.cat_tax_id)
+            .distinct() 
+        )
+
+        if filter.company_id != None:
+            company_ids_list = [company_id.strip() for company_id in filter.company_id.split(",")]
+            query = query.where(CreditNote.company_id.in_(company_ids_list))
+        if filter.credit_note_folio_start:
+            query = query.where(CreditNote.number >= filter.credit_note_folio_start)
+        if filter.credit_note_folio_end:
+            query = query.where(CreditNote.number <= filter.credit_note_folio_end)
+        if filter.date_init:
+            date = datetime.strptime(filter.date_init, "%d/%m/%Y").date()
+            query = query.where(CreditNote.credit_note_date >= date)
+        if filter.date_end:
+            date = datetime.strptime(filter.date_end, "%d/%m/%Y").date()
+            query = query.where(CreditNote.credit_note_date <= date)
+        if filter.customer_ids != None:
+            customer_ids_list = [customer_id.strip() for customer_id in filter.customer_ids.split(",")]
+            query = query.where(CreditNote.customer_id.in_(customer_ids_list))
+        if filter.customer_integration_ids != None:
+            customer_integration_ids_list = [customer_integration_id.strip() for customer_integration_id in filter.customer_integration_ids.split(",")]
+            query = query.where(CreditNoteFixedData.customer_integration_id.in_(customer_integration_ids_list))
+        if filter.client_names != None:
+            client_names_list = [name.strip() for name in filter.client_names.split(",")]
+            query = query.where(Customers.name.in_(client_names_list))
+        if filter.client_short_names != None:
+            client_short_list = [short_name.strip() for short_name in filter.client_short_names.split(",")]
+            query = query.where(Customers.short_name.in_(client_short_list))
+        if filter.status != None:
+            query = query.where(filter.status == ObjectStatus.object_status_id)
+        if filter.subtotal_start != None:
+            query = query.where(CreditNote.subtotal >= filter.subtotal_start)
+        if filter.subtotal_end != None:
+            query = query.where(CreditNote.subtotal <= filter.subtotal_end)
+        if filter.tax != None:
+            query = query.where(CreditNote.iva_amount == filter.tax)
+        if filter.total != None:
+            query = query.where(CreditNote.total == filter.total)
+        if filter.currency != None:
+            query = query.where(filter.currency == CatMonedaSat.cat_moneda_sat_id)
+        if filter.uuid_postmark != None:
+            query = query.where(
+                ElectronicPostmark.uuid_postmark == filter.uuid_postmark
+            )
+        if filter.credit_note_id != None:
+            query = query.where(CreditNote.credit_note_id == filter.credit_note_id)
+        
+        pagination = PaginationTest(
+            session=self.session_manager.session,
+            query=query,
+            page=page,
+            per_page=page_size,
+        )
+        
+        credit_note_list = []
+        for credit_note in pagination.items:
+            credit_note_data = credit_note._asdict()
+            credit_note_list.append(credit_note_data)
+
+        result = {
+            "total_records": pagination.total_records,
+            "page": pagination.page,
+            "per_page": pagination.per_page,
+            "total_pages": pagination.total_pages,
+            "next_page": pagination.next_page,
+            "prev_page": pagination.prev_page,
+            "has_next": pagination.has_next,
+            "has_prev": pagination.has_prev,
+            "data": credit_note_list if credit_note_list else [],
+        }
+        return result
+    
+    def get_search_credit_notes_invoices(self, filter: FilterCreditNotes):
         CatTaxesIva = aliased(CatTaxes, name="cat_taxes_iva")
         CatTaxesIeps = aliased(CatTaxes, name="cat_taxes_ieps")
         CatTaxesWithheldIva = aliased(CatTaxes, name="cat_taxes_withheld_iva")
@@ -101,7 +257,6 @@ class CreditNoteRepository:
             select(
                 CreditNote.credit_note_id.label("id"),
                 CreditNote.number,
-                CreditNote.credit_note_date.label("fecha"),
                 CreditNote.created_at,
                 CreditNote.iva_amount,
                 CreditNote.company_id,
@@ -169,7 +324,13 @@ class CreditNoteRepository:
             .join(ElectronicPostmark, 
                 (CreditNote.credit_note_id == ElectronicPostmark.cfdi_id) &
                 (CreditNote.cat_document_type_id == document_type), 
-                isouter=True)
+                isouter=True
+            )
+            .where(
+                ElectronicPostmark.operation_type == "ALTA",
+                ElectronicPostmark.uuid_postmark != None,
+                ElectronicPostmark.object_status_id == Generico.ACTIVO.value
+            )
             .join(CreditNoteFixedData, CreditNote.credit_note_id == CreditNoteFixedData.credit_note_id, isouter=True)
             .join(CatRegimenfiscalSat, CreditNoteFixedData.cat_regimenfiscal_sat_id == CatRegimenfiscalSat.cat_regimenfiscal_sat_id, isouter=True)
             .join(CatUsocfdiSat, CreditNoteFixedData.cat_usocfdi_sat_id == CatUsocfdiSat.cat_usocfdi_sat_id, isouter=True)
@@ -190,74 +351,11 @@ class CreditNoteRepository:
                 CreditNote.credit_note_id
                 == credit_note_invoices_subquery.c.credit_note_id,
             )
-        )
-
-        if filter.company_id is not None:
-            query = query.where(CreditNote.company_id == filter.company_id)
-        if filter.credit_note_folio_start:
-            query = query.where(CreditNote.number >= filter.credit_note_folio_start)
-        if filter.credit_note_folio_end:
-            query = query.where(CreditNote.number <= filter.credit_note_folio_end)
-        if filter.date_init:
-            date = datetime.strptime(filter.date_init, "%d/%m/%Y").date()
-            query = query.where(CreditNote.credit_note_date >= date)
-        if filter.date_end:
-            date = datetime.strptime(filter.date_end, "%d/%m/%Y").date()
-            query = query.where(CreditNote.credit_note_date <= date)
-        if filter.customer_ids != None:
-            query = query.where(
-                CreditNote.customer_id.in_(filter.customer_ids.split(","))
-            )
-        if filter.client_names != None:
-            query = query.where(Customers.name.in_(filter.client_names.split(",")))
-        if filter.client_short_names != None:
-            query = query.where(
-                Customers.short_name.in_(filter.client_short_names.split(","))
-            )
-        if filter.status != None:
-            query = query.where(filter.status == ObjectStatus.object_status_id)
-        if filter.subtotal_start != None:
-            query = query.where(CreditNote.subtotal >= filter.subtotal_start)
-        if filter.subtotal_end != None:
-            query = query.where(CreditNote.subtotal <= filter.subtotal_end)
-        if filter.tax != None:
-            query = query.where(CreditNote.iva_amount == filter.tax)
-        if filter.total != None:
-            query = query.where(CreditNote.total == filter.total)
-        if filter.currency != None:
-            query = query.where(filter.currency == CatMonedaSat.cat_moneda_sat_id)
-        if filter.uuid_postmark != None:
-            query = query.where(
-                ElectronicPostmark.uuid_postmark == filter.uuid_postmark
-            )
-        if filter.credit_note_id != None:
-            query = query.where(CreditNote.credit_note_id == filter.credit_note_id)
-
-        pagination = PaginationTest(
-            session=self.session_manager.session,
-            query=query,
-            page=page,
-            per_page=page_size,
+            .where(CreditNote.credit_note_id == filter.credit_note_id)
         )
         
-        credit_note_list = []
-        for credit_note in pagination.items:
-            credit_note_data = credit_note._asdict()
-            credit_note_list.append(credit_note_data)
-
-        result = {
-            "total_records": pagination.total_records,
-            "page": pagination.page,
-            "per_page": pagination.per_page,
-            "total_pages": pagination.total_pages,
-            "next_page": pagination.next_page,
-            "prev_page": pagination.prev_page,
-            "has_next": pagination.has_next,
-            "has_prev": pagination.has_prev,
-            "data": credit_note_list if credit_note_list else [],
-        }
-        return result
-
+        return self.session_manager.session.exec(query).all()
+    
         
     def credit_note_cfdi_search(self, filter: FilterBillingCreditNotes, isAFilteredSearch, page: int, page_size: int):
         query = (
@@ -280,15 +378,9 @@ class CreditNoteRepository:
                 Company, CreditNote.company_id == Company.company_id,
                 isouter=True,    
             )
-            .where(
-                (CreditNote.company_id == filter.company_id)
-            )
             .join(
                 Customers, CreditNote.customer_id == Customers.customer_id,
                 isouter=True,
-            )
-            .where(
-                (CreditNote.customer_id == filter.customer_id)
             )
             .join(
                 CreditNoteFixedData, CreditNote.credit_note_id == CreditNoteFixedData.credit_note_id,
@@ -320,6 +412,11 @@ class CreditNoteRepository:
             .join(
                 ElectronicPostmark, CreditNote.credit_note_id == ElectronicPostmark.cfdi_id,
                 isouter=True,
+            )
+            .where(
+                ElectronicPostmark.operation_type == "ALTA",
+                ElectronicPostmark.uuid_postmark != None,
+                ElectronicPostmark.object_status_id == Generico.ACTIVO.value
             )
             .join(
                 CatMonedaSat,
@@ -401,7 +498,7 @@ class CreditNoteRepository:
 
         return formatted_relations if results else None
 
-    def update_by_postmark(self, cfdi_id, postmark_date, folio, user):
+    def update_by_postmark(self, cfdi_id, postmark_date, folio, user, operation_type):
         table = CreditNote
         query_builder = QueryBuilder(table)
         query_builder.add_select_columns(CreditNote.credit_note_id, CreditNote)
@@ -420,7 +517,8 @@ class CreditNoteRepository:
                 credit_instance.credit_note_date = postmark_date
                 credit_instance.number = folio
                 credit_instance.updated_by = user
-                credit_instance.object_status_id = NotasDeCredito.RELACIONADA.value
+                credit_instance.object_status_id = (NotasDeCredito.CANCELADO.value if operation_type == "BAJA" 
+                                                    else NotasDeCredito.RELACIONADA.value)
                 credit_instance.updated_at = pendulum.now(TZ).start_of('day')
 
         query = query_builder.build()
@@ -487,7 +585,7 @@ class CreditNoteDetailRepository:
         self.session_manager = session_manager
 
     def credit_note_detail_add(self, creditNoteDetail: CreditNoteDetail):
-        creditNoteDetail.created_at = pendulum.now(TZ).start_of('day')
+        creditNoteDetail.created_at = pendulum.now(tz=TZ)
 
         self.session_manager.session.add(creditNoteDetail)
 
@@ -497,7 +595,7 @@ class CreditNoteFixedDataRepository:
         self.session_manager = session_manager
 
     def credit_note_fixed_data_add(self, creditNoteFixedData: CreditNoteFixedData):
-        creditNoteFixedData.created_at = pendulum.now(TZ).start_of('day')
+        creditNoteFixedData.created_at = pendulum.now(tz=TZ)
 
         self.session_manager.session.add(creditNoteFixedData)
 
@@ -517,7 +615,7 @@ class CreditNoteInvoiceRepository:
         self.session_manager = session_manager
 
     def add_credit_note_invoince(self, creditNoteInvoice: CreditNoteInvoice):
-        creditNoteInvoice.created_at = pendulum.now(TZ).start_of('day')
+        creditNoteInvoice.created_at = pendulum.now(tz=TZ)
 
         self.session_manager.session.add(creditNoteInvoice)
 
