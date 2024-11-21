@@ -127,7 +127,6 @@ def create_credit_note(data, context):
                         detail["subtotal"] = round(Decimal(detail.get("subtotal", 0)), 2)
                         data["subtotal"] = round(Decimal(data.get("subtotal", 0)) + Decimal(detail["subtotal"]), 2)
 
-
                         ieps_id = detail.get("ieps_cat_taxes_id", "")
                         if ieps_id:
                             ieps_entity = repository.get_data_by_id(CatTaxes, ieps_id)
