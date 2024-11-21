@@ -1240,6 +1240,7 @@ def set_uncollectible(data, context):
 
         response = invoice_repository.set_uncollectible(data.get("invoice_ids"))
 
+        logger.info(f"request_id: {context.request_id} - response: {response}")
         DOMAIN_EVENTS["billing-collect.document.set-uncollectible.in"][0]["data"] = (
             deep_type_to_string(data)
         )
