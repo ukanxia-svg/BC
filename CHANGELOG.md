@@ -1,3 +1,18 @@
+## 0.123.0 (2024-11-21)
+
+### Feat
+
+- **impuestos**: se mejora y añade iva 0, exento, ieps e iva retenido
+
+### Fix
+
+- **espacio**: se borra espacio de más
+- **86dv5816y**: iva retenido
+
+### Refactor
+
+- **86dv5816y**: iva retenido
+
 ## 0.122.7 (2024-11-21)
 
 ### Fix
