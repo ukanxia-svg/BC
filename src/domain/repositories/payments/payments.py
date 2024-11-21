@@ -1,5 +1,7 @@
 # from fastapi import Query
 from math import ceil
+from typing import List
+from result import Ok, Err
 import uuid
 from sqlmodel import select, func, text, asc, desc, and_
 from domain.entities.catalogs.cat_formapago_sat import CatFormaPagoSat
@@ -18,6 +20,7 @@ from domain.entities.invoice.invoice_fix_data import InvoiceFixData
 from domain.entities.payments.payments import Payment
 from domain.entities.invoice.invoices import Invoices as Invoice
 from domain.entities.companies.company import Company
+from domain.entities.companies.subsidiary import Subsidiaries
 from domain.entities.models import PaymentInvoice
 from domain.entities.payments.bank_deposit import BankDeposit
 from domain.entities.catalogs.cat_banking_institutions import CatBankingInstitution
@@ -45,6 +48,7 @@ from domain.strategies.catalogs.object_status_join_strategy import (
 from domain.utils.constants import SCHEMA_BILLING
 from domain.utils.query_builder import QueryBuilder, configure_query
 import pendulum
+import random
 
 
 class BankDepositRepository:
@@ -59,6 +63,72 @@ class BankDepositRepository:
         query = select(BankDeposit).where(BankDeposit.bank_deposit_id == id)
         return self.session_manager.session.exec(query).one_or_none()
 
+    def get_list_corporate_payments(self) -> List[str]:
+        query = (
+            select(
+                BankDeposit.bank_deposit_id.label("id"),
+                BankDeposit.concept,
+                BankDeposit.bank_account,
+                BankDeposit.bank_link,
+                BankDeposit.bank_deposit_date,
+                BankDeposit.serial_number,
+                BankDeposit.total_amount,
+                BankDeposit.reference_bankfeed,
+                BankDeposit.exchange_type,
+                BankDeposit.customers_reference_key,
+                BankDeposit.operation_number,
+                BankDeposit.banco_emisor,
+                BankDeposit.rfc_emisor,
+                BankDeposit.banco_receptor,
+                BankDeposit.rfc_receptor,
+                BankDeposit.banco_ordenante,
+                BankDeposit.rfc_ordenante,
+                CatMonedaSat.short_name.label("cat_moneda_sat_name"),
+                Company.society.label("company_name"),
+                CatBankingInstitution.short_name.label("cat_banking_institution_name"),
+                Subsidiaries.name.label("sucursal"),
+                Subsidiaries.subsidiary_id
+            ).join(
+                Company, BankDeposit.company_id == Company.company_id
+            ).join(
+                CatMonedaSat, BankDeposit.cat_moneda_sat_id == CatMonedaSat.cat_moneda_sat_id
+            ).join(
+                CatBankingInstitution, BankDeposit.cat_banking_institution_id == CatBankingInstitution.cat_banking_institution_id
+            ).join(
+                Subsidiaries, BankDeposit.subsidiary_id == Subsidiaries.subsidiary_id
+            )
+        )
+        results = self.session_manager.session.exec(query).all()
+        return results
+
+    def get_list_subsidiaries_names(self) -> List[str]:
+        query = (
+            select(
+                Subsidiaries.name.label("subsidiary_name"),
+                Subsidiaries.subsidiary_id
+            )
+        )
+        results = self.session_manager.session.exec(query).all()
+        return results
+    
+    def update_payments(self, payments_to_update):
+        try:
+            for payment in payments_to_update:
+                payment_id = payment["id"]
+                if payment_id:
+                    foundPayment = self.session_manager.session.query(BankDeposit).filter(BankDeposit.bank_deposit_id == payment_id).one_or_none()
+                    if(foundPayment):
+                        setattr(foundPayment, "subsidiary_id", payment["sucursal_destino"])
+                        self.session_manager.session.add(foundPayment)
+                        self.session_manager.session.commit()
+                    else:
+                        raise Exception(f"update_payments: Payment with {payment_id} not found")
+                else:
+                    raise Exception("update_payments: Payment ID not provided")
+            # return "ok"
+            return random.randint(1, 1000)
+        except Exception as e:
+            print(e)
 
 class PaymentRepository:
     def create_table(self, table_name):

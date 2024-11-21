@@ -1942,3 +1942,41 @@ def validate_floats(data):
             setattr(data, key, 0)
 
     return data
+
+
+@register_action("billing-collect.get-corporate-payments.list.in")
+def get_payment_invoice_list(data, context):
+    try:
+        with SessionManager() as session_manager:
+            repository = BankDepositRepository( session_manager)
+            results = repository.get_list_corporate_payments()
+            return Ok(results)
+    except Exception as e:
+        logger.error(f"get_payment_invoice_list: {e}")
+        return Err(ErrorMessage)
+
+
+@register_action("billing-collect.get-subsidiaries-names.list.in")
+def get_subsidiaries_names_list(data, context):
+    try:
+        with SessionManager() as session_manager:
+            repository = BankDepositRepository(session_manager)
+            results = repository.get_list_subsidiaries_names()
+            return Ok(results)
+    except Exception as e:
+        logger.error(f"get_subsidiaries_name_list: {e}")
+        return Err(ErrorMessage)
+
+@register_action("billing-collect.update-payments.update.in")
+def update_payments(data, context):
+    try:
+        print("\nData:\n")
+        print(data)
+        payments_to_update = data.get("modified_payment", [])
+        with SessionManager() as session_manager:
+            repository = BankDepositRepository(session_manager)
+            results = repository.update_payments(payments_to_update)
+            return Ok(results)
+    except Exception as e:
+        logger.error(f"update_payments: {e}")
+        return Err(ErrorMessage)
