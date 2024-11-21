@@ -7,6 +7,8 @@ __pycache__/
 # Carpeta de entorno virtual de Python (por ejemplo, virtualenv o venv)
 venv/
 env/
+/.virtualenv/bin
+/.virtualenv
 
 # Carpeta de dependencias de Python
 lib/
@@ -43,3 +45,4 @@ egg-info/
 .coverage
 htmlcov/
 
+src/infrastructure/session_manager.py

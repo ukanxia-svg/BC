@@ -1,3 +1,30 @@
+## 0.122.4 (2024-11-21)
+
+### Fix
+
+- **consulta-facturas**: consulta facturas
+- **ajuste-filtro-busqueda**: ajuste filtro busqueda
+
+## 0.122.3 (2024-11-20)
+
+## 0.122.2 (2024-11-20)
+
+### Fix
+
+- **Cambios-de-estatus-despues-del**: timbrado
+
+## 0.122.1 (2024-11-20)
+
+### Refactor
+
+- se mejoran los mensajes de error al solicitar el token de descarga de archivos
+
+## 0.122.0 (2024-11-19)
+
+### Feat
+
+- **Cambios-de-sociedad_emisora_uuid-para**: la cancelacion
+
 ## 0.121.1 (2024-11-19)
 
 ### Fix

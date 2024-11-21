@@ -491,7 +491,7 @@ class CreditNoteRepository:
 
         return formatted_relations if results else None
 
-    def update_by_postmark(self, cfdi_id, postmark_date, folio, user):
+    def update_by_postmark(self, cfdi_id, postmark_date, folio, user, operation_type):
         table = CreditNote
         query_builder = QueryBuilder(table)
         query_builder.add_select_columns(CreditNote.credit_note_id, CreditNote)
@@ -510,7 +510,8 @@ class CreditNoteRepository:
                 credit_instance.credit_note_date = postmark_date
                 credit_instance.number = folio
                 credit_instance.updated_by = user
-                credit_instance.object_status_id = NotasDeCredito.RELACIONADA.value
+                credit_instance.object_status_id = (NotasDeCredito.CANCELADO.value if operation_type == "BAJA" 
+                                                    else NotasDeCredito.RELACIONADA.value)
                 credit_instance.updated_at = pendulum.now(TZ).start_of('day')
 
         query = query_builder.build()
