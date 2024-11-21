@@ -984,6 +984,7 @@ class  InvoiceRepository(BaseRepository):
             .join(
                 CatFormaPagoSat,
                 Invoices.cat_formapago_sat_id == CatFormaPagoSat.cat_formapago_sat_id,
+                isouter=True,
             )
             .join(
                 ObjectStatus, Invoices.object_status_id == ObjectStatus.object_status_id
