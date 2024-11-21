@@ -1,3 +1,45 @@
+## 0.123.0 (2024-11-21)
+
+### Feat
+
+- **impuestos**: se mejora y añade iva 0, exento, ieps e iva retenido
+
+### Fix
+
+- **espacio**: se borra espacio de más
+- **86dv5816y**: iva retenido
+
+### Refactor
+
+- **86dv5816y**: iva retenido
+
+## 0.122.7 (2024-11-21)
+
+### Fix
+
+- Logger for cancellation
+
+## 0.122.6 (2024-11-21)
+
+### Fix
+
+- Invoice
+
+## 0.122.5 (2024-11-21)
+
+### Fix
+
+- Uncollectible name change
+
+## 0.122.4 (2024-11-21)
+
+### Fix
+
+- **consulta-facturas**: consulta facturas
+- **ajuste-filtro-busqueda**: ajuste filtro busqueda
+
+## 0.122.3 (2024-11-20)
+
 ## 0.122.2 (2024-11-20)
 
 ### Fix

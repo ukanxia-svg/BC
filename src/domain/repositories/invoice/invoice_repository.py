@@ -984,6 +984,7 @@ class  InvoiceRepository(BaseRepository):
             .join(
                 CatFormaPagoSat,
                 Invoices.cat_formapago_sat_id == CatFormaPagoSat.cat_formapago_sat_id,
+                isouter=True,
             )
             .join(
                 ObjectStatus, Invoices.object_status_id == ObjectStatus.object_status_id
@@ -1054,13 +1055,12 @@ class  InvoiceRepository(BaseRepository):
         date_init = datetime.strptime(filters.date_init, "%d/%m/%Y").date() if filters.date_init else None
         date_end = datetime.strptime(filters.date_end, "%d/%m/%Y").date() if filters.date_end else None
 
-        # Aplica las condiciones según la disponibilidad de las fechas
-        if date_init and date_end:
-            query = query.where(func.date(Invoices.date_invoice).between(date_init, date_end))
-        elif date_init:
-            query = query.where(Invoices.date_invoice == date_init)
-        elif date_end:
-            query = query.where(Invoices.date_invoice == date_end)
+        if date_init or date_end:
+            date_init = date_init if date_init else datetime.now().date()
+            if date_end:
+                query = query.where(func.date(Invoices.date_invoice).between(date_init, date_end))
+            else:
+                query = query.where(func.date(Invoices.date_invoice) >= date_init)
 
         if filters.folio_interface_init and filters.folio_interface_end:
                     query = query.where(
@@ -1120,7 +1120,7 @@ class  InvoiceRepository(BaseRepository):
         query = (
             select(
                 Invoices.invoice_id.label("invoice_id"),
-                Invoices.folio,
+                InvoiceFixData.formatted_folio.label("folio"),
                 Invoices.customer_id,
                 Invoices.object_status_id,
                 Invoices.company_id,
@@ -1166,6 +1166,7 @@ class  InvoiceRepository(BaseRepository):
             .join(ObjectStatus, Invoices.object_status_id == ObjectStatus.object_status_id, isouter=True)
             .join(CatStatus, ObjectStatus.cat_status_id == CatStatus.cat_status_id, isouter=True)
             .join(InvoiceDetails, Invoices.invoice_id == InvoiceDetails.invoice_id, isouter=True)
+            .join(InvoiceFixData, Invoices.invoice_id == InvoiceFixData.invoice_id, isouter=True)
             .join(ElectronicPostmark, 
                 Invoices.invoice_id == ElectronicPostmark.cfdi_id, 
                 isouter=True
