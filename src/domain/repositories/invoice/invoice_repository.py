@@ -1056,12 +1056,12 @@ class  InvoiceRepository(BaseRepository):
         date_end = datetime.strptime(filters.date_end, "%d/%m/%Y").date() if filters.date_end else None
 
         # Aplica las condiciones según la disponibilidad de las fechas
-        if date_init and date_end:
-            query = query.where(func.date(Invoices.date_invoice).between(date_init, date_end))
-        elif date_init:
-            query = query.where(Invoices.date_invoice == date_init)
-        elif date_end:
-            query = query.where(Invoices.date_invoice == date_end)
+        if date_init or date_end:
+            date_init = date_init if date_init else datetime.now().date()
+            if date_end:
+                query = query.where(func.date(Invoices.date_invoice).between(date_init, date_end))
+            else:
+                query = query.where(func.date(Invoices.date_invoice) >= date_init)
 
         if filters.folio_interface_init and filters.folio_interface_end:
                     query = query.where(
@@ -1406,7 +1406,7 @@ class  InvoiceRepository(BaseRepository):
             for policy in results
         ]
 
-    def invoice_update_by_postmark(self, cfdi_id, folio, user):
+    def invoice_update_by_postmark(self, cfdi_id, folio, user, operation_type):
         table = Invoices
         query_builder = QueryBuilder(table)
         query_builder.add_select_columns(Invoices.invoice_id, Invoices)
@@ -1424,7 +1424,8 @@ class  InvoiceRepository(BaseRepository):
                 invoice_instance.folio = folio
                 invoice_instance.updated_at = pendulum.now(tz=TZ)
                 invoice_instance.updated_by = user
-                invoice_instance.object_status_id = Facturas.PENDIENTE_DE_PAGO.value
+                invoice_instance.object_status_id = (Facturas.CANCELADO.value if operation_type == "BAJA" 
+                                                     else Facturas.PENDIENTE_DE_PAGO.value)
 
         self.session_manager.session.commit()
         query = query_builder.build()
