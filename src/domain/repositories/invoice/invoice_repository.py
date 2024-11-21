@@ -984,6 +984,7 @@ class  InvoiceRepository(BaseRepository):
             .join(
                 CatFormaPagoSat,
                 Invoices.cat_formapago_sat_id == CatFormaPagoSat.cat_formapago_sat_id,
+                isouter=True,
             )
             .join(
                 ObjectStatus, Invoices.object_status_id == ObjectStatus.object_status_id
@@ -1054,7 +1055,6 @@ class  InvoiceRepository(BaseRepository):
         date_init = datetime.strptime(filters.date_init, "%d/%m/%Y").date() if filters.date_init else None
         date_end = datetime.strptime(filters.date_end, "%d/%m/%Y").date() if filters.date_end else None
 
-        # Aplica las condiciones según la disponibilidad de las fechas
         if date_init or date_end:
             date_init = date_init if date_init else datetime.now().date()
             if date_end:
