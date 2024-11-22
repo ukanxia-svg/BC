@@ -104,6 +104,7 @@ class CreditNoteRepository:
                 ElectronicPostmark.tracking_folio,
                 ElectronicPostmark.uuid_postmark,
                 ElectronicPostmark.postmark_date,
+                ElectronicPostmark.document_name,
                 CreditNote.iva_cat_taxes_id,
                 CreditNoteDetail.ieps_cat_taxes_id,
                 CreditNoteDetail.withheld_iva_cat_taxes_id,
