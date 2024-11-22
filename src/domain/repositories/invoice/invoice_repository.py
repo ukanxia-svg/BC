@@ -376,6 +376,13 @@ class  InvoiceRepository(BaseRepository):
 
                     # Información de Fix Data
                     "fix_data", func.json_build_object(
+                        "uso_cfdi", func.json_build_object(
+                            "cat_usocfdi_sat_id", InvoiceFixData.cat_usocfdi_sat_id,
+                            "name", CatUsocfdiSat.name,
+                            "short_name", CatUsocfdiSat.short_name,
+                            "long_name", CatUsocfdiSat.long_name,
+                            "usocfdi_sat", CatUsocfdiSat.usocfdi_sat
+                        ),
                         "name", InvoiceFixData.name,
                         "short_name", InvoiceFixData.short_name,
                         "domicilio", InvoiceFixData.domicilio,
@@ -394,7 +401,6 @@ class  InvoiceRepository(BaseRepository):
                         "cie_sap", InvoiceFixData.cie_sap,
                         "customer_address_id", InvoiceFixData.customer_address_id,
                         "customer_id", InvoiceFixData.customer_id,
-                        "cat_usocfdi_sat_id", InvoiceFixData.cat_usocfdi_sat_id,
                         "rfc", InvoiceFixData.rfc,
 
                         # Información de customer names
@@ -468,7 +474,7 @@ class  InvoiceRepository(BaseRepository):
                 .join(CatInvoicingTypes, InvoiceClassification.cat_invoice_type_id == CatInvoicingTypes.cat_invoice_type_id)
                 .join(CatPaymentInvoice, InvoiceClassification.cat_payment_invoice_id == CatPaymentInvoice.cat_payment_invoice_id)
                 .join(CatInvoiceSubTypes, InvoiceClassification.cat_invoice_subcategory_id == CatInvoiceSubTypes.cat_invoice_subcategory_id)
-                .outerjoin(CatInvoiceOperationClass, InvoiceClassification.cat_invoice_operation_class_id == CatInvoiceOperationClass.cat_invoice_operation_class_id)
+                .join(CatUsocfdiSat, InvoiceFixData.cat_usocfdi_sat_id == CatUsocfdiSat.cat_usocfdi_sat_id)
                 .join(CatRegimenfiscalSat, InvoiceFixData.cat_regimenfiscal_sat_id == CatRegimenfiscalSat.cat_regimenfiscal_sat_id)
                 .join(CatClaveunidadSat, InvoiceDetails.cat_claveunidad_sat_id == CatClaveunidadSat.cat_claveunidad_sat_id)
                 .join(CatProductosServiciosSat, InvoiceDetails.cat_producto_servicio_id == CatProductosServiciosSat.cat_producto_servicio_id)
@@ -478,6 +484,7 @@ class  InvoiceRepository(BaseRepository):
                 .join(CatTaxes, Invoices.iva_cat_taxes_id == CatTaxes.cat_tax_id)  # Join para impuestos IVA
                 .join(BusinessAreas, Invoices.business_area_id == BusinessAreas.business_area_id)
                 .join(CatSeries, Invoices.cat_serie_id == CatSeries.cat_serie_id)
+                .outerjoin(CatInvoiceOperationClass, InvoiceClassification.cat_invoice_operation_class_id == CatInvoiceOperationClass.cat_invoice_operation_class_id)
                 .outerjoin(IepsTax, InvoiceDetails.ieps_cat_taxes_id == IepsTax.cat_tax_id)  # Outer join para impuestos IEPS
                 .outerjoin(WithheldIvaTax, InvoiceDetails.withheld_iva_cat_taxes_id == WithheldIvaTax.cat_tax_id)  # Outer join para IVA retenido
                 .outerjoin(InvoiceCuentaTerceros, InvoiceDetails.invoice_detail_id == InvoiceCuentaTerceros.invoice_detail_id)
@@ -508,6 +515,7 @@ class  InvoiceRepository(BaseRepository):
                     CatInvoiceSubTypes.cat_invoice_subcategory_id,
                     CatInvoiceOperationClass.cat_invoice_operation_class_id,
                     CatSeries.cat_serie_id,
+                    CatUsocfdiSat.cat_usocfdi_sat_id,
                 )
             )
 
@@ -922,6 +930,7 @@ class  InvoiceRepository(BaseRepository):
                 Invoices.iva_amount,
                 Invoices.iva_amount_withheld,
                 Invoices.ieps_amount,
+                Invoices.discount,
                 Invoices.exchange_rate,
                 Invoices.payment_condition,
                 Invoices.observations,
