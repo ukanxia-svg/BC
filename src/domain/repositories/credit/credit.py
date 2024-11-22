@@ -24,6 +24,7 @@ from domain.entities.customers.customer_names import CustomerNames
 from domain.entities.customers.customers import Customers
 from domain.entities.filter import FilterBillingCreditNotes, FilterCreditNotes
 from domain.entities.invoice.electronic_postmark import ElectronicPostmark
+from domain.entities.invoice.invoice_fix_data import InvoiceFixData
 from domain.entities.invoice.invoices import Invoices
 from domain.entities.credit.credit import CreditNoteFixedData, CreditNoteInvoice
 from domain.entities.catalogs.cat_tiporelacion_sat import CatTiporelacionSat
@@ -38,7 +39,7 @@ from domain.strategies.credit_note_strategy import CreditNoteStrategy
 from domain.entities.catalogs.cat_series import CatSeries
 from domain.entities.companies.company import Company
 from domain.utils.responses import PaginationTest
-from domain.utils.status_enums import DocumentTypes, NotasDeCredito
+from domain.utils.status_enums import DocumentTypes, Generico, NotasDeCredito
 from infrastructure.session_manager import SessionManager
 
 
@@ -94,7 +95,7 @@ class CreditNoteRepository:
                 CatUsocfdiSat.name.label("uso_fdi"),
                 Invoices.subtotal.label("subtotal_factura"),
                 Invoices.total.label("total_factura"),
-                Invoices.folio.label("folio_factura"),
+                InvoiceFixData.formatted_folio.label("folio_factura"),
                 CatMonedaSat.short_name.label("moneda"),
                 CatMonedaSat.cat_moneda_sat_id,
                 CatTaxes.name.label("iva_name"),
@@ -122,6 +123,7 @@ class CreditNoteRepository:
             .join(Customers, CreditNote.customer_id == Customers.customer_id, isouter=True)
             .join(CreditNoteInvoice, CreditNote.credit_note_id == CreditNoteInvoice.credit_note_id, isouter=True)
             .join(Invoices, CreditNoteInvoice.invoice_id == Invoices.invoice_id, isouter=True)
+            .join(InvoiceFixData, Invoices.invoice_id == InvoiceFixData.invoice_id, isouter=True)
             .join(ElectronicPostmark, 
                 (CreditNote.credit_note_id == ElectronicPostmark.cfdi_id) &
                 (CreditNote.cat_document_type_id == document_type), isouter=True
@@ -322,7 +324,13 @@ class CreditNoteRepository:
             .join(ElectronicPostmark, 
                 (CreditNote.credit_note_id == ElectronicPostmark.cfdi_id) &
                 (CreditNote.cat_document_type_id == document_type), 
-                isouter=True)
+                isouter=True
+            )
+            .where(
+                ElectronicPostmark.operation_type == "ALTA",
+                ElectronicPostmark.uuid_postmark != None,
+                ElectronicPostmark.object_status_id == Generico.ACTIVO.value
+            )
             .join(CreditNoteFixedData, CreditNote.credit_note_id == CreditNoteFixedData.credit_note_id, isouter=True)
             .join(CatRegimenfiscalSat, CreditNoteFixedData.cat_regimenfiscal_sat_id == CatRegimenfiscalSat.cat_regimenfiscal_sat_id, isouter=True)
             .join(CatUsocfdiSat, CreditNoteFixedData.cat_usocfdi_sat_id == CatUsocfdiSat.cat_usocfdi_sat_id, isouter=True)
@@ -370,15 +378,9 @@ class CreditNoteRepository:
                 Company, CreditNote.company_id == Company.company_id,
                 isouter=True,    
             )
-            .where(
-                (CreditNote.company_id == filter.company_id)
-            )
             .join(
                 Customers, CreditNote.customer_id == Customers.customer_id,
                 isouter=True,
-            )
-            .where(
-                (CreditNote.customer_id == filter.customer_id)
             )
             .join(
                 CreditNoteFixedData, CreditNote.credit_note_id == CreditNoteFixedData.credit_note_id,
@@ -410,6 +412,11 @@ class CreditNoteRepository:
             .join(
                 ElectronicPostmark, CreditNote.credit_note_id == ElectronicPostmark.cfdi_id,
                 isouter=True,
+            )
+            .where(
+                ElectronicPostmark.operation_type == "ALTA",
+                ElectronicPostmark.uuid_postmark != None,
+                ElectronicPostmark.object_status_id == Generico.ACTIVO.value
             )
             .join(
                 CatMonedaSat,

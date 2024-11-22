@@ -1,3 +1,36 @@
+## 0.123.2 (2024-11-22)
+
+### Fix
+
+- se agrega uso de cfdi en el detalle de factura
+
+## 0.123.1 (2024-11-22)
+
+### Fix
+
+- se agregan campos de short_name y long_name a customer_names
+
+## 0.123.0 (2024-11-21)
+
+### Feat
+
+- **impuestos**: se mejora y añade iva 0, exento, ieps e iva retenido
+
+### Fix
+
+- **espacio**: se borra espacio de más
+- **86dv5816y**: iva retenido
+
+### Refactor
+
+- **86dv5816y**: iva retenido
+
+## 0.122.7 (2024-11-21)
+
+### Fix
+
+- Logger for cancellation
+
 ## 0.122.6 (2024-11-21)
 
 ### Fix
