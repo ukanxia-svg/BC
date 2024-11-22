@@ -573,9 +573,10 @@ def create_data_set_send(
                     Decimal(
                         str(
                             float(data.get('tax_number')) *
-                            ((float(details.get("quantity")) *
-                            float(details.get("unit_price"))) + 
-                            float(importe_ieps)) 
+                            (((float(details.get("quantity")) * 
+                               float(details.get("unit_price"))) -  
+                               float(details.get("discount"))) + 
+                               float(importe_ieps))
                         )),decimals))),
                 factor= "Exento" if is_exento else "Tasa",
                 impuesto="002",
@@ -854,7 +855,7 @@ def invoices_details_insert(
                 updated_by=email,
                 invoice_id=invoice_id,
                 invoice_detail_id=invoice_detail_id,
-                numero_identificacion=1,
+                numero_identificacion=details.get("no_identificacion","0"),
                 quantity=quantity,
                 unit_price=unit_price,
                 subtotal=subtotal,
