@@ -1065,7 +1065,6 @@ class  InvoiceRepository(BaseRepository):
         date_end = datetime.strptime(filters.date_end, "%d/%m/%Y").date() if filters.date_end else None
 
         if date_init or date_end:
-            date_init = date_init if date_init else datetime.now().date()
             if date_end:
                 query = query.where(func.date(Invoices.date_invoice).between(date_init, date_end))
             else:
