@@ -1,3 +1,9 @@
+## 0.123.1 (2024-11-22)
+
+### Fix
+
+- se agregan campos de short_name y long_name a customer_names
+
 ## 0.123.0 (2024-11-21)
 
 ### Feat
