@@ -1,3 +1,9 @@
+## 0.123.2 (2024-11-22)
+
+### Fix
+
+- se agrega uso de cfdi en el detalle de factura
+
 ## 0.123.1 (2024-11-22)
 
 ### Fix
