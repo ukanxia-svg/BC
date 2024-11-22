@@ -30,7 +30,6 @@ class CFDIRepository:
         current_document.object_status_id = new_status
 
         self.session_manager.session.add(current_document)
-        self.session_manager.session.commit()
         self.session_manager.session.refresh(current_document)
 
     def get_cfdi_related_documents(self, data, entity):
