@@ -897,6 +897,7 @@ def invoices_details_insert(
                 )
         return Ok(True)
     except Exception as e:
+        logger.error(f"Unexpected error: {str(e)}")
         return Err(f"Unexpected error: {str(e)}")
 
 def invoice_classification_insert(data, invoice_id, repository):
