@@ -789,6 +789,8 @@ class CustomerNameRepository:
         query = update(CustomerNames).where(CustomerNames.customer_name_id == customer_name.customer_name_id).values(
             customer_id = customer_name.customer_id,
             customer_name = customer_name.customer_name,
+            short_name = customer_name.short_name,
+            long_name = customer_name.long_name,
             object_status_id = customer_name.object_status_id,
             subsidiary_id = customer_name.subsidiary_id,
             rfc = customer_name.rfc,
@@ -942,7 +944,7 @@ class CustomerAddressPreferenceRepository:
         if exist_customer_address_preference:
             query = update(CustomerAddressPreference).where(
                 and_(
-                    CustomerAddressPreference.customer_name_id == customer_address_preference.customer_address_id,
+                    CustomerAddressPreference.customer_name_id == customer_address_preference.customer_name_id,
                     CustomerAddressPreference.subsidiary_id == customer_address_preference.subsidiary_id
                 )
             ).values(
