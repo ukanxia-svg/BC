@@ -563,7 +563,7 @@ def create_data_set_send(
                                                                                         credit_note_fixed_data.get("cie_sap"))),
             "total_traslados": f"{Decimal(credit_note.iva_amount) + Decimal(credit_note.ieps_amount):.2f}" if credit_note.ieps_amount else f"{Decimal(credit_note.iva_amount):.2f}",
             "total_retenidos": replace_none(
-                str(round_up_totals(safe_decimal(iva_amount_withheld))), ""
+                str(round_up_totals(safe_decimal(credit_note.iva_amount_withheld))), ""
             ),
             "incluir_domicilio_pdf": "",
             "cfdiTipoRelacion": '',
