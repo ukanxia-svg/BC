@@ -957,6 +957,7 @@ class  InvoiceRepository(BaseRepository):
                 Invoices.company_id,
                 Company.issuing_company_id,
                 Company.name.label("company"),
+                Company.zip_code,
                 CatMetodoPagoSat.short_name.label("metodo_pago"),
                 CatMetodoPagoSat.metodopago_sat,
                 CatFormaPagoSat.name.label("forma_pago"),
@@ -967,6 +968,7 @@ class  InvoiceRepository(BaseRepository):
                 ElectronicPostmark.uuid_postmark,
                 ElectronicPostmark.tracking_folio,
                 ElectronicPostmark.error,
+                ElectronicPostmark.postmark_date,
                 case(
                 (
                     and_(
@@ -1035,8 +1037,7 @@ class  InvoiceRepository(BaseRepository):
                 CatStatus.name,
                 CatMonedaSat.name,
                 CatMonedaSat.short_name,
-                Company.issuing_company_id,
-                Company.name,
+                Company.company_id,
                 CatMetodoPagoSat.cat_metodopago_sat_id,
                 CatFormaPagoSat.cat_formapago_sat_id,
                 ElectronicPostmark.electronic_postmark_id,
