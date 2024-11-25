@@ -573,9 +573,10 @@ def create_data_set_send(
                     Decimal(
                         str(
                             float(data.get('tax_number')) *
-                            ((float(details.get("quantity")) *
-                            float(details.get("unit_price"))) + 
-                            float(importe_ieps)) 
+                            (((float(details.get("quantity")) * 
+                               float(details.get("unit_price"))) -  
+                               float(details.get("discount"))) + 
+                               float(importe_ieps))
                         )),decimals))),
                 factor= "Exento" if is_exento else "Tasa",
                 impuesto="002",
@@ -854,7 +855,7 @@ def invoices_details_insert(
                 updated_by=email,
                 invoice_id=invoice_id,
                 invoice_detail_id=invoice_detail_id,
-                numero_identificacion=1,
+                numero_identificacion=details.get("no_identificacion","0"),
                 quantity=quantity,
                 unit_price=unit_price,
                 subtotal=subtotal,
@@ -896,6 +897,7 @@ def invoices_details_insert(
                 )
         return Ok(True)
     except Exception as e:
+        logger.error(f"Unexpected error: {str(e)}")
         return Err(f"Unexpected error: {str(e)}")
 
 def invoice_classification_insert(data, invoice_id, repository):
@@ -1242,7 +1244,7 @@ def set_uncollectible(data, context):
 
         response = invoice_repository.set_uncollectible(data.get("invoice_ids"))
 
-        logger.info(f"Event name: billing-collect.document.set-uncollectible.in request_id: {context.request_id} - response: {response}")
+        #logger.info(f"Event name: billing-collect.document.set-uncollectible.in request_id: {context.request_id} - response: {response}")
         DOMAIN_EVENTS["billing-collect.document.set-uncollectible.in"][0]["data"] = (
             deep_type_to_string(data)
         )

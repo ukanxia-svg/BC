@@ -2,19 +2,15 @@ import os
 import json
 from sqlmodel import Session, create_engine
 from ds_security_validation.utils import Utils
-
 CONNECTION_STRING = None
-
-
 class SessionManager:
-
     def __init__(self) -> None:
         global CONNECTION_STRING
         if CONNECTION_STRING is None:
             utils = Utils("secretsmanager", "us-east-1")
             DB_SECRET = json.loads(utils.get_secret(os.environ["DB_SECRET_NAME"]))
             CONNECTION_STRING = DB_SECRET["connection_string"]  
-
+            
         self.engine = create_engine(
             CONNECTION_STRING,
             pool_size=5,  # Número máximo de conexiones que se pueden mantener en el pool.
@@ -23,7 +19,6 @@ class SessionManager:
             pool_recycle=1800,  # Tiempo de reciclado para evitar problemas de desconexión.
         )
         self.session = Session(self.engine)
-
     def __enter__(self):
         return self
 

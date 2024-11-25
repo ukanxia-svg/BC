@@ -1,3 +1,42 @@
+## 0.124.0 (2024-11-25)
+
+### Feat
+
+- **86dv8f4jt**: se agrega document_name
+- se agrega referencia generica del bucket de descarga de archivos
+
+### Fix
+
+- **merge**: Merge branch 'dev' into CU-86dv8f4jt-files-download
+- **ieps**: calculos de ieps
+- **parrafo**: se quita parrafo que esta demás
+- **error**: se quita error
+- **iva-retenido**: se corrige el total de iva retenido
+
+## 0.123.5 (2024-11-25)
+
+### Fix
+
+- Deleted not used lines
+- Commented logger temporally
+- Change error
+- Deleted commit
+- Update for reviving invoice
+
+## 0.123.4 (2024-11-25)
+
+### Fix
+
+- **CU-86dv6g4rg-Bug-Tracking-JoseErnestoSamano**: Se sube fix para los decimales en la parte de parcialidaes de pago
+- **CU-86dv6g4rg-Bug-Tracking-JoseErnestoSamano**: Se actualiza un valor para redondear el subtotal en las parcialidades
+
+## 0.123.3 (2024-11-22)
+
+### Fix
+
+- **se-agrega-log**: se agrega log
+- **no-identificacion**: no identificacion y decuento
+
 ## 0.123.2 (2024-11-22)
 
 ### Fix

@@ -37,6 +37,7 @@ def generate_presigned_url_for_upload(data, context):
 def get_bucket_name(bucket_ref):
     bucket_refs = {
         "invoices_download": [S3_BUCKET_INVOICES, "recibidos"],
+        "document_download": [S3_BUCKET_INVOICES, "recibidos"]
     }
     if not bucket_ref in bucket_refs:
         raise ValueError(f"{ErrorCode.INVALID_DATA.value}: referencia de bucket no valida")
@@ -58,7 +59,6 @@ def transform_data(data):
         
         return transformed_data
     except Exception as e:
-        logger.error(f"{ErrorCode.INVALID_DATA.value}: {str(e)}")
         raise ValueError(f"{ErrorCode.INVALID_DATA.value}: estructura de archivos no valida")
 
 def create_download_jwt(data: dict) -> str:
@@ -74,7 +74,6 @@ def create_download_jwt(data: dict) -> str:
         token = verification.create_security_token(claims=payload)
         return token
     except Exception as e:
-        logger.error(f"{ErrorCode.UNEXPECTED_ERROR.value}: {str(e)}")
         raise ValueError(f"{ErrorCode.UNEXPECTED_ERROR.value}: No se pudo generar el token de descarga")
 
 @register_action("billing-collect.file-download-token.get.in")
@@ -82,6 +81,8 @@ def generate_token_for_download(data, context):
     try:
         new_data = transform_data(data)
         token = create_download_jwt(new_data)
+        logger.info(f"request_id: {context['request_id']} - sending response: SUCCESS: {token}")
         return Ok(token)
     except Exception as e:
+        logger.error(f"request_id: {context['request_id']} - sending response: {str(e)}")
         return Err(str(e))
