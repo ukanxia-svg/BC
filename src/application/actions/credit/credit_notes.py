@@ -151,7 +151,6 @@ def create_credit_note(data, context):
                             detail["discount"] = 0
                         data["amount_retained"] = round(data["amount_retained"] + detail["discount"], 2)
 
-                        # Calcular el total
                         if Decimal(data.get("amount_retained")) > 0:
                             data["total"] = round(Decimal(data.get("total", 0)) + Decimal(detail["total"], 0) - Decimal(data["amount_retained"]), 2)
                         else:
