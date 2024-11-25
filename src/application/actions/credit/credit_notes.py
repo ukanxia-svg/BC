@@ -128,17 +128,19 @@ def create_credit_note(data, context):
                         data["subtotal"] = round(Decimal(data.get("subtotal", 0)) + Decimal(detail["subtotal"]), 2)
 
                         ieps_id = detail.get("ieps_cat_taxes_id", "")
+                        ieps_amount = 0
+                        data["ieps_amount"] = Decimal(data.get("ieps_amount", 0))
                         if ieps_id:
                             ieps_entity = repository.get_data_by_id(CatTaxes, ieps_id)
-                            data["ieps_amount"] = Decimal(data.get("ieps_amount", 0))
                             ieps_amount = round(Decimal(detail["subtotal"]) * Decimal(ieps_entity.tax_number), 2)
                             detail["ieps_amount"] = round(ieps_amount, 2)
                             data["ieps_amount"] += round(Decimal(detail["ieps_amount"]), 2)
 
                         iva_withheld_id = detail.get("withheld_iva_cat_taxes_id", "")
+                        iva_amount_withheld = 0
+                        data["iva_amount_withheld"] = Decimal(data.get("iva_amount_withheld", 0))
                         if iva_withheld_id:
                             iva_withheld_entity = repository.get_data_by_id(CatTaxes, iva_withheld_id)
-                            data["iva_amount_withheld"] = Decimal(data.get("iva_amount_withheld", 0))
                             iva_amount_withheld = round(Decimal(detail["subtotal"]) * Decimal(iva_withheld_entity.tax_number), 2)
                             detail["iva_amount_withheld"] = round(iva_amount_withheld, 2)
                             data["iva_amount_withheld"] += round(Decimal(detail["iva_amount_withheld"]), 2)
@@ -151,11 +153,16 @@ def create_credit_note(data, context):
                             detail["discount"] = 0
                         data["amount_retained"] = round(data["amount_retained"] + detail["discount"], 2)
 
-                        if Decimal(data.get("amount_retained")) > 0:
-                            data["total"] = round(Decimal(data.get("total", 0)) + Decimal(detail["total"], 0) - Decimal(data["amount_retained"]), 2)
-                        else:
-                            data["total"] = round(data.get("total", 0) + detail["total"], 2)
-
+                        detail["total"] = round(
+                                Decimal(detail["subtotal"]) +
+                                ieps_amount +
+                                Decimal(detail["iva_amount"]) -
+                                Decimal(detail["discount"]) -
+                                iva_amount_withheld,
+                                2
+                            )
+                        data["total"] = round(Decimal(data.get("total", 0)) + Decimal(detail["total"]), 2)
+                        
                         credit_note_detail_repository = CreditNoteDetailRepository(
                             session_manager
                         )
