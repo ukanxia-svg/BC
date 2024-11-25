@@ -928,7 +928,7 @@ def invoice_cuenta_terceros(data, invoice_id, invoice_detail_id, repository):
         if validate_cuenta_terceros(data):
             cuenta_tercero = InvoiceCuentaTerceros(**data)
 
-            cuenta_tercero.invoice_id = invoice_id
+            cuenta_tercero.invoice_id = invoice_id 
             cuenta_tercero.invoice_detail_id = invoice_detail_id
             cuenta_tercero.created_by = USER_ACTIONS
             cuenta_tercero.updated_by = USER_ACTIONS
