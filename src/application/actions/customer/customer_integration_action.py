@@ -18,7 +18,7 @@ logger = logging.getLogger(__name__)
 @register_action("negotiation.customer-clone-integration.created")
 def customer_clone_create_in(information, context):
         try:
-            customer_accounts = information["customers_integration_clone"].pop("customer_accounts")
+            customer_accounts = information["customers_integration_clone"].pop("customer_accounts", [])
             shared_customers = information["customers_integration_clone"].pop("shared_customer")
             customer_names = information["customers_integration_clone"].pop("customer_names")
             customer_names_regimen = information["customers_integration_clone"].pop("customer_names_regimen")
@@ -57,10 +57,11 @@ def customer_clone_create_in(information, context):
                 customer_repo.customer_integration_add(data_customer.customer_integration_clone)
 
                 customer_account_repo = CustomerAccountsIntegrationRepository(session_manager)
-                for account in data_customer.customer_accounts:
-                    account.created_by = usuario
-                    account.created_at = creation_time
-                    customer_account_repo.customer_account_integration_add(account)
+                if customer_accounts:
+                    for account in data_customer.customer_accounts:
+                        account.created_by = usuario
+                        account.created_at = creation_time
+                        customer_account_repo.customer_account_integration_add(account)
                 
                 shared_customer_repo = SharedCustomerIntegrationRepository(session_manager)
                 for shared_customer in data_customer.shared_customers:
@@ -105,7 +106,7 @@ def customer_clone_create_in(information, context):
 @register_action("negotiation.customer-clone-integration.updated")
 def customer_update(information, context):
     try:
-        customer_accounts = information["customers_integration_clone"].pop("customer_accounts")
+        customer_accounts = information["customers_integration_clone"].pop("customer_accounts",[])
         shared_customers = information["customers_integration_clone"].pop("shared_customer")
         customer_names = information["customers_integration_clone"].pop("customer_names")
         customer_names_regimen = information["customers_integration_clone"].pop("customer_names_regimen")
@@ -143,11 +144,12 @@ def customer_update(information, context):
             customer_repo = CustomerIntegrationRepository(session_manager)
             customer_repo.customer_integration_update(data_customer.customer_integration_clone)
 
-            customer_account_repo = CustomerAccountsIntegrationRepository(session_manager)
-            for account in data_customer.customer_accounts:
-                account.updated_by = usuario
-                account.updated_at = update_time
-                customer_account_repo.customer_account_integration_update(account)
+            if customer_accounts:
+                customer_account_repo = CustomerAccountsIntegrationRepository(session_manager)
+                for account in data_customer.customer_accounts:
+                    account.updated_by = usuario
+                    account.updated_at = update_time
+                    customer_account_repo.customer_account_integration_update(account)
             
             shared_customer_repo = SharedCustomerIntegrationRepository(session_manager)
             for shared_customer in data_customer.shared_customers:
