@@ -1,3 +1,13 @@
+## 0.123.5 (2024-11-25)
+
+### Fix
+
+- Deleted not used lines
+- Commented logger temporally
+- Change error
+- Deleted commit
+- Update for reviving invoice
+
 ## 0.123.4 (2024-11-25)
 
 ### Fix
