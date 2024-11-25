@@ -80,7 +80,7 @@ def customer_create_in(information, context):
         customer = information["customer"]
         usuario = customer.get("created_by", context["email"])
         creation_date = customer.get("created_at", pendulum.now(tz=TZ))
-        customer_accounts = information["customer_accounts"]
+        customer_accounts = information.get("customer_accounts", [])
         shared_customer = information.get("shared_customer", SharedCustomers())
         customer_names = information.get("customer_names", CustomerNames())
         customer_names_regimen = information.get("customer_names_regimen", [])
@@ -128,11 +128,12 @@ def customer_create_in(information, context):
         customer.created_at = creation_date
         customer_repository.customer_add(customer)
 
-        customer_account_repository = CustomerAccountRepository(session_manager)
-        for account in customer_accounts:
-            account.created_by = usuario
-            account.created_at = creation_date
-            customer_account_repository.customer_accounts_add(account)
+        if customer_accounts:
+            customer_account_repository = CustomerAccountRepository(session_manager)
+            for account in customer_accounts:
+                account.created_by = usuario
+                account.created_at = creation_date
+                customer_account_repository.customer_accounts_add(account)
 
         shared_customer_repository = SharedCustomerRepository(session_manager)
         shared_customers = (
@@ -201,7 +202,7 @@ def customer_update(information, context):
         customer = information["customer"]
         usuario = customer.get("updated_by", context["email"])
         update_date = customer.get("updated_at", pendulum.now(tz=TZ))
-        customer_accounts = information["customer_accounts"]
+        customer_accounts = information.get("customer_accounts", [])
         shared_customer = information.get("shared_customer", SharedCustomers())
         customer_names = information.get("customer_names", CustomerNames())
         customer_names_regimen = information.get(
@@ -250,15 +251,15 @@ def customer_update(information, context):
         customer.updated_at = update_date
         customer_repository.update_customer(customer)
 
-        customer_account_repository = CustomerAccountRepository(session_manager)
-        customer_account_repository.customer_accounts_delete(
-            customer.customer_id
-        )
-        for account in customer_accounts:
-            account.created_by = usuario
-            account.updated_by = usuario
-            account.updated_at = update_date
-            customer_account_repository.customer_accounts_add(account)
+        if customer_accounts:
+            customer_account_repository = CustomerAccountRepository(session_manager)
+            customer_account_repository.customer_accounts_delete(
+                customer.customer_id
+            )
+            for account in customer_accounts:
+                account.updated_by = usuario
+                account.updated_at = update_date
+                customer_account_repository.customer_accounts_add(account)
 
         shared_customer_repository = SharedCustomerRepository(session_manager)
         shared_customers = (
