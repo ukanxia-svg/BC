@@ -1,3 +1,18 @@
+## 0.124.0 (2024-11-25)
+
+### Feat
+
+- **86dv8f4jt**: se agrega document_name
+- se agrega referencia generica del bucket de descarga de archivos
+
+### Fix
+
+- **merge**: Merge branch 'dev' into CU-86dv8f4jt-files-download
+- **ieps**: calculos de ieps
+- **parrafo**: se quita parrafo que esta demás
+- **error**: se quita error
+- **iva-retenido**: se corrige el total de iva retenido
+
 ## 0.123.5 (2024-11-25)
 
 ### Fix
