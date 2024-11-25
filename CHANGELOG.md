@@ -1,3 +1,10 @@
+## 0.123.4 (2024-11-25)
+
+### Fix
+
+- **CU-86dv6g4rg-Bug-Tracking-JoseErnestoSamano**: Se sube fix para los decimales en la parte de parcialidaes de pago
+- **CU-86dv6g4rg-Bug-Tracking-JoseErnestoSamano**: Se actualiza un valor para redondear el subtotal en las parcialidades
+
 ## 0.123.3 (2024-11-22)
 
 ### Fix
