@@ -1,3 +1,10 @@
+## 0.124.2 (2024-11-25)
+
+### Fix
+
+- se evalua la existencia de la cuenta contable
+- el cliente se crea y actualiza en ausencia de las cuentas contables
+
 ## 0.124.1 (2024-11-25)
 
 ## 0.124.0 (2024-11-25)
