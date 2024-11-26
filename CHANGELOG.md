@@ -1,3 +1,9 @@
+## 0.124.6 (2024-11-26)
+
+### Fix
+
+- se agrega request_id a mensajes y mensajes para cada evento
+
 ## 0.124.5 (2024-11-26)
 
 ### Fix
