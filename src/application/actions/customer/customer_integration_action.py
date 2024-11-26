@@ -62,6 +62,8 @@ def customer_clone_create_in(information, context):
                         account.created_by = usuario
                         account.created_at = creation_time
                         customer_account_repo.customer_account_integration_add(account)
+                else: 
+                    logger.warning(f"request_id: {context['request_id']} - sending response: El cliente no tiene cuentas asociadas")
                 
                 shared_customer_repo = SharedCustomerIntegrationRepository(session_manager)
                 for shared_customer in data_customer.shared_customers:
@@ -97,10 +99,12 @@ def customer_clone_create_in(information, context):
                         CustomerNamesIntegrationPreferences(**preference_data)
                     )
         except Exception as e:
-            logger.error(e)
+            logger.error(f"request_id: {context['request_id']} - sending response {e}")
             return Err(ErrorCode.INVALID_DATA.value)
 
-        return Ok("Customer integration created")
+        response = "SUCCESS: Customer integration created"
+        logger.info(f"request_id: {context['request_id']} - sending response: {response}")
+        return Ok(response)
 
 # cliente actualizado
 @register_action("negotiation.customer-clone-integration.updated")
@@ -150,6 +154,8 @@ def customer_update(information, context):
                     account.updated_by = usuario
                     account.updated_at = update_time
                     customer_account_repo.customer_account_integration_update(account)
+            else: 
+                logger.warning(f"request_id: {context['request_id']} - sending response: El cliente no tiene cuentas asociadas")
             
             shared_customer_repo = SharedCustomerIntegrationRepository(session_manager)
             for shared_customer in data_customer.shared_customers:
@@ -186,9 +192,11 @@ def customer_update(information, context):
                     CustomerNamesIntegrationPreferences(**preference_data)
                 )
     except Exception as e:
-        logger.error(e)
+        logger.error(f"request_id: {context['request_id']} - sending response {e}")
         return Err(ErrorCode.INVALID_DATA.value)
-    return Ok("Customer integration updated")
+    response = "Customer integration updated"
+    logger.info(f"request_id: {context['request_id']} - sending response: SUCCESS: {response}")
+    return Ok(response)
 
 # razon social creada
 @register_action("negotiation.customer-name-clone-integration.created")
@@ -238,10 +246,12 @@ def customer_name_clone_create(information, context):
                 regimen_fiscal_repo.customer_name_regimen_integration_add(regimen)
                 regimen_fiscal_repo.add_regimen_to_parent_customer_name(regimen)
     except Exception as e:
-        logger.error(e)
+        logger.error(f"request_id: {context['request_id']} - sending response {e}")
         return Err(ErrorCode.INVALID_DATA.value)
 
-    return Ok("Customer name integration created")
+    response = "Customer name integration created"
+    logger.info(f"request_id: {context['request_id']} - sending response: SUCCESS: {response}")
+    return Ok(response)
 
 # razon social actualizada 
 @register_action("negotiation.customer-name-clone-integration.updated")
@@ -287,9 +297,11 @@ def customer_name_clone_update(information, context):
                 regimen_fiscal_repo.customer_name_regimen_integration_update(regimen)
                 regimen_fiscal_repo.add_regimen_to_parent_customer_name(regimen)
     except Exception as e:
-        logger.error(e)
+        logger.error(f"request_id: {context['request_id']} - sending response {e}")
         return Err(ErrorCode.INVALID_DATA.value)
-    return Ok("Customer name integration updated")
+    response = "Customer name integration updated"
+    logger.info(f"request_id: {context['request_id']} - sending response: SUCCESS: {response}")
+    return Ok(response)
 
 # direccion nueva
 @register_action("negotiation.customer-address-clone-integration.created")
@@ -327,9 +339,11 @@ def customer_address_create(information, context):
                     CustomerAddressIntegrationPreference(**preference_data)
                 )
     except Exception as e:
-        logger.error(e)
+        logger.error(f"request_id: {context['request_id']} - sending response {e}")
         return Err(ErrorCode.INVALID_DATA.value)
-    return Ok("Customer address integration created")
+    response = "Customer address integration created"
+    logger.info(f"request_id: {context['request_id']} - sending response: SUCCESS: {response}")
+    return Ok(response)
 
 # direccion actualizada
 @register_action("negotiation.customer-address-clone-integration.updated")
@@ -367,6 +381,8 @@ def customer_address_update(information, context):
                     CustomerAddressIntegrationPreference(**preference_data)
                 )
     except Exception as e:
-        logger.error(e)
+        logger.error(f"request_id: {context['request_id']} - sending response {e}")
         return Err(ErrorCode.INVALID_DATA.value)
-    return Ok("Customer address integration updated")
+    response = "Customer address integration updated"
+    logger.info(f"request_id: {context['request_id']} - sending response: SUCCESS: {response}")
+    return Ok(response)

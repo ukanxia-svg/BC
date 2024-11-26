@@ -1228,8 +1228,8 @@ def document_cancellation(data, context):
                 data["interfactura_cancellation_data"]["sociedad_emisora_uuid"] = result["company_id"]
                 data["interfactura_cancellation_data"]["cancellation_reason"] = result["cat_motivo_cancelacion"] if \
                     result["cat_motivo_cancelacion"] else ""
-
-        logger.info(f"Event name: billing-collect.document.cancellation.in request_id: {context.request_id} - response: {data}")
+        request_id = context.get("request_id", "")
+        logger.info(f"Event name: billing-collect.document.cancellation.in request_id: {request_id} - response: {data}")
         
         DOMAIN_EVENTS["billing-collect.document.cancellation.in"][0]["data"] = (
             deep_type_to_string(data)
@@ -1243,8 +1243,8 @@ def set_uncollectible(data, context):
         invoice_repository = InvoiceRepository(Invoices, session_manager)
 
         response = invoice_repository.set_uncollectible(data.get("invoice_ids"))
-
-        #logger.info(f"Event name: billing-collect.document.set-uncollectible.in request_id: {context.request_id} - response: {response}")
+        request_id = context.get("request_id", "")
+        logger.info(f"Event name: billing-collect.document.set-uncollectible.in request_id: {request_id} - response: {response}")
         DOMAIN_EVENTS["billing-collect.document.set-uncollectible.in"][0]["data"] = (
             deep_type_to_string(data)
         )

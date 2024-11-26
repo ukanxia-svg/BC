@@ -1,3 +1,21 @@
+## 0.124.7 (2024-11-26)
+
+### Fix
+
+- **Fixing-bugs-request_id**: (=
+
+## 0.124.6 (2024-11-26)
+
+### Fix
+
+- se agrega request_id a mensajes y mensajes para cada evento
+
+## 0.124.5 (2024-11-26)
+
+### Fix
+
+- Deleted unused Ok
+
 ## 0.124.4 (2024-11-26)
 
 ### Fix
