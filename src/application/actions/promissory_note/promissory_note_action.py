@@ -441,8 +441,11 @@ def promissory_note_replica_create(data, context):
             promissory_note_repo = PromissoryNoteRepository(session_manager)
             promissory_note_repo.promissory_note_add(data_promissory_note)
 
-            return Ok("Promissory note created successfully")
+            response = 'Promissory note created successfully'
+            logger.info(f"request_id: {context['request_id']} - sending response: SUCCESS: {response}")
+            return Ok(response)
     except Exception as e:
+        logger.error(f"request_id: {context['request_id']} - sending response {e}")
         return Err(f"Error creating promissory note: {e}")
 
 @register_action("negotiation.promissory-notes-clone-integration.created")
@@ -465,8 +468,11 @@ def promissory_note_integration_replica_create(data, context):
             promissory_note_repo = PromissoryNoteRepository(session_manager)
             promissory_note_repo.promissory_note_add(data_promissory_note)
 
-            return Ok("Promissory note created successfully")
+            response = 'Promissory note created successfully'
+            logger.info(f"request_id: {context['request_id']} - sending response: SUCCESS: {response}")
+            return Ok(response)
     except Exception as e:
+        logger.error(f"request_id: {context['request_id']} - sending response {e}")
         return Err(f"Error creating promissory note: {e}")
 
 @register_action("negotiation.promissory-notes-integration.updated")
@@ -489,8 +495,11 @@ def promissory_note_replica_update(data, context):
             promissory_note_repo = PromissoryNoteRepository(session_manager)
             promissory_note_repo.promissory_note_integration_update(data_promissory_note)
 
-            return Ok("Promissory note updated successfully")
+            response = 'Promissory note updated successfully'
+            logger.info(f"request_id: {context['request_id']} - sending response: SUCCESS: {response}")
+            return Ok(response)
     except Exception as e:
+        logger.error(f"request_id: {context['request_id']} - sending response {e}")
         return Err(f"Error updating promissory note: {e}")
 
 @register_action("negotiation.promissory-notes-clone-integration.updated")
@@ -513,6 +522,9 @@ def promissory_note_integration_replica_update(data, context):
             promissory_note_repo = PromissoryNoteRepository(session_manager)
             promissory_note_repo.promissory_note_integration_update(data_promissory_note)
 
-            return Ok("Promissory note updated successfully")
+            response = 'Promissory note updated successfully'
+            logger.info(f"request_id: {context['request_id']} - sending response: SUCCESS: {response}")
+            return Ok(response)
     except Exception as e:
+        logger.error(f"request_id: {context['request_id']} - sending response {e}")
         return Err(f"Error updating promissory note: {e}")
