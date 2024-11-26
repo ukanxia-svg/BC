@@ -484,6 +484,7 @@ class CreditNoteRepository:
             .where(
                 TiporelacionDocumentType.cat_document_type_id == cat_document_type_id
             )
+            .order_by(CatTiporelacionSat.tiporelacion_sat.asc())
         )
 
         results = self.session_manager.session.exec(query).all()
