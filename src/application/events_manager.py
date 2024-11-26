@@ -56,3 +56,4 @@ DOMAIN_EVENTS = {
         {"event":"billing-collect.document.set-uncollectible.out","data":[]}
     ],
 }
+
