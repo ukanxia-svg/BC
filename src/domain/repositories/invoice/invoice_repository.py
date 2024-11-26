@@ -1520,7 +1520,7 @@ class  InvoiceRepository(BaseRepository):
             else:
                 current_invoice.receivable_class_id = Facturas.COBRABLE.value
         self.session_manager.session.commit()
-        return Ok("Uncollectible done")
+        return "Uncollectible done"
 
 class InvoiceFixDataRepository(BaseRepository):
     def __init__(self, model, session) -> None:
