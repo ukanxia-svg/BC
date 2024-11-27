@@ -114,13 +114,13 @@ def create_credit_note(data, context):
                             "unit_price",
                             "quantity",
                             "subtotal",
-                            "iva_amount",
                             "total"
                         ]
                     ):
                         iva_id = credit_note.iva_cat_taxes_id
                         iva_entity = repository.get_data_by_id(CatTaxes, iva_id)
-
+                        detail["iva_amount"] = 0
+                        data["iva_amount"] = 0
                         detail["iva_amount"] = round(Decimal(detail.get("subtotal", 0)) * Decimal(iva_entity.tax_number), 2)
                         data["iva_amount"] = round(Decimal(data.get("iva_amount", 0)) + Decimal(detail["iva_amount"]), 2)
 
@@ -146,7 +146,9 @@ def create_credit_note(data, context):
                             data["iva_amount_withheld"] += round(Decimal(detail["iva_amount_withheld"]), 2)
                         
                         data["amount_retained"] = data.get("amount_retained", 0.0)
-                        discount = float(detail.get("discount", 0)) 
+                        
+                        discount = 0
+                        discount = Decimal(detail.get("discount", 0))
                         if discount > 0:
                             detail["discount"] = round(Decimal(detail["subtotal"]) * (discount / 100), 2)
                         else:
@@ -549,7 +551,7 @@ def create_data_set_send(
             "observaciones": description,
             "moneda": moneda_entity.short_name,
             "procesoId": str(1),
-            "iva": "" if is_exento else f"{Decimal(credit_note.iva_amount):.2f}",
+            "iva": "0" if is_exento else f"{Decimal(credit_note.iva_amount or 0):.2f}",
             "ivapct": "" if is_exento else str(int(iva_entity.tax_percentage)),
             "forma_pago": forma_pago_entity.formapago_sat if forma_pago_entity else "",
             "metodo_pago": metodo_pago_entity.short_name,
@@ -567,7 +569,7 @@ def create_data_set_send(
             "id_externo": replace_none(invoice_outer_repository.get_invoice_outer_value(credit_note.company_id,
                                                                                         credit_note_fixed_data.get("customer_id"),
                                                                                         credit_note_fixed_data.get("cie_sap"))),
-            "total_traslados": f"{Decimal(credit_note.iva_amount) + Decimal(credit_note.ieps_amount):.2f}" if credit_note.ieps_amount else f"{Decimal(credit_note.iva_amount):.2f}",
+            "total_traslados": f"{Decimal(credit_note.iva_amount or 0) + Decimal(credit_note.ieps_amount or 0):.2f}",
             "total_retenidos": replace_none(
                 str(round_up_totals(safe_decimal(credit_note.iva_amount_withheld))), ""
             ),
