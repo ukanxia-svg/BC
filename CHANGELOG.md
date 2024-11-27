@@ -1,3 +1,10 @@
+## 0.124.9 (2024-11-27)
+
+### Fix
+
+- correccion de join por outer join en detalle de factura
+- se agregan nuevos campos para la vista rapida de facturas
+
 ## 0.124.8 (2024-11-26)
 
 ### Fix
