@@ -104,6 +104,7 @@ class CreditNoteRepository:
                 ElectronicPostmark.tracking_folio,
                 ElectronicPostmark.uuid_postmark,
                 ElectronicPostmark.postmark_date,
+                ElectronicPostmark.document_name,
                 CreditNote.iva_cat_taxes_id,
                 CreditNoteDetail.ieps_cat_taxes_id,
                 CreditNoteDetail.withheld_iva_cat_taxes_id,
@@ -483,6 +484,7 @@ class CreditNoteRepository:
             .where(
                 TiporelacionDocumentType.cat_document_type_id == cat_document_type_id
             )
+            .order_by(CatTiporelacionSat.tiporelacion_sat.asc())
         )
 
         results = self.session_manager.session.exec(query).all()

@@ -573,9 +573,10 @@ def create_data_set_send(
                     Decimal(
                         str(
                             float(data.get('tax_number')) *
-                            ((float(details.get("quantity")) *
-                            float(details.get("unit_price"))) + 
-                            float(importe_ieps)) 
+                            (((float(details.get("quantity")) * 
+                               float(details.get("unit_price"))) -  
+                               float(details.get("discount"))) + 
+                               float(importe_ieps))
                         )),decimals))),
                 factor= "Exento" if is_exento else "Tasa",
                 impuesto="002",
@@ -854,7 +855,7 @@ def invoices_details_insert(
                 updated_by=email,
                 invoice_id=invoice_id,
                 invoice_detail_id=invoice_detail_id,
-                numero_identificacion=1,
+                numero_identificacion=details.get("no_identificacion","0"),
                 quantity=quantity,
                 unit_price=unit_price,
                 subtotal=subtotal,
@@ -896,6 +897,7 @@ def invoices_details_insert(
                 )
         return Ok(True)
     except Exception as e:
+        logger.error(f"Unexpected error: {str(e)}")
         return Err(f"Unexpected error: {str(e)}")
 
 def invoice_classification_insert(data, invoice_id, repository):
@@ -926,7 +928,7 @@ def invoice_cuenta_terceros(data, invoice_id, invoice_detail_id, repository):
         if validate_cuenta_terceros(data):
             cuenta_tercero = InvoiceCuentaTerceros(**data)
 
-            cuenta_tercero.invoice_id = invoice_id
+            cuenta_tercero.invoice_id = invoice_id 
             cuenta_tercero.invoice_detail_id = invoice_detail_id
             cuenta_tercero.created_by = USER_ACTIONS
             cuenta_tercero.updated_by = USER_ACTIONS
@@ -1226,8 +1228,8 @@ def document_cancellation(data, context):
                 data["interfactura_cancellation_data"]["sociedad_emisora_uuid"] = result["company_id"]
                 data["interfactura_cancellation_data"]["cancellation_reason"] = result["cat_motivo_cancelacion"] if \
                     result["cat_motivo_cancelacion"] else ""
-
-        logger.info(f"Event name: billing-collect.document.cancellation.in request_id: {context.request_id} - response: {data}")
+        request_id = context.get("request_id", "")
+        logger.info(f"Event name: billing-collect.document.cancellation.in request_id: {request_id} - response: {data}")
         
         DOMAIN_EVENTS["billing-collect.document.cancellation.in"][0]["data"] = (
             deep_type_to_string(data)
@@ -1241,8 +1243,8 @@ def set_uncollectible(data, context):
         invoice_repository = InvoiceRepository(Invoices, session_manager)
 
         response = invoice_repository.set_uncollectible(data.get("invoice_ids"))
-
-        logger.info(f"Event name: billing-collect.document.set-uncollectible.in request_id: {context.request_id} - response: {response}")
+        request_id = context.get("request_id", "")
+        logger.info(f"Event name: billing-collect.document.set-uncollectible.in request_id: {request_id} - response: {response}")
         DOMAIN_EVENTS["billing-collect.document.set-uncollectible.in"][0]["data"] = (
             deep_type_to_string(data)
         )
