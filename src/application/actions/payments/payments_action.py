@@ -222,8 +222,8 @@ def partial_payment_create_in(information, context):
             payment_dict.update(
                 {
                     "bank_deposit_id": bank_deposit_id,
-                    "subtotal_amount": subtotal_amount,
-                    "tax_amount": tax_amount,
+                    "subtotal_amount": round(subtotal_amount, 2),
+                    "tax_amount": round(tax_amount, 2),
                     "subsidiary_id": Subsidiaries.NACIONAL.value,
                     "object_status_id": Pagos.SIN_APLICAR_COPAN.value,
                 }

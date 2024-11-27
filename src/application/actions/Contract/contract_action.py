@@ -1,3 +1,4 @@
+from enum import Enum
 import logging
 from sqlalchemy.exc import IntegrityError
 from domain.entities.contracts.balances_contracts import BalancesContracts
@@ -104,6 +105,12 @@ def update_contract_id(data, context):
         except Exception as e:
             return Err({'message': str(e)})
 
+class ContractReplicaMesssage(Enum):
+    CONTRACT_CREATED = "SUCCESS: Contrato creado exitosamente"
+    CONTRACT_UPDATED = "SUCCESS: Contrato actualizado exitosamente"
+    ERR_NO_DATA = "Los datos del contrato no fueron encontrados"
+    ERR_BUSINESS_AREA = "El campo business_area_id es requerido"
+    ERR_CONTRACT_ID = "No se encontro la llave primaria del contrato"
 
 @register_action("negotiation.contracts-clone-integration.created")
 def integration_contract_create(data, context):
@@ -113,11 +120,11 @@ def integration_contract_create(data, context):
 
         contract = data.get('contracts_integration', data.get('contract', None))
         if contract is None:
-            raise Exception(f"{ErrorCode.INVALID_DATA}: contract data not found")
+            raise Exception(f"{ErrorCode.INVALID_DATA}: {ContractReplicaMesssage.ERR_NO_DATA.value}")
         
         if not "business_area_id" in contract:
             raise Exception(
-                f"{ErrorCode.INVALID_DATA}: business_area_id is required"
+                f"{ErrorCode.INVALID_DATA}: {ContractReplicaMesssage.ERR_BUSINESS_AREA.value}"
             )
         
         contract["contract_id"] = contract.get(
@@ -128,7 +135,7 @@ def integration_contract_create(data, context):
 
         if contract["contract_id"] is None:
             raise Exception(
-                f"{ErrorCode.INVALID_DATA}: no primary key found in contract"
+                f"{ErrorCode.INVALID_DATA}: {ContractReplicaMesssage.ERR_CONTRACT_ID.value}"
             )
         
         overbill_authorization = int(
@@ -158,8 +165,10 @@ def integration_contract_create(data, context):
             contract_repo = ContractRepository(session_manager)
             contract_repo.create_contract(data_contract)
             contract_repo.add_contract_balance(balance_contract)
-            return Ok("Contract created successfully")
+            logger.info(f"request_id: {context['request_id']} - sending response: {ContractReplicaMesssage.CONTRACT_CREATED.value}")
+            return Ok(ContractReplicaMesssage.CONTRACT_CREATED.value)
     except Exception as e:
+        logger.error(f"request_id: {context['request_id']} - sending response: {e}")
         return Err(f"Error creating contract: {e}")
 
 
@@ -172,12 +181,12 @@ def negotiation_contract_create(data, context):
         contract = data.get('contracts_integration', data.get('contract', None))
         if contract is None:
             raise Exception(
-                f"{ErrorCode.INVALID_DATA}: contract data not found"
+                f"{ErrorCode.INVALID_DATA}: {ContractReplicaMesssage.ERR_NO_DATA.value}"
             )
         
         if not "business_area_id" in contract:
             raise Exception(
-                f"{ErrorCode.INVALID_DATA}: business_area_id is required"
+                f"{ErrorCode.INVALID_DATA}: {ContractReplicaMesssage.ERR_BUSINESS_AREA.value}"
             )
         
         contract["contract_id"] = contract.get(
@@ -187,7 +196,7 @@ def negotiation_contract_create(data, context):
         )
         if contract["contract_id"] is None:
             raise Exception(
-                f"{ErrorCode.INVALID_DATA}: no primary key found in contract"
+                f"{ErrorCode.INVALID_DATA}: {ContractReplicaMesssage.ERR_CONTRACT_ID.value}"
             )
         
         overbill_authorization = int(
@@ -217,8 +226,10 @@ def negotiation_contract_create(data, context):
             contract_repo = ContractRepository(session_manager)
             contract_repo.create_contract(data_contract)
             contract_repo.add_contract_balance(balance_contract)
-            return Ok("Contract created successfully")
+            logger.info(f"request_id: {context['request_id']} - sending response: {ContractReplicaMesssage.CONTRACT_CREATED.value}")
+            return Ok(ContractReplicaMesssage.CONTRACT_CREATED.value)
     except Exception as e:
+        logger.error(f"request_id: {context['request_id']} - sending response: {e}")
         return Err(f"Error creating contract: {e}")
 
 
@@ -230,12 +241,12 @@ def integration_contract_update(data, context):
         contract = data.get('contracts_integration', data.get('contract', None))
         if contract is None:
             raise Exception(
-                f"{ErrorCode.INVALID_DATA}: contract data not found"
+                f"{ErrorCode.INVALID_DATA}: {ContractReplicaMesssage.ERR_NO_DATA.value}"
             )
 
         if not "business_area_id" in contract:
             raise Exception(
-                f"{ErrorCode.INVALID_DATA}: business_area_id is required"
+                f"{ErrorCode.INVALID_DATA}: {ContractReplicaMesssage.ERR_BUSINESS_AREA.value}"
             )
 
         contract["contract_id"] = contract.get(
@@ -243,7 +254,7 @@ def integration_contract_update(data, context):
         )
         if contract["contract_id"] is None:
             raise Exception(
-                f"{ErrorCode.INVALID_DATA}: no primary key found in contract"
+                f"{ErrorCode.INVALID_DATA}: {ContractReplicaMesssage.ERR_CONTRACT_ID.value}"
             )
         
         overbill_authorization = int(
@@ -272,8 +283,10 @@ def integration_contract_update(data, context):
             contract_repo = ContractRepository(session_manager)
             contract_repo.update_contract(data_contract)
             contract_repo.add_contract_balance(balance_contract)
-            return Ok("Contract updated successfully")
+            logger.info(f"request_id: {context['request_id']} - sending response: {ContractReplicaMesssage.CONTRACT_UPDATED.value}")
+            return Ok(ContractReplicaMesssage.CONTRACT_UPDATED.value)
     except Exception as e:
+        logger.error(f"request_id: {context['request_id']} - sending response: {e}")
         return Err(f"Error updating contract: {e}")
 
 
@@ -285,12 +298,12 @@ def negotiation_contract_update(data, context):
         contract = data.get('contracts_integration', data.get('contract', None))
         if contract is None:
             raise Exception(
-                f"{ErrorCode.INVALID_DATA}: contract data not found"
+                f"{ErrorCode.INVALID_DATA}: {ContractReplicaMesssage.ERR_NO_DATA.value}"
             )
         
         if not "business_area_id" in contract:
             raise Exception(
-                f"{ErrorCode.INVALID_DATA}: business_area_id is required"
+                f"{ErrorCode.INVALID_DATA}: {ContractReplicaMesssage.ERR_BUSINESS_AREA.value}"
             )
         
         contract["contract_id"] = contract.get(
@@ -301,7 +314,7 @@ def negotiation_contract_update(data, context):
 
         if contract["contract_id"] is None:
             raise Exception(
-                f"{ErrorCode.INVALID_DATA}: no primary key found in contract"
+                f"{ErrorCode.INVALID_DATA}: {ContractReplicaMesssage.ERR_CONTRACT_ID.value}"
             )
         
         overbill_authorization = int(
@@ -330,8 +343,10 @@ def negotiation_contract_update(data, context):
             contract_repo = ContractRepository(session_manager)
             contract_repo.update_contract(data_contract)
             contract_repo.add_contract_balance(balance_contract)
-            return Ok("Contract updated successfully")
+            logger.info(f"request_id: {context['request_id']} - sending response: {ContractReplicaMesssage.CONTRACT_UPDATED.value}")
+            return Ok(ContractReplicaMesssage.CONTRACT_UPDATED.value)
     except Exception as e:
+        logger.error(f"request_id: {context['request_id']} - sending response: {e}")
         return Err(f"Error updating contract: {e}")
 
 

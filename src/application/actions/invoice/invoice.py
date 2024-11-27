@@ -586,9 +586,10 @@ def create_data_set_send(
                     Decimal(
                         str(
                             float(data.get('tax_number')) *
-                            ((float(details.get("quantity")) *
-                            float(details.get("unit_price"))) + 
-                            float(importe_ieps)) 
+                            (((float(details.get("quantity")) * 
+                               float(details.get("unit_price"))) -  
+                               float(details.get("discount"))) + 
+                               float(importe_ieps))
                         )),decimals))),
                 factor= "Exento" if is_exento else "Tasa",
                 impuesto="002",
@@ -867,7 +868,7 @@ def invoices_details_insert(
                 updated_by=email,
                 invoice_id=invoice_id,
                 invoice_detail_id=invoice_detail_id,
-                numero_identificacion=1,
+                numero_identificacion=details.get("no_identificacion","0"),
                 quantity=quantity,
                 unit_price=unit_price,
                 subtotal=subtotal,
@@ -909,6 +910,7 @@ def invoices_details_insert(
                 )
         return Ok(True)
     except Exception as e:
+        logger.error(f"Unexpected error: {str(e)}")
         return Err(f"Unexpected error: {str(e)}")
 
 def invoice_classification_insert(data, invoice_id, repository):
@@ -939,7 +941,7 @@ def invoice_cuenta_terceros(data, invoice_id, invoice_detail_id, repository):
         if validate_cuenta_terceros(data):
             cuenta_tercero = InvoiceCuentaTerceros(**data)
 
-            cuenta_tercero.invoice_id = invoice_id
+            cuenta_tercero.invoice_id = invoice_id 
             cuenta_tercero.invoice_detail_id = invoice_detail_id
             cuenta_tercero.created_by = USER_ACTIONS
             cuenta_tercero.updated_by = USER_ACTIONS
@@ -1233,9 +1235,12 @@ def document_cancellation(data, context):
 
                 data["general_cancellation_data"]["request_id"] = electronic_postmark[0]["tracking_folio"]
                 data["interfactura_cancellation_data"]["sat_uuid"] = result["uuid_postmark"]
+                data["interfactura_cancellation_data"]["sociedad_emisora_uuid"] = result["company_id"]
                 data["interfactura_cancellation_data"]["cancellation_reason"] = result["cat_motivo_cancelacion"] if \
                     result["cat_motivo_cancelacion"] else ""
-
+        request_id = context.get("request_id", "")
+        logger.info(f"Event name: billing-collect.document.cancellation.in request_id: {request_id} - response: {data}")
+        
         DOMAIN_EVENTS["billing-collect.document.cancellation.in"][0]["data"] = (
             deep_type_to_string(data)
         )
@@ -1248,8 +1253,9 @@ def set_uncollectible(data, context):
         invoice_repository = InvoiceRepository(Invoices, session_manager)
 
         response = invoice_repository.set_uncollectible(data.get("invoice_ids"))
-
-        DOMAIN_EVENTS["billing-collect.document.set-uncollectible.out"][0]["data"] = (
+        request_id = context.get("request_id", "")
+        logger.info(f"Event name: billing-collect.document.set-uncollectible.in request_id: {request_id} - response: {response}")
+        DOMAIN_EVENTS["billing-collect.document.set-uncollectible.in"][0]["data"] = (
             deep_type_to_string(data)
         )
 
@@ -1290,21 +1296,22 @@ def check_postmark_out(data, context):
                 result = cfdis_repository.get_cfdi_related_documents(data, CreditNote)
             case _:
                 return Err(ErrorCode.NOT_SUPPORTED_DOCUMENT.value)
-
-        if (result):
-            json = {
-                "cancellation_type": "SUST",
-                "general_cancellation_data": {
-                    "document_uuid": data.get("cfdi_id"),
-                },
-                "interfactura_cancellation_data": {
-                    "sat_uuid": data.get("uuid_postmark"),
-                    "sociedad_emisora_uuid": result["issuing_company_id"],
-                    "type_doc_uuid": data.get("cat_document_type_id"),
-                    "cancellation_reason_uuid": "019051f1-c331-7134-94a3-ad53da1a9249",
-                    "new_uuid_sat": result["new_uuid_sat"]
-                }
+            
+        if not result:
+            return Err(ErrorCode.NOT_SUPPORTED_DOCUMENT.value)
+        
+        json = {
+            "cancellation_type": "SUST",
+            "general_cancellation_data": {
+                "document_uuid": data.get("cfdi_id"),
+            },
+            "interfactura_cancellation_data": {
+                "sat_uuid": data.get("uuid_postmark"),
+                "sociedad_emisora_uuid": result["company_id"],
+                "type_doc_uuid": data.get("cat_document_type_id"),
+                "cancellation_reason_uuid": "019051f1-c331-7134-94a3-ad53da1a9249",
+                "new_uuid_sat": result["new_uuid_sat"]
             }
-            response = document_cancellation(json, context)
-
+        }
+        response = document_cancellation(json, context)
         return response

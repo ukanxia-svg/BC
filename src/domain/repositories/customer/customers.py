@@ -646,9 +646,9 @@ class CustomerRepository:
 
         if filter_customer.action_type:
             columns =[
-            "customer_id","customer_id_principal","customer_integration_id", "name",
-             "short_name", "short_name_principal", "reference_key"
-        ]
+                "customer_id","customer_id_principal","customer_integration_id", "name",
+                "short_name", "short_name_principal", "reference_key"
+            ]
 
         query = (
             select(
@@ -684,7 +684,6 @@ class CustomerRepository:
                     SharedCustomersIntegration.customer_integration_id == CustomersIntegration.customer_integration_id,
                     SharedCustomersIntegration.subsidiary_id == filter_customer.subsidiary_id
                     )
-
             )
             .join(
                 CustomerNamesIntegrationPreferences,
@@ -709,7 +708,7 @@ class CustomerRepository:
             )
             .join(
                 CustomerAccountsIntegration,
-                CustomerAccountsIntegration.customer_integration_id == SharedCustomersIntegration.customer_integration_id
+                CustomerAccountsIntegration.customer_integration_id == SharedCustomersIntegration.customer_integration_id,
             )
             .join(
                 CustomerAddressIntegrationPreference,
@@ -791,6 +790,8 @@ class CustomerNameRepository:
         query = update(CustomerNames).where(CustomerNames.customer_name_id == customer_name.customer_name_id).values(
             customer_id = customer_name.customer_id,
             customer_name = customer_name.customer_name,
+            short_name = customer_name.short_name,
+            long_name = customer_name.long_name,
             object_status_id = customer_name.object_status_id,
             subsidiary_id = customer_name.subsidiary_id,
             rfc = customer_name.rfc,
@@ -944,7 +945,7 @@ class CustomerAddressPreferenceRepository:
         if exist_customer_address_preference:
             query = update(CustomerAddressPreference).where(
                 and_(
-                    CustomerAddressPreference.customer_name_id == customer_address_preference.customer_address_id,
+                    CustomerAddressPreference.customer_name_id == customer_address_preference.customer_name_id,
                     CustomerAddressPreference.subsidiary_id == customer_address_preference.subsidiary_id
                 )
             ).values(

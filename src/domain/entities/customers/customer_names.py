@@ -18,6 +18,8 @@ class CustomerNames(ModelBase, table=True):
     __table_args__ = {"schema": SCHEMA_BILLING, "extend_existing": True}
     customer_name_id: uuid.UUID = Field(primary_key=True, default=None)
     customer_name: str = Field(default=None)
+    short_name: str = Field(default=None)
+    long_name: str = Field(default=None)
     rfc: str = Field(default=None)
     customer_id: uuid.UUID = Field(default=None, foreign_key=f"{SCHEMA_BILLING}.customers.customer_id")
     object_status_id: uuid.UUID = Field(default=None)
