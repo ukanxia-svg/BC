@@ -6,6 +6,7 @@ from application.actions.promissory_note.promissory_note_action import (
 from application.events_manager import DOMAIN_EVENTS
 from domain.entities.catalogs.cat_taxes import CatTaxes
 from domain.entities.invoice.invoices import Invoices
+from domain.repositories.Contract.contract import ContractRepository
 from domain.repositories.base_repository import BaseRepository
 from domain.repositories.customer.customer_integration import CustomerIntegrationRepository
 from domain.repositories.invoice.invoice_repository import (
@@ -650,6 +651,25 @@ def create_relationship_payment_invoice(payload_data, context):
                                 )
 
                                 if contracts:
+                                    # Actualización del saldo del contrato
+                                    try:
+                                        contract_balance = ContractRepository(session)
+                                        for contract_id in contracts:
+                                            contract_balance.update_paid_billing_amount_contract(
+                                                {
+                                                    "contract_id": contract_id,
+                                                    "column": "paid_amount",
+                                                    "new_amount":  contract_balance.paid_amount_contract(contract_id)
+                                                }
+                                            )
+                                    
+                                    except Exception as e:
+                                        logger.error(f"Update Balance Contract: {e}")
+                                        relationship_payment_invoice.apply_rollback()
+                                        return Err(f"{ErrorMessage.UNEXPECTED_ERROR.value}: {e}")
+
+
+
                                     generated_promissory_notes = (
                                         process_promissory_notes_for_contracts(
                                             contracts,
@@ -1019,6 +1039,25 @@ def create_relationship_payment_invoice(payload_data, context):
                                 )
 
                                 if contracts:
+
+                                    # Actualización del saldo del contrato
+                                    try:
+                                        contract_balance = ContractRepository(session)
+                                        for contract_id in contracts:
+                                            contract_balance.update_paid_billing_amount_contract(
+                                                {
+                                                    "contract_id": contract_id,
+                                                    "column": "paid_amount",
+                                                    "new_amount":  contract_balance.paid_amount_contract(contract_id)
+                                                }
+                                            )
+                                    
+                                    except Exception as e:
+                                        logger.error(f"Update Balance Contract: {e}")
+                                        relationship_payment_invoice.apply_rollback()
+                                        return Err(f"{ErrorMessage.UNEXPECTED_ERROR.value}: {e}")
+                                    
+
                                     generated_promissory_notes = (
                                         process_promissory_notes_for_contracts(
                                             contracts,
@@ -1705,6 +1744,7 @@ def delete_relationship_payment_invoice(data, context):
     subsidiary_id = data["subsidiary_id"]
     payment_id = data["payment_id"]
     object_status_id = PromissoryNote.PARCIALMENTE.value
+    contracts = []
     try:
         session = SessionManager().session
         with session.begin():
@@ -1724,6 +1764,7 @@ def delete_relationship_payment_invoice(data, context):
                 ).get_relationship_payment_invoice_id(ids)
 
                 if payment_invoice_result.contract_id:
+                    contracts.append(payment_invoice_result.contract_id)
                     invoice_promissory_note = InvoicePromissoryNoteRepository(
                         session
                     ).get_invoice_promissory_note(payment_invoice_result.invoice_id)
@@ -1771,6 +1812,21 @@ def delete_relationship_payment_invoice(data, context):
                 invoice_balance, total_invoice = calc_invoice_balance(
                     session, payment_invoice_result.invoice_id
                 )
+
+                try:
+                    contract_balance = ContractRepository(session)
+                    for contract_id in contracts:
+                        contract_balance.update_paid_billing_amount_contract(
+                            {
+                                "contract_id": contract_id,
+                                "column": "paid_amount",
+                                "new_amount": contract_balance.paid_amount_contract(contract_id)
+                            }
+                        )
+                except Exception as e:
+                    logger.error(f"update_balance_paid_amount: {e}")
+                    session.rollback()
+                    return Err(f"{ErrorMessage.UNEXPECTED_ERROR.value}: {e}")
 
                 if invoice_balance == 0:
                     object_status_id = Facturas.PAGADA.value

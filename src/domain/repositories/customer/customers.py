@@ -753,7 +753,8 @@ class CustomerRepository:
             query = query.where(SharedCustomersIntegration.subsidiary_id == filter_customer.subsidiary_id)
 
         if len(filter_customer.customers_ids) > 0:
-            query = query.where(CustomersIntegration.customer_id.in_(filter_customer.customers_ids))
+            if len(filter_customer.customers_ids) == 1 and filter_customer.customers_ids[0] != '':
+                query = query.where(CustomersIntegration.customer_id.in_(filter_customer.customers_ids))
         
         if filter_customer.name:
             query = query.where(

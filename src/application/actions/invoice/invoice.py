@@ -22,7 +22,7 @@ from domain.entities.invoice.invoice_externals import (
     RelationInvoicesExternal,
 )
 from domain.entities.invoice.not_air_sales import NotAirSaleInvoices
-from domain.entities.contracts.balances_contracts import balances_contracts
+from domain.entities.contracts.balances_contracts import BalancesContracts
 from domain.entities.filter import FilterContract
 from domain.repositories.addendas.addendas import RegisterAddendasRepository
 from domain.repositories.catalogs.cat_object import CatObjectRepository
@@ -250,7 +250,7 @@ def process_invoice_data(data, context):
                     data_invoice.amount_retained = str(round_up_totals(Decimal(amount_retained)))
                     data_invoice.type_retained = type_retained
                     repository.insert(data_invoice)
-                    
+
                     if global_invoice.get("contracts"):
                         data_invoice_contracts = global_invoice.get("contracts")
                         for contracts in data_invoice_contracts:
@@ -275,9 +275,6 @@ def process_invoice_data(data, context):
                                 )
                             else:
                                 contract_repository = ContractRepository(session_manager)
-                                contract_repository.update_invoiced_amount_balance_contract(
-                                    contract_id, amount_to_bill
-                                )
 
                                 iva = float(contract_subtotal_related) * tasa_iva
                                 contract_total_related = float(iva) + float(contract_subtotal_related)
@@ -306,9 +303,25 @@ def process_invoice_data(data, context):
                                     dict(zip(keys_contract_invoice, values_contract_invoice))
                                 )
                                 dictionary_contract_invoice['object_status_id'] = None
-                                contract_repository.contract_invoice_add(
-                                    ContractsInvoice(**dictionary_contract_invoice)
-                                )
+                                
+                                try:
+                                    contract_repository.contract_invoice_add(
+                                        ContractsInvoice(**dictionary_contract_invoice)
+                                    )
+
+                                    contract_repository.update_paid_billing_amount_contract(
+                                        {
+                                            "column": "invoiced_amount",
+                                            "contract_id": contract_id,
+                                            "new_amount": contract_repository.billed_amount_contract(
+                                                contract_id
+                                            ),
+                                        }
+                                    )
+                                except Exception as e:
+                                    logger.error(f"validate_balance_contract: {e}")
+                                    session_manager.session.rollback()
+                                    return Err(str(e))
 
                     cfdi_repository = CFDIRepository(session_manager)
 
@@ -374,7 +387,7 @@ def process_invoice_data(data, context):
                         invoice_outer_repository,
                         manual_send
                         )
-                        
+
                     results.append(f"Invoice created successfully: {str(tracking)}")
 
                 except Exception as e:
@@ -908,7 +921,7 @@ def invoice_classification_insert(data, invoice_id, repository):
         return Ok(True)
     except Exception as e:
         return Err(f"Unexpected error: {str(e)}")
-    
+
 def invoice_changes_updates(data, invoice_id, repository):
     try:
         if validate_invoice_classification(data):
@@ -970,9 +983,6 @@ def get_invoices_by_company_client_year(data, context):
         return Err(ErrorCode.ERROR_INTEGRITY.value)
 
 
-    
-
-
 @register_action("billing-collect.status-by-object.list.in")
 def status_by_object_list(data, context):
     try:
@@ -1003,7 +1013,7 @@ def invoice_detail_list_by_invoice_id(data, context):
 
     except Exception as e:
         return Err(f"Unexpected error: {str(e)}")
-    
+
 @register_action("billing-collect.invoice-short-detail.list.in")
 def invoice_detail_list_by_invoice_id(data, context):
     invoice_id = 0
@@ -1019,7 +1029,7 @@ def invoice_detail_list_by_invoice_id(data, context):
 
     except Exception as e:
         return Err(f"Unexpected error: {str(e)}")
-    
+
 
 @register_action("billing-collect.invoice-classification-by-invoice-id.list.in")
 def invoice_classification_list_by_invoice_id(data, context):
@@ -1039,7 +1049,7 @@ def invoice_classification_list_by_invoice_id(data, context):
         return Ok(formatted_results)
     except Exception as e:
         return Err(f"Unexpected error: {str(e)}")
-    
+
 @register_action("billing-collect.object-status.get.in")
 def get_object_status_id(data, context):
     try:

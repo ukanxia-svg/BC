@@ -1,6 +1,6 @@
 import logging
 from sqlalchemy.exc import IntegrityError
-from domain.entities.contracts.balances_contracts import balances_contracts
+from domain.entities.contracts.balances_contracts import BalancesContracts
 from domain.utils.constants import ErrorCode
 
 import pendulum
@@ -49,8 +49,7 @@ def search_contract_and_balance_get_list_action(_filterContract, context):
 
         return Ok(deep_type_to_string(search_results))
 
-    
-    
+
 @register_action("billing-collect.contracts-by-company-client-year.list.in")
 def get_contracts_by_company_client_year(data, context):
     try:
@@ -72,6 +71,7 @@ def get_invoices_by_contract_id(data,context):
         invoices = contracts_invoice_repository.get_contracts_invoices()
         return Ok(invoices)
     
+
 @register_action("billing-collect.available-balance-by-contract.search.in")
 def get_available_balance(data, context):    
     contract_id_str = data.get('contract_id')
@@ -86,6 +86,7 @@ def get_available_balance(data, context):
         balance = contracts_invoice_repository.get_available_balance_by_contract(filter)
         return Ok(balance)
     
+
 @register_action("billing-collect.contracts-changes.update.in")
 def update_contract_id(data, context):
     with SessionManager() as session_manager:
@@ -138,7 +139,7 @@ def integration_contract_create(data, context):
             'billing_overdraft_amount', 0)
         
         creation_date = pendulum.now(tz=TZ)
-        balance_contract = balances_contracts(**{
+        balance_contract = BalancesContracts(**{
             "balance_contract_id": uuid7(),
             "contract_id": contract["contract_id"],
             "object_status_id": contract["object_status_id"],
@@ -160,6 +161,7 @@ def integration_contract_create(data, context):
             return Ok("Contract created successfully")
     except Exception as e:
         return Err(f"Error creating contract: {e}")
+
 
 @register_action("negotiation.contracts.created")
 def negotiation_contract_create(data, context):
@@ -196,7 +198,7 @@ def negotiation_contract_create(data, context):
             'billing_overdraft_amount', 0)
 
         creation_date = pendulum.now(tz=TZ)
-        balance_contract = balances_contracts(**{
+        balance_contract = BalancesContracts(**{
             "balance_contract_id": uuid7(),
             "contract_id": contract["contract_id"],
             "object_status_id": contract["object_status_id"],
@@ -218,6 +220,7 @@ def negotiation_contract_create(data, context):
             return Ok("Contract created successfully")
     except Exception as e:
         return Err(f"Error creating contract: {e}")
+
 
 @register_action("negotiation.contracts-clone-integration.updated")
 def integration_contract_update(data, context):
@@ -251,7 +254,7 @@ def integration_contract_update(data, context):
             'billing_overdraft_amount', 0)
         
         creation_date = pendulum.now(tz=TZ)
-        balance_contract = balances_contracts(**{
+        balance_contract = BalancesContracts(**{
             "balance_contract_id": uuid7(),
             "contract_id": contract["contract_id"],
             "object_status_id": contract["object_status_id"],
@@ -272,6 +275,7 @@ def integration_contract_update(data, context):
             return Ok("Contract updated successfully")
     except Exception as e:
         return Err(f"Error updating contract: {e}")
+
 
 @register_action("negotiation.contracts.updated")
 def negotiation_contract_update(data, context):
@@ -308,7 +312,7 @@ def negotiation_contract_update(data, context):
             'billing_overdraft_amount', 0)
 
         creation_date = pendulum.now(tz=TZ)
-        balance_contract = balances_contracts(**{
+        balance_contract = BalancesContracts(**{
             "balance_contract_id": uuid7(),
             "contract_id": contract["contract_id"],
             "object_status_id": contract["object_status_id"],
@@ -329,3 +333,32 @@ def negotiation_contract_update(data, context):
             return Ok("Contract updated successfully")
     except Exception as e:
         return Err(f"Error updating contract: {e}")
+
+
+def billed_amount_contract(session, contract_id):
+    try:
+
+        billed_amount_contract = ContractRepository(session).billed_amount_contract(contract_id)
+
+        return billed_amount_contract
+    
+    except Exception as e:
+        logger.error(f"billed_amount_contract: {e}")
+        return Err(e)
+    
+def paid_amount_contract(session, contract_id):
+    try:
+        paid_amount_contract = ContractRepository(session).paid_amount_contract(contract_id)
+
+        return paid_amount_contract
+    
+    except Exception as e:
+        logger.error(f"paid_amount_contract")
+        return Err(e)
+
+def update_paid_billing_amount_contract(session, filters_contract):
+    try:
+        ContractRepository(session).update_paid_billing_amount_contract(filters_contract)
+    except Exception as e:
+        logger.error(f"update_paid_billing_amount_contract: {e}")
+        return Err(e)
