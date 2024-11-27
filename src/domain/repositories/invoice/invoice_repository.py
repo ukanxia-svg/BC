@@ -5,6 +5,7 @@ from datetime import datetime
 from sqlmodel import and_, select, func
 from sqlalchemy.orm import aliased
 from sqlalchemy import Table, MetaData, case, extract
+from domain.entities.addendas.addendas import RegistersAddendasDetails, RegistersAddendasHeaders
 from domain.utils.data_sanitization_utils import deep_type_to_string
 
 from domain.entities.catalogs.business_areas import BusinessAreas
@@ -478,12 +479,12 @@ class  InvoiceRepository(BaseRepository):
                 .join(CatRegimenfiscalSat, InvoiceFixData.cat_regimenfiscal_sat_id == CatRegimenfiscalSat.cat_regimenfiscal_sat_id)
                 .join(CatClaveunidadSat, InvoiceDetails.cat_claveunidad_sat_id == CatClaveunidadSat.cat_claveunidad_sat_id)
                 .join(CatProductosServiciosSat, InvoiceDetails.cat_producto_servicio_id == CatProductosServiciosSat.cat_producto_servicio_id)
-                .join(CatFormaPagoSat, Invoices.cat_formapago_sat_id == CatFormaPagoSat.cat_formapago_sat_id)
                 .join(CatMetodoPagoSat, Invoices.cat_metodopago_sat_id == CatMetodoPagoSat.cat_metodopago_sat_id)
                 .join(CatMonedaSat, Invoices.cat_moneda_sat_id == CatMonedaSat.cat_moneda_sat_id)
                 .join(CatTaxes, Invoices.iva_cat_taxes_id == CatTaxes.cat_tax_id)  # Join para impuestos IVA
                 .join(BusinessAreas, Invoices.business_area_id == BusinessAreas.business_area_id)
                 .join(CatSeries, Invoices.cat_serie_id == CatSeries.cat_serie_id)
+                .outerjoin(CatFormaPagoSat, Invoices.cat_formapago_sat_id == CatFormaPagoSat.cat_formapago_sat_id)
                 .outerjoin(CatInvoiceOperationClass, InvoiceClassification.cat_invoice_operation_class_id == CatInvoiceOperationClass.cat_invoice_operation_class_id)
                 .outerjoin(IepsTax, InvoiceDetails.ieps_cat_taxes_id == IepsTax.cat_tax_id)  # Outer join para impuestos IEPS
                 .outerjoin(WithheldIvaTax, InvoiceDetails.withheld_iva_cat_taxes_id == WithheldIvaTax.cat_tax_id)  # Outer join para IVA retenido
@@ -495,7 +496,6 @@ class  InvoiceRepository(BaseRepository):
                 .outerjoin(CatSansaPassengers, FlightPlan.cat_sansa_passenger_id == CatSansaPassengers.cat_sansa_passenger_id)
                 .outerjoin(CatSansaDestinities, FlightPlan.cat_sansa_destiny_id == CatSansaDestinities.cat_sansa_destiny_id)
                 .outerjoin(CatSansaTripulations, FlightPlan.cat_sansa_tripulation_id == CatSansaTripulations.cat_sansa_tripulation_id)
-
                 .where(Invoices.invoice_id == invoice_id) # Filtramos por ID de la factura
                 .group_by(
                     Invoices.invoice_id,
@@ -957,6 +957,7 @@ class  InvoiceRepository(BaseRepository):
                 Invoices.company_id,
                 Company.issuing_company_id,
                 Company.name.label("company"),
+                Company.zip_code,
                 CatMetodoPagoSat.short_name.label("metodo_pago"),
                 CatMetodoPagoSat.metodopago_sat,
                 CatFormaPagoSat.name.label("forma_pago"),
@@ -967,6 +968,7 @@ class  InvoiceRepository(BaseRepository):
                 ElectronicPostmark.uuid_postmark,
                 ElectronicPostmark.tracking_folio,
                 ElectronicPostmark.error,
+                ElectronicPostmark.postmark_date,
                 case(
                 (
                     and_(
@@ -1035,8 +1037,7 @@ class  InvoiceRepository(BaseRepository):
                 CatStatus.name,
                 CatMonedaSat.name,
                 CatMonedaSat.short_name,
-                Company.issuing_company_id,
-                Company.name,
+                Company.company_id,
                 CatMetodoPagoSat.cat_metodopago_sat_id,
                 CatFormaPagoSat.cat_formapago_sat_id,
                 ElectronicPostmark.electronic_postmark_id,

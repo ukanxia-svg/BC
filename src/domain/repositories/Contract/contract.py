@@ -1,14 +1,18 @@
 from sqlalchemy import update
-from sqlmodel import and_, select
+from sqlmodel import and_, select, func
 from domain.entities.contracts.contracts import Contract
-from domain.entities.contracts.balances_contracts import balances_contracts
+from domain.entities.contracts.balances_contracts import BalancesContracts
 from domain.entities.catalogs.cat_taxes import CatTaxes
 from domain.entities.catalogs.cat_moneda_sat import CatMonedaSat
 
+from domain.entities.credit.credit import CreditNoteInvoice
 from domain.entities.filter import FilterContract
-from domain.entities.filter import FilterContractsInvoiceByInvoiceId
 from domain.entities.filter import FilterContractsByContractId
-from domain.entities.invoice import contract_invoice
+from domain.entities.invoice.contract_invoice import ContractInvoice
+from domain.entities.invoice.invoices import Invoices
+from domain.entities.models import PaymentInvoice
+from domain.utils.status_enums import Facturas
+from infrastructure.session_manager import SessionManager
 
 
 class ContractRepository:
@@ -62,18 +66,18 @@ class ContractRepository:
                 Contract.object_status_id,
                 Contract.overbill_authorization,
                 Contract.overbill_amount,
-                balances_contracts.contract_amount,
-                balances_contracts.invoiced_amount,
-                balances_contracts.payment_amount,
-                balances_contracts.settled_amount,
-                balances_contracts.final_balance_estimated,
+                BalancesContracts.contract_amount,
+                BalancesContracts.invoiced_amount,
+                BalancesContracts.payment_amount,
+                BalancesContracts.settled_amount,
+                BalancesContracts.final_balance_estimated,
                 CatTaxes.cat_tax_id,
                 CatTaxes.short_name.label('cat_tax_name'),
                 CatTaxes.tax_number,
                 CatMonedaSat.cat_moneda_sat_id,
                 CatMonedaSat.short_name.label('cat_moneda_name')
             )
-            .join(balances_contracts, Contract.contract_id == balances_contracts.contract_id, isouter=True)
+            .join(BalancesContracts, Contract.contract_id == BalancesContracts.contract_id, isouter=True)
             .join(CatTaxes, Contract.cat_tax_id == CatTaxes.cat_tax_id, isouter=True)
             .join(CatMonedaSat, Contract.cat_moneda_sat_id == CatMonedaSat.cat_moneda_sat_id)
             .where(Contract.customer_id == filters.customer_id)
@@ -116,7 +120,7 @@ class ContractRepository:
                 CatMonedaSat.cat_moneda_sat_id,
                 CatMonedaSat.short_name.label('cat_moneda_name')
             )
-            .join(balances_contracts, Contract.contract_id == balances_contracts.contract_id, isouter=True)
+            .join(BalancesContracts, Contract.contract_id == BalancesContracts.contract_id, isouter=True)
             .join(CatTaxes, Contract.cat_tax_id == CatTaxes.cat_tax_id, isouter=True)
             .join(CatMonedaSat, Contract.cat_moneda_sat_id == CatMonedaSat.cat_moneda_sat_id)
             .where(Contract.contract_id == filters.contract_id)
@@ -139,15 +143,15 @@ class ContractRepository:
         return formatted_results
 
     def get_contract_invoiced_amount(self, field_name, value):
-        field = getattr(balances_contracts, field_name)
+        field = getattr(BalancesContracts, field_name)
         query = select(
-            balances_contracts.contract_amount,
-            balances_contracts.invoiced_amount,
+            BalancesContracts.contract_amount,
+            BalancesContracts.invoiced_amount,
             Contract.overbill_authorization,
             Contract.overbill_amount,
             Contract.short_name
         ).join(
-            Contract, Contract.contract_id == balances_contracts.contract_id
+            Contract, Contract.contract_id == BalancesContracts.contract_id
         ).where(
             field == value
         )
@@ -166,11 +170,11 @@ class ContractRepository:
         return formatted_results
 
     def update_invoiced_amount_balance_contract(self, contract_id, amount_to_bill):
-        query = update(balances_contracts).where(balances_contracts.contract_id == contract_id).values(
-            invoiced_amount=balances_contracts.invoiced_amount + amount_to_bill)
+        query = update(BalancesContracts).where(BalancesContracts.contract_id == contract_id).values(
+            invoiced_amount=BalancesContracts.invoiced_amount + amount_to_bill)
         self.session_manager.session.execute(query)
 
-    def contract_invoice_add(self, entity: contract_invoice):
+    def contract_invoice_add(self, entity: ContractInvoice):
         self.session_manager.session.add(entity)
     
     def create_contract(self, data: Contract):
@@ -209,11 +213,11 @@ class ContractRepository:
         self.session_manager.session.execute(query)
         self.session_manager.session.flush()
 
-    def add_contract_balance(self, data: balances_contracts):
-        query = select(balances_contracts).where(balances_contracts.contract_id == data.contract_id)
+    def add_contract_balance(self, data: BalancesContracts):
+        query = select(BalancesContracts).where(BalancesContracts.contract_id == data.contract_id)
         exists_balance = self.session_manager.session.exec(query).all()
         if exists_balance:
-            query = update(balances_contracts).where(balances_contracts.contract_id == data.contract_id).values(
+            query = update(BalancesContracts).where(BalancesContracts.contract_id == data.contract_id).values(
                 contract_amount=data.contract_amount,
                 invoiced_amount=data.invoiced_amount,
                 payment_amount=data.payment_amount,
@@ -227,8 +231,8 @@ class ContractRepository:
 
     def get_available_balance_by_contract(self, filter:FilterContractsByContractId):
         contract_id = filter.contract_id 
-        query = select(balances_contracts.contract_amount, balances_contracts.invoiced_amount).where(
-                        balances_contracts.contract_id == contract_id)
+        query = select(BalancesContracts.contract_amount, BalancesContracts.invoiced_amount).where(
+                        BalancesContracts.contract_id == contract_id)
 
         results = self.session_manager.session.exec(query).all()
         formatted_results = [
@@ -239,3 +243,85 @@ class ContractRepository:
             for balance in results
         ]
         return formatted_results
+
+    def billed_amount_contract(self, contract_id):
+
+        if isinstance(self.session_manager, SessionManager):
+            session_manager = self.session_manager.session
+        else:
+            session_manager = self.session_manager
+
+        amount_invoice_query =  (select(
+            func.coalesce((func.sum(ContractInvoice.subtotal_amount)), 0)
+        )
+        .join(Invoices, and_(Invoices.invoice_id == ContractInvoice.invoice_id, Invoices.object_status_id.notin_([Facturas.CANCELADO.value])))
+        .where(ContractInvoice.contract_id == contract_id)
+        )
+
+        amount_invoice = session_manager.exec(amount_invoice_query).all()
+
+        amount_credit_note_query = (
+            select(
+                func.coalesce((func.sum(CreditNoteInvoice.total_related)), 0)
+            )
+            .join(Invoices, and_(Invoices.invoice_id == CreditNoteInvoice.invoice_id, Invoices.object_status_id.notin_([Facturas.CANCELADO.value])))
+            .join(ContractInvoice, ContractInvoice.invoice_id == Invoices.invoice_id)
+            .where(ContractInvoice.contract_id == contract_id)
+        )
+
+        amount_credit_note = session_manager.exec(amount_credit_note_query).all()
+
+        billing_amount_contract = amount_invoice[0] - amount_credit_note[0]
+
+        return float(billing_amount_contract)
+
+    def paid_amount_contract(self, contract_id):
+
+        if isinstance(self.session_manager, SessionManager):
+            session_manager = self.session_manager.session
+        else:
+            session_manager = self.session_manager
+
+        paid_amount_contract_query = (
+            select(
+                func.coalesce(func.sum(PaymentInvoice.amount_related), 0)
+            )
+            .join(ContractInvoice, and_(ContractInvoice.invoice_id == PaymentInvoice.invoice_id))
+            .where(ContractInvoice.contract_id == contract_id)
+        )
+
+        paid_amount = session_manager.exec(paid_amount_contract_query).all()
+
+        amount_credit_note_query = (
+            select(
+                func.coalesce((func.sum(CreditNoteInvoice.total_related)), 0)
+            )
+            .join(Invoices, and_(Invoices.invoice_id == CreditNoteInvoice.invoice_id, Invoices.object_status_id.notin_([Facturas.CANCELADO.value])))
+            .join(ContractInvoice, ContractInvoice.invoice_id == Invoices.invoice_id)
+            .where(ContractInvoice.contract_id == contract_id)
+        )
+
+        amount_credit_note = session_manager.exec(amount_credit_note_query).all()
+
+        paid_amount_contract = paid_amount[0] + amount_credit_note[0]
+
+        return paid_amount_contract
+    
+    def update_paid_billing_amount_contract(self, filters_contracts):
+
+        if isinstance(self.session_manager, SessionManager):
+            session_manager = self.session_manager.session
+        else:
+            session_manager = self.session_manager
+
+        query = select(BalancesContracts).where(BalancesContracts.contract_id == filters_contracts.get("contract_id"))  
+        contract_balance_row =  session_manager.exec(query).one_or_none()
+
+        if contract_balance_row:
+            if filters_contracts.get("column") == 'invoiced_amount':
+                contract_balance_row.invoiced_amount = filters_contracts.get("new_amount")
+            else:
+                contract_balance_row.payment_amount = filters_contracts.get("new_amount")
+
+            session_manager.add(contract_balance_row)
+

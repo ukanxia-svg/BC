@@ -392,7 +392,8 @@ class PaymentRepository:
                      .join(Invoice, Invoice.invoice_id == PaymentInvoice.invoice_id)
                      .join(InvoiceFixData, InvoiceFixData.invoice_id == Invoice.invoice_id)
                      .join(ElectronicPostmark, ElectronicPostmark.cfdi_id == Invoice.invoice_id)
-                     )
+                     .distinct()
+                    )
 
             # folio_interface_init, folio_interface_end
             # Se ocupan como Fechas
