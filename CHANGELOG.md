@@ -1,3 +1,10 @@
+## 0.124.10 (2024-11-27)
+
+### Fix
+
+- **CU-86dv5kavz_Balance_Contract_SAMP**: merge de DEV
+- **CU-86dv5kavz_Balance_Contract_SAMP**: Se añaden las funciones de calculo del saldo Facturado y Pagado
+
 ## 0.124.9 (2024-11-27)
 
 ### Fix
