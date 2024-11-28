@@ -1058,10 +1058,6 @@ def get_invoices_by_company_client_year(data, context):
         logger.error(f"Data integrity error: {e}", stack_info=True, exc_info=True)
         return Err(ErrorCode.ERROR_INTEGRITY.value)
 
-<<<<<<< HEAD
-=======
-
->>>>>>> dev
 @register_action("billing-collect.status-by-object.list.in")
 def status_by_object_list(data, context):
     try:
