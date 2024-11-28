@@ -352,8 +352,8 @@ class PaymentRepository:
             )
         )
 
-        if filters_payment.company_id:
-            query = query.where(Payment.company_id == filters_payment.company_id)
+        if filters_payment.company_ids != []:
+            query = query.where(Payment.company_id.in_(filters_payment.company_ids))
 
         if filters_payment.reference_bankfeed:
             query = query.where(Payment.reference_bankfeed.like(f"%{filters_payment.reference_bankfeed}%"))
@@ -363,13 +363,13 @@ class PaymentRepository:
                     filters_payment.date_init,
                     filters_payment.date_end,
                 )
-                query = query.where(Payment.payment_date.between(init, end))
+                query = query.where(PaymentInvoice.payment_invoice_relation_date.between(init, end))
         elif filters_payment.date_init:
             init, _ = formattedStartEndDate(filters_payment.date_init, None)
-            query = query.where(Payment.payment_date >= init)
+            query = query.where(PaymentInvoice.payment_invoice_relation_date >= init)
         elif filters_payment.date_end:
             _, end = formattedStartEndDate(None, filters_payment.date_end)
-            query = query.where(Payment.payment_date <= end)
+            query = query.where(PaymentInvoice.payment_invoice_relation_date <= end)
 
         if filters_payment.customer_integration_ids != []:
             query = query.where(Payment.customer_integration_id.in_(filters_payment.customer_integration_ids))
