@@ -1,3 +1,9 @@
+## 0.125.8 (2024-11-28)
+
+### Fix
+
+- **decimal**: se arregla el error de decimal
+
 ## 0.125.7 (2024-11-28)
 
 ### Fix
