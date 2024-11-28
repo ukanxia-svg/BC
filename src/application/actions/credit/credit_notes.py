@@ -470,7 +470,7 @@ def create_data_set_send(
             tasa_cuota=str(iva_entity.tax_number),
             base =f"{Decimal(credit_note.subtotal):.2f}",
             importe=str(round_up_totals(safe_decimal(credit_note.iva_amount))),
-            factor="Tasa",
+            factor="Exento" if is_exento else "Tasa",
             impuesto="002",
             codigo_multiple="TrasladoConcepto"
         )
@@ -551,7 +551,7 @@ def create_data_set_send(
             "observaciones": description,
             "moneda": moneda_entity.short_name,
             "procesoId": str(1),
-            "iva": "0" if is_exento else f"{Decimal(credit_note.iva_amount or 0):.2f}",
+            "iva": "" if is_exento else ("0" if Decimal(credit_note.iva_amount or 0) == 0 else f"{Decimal(credit_note.iva_amount or 0):.2f}"),
             "ivapct": "" if is_exento else str(int(iva_entity.tax_percentage)),
             "forma_pago": forma_pago_entity.formapago_sat if forma_pago_entity else "",
             "metodo_pago": metodo_pago_entity.short_name,
