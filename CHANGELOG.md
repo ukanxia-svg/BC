@@ -1,3 +1,16 @@
+## 0.125.0 (2024-11-28)
+
+### Feat
+
+- **exento**: validaciones iva exento
+- **pruebas**: iva 0, factura 2 conceptos
+
+## 0.124.11 (2024-11-27)
+
+### Fix
+
+- Added postmark to related documents endpoint
+
 ## 0.124.10 (2024-11-27)
 
 ### Fix
