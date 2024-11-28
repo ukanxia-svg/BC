@@ -249,6 +249,12 @@ def process_invoice_data(data, context):
                     data_invoice.ieps_amount = str(round_up_totals(Decimal(invoice_calculated_iva_ieps)))
                     data_invoice.amount_retained = str(round_up_totals(Decimal(amount_retained)))
                     data_invoice.type_retained = type_retained
+
+                    if data_invoice.cost_center == 'undefined':
+                        data_invoice.cost_center = '0'
+                    if data_invoice.discount == 'undefined':
+                        data_invoice.discount = '0' 
+
                     repository.insert(data_invoice)
                     
                     if global_invoice.get("contracts"):
@@ -362,6 +368,61 @@ def process_invoice_data(data, context):
 
                     manual_send = global_invoice.get("manual_send",False)
 
+                    for output_data in data.get('invoice'):
+                        output_data['object_status_id'] = data_invoice.object_status_id
+                        output_data['date_create'] = data_invoice.date_create
+                        output_data['date_invoice'] = data_invoice.date_invoice
+                        output_data['date_upgrade'] = data_invoice.date_upgrade
+                        output_data["iva_amount"] = data_invoice.iva_amount
+                        output_data["ieps_amount"] = data_invoice.ieps_amount
+                        output_data["iva_amount_withheld"] = data_invoice.iva_amount_withheld
+                        output_data["amount_retained"] = ''
+                        output_data["payment_condition"] = data_invoice.payment_condition
+                        output_data["is_electronic"] = data_invoice.is_electronic
+                        output_data["days_antiquity"] = data_invoice.days_antiquity
+                        output_data["cat_invoice_outer_id_id"] = data_invoice.cat_invoice_outer_id_id
+                        output_data['date_maturity'] = data_invoice.date_maturity
+                        output_data['date_block_customer'] = data_invoice.date_block_customer
+                        output_data["is_electronic"] = str(output_data["is_electronic"])
+                        output_data["discount"] = str(data_invoice.discount) 
+                        output_data["cost_center"] = str(data_invoice.cost_center) 
+                    
+                    for output_data in data.get('invoice'):
+                        for out_put in output_data.get('invoice_details'):
+                            for details in data_invoice_details:
+                                out_put["quantity"] = details.get("quantity")
+                                out_put["unit_price"]  = details.get("unit_price")
+                                out_put["discount"] = float(round_up(to_fixed(details.get("discount","0")),4))
+                                out_put["subtotal"] = round_up(to_fixed(float(out_put["quantity"]) * float(out_put["unit_price"])),4)
+                                out_put["iva_amount"] = round_up(to_fixed(float(out_put["subtotal"]) * float(tasa_iva)),4)
+                                out_put["iva_amount_withheld"] = details.get("iva_amount_withheld", 0)
+                                out_put["ieps_amount"] = details.get("ieps_amount", 0)
+                                iva_ieps = float(out_put["subtotal"]) * float(out_put["ieps_amount"])
+                                iva_witheld = float(out_put["iva_amount_withheld"]) * float(out_put["subtotal"])
+                                out_put["total"] = (((float(out_put["subtotal"]) + float(out_put["iva_amount"])) -  float(out_put["discount"])) - float(iva_witheld)) + float(iva_ieps)
+                                #out_put["subtotal"] = details.get('subtotal')
+                                #out_put["total"] = details.get('total')
+                                #out_put["iva_amount"] = details.get('iva')
+                                out_put["ieps_amount"] =  iva_ieps
+                                out_put["iva_amount_withheld"] = details.get('iva_amount_withheld')
+                                out_put["ieps_cat_taxes_id"] = details.get("ieps_cat_taxes_id")
+                                out_put["withheld_iva_cat_taxes_id"] = details.get("withheld_iva_cat_taxes_id")
+                                out_put["numero_identificacion"] = details.get("no_identificacion","0")
+                                out_put["cost_center"] = details.get("cost_center","0")
+                                out_put["subtotal"] = str(out_put["subtotal"])
+                                out_put["iva_amount"] = str(out_put["iva_amount"])
+                                out_put["ieps_amount"] = str(out_put["ieps_amount"])
+                                out_put["total"] = str(out_put["total"])
+                                out_put["discount"] = str(out_put["discount"])
+
+                    for output_data in data.get('invoice'):
+                        out_put_fixed_data = output_data.get('invoice_fixed_data')
+                        out_put_fixed_data['indoor_number'] = data_invoice_fixed.indoor_number
+
+                        
+
+                
+
                     tracking = create_data_set_send(
                         global_invoice,
                         data_invoice,
@@ -374,6 +435,12 @@ def process_invoice_data(data, context):
                         invoice_outer_repository,
                         manual_send
                         )
+                                                                    
+                    print("*****************************************************")
+                    logger.info(f"{deep_type_to_string(data)}")
+                    print("*****************************************************")
+
+                    DOMAIN_EVENTS["billing-collect.invoice.create.in"][1]["data"] = data
                         
                     results.append(f"Invoice created successfully: {str(tracking)}")
 
@@ -596,7 +663,7 @@ def create_data_set_send(
                 producto_servicio=replace_none(details.get("producto_servicio_value"), ""),
                 unidad_medida=replace_none(details.get("clave_unidad_value"), ""),
                 descripcion=replace_none(details.get("description"), ""),
-                descuento=replace_none(details.get("discount"), ""),
+                descuento=replace_none(str(details.get("discount")), ""),
                 traslado=traslado_concepto_body_set,
                 renglon=str(renglon),
                 retencion=[],
@@ -850,6 +917,16 @@ def invoices_details_insert(
             total = (((float(subtotal) + float(iva)) - discount) - iva_witheld) + iva_ieps
             invoice_detail_id = details.get("invoice_detail_id")
 
+            # details["subtotal"] = str(subtotal)
+            # details["total"] = str(total)
+            # details["iva_amount"] = str(iva)
+            # details["ieps_amount"] = str(iva_ieps)
+            # details["iva_amount_withheld"] = str(iva_witheld)
+            # details["ieps_cat_taxes_id"] = str(details.get("ieps_cat_taxes_id"))
+            # details["withheld_iva_cat_taxes_id"] = str(details.get("withheld_iva_cat_taxes_id"))
+            # details["numero_identificacion"] = str(details.get("no_identificacion","0"))
+            # details["cost_center"] = str(details.get("cost_center","0"))
+
             detail = InvoiceDetails(
                 created_by=email,
                 updated_by=email,
@@ -871,6 +948,8 @@ def invoices_details_insert(
                 withheld_iva_cat_taxes_id=details.get("withheld_iva_cat_taxes_id"),
                 ieps_amount=iva_ieps,
                 ieps_cat_taxes_id=details.get("ieps_cat_taxes_id"),
+
+                cost_center= str(details.get("cost_center","0"))
             )
             repository.insert(detail)
             if details.get("flight_plan"):
@@ -970,10 +1049,6 @@ def get_invoices_by_company_client_year(data, context):
     except IntegrityError as e:
         logger.error(f"Data integrity error: {e}", stack_info=True, exc_info=True)
         return Err(ErrorCode.ERROR_INTEGRITY.value)
-
-
-    
-
 
 @register_action("billing-collect.status-by-object.list.in")
 def status_by_object_list(data, context):
