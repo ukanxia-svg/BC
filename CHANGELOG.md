@@ -1,3 +1,9 @@
+## 0.125.3 (2024-11-28)
+
+### Fix
+
+- **CU_Fix-Payment_applied_list_SAMP**: Se cambia el redondeo en los calculos y se cambia el filtro de la compañia
+
 ## 0.125.2 (2024-11-28)
 
 ### Fix
