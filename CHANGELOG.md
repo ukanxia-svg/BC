@@ -1,3 +1,9 @@
+## 0.125.2 (2024-11-28)
+
+### Fix
+
+- Commented relationships delete temporally
+
 ## 0.125.1 (2024-11-28)
 
 ### Fix
