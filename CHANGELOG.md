@@ -1,3 +1,10 @@
+## 0.125.1 (2024-11-28)
+
+### Fix
+
+- **calculos**: caluculos
+- **ajuste-calculos**: ajuste calculos
+
 ## 0.125.0 (2024-11-28)
 
 ### Feat
