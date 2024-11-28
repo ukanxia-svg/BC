@@ -1275,6 +1275,7 @@ class  InvoiceRepository(BaseRepository):
                 CatStatus.name.label("cat_status_name"),
                 CatMonedaSat.short_name.label("cat_moneda_name"),
                 ElectronicPostmark.tracking_folio,
+                ElectronicPostmark.uuid_postmark,
                 func.count(PaymentInvoice.invoice_id).label("payment_used"),
                 func.count(CreditNoteInvoice.invoice_id).label("credit_note_used"),
                 func.count(InvoicePromissoryNote.invoice_id).label(
@@ -1357,6 +1358,7 @@ class  InvoiceRepository(BaseRepository):
                 CatMonedaSat.short_name,
                 Contract.name,
                 ElectronicPostmark.tracking_folio,
+                ElectronicPostmark.uuid_postmark,
             )
             .offset(filter.offset)
             .limit(filter.limit)

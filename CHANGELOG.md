@@ -1,3 +1,53 @@
+## 0.125.6 (2024-11-28)
+
+### Fix
+
+- Import added
+
+## 0.125.5 (2024-11-28)
+
+### Fix
+
+- Cancellation with substitution
+
+## 0.125.4 (2024-11-28)
+
+### Fix
+
+- **CU_Fix-Payment_applied_list_SAMP**: Se cambia el redondeo para los calculos de pago / Se mueve el join payment-invoice en pago aplicado
+
+## 0.125.3 (2024-11-28)
+
+### Fix
+
+- **CU_Fix-Payment_applied_list_SAMP**: Se cambia el redondeo en los calculos y se cambia el filtro de la compañia
+
+## 0.125.2 (2024-11-28)
+
+### Fix
+
+- Commented relationships delete temporally
+
+## 0.125.1 (2024-11-28)
+
+### Fix
+
+- **calculos**: caluculos
+- **ajuste-calculos**: ajuste calculos
+
+## 0.125.0 (2024-11-28)
+
+### Feat
+
+- **exento**: validaciones iva exento
+- **pruebas**: iva 0, factura 2 conceptos
+
+## 0.124.11 (2024-11-27)
+
+### Fix
+
+- Added postmark to related documents endpoint
+
 ## 0.124.10 (2024-11-27)
 
 ### Fix
