@@ -523,8 +523,6 @@ def create_data_set_send(
 
         general_public_set = {}
 
-
-
         if data_general_public:
             general_public_set = GeneralPublicData(
                 meses=data_general_public["meses_value"],
