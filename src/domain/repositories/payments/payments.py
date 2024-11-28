@@ -332,6 +332,7 @@ class PaymentRepository:
             Payment.cat_concept_payment_id,
             ConceptPayment.description.label("concept_payment_description"),
         )
+        .join(PaymentInvoice, PaymentInvoice.payment_id == Payment.payment_id)
         .join(Customers, Customers.customer_id == Payment.customer_id)
         .join(CustomersIntegration, CustomersIntegration.customer_integration_id == Payment.customer_integration_id, isouter=True)
         .join(Subsidiaries, Subsidiaries.subsidiary_id == Payment.subsidiary_id)
@@ -388,7 +389,6 @@ class PaymentRepository:
             or filters_payment.uuid_postmark
         ):
             query = (query
-                     .join(PaymentInvoice, PaymentInvoice.payment_id == Payment.payment_id)
                      .join(Invoice, Invoice.invoice_id == PaymentInvoice.invoice_id)
                      .join(InvoiceFixData, InvoiceFixData.invoice_id == Invoice.invoice_id)
                      .join(ElectronicPostmark, ElectronicPostmark.cfdi_id == Invoice.invoice_id)
