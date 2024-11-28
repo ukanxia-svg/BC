@@ -22,7 +22,7 @@ from domain.entities.invoice.invoice_externals import (
     RelationInvoicesExternal,
 )
 from domain.entities.invoice.not_air_sales import NotAirSaleInvoices
-from domain.entities.contracts.balances_contracts import balances_contracts
+from domain.entities.contracts.balances_contracts import BalancesContracts
 from domain.entities.filter import FilterContract
 from domain.repositories.addendas.addendas import RegisterAddendasRepository
 from domain.repositories.catalogs.cat_object import CatObjectRepository
@@ -256,7 +256,7 @@ def process_invoice_data(data, context):
                         data_invoice.discount = '0' 
 
                     repository.insert(data_invoice)
-                    
+
                     if global_invoice.get("contracts"):
                         data_invoice_contracts = global_invoice.get("contracts")
                         for contracts in data_invoice_contracts:
@@ -281,9 +281,6 @@ def process_invoice_data(data, context):
                                 )
                             else:
                                 contract_repository = ContractRepository(session_manager)
-                                contract_repository.update_invoiced_amount_balance_contract(
-                                    contract_id, amount_to_bill
-                                )
 
                                 iva = float(contract_subtotal_related) * tasa_iva
                                 contract_total_related = float(iva) + float(contract_subtotal_related)
@@ -312,9 +309,25 @@ def process_invoice_data(data, context):
                                     dict(zip(keys_contract_invoice, values_contract_invoice))
                                 )
                                 dictionary_contract_invoice['object_status_id'] = None
-                                contract_repository.contract_invoice_add(
-                                    ContractsInvoice(**dictionary_contract_invoice)
-                                )
+                                
+                                try:
+                                    contract_repository.contract_invoice_add(
+                                        ContractsInvoice(**dictionary_contract_invoice)
+                                    )
+
+                                    contract_repository.update_paid_billing_amount_contract(
+                                        {
+                                            "column": "invoiced_amount",
+                                            "contract_id": contract_id,
+                                            "new_amount": contract_repository.billed_amount_contract(
+                                                contract_id
+                                            ),
+                                        }
+                                    )
+                                except Exception as e:
+                                    logger.error(f"validate_balance_contract: {e}")
+                                    session_manager.session.rollback()
+                                    return Err(str(e))
 
                     cfdi_repository = CFDIRepository(session_manager)
 
@@ -419,10 +432,6 @@ def process_invoice_data(data, context):
                         out_put_fixed_data = output_data.get('invoice_fixed_data')
                         out_put_fixed_data['indoor_number'] = data_invoice_fixed.indoor_number
 
-                        
-
-                
-
                     tracking = create_data_set_send(
                         global_invoice,
                         data_invoice,
@@ -442,6 +451,7 @@ def process_invoice_data(data, context):
 
                     DOMAIN_EVENTS["billing-collect.invoice.create.in"][1]["data"] = data
                         
+
                     results.append(f"Invoice created successfully: {str(tracking)}")
 
                 except Exception as e:
@@ -576,8 +586,6 @@ def create_data_set_send(
         )
 
         general_public_set = {}
-
-
 
         if data_general_public:
             general_public_set = GeneralPublicData(
@@ -908,7 +916,7 @@ def invoices_details_insert(
             quantity = details.get("quantity")
             unit_price = details.get("unit_price")
             discount = float(round_up(to_fixed(details.get("discount","0")),4))
-            subtotal = round_up(to_fixed(float(quantity) * float(unit_price)),4)
+            subtotal = round_up((float(quantity) * float(unit_price)),4)
             iva = round_up(to_fixed(float(subtotal) * float(tasa_iva)),4)
             tasa_iva_witheld = details.get("iva_amount_withheld", 0)
             tasa_iva_ieps = details.get("ieps_amount", 0)
@@ -989,7 +997,7 @@ def invoice_classification_insert(data, invoice_id, repository):
         return Ok(True)
     except Exception as e:
         return Err(f"Unexpected error: {str(e)}")
-    
+
 def invoice_changes_updates(data, invoice_id, repository):
     try:
         if validate_invoice_classification(data):
@@ -1007,7 +1015,7 @@ def invoice_cuenta_terceros(data, invoice_id, invoice_detail_id, repository):
         if validate_cuenta_terceros(data):
             cuenta_tercero = InvoiceCuentaTerceros(**data)
 
-            cuenta_tercero.invoice_id = invoice_id
+            cuenta_tercero.invoice_id = invoice_id 
             cuenta_tercero.invoice_detail_id = invoice_detail_id
             cuenta_tercero.created_by = USER_ACTIONS
             cuenta_tercero.updated_by = USER_ACTIONS
@@ -1050,6 +1058,10 @@ def get_invoices_by_company_client_year(data, context):
         logger.error(f"Data integrity error: {e}", stack_info=True, exc_info=True)
         return Err(ErrorCode.ERROR_INTEGRITY.value)
 
+<<<<<<< HEAD
+=======
+
+>>>>>>> dev
 @register_action("billing-collect.status-by-object.list.in")
 def status_by_object_list(data, context):
     try:
@@ -1080,7 +1092,7 @@ def invoice_detail_list_by_invoice_id(data, context):
 
     except Exception as e:
         return Err(f"Unexpected error: {str(e)}")
-    
+
 @register_action("billing-collect.invoice-short-detail.list.in")
 def invoice_detail_list_by_invoice_id(data, context):
     invoice_id = 0
@@ -1096,7 +1108,7 @@ def invoice_detail_list_by_invoice_id(data, context):
 
     except Exception as e:
         return Err(f"Unexpected error: {str(e)}")
-    
+
 
 @register_action("billing-collect.invoice-classification-by-invoice-id.list.in")
 def invoice_classification_list_by_invoice_id(data, context):
@@ -1116,7 +1128,7 @@ def invoice_classification_list_by_invoice_id(data, context):
         return Ok(formatted_results)
     except Exception as e:
         return Err(f"Unexpected error: {str(e)}")
-    
+
 @register_action("billing-collect.object-status.get.in")
 def get_object_status_id(data, context):
     try:
@@ -1303,8 +1315,8 @@ def document_cancellation(data, context):
                 data["interfactura_cancellation_data"]["sociedad_emisora_uuid"] = result["company_id"]
                 data["interfactura_cancellation_data"]["cancellation_reason"] = result["cat_motivo_cancelacion"] if \
                     result["cat_motivo_cancelacion"] else ""
-
-        logger.info(f"Event name: billing-collect.document.cancellation.in request_id: {context.request_id} - response: {data}")
+        request_id = context.get("request_id", "")
+        logger.info(f"Event name: billing-collect.document.cancellation.in request_id: {request_id} - response: {data}")
         
         DOMAIN_EVENTS["billing-collect.document.cancellation.in"][0]["data"] = (
             deep_type_to_string(data)
@@ -1318,8 +1330,8 @@ def set_uncollectible(data, context):
         invoice_repository = InvoiceRepository(Invoices, session_manager)
 
         response = invoice_repository.set_uncollectible(data.get("invoice_ids"))
-
-        logger.info(f"Event name: billing-collect.document.set-uncollectible.in request_id: {context.request_id} - response: {response}")
+        request_id = context.get("request_id", "")
+        logger.info(f"Event name: billing-collect.document.set-uncollectible.in request_id: {request_id} - response: {response}")
         DOMAIN_EVENTS["billing-collect.document.set-uncollectible.in"][0]["data"] = (
             deep_type_to_string(data)
         )
@@ -1350,33 +1362,35 @@ def check_payment_usage(data, context):
 def check_postmark_out(data, context):
     with SessionManager() as session_manager:
         cfdis_repository = CFDIRepository(session_manager)
-
-        match(data.get("cat_document_type_id")):
-            case DocumentTypes.FACTURA.value:
-                invoice_repository = InvoiceRepository(Invoices, session_manager)
-                result = cfdis_repository.get_cfdi_related_documents(data, Invoices)
-                invoice_repository.delete_invoice_relationships(data.get("cfdi_id"))
-            case DocumentTypes.NOTA_CREDITO.value:
-                credit_note_repository = CreditNoteRepository(session_manager)
-                result = cfdis_repository.get_cfdi_related_documents(data, CreditNote)
-            case _:
-                return Err(ErrorCode.NOT_SUPPORTED_DOCUMENT.value)
+                
+        if(data.get("operation_type") == "ALTA"): 
+            match(data.get("cat_document_type_id")):
+                case DocumentTypes.FACTURA.value:
+                    invoice_repository = InvoiceRepository(Invoices, session_manager)
+                    result = cfdis_repository.get_cfdi_related_documents(data, Invoices)
+                    if not result:
+                        return Err(ErrorCode.NOT_SUPPORTED_DOCUMENT.value)
+                    invoice_repository.delete_invoice_relationships(data.get("cfdi_id"))
+                case DocumentTypes.NOTA_CREDITO.value:
+                    credit_note_repository = CreditNoteRepository(session_manager)
+                    result = cfdis_repository.get_cfdi_related_documents(data, CreditNote)
+                case _:
+                    return Err(ErrorCode.NOT_SUPPORTED_DOCUMENT.value)
             
-        if not result:
-            return Err(ErrorCode.NOT_SUPPORTED_DOCUMENT.value)
-        
-        json = {
-            "cancellation_type": "SUST",
-            "general_cancellation_data": {
-                "document_uuid": data.get("cfdi_id"),
-            },
-            "interfactura_cancellation_data": {
-                "sat_uuid": data.get("uuid_postmark"),
-                "sociedad_emisora_uuid": result["company_id"],
-                "type_doc_uuid": data.get("cat_document_type_id"),
-                "cancellation_reason_uuid": "019051f1-c331-7134-94a3-ad53da1a9249",
-                "new_uuid_sat": result["new_uuid_sat"]
+            json = {
+                "cancellation_type": "SUST",
+                "general_cancellation_data": {
+                    "document_uuid": data.get("cfdi_id"),
+                },
+                "interfactura_cancellation_data": {
+                    "sat_uuid": data.get("uuid_postmark"),
+                    "sociedad_emisora_uuid": result["company_id"],
+                    "type_doc_uuid": data.get("cat_document_type_id"),
+                    "cancellation_reason_uuid": "019051f1-c331-7134-94a3-ad53da1a9249",
+                    "new_uuid_sat": result["new_uuid_sat"]
+                }
             }
-        }
-        response = document_cancellation(json, context)
-        return response
+            response = document_cancellation(json, context)
+            return response
+
+    return Ok("Postmarked successful")

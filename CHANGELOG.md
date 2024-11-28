@@ -1,3 +1,151 @@
+## 0.125.7 (2024-11-28)
+
+### Fix
+
+- Import
+- Import
+
+## 0.125.6 (2024-11-28)
+
+### Fix
+
+- Import added
+
+## 0.125.5 (2024-11-28)
+
+### Fix
+
+- Cancellation with substitution
+
+## 0.125.4 (2024-11-28)
+
+### Fix
+
+- **CU_Fix-Payment_applied_list_SAMP**: Se cambia el redondeo para los calculos de pago / Se mueve el join payment-invoice en pago aplicado
+
+## 0.125.3 (2024-11-28)
+
+### Fix
+
+- **CU_Fix-Payment_applied_list_SAMP**: Se cambia el redondeo en los calculos y se cambia el filtro de la compañia
+
+## 0.125.2 (2024-11-28)
+
+### Fix
+
+- Commented relationships delete temporally
+
+## 0.125.1 (2024-11-28)
+
+### Fix
+
+- **calculos**: caluculos
+- **ajuste-calculos**: ajuste calculos
+
+## 0.125.0 (2024-11-28)
+
+### Feat
+
+- **exento**: validaciones iva exento
+- **pruebas**: iva 0, factura 2 conceptos
+
+## 0.124.11 (2024-11-27)
+
+### Fix
+
+- Added postmark to related documents endpoint
+
+## 0.124.10 (2024-11-27)
+
+### Fix
+
+- **CU-86dv5kavz_Balance_Contract_SAMP**: merge de DEV
+- **CU-86dv5kavz_Balance_Contract_SAMP**: Se añaden las funciones de calculo del saldo Facturado y Pagado
+
+## 0.124.9 (2024-11-27)
+
+### Fix
+
+- correccion de join por outer join en detalle de factura
+- se agregan nuevos campos para la vista rapida de facturas
+
+## 0.124.8 (2024-11-26)
+
+### Fix
+
+- Order by in RelationTypes
+
+## 0.124.7 (2024-11-26)
+
+### Fix
+
+- **Fixing-bugs-request_id**: (=
+
+## 0.124.6 (2024-11-26)
+
+### Fix
+
+- se agrega request_id a mensajes y mensajes para cada evento
+
+## 0.124.5 (2024-11-26)
+
+### Fix
+
+- Deleted unused Ok
+
+## 0.124.4 (2024-11-26)
+
+### Fix
+
+- evento_salida_reserva
+
+## 0.124.3 (2024-11-25)
+
+### Fix
+
+- Version upgrade protobus
+
+## 0.124.2 (2024-11-25)
+
+### Fix
+
+- se evalua la existencia de la cuenta contable
+- el cliente se crea y actualiza en ausencia de las cuentas contables
+
+## 0.124.1 (2024-11-25)
+
+## 0.124.0 (2024-11-25)
+
+### Feat
+
+- **86dv8f4jt**: se agrega document_name
+- se agrega referencia generica del bucket de descarga de archivos
+
+### Fix
+
+- **merge**: Merge branch 'dev' into CU-86dv8f4jt-files-download
+- **ieps**: calculos de ieps
+- **parrafo**: se quita parrafo que esta demás
+- **error**: se quita error
+- **iva-retenido**: se corrige el total de iva retenido
+
+## 0.123.5 (2024-11-25)
+
+### Fix
+
+- Deleted not used lines
+- Commented logger temporally
+- Change error
+- Deleted commit
+- Update for reviving invoice
+
+## 0.123.4 (2024-11-25)
+
+### Fix
+
+- **CU-86dv6g4rg-Bug-Tracking-JoseErnestoSamano**: Se sube fix para los decimales en la parte de parcialidaes de pago
+- **CU-86dv6g4rg-Bug-Tracking-JoseErnestoSamano**: Se actualiza un valor para redondear el subtotal en las parcialidades
+
 ## 0.123.3 (2024-11-22)
 
 ### Fix
