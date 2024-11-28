@@ -1,3 +1,4 @@
+from venv import logger
 from sqlalchemy import update
 from sqlmodel import and_, select, func
 from domain.entities.contracts.contracts import Contract
@@ -11,6 +12,7 @@ from domain.entities.filter import FilterContractsByContractId
 from domain.entities.invoice.contract_invoice import ContractInvoice
 from domain.entities.invoice.invoices import Invoices
 from domain.entities.models import PaymentInvoice
+from domain.utils.response_message import ErrorMessage
 from domain.utils.status_enums import Facturas
 from infrastructure.session_manager import SessionManager
 
@@ -325,3 +327,19 @@ class ContractRepository:
 
             session_manager.add(contract_balance_row)
 
+    def get_contracts_invoice_id(self, invoice_id):
+        try:
+            if isinstance(self.session_manager, SessionManager):
+                session_manager = self.session_manager.session
+            else:
+                session_manager = self.session_manager
+        
+            query = select(ContractInvoice.contract_id).where(
+                ContractInvoice.invoice_id == invoice_id
+            )
+            contracts = session_manager.exec(query).all()
+            return contracts
+        
+        except Exception as e:
+            logger.error(f"{ErrorMessage.UNEXPECTED_ERROR.value}: {e}")
+            return None

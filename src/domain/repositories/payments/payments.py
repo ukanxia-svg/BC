@@ -352,8 +352,8 @@ class PaymentRepository:
             )
         )
 
-        if filters_payment.company_id:
-            query = query.where(Payment.company_id == filters_payment.company_id)
+        if filters_payment.company_ids != []:
+            query = query.where(Payment.company_id.in_(filters_payment.company_ids))
 
         if filters_payment.reference_bankfeed:
             query = query.where(Payment.reference_bankfeed.like(f"%{filters_payment.reference_bankfeed}%"))

@@ -1269,6 +1269,23 @@ def force_cancel_document(data, context):
                 invoice_repository = InvoiceRepository(Invoices, session_manager)
                 invoice_repository.force_cancel_invoice(data, context["email"])
                 invoice_repository.delete_invoice_relationships(data.get("general_cancellation_data").get("document_uuid"))
+
+                #Actualizacion saldo contrato
+                try:
+                    contracts = ContractRepository(session_manager)
+                    contract_id = contracts.get_contracts_invoice_id(data.get("general_cancellation_data").get("document_uuid"))
+                    for contract_id in contracts:
+                        contracts.update_paid_billing_amount_contract(
+                            {
+                                "contract_id": contract_id,
+                                "column": "paid_amount",
+                                "new_amount":  contracts.paid_amount_contract(contract_id)
+                            }
+                        )
+                except Exception as e:
+                    logger.error(f"Update Balance Contract: {e}")
+                    return Err(f"{ErrorMessage.UNEXPECTED_ERROR.value}: {e}")
+                
             case DocumentTypes.NOTA_CREDITO.value:
                 credit_note_repository = CreditNoteRepository(session_manager)
                 credit_note_repository.force_cancel_credit_note(data, context["email"])

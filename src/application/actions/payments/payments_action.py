@@ -34,6 +34,7 @@ from domain.entities.promissory_note.promissory_notes import (
 )
 from domain.utils.constants import DecimalsLimits
 from domain.utils.data_sanitization_utils import float_to_amount_string
+from domain.utils.rounder import round_up_totals
 from domain.utils.status_enums import Facturas, Pagos, PromissoryNote, PagosCopan
 
 from infrastructure.session_manager import SessionManager
@@ -78,8 +79,8 @@ def associate_customer_in(information, context):
 
         if filters.associate:
             tax = CatTaxesRepository(session_manager).get_cat_taxes(filters.cat_tax_id)
-            tax_amount = payment.total_amount * tax.tax_number
-            subtotal_amount = payment.total_amount - tax_amount
+            tax_amount = round_up_totals(payment.total_amount * tax.tax_number)
+            subtotal_amount = round_up_totals(payment.total_amount - tax_amount)
             data = {
                 "associate": filters.associate,
                 "payment_id": filters.payment_id,
@@ -122,8 +123,8 @@ def payment_create_in(information, context):
 
         usuario = context["email"]
         tax = CatTaxesRepository(session_manager).get_cat_taxes(data_payment.cat_tax_id)
-        tax_amount = data_payment.subtotal_amount * tax.tax_number
-        data_payment.total_amount = data_payment.subtotal_amount + tax_amount
+        tax_amount = round_up_totals(data_payment.subtotal_amount * tax.tax_number)
+        data_payment.total_amount = round_up_totals(data_payment.subtotal_amount + tax_amount)
         data_payment.object_status_id = Pagos.CREADO_COPAN.value
         data_payment.subsidiary_id = (
             context["subsidiary"] or Subsidiaries.NACIONAL.value
@@ -222,8 +223,8 @@ def partial_payment_create_in(information, context):
             payment_dict.update(
                 {
                     "bank_deposit_id": bank_deposit_id,
-                    "subtotal_amount": round(subtotal_amount, 2),
-                    "tax_amount": round(tax_amount, 2),
+                    "subtotal_amount": round_up_totals(subtotal_amount),
+                    "tax_amount": round_up_totals(tax_amount),
                     "subsidiary_id": Subsidiaries.NACIONAL.value,
                     "object_status_id": Pagos.SIN_APLICAR_COPAN.value,
                 }
