@@ -1290,7 +1290,7 @@ def check_postmark_out(data, context):
             case DocumentTypes.FACTURA.value:
                 invoice_repository = InvoiceRepository(Invoices, session_manager)
                 result = cfdis_repository.get_cfdi_related_documents(data, Invoices)
-                invoice_repository.delete_invoice_relationships(data.get("cfdi_id"))
+                # invoice_repository.delete_invoice_relationships(data.get("cfdi_id"))
             case DocumentTypes.NOTA_CREDITO.value:
                 credit_note_repository = CreditNoteRepository(session_manager)
                 result = cfdis_repository.get_cfdi_related_documents(data, CreditNote)
