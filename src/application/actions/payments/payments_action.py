@@ -34,6 +34,7 @@ from domain.entities.promissory_note.promissory_notes import (
 )
 from domain.utils.constants import DecimalsLimits
 from domain.utils.data_sanitization_utils import float_to_amount_string
+from domain.utils.rounder import round_up_totals
 from domain.utils.status_enums import Facturas, Pagos, PromissoryNote, PagosCopan
 
 from infrastructure.session_manager import SessionManager
@@ -78,14 +79,16 @@ def associate_customer_in(information, context):
 
         if filters.associate:
             tax = CatTaxesRepository(session_manager).get_cat_taxes(filters.cat_tax_id)
-            tax_amount = payment.total_amount * tax.tax_number
-            subtotal_amount = payment.total_amount - tax_amount
+            _tax_amount = payment.total_amount * tax.tax_number
+            tax_amount = round_up_totals(_tax_amount)
+            _subtotal_amount = payment.total_amount - tax_amount
+            subtotal_amount = round_up_totals(_subtotal_amount)
             data = {
                 "associate": filters.associate,
                 "payment_id": filters.payment_id,
                 "tax_id": filters.cat_tax_id,
-                "tax_amount": tax_amount,
-                "subtotal_amount": subtotal_amount,
+                "tax_amount": float(tax_amount),
+                "subtotal_amount": float(subtotal_amount),
                 "customer_id": filters.customer_id,
                 "financial_expense": filters.financial_expense,
             }
@@ -122,8 +125,12 @@ def payment_create_in(information, context):
 
         usuario = context["email"]
         tax = CatTaxesRepository(session_manager).get_cat_taxes(data_payment.cat_tax_id)
-        tax_amount = data_payment.subtotal_amount * tax.tax_number
-        data_payment.total_amount = data_payment.subtotal_amount + tax_amount
+        _tax_amount = data_payment.subtotal_amount * tax.tax_number
+        tax_amount = round_up_totals(_tax_amount)
+
+        _total_amount = data_payment.subtotal_amount + float(tax_amount)
+        data_payment.total_amount = float(round_up_totals(_total_amount))
+
         data_payment.object_status_id = Pagos.CREADO_COPAN.value
         data_payment.subsidiary_id = (
             context["subsidiary"] or Subsidiaries.NACIONAL.value
@@ -136,9 +143,7 @@ def payment_create_in(information, context):
         data_bank_deposit.concept = data_payment.description
         data_bank_deposit.bank_deposit_date = data_payment.payment_date
         data_bank_deposit.object_status_id = Pagos.ASOCIADO_COPAN.value
-        data_bank_deposit.subsidiary_id = (
-            context["subsidiary"] or Subsidiaries.NACIONAL.value
-        )
+        data_bank_deposit.subsidiary_id = data_payment.subsidiary_id
         data_bank_deposit.exchange_type = 1
         data_bank_deposit.created_by = usuario
         data_bank_deposit.updated_by = usuario
@@ -222,8 +227,8 @@ def partial_payment_create_in(information, context):
             payment_dict.update(
                 {
                     "bank_deposit_id": bank_deposit_id,
-                    "subtotal_amount": round(subtotal_amount, 2),
-                    "tax_amount": round(tax_amount, 2),
+                    "subtotal_amount": round_up_totals(subtotal_amount),
+                    "tax_amount": round_up_totals(tax_amount),
                     "subsidiary_id": Subsidiaries.NACIONAL.value,
                     "object_status_id": Pagos.SIN_APLICAR_COPAN.value,
                 }
@@ -1578,7 +1583,7 @@ def verify_result_invoice(data, relationship_payment_invoice, invoice_id):
     if data.exist_exchange_rate:
 
         amount_to_relate_payment = round(
-            float(subtotal_invoice - amount_total_invoice), 6
+            float(subtotal_invoice - amount_total_invoice), 2
         )
 
         if subtotal_invoice and amount_total_invoice:
@@ -1592,7 +1597,7 @@ def verify_result_invoice(data, relationship_payment_invoice, invoice_id):
     else:
 
         amount_to_relate_payment = round(
-            float(subtotal_invoice - amount_total_invoice), 6
+            float(subtotal_invoice - amount_total_invoice), 2
         )
 
         if subtotal_invoice and amount_total_invoice:
@@ -1616,7 +1621,7 @@ def verify_result_payment(data, relationship_payment_invoice, payment_id):
     if data.exist_exchange_rate:
 
         amount_to_relate_payment = round(
-            float(subtotal_payment - amount_total_payment), 6
+            float(subtotal_payment - amount_total_payment), 2
         )
 
         if subtotal_payment and amount_total_payment:
@@ -1630,7 +1635,7 @@ def verify_result_payment(data, relationship_payment_invoice, payment_id):
     else:
 
         amount_to_relate_payment = round(
-            float(subtotal_payment - amount_total_payment), 6
+            float(subtotal_payment - amount_total_payment), 2
         )
 
         if subtotal_payment and amount_total_payment:
