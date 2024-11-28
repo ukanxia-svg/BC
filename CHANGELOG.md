@@ -1,3 +1,9 @@
+## 0.125.5 (2024-11-28)
+
+### Fix
+
+- Cancellation with substitution
+
 ## 0.125.4 (2024-11-28)
 
 ### Fix
