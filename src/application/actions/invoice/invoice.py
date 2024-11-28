@@ -854,7 +854,7 @@ def invoices_details_insert(
             quantity = details.get("quantity")
             unit_price = details.get("unit_price")
             discount = float(round_up(to_fixed(details.get("discount","0")),4))
-            subtotal = round_up(to_fixed(float(quantity) * float(unit_price)),4)
+            subtotal = round_up((float(quantity) * float(unit_price)),4)
             iva = round_up(to_fixed(float(subtotal) * float(tasa_iva)),4)
             tasa_iva_witheld = details.get("iva_amount_withheld", 0)
             tasa_iva_ieps = details.get("ieps_amount", 0)
