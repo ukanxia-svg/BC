@@ -1283,33 +1283,35 @@ def check_payment_usage(data, context):
 def check_postmark_out(data, context):
     with SessionManager() as session_manager:
         cfdis_repository = CFDIRepository(session_manager)
-
-        match(data.get("cat_document_type_id")):
-            case DocumentTypes.FACTURA.value:
-                invoice_repository = InvoiceRepository(Invoices, session_manager)
-                result = cfdis_repository.get_cfdi_related_documents(data, Invoices)
-                # invoice_repository.delete_invoice_relationships(data.get("cfdi_id"))
-            case DocumentTypes.NOTA_CREDITO.value:
-                credit_note_repository = CreditNoteRepository(session_manager)
-                result = cfdis_repository.get_cfdi_related_documents(data, CreditNote)
-            case _:
-                return Err(ErrorCode.NOT_SUPPORTED_DOCUMENT.value)
+                
+        if(data.get("operation_type") == "ALTA"): 
+            match(data.get("cat_document_type_id")):
+                case DocumentTypes.FACTURA.value:
+                    invoice_repository = InvoiceRepository(Invoices, session_manager)
+                    result = cfdis_repository.get_cfdi_related_documents(data, Invoices)
+                    if not result:
+                        return Err(ErrorCode.NOT_SUPPORTED_DOCUMENT.value)
+                    invoice_repository.delete_invoice_relationships(data.get("cfdi_id"))
+                case DocumentTypes.NOTA_CREDITO.value:
+                    credit_note_repository = CreditNoteRepository(session_manager)
+                    result = cfdis_repository.get_cfdi_related_documents(data, CreditNote)
+                case _:
+                    return Err(ErrorCode.NOT_SUPPORTED_DOCUMENT.value)
             
-        if not result:
-            return Err(ErrorCode.NOT_SUPPORTED_DOCUMENT.value)
-        
-        json = {
-            "cancellation_type": "SUST",
-            "general_cancellation_data": {
-                "document_uuid": data.get("cfdi_id"),
-            },
-            "interfactura_cancellation_data": {
-                "sat_uuid": data.get("uuid_postmark"),
-                "sociedad_emisora_uuid": result["company_id"],
-                "type_doc_uuid": data.get("cat_document_type_id"),
-                "cancellation_reason_uuid": "019051f1-c331-7134-94a3-ad53da1a9249",
-                "new_uuid_sat": result["new_uuid_sat"]
+            json = {
+                "cancellation_type": "SUST",
+                "general_cancellation_data": {
+                    "document_uuid": data.get("cfdi_id"),
+                },
+                "interfactura_cancellation_data": {
+                    "sat_uuid": data.get("uuid_postmark"),
+                    "sociedad_emisora_uuid": result["company_id"],
+                    "type_doc_uuid": data.get("cat_document_type_id"),
+                    "cancellation_reason_uuid": "019051f1-c331-7134-94a3-ad53da1a9249",
+                    "new_uuid_sat": result["new_uuid_sat"]
+                }
             }
-        }
-        response = document_cancellation(json, context)
-        return response
+            response = document_cancellation(json, context)
+            return response
+
+    return Ok("Postmarked successful")
