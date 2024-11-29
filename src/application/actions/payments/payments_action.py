@@ -2006,7 +2006,7 @@ def get_payment_invoice_list(data, context):
             return Ok(results)
     except Exception as e:
         logger.error(f"get_payment_invoice_list: {e}")
-        return Err(ErrorMessage)
+        return {"error": e}
 
 
 @register_action("billing-collect.get-subsidiaries-names.list.in")
@@ -2018,7 +2018,7 @@ def get_subsidiaries_names_list(data, context):
             return Ok(results)
     except Exception as e:
         logger.error(f"get_subsidiaries_name_list: {e}")
-        return Err(ErrorMessage)
+        return {"error": e}
 
 @register_action("billing-collect.update-payments.update.in")
 def update_payments(data, context):
@@ -2032,7 +2032,7 @@ def update_payments(data, context):
             return Ok(results)
     except Exception as e:
         logger.error(f"update_payments: {e}")
-        return Err(ErrorMessage)
+        return {"error": e}
 
 @register_action("billing-collect.payment-applied.list.in")
 def get_payment_applied_list(filters, context):
@@ -2052,3 +2052,15 @@ def get_payment_applied_list(filters, context):
         return Ok(payment_invoice)
     except Exception as e:
         return Err(f"Unexpected error: {str(e)}")
+
+@register_action("billing-collect.split-payment.create.in")
+def split_payment(data, context):
+    try:
+        payments_to_update = data.get("split_payment_body", [])
+        with SessionManager() as session_manager:
+            repository = BankDepositRepository(session_manager)
+            results = repository.split_payment(payments_to_update)
+            return Ok(results)
+    except Exception as e:
+        logger.error(f"update_payments: {e}")
+        return {"error": e}
