@@ -462,8 +462,6 @@ def data_send(data, data_invoice, data_invoice_details, data_invoice_fixed, tasa
             out_put_detail["withheld_iva_cat_taxes_id"] = str(out_put_detail["withheld_iva_cat_taxes_id"])
             out_put_detail["total"] = str(out_put_detail["total"])
             
-            
-
     out_put_fixed_data = output_data.get('invoice_fixed_data')
     out_put_fixed_data['indoor_number'] = data_invoice_fixed.indoor_number
     out_put_fixed_data['indoor_number'] = str(out_put_fixed_data['indoor_number'])
@@ -933,16 +931,6 @@ def invoices_details_insert(
             iva_witheld = float(tasa_iva_witheld) * float(subtotal)
             total = (((float(subtotal) + float(iva)) - discount) - iva_witheld) + iva_ieps
             invoice_detail_id = details.get("invoice_detail_id")
-
-            # details["subtotal"] = str(subtotal)
-            # details["total"] = str(total)
-            # details["iva_amount"] = str(iva)
-            # details["ieps_amount"] = str(iva_ieps)
-            # details["iva_amount_withheld"] = str(iva_witheld)
-            # details["ieps_cat_taxes_id"] = str(details.get("ieps_cat_taxes_id"))
-            # details["withheld_iva_cat_taxes_id"] = str(details.get("withheld_iva_cat_taxes_id"))
-            # details["numero_identificacion"] = str(details.get("no_identificacion","0"))
-            # details["cost_center"] = str(details.get("cost_center","0"))
 
             detail = InvoiceDetails(
                 created_by=email,
