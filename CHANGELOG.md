@@ -1,3 +1,10 @@
+## 0.125.9 (2024-11-29)
+
+### Fix
+
+- **descuento**: se quita descuento
+- **descuento-e-importes**: se quitan los descuentos e importes
+
 ## 0.125.8 (2024-11-28)
 
 ### Fix
