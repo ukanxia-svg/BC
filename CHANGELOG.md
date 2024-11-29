@@ -1,3 +1,10 @@
+## 0.125.10 (2024-11-29)
+
+### Fix
+
+- **Fix-bug-Facturacion-con-sustitucion**: =)
+- **Fix-bug-Facturacion-con-sustitucion**: =)
+
 ## 0.125.9 (2024-11-29)
 
 ### Fix
