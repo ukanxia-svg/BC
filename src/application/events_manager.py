@@ -53,6 +53,10 @@ DOMAIN_EVENTS = {
         "billing-collect.contracts-changes.updated.out"
     ],
     "billing-collect.document.set-uncollectible.in": [
-        "billing-collect.document.set-uncollectible.out"
+        {"event":"billing-collect.document.set-uncollectible.out","data":[]}
+    ],
+    "billing-collect.postmarked.out": [
+        {"event": "billing-collect.document.cancellation.out", "data": ""}
     ],
 }
+

@@ -4,7 +4,10 @@ from domain.utils.constants import TZ
 from domain.entities.credit.credit import CfdisRelationship
 from domain.entities.invoice.electronic_postmark import ElectronicPostmark
 from domain.entities.catalogs.cat_motivocancelacion_sat import CatMotivocancelacionSat
+from domain.utils.data_sanitization_utils import deep_type_to_string
 from domain.utils.constants import ErrorCode
+
+from domain.entities.companies.company import Company
 
 class CFDIRepository:
     def __init__(self, session_manager) -> None:

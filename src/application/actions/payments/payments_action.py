@@ -6,6 +6,7 @@ from application.actions.promissory_note.promissory_note_action import (
 from application.events_manager import DOMAIN_EVENTS
 from domain.entities.catalogs.cat_taxes import CatTaxes
 from domain.entities.invoice.invoices import Invoices
+from domain.repositories.Contract.contract import ContractRepository
 from domain.repositories.base_repository import BaseRepository
 from domain.repositories.customer.customer_integration import CustomerIntegrationRepository
 from domain.repositories.invoice.invoice_repository import (
@@ -33,6 +34,7 @@ from domain.entities.promissory_note.promissory_notes import (
 )
 from domain.utils.constants import DecimalsLimits
 from domain.utils.data_sanitization_utils import float_to_amount_string
+from domain.utils.rounder import round_up_totals
 from domain.utils.status_enums import Facturas, Pagos, PromissoryNote, PagosCopan
 
 from infrastructure.session_manager import SessionManager
@@ -77,14 +79,16 @@ def associate_customer_in(information, context):
 
         if filters.associate:
             tax = CatTaxesRepository(session_manager).get_cat_taxes(filters.cat_tax_id)
-            tax_amount = payment.total_amount * tax.tax_number
-            subtotal_amount = payment.total_amount - tax_amount
+            _tax_amount = payment.total_amount * tax.tax_number
+            tax_amount = round_up_totals(_tax_amount)
+            _subtotal_amount = payment.total_amount - tax_amount
+            subtotal_amount = round_up_totals(_subtotal_amount)
             data = {
                 "associate": filters.associate,
                 "payment_id": filters.payment_id,
                 "tax_id": filters.cat_tax_id,
-                "tax_amount": tax_amount,
-                "subtotal_amount": subtotal_amount,
+                "tax_amount": float(tax_amount),
+                "subtotal_amount": float(subtotal_amount),
                 "customer_id": filters.customer_id,
                 "financial_expense": filters.financial_expense,
             }
@@ -121,8 +125,12 @@ def payment_create_in(information, context):
 
         usuario = context["email"]
         tax = CatTaxesRepository(session_manager).get_cat_taxes(data_payment.cat_tax_id)
-        tax_amount = data_payment.subtotal_amount * tax.tax_number
-        data_payment.total_amount = data_payment.subtotal_amount + tax_amount
+        _tax_amount = data_payment.subtotal_amount * tax.tax_number
+        tax_amount = round_up_totals(_tax_amount)
+
+        _total_amount = data_payment.subtotal_amount + float(tax_amount)
+        data_payment.total_amount = float(round_up_totals(_total_amount))
+
         data_payment.object_status_id = Pagos.CREADO_COPAN.value
         data_payment.subsidiary_id = (
             context["subsidiary"] or Subsidiaries.NACIONAL.value
@@ -135,9 +143,7 @@ def payment_create_in(information, context):
         data_bank_deposit.concept = data_payment.description
         data_bank_deposit.bank_deposit_date = data_payment.payment_date
         data_bank_deposit.object_status_id = Pagos.ASOCIADO_COPAN.value
-        data_bank_deposit.subsidiary_id = (
-            context["subsidiary"] or Subsidiaries.NACIONAL.value
-        )
+        data_bank_deposit.subsidiary_id = data_payment.subsidiary_id
         data_bank_deposit.exchange_type = 1
         data_bank_deposit.created_by = usuario
         data_bank_deposit.updated_by = usuario
@@ -221,8 +227,8 @@ def partial_payment_create_in(information, context):
             payment_dict.update(
                 {
                     "bank_deposit_id": bank_deposit_id,
-                    "subtotal_amount": subtotal_amount,
-                    "tax_amount": tax_amount,
+                    "subtotal_amount": round_up_totals(subtotal_amount),
+                    "tax_amount": round_up_totals(tax_amount),
                     "subsidiary_id": Subsidiaries.NACIONAL.value,
                     "object_status_id": Pagos.SIN_APLICAR_COPAN.value,
                 }
@@ -650,6 +656,25 @@ def create_relationship_payment_invoice(payload_data, context):
                                 )
 
                                 if contracts:
+                                    # Actualización del saldo del contrato
+                                    try:
+                                        contract_balance = ContractRepository(session)
+                                        for contract_id in contracts:
+                                            contract_balance.update_paid_billing_amount_contract(
+                                                {
+                                                    "contract_id": contract_id,
+                                                    "column": "paid_amount",
+                                                    "new_amount":  contract_balance.paid_amount_contract(contract_id)
+                                                }
+                                            )
+                                    
+                                    except Exception as e:
+                                        logger.error(f"Update Balance Contract: {e}")
+                                        relationship_payment_invoice.apply_rollback()
+                                        return Err(f"{ErrorMessage.UNEXPECTED_ERROR.value}: {e}")
+
+
+
                                     generated_promissory_notes = (
                                         process_promissory_notes_for_contracts(
                                             contracts,
@@ -1019,6 +1044,25 @@ def create_relationship_payment_invoice(payload_data, context):
                                 )
 
                                 if contracts:
+
+                                    # Actualización del saldo del contrato
+                                    try:
+                                        contract_balance = ContractRepository(session)
+                                        for contract_id in contracts:
+                                            contract_balance.update_paid_billing_amount_contract(
+                                                {
+                                                    "contract_id": contract_id,
+                                                    "column": "paid_amount",
+                                                    "new_amount":  contract_balance.paid_amount_contract(contract_id)
+                                                }
+                                            )
+                                    
+                                    except Exception as e:
+                                        logger.error(f"Update Balance Contract: {e}")
+                                        relationship_payment_invoice.apply_rollback()
+                                        return Err(f"{ErrorMessage.UNEXPECTED_ERROR.value}: {e}")
+                                    
+
                                     generated_promissory_notes = (
                                         process_promissory_notes_for_contracts(
                                             contracts,
@@ -1539,7 +1583,7 @@ def verify_result_invoice(data, relationship_payment_invoice, invoice_id):
     if data.exist_exchange_rate:
 
         amount_to_relate_payment = round(
-            float(subtotal_invoice - amount_total_invoice), 6
+            float(subtotal_invoice - amount_total_invoice), 2
         )
 
         if subtotal_invoice and amount_total_invoice:
@@ -1553,7 +1597,7 @@ def verify_result_invoice(data, relationship_payment_invoice, invoice_id):
     else:
 
         amount_to_relate_payment = round(
-            float(subtotal_invoice - amount_total_invoice), 6
+            float(subtotal_invoice - amount_total_invoice), 2
         )
 
         if subtotal_invoice and amount_total_invoice:
@@ -1577,7 +1621,7 @@ def verify_result_payment(data, relationship_payment_invoice, payment_id):
     if data.exist_exchange_rate:
 
         amount_to_relate_payment = round(
-            float(subtotal_payment - amount_total_payment), 6
+            float(subtotal_payment - amount_total_payment), 2
         )
 
         if subtotal_payment and amount_total_payment:
@@ -1591,7 +1635,7 @@ def verify_result_payment(data, relationship_payment_invoice, payment_id):
     else:
 
         amount_to_relate_payment = round(
-            float(subtotal_payment - amount_total_payment), 6
+            float(subtotal_payment - amount_total_payment), 2
         )
 
         if subtotal_payment and amount_total_payment:
@@ -1705,6 +1749,7 @@ def delete_relationship_payment_invoice(data, context):
     subsidiary_id = data["subsidiary_id"]
     payment_id = data["payment_id"]
     object_status_id = PromissoryNote.PARCIALMENTE.value
+    contracts = []
     try:
         session = SessionManager().session
         with session.begin():
@@ -1724,6 +1769,7 @@ def delete_relationship_payment_invoice(data, context):
                 ).get_relationship_payment_invoice_id(ids)
 
                 if payment_invoice_result.contract_id:
+                    contracts.append(payment_invoice_result.contract_id)
                     invoice_promissory_note = InvoicePromissoryNoteRepository(
                         session
                     ).get_invoice_promissory_note(payment_invoice_result.invoice_id)
@@ -1771,6 +1817,21 @@ def delete_relationship_payment_invoice(data, context):
                 invoice_balance, total_invoice = calc_invoice_balance(
                     session, payment_invoice_result.invoice_id
                 )
+
+                try:
+                    contract_balance = ContractRepository(session)
+                    for contract_id in contracts:
+                        contract_balance.update_paid_billing_amount_contract(
+                            {
+                                "contract_id": contract_id,
+                                "column": "paid_amount",
+                                "new_amount": contract_balance.paid_amount_contract(contract_id)
+                            }
+                        )
+                except Exception as e:
+                    logger.error(f"update_balance_paid_amount: {e}")
+                    session.rollback()
+                    return Err(f"{ErrorMessage.UNEXPECTED_ERROR.value}: {e}")
 
                 if invoice_balance == 0:
                     object_status_id = Facturas.PAGADA.value

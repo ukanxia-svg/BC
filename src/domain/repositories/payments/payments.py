@@ -557,6 +557,7 @@ class PaymentRepository:
             Payment.cat_concept_payment_id,
             ConceptPayment.description.label("concept_payment_description"),
         )
+        .join(PaymentInvoice, PaymentInvoice.payment_id == Payment.payment_id)
         .join(Customers, Customers.customer_id == Payment.customer_id)
         .join(CustomersIntegration, CustomersIntegration.customer_integration_id == Payment.customer_integration_id, isouter=True)
         .join(Subsidiaries, Subsidiaries.subsidiary_id == Payment.subsidiary_id)
@@ -577,8 +578,8 @@ class PaymentRepository:
             )
         )
 
-        if filters_payment.company_id:
-            query = query.where(Payment.company_id == filters_payment.company_id)
+        if filters_payment.company_ids != []:
+            query = query.where(Payment.company_id.in_(filters_payment.company_ids))
 
         if filters_payment.reference_bankfeed:
             query = query.where(Payment.reference_bankfeed.like(f"%{filters_payment.reference_bankfeed}%"))
@@ -588,13 +589,13 @@ class PaymentRepository:
                     filters_payment.date_init,
                     filters_payment.date_end,
                 )
-                query = query.where(Payment.payment_date.between(init, end))
+                query = query.where(PaymentInvoice.payment_invoice_relation_date.between(init, end))
         elif filters_payment.date_init:
             init, _ = formattedStartEndDate(filters_payment.date_init, None)
-            query = query.where(Payment.payment_date >= init)
+            query = query.where(PaymentInvoice.payment_invoice_relation_date >= init)
         elif filters_payment.date_end:
             _, end = formattedStartEndDate(None, filters_payment.date_end)
-            query = query.where(Payment.payment_date <= end)
+            query = query.where(PaymentInvoice.payment_invoice_relation_date <= end)
 
         if filters_payment.customer_integration_ids != []:
             query = query.where(Payment.customer_integration_id.in_(filters_payment.customer_integration_ids))
@@ -613,11 +614,11 @@ class PaymentRepository:
             or filters_payment.uuid_postmark
         ):
             query = (query
-                     .join(PaymentInvoice, PaymentInvoice.payment_id == Payment.payment_id)
                      .join(Invoice, Invoice.invoice_id == PaymentInvoice.invoice_id)
                      .join(InvoiceFixData, InvoiceFixData.invoice_id == Invoice.invoice_id)
                      .join(ElectronicPostmark, ElectronicPostmark.cfdi_id == Invoice.invoice_id)
-                     )
+                     .distinct()
+                    )
 
             # folio_interface_init, folio_interface_end
             # Se ocupan como Fechas

@@ -687,7 +687,7 @@ class CustomerRepository:
             )
             .join(
                 CustomerNamesIntegrationPreferences,
-                CustomerNamesIntegrationPreferences.customer_integration_id == SharedCustomersIntegration.customer_integration_id, isouter=True
+                CustomerNamesIntegrationPreferences.customer_integration_id == SharedCustomersIntegration.customer_integration_id
             )
             .join(
                 CustomerNamesIntegration, 
@@ -695,33 +695,33 @@ class CustomerRepository:
                     CustomerNamesIntegration.customer_name_integration_id == CustomerNamesIntegrationPreferences.customer_name_integration_id,
                     CustomerNamesIntegration.subsidiary_id == filter_customer.subsidiary_id,
                     CustomerNamesIntegration.object_status_id == StatusCustomerNames.ACTIVO.value
-                ), isouter=True
+                )
             )
             .join(
                 CustomerNamesRegimenIntergation,
                 and_(CustomerNamesRegimenIntergation.customer_name_integration_id == CustomerNamesIntegration.customer_name_integration_id,
-                     CustomerNamesRegimenIntergation.is_preference== True), isouter=True
+                     CustomerNamesRegimenIntergation.is_preference== True)
             )
             .join(
                 CatRegimenfiscalSat,
-                CatRegimenfiscalSat.cat_regimenfiscal_sat_id == CustomerNamesRegimenIntergation.cat_regimenfiscal_sat_id, isouter=True
+                CatRegimenfiscalSat.cat_regimenfiscal_sat_id == CustomerNamesRegimenIntergation.cat_regimenfiscal_sat_id
             )
             .join(
                 CustomerAccountsIntegration,
-                CustomerAccountsIntegration.customer_integration_id == SharedCustomersIntegration.customer_integration_id, isouter=True
+                CustomerAccountsIntegration.customer_integration_id == SharedCustomersIntegration.customer_integration_id,
             )
             .join(
                 CustomerAddressIntegrationPreference,
                 and_(
                     CustomerAddressIntegrationPreference.customer_name_integration_id == CustomerNamesIntegration.customer_name_integration_id,
                     CustomerAddressIntegrationPreference.subsidiary_id == filter_customer.subsidiary_id
-                    ), isouter=True
+                    )
             )
             .join(
                 CustomerAddressIntegration,
                 and_(
                     CustomerAddressIntegration.customer_address_integration_id == CustomerAddressIntegrationPreference.customer_address_integration_id,
-                    CustomerAddressIntegration.object_status_id == CustomerAddressStatus.ACTIVO.value), isouter=True
+                    CustomerAddressIntegration.object_status_id == CustomerAddressStatus.ACTIVO.value)
             )
             .join(
                 CatCountries, CatCountries.cat_country_id == CustomerAddressIntegration.cat_country_id, isouter=True
@@ -752,7 +752,8 @@ class CustomerRepository:
             query = query.where(SharedCustomersIntegration.subsidiary_id == filter_customer.subsidiary_id)
 
         if len(filter_customer.customers_ids) > 0:
-            query = query.where(CustomersIntegration.customer_id.in_(filter_customer.customers_ids))
+            if len(filter_customer.customers_ids) == 1 and filter_customer.customers_ids[0] != '':
+                query = query.where(CustomersIntegration.customer_id.in_(filter_customer.customers_ids))
         
         if filter_customer.name:
             query = query.where(
@@ -789,6 +790,8 @@ class CustomerNameRepository:
         query = update(CustomerNames).where(CustomerNames.customer_name_id == customer_name.customer_name_id).values(
             customer_id = customer_name.customer_id,
             customer_name = customer_name.customer_name,
+            short_name = customer_name.short_name,
+            long_name = customer_name.long_name,
             object_status_id = customer_name.object_status_id,
             subsidiary_id = customer_name.subsidiary_id,
             rfc = customer_name.rfc,
@@ -942,7 +945,7 @@ class CustomerAddressPreferenceRepository:
         if exist_customer_address_preference:
             query = update(CustomerAddressPreference).where(
                 and_(
-                    CustomerAddressPreference.customer_name_id == customer_address_preference.customer_address_id,
+                    CustomerAddressPreference.customer_name_id == customer_address_preference.customer_name_id,
                     CustomerAddressPreference.subsidiary_id == customer_address_preference.subsidiary_id
                 )
             ).values(
