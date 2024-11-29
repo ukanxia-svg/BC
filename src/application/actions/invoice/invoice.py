@@ -1284,7 +1284,7 @@ def check_postmark_out(data, context):
     with SessionManager() as session_manager:
         cfdis_repository = CFDIRepository(session_manager)
                 
-        if not (data.get("operation_type") == "ALTA"):
+        if data.get("operation_type") != "ALTA":
             return Err(ErrorCode.NOT_SUPPORTED_DOCUMENT.value)
         match(data.get("cat_document_type_id")):
             case DocumentTypes.FACTURA.value:
