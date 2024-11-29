@@ -1,7 +1,7 @@
 import logging
 from result import Ok, Err
 from sqlmodel import select
-from decimal import ROUND_DOWN, ROUND_FLOOR, ROUND_HALF_UP, Decimal
+from decimal import Decimal
 from application.events_manager import DOMAIN_EVENTS
 from domain.entities.catalogs.cat_claveunidad_sat import CatClaveunidadSat
 from domain.entities.catalogs.cat_formapago_sat import CatFormaPagoSat
@@ -145,21 +145,11 @@ def create_credit_note(data, context):
                             detail["iva_amount_withheld"] = round(iva_amount_withheld, 2)
                             data["iva_amount_withheld"] += round(Decimal(detail["iva_amount_withheld"]), 2)
                         
-                        data["amount_retained"] = data.get("amount_retained", 0.0)
-                        
-                        discount = 0
-                        discount = Decimal(detail.get("discount", 0))
-                        if discount > 0:
-                            detail["discount"] = round(Decimal(detail["subtotal"]) * (discount / 100), 2)
-                        else:
-                            detail["discount"] = 0
-                        data["amount_retained"] = round(data["amount_retained"] + detail["discount"], 2)
 
                         detail["total"] = round(
                                 Decimal(detail["subtotal"]) +
                                 ieps_amount +
                                 Decimal(detail["iva_amount"]) -
-                                Decimal(detail["discount"]) -
                                 iva_amount_withheld,
                                 2
                             )

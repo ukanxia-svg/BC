@@ -1,3 +1,23 @@
+## 0.125.10 (2024-11-29)
+
+### Fix
+
+- **Fix-bug-Facturacion-con-sustitucion**: =)
+- **Fix-bug-Facturacion-con-sustitucion**: =)
+
+## 0.125.9 (2024-11-29)
+
+### Fix
+
+- **descuento**: se quita descuento
+- **descuento-e-importes**: se quitan los descuentos e importes
+
+## 0.125.8 (2024-11-28)
+
+### Fix
+
+- **decimal**: se arregla el error de decimal
+
 ## 0.125.7 (2024-11-28)
 
 ### Fix
