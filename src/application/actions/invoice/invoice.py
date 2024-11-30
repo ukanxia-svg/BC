@@ -251,7 +251,7 @@ def process_invoice_data(data, context):
                     data_invoice.type_retained = type_retained
 
                     if data_invoice.cost_center == 'undefined':
-                        data_invoice.cost_center = '0'
+                        data_invoice.cost_center = ''
                     if data_invoice.discount == 'undefined':
                         data_invoice.discount = '0' 
 

@@ -28,7 +28,7 @@ class InvoiceDetails(ModelBase, table=True):
     cat_producto_servicio_id: uuid.UUID = Field(default=None, foreign_key=f"{SCHEMA_BILLING}.cat_productos_servicios_sat.cat_producto_servicio_id")
     ieps_cat_taxes_id: str = Field(default=None)
     withheld_iva_cat_taxes_id: uuid.UUID = Field(default=None)
-    cuenta_predial_numero: str = Field(default='0')
+    cuenta_predial_numero: str = Field(default='')
     objeto_impuesto: str = Field(default=None)
     discount: str = Field(default='0')
     numero_identificacion: str = Field(default='0')
