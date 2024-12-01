@@ -1237,9 +1237,11 @@ def document_cancellation(data, context):
                 data["interfactura_cancellation_data"]["sociedad_emisora_uuid"] = result["company_id"]
                 data["interfactura_cancellation_data"]["cancellation_reason"] = result["cat_motivo_cancelacion"] if \
                     result["cat_motivo_cancelacion"] else ""
+
         request_id = context.get("request_id", "")
         logger.info(f"Event name: {event} - request_id: {request_id} - response: {data}")
-        
+        if "cancellation_type" in data:
+            del data.get("cancellation_type")
         DOMAIN_EVENTS[event][0]["data"] = deep_type_to_string(data)
         
 
