@@ -60,7 +60,6 @@ def get_customer_names_preference(customer_names):
                     item["customer_id"], 
                     item["subsidiary_id"]
                 ])
-                break
     elif type(customer_names) == CustomerNames:
         customer_name_preference = [
             customer_names.customer_name_id, 
