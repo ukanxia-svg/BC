@@ -1,3 +1,16 @@
+## 0.125.14 (2024-12-02)
+
+### Fix
+
+- Se quita el Print y se modifica el log.
+- Se actualiza version.
+- se ajustan propiedades.
+- Se quitan comentarios.
+- se termina tarea datos evento salida invoive.created.
+- Se corrige conflicto de Merge v2.
+- Se corrige conflicto de Merge.
+- Tarea salida de de datos en evento back. Terminada
+
 ## 0.125.13 (2024-12-02)
 
 ### Fix
