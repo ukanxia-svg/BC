@@ -32,7 +32,6 @@ def customer_clone_create_in(information, context):
                             customer_name["customer_integration_id"],
                             customer_name["subsidiary_id"]
                         ]
-                        break
             customer = information.get("customers_integration_clone")
             usuario = customer.get("created_by", context["email"])
             creation_time = customer.get("created_at", pendulum.now(TZ))
@@ -112,8 +111,6 @@ def customer_update(information, context):
     try:
         customer_accounts = information["customers_integration_clone"].pop("customer_accounts",[])
         shared_customers = information["customers_integration_clone"].pop("shared_customer")
-        customer_names = information["customers_integration_clone"].pop("customer_names")
-        customer_names_regimen = information["customers_integration_clone"].pop("customer_names_regimen")
         customer = information.get("customers_integration_clone")
         usuario = customer.get("updated_by", context["email"])
         update_time = customer.get("created_at", pendulum.now(TZ))
