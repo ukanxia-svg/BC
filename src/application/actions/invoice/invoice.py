@@ -1244,7 +1244,6 @@ def document_cancellation(data, context):
             del data.get("cancellation_type")
         DOMAIN_EVENTS[event][0]["data"] = deep_type_to_string(data)
         
-
         return Ok("Cancelled document successfully")
 
 @register_action("billing-collect.document.set-uncollectible.in")
