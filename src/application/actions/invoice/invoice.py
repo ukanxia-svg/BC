@@ -395,10 +395,8 @@ def process_invoice_data(data, context):
                         )
                     
                     data = data_send(data, data_invoice, data_invoice_details, data_invoice_fixed, tasa_iva)
-                                                                    
-                    print("*****************************************************")
-                    logger.info(f"{deep_type_to_string(data)}")
-                    print("*****************************************************")
+
+                    logger.info(f"request_id: {context:'request_id'} - sending response: {deep_type_to_string(data)}")      
 
                     DOMAIN_EVENTS["billing-collect.invoice.create.in"][1]["data"] = deep_type_to_string(data)
                         
