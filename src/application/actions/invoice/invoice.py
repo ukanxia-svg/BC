@@ -1311,7 +1311,7 @@ def document_cancellation(data, context):
         request_id = context.get("request_id", "")
         logger.info(f"Event name: {event} - request_id: {request_id} - response: {data}")
         if "cancellation_type" in data:
-            del data.get("cancellation_type")
+            del data["cancellation_type"]
         DOMAIN_EVENTS[event][0]["data"] = deep_type_to_string(data)
         
         return Ok("Cancelled document successfully")
