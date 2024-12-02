@@ -1,3 +1,12 @@
+## 0.125.12 (2024-12-02)
+
+### Fix
+
+- (cliente hijo): se toma como preferente la ultima razon social que tenga el campo preference =  true
+- se toma la RS preferente desde la ultima que tenga el campo preference en true
+- se quita la actualizacion de la razon social del cliente hijo, se debe hacer a traves del evento correspondiente
+- se ignora la razon social en el update de cliente, se mejoran los mensajes de salida de log
+
 ## 0.125.11 (2024-12-02)
 
 ### Fix
