@@ -1180,6 +1180,7 @@ def invoice_update(data, context):
 @register_action("billing-collect.document.cancellation.in")
 def document_cancellation(data, context):
     with SessionManager() as session_manager:
+        event = context.get("event")
         invoice_repository = InvoiceRepository(Invoices, session_manager)
         cfdi_repository = CFDIRepository(session_manager)
         electronic_postmark_repository = ElectronicPostmarkRepository(session_manager)
@@ -1236,13 +1237,13 @@ def document_cancellation(data, context):
                 data["interfactura_cancellation_data"]["sociedad_emisora_uuid"] = result["company_id"]
                 data["interfactura_cancellation_data"]["cancellation_reason"] = result["cat_motivo_cancelacion"] if \
                     result["cat_motivo_cancelacion"] else ""
-        request_id = context.get("request_id", "")
-        logger.info(f"Event name: billing-collect.document.cancellation.in request_id: {request_id} - response: {data}")
-        
-        DOMAIN_EVENTS["billing-collect.document.cancellation.in"][0]["data"] = (
-            deep_type_to_string(data)
-        )
 
+        request_id = context.get("request_id", "")
+        logger.info(f"Event name: {event} - request_id: {request_id} - response: {data}")
+        if "cancellation_type" in data:
+            del data.get("cancellation_type")
+        DOMAIN_EVENTS[event][0]["data"] = deep_type_to_string(data)
+        
         return Ok("Cancelled document successfully")
 
 @register_action("billing-collect.document.set-uncollectible.in")
@@ -1284,34 +1285,33 @@ def check_postmark_out(data, context):
     with SessionManager() as session_manager:
         cfdis_repository = CFDIRepository(session_manager)
                 
-        if(data.get("operation_type") == "ALTA"): 
-            match(data.get("cat_document_type_id")):
-                case DocumentTypes.FACTURA.value:
-                    invoice_repository = InvoiceRepository(Invoices, session_manager)
-                    result = cfdis_repository.get_cfdi_related_documents(data, Invoices)
-                    if not result:
-                        return Err(ErrorCode.NOT_SUPPORTED_DOCUMENT.value)
-                    invoice_repository.delete_invoice_relationships(data.get("cfdi_id"))
-                case DocumentTypes.NOTA_CREDITO.value:
-                    credit_note_repository = CreditNoteRepository(session_manager)
-                    result = cfdis_repository.get_cfdi_related_documents(data, CreditNote)
-                case _:
+        if data.get("operation_type") != "ALTA":
+            return Err(ErrorCode.NOT_SUPPORTED_DOCUMENT.value)
+        match(data.get("cat_document_type_id")):
+            case DocumentTypes.FACTURA.value:
+                invoice_repository = InvoiceRepository(Invoices, session_manager)
+                result = cfdis_repository.get_cfdi_related_documents(data, Invoices)
+                if not result:
                     return Err(ErrorCode.NOT_SUPPORTED_DOCUMENT.value)
-            
-            json = {
-                "cancellation_type": "SUST",
-                "general_cancellation_data": {
-                    "document_uuid": data.get("cfdi_id"),
-                },
-                "interfactura_cancellation_data": {
-                    "sat_uuid": data.get("uuid_postmark"),
-                    "sociedad_emisora_uuid": result["company_id"],
-                    "type_doc_uuid": data.get("cat_document_type_id"),
-                    "cancellation_reason_uuid": "019051f1-c331-7134-94a3-ad53da1a9249",
-                    "new_uuid_sat": result["new_uuid_sat"]
-                }
+                invoice_repository.delete_invoice_relationships(data.get("cfdi_id"))
+            case DocumentTypes.NOTA_CREDITO.value:
+                credit_note_repository = CreditNoteRepository(session_manager)
+                result = cfdis_repository.get_cfdi_related_documents(data, CreditNote)
+            case _:
+                return Err(ErrorCode.NOT_SUPPORTED_DOCUMENT.value)
+        
+        json = {
+            "cancellation_type": "SUST",
+            "general_cancellation_data": {
+                "document_uuid": data.get("cfdi_id"),
+            },
+            "interfactura_cancellation_data": {
+                "sat_uuid": data.get("uuid_postmark"),
+                "sociedad_emisora_uuid": result["company_id"],
+                "type_doc_uuid": data.get("cat_document_type_id"),
+                "cancellation_reason_uuid": "019051f1-c331-7134-94a3-ad53da1a9249",
+                "new_uuid_sat": result["new_uuid_sat"]
             }
-            response = document_cancellation(json, context)
-            return response
-
-    return Ok("Postmarked successful")
+        }
+        response = document_cancellation(json, context)
+        return response

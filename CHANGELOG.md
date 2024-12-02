@@ -1,3 +1,17 @@
+## 0.125.11 (2024-12-02)
+
+### Fix
+
+- **Facturacion-con-sustitucion**: back
+- **Error-en-cancelacion-por-sustitucion**: =)
+
+## 0.125.10 (2024-11-29)
+
+### Fix
+
+- **Fix-bug-Facturacion-con-sustitucion**: =)
+- **Fix-bug-Facturacion-con-sustitucion**: =)
+
 ## 0.125.9 (2024-11-29)
 
 ### Fix
