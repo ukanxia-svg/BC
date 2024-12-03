@@ -206,7 +206,6 @@ def create_credit_note(data, context):
 
                                         if invoice_balance is None:
                                             continue
-
                                         balance, total = invoice_balance
                                         total = Decimal(total)
                                         if balance is None or balance <= 0:
