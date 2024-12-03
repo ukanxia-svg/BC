@@ -1,3 +1,9 @@
+## 0.125.16 (2024-12-03)
+
+### Fix
+
+- se corrige bug en la creacion de factura, logge.info
+
 ## 0.125.15 (2024-12-03)
 
 ### Fix
