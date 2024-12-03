@@ -396,7 +396,7 @@ def process_invoice_data(data, context):
                     
                     data = data_send(data, data_invoice, data_invoice_details, data_invoice_fixed, tasa_iva)
 
-                    logger.info(f"request_id: {context:'request_id'} - sending response: {deep_type_to_string(data)}")      
+                    logger.info(f"request_id: {context['request_id']} - sending response: {deep_type_to_string(data)}")
 
                     DOMAIN_EVENTS["billing-collect.invoice.create.in"][1]["data"] = deep_type_to_string(data)
                         
@@ -404,7 +404,9 @@ def process_invoice_data(data, context):
                     results.append(f"Invoice created successfully: {str(tracking)}")
 
                 except Exception as e:
-                    results.append(f"Error processing invoice: {str(e)}")
+                    raise Exception(
+                                    e
+                                )
 
     except Exception as e:
         results.append(f"Error processing invoice data: {str(e)}")
