@@ -1,3 +1,10 @@
+## 0.125.17 (2024-12-03)
+
+### Fix
+
+- **espacio**: se quito espacio
+- **query-de-cada-nota-de-credito**: Se arregla la query de cada nota de credito
+
 ## 0.125.16 (2024-12-03)
 
 ### Fix
