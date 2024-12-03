@@ -1280,6 +1280,7 @@ def document_cancellation(data, context):
                         "BAJA"
                     )
                     data["general_cancellation_data"]["request_id"] = electronic_postmark[0]["tracking_folio"]
+                    data["general_cancellation_data"]["electronic_postmark_id"] = electronic_postmark[0]["electronic_postmark_id"]
                     data["interfactura_cancellation_data"]["sat_uuid"] = r["uuid_postmark"]
                     data["interfactura_cancellation_data"]["cancellation_reason"] = r[
                         "cat_motivo_cancelacion"] if r["cat_motivo_cancelacion"] else ""
