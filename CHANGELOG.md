@@ -1,3 +1,9 @@
+## 0.125.18 (2024-12-03)
+
+### Fix
+
+- Se quita casteo y se corrige error.
+
 ## 0.125.17 (2024-12-03)
 
 ### Fix
