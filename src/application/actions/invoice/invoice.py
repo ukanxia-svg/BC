@@ -459,7 +459,6 @@ def data_send(data, data_invoice, data_invoice_details, data_invoice_fixed, tasa
             out_put_detail["subtotal"] = str(out_put_detail["subtotal"])
             out_put_detail["iva_amount"] = str(out_put_detail["iva_amount"])
             out_put_detail["ieps_amount"] = str(out_put_detail["ieps_amount"])
-            out_put_detail["withheld_iva_cat_taxes_id"] = str(out_put_detail["withheld_iva_cat_taxes_id"])
             out_put_detail["total"] = str(out_put_detail["total"])
             
     out_put_fixed_data = output_data.get('invoice_fixed_data')
