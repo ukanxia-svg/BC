@@ -1,3 +1,13 @@
+## 0.125.19 (2024-12-04)
+
+### Fix
+
+- **CU_Saldo-Contratos-Cancelacion-Documentos_SAMP**: Actualizacion de saldo Forzar cancelación facturas y notas
+- **CU_Saldo-Contratos-Cancelacion-Documentos_SAMP**: Se añade el valor por default de la forma de pago
+- **CU_Saldo-Contratos-Cancelacion-Documentos_SAMP**: Se añade la validación para pago manual y referencia existente
+- **CU_Saldo-Contratos-Cancelacion-Documentos_SAMP**: merge dev
+- **CU_Saldo-Contratos-Cancelacion-Documentos_SAMP**: Ajuste de saldo en contrato al cancelar docuemntos
+
 ## 0.125.18 (2024-12-03)
 
 ### Fix
