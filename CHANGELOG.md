@@ -1,3 +1,90 @@
+## 0.125.18 (2024-12-03)
+
+### Fix
+
+- Se quita casteo y se corrige error.
+
+## 0.125.17 (2024-12-03)
+
+### Fix
+
+- **espacio**: se quito espacio
+- **query-de-cada-nota-de-credito**: Se arregla la query de cada nota de credito
+
+## 0.125.16 (2024-12-03)
+
+### Fix
+
+- se corrige bug en la creacion de factura, logge.info
+
+## 0.125.15 (2024-12-03)
+
+### Fix
+
+- **facturacion-con-sustitucion**: =)
+
+## 0.125.14 (2024-12-02)
+
+### Fix
+
+- Se quita el Print y se modifica el log.
+- Se actualiza version.
+- se ajustan propiedades.
+- Se quitan comentarios.
+- se termina tarea datos evento salida invoive.created.
+- Se corrige conflicto de Merge v2.
+- Se corrige conflicto de Merge.
+- Tarea salida de de datos en evento back. Terminada
+
+## 0.125.13 (2024-12-02)
+
+### Fix
+
+- **error-cancellation-type**: FS
+
+## 0.125.12 (2024-12-02)
+
+### Fix
+
+- (cliente hijo): se toma como preferente la ultima razon social que tenga el campo preference =  true
+- se toma la RS preferente desde la ultima que tenga el campo preference en true
+- se quita la actualizacion de la razon social del cliente hijo, se debe hacer a traves del evento correspondiente
+- se ignora la razon social en el update de cliente, se mejoran los mensajes de salida de log
+
+## 0.125.11 (2024-12-02)
+
+### Fix
+
+- **Facturacion-con-sustitucion**: back
+- **Error-en-cancelacion-por-sustitucion**: =)
+
+## 0.125.10 (2024-11-29)
+
+### Fix
+
+- **Fix-bug-Facturacion-con-sustitucion**: =)
+- **Fix-bug-Facturacion-con-sustitucion**: =)
+
+## 0.125.9 (2024-11-29)
+
+### Fix
+
+- **descuento**: se quita descuento
+- **descuento-e-importes**: se quitan los descuentos e importes
+
+## 0.125.8 (2024-11-28)
+
+### Fix
+
+- **decimal**: se arregla el error de decimal
+
+## 0.125.7 (2024-11-28)
+
+### Fix
+
+- Import
+- Import
+
 ## 0.125.6 (2024-11-28)
 
 ### Fix

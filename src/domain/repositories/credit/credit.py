@@ -327,11 +327,6 @@ class CreditNoteRepository:
                 (CreditNote.cat_document_type_id == document_type), 
                 isouter=True
             )
-            .where(
-                ElectronicPostmark.operation_type == "ALTA",
-                ElectronicPostmark.uuid_postmark != None,
-                ElectronicPostmark.object_status_id == Generico.ACTIVO.value
-            )
             .join(CreditNoteFixedData, CreditNote.credit_note_id == CreditNoteFixedData.credit_note_id, isouter=True)
             .join(CatRegimenfiscalSat, CreditNoteFixedData.cat_regimenfiscal_sat_id == CatRegimenfiscalSat.cat_regimenfiscal_sat_id, isouter=True)
             .join(CatUsocfdiSat, CreditNoteFixedData.cat_usocfdi_sat_id == CatUsocfdiSat.cat_usocfdi_sat_id, isouter=True)

@@ -575,7 +575,7 @@ class CustomerRepository:
         query = select(Customers).where(Customers.customer_id == data.customer_id)
         exists_customer = self.session_manager.session.exec(query).one_or_none()
         if not exists_customer:
-            raise Exception("Customer not found")
+            raise Exception(f"El cliente no existe")
 
         query = update(Customers).where(Customers.customer_id == data.customer_id).values(
             name = data.name,
@@ -786,7 +786,7 @@ class CustomerNameRepository:
         query = select(CustomerNames).where(CustomerNames.customer_name_id == customer_name.customer_name_id)
         exist_customer_name = self.session_manager.session.exec(query).one_or_none()
         if not exist_customer_name:
-            raise Exception("Customer name not found")
+            raise Exception("La razon social no existe")
         query = update(CustomerNames).where(CustomerNames.customer_name_id == customer_name.customer_name_id).values(
             customer_id = customer_name.customer_id,
             customer_name = customer_name.customer_name,
@@ -872,7 +872,7 @@ class CustomerAddressRepository:
         query = select(CustomerAddress).where(CustomerAddress.customer_address_id == customer_address.customer_address_id)
         exists_customer_address = self.session_manager.session.exec(query).one_or_none()
         if not exists_customer_address:
-            raise Exception("Customer address not found")
+            raise Exception("La direccion no existe")
         query = update(CustomerAddress).where(CustomerAddress.customer_address_id == customer_address.customer_address_id).values(
             borough = customer_address.borough,
             cat_city_id = customer_address.cat_city_id,
@@ -911,7 +911,10 @@ class CustomerNamesPreferencesRepository:
                 CustomerNamesPreferences.subsidiary_id == customer_name_preferences.subsidiary_id
             )
         )
-        exist_customer_name_preference = self.session_manager.session.exec(query).one_or_none()
+        try:
+            exist_customer_name_preference = self.session_manager.session.exec(query).one_or_none()
+        except Exception:
+            raise Exception("El cliente tiene mas de una razon social preferente en la sucursal ingresada")
         if exist_customer_name_preference:
             query = update(CustomerNamesPreferences).where(
                 and_(
@@ -935,13 +938,16 @@ class CustomerAddressPreferenceRepository:
         self.session_manager = session_manager
 
     def customer_adress_preference_add(self, customer_address_preference: CustomerAddressPreference):
-        query = select(CustomerAddressPreference).where(
-            and_(
-                CustomerAddressPreference.customer_name_id == customer_address_preference.customer_name_id,
-                CustomerAddressPreference.subsidiary_id == customer_address_preference.subsidiary_id
+        try:
+            query = select(CustomerAddressPreference).where(
+                and_(
+                    CustomerAddressPreference.customer_name_id == customer_address_preference.customer_name_id,
+                    CustomerAddressPreference.subsidiary_id == customer_address_preference.subsidiary_id
+                )
             )
-        )
-        exist_customer_address_preference = self.session_manager.session.exec(query).one_or_none()
+            exist_customer_address_preference = self.session_manager.session.exec(query).one_or_none()
+        except Exception:
+            raise Exception("El cliente tiene mas de una direccion preferente para la razon social ingresada")
         if exist_customer_address_preference:
             query = update(CustomerAddressPreference).where(
                 and_(
@@ -985,7 +991,7 @@ class SharedCustomerRepository:
         query = select(SharedCustomers).where(SharedCustomers.customer_id == shared_customer.customer_id)
         exist_shared_customer = self.session_manager.session.exec(query).one_or_none()
         if not exist_shared_customer:
-            raise Exception("Shared customer not found")
+            raise Exception("El shared customer no existe")
         query = update(SharedCustomers).where(SharedCustomers.customer_id == shared_customer.customer_id).values(
             shared_customer_id = shared_customer.shared_customer_id,
             customer_id = shared_customer.customer_id,
