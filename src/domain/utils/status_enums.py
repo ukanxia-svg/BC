@@ -250,3 +250,14 @@ class Taxes(Enum):
         obj._value_ = id
         obj.descripcion = descripcion
         return obj
+    
+
+@unique
+class FormaPago(Enum):
+    def __new__(cls, id, descripcion):
+        obj = object.__new__(cls)
+        obj._value_ = id
+        obj.descripcion = descripcion
+        return obj
+    
+    POR_DEFINIR = ("01905bd5-9693-7816-a1e3-21afa99842f8", "POR DEFINIR")

@@ -35,7 +35,7 @@ from domain.entities.promissory_note.promissory_notes import (
 from domain.utils.constants import DecimalsLimits
 from domain.utils.data_sanitization_utils import float_to_amount_string
 from domain.utils.rounder import round_up_totals
-from domain.utils.status_enums import Facturas, Pagos, PromissoryNote, PagosCopan
+from domain.utils.status_enums import Facturas, FormaPago, Pagos, PromissoryNote, PagosCopan
 
 from infrastructure.session_manager import SessionManager
 from domain.repositories.payments.payments import (
@@ -237,10 +237,10 @@ def partial_payment_create_in(information, context):
                     "tax_amount": round_up_totals(tax_amount),
                     "subsidiary_id": Subsidiaries.NACIONAL.value,
                     "object_status_id": Pagos.SIN_APLICAR_COPAN.value,
+                    "created_by": context["email"],
+                    "cat_formapago_sat_id": payment_dict.get("cat_formapago_sat_id") if payment_dict.get("cat_formapago_sat_id") else FormaPago.POR_DEFINIR.value
                 }
             )
-
-            
 
             payments_dicts.append(payment_dict)
 
