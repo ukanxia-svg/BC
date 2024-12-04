@@ -1,3 +1,9 @@
+## 0.125.20 (2024-12-04)
+
+### Fix
+
+- **ajuste-sustitucion**: sustitucion
+
 ## 0.125.19 (2024-12-04)
 
 ### Fix
