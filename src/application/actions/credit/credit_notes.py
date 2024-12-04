@@ -510,22 +510,22 @@ def create_data_set_send(
                 )
 
         if credit_note_cfdi_relationship:
-            for creditNote in credit_note_cfdi_relationship:
-                relation_type_id = creditNote.get("cat_tiporelacion_sat_id")
+            for creditNote_cfdi in credit_note_cfdi_relationship:
+                relation_type_id = creditNote_cfdi.get("cat_tiporelacion_sat_id")
                 relation_type_entity = repository.get_data_by_id(
                     CatTiporelacionSat, relation_type_id
                 )
-                cfdi_id = credit_note.credit_note_id
+                cfdi_id =creditNote_cfdi.get("related_document_id")
                 electronicPostmark_entity = repository.get_data_by_cfdi_id(
                     ElectronicPostmark, cfdi_id
                 )
                 
-                if not electronic_postmark_entity or not electronic_postmark_entity.uuid_postmark:
+                if not electronicPostmark_entity or not electronicPostmark_entity.uuid_postmark:
                     return Err(ErrorCode.MISSING_UUID_POSTMARK.value)
 
                 related_cfdi.append(
                     CfdiRelacionado(
-                        uuid_postmark=electronicPostmark_entity,
+                        uuid_postmark=str(electronicPostmark_entity.uuid_postmark),
                         relation_type=relation_type_entity.tiporelacion_sat,
                     )
                 )
@@ -542,7 +542,7 @@ def create_data_set_send(
             "procesoId": str(1),
             "iva": "" if is_exento else ("0" if Decimal(credit_note.iva_amount or 0) == 0 else f"{Decimal(credit_note.iva_amount or 0):.2f}"),
             "ivapct": "" if is_exento else str(int(iva_entity.tax_percentage)),
-            "forma_pago": forma_pago_entity.formapago_sat if forma_pago_entity else "",
+            "forma_pago": forma_pago_entity.formapago_sat if forma_pago_entity else "99",
             "metodo_pago": metodo_pago_entity.short_name,
             "id_direccion_emision": str(serie_entity.sender_address_id),
             "serie": serie_entity.short_name,
