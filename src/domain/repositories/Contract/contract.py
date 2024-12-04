@@ -6,14 +6,14 @@ from domain.entities.contracts.balances_contracts import BalancesContracts
 from domain.entities.catalogs.cat_taxes import CatTaxes
 from domain.entities.catalogs.cat_moneda_sat import CatMonedaSat
 
-from domain.entities.credit.credit import CreditNoteInvoice
+from domain.entities.credit.credit import CreditNote, CreditNoteInvoice
 from domain.entities.filter import FilterContract
 from domain.entities.filter import FilterContractsByContractId
 from domain.entities.invoice.contract_invoice import ContractInvoice
 from domain.entities.invoice.invoices import Invoices
 from domain.entities.models import PaymentInvoice
 from domain.utils.response_message import ErrorMessage
-from domain.utils.status_enums import Facturas
+from domain.utils.status_enums import Facturas, NotasDeCredito
 from infrastructure.session_manager import SessionManager
 
 
@@ -32,7 +32,6 @@ class ContractRepository:
 
     def search_contract(self, filters: FilterContract):
         query = select(Contract)
-
 
         if filters.customer_integration_id:
             query = query.where(Contract.customer_integration_id == filters.customer_integration_id)
@@ -178,7 +177,7 @@ class ContractRepository:
 
     def contract_invoice_add(self, entity: ContractInvoice):
         self.session_manager.session.add(entity)
-    
+
     def create_contract(self, data: Contract):
         self.session_manager.session.add(data)
         self.session_manager.session.flush()
@@ -188,7 +187,7 @@ class ContractRepository:
         exists_contract = self.session_manager.session.exec(query).all()
         if not exists_contract:
             raise Exception("Contract not found")
-        
+
         query = update(Contract).where(Contract.contract_id == data.contract_id).values(
             short_name=data.short_name,
             long_name=data.long_name,
@@ -267,6 +266,7 @@ class ContractRepository:
                 func.coalesce((func.sum(CreditNoteInvoice.total_related)), 0)
             )
             .join(Invoices, and_(Invoices.invoice_id == CreditNoteInvoice.invoice_id, Invoices.object_status_id.notin_([Facturas.CANCELADO.value])))
+            .join(CreditNote, and_(CreditNote.credit_note_id ==  CreditNoteInvoice.credit_note_id, CreditNote.object_status_id.notin_([NotasDeCredito.CANCELADO.value])))
             .join(ContractInvoice, ContractInvoice.invoice_id == Invoices.invoice_id)
             .where(ContractInvoice.contract_id == contract_id)
         )
@@ -299,6 +299,7 @@ class ContractRepository:
                 func.coalesce((func.sum(CreditNoteInvoice.total_related)), 0)
             )
             .join(Invoices, and_(Invoices.invoice_id == CreditNoteInvoice.invoice_id, Invoices.object_status_id.notin_([Facturas.CANCELADO.value])))
+            .join(CreditNote, and_(CreditNote.credit_note_id ==  CreditNoteInvoice.credit_note_id, CreditNote.object_status_id.notin_([NotasDeCredito.CANCELADO.value])))
             .join(ContractInvoice, ContractInvoice.invoice_id == Invoices.invoice_id)
             .where(ContractInvoice.contract_id == contract_id)
         )
@@ -308,7 +309,7 @@ class ContractRepository:
         paid_amount_contract = paid_amount[0] + amount_credit_note[0]
 
         return paid_amount_contract
-    
+
     def update_paid_billing_amount_contract(self, filters_contracts):
 
         if isinstance(self.session_manager, SessionManager):
@@ -333,13 +334,34 @@ class ContractRepository:
                 session_manager = self.session_manager.session
             else:
                 session_manager = self.session_manager
-        
+
             query = select(ContractInvoice.contract_id).where(
                 ContractInvoice.invoice_id == invoice_id
             )
             contracts = session_manager.exec(query).all()
             return contracts
-        
+
+        except Exception as e:
+            logger.error(f"{ErrorMessage.UNEXPECTED_ERROR.value}: {e}")
+            return None
+
+    def get_contracts_credit_note_id(self, credit_note_id):
+        try:
+            if isinstance(self.session_manager, SessionManager):
+                session_manager = self.session_manager.session
+            else:
+                session_manager = self.session_manager
+
+            query = (
+                select(ContractInvoice.contract_id)
+                .join(CreditNoteInvoice, CreditNoteInvoice.invoice_id == ContractInvoice.invoice_id)
+                .distinct()
+                .where(CreditNoteInvoice.credit_note_id == credit_note_id)
+            )
+            
+            contracts = session_manager.exec(query).all()
+            return contracts
+
         except Exception as e:
             logger.error(f"{ErrorMessage.UNEXPECTED_ERROR.value}: {e}")
             return None
