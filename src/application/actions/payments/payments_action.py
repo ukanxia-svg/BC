@@ -35,7 +35,7 @@ from domain.entities.promissory_note.promissory_notes import (
 from domain.utils.constants import DecimalsLimits
 from domain.utils.data_sanitization_utils import float_to_amount_string
 from domain.utils.rounder import round_up_totals
-from domain.utils.status_enums import Facturas, Pagos, PromissoryNote, PagosCopan
+from domain.utils.status_enums import Facturas, FormaPago, Pagos, PromissoryNote, PagosCopan
 
 from infrastructure.session_manager import SessionManager
 from domain.repositories.payments.payments import (
@@ -141,7 +141,7 @@ def payment_create_in(information, context):
         data_payment.updated_at = pendulum.now(tz=TZ)
 
         data_bank_deposit.concept = data_payment.description
-        data_bank_deposit.bank_deposit_date = data_payment.payment_date
+        data_bank_deposit.bank_deposit_date = datetime.strptime((data_payment.payment_date + "00"), '%Y-%m-%dT%H:%M:%S.%f%z')
         data_bank_deposit.object_status_id = Pagos.ASOCIADO_COPAN.value
         data_bank_deposit.subsidiary_id = data_payment.subsidiary_id
         data_bank_deposit.exchange_type = 1
@@ -151,6 +151,12 @@ def payment_create_in(information, context):
         data_bank_deposit.updated_at = pendulum.now(tz=TZ)
 
         bank_deposit_repository = BankDepositRepository(session_manager)
+
+        exist_bank_deposit = bank_deposit_repository.validate_bank_deposit_exist(data_bank_deposit)
+        
+        if exist_bank_deposit != []:
+            return Err(f"Payment_with_reference_{exist_bank_deposit[0].reference_bankfeed}_and_station_{exist_bank_deposit[0].name}_already_exists_in_year_{str(exist_bank_deposit[0].year)}")
+
         logger.info(f"bank_deposit: {data_bank_deposit}")
         bank_deposit_repository.deposit_add(data_bank_deposit)
 
@@ -231,10 +237,10 @@ def partial_payment_create_in(information, context):
                     "tax_amount": round_up_totals(tax_amount),
                     "subsidiary_id": Subsidiaries.NACIONAL.value,
                     "object_status_id": Pagos.SIN_APLICAR_COPAN.value,
+                    "created_by": context["email"],
+                    "cat_formapago_sat_id": payment_dict.get("cat_formapago_sat_id") if payment_dict.get("cat_formapago_sat_id") else FormaPago.POR_DEFINIR.value
                 }
             )
-
-            
 
             payments_dicts.append(payment_dict)
 
