@@ -1,3 +1,13 @@
+## 0.125.24 (2024-12-05)
+
+### Fix
+
+- se actualiza la version de ds-protobus a 4.1.5
+
+### Refactor
+
+- se cambia el tipo de dato de int a str en columnas account_sap y associated_account en customers
+
 ## 0.125.23 (2024-12-05)
 
 ### Fix
