@@ -86,6 +86,7 @@ class CFDIRepository:
             })
 
         return res_data
+    
         # else:
         #     document_id = data.get("general_cancellation_data").get("document_uuid")
 
