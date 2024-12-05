@@ -1,7 +1,7 @@
 # from fastapi import Query
 from math import ceil
 import uuid
-from sqlmodel import select, func, text, asc, desc, and_
+from sqlmodel import extract, select, func, text, asc, desc, and_
 from domain.entities.catalogs.cat_formapago_sat import CatFormaPagoSat
 from domain.entities.catalogs.cat_moneda_sat import CatMonedaSat
 from domain.entities.catalogs.cat_status import CatStatus
@@ -10,6 +10,7 @@ from domain.entities.catalogs.cat_type_tax import CatTypeTax
 from domain.entities.catalogs.object_status import ObjectStatus
 from domain.entities.catalogs.cat_status import CatStatus
 from domain.entities.catalogs.cat_conversion_type import cat_conversion_type
+from domain.entities.catalogs.subsidiary_companies import SubsidiaryCompanies
 from domain.entities.companies.subsidiary import Subsidiaries
 from domain.entities.contracts.contracts import Contract
 from domain.entities.customers.customers import Customers
@@ -36,7 +37,7 @@ import logging
 from domain.utils.constants import MAX_ROWS, TZ, WITHOUT_FOLIO, WITHOUT_CONTRACT
 from sqlalchemy import Boolean
 from domain.utils.responses import PaginationTest
-from domain.utils.status_enums import Facturas, Pagos
+from domain.utils.status_enums import Facturas, Generico, Pagos
 from domain.utils.response_message import ErrorMessage
 
 from domain.strategies.catalogs.cat_formapago_sat_strategy import (
@@ -63,7 +64,33 @@ class BankDepositRepository:
     def get_payment_id(self, id: str):
         query = select(BankDeposit).where(BankDeposit.bank_deposit_id == id)
         return self.session_manager.session.exec(query).one_or_none()
+    
+    def validate_bank_deposit_exist(self, bank_deposit):
+        query = (
+            select(BankDeposit.bank_deposit_id,
+                   BankDeposit.reference_bankfeed, 
+                   extract("year", BankDeposit.bank_deposit_date).label("year"),
+                   Subsidiaries.name)
+            .join(SubsidiaryCompanies,
+                  and_(
+                      SubsidiaryCompanies.company_id == BankDeposit.company_id,
+                      SubsidiaryCompanies.subsidiary_id == BankDeposit.subsidiary_id,
+                      SubsidiaryCompanies.object_status_id == Generico.ACTIVO.value
+                  ))
+            .join(Subsidiaries, Subsidiaries.subsidiary_id == SubsidiaryCompanies.subsidiary_id)
+            .where(
+                and_(
+                    BankDeposit.reference_bankfeed == bank_deposit.reference_bankfeed,
+                    extract("year", BankDeposit.bank_deposit_date) == bank_deposit.bank_deposit_date.year,
+                    BankDeposit.company_id == bank_deposit.company_id,
+                    BankDeposit.subsidiary_id == bank_deposit.subsidiary_id
+                )
+            )
+        )
 
+        result = self.session_manager.session.exec(query).all()
+
+        return result
 
 class PaymentRepository:
     def create_table(self, table_name):
@@ -332,6 +359,7 @@ class PaymentRepository:
             Payment.cat_concept_payment_id,
             ConceptPayment.description.label("concept_payment_description"),
         )
+        .join(PaymentInvoice, PaymentInvoice.payment_id == Payment.payment_id)
         .join(Customers, Customers.customer_id == Payment.customer_id)
         .join(CustomersIntegration, CustomersIntegration.customer_integration_id == Payment.customer_integration_id, isouter=True)
         .join(Subsidiaries, Subsidiaries.subsidiary_id == Payment.subsidiary_id)
@@ -352,8 +380,8 @@ class PaymentRepository:
             )
         )
 
-        if filters_payment.company_id:
-            query = query.where(Payment.company_id == filters_payment.company_id)
+        if filters_payment.company_ids != []:
+            query = query.where(Payment.company_id.in_(filters_payment.company_ids))
 
         if filters_payment.reference_bankfeed:
             query = query.where(Payment.reference_bankfeed.like(f"%{filters_payment.reference_bankfeed}%"))
@@ -363,13 +391,13 @@ class PaymentRepository:
                     filters_payment.date_init,
                     filters_payment.date_end,
                 )
-                query = query.where(Payment.payment_date.between(init, end))
+                query = query.where(PaymentInvoice.payment_invoice_relation_date.between(init, end))
         elif filters_payment.date_init:
             init, _ = formattedStartEndDate(filters_payment.date_init, None)
-            query = query.where(Payment.payment_date >= init)
+            query = query.where(PaymentInvoice.payment_invoice_relation_date >= init)
         elif filters_payment.date_end:
             _, end = formattedStartEndDate(None, filters_payment.date_end)
-            query = query.where(Payment.payment_date <= end)
+            query = query.where(PaymentInvoice.payment_invoice_relation_date <= end)
 
         if filters_payment.customer_integration_ids != []:
             query = query.where(Payment.customer_integration_id.in_(filters_payment.customer_integration_ids))
@@ -388,11 +416,11 @@ class PaymentRepository:
             or filters_payment.uuid_postmark
         ):
             query = (query
-                     .join(PaymentInvoice, PaymentInvoice.payment_id == Payment.payment_id)
                      .join(Invoice, Invoice.invoice_id == PaymentInvoice.invoice_id)
                      .join(InvoiceFixData, InvoiceFixData.invoice_id == Invoice.invoice_id)
                      .join(ElectronicPostmark, ElectronicPostmark.cfdi_id == Invoice.invoice_id)
-                     )
+                     .distinct()
+                    )
 
             # folio_interface_init, folio_interface_end
             # Se ocupan como Fechas
@@ -525,7 +553,6 @@ class RelationshipPaymentInvoiceRepository:
     def get_invoices_list(self, _filterpaymentinvoice: FilterPaymentInvoice):
 
         FILTER_STATUS_PAYMENTS_INVOICES = [
-            Facturas.EN_TRANSITO.value,
             Facturas.PAGADA_PARCIALMENTE.value,
             Facturas.PENDIENTE_DE_PAGO.value,
         ]

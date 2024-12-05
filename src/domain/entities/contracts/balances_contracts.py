@@ -7,7 +7,7 @@ from domain.entities.base_entity import ModelBase
 from domain.utils.constants import SCHEMA_BILLING
 
 
-class balances_contracts(ModelBase, table=True):
+class BalancesContracts(ModelBase, table=True):
     __tablename__="balances_contracts"
     __table_args__ = {"schema":SCHEMA_BILLING, "extend_existing":True}
     __primary_key_name__ ="balance_contract_id"

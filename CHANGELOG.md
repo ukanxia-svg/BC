@@ -1,3 +1,299 @@
+## 0.125.20 (2024-12-04)
+
+### Fix
+
+- **ajuste-sustitucion**: sustitucion
+
+## 0.125.19 (2024-12-04)
+
+### Fix
+
+- **CU_Saldo-Contratos-Cancelacion-Documentos_SAMP**: Actualizacion de saldo Forzar cancelación facturas y notas
+- **CU_Saldo-Contratos-Cancelacion-Documentos_SAMP**: Se añade el valor por default de la forma de pago
+- **CU_Saldo-Contratos-Cancelacion-Documentos_SAMP**: Se añade la validación para pago manual y referencia existente
+- **CU_Saldo-Contratos-Cancelacion-Documentos_SAMP**: merge dev
+- **CU_Saldo-Contratos-Cancelacion-Documentos_SAMP**: Ajuste de saldo en contrato al cancelar docuemntos
+
+## 0.125.18 (2024-12-03)
+
+### Fix
+
+- Se quita casteo y se corrige error.
+
+## 0.125.17 (2024-12-03)
+
+### Fix
+
+- **espacio**: se quito espacio
+- **query-de-cada-nota-de-credito**: Se arregla la query de cada nota de credito
+
+## 0.125.16 (2024-12-03)
+
+### Fix
+
+- se corrige bug en la creacion de factura, logge.info
+
+## 0.125.15 (2024-12-03)
+
+### Fix
+
+- **facturacion-con-sustitucion**: =)
+
+## 0.125.14 (2024-12-02)
+
+### Fix
+
+- Se quita el Print y se modifica el log.
+- Se actualiza version.
+- se ajustan propiedades.
+- Se quitan comentarios.
+- se termina tarea datos evento salida invoive.created.
+- Se corrige conflicto de Merge v2.
+- Se corrige conflicto de Merge.
+- Tarea salida de de datos en evento back. Terminada
+
+## 0.125.13 (2024-12-02)
+
+### Fix
+
+- **error-cancellation-type**: FS
+
+## 0.125.12 (2024-12-02)
+
+### Fix
+
+- (cliente hijo): se toma como preferente la ultima razon social que tenga el campo preference =  true
+- se toma la RS preferente desde la ultima que tenga el campo preference en true
+- se quita la actualizacion de la razon social del cliente hijo, se debe hacer a traves del evento correspondiente
+- se ignora la razon social en el update de cliente, se mejoran los mensajes de salida de log
+
+## 0.125.11 (2024-12-02)
+
+### Fix
+
+- **Facturacion-con-sustitucion**: back
+- **Error-en-cancelacion-por-sustitucion**: =)
+
+## 0.125.10 (2024-11-29)
+
+### Fix
+
+- **Fix-bug-Facturacion-con-sustitucion**: =)
+- **Fix-bug-Facturacion-con-sustitucion**: =)
+
+## 0.125.9 (2024-11-29)
+
+### Fix
+
+- **descuento**: se quita descuento
+- **descuento-e-importes**: se quitan los descuentos e importes
+
+## 0.125.8 (2024-11-28)
+
+### Fix
+
+- **decimal**: se arregla el error de decimal
+
+## 0.125.7 (2024-11-28)
+
+### Fix
+
+- Import
+- Import
+
+## 0.125.6 (2024-11-28)
+
+### Fix
+
+- Import added
+
+## 0.125.5 (2024-11-28)
+
+### Fix
+
+- Cancellation with substitution
+
+## 0.125.4 (2024-11-28)
+
+### Fix
+
+- **CU_Fix-Payment_applied_list_SAMP**: Se cambia el redondeo para los calculos de pago / Se mueve el join payment-invoice en pago aplicado
+
+## 0.125.3 (2024-11-28)
+
+### Fix
+
+- **CU_Fix-Payment_applied_list_SAMP**: Se cambia el redondeo en los calculos y se cambia el filtro de la compañia
+
+## 0.125.2 (2024-11-28)
+
+### Fix
+
+- Commented relationships delete temporally
+
+## 0.125.1 (2024-11-28)
+
+### Fix
+
+- **calculos**: caluculos
+- **ajuste-calculos**: ajuste calculos
+
+## 0.125.0 (2024-11-28)
+
+### Feat
+
+- **exento**: validaciones iva exento
+- **pruebas**: iva 0, factura 2 conceptos
+
+## 0.124.11 (2024-11-27)
+
+### Fix
+
+- Added postmark to related documents endpoint
+
+## 0.124.10 (2024-11-27)
+
+### Fix
+
+- **CU-86dv5kavz_Balance_Contract_SAMP**: merge de DEV
+- **CU-86dv5kavz_Balance_Contract_SAMP**: Se añaden las funciones de calculo del saldo Facturado y Pagado
+
+## 0.124.9 (2024-11-27)
+
+### Fix
+
+- correccion de join por outer join en detalle de factura
+- se agregan nuevos campos para la vista rapida de facturas
+
+## 0.124.8 (2024-11-26)
+
+### Fix
+
+- Order by in RelationTypes
+
+## 0.124.7 (2024-11-26)
+
+### Fix
+
+- **Fixing-bugs-request_id**: (=
+
+## 0.124.6 (2024-11-26)
+
+### Fix
+
+- se agrega request_id a mensajes y mensajes para cada evento
+
+## 0.124.5 (2024-11-26)
+
+### Fix
+
+- Deleted unused Ok
+
+## 0.124.4 (2024-11-26)
+
+### Fix
+
+- evento_salida_reserva
+
+## 0.124.3 (2024-11-25)
+
+### Fix
+
+- Version upgrade protobus
+
+## 0.124.2 (2024-11-25)
+
+### Fix
+
+- se evalua la existencia de la cuenta contable
+- el cliente se crea y actualiza en ausencia de las cuentas contables
+
+## 0.124.1 (2024-11-25)
+
+## 0.124.0 (2024-11-25)
+
+### Feat
+
+- **86dv8f4jt**: se agrega document_name
+- se agrega referencia generica del bucket de descarga de archivos
+
+### Fix
+
+- **merge**: Merge branch 'dev' into CU-86dv8f4jt-files-download
+- **ieps**: calculos de ieps
+- **parrafo**: se quita parrafo que esta demás
+- **error**: se quita error
+- **iva-retenido**: se corrige el total de iva retenido
+
+## 0.123.5 (2024-11-25)
+
+### Fix
+
+- Deleted not used lines
+- Commented logger temporally
+- Change error
+- Deleted commit
+- Update for reviving invoice
+
+## 0.123.4 (2024-11-25)
+
+### Fix
+
+- **CU-86dv6g4rg-Bug-Tracking-JoseErnestoSamano**: Se sube fix para los decimales en la parte de parcialidaes de pago
+- **CU-86dv6g4rg-Bug-Tracking-JoseErnestoSamano**: Se actualiza un valor para redondear el subtotal en las parcialidades
+
+## 0.123.3 (2024-11-22)
+
+### Fix
+
+- **se-agrega-log**: se agrega log
+- **no-identificacion**: no identificacion y decuento
+
+## 0.123.2 (2024-11-22)
+
+### Fix
+
+- se agrega uso de cfdi en el detalle de factura
+
+## 0.123.1 (2024-11-22)
+
+### Fix
+
+- se agregan campos de short_name y long_name a customer_names
+
+## 0.123.0 (2024-11-21)
+
+### Feat
+
+- **impuestos**: se mejora y añade iva 0, exento, ieps e iva retenido
+
+### Fix
+
+- **espacio**: se borra espacio de más
+- **86dv5816y**: iva retenido
+
+### Refactor
+
+- **86dv5816y**: iva retenido
+
+## 0.122.7 (2024-11-21)
+
+### Fix
+
+- Logger for cancellation
+
+## 0.122.6 (2024-11-21)
+
+### Fix
+
+- Invoice
+
+## 0.122.5 (2024-11-21)
+
+### Fix
+
+- Uncollectible name change
+
 ## 0.122.4 (2024-11-21)
 
 ### Fix

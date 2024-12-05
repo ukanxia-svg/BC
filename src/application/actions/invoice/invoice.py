@@ -22,7 +22,7 @@ from domain.entities.invoice.invoice_externals import (
     RelationInvoicesExternal,
 )
 from domain.entities.invoice.not_air_sales import NotAirSaleInvoices
-from domain.entities.contracts.balances_contracts import balances_contracts
+from domain.entities.contracts.balances_contracts import BalancesContracts
 from domain.entities.filter import FilterContract
 from domain.repositories.addendas.addendas import RegisterAddendasRepository
 from domain.repositories.catalogs.cat_object import CatObjectRepository
@@ -249,8 +249,14 @@ def process_invoice_data(data, context):
                     data_invoice.ieps_amount = str(round_up_totals(Decimal(invoice_calculated_iva_ieps)))
                     data_invoice.amount_retained = str(round_up_totals(Decimal(amount_retained)))
                     data_invoice.type_retained = type_retained
+
+                    if data_invoice.cost_center == 'undefined':
+                        data_invoice.cost_center = ''
+                    if data_invoice.discount == 'undefined':
+                        data_invoice.discount = '0' 
+
                     repository.insert(data_invoice)
-                    
+
                     if global_invoice.get("contracts"):
                         data_invoice_contracts = global_invoice.get("contracts")
                         for contracts in data_invoice_contracts:
@@ -275,9 +281,6 @@ def process_invoice_data(data, context):
                                 )
                             else:
                                 contract_repository = ContractRepository(session_manager)
-                                contract_repository.update_invoiced_amount_balance_contract(
-                                    contract_id, amount_to_bill
-                                )
 
                                 iva = float(contract_subtotal_related) * tasa_iva
                                 contract_total_related = float(iva) + float(contract_subtotal_related)
@@ -306,9 +309,25 @@ def process_invoice_data(data, context):
                                     dict(zip(keys_contract_invoice, values_contract_invoice))
                                 )
                                 dictionary_contract_invoice['object_status_id'] = None
-                                contract_repository.contract_invoice_add(
-                                    ContractsInvoice(**dictionary_contract_invoice)
-                                )
+                                
+                                try:
+                                    contract_repository.contract_invoice_add(
+                                        ContractsInvoice(**dictionary_contract_invoice)
+                                    )
+
+                                    contract_repository.update_paid_billing_amount_contract(
+                                        {
+                                            "column": "invoiced_amount",
+                                            "contract_id": contract_id,
+                                            "new_amount": contract_repository.billed_amount_contract(
+                                                contract_id
+                                            ),
+                                        }
+                                    )
+                                except Exception as e:
+                                    logger.error(f"validate_balance_contract: {e}")
+                                    session_manager.session.rollback()
+                                    return Err(str(e))
 
                     cfdi_repository = CFDIRepository(session_manager)
 
@@ -374,16 +393,80 @@ def process_invoice_data(data, context):
                         invoice_outer_repository,
                         manual_send
                         )
+                    
+                    data = data_send(data, data_invoice, data_invoice_details, data_invoice_fixed, tasa_iva)
+
+                    logger.info(f"request_id: {context['request_id']} - sending response: {deep_type_to_string(data)}")
+
+                    DOMAIN_EVENTS["billing-collect.invoice.create.in"][1]["data"] = deep_type_to_string(data)
                         
+
                     results.append(f"Invoice created successfully: {str(tracking)}")
 
                 except Exception as e:
-                    results.append(f"Error processing invoice: {str(e)}")
+                    raise Exception(
+                                    e
+                                )
 
     except Exception as e:
         results.append(f"Error processing invoice data: {str(e)}")
 
     return results
+
+def data_send(data, data_invoice, data_invoice_details, data_invoice_fixed, tasa_iva):
+    for output_data in data.get('invoice'):
+        output_data['object_status_id'] = data_invoice.object_status_id
+        output_data['date_create'] = data_invoice.date_create
+        output_data['date_invoice'] = data_invoice.date_invoice
+        output_data['date_upgrade'] = data_invoice.date_upgrade
+        output_data["iva_amount"] = data_invoice.iva_amount
+        output_data["ieps_amount"] = data_invoice.ieps_amount
+        output_data["iva_amount_withheld"] = data_invoice.iva_amount_withheld
+        output_data["amount_retained"] = ''
+        output_data["payment_condition"] = data_invoice.payment_condition
+        output_data["is_electronic"] = data_invoice.is_electronic
+        output_data["days_antiquity"] = data_invoice.days_antiquity
+        output_data["cat_invoice_outer_id_id"] = data_invoice.cat_invoice_outer_id_id
+        output_data['date_maturity'] = data_invoice.date_maturity
+        output_data['date_block_customer'] = data_invoice.date_block_customer
+        output_data["is_electronic"] = str(output_data["is_electronic"])
+        output_data["discount"] = str(data_invoice.discount) 
+        output_data["cost_center"] = str(data_invoice.cost_center) 
+        output_data["iva_amount"] = str(output_data["iva_amount"])
+        output_data["ieps_amount"] = str(output_data["ieps_amount"])
+        output_data["iva_amount_withheld"] = str(output_data["iva_amount_withheld"] )
+        output_data["days_antiquity"] = str(output_data["days_antiquity"])
+        output_data["cat_invoice_outer_id_id"]  = str(output_data["cat_invoice_outer_id_id"] )
+
+    for out_put_detail in output_data.get('invoice_details'):
+        for details in data_invoice_details:
+            out_put_detail["quantity"] = details.get("quantity")
+            out_put_detail["unit_price"]  = details.get("unit_price")
+            out_put_detail["discount"] = float(round_up(to_fixed(details.get("discount","0")),4))
+            out_put_detail["subtotal"] = round_up(to_fixed(float(out_put_detail["quantity"]) * float(out_put_detail["unit_price"])),4)
+            out_put_detail["iva_amount"] = round_up(to_fixed(float(out_put_detail["subtotal"]) * float(tasa_iva)),4)
+            out_put_detail["iva_amount_withheld"] = details.get("iva_amount_withheld", '0')
+            out_put_detail["ieps_amount"] = details.get("ieps_amount", '0')
+            iva_ieps = float(out_put_detail["subtotal"]) * float(out_put_detail["ieps_amount"])
+            iva_witheld = float(out_put_detail["iva_amount_withheld"]) * float(out_put_detail["subtotal"])
+            out_put_detail["total"] = (((float(out_put_detail["subtotal"]) + float(out_put_detail["iva_amount"])) -  float(out_put_detail["discount"])) - float(iva_witheld)) + float(iva_ieps)
+            out_put_detail["ieps_amount"] =  iva_ieps
+            out_put_detail["ieps_cat_taxes_id"] = details.get("ieps_cat_taxes_id")
+            out_put_detail["withheld_iva_cat_taxes_id"] = details.get("withheld_iva_cat_taxes_id")
+            out_put_detail["numero_identificacion"] = details.get("no_identificacion","0")
+            out_put_detail["cost_center"] = details.get("cost_center","0")
+            out_put_detail["discount"] = str(out_put_detail["discount"])
+            out_put_detail["subtotal"] = str(out_put_detail["subtotal"])
+            out_put_detail["iva_amount"] = str(out_put_detail["iva_amount"])
+            out_put_detail["ieps_amount"] = str(out_put_detail["ieps_amount"])
+            out_put_detail["total"] = str(out_put_detail["total"])
+            
+    out_put_fixed_data = output_data.get('invoice_fixed_data')
+    out_put_fixed_data['indoor_number'] = data_invoice_fixed.indoor_number
+    out_put_fixed_data['indoor_number'] = str(out_put_fixed_data['indoor_number'])
+
+    return data
+
 
 def validate_balance_contract(value, amount_to_bill, pSession_manager, field_name='contract_id'):
     has_balance = False
@@ -509,8 +592,6 @@ def create_data_set_send(
 
         general_public_set = {}
 
-
-
         if data_general_public:
             general_public_set = GeneralPublicData(
                 meses=data_general_public["meses_value"],
@@ -572,9 +653,10 @@ def create_data_set_send(
                     Decimal(
                         str(
                             float(data.get('tax_number')) *
-                            ((float(details.get("quantity")) *
-                            float(details.get("unit_price"))) + 
-                            float(importe_ieps)) 
+                            (((float(details.get("quantity")) * 
+                               float(details.get("unit_price"))) -  
+                               float(details.get("discount"))) + 
+                               float(importe_ieps))
                         )),decimals))),
                 factor= "Exento" if is_exento else "Tasa",
                 impuesto="002",
@@ -594,7 +676,7 @@ def create_data_set_send(
                 producto_servicio=replace_none(details.get("producto_servicio_value"), ""),
                 unidad_medida=replace_none(details.get("clave_unidad_value"), ""),
                 descripcion=replace_none(details.get("description"), ""),
-                descuento=replace_none(details.get("discount"), ""),
+                descuento=replace_none(str(details.get("discount")), ""),
                 traslado=traslado_concepto_body_set,
                 renglon=str(renglon),
                 retencion=[],
@@ -839,7 +921,7 @@ def invoices_details_insert(
             quantity = details.get("quantity")
             unit_price = details.get("unit_price")
             discount = float(round_up(to_fixed(details.get("discount","0")),4))
-            subtotal = round_up(to_fixed(float(quantity) * float(unit_price)),4)
+            subtotal = round_up((float(quantity) * float(unit_price)),4)
             iva = round_up(to_fixed(float(subtotal) * float(tasa_iva)),4)
             tasa_iva_witheld = details.get("iva_amount_withheld", 0)
             tasa_iva_ieps = details.get("ieps_amount", 0)
@@ -853,7 +935,7 @@ def invoices_details_insert(
                 updated_by=email,
                 invoice_id=invoice_id,
                 invoice_detail_id=invoice_detail_id,
-                numero_identificacion=1,
+                numero_identificacion=details.get("no_identificacion","0"),
                 quantity=quantity,
                 unit_price=unit_price,
                 subtotal=subtotal,
@@ -869,6 +951,8 @@ def invoices_details_insert(
                 withheld_iva_cat_taxes_id=details.get("withheld_iva_cat_taxes_id"),
                 ieps_amount=iva_ieps,
                 ieps_cat_taxes_id=details.get("ieps_cat_taxes_id"),
+
+                cost_center= str(details.get("cost_center","0"))
             )
             repository.insert(detail)
             if details.get("flight_plan"):
@@ -895,6 +979,7 @@ def invoices_details_insert(
                 )
         return Ok(True)
     except Exception as e:
+        logger.error(f"Unexpected error: {str(e)}")
         return Err(f"Unexpected error: {str(e)}")
 
 def invoice_classification_insert(data, invoice_id, repository):
@@ -907,7 +992,7 @@ def invoice_classification_insert(data, invoice_id, repository):
         return Ok(True)
     except Exception as e:
         return Err(f"Unexpected error: {str(e)}")
-    
+
 def invoice_changes_updates(data, invoice_id, repository):
     try:
         if validate_invoice_classification(data):
@@ -925,7 +1010,7 @@ def invoice_cuenta_terceros(data, invoice_id, invoice_detail_id, repository):
         if validate_cuenta_terceros(data):
             cuenta_tercero = InvoiceCuentaTerceros(**data)
 
-            cuenta_tercero.invoice_id = invoice_id
+            cuenta_tercero.invoice_id = invoice_id 
             cuenta_tercero.invoice_detail_id = invoice_detail_id
             cuenta_tercero.created_by = USER_ACTIONS
             cuenta_tercero.updated_by = USER_ACTIONS
@@ -968,10 +1053,6 @@ def get_invoices_by_company_client_year(data, context):
         logger.error(f"Data integrity error: {e}", stack_info=True, exc_info=True)
         return Err(ErrorCode.ERROR_INTEGRITY.value)
 
-
-    
-
-
 @register_action("billing-collect.status-by-object.list.in")
 def status_by_object_list(data, context):
     try:
@@ -1002,7 +1083,7 @@ def invoice_detail_list_by_invoice_id(data, context):
 
     except Exception as e:
         return Err(f"Unexpected error: {str(e)}")
-    
+
 @register_action("billing-collect.invoice-short-detail.list.in")
 def invoice_detail_list_by_invoice_id(data, context):
     invoice_id = 0
@@ -1018,7 +1099,7 @@ def invoice_detail_list_by_invoice_id(data, context):
 
     except Exception as e:
         return Err(f"Unexpected error: {str(e)}")
-    
+
 
 @register_action("billing-collect.invoice-classification-by-invoice-id.list.in")
 def invoice_classification_list_by_invoice_id(data, context):
@@ -1038,7 +1119,7 @@ def invoice_classification_list_by_invoice_id(data, context):
         return Ok(formatted_results)
     except Exception as e:
         return Err(f"Unexpected error: {str(e)}")
-    
+
 @register_action("billing-collect.object-status.get.in")
 def get_object_status_id(data, context):
     try:
@@ -1169,6 +1250,7 @@ def invoice_update(data, context):
 @register_action("billing-collect.document.cancellation.in")
 def document_cancellation(data, context):
     with SessionManager() as session_manager:
+        event = context.get("event")
         invoice_repository = InvoiceRepository(Invoices, session_manager)
         cfdi_repository = CFDIRepository(session_manager)
         electronic_postmark_repository = ElectronicPostmarkRepository(session_manager)
@@ -1198,6 +1280,7 @@ def document_cancellation(data, context):
                         "BAJA"
                     )
                     data["general_cancellation_data"]["request_id"] = electronic_postmark[0]["tracking_folio"]
+                    data["general_cancellation_data"]["electronic_postmark_id"] = electronic_postmark[0]["electronic_postmark_id"]
                     data["interfactura_cancellation_data"]["sat_uuid"] = r["uuid_postmark"]
                     data["interfactura_cancellation_data"]["cancellation_reason"] = r[
                         "cat_motivo_cancelacion"] if r["cat_motivo_cancelacion"] else ""
@@ -1226,10 +1309,12 @@ def document_cancellation(data, context):
                 data["interfactura_cancellation_data"]["cancellation_reason"] = result["cat_motivo_cancelacion"] if \
                     result["cat_motivo_cancelacion"] else ""
 
-        DOMAIN_EVENTS["billing-collect.document.cancellation.in"][0]["data"] = (
-            deep_type_to_string(data)
-        )
-
+        request_id = context.get("request_id", "")
+        logger.info(f"Event name: {event} - request_id: {request_id} - response: {data}")
+        if "cancellation_type" in data:
+            del data["cancellation_type"]
+        DOMAIN_EVENTS[event][0]["data"] = deep_type_to_string(data)
+        
         return Ok("Cancelled document successfully")
 
 @register_action("billing-collect.document.set-uncollectible.in")
@@ -1238,8 +1323,9 @@ def set_uncollectible(data, context):
         invoice_repository = InvoiceRepository(Invoices, session_manager)
 
         response = invoice_repository.set_uncollectible(data.get("invoice_ids"))
-
-        DOMAIN_EVENTS["billing-collect.document.set-uncollectible.out"][0]["data"] = (
+        request_id = context.get("request_id", "")
+        logger.info(f"Event name: billing-collect.document.set-uncollectible.in request_id: {request_id} - response: {response}")
+        DOMAIN_EVENTS["billing-collect.document.set-uncollectible.in"][0]["data"] = (
             deep_type_to_string(data)
         )
 
@@ -1252,10 +1338,51 @@ def force_cancel_document(data, context):
             case DocumentTypes.FACTURA.value:
                 invoice_repository = InvoiceRepository(Invoices, session_manager)
                 invoice_repository.force_cancel_invoice(data, context["email"])
-                invoice_repository.delete_invoice_relationships(data.get("general_cancellation_data").get("document_uuid"))
+
+                #Actualizacion saldo contrato
+                try:
+                    contracts = ContractRepository(session_manager)
+                    contracts_ids = contracts.get_contracts_invoice_id(data.get("general_cancellation_data").get("document_uuid"))
+                    for contract_id in contracts_ids:
+                        contracts.update_paid_billing_amount_contract(
+                            {
+                                "contract_id": contract_id,
+                                "column": "invoiced_amount",
+                                "new_amount": contracts.billed_amount_contract(contract_id)
+                            }
+                        )
+                except Exception as e:
+                    logger.error(f"Update Balance Contract: {e}")
+                    return Err(f"{ErrorMessage.UNEXPECTED_ERROR.value}: {e}")
+                
             case DocumentTypes.NOTA_CREDITO.value:
                 credit_note_repository = CreditNoteRepository(session_manager)
                 credit_note_repository.force_cancel_credit_note(data, context["email"])
+
+                #Actualizacion saldo contrato
+                try:
+                    contracts = ContractRepository(session_manager)
+                    contracts_ids = contracts.get_contracts_credit_note_id(data.get("general_cancellation_data").get("document_uuid"))
+                    for contract_id in contracts_ids:
+                        contracts.update_paid_billing_amount_contract(
+                            {
+                                "contract_id": contract_id,
+                                "column": "invoiced_amount",
+                                "new_amount": contracts.billed_amount_contract(contract_id)
+                            }
+                        )
+
+                        contracts.update_paid_billing_amount_contract(
+                            {
+                                "contract_id": contract_id,
+                                "column": "paid_amount",
+                                "new_amount": contracts.paid_amount_contract(contract_id)
+                            }
+                        )
+                except Exception as e:
+                    logger.error(f"Update Balance Contract: {e}")
+                    return Err(f"{ErrorMessage.UNEXPECTED_ERROR.value}: {e}")
+
                 
         return Ok("Document cancelled")
 
@@ -1269,20 +1396,21 @@ def check_payment_usage(data, context):
 def check_postmark_out(data, context):
     with SessionManager() as session_manager:
         cfdis_repository = CFDIRepository(session_manager)
-
+                
+        if data.get("operation_type") != "ALTA":
+            return Err(ErrorCode.NOT_SUPPORTED_DOCUMENT.value)
         match(data.get("cat_document_type_id")):
             case DocumentTypes.FACTURA.value:
                 invoice_repository = InvoiceRepository(Invoices, session_manager)
                 result = cfdis_repository.get_cfdi_related_documents(data, Invoices)
+                if not result:
+                    return Err(ErrorCode.NOT_SUPPORTED_DOCUMENT.value)
                 invoice_repository.delete_invoice_relationships(data.get("cfdi_id"))
             case DocumentTypes.NOTA_CREDITO.value:
                 credit_note_repository = CreditNoteRepository(session_manager)
                 result = cfdis_repository.get_cfdi_related_documents(data, CreditNote)
             case _:
                 return Err(ErrorCode.NOT_SUPPORTED_DOCUMENT.value)
-            
-        if not result:
-            return Err(ErrorCode.NOT_SUPPORTED_DOCUMENT.value)
         
         json = {
             "cancellation_type": "SUST",

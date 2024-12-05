@@ -1,7 +1,7 @@
 DOMAIN_EVENTS = {
     "billing-collect.invoice.create.in": [
         {"event": "billing-collect.invoice.created.out", "data": ""},
-        "billing-collect.invoice.created",
+        {"event": "billing-collect.invoice.created", "data": ""}
     ],
     "billing-collect.credit-note.create.in": [
         {"event": "billing-collect.credit-note.created.out", "data": ""},
@@ -53,6 +53,10 @@ DOMAIN_EVENTS = {
         "billing-collect.contracts-changes.updated.out"
     ],
     "billing-collect.document.set-uncollectible.in": [
-        "billing-collect.document.set-uncollectible.out"
+        {"event":"billing-collect.document.set-uncollectible.out","data":[]}
+    ],
+    "billing-collect.postmarked.out": [
+        {"event": "billing-collect.document.cancellation.out", "data": ""}
     ],
 }
+

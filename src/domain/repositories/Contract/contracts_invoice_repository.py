@@ -1,10 +1,15 @@
 import logging
+from venv import logger
 import pendulum
 from result import Err
 from sqlalchemy import Table, MetaData, distinct, text, or_, update, and_
 from sqlalchemy.orm import aliased
 from sqlmodel import Session, select, func, extract
 from uuid_extensions import uuid7
+
+from domain.entities.invoice.contract_invoice import ContractInvoice
+from domain.utils.response_message import ErrorMessage
+from infrastructure.session_manager import SessionManager
 from ..base_repository import BaseRepository
 from domain.utils.constants import ErrorCode
 from domain.entities.contracts.contracts_invoice import ContractsInvoice
@@ -117,6 +122,7 @@ class ContractsInvoiceRepository(BaseRepository):
                 self.session_manager.session.add(new_contract_invoice)
             print("Committing changes to ContractsInvoice...")
             self.session_manager.session.commit()
+<<<<<<< HEAD
             print("Changes finished...")
 
         except Exception as e:
@@ -181,3 +187,5 @@ class ContractsInvoiceRepository(BaseRepository):
             print(f"Error during InvoiceFixData update: {e}")
             self.session_manager.session.rollback()
                     
+=======
+>>>>>>> dev

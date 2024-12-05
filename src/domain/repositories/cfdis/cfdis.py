@@ -4,7 +4,10 @@ from domain.utils.constants import TZ
 from domain.entities.credit.credit import CfdisRelationship
 from domain.entities.invoice.electronic_postmark import ElectronicPostmark
 from domain.entities.catalogs.cat_motivocancelacion_sat import CatMotivocancelacionSat
+from domain.utils.data_sanitization_utils import deep_type_to_string
 from domain.utils.constants import ErrorCode
+
+from domain.entities.companies.company import Company
 
 class CFDIRepository:
     def __init__(self, session_manager) -> None:
@@ -56,14 +59,16 @@ class CFDIRepository:
 
     def cancel_document(self, data, context, entity, state_value):
         if(data.get("cancellation_type") == "SUST"):
-            documents_id = data.get("interfactura_cancellation_data").get("new_uuid_sat")
+            # documents_id = data.get("interfactura_cancellation_data").get("new_uuid_sat")
+            documents_id = data.get("general_cancellation_data").get("document_uuid")
             res_data = []
 
             for document_id in documents_id:
                 query = select(ElectronicPostmark.uuid_postmark).where(ElectronicPostmark.cfdi_id == document_id)
                 electronic_postmark = self.session_manager.session.exec(query).first()
 
-                current_document = self.session_manager.session.get(entity, data.get("general_cancellation_data").get("document_uuid"))
+                current_document = self.session_manager.session.get(entity, data.get("interfactura_cancellation_data").get("new_uuid_sat"))
+                # current_document = self.session_manager.session.get(entity, data.get("general_cancellation_data").get("document_uuid"))
 
                 current_document.object_status_id = state_value
                 current_document.cat_motivocancelacion_sat_id = data.get("interfactura_cancellation_data").get("cancellation_reason_uuid")
