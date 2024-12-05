@@ -393,7 +393,6 @@ def validate_balance_contract(value, amount_to_bill, pSession_manager, field_nam
         contract_id = data_balance_repository.search_contract_id(field_name, value)
         if contract_id is None:
             raise ValueError(f"No se encontró ningún contrato con {field_name} = {value}")
-        print("Contract ID encontrado:", contract_id)
     else:
         contract_id = value
 

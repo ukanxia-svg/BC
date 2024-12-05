@@ -20,6 +20,7 @@ from domain.entities.contracts.contracts import Contract
 from domain.entities.contracts.contracts_invoice import ContractsInvoice
 from domain.entities.filter import FilterContractsByCompanyClientYear
 from domain.entities.filter import FilterContractsByContractId
+from domain.entities.filter import FilterInvoicesByContractId
 from uuid_extensions import uuid7
 
 
@@ -65,6 +66,30 @@ def get_contracts_by_company_client_year(data, context):
         return Err(ErrorCode.ERROR_INTEGRITY.value)
     
 
+@register_action("billing-collect.invoices-by-contract-id.list.in")
+def get_invoices_by_contract_id(data, context):
+    try:
+        contract_id = data.get("contract_id")
+        if not contract_id:
+            return Err("Missing contract_id")
+
+        with SessionManager() as session_manager:
+            repository = FilteredContractRepository(Contract, session_manager)
+            filter = FilterInvoicesByContractId(contract_id=contract_id)
+            raw_contract_id = filter.contract_id
+            if raw_contract_id == 'sin_contrato':
+                filter_data = FilterContractsByCompanyClientYear(**data)
+                results = repository.get_invoices_by_contract_id(raw_contract_id, filter=filter_data)
+            else:
+                results = repository.get_invoices_by_contract_id(raw_contract_id)
+            return Ok(results)
+  
+    except IntegrityError as e:
+        logger.error(f"Data integrity error: {e}", stack_info=True, exc_info=True)
+        return Err(ErrorCode.ERROR_INTEGRITY.value)
+
+    
+
 @register_action("billing-collect.contracts-invoice-by-invoice-id.list.in")
 def get_invoices_by_contract_id(data,context):
     with SessionManager() as session_manager:
@@ -94,11 +119,15 @@ def update_contract_id(data, context):
         contract_origin = data.get('contract_origin')
         contract_destiny = data.get('contract_destiny')
         invoices = data.get('invoices', [])
+        clientSelected = data.get('clientSelected')
+        clientDestination = data.get('clientDestination')
+        accountSelected = data.get('accountSelected')
+        accountDestination = data.get('accountDestination')
 
         invoice_ids = [invoice['invoice_id'] for invoice in invoices]
 
         try:
-            contracts_invoice_repository.delete_and_reinsert_invoices(invoice_ids, contract_origin, contract_destiny)
+            contracts_invoice_repository.delete_and_reinsert_invoices(invoice_ids, contract_origin, contract_destiny, clientSelected, clientDestination, accountSelected, accountDestination)
             return Ok({'message': 'Contracts IDs updated successfully'})
         except Exception as e:
             return Err({'message': str(e)})

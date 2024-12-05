@@ -1,7 +1,7 @@
 from decimal import Decimal
 from pydantic import BaseModel, Field
 import uuid
-from typing import List, Optional
+from typing import List, Optional, Union, Literal
 import datetime
 from domain.entities.catalogs.cat_object import CatObjects
 from domain.entities.catalogs.cat_status import CatStatus
@@ -237,13 +237,14 @@ class FilterInvoicesByCompanyClientYear(BaseModel):
     subsidiary_id: Optional[uuid.UUID] = Field(default=None)
     year: Optional[str] = Field(default=None)  
     invoice_id: Optional[uuid.UUID] = Field(default=None)
+    customer_integration_id: Optional[uuid.UUID] = Field(default=None)
 
 class FilterContractsByCompanyClientYear(BaseModel):
     customer_id: Optional[uuid.UUID] = Field(default=None)
     company_id: Optional[uuid.UUID] = Field(default=None)
     subsidiary_id: Optional[uuid.UUID] = Field(default=None)
     year: Optional[str] = Field(default=None)  
-    contract_id: Optional[uuid.UUID] = Field(default=None)
+    contract_id: Union[uuid.UUID, Literal['sin_contrato']] = Field(default=None)
     short_name: Optional[uuid.UUID] = Field(default=None)
     customer_integration_id: Optional [uuid.UUID] = Field(default=None)
 
@@ -254,4 +255,5 @@ class FilterContractsInvoiceByInvoiceId(BaseModel):
 class FilterContractsByContractId(BaseModel):
     contract_id: Optional[uuid.UUID] = Field(default=None)
 
-    
+class FilterInvoicesByContractId(BaseModel):
+    contract_id: Union[uuid.UUID, Literal['sin_contrato']] = Field(default=None)
