@@ -1264,12 +1264,13 @@ def document_cancellation(data, context):
 
         match(data.get("interfactura_cancellation_data").get("type_doc_uuid")):
             case DocumentTypes.FACTURA.value:
+                #cambiar esto
                 if (not invoice_repository.check_invoice_usage(data["general_cancellation_data"]["document_uuid"]).value):
                     return Err(ErrorCode.INVOICE_ALREADY_USED.value)
                 elif(data.get("cancellation_type") == "SUST"):
-                    result = cfdi_repository.cancel_document(data, context, Invoices, Facturas.CANCELADA_POR_SUSTITUCION.value)
-                else:
                     result = cfdi_repository.cancel_document(data, context, Invoices, Facturas.ENV_CANCELACION.value)
+                else:
+                    result = cfdi_repository.cancel_document(data, context, Invoices, Facturas.CANCELADA_POR_SUSTITUCION.value)
             case DocumentTypes.NOTA_CREDITO.value:
                 result = cfdi_repository.cancel_document(data, context, CreditNote, NotasDeCredito.ENV_CANCELACION.value)
             case _:

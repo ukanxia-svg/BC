@@ -58,59 +58,57 @@ class CFDIRepository:
         }
 
     def cancel_document(self, data, context, entity, state_value):
-        if(data.get("cancellation_type") == "SUST"):
-            documents_id = data.get("interfactura_cancellation_data").get("new_uuid_sat")
-            # documents_id = data.get("general_cancellation_data").get("document_uuid")
-            res_data = []
+        # if(data.get("cancellation_type") == "SUST"):
+        documents_id = data.get("interfactura_cancellation_data").get("new_uuid_sat")
+        res_data = [] 
 
-
-
-            for document_id in documents_id:
-                query = select(ElectronicPostmark.uuid_postmark).where(ElectronicPostmark.cfdi_id == document_id)
-                electronic_postmark = self.session_manager.session.exec(query).first()
-
-                # current_document = self.session_manager.session.get(entity, data.get("interfactura_cancellation_data").get("new_uuid_sat"))
-                current_document = self.session_manager.session.get(entity, data.get("general_cancellation_data").get("document_uuid"))
- 
-                current_document.object_status_id = state_value
-                current_document.cat_motivocancelacion_sat_id = data.get("interfactura_cancellation_data").get("cancellation_reason_uuid")
-                current_document.cancellation_user = context["email"]
-                current_document.date_cancel = pendulum.now(tz=TZ)
-                current_document.cancellation_reason = data.get("interfactura_cancellation_data").get("cancellation_comments")
-
-                query = select(CatMotivocancelacionSat).where(
-                    CatMotivocancelacionSat.cat_motivocancelacion_sat_id
-                    == data["interfactura_cancellation_data"]["cancellation_reason_uuid"]
-                )
-                cat_motivo_cancelacion = self.session_manager.session.exec(query).one()
-                res_data.append({
-                    "uuid_postmark": electronic_postmark,
-                    "cat_motivo_cancelacion": cat_motivo_cancelacion.motivocancelacion_sat
-                })
-
-            return res_data
-        else:
-            document_id = data.get("general_cancellation_data").get("document_uuid")
-
-            query = select(ElectronicPostmark.uuid_postmark).where(ElectronicPostmark.cfdi_id == document_id)
+        for document_id_cancel in documents_id:
+            query = select(ElectronicPostmark.uuid_postmark).where(ElectronicPostmark.cfdi_id == document_id_cancel)
             electronic_postmark = self.session_manager.session.exec(query).first()
 
-            current_document = self.session_manager.session.get(entity, data.get("general_cancellation_data").get("document_uuid"))
+            current_document = self.session_manager.session.get(entity, document_id_cancel)
 
             current_document.object_status_id = state_value
             current_document.cat_motivocancelacion_sat_id = data.get("interfactura_cancellation_data").get("cancellation_reason_uuid")
             current_document.cancellation_user = context["email"]
             current_document.date_cancel = pendulum.now(tz=TZ)
-            current_document.cancellation_reason = data.get("interfactura_cancellation_data").get("cancellation_comments")
+            current_document.cancellation_reason = data.get("interfactura_cancellation_data").get("cancellation_comments","")
 
             query = select(CatMotivocancelacionSat).where(
                 CatMotivocancelacionSat.cat_motivocancelacion_sat_id
                 == data["interfactura_cancellation_data"]["cancellation_reason_uuid"]
             )
             cat_motivo_cancelacion = self.session_manager.session.exec(query).one()
-
-            return {
+            res_data.append({
                 "uuid_postmark": electronic_postmark,
                 "company_id": current_document.company_id,
                 "cat_motivo_cancelacion": cat_motivo_cancelacion.motivocancelacion_sat
-            }
+            })
+
+        return res_data
+    
+        # else:
+        #     document_id = data.get("general_cancellation_data").get("document_uuid")
+
+        #     query = select(ElectronicPostmark.uuid_postmark).where(ElectronicPostmark.cfdi_id == document_id)
+        #     electronic_postmark = self.session_manager.session.exec(query).first()
+
+        #     current_document = self.session_manager.session.get(entity, data.get("general_cancellation_data").get("document_uuid"))
+
+        #     current_document.object_status_id = state_value
+        #     current_document.cat_motivocancelacion_sat_id = data.get("interfactura_cancellation_data").get("cancellation_reason_uuid")
+        #     current_document.cancellation_user = context["email"]
+        #     current_document.date_cancel = pendulum.now(tz=TZ)
+        #     current_document.cancellation_reason = data.get("interfactura_cancellation_data").get("cancellation_comments")
+
+        #     query = select(CatMotivocancelacionSat).where(
+        #         CatMotivocancelacionSat.cat_motivocancelacion_sat_id
+        #         == data["interfactura_cancellation_data"]["cancellation_reason_uuid"]
+        #     )
+        #     cat_motivo_cancelacion = self.session_manager.session.exec(query).one()
+
+        #     return {
+        #         "uuid_postmark": electronic_postmark,
+        #         "company_id": current_document.company_id,
+        #         "cat_motivo_cancelacion": cat_motivo_cancelacion.motivocancelacion_sat
+        #     }
