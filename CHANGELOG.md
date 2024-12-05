@@ -1,3 +1,10 @@
+## 0.125.22 (2024-12-05)
+
+### Fix
+
+- **espacio**: se quita espacio
+- **uuid-postmark**: se arregla que se mande el uuid postmark de una nota timbrada
+
 ## 0.125.21 (2024-12-05)
 
 ### Fix
