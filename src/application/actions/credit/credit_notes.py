@@ -180,7 +180,6 @@ def create_credit_note(data, context):
                             credit_note.updated_by = email
                             credit_note.subtotal = Decimal(credit_note.subtotal)
                             credit_note_repository.credit_note_add(credit_note)
-                            
                             credit_note_detail_repository.credit_note_detail_add(
                                 credit_note_detail
                             )
