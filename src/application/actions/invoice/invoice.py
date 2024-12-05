@@ -1259,6 +1259,10 @@ def document_cancellation(data, context):
 
         postmark_id = data.get("general_cancellation_data").get("electronic_postmark_id", "")
 
+        logger.info(f"data_input", data)
+        logger.info(f"data_input", data.get("general_cancellation_data"))
+
+
         match(data.get("interfactura_cancellation_data").get("type_doc_uuid")):
             case DocumentTypes.FACTURA.value:
                 if (not invoice_repository.check_invoice_usage(data["general_cancellation_data"]["document_uuid"]).value):
