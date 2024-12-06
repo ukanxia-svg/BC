@@ -1,3 +1,19 @@
+## 0.125.29 (2024-12-06)
+
+### Fix
+
+- mov contratos fix
+- mov contratos fix
+- fixes in mov contratos
+- fixes in mov contratos
+- working movimiento de contratos
+- working movimiento de contratos
+- working movimiento de contratos
+- working movimiento de contratos
+- fixes in CFDI changes, addition of customer childs
+- contract changes sin_contrato fix
+- latest changes mov de contratos
+
 ## 0.125.28 (2024-12-06)
 
 ### Fix
