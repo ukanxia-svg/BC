@@ -47,54 +47,56 @@ from domain.entities.catalogs.object_status import ObjectStatus
 import pprint
 
 import logging
-from colorama import Fore, Style, init
+# from colorama import Fore, Style, init
 
 # Initialize colorama
-init(autoreset=True)
+# init(autoreset=True)
 
-# Define a custom logging formatter that adds colors
-class CustomFormatter(logging.Formatter):
-    # Colors for different log levels
-    FORMATS = {
-        logging.DEBUG: Fore.BLUE + Style.BRIGHT +"%(message)s" + Style.RESET_ALL,
-        logging.INFO: Fore.GREEN + Style.BRIGHT +"%(message)s" + Style.RESET_ALL,
-        logging.FATAL: Fore.RED + Style.BRIGHT + "%(message)s" + Style.RESET_ALL,
-        logging.WARNING: Fore.YELLOW + Style.BRIGHT + "%(message)s" + Style.RESET_ALL,
-        logging.ERROR: Fore.RED + Style.BRIGHT + "%(message)s" + Style.RESET_ALL,
-        logging.CRITICAL: Fore.MAGENTA + Style.BRIGHT + "%(message)s" + Style.RESET_ALL,
-    }
+# # Define a custom logging formatter that adds colors
+# class CustomFormatter(logging.Formatter):
+#     # Colors for different log levels
+#     FORMATS = {
+#         logging.DEBUG: Fore.BLUE + Style.BRIGHT +"%(message)s" + Style.RESET_ALL,
+#         logging.INFO: Fore.GREEN + Style.BRIGHT +"%(message)s" + Style.RESET_ALL,
+#         logging.FATAL: Fore.RED + Style.BRIGHT + "%(message)s" + Style.RESET_ALL,
+#         logging.WARNING: Fore.YELLOW + Style.BRIGHT + "%(message)s" + Style.RESET_ALL,
+#         logging.ERROR: Fore.RED + Style.BRIGHT + "%(message)s" + Style.RESET_ALL,
+#         logging.CRITICAL: Fore.MAGENTA + Style.BRIGHT + "%(message)s" + Style.RESET_ALL,
+#     }
 
-    def format(self, record):
-        # Format the log message with colors
-        log_fmt = self.FORMATS.get(record.levelno)
+#     def format(self, record):
+#         # Format the log message with colors
+#         log_fmt = self.FORMATS.get(record.levelno)
 
-        # If the message contains long objects, pretty-print them without truncating
-        if isinstance(record.msg, (dict, list)):
-            # Pretty print the object without truncation
-            record.msg = pprint.pformat(record.msg, indent=2, width=80)
-        # For strings longer than 200 characters, just format but don't truncate
-        elif isinstance(record.msg, str):
-            record.msg = record.msg
+#         # If the message contains long objects, pretty-print them without truncating
+#         if isinstance(record.msg, (dict, list)):
+#             # Pretty print the object without truncation
+#             record.msg = pprint.pformat(record.msg, indent=2, width=80)
+#         # For strings longer than 200 characters, just format but don't truncate
+#         elif isinstance(record.msg, str):
+#             record.msg = record.msg
 
-        formatter = logging.Formatter(log_fmt)
-        return formatter.format(record)
+#         formatter = logging.Formatter(log_fmt)
+#         return formatter.format(record)
 
-# Create a logger
-logger = logging.getLogger("MyLogger")
+# # Create a logger
+# logger = logging.getLogger("MyLogger")
 
-# Prevent multiple handlers from being added
-if not logger.hasHandlers():
-    # Create a console handler and set its formatter
-    ch = logging.StreamHandler()
-    ch.setFormatter(CustomFormatter())
-    # Add the handler to the logger
-    logger.addHandler(ch)
+# # Prevent multiple handlers from being added
+# if not logger.hasHandlers():
+#     # Create a console handler and set its formatter
+#     ch = logging.StreamHandler()
+#     ch.setFormatter(CustomFormatter())
+#     # Add the handler to the logger
+#     logger.addHandler(ch)
     
-# Set logger level
-logger.setLevel(logging.DEBUG)
+# # Set logger level
+# logger.setLevel(logging.DEBUG)
 
-# Disable log propagation to avoid duplicates
-logger.propagate = False
+# # Disable log propagation to avoid duplicates
+# logger.propagate = False
+
+
 
 
 
@@ -221,7 +223,7 @@ fieldcounter = 0
 # ##################################################################################################################################################
 # ##################################################################################################################################################
 # ##################################################################################################################################################
-# ####################### M E T O D O S ############################################################################################################
+# ####################### M E T O D O S ###########################################################################################################################
 # ##################################################################################################################################################
 # ##################################################################################################################################################
 # ##################################################################################################################################################
@@ -229,36 +231,6 @@ fieldcounter = 0
 # ##################################################################################################################################################
 # ##################################################################################################################################################
 
-from sqlmodel import SQLModel
-
-
-
-def serialize_sqlmodel_obj(obj):
-    """
-    Recursively serializes SQLModel instances using Pydantic's .dict() method.
-    Handles nested structures and standard data types.
-    """
-    if isinstance(obj, list):
-        return [serialize_sqlmodel_obj(item) for item in obj]
-    elif isinstance(obj, dict):
-        return {key: serialize_sqlmodel_obj(value) for key, value in obj.items()}
-    elif isinstance(obj, SQLModel):
-        return obj.model_dump()
-    else:
-        return obj
-
-
-def clean_data(data):
-    if isinstance(data, list):
-        return [clean_data(item) for item in data]
-    elif isinstance(data, dict):
-        return {
-            k: clean_data(v)
-            for k, v in data.items()
-            if k != '_sa_instance_state' and not k.startswith('_')
-        }
-    else:
-        return data
 
 
 
@@ -1039,13 +1011,7 @@ def validate_field(field_name, record, session, record_errors, data_storage={}, 
     logger.fatal(f'\n-------------------------------- Q U E R Y #{fieldcounter} - {field_name} --------------------------------\n')
    
    
-    if field_name == "SERIE":
-        SubsidiaryCompanies_alias1 = aliased(SubsidiaryCompanies)
-        SubsidiaryCompanies_alias2 = aliased(SubsidiaryCompanies)
-    else:
-        SubsidiaryCompanies_alias1 = SubsidiaryCompanies
-        SubsidiaryCompanies_alias2 = SubsidiaryCompanies
-
+   
    
    
    
@@ -1131,7 +1097,6 @@ def validate_field(field_name, record, session, record_errors, data_storage={}, 
                 "short_name": (operators.eq, clean_record_value(record.get("ID"))),
                 "object_status_id": (
                     operators.eq,
-                    
                     "01905186-4fed-7080-aeee-9c71a939f69a",
                     # "01905186-4ff0-7041-93a3-404eff394ff9",
 
@@ -1380,60 +1345,60 @@ def validate_field(field_name, record, session, record_errors, data_storage={}, 
                 "cat_metodopago_sat_id": "cat_metodopago_sat_id",
             },
         },
-        "SERIE": {
-            "model": CatSeries,
-            "criteria": {
-                "short_name": (operators.eq, clean_record_value(record.get("SERIE"))),
-                "is_electronic": (operators.eq, True),
-                "cat_document_type_id": (operators.eq, "019051c3-b390-7e3a-bf88-1eb4b8bd424d"),
-                "subsidiary_id": (operators.eq, "019055d0-7a3c-7972-87f3-b52706b4fc67"),
-            },
-            "joins": [
-    # Join with Company
-                (
-                    Company,
-                    CatSeries.company_id,
-                    Company.company_id,
-                ),
-    # Join with SubsidiaryCompanies on two conditions
-                (
-                    SubsidiaryCompanies_alias1,
-                    CatSeries.subsidiary_id,
-                    SubsidiaryCompanies_alias1.subsidiary_id,
-                ),
-            # Join with SubsidiaryCompanies_alias2 on company_id
-                (
-                    SubsidiaryCompanies_alias2,
-                    Company.company_id,
-                    SubsidiaryCompanies_alias2.company_id,
-                ),
-    # Join with ObjectStatus
-                (
-                    ObjectStatus,
-                    CatSeries.object_status_id,
-                    ObjectStatus.object_status_id,
-                ),
+    #     "SERIE": {
+    #         "model": CatSeries,
+    #         "criteria": {
+    #             "short_name": (operators.eq, clean_record_value(record.get("SERIE"))),
+    #             "is_electronic": (operators.eq, True),
+    #             "cat_document_type_id": (operators.eq, "019051c3-b390-7e3a-bf88-1eb4b8bd424d"),
+    #             "subsidiary_id": (operators.eq, "019055d0-7a3c-7972-87f3-b52706b4fc67"),
+    #         },
+    #         "joins": [
+    # # Join with Company
+    #             (
+    #                 Company,
+    #                 CatSeries.company_id,
+    #                 Company.company_id,
+    #             ),
+    # # Join with SubsidiaryCompanies on two conditions
+    #             (
+    #                 SubsidiaryCompanies_alias1,
+    #                 CatSeries.subsidiary_id,
+    #                 SubsidiaryCompanies_alias1.subsidiary_id,
+    #             ),
+    #         # Join with SubsidiaryCompanies_alias2 on company_id
+    #             (
+    #                 SubsidiaryCompanies_alias2,
+    #                 Company.company_id,
+    #                 SubsidiaryCompanies_alias2.company_id,
+    #             ),
+    # # Join with ObjectStatus
+    #             (
+    #                 ObjectStatus,
+    #                 CatSeries.object_status_id,
+    #                 ObjectStatus.object_status_id,
+    #             ),
        
-            ],
-            "additional_criteria": {
-                ObjectStatus: {
-                    "cat_object_id": (operators.eq, "019050f1-d0a3-7f6f-ad49-a7dba45765a4"),
-                    "cat_status_id": (operators.eq, "01905161-6f94-7e38-98ff-f0d5a55d4c72"),
-                },
-                  Company: {
-                    "ri": (
-                        operators.eq, 
-                        clean_record_value(record.get("RI"))
-                    ),
-                },
-            },
-            "required": True,
-            "expected_type": str,
-            "update_fields": {
-                "cat_serie_id": "cat_serie_id",
-                "company_id": "company_id",
-            },
-        },
+    #         ],
+    #         "additional_criteria": {
+    #             ObjectStatus: {
+    #                 "cat_object_id": (operators.eq, "019050f1-d0a3-7f6f-ad49-a7dba45765a4"),
+    #                 "cat_status_id": (operators.eq, "01905161-6f94-7e38-98ff-f0d5a55d4c72"),
+    #             },
+    #               Company: {
+    #                 "ri": (
+    #                     operators.eq, 
+    #                     clean_record_value(record.get("RI"))
+    #                 ),
+    #             },
+    #         },
+    #         "required": True,
+    #         "expected_type": str,
+    #         "update_fields": {
+    #             "cat_serie_id": "cat_serie_id",
+    #             "company_id": "company_id",
+    #         },
+    #     },
 
         "PRODUCTO": {
             "model": CatProductosServiciosSat,
@@ -1912,7 +1877,7 @@ def batch_validation(session, data, errors):
 
         fields_to_validate = [
             "RFC", "ID","TASA_IVA", "MONEDA", 
-            # "RI",
+            "RI",
             "TIPOINGRESO", 
              "TIPOFACT",
              "SUBTIPOFACT", "CLASEOPERACION", 
@@ -1948,7 +1913,7 @@ def batch_validation(session, data, errors):
         # validate_serie(record, session, record_errors, record_data_storage)
         # logger.info(f'>>>>>>>>>>>>>>>>>>BEFORE VALIDATE_RI>>>>>>>>>>>>>>>>>>>>>>\n\nRECORD_DATA_STORAGE{record_data_storage}')
 
-        validate_ri(record, session, record_errors, record_data_storage)
+        # validate_ri(record, session, record_errors, record_data_storage)
         validate_contrato_based_on_cc(record, record_errors, 
                                     #   not 
                                       is_rfc_public)
@@ -2245,33 +2210,28 @@ def batch_validation(session, data, errors):
         validate_observations(record, record_errors)
 
         validate_solicitafact(record, record_errors)
+
         if record_errors:
             errors.append({
-                'IDx': record.get('ID'),
+                'ID': record.get('ID'),
                 'errors': record_errors
             })
-        # else:
-        #     errors.append({
-        #         'IDy': record.get('ID'),
-        #         'errors': {},                
-        #     })
-
+        else:
+            errors.append({
+                'ID': record.get('ID'),
+                'errors': {}
+            })
 
         data_storage_list.append({
-            'IDz': record.get('ID'),
+            'ID': record.get('ID'),
             'data_storage': record_data_storage
         })
-        
+
         logger.error(f"Terminó de procesar el registro - ID: {record.get('ID')}")
         # logger.debug(f"Errores para este registro: {record_errors}")
         logger.info(f"Datos almacenados para este registro : \n RECORD_DATA_STORAGE: {record_data_storage}")
 
-    data_storage_list = clean_data(data_storage_list)
-    errors = clean_data(errors)
-
-    logger.critical(f'XXXX- DATA STORAGE LIST: {data_storage_list}')
     return {'errors': errors, 'data_storage': data_storage_list}
-
 
 
 
