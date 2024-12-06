@@ -265,8 +265,7 @@ def customer_name_with_regimen_create(information, context):
             customer_name = information["customer_name"]
             usuario = customer_name.get("created_by", context["email"])
             creation_time = customer_name.get("created_at", pendulum.now(tz=TZ))
-            customer_name_preference = get_customer_names_preference(customer_name)
-            is_customer_name_preference_data_set = len(customer_name_preference) > 0
+            customer_names_preference = information.get("preference", False)
             customer_name_regimen = information["customer_name_regimen"]
 
             if "name" in customer_name:
@@ -283,20 +282,18 @@ def customer_name_with_regimen_create(information, context):
                 customer_names_repo = CustomerNameRepository(session_manager)
                 customer_names_repo.customer_name_add(customer_name)
 
-                if is_customer_name_preference_data_set:
+                if customer_names_preference == 'true':
+                    preference = {
+                        "customer_names_preference_id": uuid7(),
+                        "customer_name_id": customer_name.customer_name_id,
+                        "customer_id": customer_name.customer_id,
+                        "subsidiary_id": customer_name.subsidiary_id,
+                    }
                     customer_names_preference_repo = CustomerNamesPreferencesRepository(
                         session_manager
                     )
-                    preference_data = {
-                        "customer_names_preference_id": uuid7(),
-                        "customer_name_id": customer_name_preference[0],
-                        "customer_id": customer_name_preference[1],
-                        "subsidiary_id": customer_name_preference[2],
-                        "created_by": usuario,
-                        "created_at": creation_time,
-                    }
                     customer_names_preference = CustomerNamesPreferences(
-                        **preference_data
+                        **preference
                     )
                     customer_names_preference_repo.customer_name_preference_add(
                         customer_names_preference
@@ -340,43 +337,41 @@ def customer_name_with_regimen_update(information, context):
             customer_name = information["customer_name"]
             usuario = customer_name.get("updated_by", context["email"])
             update_time = customer_name.get("updated_at", pendulum.now(tz=TZ))
-            customer_name_preference = get_customer_names_preference(customer_name)
-            is_customer_name_preference_data_set = len(customer_name_preference) > 0
             customer_name_regimen = information["customer_name_regimen"]
+            customer_names_preference = information.get("preference", False)
 
             if "name" in customer_name:
                 customer_name["customer_name"] = customer_name.pop("name")
 
-            information["customer_name"] = customer_name
             customer_name = CustomerNames(**information["customer_name"])
             customer_name.updated_by = usuario
             customer_name.updated_at = update_time
             customer_names_repo = CustomerNameRepository(session_manager)
             customer_names_repo.customer_name_update(customer_name)
+
+            if customer_names_preference == 'true':
+                preference = {
+                    "customer_names_preference_id": uuid7(),
+                    "customer_name_id": customer_name.customer_name_id,
+                    "customer_id": customer_name.customer_id,
+                    "subsidiary_id": customer_name.subsidiary_id,
+                }
+                customer_names_preference_repo = CustomerNamesPreferencesRepository(
+                    session_manager
+                )
+                customer_names_preference = CustomerNamesPreferences(
+                    **preference
+                )
+                customer_names_preference_repo.customer_name_preference_add(
+                    customer_names_preference
+                )
+
             customer_name_regimen_repo = CustomerNameRegimenRepository(
                 session_manager
             )
             customer_name_regimen_repo.customer_regimen_delete(
                 customer_name.customer_name_id
             )
-            if is_customer_name_preference_data_set:
-                customer_names_preference_repo = CustomerNamesPreferencesRepository(
-                    session_manager
-                )
-                preference_data = {
-                    "customer_names_preference_id": uuid7(),
-                    "customer_name_id": customer_name_preference[0],
-                    "customer_id": customer_name_preference[1],
-                    "subsidiary_id": customer_name_preference[2],
-                    "updated_by": usuario,
-                    "updated_at": update_time,
-                }
-                customer_names_preference = CustomerNamesPreferences(
-                    **preference_data
-                )
-                customer_names_preference_repo.customer_name_preference_add(
-                    customer_names_preference
-                )
 
             customer_name_regimen = (
                 [customer_name_regimen] 
