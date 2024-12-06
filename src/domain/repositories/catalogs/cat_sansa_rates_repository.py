@@ -14,7 +14,8 @@ class CatSansaRatesRepository(BaseRepository):
 
     def get_cat_sansa_rate_by_id(self, cat_sansa_rate_id: str):
         query = select(CatSansaRates).where(CatSansaRates.cat_sansa_rate_id == cat_sansa_rate_id)
-        return self.session.session.exec(query).one()
+        with self.session.session.no_autoflush:
+            return self.session.session.exec(query).one()
 
     def perform_search(self, search_query):
         builder = QueryBuilder(self.model)
