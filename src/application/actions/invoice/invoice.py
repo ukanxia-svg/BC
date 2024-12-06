@@ -1282,10 +1282,19 @@ def document_cancellation(data, context):
             case "SUST":
                 for r in result:
                     logger.info("RESPONDE DE R ", r)
+                    logger.info("------------------")
+                    logger.info("------------------")
+                    logger.info("------------------")
+                    logger.info("------------------")
+                    logger.info(r["uuid_postmark"])
+                    logger.info("------------------")
+                    logger.info("------------------")
+                    logger.info("------------------")
+
                     logger.info(r)
                     electronic_postmark = electronic_postmark_repository.generate_electronic_postmark_data(
-                        # data.get("general_cancellation_data").get("document_uuid"),
-                        r.get("uuid_postmark"),
+                        data.get("general_cancellation_data").get("document_uuid"),
+                        # r["uuid_postmark"],
                         data.get("interfactura_cancellation_data").get("type_doc_uuid"),
                         "BAJA"
                     )
@@ -1315,10 +1324,10 @@ def document_cancellation(data, context):
                 )
 
                 data["general_cancellation_data"]["request_id"] = electronic_postmark[0]["tracking_folio"]
-                data["interfactura_cancellation_data"]["sat_uuid"] = result["uuid_postmark"]
-                data["interfactura_cancellation_data"]["sociedad_emisora_uuid"] = result["company_id"]
-                data["interfactura_cancellation_data"]["cancellation_reason"] = result["cat_motivo_cancelacion"] if \
-                    result["cat_motivo_cancelacion"] else ""
+                data["interfactura_cancellation_data"]["sociedad_emisora_uuid"] = result[0]["company_id"]
+                data["interfactura_cancellation_data"]["sat_uuid"] = result[0]["uuid_postmark"]
+                data["interfactura_cancellation_data"]["cancellation_reason"] = result[0]["cat_motivo_cancelacion"] if \
+                    result[0]["cat_motivo_cancelacion"] else ""
 
         request_id = context.get("request_id", "")
         logger.info(f"Event name: {event} - request_id: {request_id} - response: {data}")
