@@ -61,6 +61,7 @@ def get_contracts_by_company_client_year(data, context):
             results = repository.get_contracts_by_company_client_year(filter)
             return Ok(results)
         
+        
     except IntegrityError as e:
         logger.error(f"Data integrity error: {e}", stack_info=True, exc_info=True)
         return Err(ErrorCode.ERROR_INTEGRITY.value)
