@@ -1,3 +1,55 @@
+## 0.125.33 (2024-12-06)
+
+### Fix
+
+- correccion bug sansa
+
+## 0.125.32 (2024-12-06)
+
+### Fix
+
+- **f**: f
+
+## 0.125.31 (2024-12-06)
+
+### Fix
+
+- **comentar-codigo-erroneo-octavio**: error octavio
+
+## 0.125.30 (2024-12-06)
+
+### Fix
+
+- **cambios**: cambios
+
+## 0.125.29 (2024-12-06)
+
+### Fix
+
+- mov contratos fix
+- mov contratos fix
+- fixes in mov contratos
+- fixes in mov contratos
+- working movimiento de contratos
+- working movimiento de contratos
+- working movimiento de contratos
+- working movimiento de contratos
+- fixes in CFDI changes, addition of customer childs
+- contract changes sin_contrato fix
+- latest changes mov de contratos
+
+## 0.125.28 (2024-12-06)
+
+### Fix
+
+- **cambio**: cambio
+
+## 0.125.27 (2024-12-06)
+
+### Fix
+
+- cambios
+
 ## 0.125.26 (2024-12-06)
 
 ### Fix

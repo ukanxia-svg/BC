@@ -93,19 +93,20 @@ class CFDIRepository:
                 if data.get("general_cancellation_data").get("document_uuid"):
 
                     document_id_to_cancell = data.get("general_cancellation_data").get("document_uuid")
-                    query = select(ElectronicPostmark.uuid_postmark).where((ElectronicPostmark.cfdi_id == document_id_to_cancell) & (ElectronicPostmark.operation_type == "ALTA"))
+                    query = select(ElectronicPostmark.uuid_postmark).where((ElectronicPostmark.cfdi_id == document_id_to_cancell) &(ElectronicPostmark.uuid_postmark.is_not(None)))
+                    print("solicitud de cancelacion")
+                    print(query)
                     electronic_postmark = self.session_manager.session.exec(query).first()
                     current_document = self.session_manager.session.get(entity, document_id_to_cancell)
                     query_mot = select(CatMotivocancelacionSat).where(CatMotivocancelacionSat.cat_motivocancelacion_sat_id == data["interfactura_cancellation_data"]["cancellation_reason_uuid"])
                     cat_motivo_cancelacion = self.session_manager.session.exec(query_mot).one()
-
 
                     current_document.object_status_id = state_value
                     current_document.cat_motivocancelacion_sat_id = data.get("interfactura_cancellation_data").get("cancellation_reason_uuid")
                     current_document.cancellation_user = context["email"]
                     current_document.date_cancel = pendulum.now(tz=TZ)
                     res_data.append({
-                        "uuid_postmark": electronic_postmark,
+                        "uuid_postmark": electronic_postmark if electronic_postmark else 0,
                         "company_id": current_document.company_id,
                         "cat_motivo_cancelacion": cat_motivo_cancelacion.motivocancelacion_sat
                     })
