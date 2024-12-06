@@ -14,6 +14,30 @@ from application.actions.custom_action import register_action
 
 logger = logging.getLogger(__name__)
 
+
+def get_customer_names_preference(customer_names_list):
+    preference_dict = {}
+    for customer_name in customer_names_list:
+        if customer_name["subsidiary_id"] in preference_dict.keys():
+            if customer_name.get("preference", "false") == 'true':
+                preference_dict[customer_name["subsidiary_id"]] = {
+                    "customer_name_integration_id": customer_name["customer_name_integration_id"],
+                    "customer_integration_id": customer_name["customer_integration_id"],
+                    "subsidiary_id": customer_name["subsidiary_id"],
+                }
+        else:
+            preference_dict[customer_name["subsidiary_id"]] = {
+                "customer_name_integration_id": customer_name["customer_name_integration_id"],
+                "customer_integration_id": customer_name["customer_integration_id"],
+                "subsidiary_id": customer_name["subsidiary_id"],
+            }
+    
+    customer_name_preference_list = []
+    for value in preference_dict.values():
+        customer_name_preference_list.append(value)
+    
+    return customer_name_preference_list
+
 # cliente creado
 @register_action("negotiation.customer-clone-integration.created")
 def customer_clone_create_in(information, context):
@@ -22,16 +46,7 @@ def customer_clone_create_in(information, context):
             shared_customers = information["customers_integration_clone"].pop("shared_customer")
             customer_names = information["customers_integration_clone"].pop("customer_names")
             customer_names_regimen = information["customers_integration_clone"].pop("customer_names_regimen")
-            customer_name_preference = []
-            for customer_name in customer_names:
-                if "preference" in customer_name:
-                    preference = customer_name.pop("preference", "")
-                    if preference == "true":
-                        customer_name_preference = [
-                            customer_name["customer_name_integration_id"],
-                            customer_name["customer_integration_id"],
-                            customer_name["subsidiary_id"]
-                        ]
+            customer_name_preferences = get_customer_names_preference(customer_names)
             customer = information.get("customers_integration_clone")
             usuario = customer.get("created_by", context["email"])
             creation_time = customer.get("created_at", pendulum.now(TZ))
@@ -84,22 +99,17 @@ def customer_clone_create_in(information, context):
                     regimenfiscal_repo.customer_name_regimen_integration_add(regimen)
                     regimenfiscal_repo.add_regimen_to_parent_customer_name(regimen)
                 
-                if len(customer_name_preference) > 0:
-                    customer_names_preference_repo = CustomerNamesIntegrationPreferencesRepository(session_manager)
-                    preference_data = {
-                        "customer_names_integration_preference_id": uuid7(),
-                        "customer_name_integration_id": customer_name_preference[0],
-                        "customer_integration_id": customer_name_preference[1],
-                        "subsidiary_id": customer_name_preference[2],
-                        "created_by": usuario,
-                        "created_at": creation_time
-                    }
-                    customer_names_preference_repo.customer_name_integration_preference_add(
-                        CustomerNamesIntegrationPreferences(**preference_data)
+                customer_name_preference_repo = CustomerNamesIntegrationPreferencesRepository(session_manager)
+                for preference in customer_name_preferences:
+                    preference["customer_names_integration_preference_id"] = uuid7()
+                    preference["created_by"] = usuario
+                    preference["created_at"] = creation_time
+                    customer_name_preference_repo.customer_name_integration_preference_add(
+                        CustomerNamesIntegrationPreferences(**preference)
                     )
         except Exception as e:
             logger.error(f"request_id: {context['request_id']} - sending response {e}")
-            return Err(ErrorCode.INVALID_DATA.value)
+            return Err(f"{ErrorCode.ERROR_INTEGRITY.value} - {e}")
 
         response = "SUCCESS: Customer integration created"
         logger.info(f"request_id: {context['request_id']} - sending response: {response}")
@@ -150,7 +160,7 @@ def customer_update(information, context):
 
     except Exception as e:
         logger.error(f"request_id: {context['request_id']} - sending response {e}")
-        return Err(ErrorCode.INVALID_DATA.value)
+        return Err(f"{ErrorCode.ERROR_INTEGRITY.value} - {e}")
     response = "Customer integration updated"
     logger.info(f"request_id: {context['request_id']} - sending response: SUCCESS: {response}")
     return Ok(response)
@@ -204,7 +214,7 @@ def customer_name_clone_create(information, context):
                 regimen_fiscal_repo.add_regimen_to_parent_customer_name(regimen)
     except Exception as e:
         logger.error(f"request_id: {context['request_id']} - sending response {e}")
-        return Err(ErrorCode.INVALID_DATA.value)
+        return Err(f"{ErrorCode.ERROR_INTEGRITY.value} - {e}")
 
     response = "Customer name integration created"
     logger.info(f"request_id: {context['request_id']} - sending response: SUCCESS: {response}")
@@ -255,7 +265,7 @@ def customer_name_clone_update(information, context):
                 regimen_fiscal_repo.add_regimen_to_parent_customer_name(regimen)
     except Exception as e:
         logger.error(f"request_id: {context['request_id']} - sending response {e}")
-        return Err(ErrorCode.INVALID_DATA.value)
+        return Err(f"{ErrorCode.ERROR_INTEGRITY.value} - {e}")
     response = "Customer name integration updated"
     logger.info(f"request_id: {context['request_id']} - sending response: SUCCESS: {response}")
     return Ok(response)
@@ -297,7 +307,7 @@ def customer_address_create(information, context):
                 )
     except Exception as e:
         logger.error(f"request_id: {context['request_id']} - sending response {e}")
-        return Err(ErrorCode.INVALID_DATA.value)
+        return Err(f"{ErrorCode.ERROR_INTEGRITY.value} - {e}")
     response = "Customer address integration created"
     logger.info(f"request_id: {context['request_id']} - sending response: SUCCESS: {response}")
     return Ok(response)
@@ -339,7 +349,7 @@ def customer_address_update(information, context):
                 )
     except Exception as e:
         logger.error(f"request_id: {context['request_id']} - sending response {e}")
-        return Err(ErrorCode.INVALID_DATA.value)
+        return Err(f"{ErrorCode.ERROR_INTEGRITY.value} - {e}")
     response = "Customer address integration updated"
     logger.info(f"request_id: {context['request_id']} - sending response: SUCCESS: {response}")
     return Ok(response)
