@@ -533,9 +533,7 @@ class  InvoiceRepository(BaseRepository):
             query = (
                 select(
                     func.json_build_object(
-                        "invoice_id", Invoices.invoice_id,
-                    # Información del cliente o receptor (eliminada para simplicidad)
-                    
+                        "invoice_id", Invoices.invoice_id,                    
                         "invoice_details", func.json_agg(
                             func.json_build_object(
                                 "invoice_detail_id", InvoiceDetails.invoice_detail_id,
@@ -561,7 +559,6 @@ class  InvoiceRepository(BaseRepository):
             )
 
             result = self.session.session.exec(query).first()
-            print('\n\n\n\nRESULTS\n\n\n\n', result)
             return result
 
         except Exception as e:
@@ -1754,14 +1751,13 @@ class FilteredInvoiceRepository(BaseRepository):
         self.metadata = MetaData()
         self.session_manager = session
 
-    def get_invoices_by_company_client_year(
-        self, filter: FilterInvoicesByCompanyClientYear
-    ):
-        if not (filter.company_id and filter.customer_id and filter.year):
-            return []
+    def get_invoices_by_company_client_year(self, filter: FilterInvoicesByCompanyClientYear):
+        # Initialize base query for `Invoices` and `InvoiceFixData`
+        stmt = select(Invoices, InvoiceFixData).join(
+            InvoiceFixData, Invoices.invoice_id == InvoiceFixData.invoice_id
+        ).where(InvoiceFixData.formatted_folio.is_not(None))
 
-        stmt = select(Invoices).where(True)
-
+    # Apply filters based on provided criteria
         if filter.subsidiary_id:
             stmt = stmt.where(Invoices.subsidiary_id == filter.subsidiary_id)
         if filter.company_id:
@@ -1773,26 +1769,29 @@ class FilteredInvoiceRepository(BaseRepository):
         if filter.year:
             stmt = stmt.where(extract("year", Invoices.date_invoice) == filter.year)
 
+    # Additional filter for `customer_integration_id` if present
+        if filter.customer_integration_id:
+            stmt = stmt.where(InvoiceFixData.customer_integration_id == filter.customer_integration_id)
+
+    # Execute the query to fetch `Invoices` and `InvoiceFixData`
         results = self.session_manager.session.exec(stmt).all()
 
-        stmt2 = select(InvoiceFixData).where(True)
-        updated_data = self.session_manager.session.exec(stmt2).all()
-
-        invoice_fix_data_dict = {
-            fix_data.invoice_id: fix_data.formatted_folio for fix_data in updated_data if fix_data.formatted_folio
-        }
-
-        formatted_results = [
-            {
-                "invoice_id": result.invoice_id,
-                "folio": invoice_fix_data_dict[result.invoice_id],
-                "customer_id": result.customer_id,
-                "company_id": result.company_id,
-                "subsidiary_id": result.subsidiary_id,
-                "date_invoice": result.date_invoice,
-                "cost_center": result.cost_center,
+    # Format results dynamically based on available data
+        formatted_results = []
+        for invoice, invoice_fix_data in results:
+            formatted_result = {
+                "invoice_id": invoice.invoice_id,
+                "customer_id": invoice.customer_id,
+                "company_id": invoice.company_id,
+                "subsidiary_id": invoice.subsidiary_id,
+                "date_invoice": invoice.date_invoice,
+                "cost_center": invoice.cost_center,
+                "folio": invoice_fix_data.formatted_folio
             }
-            for result in results
-            if result.invoice_id in invoice_fix_data_dict
-        ]
+        # Add `customer_integration_id` if in the filter
+            if filter.customer_integration_id:
+                formatted_result["customer_integration_id"] = invoice_fix_data.customer_integration_id
+
+            formatted_results.append(formatted_result)
+
         return formatted_results

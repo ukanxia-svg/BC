@@ -55,6 +55,7 @@ class Customers(ModelBase, table=True):
     cat_customer_classification_id: Optional[uuid.UUID] = Field(default=None)
     customer_diamond: int = Field(default=0)
     customer_number: int = Field(default=0)
+    object_status_id: str = Field(default=None)
     
     link_customer_name: List["CustomerNames"] = Relationship(
         back_populates="customer_data_customer_name"

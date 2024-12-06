@@ -12,50 +12,51 @@ import pprint
 
 
 import logging
-# from colorama import Fore, Style, init
 
-# # Initialize colorama
-# init(autoreset=True)
+from colorama import Fore, Style, init
 
-# # Define a custom logging formatter that adds colors
-# class CustomFormatter(logging.Formatter):
-#     # Colors for different log levels
-#     FORMATS = {
-#         logging.DEBUG: Fore.BLUE + "%(levelname)s: %(message)s" + Style.RESET_ALL,
-#         logging.INFO: Fore.GREEN + "%(levelname)s: %(message)s" + Style.RESET_ALL,
-#         logging.WARNING: Fore.YELLOW + "%(levelname)s: %(message)s" + Style.RESET_ALL,
-#         logging.ERROR: Fore.RED + "%(levelname)s: %(message)s" + Style.RESET_ALL,
-#         logging.CRITICAL: Fore.RED + Style.BRIGHT + "%(levelname)s: %(message)s" + Style.RESET_ALL,
-#     }
+# Initialize colorama
+init(autoreset=True)
 
-#     def format(self, record):
-#         # Format the log message with colors
-#         log_fmt = self.FORMATS.get(record.levelno)
+# Define a custom logging formatter that adds colors
+class CustomFormatter(logging.Formatter):
+    # Colors for different log levels
+    FORMATS = {
+        logging.DEBUG: Fore.BLUE + "%(levelname)s: %(message)s" + Style.RESET_ALL,
+        logging.INFO: Fore.GREEN + "%(levelname)s: %(message)s" + Style.RESET_ALL,
+        logging.WARNING: Fore.YELLOW + "%(levelname)s: %(message)s" + Style.RESET_ALL,
+        logging.ERROR: Fore.RED + "%(levelname)s: %(message)s" + Style.RESET_ALL,
+        logging.CRITICAL: Fore.RED + Style.BRIGHT + "%(levelname)s: %(message)s" + Style.RESET_ALL,
+    }
 
-#         # If the message contains long objects, pretty-print them without truncating
-#         if isinstance(record.msg, (dict, list)):
-#             # Pretty print the object without truncation
-#             record.msg = pprint.pformat(record.msg, indent=2, width=80)
-#         # For strings longer than 200 characters, just format but don't truncate
-#         elif isinstance(record.msg, str):
-#             record.msg = record.msg
+    def format(self, record):
+        # Format the log message with colors
+        log_fmt = self.FORMATS.get(record.levelno)
 
-#         formatter = logging.Formatter(log_fmt)
-#         return formatter.format(record)
+        # If the message contains long objects, pretty-print them without truncating
+        if isinstance(record.msg, (dict, list)):
+            # Pretty print the object without truncation
+            record.msg = pprint.pformat(record.msg, indent=2, width=80)
+        # For strings longer than 200 characters, just format but don't truncate
+        elif isinstance(record.msg, str):
+            record.msg = record.msg
+
+        formatter = logging.Formatter(log_fmt)
+        return formatter.format(record)
     
-# # Get or create a logger
-# logger = logging.getLogger("MyLogger")
-# logger.setLevel(logging.DEBUG)
+# Get or create a logger
+logger = logging.getLogger("MyLogger")
+logger.setLevel(logging.DEBUG)
 
-# # Check if the logger already has handlers, to avoid duplicate logs
-# if not logger.handlers:
-#     # Create a console handler and set its formatter
-#     ch = logging.StreamHandler()
-#     ch.setLevel(logging.DEBUG)
-#     ch.setFormatter(CustomFormatter())
+# Check if the logger already has handlers, to avoid duplicate logs
+if not logger.handlers:
+    # Create a console handler and set its formatter
+    ch = logging.StreamHandler()
+    ch.setLevel(logging.DEBUG)
+    ch.setFormatter(CustomFormatter())
 
-#     # Add the handler to the logger
-#     logger.addHandler(ch)
+    # Add the handler to the logger
+    logger.addHandler(ch)
 
 
 
@@ -127,7 +128,11 @@ def batch_billing_load(data, context):
 
         logger.debug(f'0002 - hitting the LOAD action - data_dict {data_dict}')
 
-        batch_validation(session, data_dict["data"], errors)
+        result = batch_validation(session, data_dict["data"], errors)
+        errors = result['errors']
+        data_storage = result['data_storage']
+        # token = str(uuid7())
+        logger.warning(f'AFTER BATCH_VALIDATION FUNC,{data_storage}')
 
         if errors:
             return Ok(errors)
@@ -142,6 +147,7 @@ def batch_billing_load(data, context):
 @session_transaction
 def batch_billing_build(data, context):
     print('\n\n\nDATA BATCH\n',data)
+
     try:
         session = context.get("session")
         data_dict = json.loads(json.dumps(data))
