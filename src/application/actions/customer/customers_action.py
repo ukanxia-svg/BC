@@ -41,32 +41,28 @@ from application.actions.custom_action import register_action
 
 logger = logging.getLogger(__name__)
 
-def get_customer_names_preference(customer_names):
-    customer_name_preference = []
-    if type(customer_names) == dict:
-        if customer_names.get(
-            "preference", False) and customer_names["preference"] == "true":
-            customer_name_preference = ([
-                customer_names["customer_name_id"], 
-                customer_names["customer_id"], 
-                customer_names["subsidiary_id"]
-            ])
-    elif type(customer_names) == list:
-        for item in customer_names:
-            if item.get(
-                "preference", False) and item["preference"] == "true":
-                customer_name_preference = ([
-                    item["customer_name_id"], 
-                    item["customer_id"], 
-                    item["subsidiary_id"]
-                ])
-    elif type(customer_names) == CustomerNames:
-        customer_name_preference = [
-            customer_names.customer_name_id, 
-            customer_names.customer_id, 
-            customer_names.subsidiary_id
-        ] if customer_names.customer_name_id else []
-    return customer_name_preference
+def get_customer_names_preference(customer_names_list):
+    preference_dict = {}
+    for customer_name in customer_names_list:
+        if customer_name["subsidiary_id"] in preference_dict.keys():
+            if customer_name.get("preference", "false") == 'true':
+                preference_dict[customer_name["subsidiary_id"]] = {
+                    "customer_name_id": customer_name["customer_name_id"],
+                    "customer_id": customer_name["customer_id"],
+                    "subsidiary_id": customer_name["subsidiary_id"],
+                }
+        else:
+            preference_dict[customer_name["subsidiary_id"]] = {
+                "customer_name_id": customer_name["customer_name_id"],
+                "customer_id": customer_name["customer_id"],
+                "subsidiary_id": customer_name["subsidiary_id"],
+            }
+    
+    customer_name_preference_list = []
+    for value in preference_dict.values():
+        customer_name_preference_list.append(value)
+    
+    return customer_name_preference_list
 
 def fix_customer_name(customer_names):
     for item in customer_names:
@@ -92,11 +88,7 @@ def customer_create_in(information, context):
         
         customer_names_list = information.get("customer_names_list", [])
         shared_customer_list = information.get("shared_customer_list", [])
-        customer_name_preference = get_customer_names_preference(customer_names)
-        if len(customer_name_preference) == 0:
-            customer_name_preference = get_customer_names_preference(
-                customer_names_list
-            )
+
         data_customer = {
             "customer": customer,
             "customer_accounts": customer_accounts,
@@ -112,6 +104,7 @@ def customer_create_in(information, context):
             else customer_names_list
         )
         fix_customer_name(customer_names)
+        customer_names_preference = get_customer_names_preference(customer_names)
         json = CustomerRegister(**data_customer)
 
         customer = json.customer
@@ -154,35 +147,22 @@ def customer_create_in(information, context):
                 else customer_names_list
             )
             customer_name_repository = CustomerNameRepository(session_manager)
-            customer_names_preference_repo = (
-                        CustomerNamesPreferencesRepository(session_manager)
-                    )
 
-            is_customer_name_preference_set = len(customer_name_preference) > 0
             for customer_name in customer_names:
                 customer_name.created_by = usuario
                 customer_name.created_at = creation_date
 
                 customer_name_repository.customer_name_add(customer_name)
-                if not is_customer_name_preference_set:
-                    customer_name_preference = get_customer_names_preference(customer_name)
-                    is_customer_name_preference_set = True
-                if len(customer_name_preference) > 0:
-                    preference_data = {
-                        "customer_names_preference_id": uuid7(),
-                        "customer_name_id": customer_name_preference[0],
-                        "customer_id": customer_name_preference[1],
-                        "subsidiary_id": customer_name_preference[2],
-                        "created_by": usuario,
-                        "created_at": creation_date,
-                    }
-                    customer_names_preference = (
-                        CustomerNamesPreferences(**preference_data)
-                    )
-                    customer_names_preference_repo.customer_name_preference_add(
-                        customer_names_preference
-                    )
-                    customer_name_preference = []
+
+            customer_name_preference_repo = CustomerNamesPreferencesRepository(
+                session_manager
+            )
+            for preference in customer_names_preference:
+                data_preference = CustomerNamesPreferences(**preference)
+                data_preference.customer_names_preference_id = uuid7()
+                data_preference.created_by = usuario
+                data_preference.created_at = creation_date
+                customer_name_preference_repo.customer_name_preference_add(data_preference)
 
             
             customer_name_regimen_repo = CustomerNameRegimenRepository(
