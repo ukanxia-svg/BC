@@ -1282,13 +1282,14 @@ def document_cancellation(data, context):
         match (data.get("cancellation_type")):
             case "SUST":
                 for r in result:
+                    logger.info("RESPONDE DE R ", r)
+                    logger.info(r)
                     electronic_postmark = electronic_postmark_repository.generate_electronic_postmark_data(
                         # data.get("general_cancellation_data").get("document_uuid"),
                         r.get("uuid_postmark"),
                         data.get("interfactura_cancellation_data").get("type_doc_uuid"),
                         "BAJA"
                     )
-                    logger.info("RESPONDE DE R ", r)
                     logger.info(r)
                     data["general_cancellation_data"]["request_id"] = electronic_postmark[0]["tracking_folio"]
                     data["general_cancellation_data"]["electronic_postmark_id"] = electronic_postmark[0]["electronic_postmark_id"]
