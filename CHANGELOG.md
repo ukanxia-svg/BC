@@ -1,3 +1,9 @@
+## 0.125.31 (2024-12-06)
+
+### Fix
+
+- **comentar-codigo-erroneo-octavio**: error octavio
+
 ## 0.125.30 (2024-12-06)
 
 ### Fix
