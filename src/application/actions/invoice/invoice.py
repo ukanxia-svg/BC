@@ -1281,10 +1281,13 @@ def document_cancellation(data, context):
             case "SUST":
                 for r in result:
                     electronic_postmark = electronic_postmark_repository.generate_electronic_postmark_data(
-                        data.get("general_cancellation_data").get("document_uuid"),
+                        # data.get("general_cancellation_data").get("document_uuid"),
+                        r.get("uuid_postmark"),
                         data.get("interfactura_cancellation_data").get("type_doc_uuid"),
                         "BAJA"
                     )
+                    logger.info("RESPONDE DE R ", r)
+                    logger.info(r)
                     data["general_cancellation_data"]["request_id"] = electronic_postmark[0]["tracking_folio"]
                     data["general_cancellation_data"]["electronic_postmark_id"] = electronic_postmark[0]["electronic_postmark_id"]
                     data["interfactura_cancellation_data"]["sat_uuid"] = r["uuid_postmark"]
@@ -1337,7 +1340,7 @@ def set_uncollectible(data, context):
 
     return Ok(response)
 
-@register_action("billing-collect.document.force.cancellation.in")
+@register_action("billing-collect.document.force-cancellation.in")
 def force_cancel_document(data, context):
     with SessionManager() as session_manager:
         match data.get("interfactura_cancellation_data").get("type_doc_uuid"):
