@@ -1,3 +1,15 @@
+## 0.125.34 (2024-12-06)
+
+### Fix
+
+- se eliminan todas las RS/direcciones preferentes antes de insertar una nueva
+- se corrige la creacion / actualizacion de razon social para cliente padre
+
+### Refactor
+
+- se re implementa la forma de crear razones sociales preferentes en cliente hijo
+- se vuelve a implementar la forma de generar las RS preferentes en el cliente padre
+
 ## 0.125.33 (2024-12-06)
 
 ### Fix
