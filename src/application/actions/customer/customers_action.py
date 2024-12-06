@@ -265,7 +265,7 @@ def customer_name_with_regimen_create(information, context):
             customer_name = information["customer_name"]
             usuario = customer_name.get("created_by", context["email"])
             creation_time = customer_name.get("created_at", pendulum.now(tz=TZ))
-            customer_names_preference = information.get("preference", False)
+            customer_names_preference = customer_name.get("preference", False)
             customer_name_regimen = information["customer_name_regimen"]
 
             if "name" in customer_name:
@@ -338,7 +338,7 @@ def customer_name_with_regimen_update(information, context):
             usuario = customer_name.get("updated_by", context["email"])
             update_time = customer_name.get("updated_at", pendulum.now(tz=TZ))
             customer_name_regimen = information["customer_name_regimen"]
-            customer_names_preference = information.get("preference", False)
+            customer_names_preference = customer_name.get("preference", False)
 
             if "name" in customer_name:
                 customer_name["customer_name"] = customer_name.pop("name")
@@ -435,7 +435,7 @@ def customer_address_create(information, context):
             )
             is_first_entry = customer_address_repository.customer_address_add(data_customer_address)
 
-            if customer_address_preference or is_first_entry:
+            if customer_address_preference == 'true' or is_first_entry:
                 customer_address_preference_repo = CustomerAddressPreferenceRepository(session_manager)
                 preference_data = {
                     "customer_address_preference_id": uuid7(),

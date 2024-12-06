@@ -905,66 +905,28 @@ class CustomerNamesPreferencesRepository:
         self.session_manager = session_manager
 
     def customer_name_preference_add(self, customer_name_preferences: CustomerNamesPreferences):
-        query = select(CustomerNamesPreferences).where(
+        query = delete(CustomerNamesPreferences).where(
             and_(
                 CustomerNamesPreferences.customer_id == customer_name_preferences.customer_id,
                 CustomerNamesPreferences.subsidiary_id == customer_name_preferences.subsidiary_id
             )
         )
-        try:
-            exist_customer_name_preference = self.session_manager.session.exec(query).one_or_none()
-        except Exception:
-            raise Exception("El cliente tiene mas de una razon social preferente en la sucursal ingresada")
-        if exist_customer_name_preference:
-            query = update(CustomerNamesPreferences).where(
-                and_(
-                    CustomerNamesPreferences.customer_id == customer_name_preferences.customer_id,
-                    CustomerNamesPreferences.subsidiary_id == customer_name_preferences.subsidiary_id
-                )
-            ).values(
-                customer_names_preference_id = customer_name_preferences.customer_names_preference_id,
-                customer_id = customer_name_preferences.customer_id,
-                customer_name_id = customer_name_preferences.customer_name_id,
-                subsidiary_id = customer_name_preferences.subsidiary_id,
-                updated_by = customer_name_preferences.updated_by,
-                updated_at = customer_name_preferences.updated_at
-            )
-            self.session_manager.session.execute(query)
-        else:
-            self.session_manager.session.add(customer_name_preferences)
+        self.session_manager.session.execute(query)
+        self.session_manager.session.add(customer_name_preferences)
 
 class CustomerAddressPreferenceRepository:
     def __init__(self, session_manager) -> None:
         self.session_manager = session_manager
 
     def customer_adress_preference_add(self, customer_address_preference: CustomerAddressPreference):
-        try:
-            query = select(CustomerAddressPreference).where(
-                and_(
-                    CustomerAddressPreference.customer_name_id == customer_address_preference.customer_name_id,
-                    CustomerAddressPreference.subsidiary_id == customer_address_preference.subsidiary_id
-                )
+        query = delete(CustomerAddressPreference).where(
+            and_(
+                CustomerAddressPreference.customer_name_id == customer_address_preference.customer_name_id,
+                CustomerAddressPreference.subsidiary_id == customer_address_preference.subsidiary_id
             )
-            exist_customer_address_preference = self.session_manager.session.exec(query).one_or_none()
-        except Exception:
-            raise Exception("El cliente tiene mas de una direccion preferente para la razon social ingresada")
-        if exist_customer_address_preference:
-            query = update(CustomerAddressPreference).where(
-                and_(
-                    CustomerAddressPreference.customer_name_id == customer_address_preference.customer_name_id,
-                    CustomerAddressPreference.subsidiary_id == customer_address_preference.subsidiary_id
-                )
-            ).values(
-                customer_address_preference_id = customer_address_preference.customer_address_preference_id,
-                customer_name_id = customer_address_preference.customer_name_id,
-                customer_address_id = customer_address_preference.customer_address_id,
-                subsidiary_id = customer_address_preference.subsidiary_id,
-                updated_by = customer_address_preference.updated_by,
-                updated_at = customer_address_preference.updated_at
-            )
-            self.session_manager.session.execute(query)
-        else:
-            self.session_manager.session.add(customer_address_preference)
+        )
+        self.session_manager.session.execute(query)
+        self.session_manager.session.add(customer_address_preference)
 
 
 class CustomerAccountRepository:
