@@ -38,7 +38,6 @@ def get_customer_names_preference(customer_names_list):
     
     return customer_name_preference_list
 
-# cliente creado
 @register_action("negotiation.customer-clone-integration.created")
 def customer_clone_create_in(information, context):
         try:
@@ -115,7 +114,6 @@ def customer_clone_create_in(information, context):
         logger.info(f"request_id: {context['request_id']} - sending response: {response}")
         return Ok(response)
 
-# cliente actualizado
 @register_action("negotiation.customer-clone-integration.updated")
 def customer_update(information, context):
     try:
@@ -165,7 +163,6 @@ def customer_update(information, context):
     logger.info(f"request_id: {context['request_id']} - sending response: SUCCESS: {response}")
     return Ok(response)
 
-# razon social creada
 @register_action("negotiation.customer-name-clone-integration.created")
 def customer_name_clone_create(information, context):
     try:
@@ -220,7 +217,6 @@ def customer_name_clone_create(information, context):
     logger.info(f"request_id: {context['request_id']} - sending response: SUCCESS: {response}")
     return Ok(response)
 
-# razon social actualizada 
 @register_action("negotiation.customer-name-clone-integration.updated")
 def customer_name_clone_update(information, context):
     try:
@@ -270,7 +266,6 @@ def customer_name_clone_update(information, context):
     logger.info(f"request_id: {context['request_id']} - sending response: SUCCESS: {response}")
     return Ok(response)
 
-# direccion nueva
 @register_action("negotiation.customer-address-clone-integration.created")
 def customer_address_create(information, context):
     try:
@@ -312,7 +307,6 @@ def customer_address_create(information, context):
     logger.info(f"request_id: {context['request_id']} - sending response: SUCCESS: {response}")
     return Ok(response)
 
-# direccion actualizada
 @register_action("negotiation.customer-address-clone-integration.updated")
 def customer_address_update(information, context):
     try:
