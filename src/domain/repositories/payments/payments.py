@@ -557,6 +557,15 @@ class RelationshipPaymentInvoiceRepository:
             Facturas.PENDIENTE_DE_PAGO.value,
         ]
 
+
+        init, end =  formattedStartEndDate(_filterpaymentinvoice.date_init, _filterpaymentinvoice.date_end)      
+        if (_filterpaymentinvoice.date_init and _filterpaymentinvoice.date_end):  
+            date_invoice = f"\"{SCHEMA_BILLING}\".invoices.date_invoice between '{init}'  and '{end}'"
+        elif _filterpaymentinvoice.date_init:
+            date_invoice = f"\"{SCHEMA_BILLING}\".invoices.date_invoice >= '{init}'"
+        elif _filterpaymentinvoice.date_end:
+            date_invoice = f"\"{SCHEMA_BILLING}\".invoices.date_invoice <= '{end}'"
+
         stmt_amount_related_invoice = (
             select(
                 PaymentInvoice.invoice_id,
@@ -575,6 +584,9 @@ class RelationshipPaymentInvoiceRepository:
                 ),
             )
             .select_from(PaymentInvoice)
+            .join(Invoice, and_(
+                Invoice.invoice_id == PaymentInvoice.invoice_id,
+                text(date_invoice)))
             .join(
                 cat_conversion_type,
                 PaymentInvoice.cat_conversion_type_id
