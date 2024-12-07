@@ -1,3 +1,10 @@
+## 0.125.36 (2024-12-07)
+
+### Fix
+
+- correccion de update de customer_accounts
+- se ignora el regimen fiscal de la compañia replicada desde system
+
 ## 0.125.35 (2024-12-07)
 
 ### Fix
