@@ -1,3 +1,9 @@
+## 0.125.35 (2024-12-07)
+
+### Fix
+
+- fix para generar nueva version con protobus actualizado
+
 ## 0.125.34 (2024-12-06)
 
 ### Fix
