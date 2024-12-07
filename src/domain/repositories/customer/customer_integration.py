@@ -78,17 +78,9 @@ class CustomerAccountsIntegrationRepository:
         self.session_manager.session.flush()
 
     def customer_account_integration_update(self, customer_account: CustomerAccountsIntegration):
-        query = update(CustomerAccountsIntegration).where(CustomerAccountsIntegration.customer_account_integration_id == customer_account.customer_account_integration_id).values(
-            account_group_sap_id=customer_account.account_group_sap_id,
-            customer_integration_id=customer_account.customer_integration_id,
-            account_sap=customer_account.account_sap,
-            associated_account=customer_account.associated_account,
-            object_status_id=customer_account.object_status_id,
-            updated_by=customer_account.updated_by,
-            updated_at=customer_account.updated_at
-        )
+        query = delete(CustomerAccountsIntegration).where(CustomerAccountsIntegration.customer_integration_id == customer_account.customer_integration_id)
         self.session_manager.session.execute(query)
-        self.session_manager.session.flush()
+        self.session_manager.session.add(customer_account)
 
 class SharedCustomerIntegrationRepository:
     def __init__(self, session_manager) -> None:
