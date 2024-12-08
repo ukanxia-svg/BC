@@ -343,7 +343,7 @@ def create_data_set_send(
             )
 
             generalPublic = DataGeneralCreditNotes(
-                meses=meses_entity.short_name,
+                meses=meses_entity.meses_sat,
                 perioricidad=perioricidad_entity.periodicidad_sat,
                 year=credit_note_general_public.get("year"),
             )
