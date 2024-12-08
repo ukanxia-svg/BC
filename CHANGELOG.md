@@ -1,3 +1,9 @@
+## 0.125.38 (2024-12-08)
+
+### Fix
+
+- se corrige error de campo al acualizar pagares de integracion
+
 ## 0.125.37 (2024-12-08)
 
 ### Fix
