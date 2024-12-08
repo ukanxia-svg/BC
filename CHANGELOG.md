@@ -1,3 +1,9 @@
+## 0.125.37 (2024-12-08)
+
+### Fix
+
+- **CU-86dvc9311_Fix-Consulta-Factura-Pagos_SAMP**: Se añade el rango de fechas para las facturas aplicadas
+
 ## 0.125.36 (2024-12-07)
 
 ### Fix
