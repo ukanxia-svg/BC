@@ -1579,20 +1579,20 @@ def verify_incoming_amount_in_payments(
 def verify_result_invoice(data, relationship_payment_invoice, invoice_id):
     payment_amount_available = True
 
-    subtotal_invoice, amount_total_invoice = (
+    total_invoice, related_amount_invoice = (
         relationship_payment_invoice.verify_available_invoice(invoice_id)
     )
 
-    subtotal_invoice = float(subtotal_invoice)
-    amount_total_invoice = float(amount_total_invoice)
+    total_invoice = float(total_invoice)
+    related_amount_invoice = float(related_amount_invoice)
 
     if data.exist_exchange_rate:
 
         amount_to_relate_payment = round(
-            float(subtotal_invoice - amount_total_invoice), 2
+            float(total_invoice - related_amount_invoice), 2
         )
 
-        if subtotal_invoice and amount_total_invoice:
+        if total_invoice and related_amount_invoice:
             if (
                 amount_to_relate_payment
                 >= DecimalsLimits.LEFT_LIMIT_ALLOWED_FOR_EXCHANGE_RATE.value
@@ -1603,10 +1603,10 @@ def verify_result_invoice(data, relationship_payment_invoice, invoice_id):
     else:
 
         amount_to_relate_payment = round(
-            float(subtotal_invoice - amount_total_invoice), 2
+            float(total_invoice - related_amount_invoice), 2
         )
 
-        if subtotal_invoice and amount_total_invoice:
+        if total_invoice and related_amount_invoice:
             if (
                 amount_to_relate_payment >= DecimalsLimits.LEFT_LIMIT_ALLOWED.value
                 and amount_to_relate_payment <= DecimalsLimits.RIGHT_LIMIT_ALLOWED.value

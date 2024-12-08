@@ -13,6 +13,7 @@ from domain.entities.catalogs.cat_conversion_type import cat_conversion_type
 from domain.entities.catalogs.subsidiary_companies import SubsidiaryCompanies
 from domain.entities.companies.subsidiary import Subsidiaries
 from domain.entities.contracts.contracts import Contract
+from domain.entities.credit.credit import CreditNoteInvoice
 from domain.entities.customers.customers import Customers
 from domain.entities.customers.customers_integration import CustomersIntegration
 from domain.entities.integration.payment_receipt import PaymentReceipt
@@ -573,7 +574,7 @@ class RelationshipPaymentInvoiceRepository:
                     func.sum(
                         (
                             text(
-                                "(SELECT CASE WHEN cat_conversion_type.operation='*' THEN payment_invoice.amount_related / payment_invoice.exchange_rate WHEN cat_conversion_type.operation='/' THEN payment_invoice.amount_related * payment_invoice.exchange_rate ELSE payment_invoice.amount_related END)"
+                                "(SELECT CASE WHEN cat_conversion_type.operation='*' THEN coalesce(payment_invoice.amount_total, 1) / coalesce(payment_invoice.exchange_rate, 1) WHEN cat_conversion_type.operation='/' THEN coalesce(payment_invoice.amount_total, 1) * coalesce(payment_invoice.exchange_rate, 1) ELSE payment_invoice.amount_total END)"
                             )
                         )
                     ),
@@ -762,7 +763,7 @@ class RelationshipPaymentInvoiceRepository:
         stmt_amount_related_payment = (
             select(
                 PaymentInvoice.payment_id,
-                func.coalesce(func.sum(PaymentInvoice.amount_related), 0).label(
+                func.coalesce(func.sum(PaymentInvoice.amount_total), 0).label(
                     "amount_related"
                 ),
                 func.coalesce(func.sum(PaymentInvoice.financial_expense), 0).label(
@@ -1105,14 +1106,13 @@ class RelationshipPaymentInvoiceRepository:
     def verify_available_invoice(self, invoice_id: str):
 
         try:
-
             stmt_amount_related_invoices = (
                 select(
                     PaymentInvoice.invoice_id,
                     func.sum(
                         (
                             text(
-                                "(SELECT CASE WHEN cat_conversion_type.operation='*' THEN payment_invoice.amount_related / payment_invoice.exchange_rate WHEN cat_conversion_type.operation='/' THEN payment_invoice.amount_related * payment_invoice.exchange_rate ELSE payment_invoice.amount_related END)"
+                                "(SELECT CASE WHEN cat_conversion_type.operation='*' THEN coalesce(payment_invoice.amount_related, 1) / coalesce(payment_invoice.exchange_rate, 1) WHEN cat_conversion_type.operation='/' THEN coalesce(payment_invoice.amount_related, 1) * coalesce(payment_invoice.exchange_rate, 1) ELSE payment_invoice.amount_related END)"
                             )
                         )
                     ).label("amount_related"),
@@ -1131,15 +1131,37 @@ class RelationshipPaymentInvoiceRepository:
                 .subquery()
             )
 
-            stmt = select(
-                Invoice.invoice_id,
-                func.coalesce(Invoice.subtotal, 0),
-                func.coalesce(stmt_amount_related_invoices.c.amount_related, 0)
-                + func.coalesce(stmt_amount_related_invoices.c.financial_expense, 0),
-            ).join(
-                stmt_amount_related_invoices,
-                Invoice.invoice_id == stmt_amount_related_invoices.c.invoice_id,
-                isouter=True,
+            stmt_amount_related_credit_notes = (
+                select(
+                    CreditNoteInvoice.invoice_id,
+                    func.coalesce(func.sum(CreditNoteInvoice.total_related), 0).label("amount_related")
+                )
+                .group_by(CreditNoteInvoice.invoice_id)
+                .subquery()
+            )
+
+            stmt = (
+                select(
+                    Invoice.invoice_id,
+                    func.coalesce(Invoice.total, 0),
+                    (
+                        func.coalesce(stmt_amount_related_credit_notes.c.amount_related, 0) +
+                        (
+                            func.coalesce(stmt_amount_related_invoices.c.amount_related, 0)
+                            + 
+                            func.coalesce(stmt_amount_related_invoices.c.financial_expense, 0)
+                        )
+                    ),
+                ).join(
+                    stmt_amount_related_invoices,
+                    Invoice.invoice_id == stmt_amount_related_invoices.c.invoice_id,
+                    isouter=True
+                )
+                .join(
+                    stmt_amount_related_credit_notes,
+                    Invoice.invoice_id == stmt_amount_related_credit_notes.c.invoice_id,
+                    isouter=True
+                )
             )
 
             stmt = stmt.where(Invoice.invoice_id == invoice_id)
@@ -1150,9 +1172,9 @@ class RelationshipPaymentInvoiceRepository:
 
                 raise Exception(f"{ErrorMessage.INVOICE_NO_FOUND.value} {invoice_id}")
 
-            invoice_id, subtotal_invoice, amount_total_invoice = result
+            invoice_id, total_invoice, related_amount_invoice = result
 
-            return subtotal_invoice, amount_total_invoice
+            return total_invoice, related_amount_invoice
 
         except Exception as e:
             raise Exception(f"{e}")
