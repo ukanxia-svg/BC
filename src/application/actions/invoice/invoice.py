@@ -426,7 +426,7 @@ def data_send(data, data_invoice, data_invoice_details, data_invoice_fixed, tasa
         output_data["payment_condition"] = data_invoice.payment_condition
         output_data["is_electronic"] = data_invoice.is_electronic
         output_data["days_antiquity"] = data_invoice.days_antiquity
-        output_data["cat_invoice_outer_id_id"] = data_invoice.cat_invoice_outer_id_id
+        output_data["cat_invoice_outer_id_id"] = ''
         output_data['date_maturity'] = data_invoice.date_maturity
         output_data['date_block_customer'] = data_invoice.date_block_customer
         output_data["is_electronic"] = str(output_data["is_electronic"])
@@ -436,7 +436,6 @@ def data_send(data, data_invoice, data_invoice_details, data_invoice_fixed, tasa
         output_data["ieps_amount"] = str(output_data["ieps_amount"])
         output_data["iva_amount_withheld"] = str(output_data["iva_amount_withheld"] )
         output_data["days_antiquity"] = str(output_data["days_antiquity"])
-        output_data["cat_invoice_outer_id_id"]  = str(output_data["cat_invoice_outer_id_id"] )
 
     for out_put_detail in output_data.get('invoice_details'):
         for details in data_invoice_details:
