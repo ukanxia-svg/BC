@@ -1,3 +1,9 @@
+## 0.125.45 (2024-12-09)
+
+### Fix
+
+- **Evento-de-salida:**: invoice.created
+
 ## 0.125.44 (2024-12-09)
 
 ### Fix
