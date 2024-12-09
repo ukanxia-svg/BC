@@ -580,7 +580,6 @@ def create_data_set_send(
                 id, document_type_id
             )
         )
-
         electronic_postmark_transfer = ElectronicPostmarkSendCreditNote(
             cfdi_id=data_electronic_postmark["cfdi_id"],
             electronic_postmark_id=data_electronic_postmark["electronic_postmark_id"],
