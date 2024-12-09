@@ -188,6 +188,7 @@ class ContractRepository:
         logger.info(f"Contracts found: {len(exists_contract)}")
         if exists_contract:
             query = update(Contract).where(Contract.contract_id == data.contract_id).values(
+                name=data.name,
                 short_name=data.short_name,
                 long_name=data.long_name,
                 object_status_id=data.object_status_id,
