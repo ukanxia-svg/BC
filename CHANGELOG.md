@@ -1,3 +1,9 @@
+## 0.125.42 (2024-12-09)
+
+### Fix
+
+- correccion de calculos sansa
+
 ## 0.125.41 (2024-12-09)
 
 ### Fix

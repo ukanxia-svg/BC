@@ -845,7 +845,7 @@ def import_retained_calculations(amount_retained, type_retained, subtotal):
     return 0
 
 def flight_plane_create(
-        data, email, detail: InvoiceDetails, exchange_rate, repository, session_manager
+        data, email, detail: InvoiceDetails, tasa_iva, exchange_rate, repository, session_manager
 ):
     data_flight_plan = FlightPlan(**data)
     cat_sansa_rate_id = data.get("cat_sansa_rate_id")
@@ -883,7 +883,7 @@ def flight_plane_create(
     fact_diferencia_minutes = fact_diferencia.total_seconds() / 60
 
     sum_total_minuts = fact_diferencia_minutes + fact_await_time_minuts
-    amount_minuts_flight = fact_diferencia_minutes * total_minuts
+    amount_minuts_flight = sum_total_minuts * total_minuts
     amount_await_minutes = fact_await_time_minuts * fact_hour_delay
     amount_baggage_kg = fact_baggage_kg * fact_weight
     amount_overnight = fact_overnight * fact_rate_overnight
@@ -895,11 +895,11 @@ def flight_plane_create(
                                 + amount_luggage
                                 + amount_overnight
                         ) - float(fact_discount)
-    amount_iva = amount_subtotal * 0.16
+    amount_iva = amount_subtotal * tasa_iva
     amount_total = (amount_subtotal + amount_iva) * exchange_rate
 
     try: 
-        data_flight_plan.flight_plan_id = uuid7()
+        data_flight_plan.flight_plan_id = data_flight_plan.flight_plan_id
         data_flight_plan.invoice_id = detail.invoice_id
         data_flight_plan.invoice_detail_id = detail.invoice_detail_id
         detail.subtotal = amount_subtotal
@@ -954,17 +954,19 @@ def invoices_details_insert(
 
                 cost_center= str(details.get("cost_center","0"))
             )
-            repository.insert(detail)
+            
             if details.get("flight_plan"):
                 flight_plane_create(
                     details.get("flight_plan"),
                     email,
                     detail,
+                    tasa_iva,
                     exchange_rate,
                     repository,
                     session_manager
                 )
 
+            repository.insert(detail)
             a_cuenta_terceros = details.get("invoice_cuenta_terceros")
 
             if(details.get("registers_addendas_details")):
