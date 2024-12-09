@@ -1,3 +1,9 @@
+## 0.125.46 (2024-12-09)
+
+### Fix
+
+- se agrega la columna de name para la actualizacion de los contratos
+
 ## 0.125.45 (2024-12-09)
 
 ### Fix
