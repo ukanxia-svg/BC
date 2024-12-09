@@ -83,7 +83,8 @@ class CFDIRepository:
                     res_data.append({
                         "uuid_postmark": electronic_postmark,
                         "company_id": current_document.company_id,
-                        "cat_motivo_cancelacion": cat_motivo_cancelacion.motivocancelacion_sat
+                        "cat_motivo_cancelacion": cat_motivo_cancelacion.motivocancelacion_sat,
+                        "new_uuid_sat_cancel" : document_id_cancel
                     })
 
             return res_data

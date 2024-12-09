@@ -1,3 +1,30 @@
+## 0.125.40 (2024-12-09)
+
+### Fix
+
+- **CU-86dvc91fz_Ajuste-Pagos-Nueva-Aplicacion_SAMP**: Se reraliza la aplicaci´+on de pago factura por totales
+- **CU-86dvc91fz_Ajuste-Pagos-Nueva-Aplicacion_SAMP**: Aplicación de Pago Validaciones de saldo Factura
+- **CU-86dvc91fz_Ajuste-Pagos-Nueva-Aplicacion_SAMP**: Ajuste Consulta facturas apliación pago
+
+## 0.125.39 (2024-12-08)
+
+### Fix
+
+- **sustitucion**: sustitucion
+- **ajuste-para-sustitucion-con-canclacion**: sustitucion con cancelacion
+
+## 0.125.38 (2024-12-08)
+
+### Fix
+
+- se corrige error de campo al acualizar pagares de integracion
+
+## 0.125.37 (2024-12-08)
+
+### Fix
+
+- **CU-86dvc9311_Fix-Consulta-Factura-Pagos_SAMP**: Se añade el rango de fechas para las facturas aplicadas
+
 ## 0.125.36 (2024-12-07)
 
 ### Fix
