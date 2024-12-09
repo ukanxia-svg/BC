@@ -1,3 +1,47 @@
+## 0.125.39 (2024-12-08)
+
+### Fix
+
+- **sustitucion**: sustitucion
+- **ajuste-para-sustitucion-con-canclacion**: sustitucion con cancelacion
+
+## 0.125.38 (2024-12-08)
+
+### Fix
+
+- se corrige error de campo al acualizar pagares de integracion
+
+## 0.125.37 (2024-12-08)
+
+### Fix
+
+- **CU-86dvc9311_Fix-Consulta-Factura-Pagos_SAMP**: Se añade el rango de fechas para las facturas aplicadas
+
+## 0.125.36 (2024-12-07)
+
+### Fix
+
+- correccion de update de customer_accounts
+- se ignora el regimen fiscal de la compañia replicada desde system
+
+## 0.125.35 (2024-12-07)
+
+### Fix
+
+- fix para generar nueva version con protobus actualizado
+
+## 0.125.34 (2024-12-06)
+
+### Fix
+
+- se eliminan todas las RS/direcciones preferentes antes de insertar una nueva
+- se corrige la creacion / actualizacion de razon social para cliente padre
+
+### Refactor
+
+- se re implementa la forma de crear razones sociales preferentes en cliente hijo
+- se vuelve a implementar la forma de generar las RS preferentes en el cliente padre
+
 ## 0.125.33 (2024-12-06)
 
 ### Fix

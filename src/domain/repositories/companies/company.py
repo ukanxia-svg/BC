@@ -307,7 +307,6 @@ class CompanyRepository(BaseRepository):
             zip_code=company.zip_code,
             issuing_company_id=company.issuing_company_id,
             ri=company.ri,
-            regimen_fiscal_id=company.regimen_fiscal_id,
             cat_business_line_id = company.cat_business_line_id,
             updated_by = company.updated_by,
             updated_at = company.updated_at

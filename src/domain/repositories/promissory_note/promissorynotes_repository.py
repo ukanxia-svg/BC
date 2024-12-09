@@ -51,7 +51,7 @@ class PromissoryNoteRepository:
         ).values(
             contract_id = promissory_note.contract_id,
             object_status_id = promissory_note.object_status_id,
-            promisory_note_type_id = promissory_note.promissory_note_type_id,
+            promissory_note_type_id = promissory_note.promissory_note_type_id,
             tax_id = promissory_note.tax_id,
             amount = promissory_note.amount,
             tax_amount = promissory_note.tax_amount,

@@ -1,5 +1,5 @@
 from typing import List
-from sqlalchemy import and_, update
+from sqlalchemy import and_, delete, update
 from sqlalchemy.orm.exc import NoResultFound
 from sqlmodel import select
 from domain.entities.catalogs.cat_cities import CatCities
@@ -78,17 +78,9 @@ class CustomerAccountsIntegrationRepository:
         self.session_manager.session.flush()
 
     def customer_account_integration_update(self, customer_account: CustomerAccountsIntegration):
-        query = update(CustomerAccountsIntegration).where(CustomerAccountsIntegration.customer_account_integration_id == customer_account.customer_account_integration_id).values(
-            account_group_sap_id=customer_account.account_group_sap_id,
-            customer_integration_id=customer_account.customer_integration_id,
-            account_sap=customer_account.account_sap,
-            associated_account=customer_account.associated_account,
-            object_status_id=customer_account.object_status_id,
-            updated_by=customer_account.updated_by,
-            updated_at=customer_account.updated_at
-        )
+        query = delete(CustomerAccountsIntegration).where(CustomerAccountsIntegration.customer_integration_id == customer_account.customer_integration_id)
         self.session_manager.session.execute(query)
-        self.session_manager.session.flush()
+        self.session_manager.session.add(customer_account)
 
 class SharedCustomerIntegrationRepository:
     def __init__(self, session_manager) -> None:
@@ -365,56 +357,25 @@ class CustomerNamesIntegrationPreferencesRepository:
         self.session_manager = session_manager
 
     def customer_name_integration_preference_add(self, customer_name_preferences: CustomerNamesIntegrationPreferences):
-        query = select(CustomerNamesIntegrationPreferences).where(
+        query = delete(CustomerNamesIntegrationPreferences).where(
             and_(
                 CustomerNamesIntegrationPreferences.customer_integration_id == customer_name_preferences.customer_integration_id,
                 CustomerNamesIntegrationPreferences.subsidiary_id == customer_name_preferences.subsidiary_id
             )
         )
-        exist_customer_name_preference = self.session_manager.session.exec(query).one_or_none()
-        if exist_customer_name_preference:
-            query = update(CustomerNamesIntegrationPreferences).where(
-                and_(
-                    CustomerNamesIntegrationPreferences.customer_integration_id == customer_name_preferences.customer_integration_id,
-                    CustomerNamesIntegrationPreferences.subsidiary_id == customer_name_preferences.subsidiary_id
-                )
-            ).values(
-                customer_integration_id = customer_name_preferences.customer_integration_id,
-                customer_name_integration_id = customer_name_preferences.customer_name_integration_id,
-                subsidiary_id = customer_name_preferences.subsidiary_id,
-                updated_by = customer_name_preferences.updated_by,
-                updated_at = customer_name_preferences.updated_at
-            )
-            self.session_manager.session.execute(query)
-        else:
-            self.session_manager.session.add(customer_name_preferences)
+        self.session_manager.session.execute(query)
+        self.session_manager.session.add(customer_name_preferences)
 
 class CustomerAddressIntegrationPreferenceRepository:
     def __init__(self, session_manager) -> None:
         self.session_manager = session_manager
 
     def customer_adress_preference_add(self, customer_address_preference: CustomerAddressIntegrationPreference):
-        query = select(CustomerAddressIntegrationPreference).where(
+        query = delete(CustomerAddressIntegrationPreference).where(
             and_(
-                CustomerAddressIntegrationPreference.customer_name_integration_id== customer_address_preference.customer_name_integration_id,
-                CustomerAddressIntegrationPreference.subsidiary_id == customer_address_preference.subsidiary_id,
+                CustomerAddressIntegrationPreference.customer_name_integration_id == customer_address_preference.customer_name_integration_id,
+                CustomerAddressIntegrationPreference.subsidiary_id == customer_address_preference.subsidiary_id
             )
         )
-        exist_customer_address_preference = self.session_manager.session.exec(query).one_or_none()
-        if exist_customer_address_preference:
-            query = update(CustomerAddressIntegrationPreference).where(
-                and_(
-                    CustomerAddressIntegrationPreference.customer_name_integration_id == customer_address_preference.customer_name_integration_id,
-                    CustomerAddressIntegrationPreference.subsidiary_id == customer_address_preference.subsidiary_id
-                )
-            ).values(
-                customer_address_integration_preference_id = customer_address_preference.customer_address_integration_preference_id,
-                customer_name_integration_id = customer_address_preference.customer_name_integration_id,
-                customer_address_integration_id = customer_address_preference.customer_address_integration_id,
-                subsidiary_id = customer_address_preference.subsidiary_id,
-                updated_by = customer_address_preference.updated_by,
-                updated_at = customer_address_preference.updated_at
-            )
-            self.session_manager.session.execute(query)
-        else:
-            self.session_manager.session.add(customer_address_preference)
+        self.session_manager.session.execute(query)
+        self.session_manager.session.add(customer_address_preference)

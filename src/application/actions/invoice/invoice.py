@@ -1254,13 +1254,9 @@ def document_cancellation(data, context):
         invoice_repository = InvoiceRepository(Invoices, session_manager)
         cfdi_repository = CFDIRepository(session_manager)
         electronic_postmark_repository = ElectronicPostmarkRepository(session_manager)
-        credit_note_repository = CreditNoteRepository(session_manager)
-
-        postmark_id = data.get("general_cancellation_data").get("electronic_postmark_id", "")
 
         logger.info(f"data_input", data)
         logger.info(f"data_input", data.get("general_cancellation_data"))
-
 
         match(data.get("interfactura_cancellation_data").get("type_doc_uuid")):
             case DocumentTypes.FACTURA.value:
@@ -1280,30 +1276,28 @@ def document_cancellation(data, context):
 
         match (data.get("cancellation_type")):
             case "SUST":
+                new_uuid_sat_id_cancel_data = []
                 for r in result:
-                    logger.info("RESPONDE DE R ", r)
-                    logger.info("------------------")
-                    logger.info("------------------")
-                    logger.info("------------------")
-                    logger.info("------------------")
+                    
+                    logger.info("RESPONSE DE R ", r)
                     logger.info(r["uuid_postmark"])
                     logger.info("------------------")
-                    logger.info("------------------")
-                    logger.info("------------------")
-
                     logger.info(r)
+
                     electronic_postmark = electronic_postmark_repository.generate_electronic_postmark_data(
-                        data.get("general_cancellation_data").get("document_uuid"),
-                        # r["uuid_postmark"],
+                        r["new_uuid_sat_cancel"], 
                         data.get("interfactura_cancellation_data").get("type_doc_uuid"),
                         "BAJA"
                     )
                     logger.info(r)
-                    data["general_cancellation_data"]["request_id"] = electronic_postmark[0]["tracking_folio"]
-                    data["general_cancellation_data"]["electronic_postmark_id"] = electronic_postmark[0]["electronic_postmark_id"]
+                    data["general_cancellation_data"]["request_id"] = ""
+                    data["general_cancellation_data"]["electronic_postmark_id"] = ""
                     data["interfactura_cancellation_data"]["sat_uuid"] = r["uuid_postmark"]
-                    data["interfactura_cancellation_data"]["cancellation_reason"] = r[
-                        "cat_motivo_cancelacion"] if r["cat_motivo_cancelacion"] else ""
+                    data["interfactura_cancellation_data"]["cancellation_reason"] = r["cat_motivo_cancelacion"] if r["cat_motivo_cancelacion"] else ""
+                    new_uuid_sat_id_cancel_data.append(f"{r['new_uuid_sat_cancel']}|{electronic_postmark[0]['tracking_folio']}|{electronic_postmark[0]['electronic_postmark_id']}")
+
+                data["interfactura_cancellation_data"]["new_uuid_sat"].clear()
+                data["interfactura_cancellation_data"]["new_uuid_sat"].extend(new_uuid_sat_id_cancel_data)
             case _:
                 if data.get("interfactura_cancellation_data").get("new_uuid_sat"):
                     for new_uuid in data.get("interfactura_cancellation_data").get("new_uuid_sat"):
@@ -1447,3 +1441,4 @@ def check_postmark_out(data, context):
         }
         response = document_cancellation(json, context)
         return response
+    
