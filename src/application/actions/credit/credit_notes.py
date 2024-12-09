@@ -86,7 +86,6 @@ def create_credit_note(data, context):
         with SessionManager() as session_manager:
             email = context["email"]
             ieps_amount = 0
-
             credit_note_repository = CreditNoteRepository(session_manager)
             repository = BaseRepository(model=None, session=session_manager.session)
             electronic_postmark_repository = ElectronicPostmarkRepository(
