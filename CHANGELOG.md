@@ -1,3 +1,13 @@
+## 0.125.44 (2024-12-09)
+
+### Fix
+
+- **espacio**: se quita espacio
+- **espacio**: se quita un espacio
+- **espacio**: se quito espacio
+- **stacio**: se quita el espacio
+- **publico-en-general**: se corrige el mes en publico en general
+
 ## 0.125.43 (2024-12-09)
 
 ### Refactor

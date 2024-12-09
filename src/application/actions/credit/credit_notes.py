@@ -86,7 +86,6 @@ def create_credit_note(data, context):
         with SessionManager() as session_manager:
             email = context["email"]
             ieps_amount = 0
-
             credit_note_repository = CreditNoteRepository(session_manager)
             repository = BaseRepository(model=None, session=session_manager.session)
             electronic_postmark_repository = ElectronicPostmarkRepository(
@@ -183,7 +182,6 @@ def create_credit_note(data, context):
                             credit_note_detail_repository.credit_note_detail_add(
                                 credit_note_detail
                             )
-                        
 
                             if data.get("credit_note_invoices"):
                                 for invoice_data in data.get("credit_note_invoices"):
@@ -343,7 +341,7 @@ def create_data_set_send(
             )
 
             generalPublic = DataGeneralCreditNotes(
-                meses=meses_entity.short_name,
+                meses=meses_entity.meses_sat,
                 perioricidad=perioricidad_entity.periodicidad_sat,
                 year=credit_note_general_public.get("year"),
             )
@@ -580,7 +578,6 @@ def create_data_set_send(
                 id, document_type_id
             )
         )
-
         electronic_postmark_transfer = ElectronicPostmarkSendCreditNote(
             cfdi_id=data_electronic_postmark["cfdi_id"],
             electronic_postmark_id=data_electronic_postmark["electronic_postmark_id"],
