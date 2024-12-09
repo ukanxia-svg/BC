@@ -293,8 +293,7 @@ class PaymentRepository:
             Pagos.CREADO_COPAN.value,
             Pagos.SIN_APLICAR_COPAN.value,
             Pagos.TOTALMENTE_APLICADO_COPAN.value,
-            Pagos.PARCIALMENTE_APLICADO_COPAN.value,
-            None,
+            Pagos.PARCIALMENTE_APLICADO_COPAN.value
         ]
 
         if filter_billing.status:
@@ -1182,11 +1181,11 @@ class RelationshipPaymentInvoiceRepository:
     def verify_available_payment(self, payment_id: str):
 
         try:
-
+            print("-----------------")
             stmt_amount_related_payments = (
                 select(
                     PaymentInvoice.payment_id,
-                    func.sum(PaymentInvoice.amount_related).label("amount_related"),
+                    func.sum(PaymentInvoice.amount_total).label("amount_related"),
                     func.sum(PaymentInvoice.financial_expense).label(
                         "financial_expense_related"
                     ),
@@ -1198,8 +1197,7 @@ class RelationshipPaymentInvoiceRepository:
             stmt = select(
                 Payment.payment_id,
                 (
-                    func.coalesce(Payment.subtotal_amount, 0)
-                    + func.coalesce(Payment.financial_expense, 0)
+                    func.coalesce(Payment.total_amount, 0)
                 ),
                 func.coalesce(
                     (stmt_amount_related_payments.c.amount_related),
@@ -1225,11 +1223,11 @@ class RelationshipPaymentInvoiceRepository:
 
             (
                 payment_id,
-                subtotal_payment,
-                amount_total_payment,
+                total_amount,
+                amount_related_payment,
             ) = result
 
-            return subtotal_payment, amount_total_payment
+            return total_amount, amount_related_payment
 
         except Exception as e:
             raise Exception(f"{e}")
@@ -1351,7 +1349,7 @@ class RelationshipPaymentInvoiceRepository:
                     Invoice.total.label("total"),
                     Invoice.subtotal.label("subtotal"),
                     (
-                        func.coalesce(PaymentInvoice.amount_related, 0)
+                        func.coalesce(PaymentInvoice.amount_total, 0)
                         + func.coalesce(PaymentInvoice.financial_expense, 0)
                     ).label("invoice_related_amount"),
                     func.coalesce(PaymentInvoice.exchange_rate, 1).label(
@@ -1501,7 +1499,7 @@ class RelationshipPaymentInvoiceRepository:
                     Payment.created_by,
                     Payment.created_at,
                     Payment.reference_bankfeed,
-                    Payment.subtotal_amount,
+                    Payment.total_amount,
                     Customers.name,
                     Customers.short_name,
                     CatBankingInstitution.short_name.label("bank_short_name"),

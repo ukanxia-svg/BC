@@ -1630,7 +1630,7 @@ class InvoiceBalanceRepository:
         subtotal_payment = 0
         subtotal_relationship = 0
         credit_note_related = select(
-            func.coalesce(func.sum(CreditNoteInvoice.subtotal_related), 0).label(
+            func.coalesce(func.sum(CreditNoteInvoice.total_related), 0).label(
                 "credit_note_related"
             ),
         ).where(CreditNoteInvoice.invoice_id == invoice_id)
@@ -1648,12 +1648,12 @@ class InvoiceBalanceRepository:
             payment_invoice_related
         ).all()
 
-        subtotal_invoice = select(func.coalesce(Invoices.subtotal, 0)).where(
+        total_invoice = select(func.coalesce(Invoices.total, 0)).where(
             Invoices.invoice_id == invoice_id
         )
 
         iva_invoice = (
-            select(CatTaxes.tax_percentage)
+            select(CatTaxes.tax_number)
             .select_from(Invoices)
             .join(CatTaxes, CatTaxes.cat_tax_id == Invoices.iva_cat_taxes_id)
             .where(Invoices.invoice_id == invoice_id)
@@ -1669,8 +1669,8 @@ class InvoiceBalanceRepository:
                 InvoiceFixData.formatted_folio.label("formatted_folio"),
                 Invoices.date_invoice.label("date_invoice"),
                 Invoices.subtotal.label("subtotal"),
+                Invoices.total
             )
-            .select_from(Invoices)
             .join(Customers, Customers.customer_id == Invoices.customer_id)
             .join(Company, Company.company_id == Invoices.company_id)
             .join(InvoiceFixData, InvoiceFixData.invoice_id == Invoices.invoice_id)
@@ -1679,8 +1679,8 @@ class InvoiceBalanceRepository:
 
         invoice_data = self.session_manager.exec(invoice_data).one_or_none()
 
-        subtotal_invoice = self.session_manager.exec(subtotal_invoice).one_or_none()
-        subtotal_payment = 0
+        total_invoice = self.session_manager.exec(total_invoice).one_or_none()
+        total_payment = 0
 
         if payment_invoice_related:
 
@@ -1688,7 +1688,7 @@ class InvoiceBalanceRepository:
 
                 subtotal_relationship = round(
                     (
-                        payment_invoice.amount_related
+                        payment_invoice.amount_total
                         + payment_invoice.financial_expense
                     ),
                     2,
@@ -1717,23 +1717,23 @@ class InvoiceBalanceRepository:
                         case _:
                             subtotal_relationship = subtotal_relationship
 
-                subtotal_payment += subtotal_relationship
+                total_payment += subtotal_relationship
 
         balance = round(
-            float(subtotal_invoice)
-            - (float(subtotal_payment) + float(credit_note_related)),
+            float(total_invoice)
+            - (float(total_payment) + float(credit_note_related)),
             2,
         )
 
-        iva_balance = (iva_invoice * float(balance)) / 100
 
-        total_balance = float(balance) + float(iva_balance)
+        subtotal_balance = float(balance) / (1 + float(iva_invoice))
+        iva_balance = balance - subtotal_balance
 
         data_format = {
-            "balance": balance,
-            "subtotal_invoice": subtotal_invoice,
-            "iva_balance": iva_balance,
-            "total_balance": total_balance,
+            "balance": round(subtotal_balance, 2),
+            "subtotal_invoice": total_invoice,
+            "iva_balance": round(iva_balance, 2),
+            "total_balance": balance,
             "iva_invoice": iva_invoice,
             "customer_name": invoice_data.customer_name,
             "formatted_folio": invoice_data.formatted_folio,
