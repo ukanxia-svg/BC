@@ -1,3 +1,17 @@
+## 0.125.41 (2024-12-09)
+
+### Fix
+
+- se cambia el account_sap por el account_sap_final para la busqueda en consultas de customer y customer integration
+
+## 0.125.40 (2024-12-09)
+
+### Fix
+
+- **CU-86dvc91fz_Ajuste-Pagos-Nueva-Aplicacion_SAMP**: Se reraliza la aplicaci´+on de pago factura por totales
+- **CU-86dvc91fz_Ajuste-Pagos-Nueva-Aplicacion_SAMP**: Aplicación de Pago Validaciones de saldo Factura
+- **CU-86dvc91fz_Ajuste-Pagos-Nueva-Aplicacion_SAMP**: Ajuste Consulta facturas apliación pago
+
 ## 0.125.39 (2024-12-08)
 
 ### Fix
