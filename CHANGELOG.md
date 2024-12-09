@@ -1,3 +1,9 @@
+## 0.125.43 (2024-12-09)
+
+### Refactor
+
+- se agregan logs. investigando causa de update de contratos
+
 ## 0.125.42 (2024-12-09)
 
 ### Fix
