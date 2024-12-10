@@ -1,5 +1,6 @@
 from sqlalchemy import MetaData, select
 from sqlalchemy.orm import aliased
+from sqlmodel import select, and_
 from ..base_repository import BaseRepository
 from domain.entities.catalogs.cat_invoice_operation_class import (
     CatInvoiceOperationClass,
@@ -7,7 +8,7 @@ from domain.entities.catalogs.cat_invoice_operation_class import (
 from domain.entities.catalogs.cat_status import CatStatus
 from domain.entities.catalogs.object_status import ObjectStatus
 from domain.entities.catalogs.cat_invoice_subcategories import CatInvoiceSubTypes
-
+from domain.utils.status_enums import Generico
 
 class CatInvoiceOperationClassRepository(BaseRepository):
     def __init__(self, model, session):
@@ -50,3 +51,32 @@ class CatInvoiceOperationClassRepository(BaseRepository):
 
         results = self.session.execute(stmt).fetchall()
         return results
+    
+    def get_invoice_opration_class_by_filters(self, filter):
+
+        object_status_id = (
+            filter.object_status_id
+            if filter.object_status_id
+            else Generico.ACTIVO.value
+        )
+
+        query = (
+            select(
+                CatInvoiceOperationClass.cat_invoice_operation_class_id,
+                CatInvoiceOperationClass.name,
+                CatInvoiceOperationClass.short_name,
+                CatInvoiceOperationClass.long_name,
+                CatInvoiceOperationClass.cat_invoice_subcategory_id,
+                CatInvoiceOperationClass.object_status_id,
+            )
+            .where( CatInvoiceOperationClass.object_status_id == object_status_id, )
+        )
+
+        if filter.short_name:
+            query = query.where(CatInvoiceOperationClass.short_name == filter.short_name)
+        
+        if filter.cat_invoice_subcategory_id:
+            query = query.where(CatInvoiceOperationClass.cat_invoice_subcategory_id == filter.cat_invoice_subcategory_id)
+
+        return self.session.session.execute(query).first()
+    

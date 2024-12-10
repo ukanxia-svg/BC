@@ -257,3 +257,14 @@ class FilterContractsByContractId(BaseModel):
 
 class FilterInvoicesByContractId(BaseModel):
     contract_id: Union[uuid.UUID, Literal['sin_contrato']] = Field(default=None)
+
+class FilterInvoicesBatch(BaseModel):
+    subsidiary_id: Optional[uuid.UUID] = Field(default=None)
+    cat_type_tax_id: Optional[uuid.UUID] = Field(default=None)
+    tax_number: Optional[float] = Field(default=None)
+    object_status_id: Optional[uuid.UUID] = Field(default=None)
+    cat_invoice_type_id: Optional[uuid.UUID] = Field(default=None)
+    cat_invoice_subcategory_id: Optional[uuid.UUID] = Field(default=None)
+    short_name: Optional[str] = Field(default=None)
+    ri: Optional[str] = Field(default=None)
+    cat_series: Optional[str] = Field(default=None)

@@ -69,6 +69,7 @@ class CatTaxesRepository(BaseRepository):
                 CatTaxes.short_name,
                 CatTaxes.long_name,
                 CatTaxes.object_status_id,
+                CatTaxes.objeto_impuesto,
             )
             .join(SubsidiaryTaxes, CatTaxes.cat_tax_id == SubsidiaryTaxes.cat_tax_id)
             .where(
@@ -81,6 +82,11 @@ class CatTaxesRepository(BaseRepository):
 
         if filter.cat_type_tax_id:
             query = query.where(CatTaxes.cat_type_tax_id == filter.cat_type_tax_id)
+        
+        if filter.tax_number:
+            query = query.where(CatTaxes.tax_number == filter.tax_number)
+            results = self.session.session.execute(query).first()
+            return results
 
         return self.session.session.execute(query).all()
     
