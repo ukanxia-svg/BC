@@ -253,7 +253,7 @@ class Taxes(Enum):
         return obj
     
 class FormaPago(Enum):
-    EXENTO = ("01905718-6b15-74a1-af21-3b40e607b4dd", "EXENTO")
+    POR_DEFINIR = ("01905bd5-9693-7816-a1e3-21afa99842f8", "POR DEFINIR")
     
     def __new__(cls, id, descripcion):
         obj = object.__new__(cls)
