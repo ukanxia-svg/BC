@@ -1,3 +1,9 @@
+## 0.125.47 (2024-12-10)
+
+### Fix
+
+- correccion de flag forzar cancelacion con status env a cancelacion
+
 ## 0.125.46 (2024-12-09)
 
 ### Fix
