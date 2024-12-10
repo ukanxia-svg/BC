@@ -181,7 +181,6 @@ def customer_create_in(information, context):
         return Err(ErrorCode.ERROR_INTEGRITY.value)
 
 
-# cliente actualizado
 @register_action("negotiation.customers.updated")
 def customer_update(information, context):
     try:
@@ -242,7 +241,6 @@ def customer_update(information, context):
         return Err(ErrorCode.ERROR_INTEGRITY.value)
 
 
-# shared customer creado
 @register_action("negotiation.shared-customer.created")
 def shared_customer_create(information, context):
     try:
@@ -258,7 +256,6 @@ def shared_customer_create(information, context):
         logger.error(f"request_id: {context['request_id']} - sending response {e}")
         return Err(ErrorCode.ERROR_INTEGRITY.value)
 
-# razon social creada
 @register_action("negotiation.customer-names-with-regimen.created")
 def customer_name_with_regimen_create(information, context):
         try:
@@ -329,7 +326,6 @@ def customer_name_with_regimen_create(information, context):
             return Err(f"{ErrorCode.ERROR_INTEGRITY.value} - {e}")
 
 
-# customer_name_with_regimen updated
 @register_action("negotiation.customer-names-with-regimen.updated")
 def customer_name_with_regimen_update(information, context):
     try:
@@ -396,7 +392,6 @@ def customer_name_with_regimen_update(information, context):
         logger.error(f"request_id: {context['request_id']} - sending response: {e}")
         return Err(ErrorCode.ERROR_INTEGRITY.value)
 
-# razon social preferente (nueva y actualizar)
 @register_action("negotiation.customer-name-preference.done")
 def customer_name_preference_create(information, context):
     try:
@@ -454,7 +449,6 @@ def customer_address_create(information, context):
         logger.error(f"request_id: {context['request_id']} - sending response: {e}")
         return Err(ErrorCode.ERROR_INTEGRITY.value)
 
-# direccion actualizada
 @register_action("negotiation.customer-address.updated")
 def customer_address_update(information, context):
         try:
@@ -497,8 +491,6 @@ def customer_address_update(information, context):
             return Err(ErrorCode.ERROR_INTEGRITY.value)
 
 
-# direccion preferente nueva
-# direccion preferente actualizada
 @register_action("negotiation.customer-address-preference.done")
 def customer_address_preference(information, context):
     try:

@@ -426,7 +426,7 @@ def data_send(data, data_invoice, data_invoice_details, data_invoice_fixed, tasa
         output_data["payment_condition"] = data_invoice.payment_condition
         output_data["is_electronic"] = data_invoice.is_electronic
         output_data["days_antiquity"] = data_invoice.days_antiquity
-        output_data["cat_invoice_outer_id_id"] = data_invoice.cat_invoice_outer_id_id
+        output_data["cat_invoice_outer_id_id"] = ''
         output_data['date_maturity'] = data_invoice.date_maturity
         output_data['date_block_customer'] = data_invoice.date_block_customer
         output_data["is_electronic"] = str(output_data["is_electronic"])
@@ -436,7 +436,6 @@ def data_send(data, data_invoice, data_invoice_details, data_invoice_fixed, tasa
         output_data["ieps_amount"] = str(output_data["ieps_amount"])
         output_data["iva_amount_withheld"] = str(output_data["iva_amount_withheld"] )
         output_data["days_antiquity"] = str(output_data["days_antiquity"])
-        output_data["cat_invoice_outer_id_id"]  = str(output_data["cat_invoice_outer_id_id"] )
 
     for out_put_detail in output_data.get('invoice_details'):
         for details in data_invoice_details:
@@ -845,7 +844,7 @@ def import_retained_calculations(amount_retained, type_retained, subtotal):
     return 0
 
 def flight_plane_create(
-        data, email, detail: InvoiceDetails, exchange_rate, repository, session_manager
+        data, email, detail: InvoiceDetails, tasa_iva, exchange_rate, repository, session_manager
 ):
     data_flight_plan = FlightPlan(**data)
     cat_sansa_rate_id = data.get("cat_sansa_rate_id")
@@ -883,7 +882,7 @@ def flight_plane_create(
     fact_diferencia_minutes = fact_diferencia.total_seconds() / 60
 
     sum_total_minuts = fact_diferencia_minutes + fact_await_time_minuts
-    amount_minuts_flight = fact_diferencia_minutes * total_minuts
+    amount_minuts_flight = sum_total_minuts * total_minuts
     amount_await_minutes = fact_await_time_minuts * fact_hour_delay
     amount_baggage_kg = fact_baggage_kg * fact_weight
     amount_overnight = fact_overnight * fact_rate_overnight
@@ -895,11 +894,11 @@ def flight_plane_create(
                                 + amount_luggage
                                 + amount_overnight
                         ) - float(fact_discount)
-    amount_iva = amount_subtotal * 0.16
+    amount_iva = amount_subtotal * tasa_iva
     amount_total = (amount_subtotal + amount_iva) * exchange_rate
 
     try: 
-        data_flight_plan.flight_plan_id = uuid7()
+        data_flight_plan.flight_plan_id = data_flight_plan.flight_plan_id
         data_flight_plan.invoice_id = detail.invoice_id
         data_flight_plan.invoice_detail_id = detail.invoice_detail_id
         detail.subtotal = amount_subtotal
@@ -954,17 +953,19 @@ def invoices_details_insert(
 
                 cost_center= str(details.get("cost_center","0"))
             )
-            repository.insert(detail)
+            
             if details.get("flight_plan"):
                 flight_plane_create(
                     details.get("flight_plan"),
                     email,
                     detail,
+                    tasa_iva,
                     exchange_rate,
                     repository,
                     session_manager
                 )
 
+            repository.insert(detail)
             a_cuenta_terceros = details.get("invoice_cuenta_terceros")
 
             if(details.get("registers_addendas_details")):
@@ -1254,13 +1255,9 @@ def document_cancellation(data, context):
         invoice_repository = InvoiceRepository(Invoices, session_manager)
         cfdi_repository = CFDIRepository(session_manager)
         electronic_postmark_repository = ElectronicPostmarkRepository(session_manager)
-        credit_note_repository = CreditNoteRepository(session_manager)
-
-        postmark_id = data.get("general_cancellation_data").get("electronic_postmark_id", "")
 
         logger.info(f"data_input", data)
         logger.info(f"data_input", data.get("general_cancellation_data"))
-
 
         match(data.get("interfactura_cancellation_data").get("type_doc_uuid")):
             case DocumentTypes.FACTURA.value:
@@ -1280,30 +1277,28 @@ def document_cancellation(data, context):
 
         match (data.get("cancellation_type")):
             case "SUST":
+                new_uuid_sat_id_cancel_data = []
                 for r in result:
-                    logger.info("RESPONDE DE R ", r)
-                    logger.info("------------------")
-                    logger.info("------------------")
-                    logger.info("------------------")
-                    logger.info("------------------")
+                    
+                    logger.info("RESPONSE DE R ", r)
                     logger.info(r["uuid_postmark"])
                     logger.info("------------------")
-                    logger.info("------------------")
-                    logger.info("------------------")
-
                     logger.info(r)
+
                     electronic_postmark = electronic_postmark_repository.generate_electronic_postmark_data(
-                        data.get("general_cancellation_data").get("document_uuid"),
-                        # r["uuid_postmark"],
+                        r["new_uuid_sat_cancel"], 
                         data.get("interfactura_cancellation_data").get("type_doc_uuid"),
                         "BAJA"
                     )
                     logger.info(r)
-                    data["general_cancellation_data"]["request_id"] = electronic_postmark[0]["tracking_folio"]
-                    data["general_cancellation_data"]["electronic_postmark_id"] = electronic_postmark[0]["electronic_postmark_id"]
+                    data["general_cancellation_data"]["request_id"] = ""
+                    data["general_cancellation_data"]["electronic_postmark_id"] = ""
                     data["interfactura_cancellation_data"]["sat_uuid"] = r["uuid_postmark"]
-                    data["interfactura_cancellation_data"]["cancellation_reason"] = r[
-                        "cat_motivo_cancelacion"] if r["cat_motivo_cancelacion"] else ""
+                    data["interfactura_cancellation_data"]["cancellation_reason"] = r["cat_motivo_cancelacion"] if r["cat_motivo_cancelacion"] else ""
+                    new_uuid_sat_id_cancel_data.append(f"{r['new_uuid_sat_cancel']}|{electronic_postmark[0]['tracking_folio']}|{electronic_postmark[0]['electronic_postmark_id']}")
+
+                data["interfactura_cancellation_data"]["new_uuid_sat"].clear()
+                data["interfactura_cancellation_data"]["new_uuid_sat"].extend(new_uuid_sat_id_cancel_data)
             case _:
                 if data.get("interfactura_cancellation_data").get("new_uuid_sat"):
                     for new_uuid in data.get("interfactura_cancellation_data").get("new_uuid_sat"):
@@ -1447,3 +1442,4 @@ def check_postmark_out(data, context):
         }
         response = document_cancellation(json, context)
         return response
+    

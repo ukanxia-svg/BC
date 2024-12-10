@@ -94,6 +94,7 @@ class CustomerAccountsIntegration(ModelBase, table=True):
     account_sap: str = Field(default=None)
     associated_account: str = Field(default=None)
     object_status_id: uuid.UUID = Field(default=None)
+    account_sap_final: str = Field(default=None)
 
 class SharedCustomersIntegration(ModelBase, table=True):
     __tablename__ = "shared_customers_integration"

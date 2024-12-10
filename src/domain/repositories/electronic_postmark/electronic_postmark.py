@@ -217,6 +217,6 @@ class ElectronicPostmarkRepository:
         else:
             electronic_postmark.object_status_id = Generico.ACTIVO.value
             self.session_manager.session.add(electronic_postmark)
-        self.session_manager.session.commit()
+        # self.session_manager.session.commit()
 
         return data_electronic_postmark, electronic_next_val

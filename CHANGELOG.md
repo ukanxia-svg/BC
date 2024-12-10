@@ -1,3 +1,83 @@
+## 0.125.46 (2024-12-09)
+
+### Fix
+
+- se agrega la columna de name para la actualizacion de los contratos
+
+## 0.125.45 (2024-12-09)
+
+### Fix
+
+- **Evento-de-salida:**: invoice.created
+
+## 0.125.44 (2024-12-09)
+
+### Fix
+
+- **espacio**: se quita espacio
+- **espacio**: se quita un espacio
+- **espacio**: se quito espacio
+- **stacio**: se quita el espacio
+- **publico-en-general**: se corrige el mes en publico en general
+
+## 0.125.43 (2024-12-09)
+
+### Refactor
+
+- se agregan logs. investigando causa de update de contratos
+
+## 0.125.42 (2024-12-09)
+
+### Fix
+
+- correccion de calculos sansa
+
+## 0.125.41 (2024-12-09)
+
+### Fix
+
+- se cambia el account_sap por el account_sap_final para la busqueda en consultas de customer y customer integration
+
+## 0.125.40 (2024-12-09)
+
+### Fix
+
+- **CU-86dvc91fz_Ajuste-Pagos-Nueva-Aplicacion_SAMP**: Se reraliza la aplicaci´+on de pago factura por totales
+- **CU-86dvc91fz_Ajuste-Pagos-Nueva-Aplicacion_SAMP**: Aplicación de Pago Validaciones de saldo Factura
+- **CU-86dvc91fz_Ajuste-Pagos-Nueva-Aplicacion_SAMP**: Ajuste Consulta facturas apliación pago
+
+## 0.125.39 (2024-12-08)
+
+### Fix
+
+- **sustitucion**: sustitucion
+- **ajuste-para-sustitucion-con-canclacion**: sustitucion con cancelacion
+
+## 0.125.38 (2024-12-08)
+
+### Fix
+
+- se corrige error de campo al acualizar pagares de integracion
+
+## 0.125.37 (2024-12-08)
+
+### Fix
+
+- **CU-86dvc9311_Fix-Consulta-Factura-Pagos_SAMP**: Se añade el rango de fechas para las facturas aplicadas
+
+## 0.125.36 (2024-12-07)
+
+### Fix
+
+- correccion de update de customer_accounts
+- se ignora el regimen fiscal de la compañia replicada desde system
+
+## 0.125.35 (2024-12-07)
+
+### Fix
+
+- fix para generar nueva version con protobus actualizado
+
 ## 0.125.34 (2024-12-06)
 
 ### Fix
