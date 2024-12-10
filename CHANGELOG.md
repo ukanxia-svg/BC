@@ -1,3 +1,37 @@
+## 0.125.46 (2024-12-09)
+
+### Fix
+
+- se agrega la columna de name para la actualizacion de los contratos
+
+## 0.125.45 (2024-12-09)
+
+### Fix
+
+- **Evento-de-salida:**: invoice.created
+
+## 0.125.44 (2024-12-09)
+
+### Fix
+
+- **espacio**: se quita espacio
+- **espacio**: se quita un espacio
+- **espacio**: se quito espacio
+- **stacio**: se quita el espacio
+- **publico-en-general**: se corrige el mes en publico en general
+
+## 0.125.43 (2024-12-09)
+
+### Refactor
+
+- se agregan logs. investigando causa de update de contratos
+
+## 0.125.42 (2024-12-09)
+
+### Fix
+
+- correccion de calculos sansa
+
 ## 0.125.41 (2024-12-09)
 
 ### Fix

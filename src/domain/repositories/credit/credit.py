@@ -65,7 +65,6 @@ class CreditNoteRepository:
         CatTaxesIva = aliased(CatTaxes, name="cat_taxes_iva")
         CatTaxesIeps = aliased(CatTaxes, name="cat_taxes_ieps")
         CatTaxesWithheldIva = aliased(CatTaxes, name="cat_taxes_withheld_iva")
-
         document_type = DocumentTypes.NOTA_CREDITO.value
 
         query = (
@@ -105,6 +104,7 @@ class CreditNoteRepository:
                 ElectronicPostmark.uuid_postmark,
                 ElectronicPostmark.postmark_date,
                 ElectronicPostmark.document_name,
+                ElectronicPostmark.error,
                 CreditNote.iva_cat_taxes_id,
                 CreditNoteDetail.ieps_cat_taxes_id,
                 CreditNoteDetail.withheld_iva_cat_taxes_id,
