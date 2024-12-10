@@ -55,8 +55,35 @@ class ContractsInvoiceRepository(BaseRepository):
 
         print('DATA:', invoice_ids, clientSelected, clientDestination, accountSelected, accountDestination, '\n')
 
+        origin_id = accountSelected if accountSelected else clientSelected
+
+        destination_id = accountDestination if accountDestination else clientDestination
+
+        rfc_origin_q = self.session_manager.session.query(InvoiceFixData.rfc).filter(
+            InvoiceFixData.customer_id == origin_id,
+            InvoiceFixData.invoice_id.in_(invoice_ids)
+        ).distinct()
+
+        rfc_destination_q = self.session_manager.session.query(InvoiceFixData.rfc).filter(
+            InvoiceFixData.customer_id == destination_id
+        ).distinct()
+    
+
+        rfc_origin = rfc_origin_q.all()
+        rfc_destination = rfc_destination_q.all()
+        
+        print('RFCS', rfc_origin, '=', rfc_destination)
+
+
+        if rfc_origin != rfc_destination:
+            print('NO MATCHING RFC')
+            raise ValueError("Origin and destination RFC do not match.")
+        
         is_origin_contract = contract_origin != 'sin_contrato'
         try:
+        
+            
+
             invoices_to_move = self.session_manager.session.query(Invoices).filter(
                 Invoices.invoice_id.in_(invoice_ids)
             ).all()
@@ -140,6 +167,7 @@ class ContractsInvoiceRepository(BaseRepository):
 
             for invoice_fixed_data in invoice_fixed_data_records:
                 print(f"Processing InvoiceFixData: {invoice_fixed_data.invoice_id}")
+
 
 
                 if invoice_fixed_data.customer_id == clientSelected:
