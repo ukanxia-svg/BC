@@ -1,3 +1,9 @@
+## 0.125.48 (2024-12-10)
+
+### Fix
+
+- **se-pasó-el-cat_invoive_outer_id-como**: Nullo en la salida de invoice created
+
 ## 0.125.47 (2024-12-10)
 
 ### Fix
