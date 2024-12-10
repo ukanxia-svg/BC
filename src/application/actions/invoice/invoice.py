@@ -426,7 +426,7 @@ def data_send(data, data_invoice, data_invoice_details, data_invoice_fixed, tasa
         output_data["payment_condition"] = data_invoice.payment_condition
         output_data["is_electronic"] = data_invoice.is_electronic
         output_data["days_antiquity"] = data_invoice.days_antiquity
-        output_data["cat_invoice_outer_id_id"] = ''
+        output_data["cat_invoice_outer_id_id"] = '00000000-0000-0000-0000-000000000000'
         output_data['date_maturity'] = data_invoice.date_maturity
         output_data['date_block_customer'] = data_invoice.date_block_customer
         output_data["is_electronic"] = str(output_data["is_electronic"])
@@ -824,10 +824,10 @@ def create_data_set_send(
 
         DOMAIN_EVENTS["billing-collect.invoice.create.in"][0]["data"] = xml_set.model_dump()
 
-        with NoSQLSessionManager(SCHEMA_BILLING) as session_manager:
-            repository = MongoManger(session_manager)
-            xml_data["date"] = pendulum.now(tz=TZ)
-            repository.insert_one("XML", xml_data)
+        # with NoSQLSessionManager(SCHEMA_BILLING) as session_manager:
+        #     repository = MongoManger(session_manager)
+        #     xml_data["date"] = pendulum.now(tz=TZ)
+        #     repository.insert_one("XML", xml_data)
         
         return electronic_next_val
 

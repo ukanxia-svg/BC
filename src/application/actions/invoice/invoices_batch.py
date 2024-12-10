@@ -4,6 +4,7 @@ import copy
 import uuid
 
 from result import Err, Ok
+from sqlalchemy import null
 from application.actions.custom_action import register_action
 from domain.utils.response_message import OkMessage
 from domain.utils.constants import Subsidiaries , TZ, ErrorCode
@@ -102,11 +103,15 @@ def invoices_batch_create(data, context):
         return Err(errors, details=errors)
 
     #print(json.dumps(normalized_data, indent=4, default=str))
-    mensaje = invoice_batch_get_ids(normalized_data, context)
-    
-    print("\n\nmensaje:> ", mensaje)
+    response = invoice_batch_get_ids(normalized_data, context)
 
-    return Ok((OkMessage.SUCCESSFUL_OPERATION.value, ": ", mensaje))
+    if isinstance(response, Ok):
+        print("Success:", response.value)
+        return Ok(response.value)
+    elif isinstance(response, Err):
+        return Err(f"Error occurred: {response.value}")
+    else:
+        return Err("Finish: Unexpected response type")
 
 def normalize_keys(data):
     """
@@ -167,7 +172,7 @@ def invoice_batch_get_ids(data, context):
     tipoProceso = 1
 
     json_invoices = {}
-    json_invoices.setdefault('data', [])
+    json_invoices.setdefault('invoice', [])
 
     try:
         with SessionManager() as session_manager:
@@ -183,11 +188,14 @@ def invoice_batch_get_ids(data, context):
 
             for row in data.get('data', []):
                 if row and row.get('cc'):
+                    tipoProceso = 1
                     new_row = copy.deepcopy(row)
                     new_row.pop('batchinvoicedetaildata', None)
                     new_row.setdefault('invoice_details', [])
                     new_row.setdefault('invoice_fixed_data', {})
                     new_row.setdefault('invoice_classification', {})
+                    new_row.setdefault('general_public', {})
+                    new_row.setdefault('related_cfdis', {})
                     new_row["invoice_id"] = uuid7()
                     new_row["invoice_fixed_data"]["invoice_fixed_data_id"] = uuid7()
                     new_row["invoice_fixed_data"]["invoice_id"] = new_row.get('invoice_id')
@@ -329,7 +337,10 @@ def invoice_batch_get_ids(data, context):
                             new_row['invoice_fixed_data']['country'] = customer_entity.country
                             new_row['invoice_fixed_data']['country_sat_key'] = customer_entity.sat_key
                             new_row['invoice_fixed_data']['usocfdi_sat'] = row.get('uso_cfdi')
-                            if(customer_entity.customer_id or customer_entity.customer_integration_id or customer_entity.customer_name_id or customer_entity.customer_address_id or customer_entity.cat_regimenfiscal_sat_id):
+                            new_row['invoice_fixed_data']['domicilio'] = ""
+                            if(customer_entity.customer_id and customer_entity.customer_integration_id and customer_entity.customer_name_id and customer_entity.customer_address_id and customer_entity.cat_regimenfiscal_sat_id):
+                                tipoProceso = tipoProceso
+                            else:
                                 tipoProceso = 3
                         else:
                             tipoProceso = 3
@@ -349,7 +360,9 @@ def invoice_batch_get_ids(data, context):
                             new_row['business_area_id'] = company_entity.get("business_area_id")
                             new_row['zip_code_company'] = company_entity.get("zip_code")
                             new_row['regimen_fiscal_emisor_value'] = company_entity.get("regimen_fiscal")
-                            if(company_entity.get("company_id") or company_entity.get("cat_serie_id") or company_entity.get("business_area_id")):
+                            if(company_entity.get("company_id") and company_entity.get("cat_serie_id") and company_entity.get("business_area_id")):
+                                tipoProceso = tipoProceso
+                            else:
                                 tipoProceso = 3
                         else:
                             tipoProceso = 3
@@ -360,12 +373,12 @@ def invoice_batch_get_ids(data, context):
                             new_detail = {}
                             new_detail["invoice_detail_id"] = uuid7()
                             new_detail["decimals"] = '4'
-                            new_detail["quantiy"] = detail.get('cantidad')
+                            new_detail["quantity"] = detail.get('cantidad')
                             new_detail["clave_unidad_value"] = detail.get('medida')
                             new_detail["discount"] = detail.get('descuento')
                             new_detail["producto_servicio_value"] = detail.get('producto')
                             new_detail["unit_price"] = detail.get('precio_unitario')
-                            new_detail["description"] = detail.get('descirpcion')
+                            new_detail["description"] = detail.get('concepto')
                             new_detail["objeto_impuesto"] = objeto_impuesto
                             if detail.get('medida'):
                                 claveUnidad_entity = cat_repository.get_clave_unidad_data_by_clave_unidad(detail['medida'])
@@ -391,6 +404,10 @@ def invoice_batch_get_ids(data, context):
 
                             subtotal += (cantidad * precio_unitario) - descuento
                             descuento_total += descuento
+                            new_detail["unidad_medida_m_u"] = ""
+                            new_detail["iva_amount_withheld"] = "0"
+                            new_detail["ieps_amount"] = "0"
+                            new_detail.setdefault('invoice_cuenta_terceros', {})
                             new_row['invoice_details'].append(new_detail)
                             invoices_batch_detail = InvoicesBatchDetail(**detail )
                             # session_manager.session.merge(invoices_batch_detail)
@@ -407,9 +424,10 @@ def invoice_batch_get_ids(data, context):
                     ]
                     for field in fields_to_remove:
                         new_row.pop(field, None)
-                    json_invoices['data'].append(new_row)
-                    invoices_batch_data = InvoicesBatch(**row )
-                    # session_manager.session.merge(invoices_batch_data)
+                    if (row["tipo_proceso"] == 2):
+                        json_invoices['invoice'].append(new_row)
+                        invoices_batch_data = InvoicesBatch(**row )
+                        # session_manager.session.merge(invoices_batch_data)
             json_result = normalize_keys_json(json_invoices)
             print(json.dumps(json_result, indent=4, default=str))
             # session_manager.session.commit()
@@ -417,21 +435,9 @@ def invoice_batch_get_ids(data, context):
         logger.error(e)
         return Err(ErrorCode.UNEXPECTED_ERROR.value)
 
-    json_result = process_uuids(json_result)
-    json_final = json.dumps(json_result, indent=4)
-    # mensaje = bulid_json_invoice(json_invoices)
-    mensaje = invoice_created(json_final, context)
+    response = invoice_created(json_result, context)
     
-    return mensaje
-
-def process_uuids(obj):
-    if isinstance(obj, dict):
-        return {k: process_uuids(v) for k, v in obj.items()}
-    elif isinstance(obj, list):
-        return [process_uuids(item) for item in obj]
-    elif isinstance(obj, uuid.UUID):
-        return str(obj)
-    return obj
+    return response
 
 def normalize_keys_json(data):
 
