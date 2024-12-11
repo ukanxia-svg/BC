@@ -541,7 +541,7 @@ def create_data_set_send(
             "ivapct": "" if is_exento else str(int(iva_entity.tax_percentage)),
             "forma_pago": forma_pago_entity.formapago_sat if forma_pago_entity else "99",
             "metodo_pago": metodo_pago_entity.short_name,
-            "id_direccion_emision": str(serie_entity.sender_address_id),
+            "id_direccion_emision": replace_none(serie_entity.sender_address_id, ""),
             "serie": serie_entity.short_name,
             "regimen_fiscal_emisor": regimen_fiscal_entity_company.regimenfiscal_sat,
             "domicilio_fiscal_receptor":replace_none(get_zipcode(subsidiary_repository,
