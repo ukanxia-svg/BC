@@ -618,10 +618,6 @@ class CustomerRepository:
                 CatRegimenfiscalSat.cat_regimenfiscal_sat_id == CustomerNamesRegimenIntergation.cat_regimenfiscal_sat_id
             )
             .join(
-                CustomerAccountsIntegration,
-                CustomerAccountsIntegration.customer_integration_id == SharedCustomersIntegration.customer_integration_id,
-            )
-            .join(
                 CustomerAddressIntegrationPreference,
                 and_(
                     CustomerAddressIntegrationPreference.customer_name_integration_id == CustomerNamesIntegration.customer_name_integration_id,
@@ -633,6 +629,10 @@ class CustomerRepository:
                 and_(
                     CustomerAddressIntegration.customer_address_integration_id == CustomerAddressIntegrationPreference.customer_address_integration_id,
                     CustomerAddressIntegration.object_status_id == CustomerAddressStatus.ACTIVO.value)
+            )
+            .join(
+                CustomerAccountsIntegration,
+                CustomerAccountsIntegration.customer_integration_id == SharedCustomersIntegration.customer_integration_id, isouter=True
             )
             .join(
                 CatCountries, CatCountries.cat_country_id == CustomerAddressIntegration.cat_country_id, isouter=True
