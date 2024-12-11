@@ -121,10 +121,11 @@ def create_credit_note(data, context):
                         detail["iva_amount"] = 0
                         data["iva_amount"] = 0
                         detail["iva_amount"] = round(Decimal(detail.get("subtotal", 0)) * Decimal(iva_entity.tax_number), 2)
-                        data["iva_amount"] = round(Decimal(data.get("iva_amount", 0)) + Decimal(detail["iva_amount"]), 2)
+                        data["iva_amount"] += round(Decimal(detail["iva_amount"]), 2)
 
+                        data["subtotal"] = Decimal(data.get("subtotal", 0))
                         detail["subtotal"] = round(Decimal(detail.get("subtotal", 0)), 2)
-                        data["subtotal"] = round(Decimal(data.get("subtotal", 0)) + Decimal(detail["subtotal"]), 2)
+                        data["subtotal"] += round(Decimal(detail["subtotal"]), 2)
 
                         ieps_id = detail.get("ieps_cat_taxes_id", "")
                         ieps_amount = 0
@@ -144,7 +145,7 @@ def create_credit_note(data, context):
                             detail["iva_amount_withheld"] = round(iva_amount_withheld, 2)
                             data["iva_amount_withheld"] += round(Decimal(detail["iva_amount_withheld"]), 2)
                         
-
+                        data["total"] = Decimal(data.get("total", 0))
                         detail["total"] = round(
                                 Decimal(detail["subtotal"]) +
                                 ieps_amount +
@@ -152,7 +153,7 @@ def create_credit_note(data, context):
                                 iva_amount_withheld,
                                 2
                             )
-                        data["total"] = round(Decimal(data.get("total", 0)) + Decimal(detail["total"]), 2)
+                        data["total"] += round(Decimal(detail["total"]), 2)
                         
                         credit_note_detail_repository = CreditNoteDetailRepository(
                             session_manager
@@ -541,7 +542,7 @@ def create_data_set_send(
             "ivapct": "" if is_exento else str(int(iva_entity.tax_percentage)),
             "forma_pago": forma_pago_entity.formapago_sat if forma_pago_entity else "99",
             "metodo_pago": metodo_pago_entity.short_name,
-            "id_direccion_emision": str(serie_entity.sender_address_id),
+            "id_direccion_emision": str(serie_entity.sender_address_id) if serie_entity.sender_address_id is not None else "",
             "serie": serie_entity.short_name,
             "regimen_fiscal_emisor": regimen_fiscal_entity_company.regimenfiscal_sat,
             "domicilio_fiscal_receptor":replace_none(get_zipcode(subsidiary_repository,
