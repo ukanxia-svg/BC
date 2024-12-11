@@ -1,3 +1,14 @@
+## 0.125.50 (2024-12-11)
+
+### Fix
+
+- se corrigen entidades que ya se replicaban desde system
+
+### Refactor
+
+- se agregan warnings cuando no se encuentran los id en los catalogos de direcciones de clientes
+- se colocan los campos de nombres de los contrtatos a mayusculas en la replica
+
 ## 0.125.49 (2024-12-11)
 
 ### Fix
