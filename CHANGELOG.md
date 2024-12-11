@@ -1,3 +1,9 @@
+## 0.125.51 (2024-12-11)
+
+### Fix
+
+- **CU_Fix_Create_Payment_SAMP**: Se ajusta el calculo del pago manual con los totales
+
 ## 0.125.50 (2024-12-11)
 
 ### Fix
