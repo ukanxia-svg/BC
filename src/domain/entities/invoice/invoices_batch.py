@@ -1,87 +1,95 @@
-from datetime import date, datetime
-from typing import TYPE_CHECKING, List, Optional
-
+from typing import List, Optional
 from domain.utils.constants import SCHEMA_BILLING
 from ..base_entity import ModelBase
 from sqlmodel import Field, Relationship
 import uuid
 
-if TYPE_CHECKING:
-    from domain.entities.invoice.invoices import Invoices
-    from domain.entities.catalogs.object_status import ObjectStatus
-
 class InvoicesBatchDetail(ModelBase, table=True):
-    __tablename__ = "invoices_batch_detail"
+    __tablename__ = "invoice_batch_details"
     __table_args__ = {"schema": SCHEMA_BILLING, "extend_existing": True}
     __primary_key_name__ = "invoice_batch_detail_id"
-    invoice_batch_detail_id: uuid.UUID = Field(primary_key=True, default=None)
+
+    invoice_batch_detail_id: uuid.UUID = Field(primary_key=True, default=None, alias="invoice_batch_detail_id")
     invoice_batch_id: uuid.UUID = Field(
-        default=None, foreign_key=f"{SCHEMA_BILLING}.invoices_batch.invoice_batch_id"
+        default=None, alias="invoice_batch_id",
+        foreign_key=f"{SCHEMA_BILLING}.invoices_batch.invoice_batch_id"
     )
-    cat_claveunidad_sat_id: uuid.UUID = Field(default=None)
-    cat_producto_servicio_id: uuid.UUID = Field(default=None)
-    cantidad: Optional[float] = Field(default=None)
-    precio_unitario: Optional[float] = Field(default=None)
-    descuento: Optional[float] = Field(default=None)
-    producto: str = Field(default=None)
-    medida: str = Field(default=None)
-    concepto: str = Field(default=None)
-    created_by: str = Field(default=None)
-    updated_by: str = Field(default=None)
-    created_at: str = Field(default=None)
-    updated_at: str = Field(default=None)
+    process_type: Optional[int] = Field(default=None, alias="process_type")
+    quantity: Optional[float] = Field(default=None, alias="quantity")
+    unit_price: Optional[float] = Field(default=None, alias="unit_price")
+    subtotal: Optional[float] = Field(default=None, alias="subtotal")
+    total: Optional[float] = Field(default=None, alias="total")
+    description: str = Field(default=None, alias="description")
+    iva_amount: Optional[float] = Field(default=None, alias="iva_amount")
+    ieps_amount: Optional[float] = Field(default=None, alias="ieps_amount")
+    iva_amount_withheld: Optional[float] = Field(default=None, alias="iva_amount_withheld")
+    claveunidad_sat: str = Field(default=None, alias="claveunidad_sat")
+    cat_producto_servicio: str = Field(default=None, alias="cat_producto_servicio")
+    ieps_tax_number: Optional[float] = Field(default=None, alias="ieps_tax_number")
+    withheld_iva_tax_number: Optional[float] = Field(default=None, alias="withheld_iva_tax_number")
+    cuenta_predial_numero: str = Field(default=None, alias="cuenta_predial_numero")
+    objeto_impuesto: str = Field(default=None, alias="objeto_impuesto")
+    discount: Optional[float] = Field(default=None, alias="discount")
+    numero_identificacion: Optional[float] = Field(default=None, alias="numero_identificacion")
+    cost_center: Optional[float] = Field(default=None, alias="cost_center")
+    cat_claveunidad_sat_id: uuid.UUID = Field(default=None, alias="cat_claveunidad_sat_id")
+    cat_producto_servicio_id: uuid.UUID = Field(default=None, alias="cat_producto_servicio_id")
+    ieps_cat_taxes_id: uuid.UUID = Field(default=None, alias="ieps_cat_taxes_id")
+    withheld_iva_cat_taxes_id: uuid.UUID = Field(default=None, alias="withheld_iva_cat_taxes_id")
+    created_by: str = Field(default=None, alias="created_by")
+    updated_by: str = Field(default=None, alias="updated_by")
+    created_at: str = Field(default=None, alias="created_at")
+    updated_at: str = Field(default=None, alias="updated_at")
+
     invoices_batch: Optional["InvoicesBatch"] = Relationship(back_populates="batch_invoice_details")
 
 class InvoicesBatch(ModelBase, table=True):
     __tablename__ = "invoices_batch"
     __table_args__ = {"schema": SCHEMA_BILLING, "extend_existing": True}
-    invoice_batch_id: uuid.UUID = Field(primary_key=True, default=None)
-    invoice_id: uuid.UUID = Field(
-        default=None, foreign_key=f"{SCHEMA_BILLING}.invoices.invoice_id"
-    )
-    object_status_id: uuid.UUID = Field(
-        default=None, foreign_key=f"{SCHEMA_BILLING}.object_status.object_status_id"
-    )
-    subsidiary_id: uuid.UUID = Field(default=None)
-    file_name: str = Field(default=None)
-    date_batch: str = Field(default=None)
-    tipo_proceso: Optional[int] = Field(default=None)
-    id_cte: str = Field(default=None)
-    rfc: str = Field(default=None)
-    observaciones: str = Field(default=None)
-    tasa_iva: str = Field(default=None)
-    cc: str = Field(default=None)
-    moneda: str = Field(default=None)
-    forma_pago: str = Field(default=None)
-    cuenta: str = Field(default=None)
-    ri: str = Field(default=None)
-    area: str = Field(default=None)
-    contrato: str = Field(default=None)
-    tipo_cambio: str = Field(default=None)
-    tipo_ingreso: str = Field(default=None)
-    tipo_facturacion: str = Field(default=None)
-    subtipo_facturacion: str = Field(default=None)
-    clase_operacion: str = Field(default=None)
-    cp: str = Field(default=None)
-    solicita_factura: str = Field(default=None)
-    uso_cfdi: str = Field(default=None)
-    metodo_pago: str = Field(default=None)
-    serial_number: str = Field(default=None)
-    cuenta_mayor: str = Field(default=None)
-    cuenta_predial: str = Field(default=None)
-    serie: str = Field(default=None)
-    tasa_iva_retenido: str = Field(default=None)
-    invoice_relacionada: str = Field(default=None)
-    tipo_relacion: str = Field(default=None)
-    referencia_cliente: str = Field(default=None)
-    num_reg_id_trib: str = Field(default=None)
-    tasa_ieps: str = Field(default=None)
-    io_year: str = Field(default=None)
-    io_periodicidad: str = Field(default=None)
-    io_month: str = Field(default=None)
-    rfc_ca: str = Field(default=None)
-    razon_social_ca: str = Field(default=None)
-    regimen_fiscal_ca: str = Field(default=None)
+
+    invoice_batch_id: uuid.UUID = Field(primary_key=True, default=None, alias="invoice_batch_id")
+    subsidiary_id: uuid.UUID = Field(default=None, alias="subsidiary_id")
+    file_name: str = Field(default=None, alias="file_name")
+    invoice_id: uuid.UUID = Field(default=None, alias="invoice_id")
+    tracking_folio: Optional[float] = Field(default=None, alias="tracking_folio")
+    date_batch: str = Field(default=None, alias="date_batch")
+    object_status_id: uuid.UUID = Field(default=None, alias="object_status_id")
+    process_type: Optional[int] = Field(default=None, alias="process_type")
+    customers_short_name: str = Field(default=None, alias="customers_short_name")
+    rfc: str = Field(default=None, alias="rfc")
+    observations: str = Field(default=None, alias="observations")
+    iva_tax_number: Optional[float] = Field(default=None, alias="iva_tax_number")
+    cost_center: str = Field(default=None, alias="cost_center")
+    moneda_short_name: str = Field(default=None, alias="moneda_short_name")
+    formapago_sat: str = Field(default=None, alias="formapago_sat")
+    cuenta: str = Field(default=None, alias="cuenta")
+    ri: str = Field(default=None, alias="ri")
+    business_area_short_name: str = Field(default=None, alias="business_area_short_name")
+    contract_short_name: str = Field(default=None, alias="contract_short_name")
+    exchange_rate: Optional[float] = Field(default=None, alias="exchange_rate")
+    payment_invoice_name: str = Field(default=None, alias="payment_invoice_name")
+    invoice_type_short_name: str = Field(default=None, alias="invoice_type_short_name")
+    invoice_subcat_short_name: str = Field(default=None, alias="invoice_subcat_short_name")
+    invoice_oper_class_short_name: str = Field(default=None, alias="invoice_oper_class_short_name")
+    cp: str = Field(default=None, alias="cp")
+    requesting_user: str = Field(default=None, alias="requesting_user")
+    usocfdi_sat: str = Field(default=None, alias="usocfdi_sat")
+    metodopago_short_name: str = Field(default=None, alias="metodopago_short_name")
+    serial_number: str = Field(default=None, alias="serial_number")
+    cuenta_mayor: str = Field(default=None, alias="cuenta_mayor")
+    cuenta_predial_numero: str = Field(default=None, alias="cuenta_predial_numero")
+    serie_short_name: str = Field(default=None, alias="serie_short_name")
+    related_invoice: str = Field(default=None, alias="related_invoice")
+    tiporelacion_sat: str = Field(default=None, alias="tiporelacion_sat")
+    related_customer: str = Field(default=None, alias="related_customer")
+    identificacion_trib: str = Field(default=None, alias="identificacion_trib")
+    gp_year: Optional[float] = Field(default=None, alias="gp_year")
+    gp_periodicidad_sat: Optional[float] = Field(default=None, alias="gp_periodicidad_sat")
+    gp_meses_sat: Optional[float] = Field(default=None, alias="gp_meses_sat")
+    ct_rfc: str = Field(default=None, alias="ct_rfc")
+    ct_name: str = Field(default=None, alias="ct_name")
+    ct_regimenfiscal_sat: Optional[float] = Field(default=None, alias="ct_regimenfiscal_sat")
+    ct_cp: str = Field(default=None, alias="ct_cp")
     cat_metodopago_sat_id: uuid.UUID = Field(default=None)
     cat_formapago_sat_id: uuid.UUID = Field(default=None)
     cat_moneda_sat_id: uuid.UUID = Field(default=None)
@@ -102,11 +110,9 @@ class InvoicesBatch(ModelBase, table=True):
     iva_cat_taxes_id: uuid.UUID = Field(default=None)
     business_area_id: uuid.UUID = Field(default=None)
     contract_id: uuid.UUID = Field(default=None)
-    cp_ca: str = Field(default=None)
-    created_by: str = Field(default=None)
-    updated_by: str = Field(default=None)
-    created_at: str = Field(default=None)
-    updated_at: str = Field(default=None)
-    batch_invoice_details: List["InvoicesBatchDetail"] = Relationship(
-        back_populates="invoices_batch"
-    )
+    created_by: str = Field(default=None, alias="created_by")
+    updated_by: str = Field(default=None, alias="updated_by")
+    created_at: str = Field(default=None, alias="created_at")
+    updated_at: str = Field(default=None, alias="updated_at")
+
+    batch_invoice_details: List["InvoicesBatchDetail"] = Relationship(back_populates="invoices_batch")

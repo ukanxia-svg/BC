@@ -434,7 +434,7 @@ class CompanyRepository(BaseRepository):
                     CatSeries.company_id == Company.company_id,
                     SubsidiaryCompanies.subsidiary_id == CatSeries.subsidiary_id,
                     CatSeries.cat_document_type_id == DocumentTypes.FACTURA.value,
-                    CatSeries.is_electronic == True,
+                    CatSeries.is_electronic,
                     CatSeries.object_status_id == Generico.ACTIVO.value
                 ),
                 isouter=True

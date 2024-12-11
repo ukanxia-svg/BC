@@ -85,8 +85,6 @@ class CatTaxesRepository(BaseRepository):
         
         if filter.tax_number:
             query = query.where(CatTaxes.tax_number == filter.tax_number)
-            results = self.session.session.execute(query).first()
-            return results
 
         return self.session.session.execute(query).all()
     

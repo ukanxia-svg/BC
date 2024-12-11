@@ -1,19 +1,16 @@
 import json
 import pendulum
 import copy
-import uuid
-
+import re
 from result import Err, Ok
-from sqlalchemy import null
 from application.actions.custom_action import register_action
-from domain.utils.response_message import OkMessage
 from domain.utils.constants import Subsidiaries , TZ, ErrorCode
 from domain.entities.invoice.invoices_batch import InvoicesBatch, InvoicesBatchDetail
-from domain.utils.status_enums import DocumentTypes, Generico, Taxes
+from domain.utils.status_enums import Generico, Taxes
 from uuid_extensions import uuid7
 from infrastructure.session_manager import SessionManager
-
-import re
+from sqlalchemy import update
+from domain.utils.replace_to_str import replace_to_str
 from domain.repositories.base_repository import BaseRepository
 from domain.repositories.catalogs.cat_tax_repository import CatTaxesRepository
 from domain.repositories.catalogs.cat_invoice_subcategories_repository import CatInvoiceSubTypesRepository
@@ -23,25 +20,12 @@ from domain.repositories.catalogs.cat_usocfdi_filter_tax_regime import Cat_usocf
 from domain.repositories.catalogs.catalogs_repository import CatalogsRepository
 from domain.repositories.customer.customers import CustomerRepository
 from domain.entities.catalogs.cat_metodopago_sat import CatMetodoPagoSat
-from domain.entities.catalogs.cat_formapago_sat import CatFormaPagoSat
 from domain.entities.catalogs.cat_moneda_sat import CatMonedaSat
 from domain.entities.catalogs.cat_invoicing_types import CatInvoicingTypes
-from domain.entities.catalogs.cat_taxes import CatTaxes
-from domain.entities.catalogs.cat_invoice_subcategories import CatInvoiceSubTypes
-from domain.entities.catalogs.cat_invoice_operation_class import CatInvoiceOperationClass
 from domain.entities.catalogs.cat_payment_invoice import CatPaymentInvoice
-from domain.entities.catalogs.cat_usocfdi_sat import CatUsocfdiSat
-from domain.entities.catalogs.cat_series import CatSeries
-from domain.entities.catalogs.cat_regimenfiscal_sat import CatRegimenfiscalSat
-from domain.entities.catalogs.cat_meses_sat import CatMesesSat
-from domain.entities.catalogs.cat_periodicidad_sat import CatPeriodicidadSat
-from domain.entities.customers.customers import Customers
-from domain.entities.customers.customers_integration import CustomersIntegration
-from domain.entities.customers.customer_names import CustomerNames
-from domain.entities.customers.customer_address import CustomerAddress
-from domain.entities.companies.company import Company
-from domain.entities.catalogs.business_areas import BusinessAreas
 from domain.entities.filter import FilterInvoicesBatch
+from domain.repositories.electronic_postmark.electronic_postmark import ElectronicPostmarkRepository
+
 from application.actions.invoice.invoice import invoice_created
 
 import logging
@@ -70,13 +54,13 @@ def invoices_batch_create(data, context):
                         try:
                             row["invoice_batch_id"] = newUuid
                             row["object_status_id"] = object_status_id
-                            row["tipo_proceso"] = 1 if row.get('cc') else 0
+                            row["process_type"] = 1 if row.get('cost_center') else 0
                             row["created_at"] = created_at
                             row["date_batch"] = date_batch
                             row["created_by"] = created_by
                             row["subsidiary_id"] = subsidiary_id
                             invoices_batch_data = InvoicesBatch(**row )
-                            # session_manager.session.add(invoices_batch_data)
+                            session_manager.session.add(invoices_batch_data)
                         except Exception as e:
                             errors.append(f"Error al procesar batch: {str(e)}")
                             continue
@@ -88,21 +72,20 @@ def invoices_batch_create(data, context):
                                     detail["created_at"] = created_at
                                     detail["created_by"] = created_by
                                     invoices_batch_detail = InvoicesBatchDetail(**detail )
-                                    # session_manager.session.add(invoices_batch_detail)
+                                    session_manager.session.add(invoices_batch_detail)
                                 except Exception as e:
                                     errors.append(f"Error al procesar batch: {str(e)}")
                                     continue
 
-            # session_manager.session.commit()
+            session_manager.session.commit()
     except Exception as e:
-        session_manager.session.rollback()
         errors.append(f"Error al guardar en la base de datos: {str(e)}")
         return Err(f"Unexpected error: {str(e)}")
     
     if errors:
         return Err(errors, details=errors)
 
-    #print(json.dumps(normalized_data, indent=4, default=str))
+    # print(json.dumps(normalized_data, indent=4, default=str))
     response = invoice_batch_get_ids(normalized_data, context)
 
     if isinstance(response, Ok):
@@ -114,362 +97,393 @@ def invoices_batch_create(data, context):
         return Err("Finish: Unexpected response type")
 
 def normalize_keys(data):
-    """
-    Convierte las claves de un diccionario o lista de diccionarios de camelCase/mayúsculas a snake_case,
-    y maneja casos especiales como `ID -> id_cte`.
-    """
-    import re
 
-    # Mapeo de claves específicas
     special_keys = {
-        "ID": "id_cte",
+        "AREA": "business_area_short_name",
+        "ID": "customers_short_name",
+        "OBSERVACIONES": "observations",
+        "CC": "cost_center",
+        "MONEDA": "moneda_short_name",
         "CUENTAMAYOR": "cuenta_mayor",
-        "CUENTAPREDIAL": "cuenta_predial",
-        "TASA_IVA": "tasa_iva",
-        "FORMA": "forma_pago",
+        "CUENTAPREDIAL": "cuenta_predial_numero",
+        "CONTRATO": "contract_short_name",
+        "TASA_IVA": "iva_tax_number",
+        "FORMA": "formapago_sat",
         "RI": "ri",
-        "TASAIVARETENIDO": "tasa_iva_retenido",
-        "TIPOCAMBIO": "tipo_cambio",
-        "TIPOINGRESO": "tipo_ingreso",
-        "TIPOFACT": "tipo_facturacion",
-        "TIPORELACION": "tipo_relacion",
-        "SUBTIPOFACT": "subtipo_facturacion",
-        "CLASEOPERACION": "clase_operacion",
-        "SOLICITAFACT": "solicita_factura",
-        "USO": "uso_cfdi",
-        "MPAGO": "metodo_pago",
-        "NUMREGIDTRIB": "num_reg_id_trib",
-        "RAZON_CA": "razon_social_ca",
-        "REFCLIENTE": "referencia_cliente",
-        "REGIMEN_CA": "regimen_fiscal_ca",
+        "TASAIVARETENIDO": "withheld_iva_tax_number",
+        "TASA_IEPS": "ieps_tax_number",
+        "TIPOCAMBIO": "exchange_rate",
+        "TIPOINGRESO": "payment_invoice_name",
+        "TIPOFACT": "invoice_type_short_name",
+        "TIPORELACION": "tiporelacion_sat",
+        "SUBTIPOFACT": "invoice_subcat_short_name",
+        "CLASEOPERACION": "invoice_oper_class_short_name",
+        "SOLICITAFACT": "requesting_user",
+        "USO": "usocfdi_sat",
+        "MPAGO": "metodopago_short_name",
+        "NUMREGIDTRIB": "identificacion_trib",
+        "RAZON_CA": "ct_name",
+        "REFCLIENTE": "related_customer",
+        "REGIMEN_CA": "ct_regimenfiscal_sat",
+        "SERIE": "serie_short_name",
         "SERIALNUMBER": "serial_number",
-        "PRECIOUNITARIO": "precio_unitario",
-        "UUID": "invoice_relacionada",
+        "PRECIOUNITARIO": "unit_price",
+        "UUID": "related_invoice",
+        "IO_YER": "gp_year",
+        "IO_PERIODICIDAD": "gp_periodicidad_sat",
+        "IO_MONTH": "gp_meses_sat",
+        "RFC_CA": "ct_rfc",
+        "CP_CA": "ct_cp",
+        "CANTIDAD": "quantity",
+        "PRECIOUNITARIO": "unit_price",
+        "DESCUENTO": "discount",
+        "PRODUCTO": "cat_producto_servicio",
+        "MEDIDA": "claveunidad_sat",
+        "CONCEPTO": "description",
     }
 
     def to_snake_case(key):
-        """Convierte una clave en formato camelCase o PascalCase a snake_case."""
         return re.sub(r"(?<!^)(?=[A-Z])", "", key).lower()
 
     def normalize(item):
-        """Normaliza un solo objeto o lista de objetos."""
         if isinstance(item, dict):
-            # Normaliza claves y valores de un diccionario
             return {
                 special_keys.get(k, to_snake_case(k)): normalize(v) for k, v in item.items()
             }
         elif isinstance(item, list):
-            # Normaliza cada elemento de una lista
             return [normalize(i) for i in item]
         else:
-            # Deja valores escalares sin cambios
             return item
-        
+    
     return normalize(data)
 
+
 def invoice_batch_get_ids(data, context):
-
-    tipoProceso = 1
-
     json_invoices = {}
     json_invoices.setdefault('invoice', [])
+    solicitudes_aceptadas = {}
+    totalPeticiones = len(data.get('data', []))
+    try:
+        with SessionManager() as session_manager:
+            cat_repository = CatalogsRepository(session_manager=session_manager)
 
+            for row in data.get('data', []):
+                if row and row.get('cost_center'):
+                    new_row = copy.deepcopy(row)
+                    new_row = defaultInvoiceJson(new_row)
+                    row, new_row = dataInvoices(row, new_row)
+                    row, new_row = customerCompany(row, new_row)
+                    subtotal = 0
+                    total_discount = 0
+                    iva_tax_number = float(row.get('iva_tax_number', 0.0))
+                    for detail in row.get('batchinvoicedetaildata', []):
+                        if detail:
+                            typeProcessDetail = 2
+                            new_detail = {}
+                            if detail.get('claveunidad_sat'):
+                                claveUnidad_data = cat_repository.get_clave_unidad_data_by_clave_unidad(detail['claveunidad_sat'])
+                                if (claveUnidad_data):
+                                    detail['cat_claveunidad_sat_id'] = claveUnidad_data.cat_claveunidad_sat_id
+                                    new_detail['cat_claveunidad_sat_id'] = claveUnidad_data.cat_claveunidad_sat_id
+                            if detail.get('cat_producto_servicio'):
+                                producto_data = cat_repository.get_productoServicio_data_by_productoServicio(detail['cat_producto_servicio'])
+                                if (producto_data):
+                                    detail['cat_producto_servicio_id'] = producto_data.cat_producto_servicio_id
+                                    new_detail['cat_producto_servicio_id'] = producto_data.cat_producto_servicio_id
+                            if (not(detail['cat_claveunidad_sat_id']) or not(detail['cat_producto_servicio_id'])):
+                                typeProcessDetail = 3
+                            detail['process_type'] = typeProcessDetail
+                            new_detail = detailsData(detail, new_detail)
+                            new_detail["objeto_impuesto"] = new_row["objeto_impuesto"]
+                            detail, subtotalDetail, discount = calculateTotal(detail)
+                            detail['iva_amount'] = detail['subtotal'] * iva_tax_number
+                            detail['total'] = detail['subtotal'] + detail['iva_amount']
+                            subtotal += subtotalDetail - discount
+                            total_discount += discount
+                            new_row = dict(new_row)
+                            new_detail.setdefault('invoice_cuenta_terceros', {})
+                            new_row['invoice_details'].append(new_detail)
+                            invoices_batch_detail = InvoicesBatchDetail(**detail )
+                            session_manager.session.merge(invoices_batch_detail)
+                    new_row["subTotal"] = subtotal
+                    ivaAmount = subtotal * iva_tax_number
+                    new_row["total"] = subtotal + ivaAmount
+                    new_row["discount"] = total_discount
+                    typeProcess = setTypeProcess(row)
+                    row["process_type"] = typeProcess
+                    fields_to_remove = [
+                        "rfc", "formapago_sat", "business_area_short_name", "payment_invoice_name", "invoice_type_short_name",
+                        "usocfdi_sat", "invoice_subcat_short_name", "invoice_oper_class_short_name", "metodopago_short_name", 
+                        "customers_short_name", "invoice_batch_id", "object_status_id", "created_at", "date_batch", "created_by", 
+                        "cp", "objeto_impuesto", "moneda_short_name", "iva_tax_number",  "serie_short_name"
+                    ]
+                    for field in fields_to_remove:
+                        new_row.pop(field, None)
+                    if (row["process_type"] == 2):
+                        solicitudes_aceptadas[row["invoice_batch_id"]] = new_row["invoice_id"]
+                        json_invoices['invoice'].append(new_row)
+                    invoices_batch_data = InvoicesBatch(**row )
+                    session_manager.session.merge(invoices_batch_data)
+            json_result = json_invoices
+            session_manager.session.commit()
+    except Exception as e:
+        logger.error(e, exc_info=True, stack_info=True)
+        return Err(ErrorCode.UNEXPECTED_ERROR.value)
+
+    response = invoice_created(json_result, context)
+    logger.info(response)
+    postmark_repository = ElectronicPostmarkRepository(session_manager=session_manager)
+    if isinstance(response.value, list):
+        folios = [int(msg.split(": ")[1]) for msg in response.value]
+        cfdi = postmark_repository.get_cfdi_id_by_tracking_folio(folios)
+        invoice_ids = [str(invoice.cfdi_id) for invoice in cfdi]
+
+        filtered_solicitudes = { key: value for key, value in solicitudes_aceptadas.items() if str(value) in invoice_ids}
+
+        feedback = {'success': len(folios), 'fail': (totalPeticiones - len(folios))}
+        if (solicitudes_aceptadas and response):
+            update_invoices_batch(filtered_solicitudes)
+        else:
+            return Ok("No one invoices created")
+    else:
+        feedback = "Problema al obtener folio"
+
+    return Ok((folios, feedback))
+
+def update_invoices_batch(solicitudes):
+    with SessionManager() as session_manager:
+        for batch_id, invoice_id in solicitudes.items():
+            print(f"\n batch_id: {batch_id} con  invoice_id: {invoice_id} ") 
+            stmt = (
+                update(InvoicesBatch)
+                .where(InvoicesBatch.invoice_batch_id == batch_id)
+                .values(invoice_id=invoice_id)
+            )
+            session_manager.session.exec(stmt)
+        session_manager.session.commit()
+
+def defaultInvoiceJson(new_row):
+    new_row = dict(new_row)
+    new_row.pop('batchinvoicedetaildata', None)
+    new_row.setdefault('invoice_details', [])
+    new_row.setdefault('invoice_fixed_data', {})
+    new_row.setdefault('invoice_classification', {})
+    new_row.setdefault('general_public', {})
+    new_row.setdefault('related_cfdis', {})
+    new_row["invoice_id"] = uuid7()
+    new_row["invoice_fixed_data"]["invoice_fixed_data_id"] = uuid7()
+    new_row["invoice_fixed_data"]["invoice_id"] = new_row.get('invoice_id')
+    new_row["invoice_classification"]["invoice_classification_id"] = uuid7()
+    new_row["show_address_pdf"] = False
+    new_row["manual_send"] = True
+    new_row["sender_address_id"] = '31'
+    new_row["objeto_impuesto"] = ''
+
+    return new_row
+
+def setTypeProcess(row):
+
+    """
+    Typeprocess se ocupa como bandera en tabla batch_invoice
+    para clasificar si la peticion tiene todos los datos(2) 
+    o si falta algun dato para armar el json(3)
+    """
+
+    columns = {
+        'iva_cat_taxes_id', 'cat_metodopago_sat_id',
+        'cat_formapago_sat_id', 'cat_moneda_sat_id',
+        'cat_usocfdi_sat_id', 'cat_invoice_operation_class_id',
+        'cat_invoice_subcategory_id', 'cat_invoice_type_id',
+        'cat_payment_invoice_id', 'customer_id',
+        'customer_name_id', 'customer_address_id', 'cat_regimenfiscal_sat_id',
+        'company_id', 'cat_serie_id', 'business_area_id'
+    }
+
+    for column in columns:
+        if not row.get(column):
+            return 3
+
+    return 2
+
+def customerData(row, new_row, customer_entity):
+    row['customer_id'] = customer_entity.customer_id
+    if(str(customer_entity.customer_integration_id) != '00000000-0000-0000-0000-000000000000'):
+        row['customer_integration_id'] = customer_entity.customer_integration_id
+    row['customer_name_id'] = customer_entity.customer_name_id
+    row['customer_address_id'] = customer_entity.customer_address_id
+    row['cat_regimenfiscal_sat_id'] = customer_entity.cat_regimenfiscal_sat_id
+    new_row['invoice_fixed_data']['customer_id'] = customer_entity.customer_id
+    new_row['invoice_fixed_data']['customer_name_id'] = customer_entity.customer_name_id
+    new_row['invoice_fixed_data']['customer_address_id'] = customer_entity.customer_address_id
+    new_row['invoice_fixed_data']['cat_regimenfiscal_sat_id'] = customer_entity.cat_regimenfiscal_sat_id
+    new_row['invoice_fixed_data']['regimen_fiscal_value'] = customer_entity.regimenfiscal_sat
+    new_row['invoice_fixed_data']['name'] = customer_entity.customer_name
+    new_row['invoice_fixed_data']['rfc'] = customer_entity.rfc
+    new_row['invoice_fixed_data']['short_name'] = customer_entity.clave_corta
+    new_row['invoice_fixed_data']['locality'] = customer_entity.locality
+    new_row['invoice_fixed_data']['cie_sap'] = customer_entity.cie_sap
+    new_row['invoice_fixed_data']['borough'] = customer_entity.borough
+    new_row['invoice_fixed_data']['state'] = customer_entity.state
+    new_row['invoice_fixed_data']['street'] = customer_entity.street
+    new_row['invoice_fixed_data']['neighborhood'] = customer_entity.neighborhood
+    new_row['invoice_fixed_data']['cp'] = customer_entity.zip_code
+    new_row['invoice_fixed_data']['outdoor_number'] = customer_entity.outdoor_number
+    new_row['invoice_fixed_data']['indoor_number'] = customer_entity.indoor_number
+    new_row['invoice_fixed_data']['country'] = customer_entity.country
+    new_row['invoice_fixed_data']['country_sat_key'] = customer_entity.sat_key
+    new_row['invoice_fixed_data']['usocfdi_sat'] = row.get('usocfdi_sat')
+    new_row['invoice_fixed_data']['domicilio'] = ""
+
+    return row, new_row
+
+def detailsData(detail, new_detail):
+    new_detail["invoice_detail_id"] = uuid7()
+    new_detail["decimals"] = '4'
+    new_detail["quantity"] = detail.get('quantity')
+    new_detail["clave_unidad_value"] = detail.get('claveunidad_sat')
+    new_detail["discount"] = detail.get('discount')
+    new_detail["producto_servicio_value"] = detail.get('cat_producto_servicio')
+    new_detail["unit_price"] = detail.get('unit_price')
+    new_detail["description"] = detail.get('description')
+    new_detail["unidad_medida_m_u"] = ""
+    new_detail["iva_amount_withheld"] = "0"
+    new_detail["ieps_amount"] = "0"
+
+    return new_detail
+
+def calculateTotal(detail):
+    quantity = int(detail.get('quantity', 0))
+    unit_price = float(detail.get('unit_price', 0.0))
+    discount = float(detail.get('discount', 0.0))
+    subtotal = (quantity * unit_price) - discount
+    detail['subtotal'] = subtotal
+
+    return detail, subtotal, discount
+
+def dataInvoices(row, new_row):
     try:
         with SessionManager() as session_manager:
             repository = BaseRepository(model=None, session=session_manager.session)
-
             cat_tax_repository = CatTaxesRepository(model=None, session=session_manager)
             cat_invoice_type_repository = CatInvoiceSubTypesRepository(model=None, session=session_manager)
             cat_invoice_operation_repository = CatInvoiceOperationClassRepository(model=None, session=session_manager)
             usocfdi_repository = Cat_usocfdi_filter_tax_regime_repository(session_manager=session_manager)
-            company_repository = CompanyRepository(model=None, session=session_manager)
-            customer_repository = CustomerRepository(session_manager=session_manager)
             cat_repository = CatalogsRepository(session_manager=session_manager)
 
-            for row in data.get('data', []):
-                if row and row.get('cc'):
-                    tipoProceso = 1
-                    new_row = copy.deepcopy(row)
-                    new_row.pop('batchinvoicedetaildata', None)
-                    new_row.setdefault('invoice_details', [])
-                    new_row.setdefault('invoice_fixed_data', {})
-                    new_row.setdefault('invoice_classification', {})
-                    new_row.setdefault('general_public', {})
-                    new_row.setdefault('related_cfdis', {})
-                    new_row["invoice_id"] = uuid7()
-                    new_row["invoice_fixed_data"]["invoice_fixed_data_id"] = uuid7()
-                    new_row["invoice_fixed_data"]["invoice_id"] = new_row.get('invoice_id')
-                    new_row["invoice_classification"]["invoice_classification_id"] = uuid7()
-                    new_row["show_address_pdf"] = False
-                    new_row["manual_send"] = True
-                    new_row["sender_address_id"] = '31'
-                    objeto_impuesto = ''
-                    if row.get('tasa_iva'):
-                        filter_tax = FilterInvoicesBatch(
-                            subsidiary_id=Subsidiaries.NACIONAL.value,
-                            cat_type_tax_id=Taxes.IVA.value,
-                            tax_number=row['tasa_iva']
+            new_row.update({
+                'tax_number': new_row['iva_tax_number'],
+                'serie_value': new_row['serie_short_name']
+            })
+            if row.get('iva_tax_number'):
+                filter_tax = FilterInvoicesBatch(
+                    subsidiary_id=Subsidiaries.NACIONAL.value,
+                    cat_type_tax_id=Taxes.IVA.value,
+                    tax_number=row['iva_tax_number']
+                )
+                iva_result = cat_tax_repository.get_tax_by_subsidiary(filter_tax)
+                iva_data = transform_result(iva_result)
+                if (iva_data):
+                    row['iva_cat_taxes_id'] = iva_data['cat_tax_id']
+                    new_row.update({
+                        'iva_cat_taxes_id': iva_data['cat_tax_id'],
+                        'IVA': iva_data['tax_percentage'],
+                        'tax_value': iva_data['tax_number'],
+                        'objeto_impuesto': iva_data['objeto_impuesto']
+                    })
+            if row.get('metodopago_short_name'):
+                metodoPago_data = repository.find_by_short_name(CatMetodoPagoSat, row['metodopago_short_name'])
+                if (metodoPago_data):
+                    row['cat_metodopago_sat_id'] = metodoPago_data.cat_metodopago_sat_id
+                    new_row['cat_metodopago_sat_id'] = metodoPago_data.cat_metodopago_sat_id
+                    new_row['metodo_pago_value'] = metodoPago_data.metodopago_sat
+            if row.get('formapago_sat'):
+                formaPago_data = cat_repository.get_formapago_data_by_formapago_sat(row['formapago_sat'])
+                if (formaPago_data):
+                    row['cat_formapago_sat_id'] = formaPago_data.cat_formapago_sat_id
+                    new_row['cat_formapago_sat_id'] = formaPago_data.cat_formapago_sat_id
+                    new_row['forma_pago_value'] = formaPago_data.formapago_sat
+            if row.get('moneda_short_name'):
+                moneda_data = repository.find_by_short_name(CatMonedaSat, row['moneda_short_name'])
+                if (moneda_data):
+                    row['cat_moneda_sat_id'] = moneda_data.cat_moneda_sat_id
+                    new_row['cat_moneda_sat_id'] = moneda_data.cat_moneda_sat_id
+                    new_row['moneda_value'] = row.get('moneda_short_name')
+            if row.get('usocfdi_sat'):
+                usocfdi_data = usocfdi_repository.get_usocfdi_data_by_usocfdi(row['usocfdi_sat'])
+                if (usocfdi_data):
+                    row['cat_usocfdi_sat_id'] = usocfdi_data.cat_usocfdi_sat_id
+                    new_row['invoice_fixed_data']['cat_usocfdi_sat_id'] = usocfdi_data.cat_usocfdi_sat_id
+            if row.get('invoice_type_short_name'):
+                typeInvoice_data = repository.find_by_short_name(CatInvoicingTypes, row['invoice_type_short_name'])
+                if (typeInvoice_data.cat_invoice_type_id):
+                    row['cat_invoice_type_id'] = typeInvoice_data.cat_invoice_type_id
+                    new_row['invoice_classification']['cat_invoice_type_id'] = typeInvoice_data.cat_invoice_type_id
+                    if row.get('invoice_subcat_short_name'):
+                        filter_subType = FilterInvoicesBatch(
+                            cat_invoice_type_id=row['cat_invoice_type_id'],
+                            short_name= row['invoice_subcat_short_name']
                         )
-
-                        iva_entity = cat_tax_repository.get_tax_by_subsidiary(filter_tax)
-                        if (iva_entity):
-                            row['iva_cat_taxes_id'] = iva_entity[0]
-                            new_row['iva_cat_taxes_id'] = iva_entity[0]
-                            if len(iva_entity) > 3:
-                                new_row['IVA'] = iva_entity[3]
-                                new_row['tax_value'] = iva_entity[2]
-                                objeto_impuesto = iva_entity[8]
-                        else:
-                            tipoProceso = 3
-                    else:
-                        tipoProceso = 3
-                    if row.get('metodo_pago'):
-                        metodoPago_entity = repository.find_by_short_name(CatMetodoPagoSat, row['metodo_pago'])
-                        if (metodoPago_entity):
-                            row['cat_metodopago_sat_id'] = metodoPago_entity.cat_metodopago_sat_id
-                            new_row['cat_metodopago_sat_id'] = metodoPago_entity.cat_metodopago_sat_id
-                            new_row['metodo_pago_value'] = metodoPago_entity.metodopago_sat
-                        else:
-                            tipoProceso = 3
-                    else:
-                        tipoProceso = 3
-                    if row.get('forma_pago'):
-                        formaPago_entity = cat_repository.get_formapago_data_by_formapago_sat(row['forma_pago'])
-                        if (formaPago_entity):
-                            row['cat_formapago_sat_id'] = formaPago_entity.cat_formapago_sat_id
-                            new_row['cat_formapago_sat_id'] = formaPago_entity.cat_formapago_sat_id
-                            new_row['forma_pago_value'] = formaPago_entity.formapago_sat
-                        else:
-                            tipoProceso = 3
-                    else:
-                        tipoProceso = 3
-                    if row.get('moneda'):
-                        moneda_entity = repository.find_by_short_name(CatMonedaSat, row['moneda'])
-                        if (moneda_entity):
-                            row['cat_moneda_sat_id'] = moneda_entity.cat_moneda_sat_id
-                            new_row['cat_moneda_sat_id'] = moneda_entity.cat_moneda_sat_id
-                        else:
-                            tipoProceso = 3
-                    else:
-                        tipoProceso = 3
-                    if row.get('uso_cfdi'):
-                        usocfdi_entity = usocfdi_repository.get_usocfdi_data_by_usocfdi(row['uso_cfdi'])
-                        if (usocfdi_entity):
-                            row['cat_usocfdi_sat_id'] = usocfdi_entity.cat_usocfdi_sat_id
-                            new_row['invoice_fixed_data']['cat_usocfdi_sat_id'] = usocfdi_entity.cat_usocfdi_sat_id
-                        else:
-                            tipoProceso = 3
-                    else:
-                        tipoProceso = 3
-                    if row.get('tipo_facturacion'):
-                        typeInvoice_entity = repository.find_by_short_name(CatInvoicingTypes, row['tipo_facturacion'])
-                        if (typeInvoice_entity.cat_invoice_type_id):
-                            row['cat_invoice_type_id'] = typeInvoice_entity.cat_invoice_type_id
-                            new_row['invoice_classification']['cat_invoice_type_id'] = typeInvoice_entity.cat_invoice_type_id
-                            if row.get('subtipo_facturacion'):
-                                filter_subType = FilterInvoicesBatch(
-                                    cat_invoice_type_id=row['cat_invoice_type_id'],
-                                    short_name= row['subtipo_facturacion']
+                        subType_result = cat_invoice_type_repository.get_invoice_type_by_filters(filter_subType)
+                        subType_data = transform_result(subType_result)
+                        if (subType_data):
+                            row['cat_invoice_subcategory_id'] = subType_data['cat_invoice_subcategory_id']
+                            new_row['invoice_classification']['cat_invoice_subcategory_id'] = subType_data['cat_invoice_subcategory_id']
+                            if row.get('invoice_oper_class_short_name'):
+                                filter_operation = FilterInvoicesBatch(
+                                    cat_invoice_subcategory_id=row['cat_invoice_subcategory_id'],
+                                    short_name= row['invoice_oper_class_short_name']
                                 )
-                                subType_entity = cat_invoice_type_repository.get_invoice_type_by_filters(filter_subType)
-                                if (subType_entity):
-
-                                    row['cat_invoice_subcategory_id'] = subType_entity[0]
-                                    new_row['invoice_classification']['cat_invoice_subcategory_id'] = subType_entity[0]
-
-                                    if row.get('clase_operacion'):
-                                        filter_operation = FilterInvoicesBatch(
-                                            cat_invoice_subcategory_id=row['cat_invoice_subcategory_id'],
-                                            short_name= row['clase_operacion']
-                                        )
-                                        operation_entity = cat_invoice_operation_repository.get_invoice_opration_class_by_filters(filter_operation)
-                                        if (operation_entity):
-                                            row['cat_invoice_operation_class_id'] = operation_entity[0]
-                                        else:
-                                            tipoProceso = 3
-                                    else:
-                                        tipoProceso = 3
-
-                                else:
-                                    tipoProceso = 3
-                            else:
-                                tipoProceso = 3
-                        else:
-                            tipoProceso = 3
-                    else:
-                        tipoProceso = 3
-                    if row.get('tipo_ingreso'):
-                        paymentInvoice_entity = repository.find_data_by_name(CatPaymentInvoice, row['tipo_ingreso'])
-                        if (paymentInvoice_entity.cat_payment_invoice_id):
-                            row['cat_payment_invoice_id'] = paymentInvoice_entity.cat_payment_invoice_id
-                            new_row['invoice_classification']['cat_payment_invoice_id'] = paymentInvoice_entity.cat_payment_invoice_id
-                        else:
-                            tipoProceso = 3
-                    else:
-                        tipoProceso = 3
-
-                    if row.get('id_cte'):
-                        filter_customer = FilterInvoicesBatch(short_name=row['id_cte'])
-                        customer_entity = customer_repository.get_customers_data_by_short_name(filter_customer)
-                        if (customer_entity):
-                            row['customer_id'] = customer_entity.customer_id
-                            row['customer_integration_id'] = customer_entity.customer_integration_id
-                            row['customer_name_id'] = customer_entity.customer_name_id
-                            row['customer_address_id'] = customer_entity.customer_address_id
-                            row['cat_regimenfiscal_sat_id'] = customer_entity.cat_regimenfiscal_sat_id
-                            new_row['invoice_fixed_data']['customer_id'] = customer_entity.customer_id
-                            new_row['invoice_fixed_data']['customer_name_id'] = customer_entity.customer_name_id
-                            new_row['invoice_fixed_data']['customer_address_id'] = customer_entity.customer_address_id
-                            new_row['invoice_fixed_data']['cat_regimenfiscal_sat_id'] = customer_entity.cat_regimenfiscal_sat_id
-                            new_row['invoice_fixed_data']['regimen_fiscal_value'] = customer_entity.regimenfiscal_sat
-                            new_row['invoice_fixed_data']['name'] = customer_entity.customer_name
-                            new_row['invoice_fixed_data']['rfc'] = customer_entity.rfc
-                            new_row['invoice_fixed_data']['short_name'] = customer_entity.clave_corta
-                            new_row['invoice_fixed_data']['locality'] = customer_entity.locality
-                            new_row['invoice_fixed_data']['cie_sap'] = customer_entity.cie_sap
-                            new_row['invoice_fixed_data']['borough'] = customer_entity.borough
-                            new_row['invoice_fixed_data']['state'] = customer_entity.state
-                            new_row['invoice_fixed_data']['street'] = customer_entity.street
-                            new_row['invoice_fixed_data']['neighborhood'] = customer_entity.neighborhood
-                            new_row['invoice_fixed_data']['cp'] = customer_entity.zip_code
-                            new_row['invoice_fixed_data']['outdoor_number'] = customer_entity.outdoor_number
-                            new_row['invoice_fixed_data']['indoor_number'] = customer_entity.indoor_number
-                            new_row['invoice_fixed_data']['country'] = customer_entity.country
-                            new_row['invoice_fixed_data']['country_sat_key'] = customer_entity.sat_key
-                            new_row['invoice_fixed_data']['usocfdi_sat'] = row.get('uso_cfdi')
-                            new_row['invoice_fixed_data']['domicilio'] = ""
-                            if(customer_entity.customer_id and customer_entity.customer_integration_id and customer_entity.customer_name_id and customer_entity.customer_address_id and customer_entity.cat_regimenfiscal_sat_id):
-                                tipoProceso = tipoProceso
-                            else:
-                                tipoProceso = 3
-                        else:
-                            tipoProceso = 3
-                    if row.get('ri') and row.get('serie') and row.get('area'):
-                        filter_company = FilterInvoicesBatch(
-                            short_name=row['area'],
-                            cat_series=row['serie'],
-                            ri=row['ri']
-                        )
-                        company_entity = company_repository.get_company_by_invoice_batch(filter_company)
-                        if (company_entity):
-                            row['company_id'] = company_entity.get("company_id")
-                            row['cat_serie_id'] = company_entity.get("cat_serie_id")
-                            row['business_area_id'] = company_entity.get("business_area_id")
-                            new_row['company_id'] = company_entity.get("company_id")
-                            new_row['cat_serie_id'] = company_entity.get("cat_serie_id")
-                            new_row['business_area_id'] = company_entity.get("business_area_id")
-                            new_row['zip_code_company'] = company_entity.get("zip_code")
-                            new_row['regimen_fiscal_emisor_value'] = company_entity.get("regimen_fiscal")
-                            if(company_entity.get("company_id") and company_entity.get("cat_serie_id") and company_entity.get("business_area_id")):
-                                tipoProceso = tipoProceso
-                            else:
-                                tipoProceso = 3
-                        else:
-                            tipoProceso = 3
-                    subtotal = 0
-                    descuento_total = 0
-                    for detail in row.get('batchinvoicedetaildata', []):
-                        if detail:
-                            new_detail = {}
-                            new_detail["invoice_detail_id"] = uuid7()
-                            new_detail["decimals"] = '4'
-                            new_detail["quantity"] = detail.get('cantidad')
-                            new_detail["clave_unidad_value"] = detail.get('medida')
-                            new_detail["discount"] = detail.get('descuento')
-                            new_detail["producto_servicio_value"] = detail.get('producto')
-                            new_detail["unit_price"] = detail.get('precio_unitario')
-                            new_detail["description"] = detail.get('concepto')
-                            new_detail["objeto_impuesto"] = objeto_impuesto
-                            if detail.get('medida'):
-                                claveUnidad_entity = cat_repository.get_clave_unidad_data_by_clave_unidad(detail['medida'])
-                                if (claveUnidad_entity):
-                                    detail['cat_claveunidad_sat_id'] = claveUnidad_entity.cat_claveunidad_sat_id
-                                    new_detail['cat_claveunidad_sat_id'] = claveUnidad_entity.cat_claveunidad_sat_id
-                                else:
-                                    tipoProceso = 3
-                            else:
-                                tipoProceso = 3
-                            if detail.get('producto'):
-                                producto_entity = cat_repository.get_productoServicio_data_by_productoServicio(detail['producto'])
-                                if (producto_entity):
-                                    detail['cat_producto_servicio_id'] = producto_entity.cat_producto_servicio_id
-                                    new_detail['cat_producto_servicio_id'] = producto_entity.cat_producto_servicio_id
-                                else:
-                                    tipoProceso = 3
-                            else:
-                                tipoProceso = 3
-                            cantidad = int(detail.get('cantidad', 0))
-                            precio_unitario = float(detail.get('precio_unitario', 0.0))
-                            descuento = float(detail.get('descuento', 0.0))
-
-                            subtotal += (cantidad * precio_unitario) - descuento
-                            descuento_total += descuento
-                            new_detail["unidad_medida_m_u"] = ""
-                            new_detail["iva_amount_withheld"] = "0"
-                            new_detail["ieps_amount"] = "0"
-                            new_detail.setdefault('invoice_cuenta_terceros', {})
-                            new_row['invoice_details'].append(new_detail)
-                            invoices_batch_detail = InvoicesBatchDetail(**detail )
-                            # session_manager.session.merge(invoices_batch_detail)
-                    new_row["subTotal"] = subtotal
-                    tasa_iva = float(row.get('tasa_iva', 0.0))
-                    ivaAmount = subtotal * tasa_iva
-                    new_row["total"] = subtotal + ivaAmount
-                    new_row["discount"] = descuento_total
-                    row["tipo_proceso"] = 2 if tipoProceso == 1 else 3
-                    fields_to_remove = [
-                        "rfc", "forma_pago", "area", "tipo_ingreso", "tipo_facturacion", "uso_cfdi",
-                        "subtipo_facturacion", "clase_operacion", "cp", "metodo_pago", "id_cte",
-                        "invoice_batch_id", "object_status_id", "created_at", "date_batch", "created_by"
-                    ]
-                    for field in fields_to_remove:
-                        new_row.pop(field, None)
-                    if (row["tipo_proceso"] == 2):
-                        json_invoices['invoice'].append(new_row)
-                        invoices_batch_data = InvoicesBatch(**row )
-                        # session_manager.session.merge(invoices_batch_data)
-            json_result = normalize_keys_json(json_invoices)
-            print(json.dumps(json_result, indent=4, default=str))
-            # session_manager.session.commit()
+                                operation_result = cat_invoice_operation_repository.get_invoice_opration_class_by_filters(filter_operation)
+                                operation_data = transform_result(operation_result)
+                                if (operation_data):
+                                    row['cat_invoice_operation_class_id'] = operation_data['cat_invoice_operation_class_id']
+            if row.get('payment_invoice_name'):
+                paymentInvoice_data = repository.find_data_by_name(CatPaymentInvoice, row['payment_invoice_name'])
+                if (paymentInvoice_data.cat_payment_invoice_id):
+                    row['cat_payment_invoice_id'] = paymentInvoice_data.cat_payment_invoice_id
+                    new_row['invoice_classification']['cat_payment_invoice_id'] = paymentInvoice_data.cat_payment_invoice_id
     except Exception as e:
-        logger.error(e)
+        logger.error(e, exc_info=True, stack_info=True)
         return Err(ErrorCode.UNEXPECTED_ERROR.value)
-
-    response = invoice_created(json_result, context)
     
-    return response
+    return row, new_row
 
-def normalize_keys_json(data):
+def customerCompany(row, new_row):
+    try:
+        with SessionManager() as session_manager:
+            company_repository = CompanyRepository(model=None, session=session_manager)
+            customer_repository = CustomerRepository(session_manager=session_manager)
+            if row.get('customers_short_name'):
+                filter_customer = FilterInvoicesBatch(short_name=row['customers_short_name'])
+                customer_data = customer_repository.get_customers_data_by_short_name(filter_customer)
+                if (customer_data):
+                    row, new_row = customerData(row, new_row, customer_data)
+            if row.get('ri') and row.get('serie_short_name') and row.get('business_area_short_name'):
+                filter_company = FilterInvoicesBatch(
+                    short_name=row['business_area_short_name'],
+                    cat_series=row['serie_short_name'],
+                    ri=row['ri']
+                )
+                company_data = company_repository.get_company_by_invoice_batch(filter_company)
+                if (company_data):
+                    row['company_id'] = company_data.get("company_id")
+                    row['cat_serie_id'] = company_data.get("cat_serie_id")
+                    row['business_area_id'] = company_data.get("business_area_id")
+                    new_row['company_id'] = company_data.get("company_id")
+                    new_row['cat_serie_id'] = company_data.get("cat_serie_id")
+                    new_row['business_area_id'] = company_data.get("business_area_id")
+                    new_row['zip_code_company'] = company_data.get("zip_code")
+                    new_row['regimen_fiscal_emisor_value'] = company_data.get("regimen_fiscal")
+    except Exception as e:
+        logger.error(e, exc_info=True, stack_info=True)
+        return Err(ErrorCode.UNEXPECTED_ERROR.value)
+    
+    return row, new_row
 
-    special_keys = {
-        "tipo_cambio": "exchange_rate",
-        "observaciones": "observations",
-        "moneda": "moneda_value",
-        "tasa_iva": "tax_number",
-        "cc": "cost_center",
-        "cantidad": "quantity",
-        "serie": "serie_value",
-        "solicita_factura": "requesting_user",
-        "medida": "unit_price",
-        "precio_unitario": "clave_unidad_value",
-        "producto": "producto_servicio_value",
-        "concepto": "description",
-        "descuento": "discount",
-    }
+def transform_result(results):
+    result_list = [
+        replace_to_str({column: getattr(result, column) for column in result._fields})
+        for result in results
+    ]
 
-    def normalize(item):
-        """Normaliza un solo objeto o lista de objetos."""
-        if isinstance(item, dict):
-            # Normaliza claves y valores de un diccionario
-            return {
-                special_keys.get(k, k): normalize(v) for k, v in item.items()
-            }
-        elif isinstance(item, list):
-            # Normaliza cada elemento de una lista
-            return [normalize(i) for i in item]
-        else:
-            # Deja valores escalares sin cambios
-            return item
-        
-    return normalize(data)
-
+    return next(iter(result_list), None)

@@ -74,5 +74,5 @@ class CatInvoiceSubTypesRepository(BaseRepository):
         if filter.cat_invoice_type_id:
             query = query.where(CatInvoiceSubTypes.cat_invoice_type_id == filter.cat_invoice_type_id)
 
-        return self.session.session.execute(query).first()
+        return self.session.session.execute(query).all()
     

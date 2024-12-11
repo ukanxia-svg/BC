@@ -687,8 +687,61 @@ class CustomerRepository:
 
         return results_view
 
+
     def get_customers_data_by_short_name(self, filter):
 
+        subquery_customers = self.get_customers_for_batch()
+        subquery_customers_integration = self.get_customer_integration_for_batch()
+
+        final_query = (
+            select(subquery_customers)
+            .union(select(subquery_customers_integration))
+            .alias("final_query_alias")
+        )
+
+        filtered_query = (
+            select(final_query)
+            .where(final_query.c.clave_corta == filter.short_name)
+        )
+
+        final_result = self.session_manager.session.execute(filtered_query).fetchall()
+        
+        if not final_result:
+            return final_result
+
+        formatted_companies = []
+        for column in final_result:
+            if column:
+                formatted_companies.append({
+                    "clave_corta": column[0],
+                    "customer_principal": str(column[1]),
+                    "customer_id": str(column[2]),
+                    "customer_integration_id": str(column[3]),
+                    "customer_name_integration_id": str(column[4]),
+                    "customer_name": column[5],
+                    "rfc": column[6],
+                    "customer_address_id": str(column[7]),
+                    "street": column[8],
+                    "indoor_number": str(column[9]),
+                    "outdoor_number": str(column[10]),
+                    "country": column[11],
+                    "sat_key": column[12],
+                    "state": column[13],
+                    "city": column[14],
+                    "municipality": column[15],
+                    "zip_code": column[16],
+                    "neighborhood": column[17],
+                    "regimen_fiscal": column[18],
+                    "cat_regimenfiscal_sat_id": str(column[19]),
+                    "regimenfiscal_sat": column[20],
+                    "locality": column[20],
+                    "cie_sap": column[20],
+                    "borough": column[21]
+                })
+
+        return final_result[0]
+
+    def get_customers_for_batch(self):
         query_customers = (
             select(
                 Customers.short_name.label("clave_corta"),
@@ -761,7 +814,9 @@ class CustomerRepository:
             .where(SharedCustomers.subsidiary_id == Subsidiaries.NACIONAL.value, SharedCustomers.object_status_id == StatusClient.ACTIVO.value)
         )
 
-        # Subconsulta secundaria (similar a la segunda parte del UNION)
+        return query_customers.subquery()
+
+    def get_customer_integration_for_batch(self):
         query_customers_integration = (
             select(
                 CustomersIntegration.short_name.label("clave_corta"),
@@ -853,56 +908,7 @@ class CustomerRepository:
             .where(SharedCustomersIntegration.subsidiary_id == Subsidiaries.NACIONAL.value, SharedCustomersIntegration.object_status_id == StatusClient.ACTIVO.value)
         )
 
-        subquery_customers = query_customers.subquery()
-        subquery_customers_integration = query_customers_integration.subquery()
-
-        final_query = (
-            select(subquery_customers)
-            .union(select(subquery_customers_integration))
-            .alias("final_query_alias")
-        )
-
-        filtered_query = (
-            select(final_query)
-            .where(final_query.c.clave_corta == filter.short_name)
-        )
-
-        final_result = self.session_manager.session.execute(filtered_query).fetchall()
-        
-        if not final_result:
-            return final_result
-
-        formatted_companies = []
-        for column in final_result:
-            if column:
-                formatted_companies.append({
-                    "clave_corta": column[0],
-                    "customer_principal": str(column[1]),
-                    "customer_id": str(column[2]),
-                    "customer_integration_id": str(column[3]),
-                    "customer_name_integration_id": str(column[4]),
-                    "customer_name": column[5],
-                    "rfc": column[6],
-                    "customer_address_id": str(column[7]),
-                    "street": column[8],
-                    "indoor_number": str(column[9]),
-                    "outdoor_number": str(column[10]),
-                    "country": column[11],
-                    "sat_key": column[12],
-                    "state": column[13],
-                    "city": column[14],
-                    "municipality": column[15],
-                    "zip_code": column[16],
-                    "neighborhood": column[17],
-                    "regimen_fiscal": column[18],
-                    "cat_regimenfiscal_sat_id": str(column[19]),
-                    "regimenfiscal_sat": column[20],
-                    "locality": column[20],
-                    "cie_sap": column[20],
-                    "borough": column[21]
-                })
-
-        return final_result[0]
+        return query_customers_integration.subquery()
 
 class CustomerNameRepository:
     def __init__(self, session_manager) -> None:
