@@ -1,3 +1,13 @@
+## 0.125.49 (2024-12-11)
+
+### Fix
+
+- **86dvcc6y2**: Se arreglan calculos y el id_direccion_emision
+
+### Refactor
+
+- **86dvcg110**: se refactoriza para que id_direccion_emisor no mande None
+
 ## 0.125.48 (2024-12-10)
 
 ### Fix
