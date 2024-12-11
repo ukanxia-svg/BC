@@ -1,3 +1,13 @@
+## 0.126.0 (2024-12-11)
+
+### Feat
+
+- **Se-agregó-la-salida-del-evento**: forzar cancelacion
+
+### Fix
+
+- **Forzar**: cancel
+
 ## 0.125.52 (2024-12-11)
 
 ### Fix
