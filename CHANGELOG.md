@@ -1,3 +1,9 @@
+## 0.125.52 (2024-12-11)
+
+### Fix
+
+- **CU_Fix-Customer-Association_SAMP**: Se cambia el join para las cuentas en los clientes asociados
+
 ## 0.125.51 (2024-12-11)
 
 ### Fix
