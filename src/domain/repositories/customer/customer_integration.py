@@ -1,4 +1,5 @@
 from typing import List
+from venv import logger
 from sqlalchemy import and_, delete, update
 from sqlalchemy.orm.exc import NoResultFound
 from sqlmodel import select
@@ -212,6 +213,7 @@ class CustomerAddressIntegrationRepository:
             country = self.session_manager.session.exec(query).one()
             customer_address.country = country.name
         except NoResultFound:
+            logger.warning(f"CustomerAddressIntgration({customer_address.customer_address_id}): El pais con id {customer_address.cat_country_id} no se encontro")
             customer_address.country = None
 
         try:
