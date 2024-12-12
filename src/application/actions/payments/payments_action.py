@@ -1,10 +1,6 @@
 import logging
 from result import Ok, Err
-from application.actions.promissory_note.promissory_note_action import (
-    process_invoice_promissory_note,
-)
 from application.events_manager import DOMAIN_EVENTS
-from domain.entities.catalogs.cat_taxes import CatTaxes
 from domain.entities.invoice.invoices import Invoices
 from domain.repositories.Contract.contract import ContractRepository
 from domain.repositories.base_repository import BaseRepository
@@ -124,12 +120,19 @@ def payment_create_in(information, context):
                 data_bank_deposit.customer_id = customer_parent.customer_id
 
         usuario = context["email"]
+
+        _total_amount = data_payment.subtotal_amount + data_payment.tax_amount
+
         tax = CatTaxesRepository(session_manager).get_cat_taxes(data_payment.cat_tax_id)
-        _tax_amount = data_payment.subtotal_amount * tax.tax_number
+        _subtotal_amount = _total_amount / (1+ tax.tax_number)
+        subtotal_amount = round_up_totals(_subtotal_amount)
+
+        _tax_amount = _total_amount - data_payment.subtotal_amount
         tax_amount = round_up_totals(_tax_amount)
 
-        _total_amount = data_payment.subtotal_amount + float(tax_amount)
         data_payment.total_amount = float(round_up_totals(_total_amount))
+        data_payment.subtotal_amount = subtotal_amount
+        data_payment.tax_amount = tax_amount
 
         data_payment.object_status_id = Pagos.CREADO_COPAN.value
         data_payment.subsidiary_id = (

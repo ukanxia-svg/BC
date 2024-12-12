@@ -426,7 +426,7 @@ def data_send(data, data_invoice, data_invoice_details, data_invoice_fixed, tasa
         output_data["payment_condition"] = data_invoice.payment_condition
         output_data["is_electronic"] = data_invoice.is_electronic
         output_data["days_antiquity"] = data_invoice.days_antiquity
-        output_data["cat_invoice_outer_id_id"] = ''
+        output_data["cat_invoice_outer_id_id"] = None
         output_data['date_maturity'] = data_invoice.date_maturity
         output_data['date_block_customer'] = data_invoice.date_block_customer
         output_data["is_electronic"] = str(output_data["is_electronic"])
@@ -1349,6 +1349,7 @@ def set_uncollectible(data, context):
 @register_action("billing-collect.document.force-cancellation.in")
 def force_cancel_document(data, context):
     with SessionManager() as session_manager:
+        event = context.get("event")
         match data.get("interfactura_cancellation_data").get("type_doc_uuid"):
             case DocumentTypes.FACTURA.value:
                 invoice_repository = InvoiceRepository(Invoices, session_manager)
@@ -1397,8 +1398,10 @@ def force_cancel_document(data, context):
                 except Exception as e:
                     logger.error(f"Update Balance Contract: {e}")
                     return Err(f"{ErrorMessage.UNEXPECTED_ERROR.value}: {e}")
-
-                
+        
+        request_id = context.get("request_id", "")
+        logger.info(f"Event name: {event} - request_id: {request_id} - response: {data}")
+        DOMAIN_EVENTS[event][0]["data"] = deep_type_to_string(data)       
         return Ok("Document cancelled")
 
 @register_action("billing-collect.cfdi.is-used.get.in")

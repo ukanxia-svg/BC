@@ -8,6 +8,11 @@ from domain.repositories.base_repository import BaseRepository
 from domain.entities.filter import FilterCompanySeries
 from sqlmodel import select, or_, func, and_
 from typing import List, Optional
+from domain.entities.catalogs.business_areas import BusinessAreas
+from domain.utils.status_enums import Generico, DocumentTypes
+from domain.utils.constants import Subsidiaries
+import logging
+logger = logging.getLogger(__name__)
 
 class CompanyRepository(BaseRepository):
     def __init__(self, model, session) -> None:
@@ -307,6 +312,7 @@ class CompanyRepository(BaseRepository):
             zip_code=company.zip_code,
             issuing_company_id=company.issuing_company_id,
             ri=company.ri,
+            regimen_fiscal_id=company.regimen_fiscal_id,
             cat_business_line_id = company.cat_business_line_id,
             updated_by = company.updated_by,
             updated_at = company.updated_at
@@ -390,3 +396,80 @@ class CompanyRepository(BaseRepository):
     def list(self, query):
         response = self.session_manager.session.exec(query)
         return response.all()
+    
+    def get_company_by_invoice_batch(self, filter):
+        query = (
+            select(
+                Company.company_id,
+                Company.name.label("company_name"),
+                Company.ri,
+                BusinessAreas.name.label("business_name"),
+                BusinessAreas.short_name.label("business_short_name"),
+                BusinessAreas.business_area_id,
+                BusinessAreas.cat_business_area_type_id,
+                CatSeries.name.label("series_name"),
+                CatSeries.short_name.label("series_short_name"),
+                CatSeries.cat_serie_id,
+                Company.zip_code,
+                CatRegimenfiscalSat.regimenfiscal_sat
+            )
+            .join(SubsidiaryCompanies, SubsidiaryCompanies.company_id == Company.company_id, isouter=True)
+            .join(
+                SubsidiaryCompanyBusiness, 
+                and_(
+                    SubsidiaryCompanyBusiness.subsidiary_company_id == SubsidiaryCompanies.subsidiary_company_id, 
+                    SubsidiaryCompanyBusiness.object_status_id == Generico.ACTIVO.value
+                ), isouter=True
+            )
+            .join(
+                BusinessAreas, 
+                and_(
+                    BusinessAreas.business_area_id == SubsidiaryCompanyBusiness.business_area_id, 
+                    BusinessAreas.object_status_id == Generico.ACTIVO.value
+                ), isouter=True
+            )
+            .join(
+                CatSeries,
+                and_(
+                    CatSeries.company_id == Company.company_id,
+                    SubsidiaryCompanies.subsidiary_id == CatSeries.subsidiary_id,
+                    CatSeries.cat_document_type_id == DocumentTypes.FACTURA.value,
+                    CatSeries.is_electronic,
+                    CatSeries.object_status_id == Generico.ACTIVO.value
+                ),
+                isouter=True
+            )
+            .join(CatRegimenfiscalSat, CatRegimenfiscalSat.cat_regimenfiscal_sat_id == Company.regimen_fiscal_id, isouter=True)
+            .where(SubsidiaryCompanies.subsidiary_id == Subsidiaries.NACIONAL.value, Company.object_status_id == Generico.ACTIVO.value)
+        )
+        if filter.ri:
+            query = query.where(Company.ri == filter.ri)
+        
+        if filter.short_name:
+            query = query.where(BusinessAreas.short_name == filter.short_name)
+
+        if filter.cat_series:
+            query = query.where(CatSeries.short_name == filter.cat_series)
+
+        results = self.session_manager.session.exec(query).first()
+
+        if not results:
+            logger.info("No se encontro compania.")
+            return results
+
+        formatted_companies = {
+            "company_id": results[0],
+            "company_name": str(results[1]),
+            "ri": str(results[2]),
+            "business_name": str(results[3]),
+            "business_short_name": str(results[4]),
+            "business_area_id": results[5],
+            "cat_business_area_type_id": results[6],
+            "series_name": str(results[7]),
+            "series_short_name": results[8],
+            "cat_serie_id": str(results[9]),
+            "zip_code": str(results[10]),
+            "regimen_fiscal": str(results[11])
+        }
+
+        return formatted_companies

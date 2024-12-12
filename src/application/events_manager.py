@@ -58,5 +58,8 @@ DOMAIN_EVENTS = {
     "billing-collect.postmarked.out": [
         {"event": "billing-collect.document.cancellation.out", "data": ""}
     ],
+    "billing-collect.document.force-cancellation.in": [
+        {"event": "billing-collect.document.force-cancellation.out", "data": ""}
+    ],
 }
 

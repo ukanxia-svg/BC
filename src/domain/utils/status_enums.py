@@ -244,6 +244,7 @@ class CustomerAddressStatus(Enum):
 @unique
 class Taxes(Enum):
     EXENTO = ("01905718-6b15-74a1-af21-3b40e607b4dd", "EXENTO")
+    IVA = ("018ef8ab-ad43-77a9-8b3d-d9c4536e50f9", "IVA")
 
     def __new__(cls, id, descripcion):
         obj = object.__new__(cls)
@@ -251,7 +252,6 @@ class Taxes(Enum):
         obj.descripcion = descripcion
         return obj
     
-
 @unique
 class FormaPago(Enum):
     def __new__(cls, id, descripcion):

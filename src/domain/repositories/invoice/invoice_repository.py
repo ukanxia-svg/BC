@@ -149,7 +149,7 @@ class  InvoiceRepository(BaseRepository):
             and no_payments
             and has_stamp,
             "is_forced_cancellable": is_pending_payment
-            or str(current_invoice) == Facturas.ENV_CANCELACION.value,
+            or str(current_invoice.object_status_id) == Facturas.ENV_CANCELACION.value,
             "is_uncollectible": is_uncollectible
         }
 

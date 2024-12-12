@@ -220,3 +220,7 @@ class ElectronicPostmarkRepository:
         # self.session_manager.session.commit()
 
         return data_electronic_postmark, electronic_next_val
+    
+    def get_cfdi_id_by_tracking_folio(self, folio):
+        return self.session_manager.session.query(ElectronicPostmark).filter(ElectronicPostmark.tracking_folio.in_(folio)).all()
+        
