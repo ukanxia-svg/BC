@@ -824,10 +824,10 @@ def create_data_set_send(
 
         DOMAIN_EVENTS["billing-collect.invoice.create.in"][0]["data"] = xml_set.model_dump()
 
-        with NoSQLSessionManager(SCHEMA_BILLING) as session_manager:
-            repository = MongoManger(session_manager)
-            xml_data["date"] = pendulum.now(tz=TZ)
-            repository.insert_one("XML", xml_data)
+        # with NoSQLSessionManager(SCHEMA_BILLING) as session_manager:
+        #     repository = MongoManger(session_manager)
+        #     xml_data["date"] = pendulum.now(tz=TZ)
+        #     repository.insert_one("XML", xml_data)
         
         return electronic_next_val
 

@@ -233,7 +233,8 @@ def invoice_batch_get_ids(data, context):
     response = invoice_created(json_result, context)
     logger.info(response)
     postmark_repository = ElectronicPostmarkRepository(session_manager=session_manager)
-    if isinstance(response.value, list):
+    
+    if isinstance(response, Ok):
         folios = [int(msg.split(": ")[1]) for msg in response.value]
         cfdi = postmark_repository.get_cfdi_id_by_tracking_folio(folios)
         invoice_ids = [str(invoice.cfdi_id) for invoice in cfdi]
@@ -245,8 +246,10 @@ def invoice_batch_get_ids(data, context):
             update_invoices_batch(filtered_solicitudes)
         else:
             return Ok("No one invoices created")
+    elif isinstance(response, Err):
+        return Err(f"Problema al crear factura: {response.value}")
     else:
-        feedback = "Problema al obtener folio"
+        feedback = "Problema al crear factura"
 
     return Ok((folios, feedback))
 
