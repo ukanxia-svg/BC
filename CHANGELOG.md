@@ -1,3 +1,52 @@
+## 0.126.1 (2024-12-12)
+
+### Fix
+
+- **CU_Fix-Payment_Applied_SAMP**: Cambio Object Statusfactura cambio a totales
+
+## 0.126.0 (2024-12-11)
+
+### Feat
+
+- **Se-agregó-la-salida-del-evento**: forzar cancelacion
+
+### Fix
+
+- **Forzar**: cancel
+
+## 0.125.52 (2024-12-11)
+
+### Fix
+
+- **CU_Fix-Customer-Association_SAMP**: Se cambia el join para las cuentas en los clientes asociados
+
+## 0.125.51 (2024-12-11)
+
+### Fix
+
+- **CU_Fix_Create_Payment_SAMP**: Se ajusta el calculo del pago manual con los totales
+
+## 0.125.50 (2024-12-11)
+
+### Fix
+
+- se corrigen entidades que ya se replicaban desde system
+
+### Refactor
+
+- se agregan warnings cuando no se encuentran los id en los catalogos de direcciones de clientes
+- se colocan los campos de nombres de los contrtatos a mayusculas en la replica
+
+## 0.125.49 (2024-12-11)
+
+### Fix
+
+- **86dvcc6y2**: Se arreglan calculos y el id_direccion_emision
+
+### Refactor
+
+- **86dvcg110**: se refactoriza para que id_direccion_emisor no mande None
+
 ## 0.125.48 (2024-12-10)
 
 ### Fix

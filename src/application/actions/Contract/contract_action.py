@@ -174,6 +174,10 @@ def integration_contract_create(data, context):
         contract["overbill_authorization"] = overbill_authorization
         contract["overbill_amount"] = contract.get(
             'billing_overdraft_amount', 0)
+
+        contract["name"] = contract.get("name", "").upper()
+        contract["short_name"] = contract.get("short_name", "").upper()
+        contract["long_name"] = contract.get("long_name", "").upper()
         
         creation_date = pendulum.now(tz=TZ)
         balance_contract = BalancesContracts(**{
@@ -236,6 +240,10 @@ def negotiation_contract_create(data, context):
         contract["overbill_amount"] = contract.get(
             'billing_overdraft_amount', 0)
 
+        contract["name"] = contract.get("name", "").upper()
+        contract["short_name"] = contract.get("short_name", "").upper()
+        contract["long_name"] = contract.get("long_name", "").upper()
+
         creation_date = pendulum.now(tz=TZ)
         balance_contract = BalancesContracts(**{
             "balance_contract_id": uuid7(),
@@ -293,6 +301,10 @@ def integration_contract_update(data, context):
         contract["overbill_authorization"] = overbill_authorization
         contract["overbill_amount"] = contract.get(
             'billing_overdraft_amount', 0)
+
+        contract["name"] = contract.get("name", "").upper()
+        contract["short_name"] = contract.get("short_name", "").upper()
+        contract["long_name"] = contract.get("long_name", "").upper()
         
         creation_date = pendulum.now(tz=TZ)
         balance_contract = BalancesContracts(**{
@@ -353,6 +365,10 @@ def negotiation_contract_update(data, context):
         contract["overbill_authorization"] = overbill_authorization
         contract["overbill_amount"] = contract.get(
             'billing_overdraft_amount', 0)
+
+        contract["name"] = contract.get("name", "").upper()
+        contract["short_name"] = contract.get("short_name", "").upper()
+        contract["long_name"] = contract.get("long_name", "").upper()
 
         creation_date = pendulum.now(tz=TZ)
         balance_contract = BalancesContracts(**{

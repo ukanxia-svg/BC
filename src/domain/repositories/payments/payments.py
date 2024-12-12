@@ -1111,7 +1111,7 @@ class RelationshipPaymentInvoiceRepository:
                     func.sum(
                         (
                             text(
-                                "(SELECT CASE WHEN cat_conversion_type.operation='*' THEN coalesce(payment_invoice.amount_related, 1) / coalesce(payment_invoice.exchange_rate, 1) WHEN cat_conversion_type.operation='/' THEN coalesce(payment_invoice.amount_related, 1) * coalesce(payment_invoice.exchange_rate, 1) ELSE payment_invoice.amount_related END)"
+                                "(SELECT CASE WHEN cat_conversion_type.operation='*' THEN coalesce(payment_invoice.amount_total, 1) / coalesce(payment_invoice.exchange_rate, 1) WHEN cat_conversion_type.operation='/' THEN coalesce(payment_invoice.amount_total, 1) * coalesce(payment_invoice.exchange_rate, 1) ELSE payment_invoice.amount_total END)"
                             )
                         )
                     ).label("amount_related"),

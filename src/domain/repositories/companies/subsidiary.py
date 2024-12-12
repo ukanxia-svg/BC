@@ -25,7 +25,8 @@ class SubsidiariesRepository(BaseRepository):
             zip_code=subsidiary.zip_code,
             const_centre=subsidiary.const_centre,
             updated_by = subsidiary.updated_by,
-            updated_at = subsidiary.updated_at
+            updated_at = subsidiary.updated_at,
+            subsidiary_number = subsidiary.subsidiary_number
         )
         self.session_manager.session.execute(query)
         self.session_manager.session.flush()

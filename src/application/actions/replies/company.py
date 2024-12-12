@@ -75,19 +75,11 @@ def update_subsidiary_company(information, context):
             user = context["email"]
             data = information
             
-            class_data = SubsidiaryWithCompanies(**data)
+            class_data = SubsidiaryCompanies(**data)
+            class_data.updated_by = user
+            class_data.updated_at= pendulum.now(tz=TZ)
             repository = CompanyRepository(SubsidiaryCompanies, session_manager)
-
-            for data_sub in class_data.subsidiary_companies:
-                data_subsidiary_company = SubsidiaryCompanies()
-                data_subsidiary_company.subsidiary_company_id = data_sub.subsidiary_company_id
-                data_subsidiary_company.subsidiary_id = data_sub.subsidiary_id
-                data_subsidiary_company.company_id = data_sub.company_id
-                data_subsidiary_company.object_status_id = data_sub.object_status_id
-                data_subsidiary_company.society = data_sub.society
-                data_subsidiary_company.updated_by = user
-                data_subsidiary_company.updated_at= pendulum.now(tz=TZ)
-                repository.subsidiary_company_update(data_subsidiary_company)
+            repository.subsidiary_company_update(class_data)
 
             return Ok("subsidiary_company updated successfully")
     except Exception as e:

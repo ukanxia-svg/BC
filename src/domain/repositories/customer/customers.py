@@ -1,4 +1,5 @@
 import uuid
+from venv import logger
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy import delete, update, and_, literal, alias
 from domain.entities.customers.customer_address_integration import CustomerAddressIntegration
@@ -621,10 +622,6 @@ class CustomerRepository:
                 CatRegimenfiscalSat.cat_regimenfiscal_sat_id == CustomerNamesRegimenIntergation.cat_regimenfiscal_sat_id
             )
             .join(
-                CustomerAccountsIntegration,
-                CustomerAccountsIntegration.customer_integration_id == SharedCustomersIntegration.customer_integration_id,
-            )
-            .join(
                 CustomerAddressIntegrationPreference,
                 and_(
                     CustomerAddressIntegrationPreference.customer_name_integration_id == CustomerNamesIntegration.customer_name_integration_id,
@@ -636,6 +633,10 @@ class CustomerRepository:
                 and_(
                     CustomerAddressIntegration.customer_address_integration_id == CustomerAddressIntegrationPreference.customer_address_integration_id,
                     CustomerAddressIntegration.object_status_id == CustomerAddressStatus.ACTIVO.value)
+            )
+            .join(
+                CustomerAccountsIntegration,
+                CustomerAccountsIntegration.customer_integration_id == SharedCustomersIntegration.customer_integration_id, isouter=True
             )
             .join(
                 CatCountries, CatCountries.cat_country_id == CustomerAddressIntegration.cat_country_id, isouter=True
@@ -960,6 +961,7 @@ class CustomerAddressRepository:
             country = self.session_manager.session.exec(query).one()
             customer_address.country = country.name
         except NoResultFound:
+            logger.warning(f"CustomerAddress({customer_address.customer_address_id}): El pais con id {customer_address.cat_country_id} no se encontro")
             customer_address.country = None
 
         try:
@@ -967,6 +969,7 @@ class CustomerAddressRepository:
             state = self.session_manager.session.exec(query).one()
             customer_address.state = state.name
         except NoResultFound:
+            logger.warning(f"CustomerAddress({customer_address.customer_address_id}): El estado con id {customer_address.cat_state_id} no se encontro")
             customer_address.state = None
 
         try:
@@ -974,6 +977,7 @@ class CustomerAddressRepository:
             city = self.session_manager.session.exec(query).one()
             customer_address.borough = city.name
         except NoResultFound:
+            logger.warning(f"CustomerAddress({customer_address.customer_address_id}): La ciudad con id {customer_address.cat_city_id} no se encontro")
             customer_address.borough = None
 
         try:
@@ -981,6 +985,7 @@ class CustomerAddressRepository:
             municipality = self.session_manager.session.exec(query).one()
             customer_address.locality = municipality.name
         except NoResultFound:
+            logger.warning(f"CustomerAddress({customer_address.customer_address_id}): El municipio con id {customer_address.cat_municipality_id} no se encontro")
             customer_address.locality = None
 
         try:
@@ -988,6 +993,7 @@ class CustomerAddressRepository:
             zip_code = self.session_manager.session.exec(query).one()
             customer_address.zip_code = zip_code.zip_code
         except NoResultFound:
+            logger.warning(f"CustomerAddress({customer_address.customer_address_id}): El codigo postal con id {customer_address.cat_zip_id} no se encontro")
             customer_address.zip_code = None
 
         try:
@@ -995,6 +1001,7 @@ class CustomerAddressRepository:
             neighborhood = self.session_manager.session.exec(query).one()
             customer_address.neighborhood = neighborhood.name
         except NoResultFound:
+            logger.warning(f"CustomerAddress({customer_address.customer_address_id}): La colonia con id {customer_address.cat_neighborhood_id} no se encontro")
             customer_address.neighborhood = None
 
         return customer_address
