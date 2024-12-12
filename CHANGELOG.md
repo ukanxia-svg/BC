@@ -1,3 +1,9 @@
+## 0.127.0 (2024-12-12)
+
+### Feat
+
+- batch billing evento de guardado
+
 ## 0.126.1 (2024-12-12)
 
 ### Fix
