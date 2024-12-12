@@ -1,3 +1,9 @@
+## 0.127.1 (2024-12-12)
+
+### Fix
+
+- batch billing descomentar codigo de onvoice.py
+
 ## 0.127.0 (2024-12-12)
 
 ### Feat
