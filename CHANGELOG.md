@@ -1,3 +1,9 @@
+## 0.126.1 (2024-12-12)
+
+### Fix
+
+- **CU_Fix-Payment_Applied_SAMP**: Cambio Object Statusfactura cambio a totales
+
 ## 0.126.0 (2024-12-11)
 
 ### Feat
