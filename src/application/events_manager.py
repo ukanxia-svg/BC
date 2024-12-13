@@ -61,5 +61,9 @@ DOMAIN_EVENTS = {
     "billing-collect.document.force-cancellation.in": [
         {"event": "billing-collect.document.force-cancellation.out", "data": ""}
     ],
+    "billing-collect.invoices-batch.create.in": [
+        {"event": "billing-collect.invoice.created.out", "data": ""},
+        {"event": "billing-collect.invoice.created", "data": ""}
+    ],
 }
 
