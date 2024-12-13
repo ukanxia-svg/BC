@@ -1,3 +1,13 @@
+## 0.128.0 (2024-12-13)
+
+### Feat
+
+- Se agregan catalogos de system
+
+### Fix
+
+- fixes resultado de pruebas de catalogos de system
+
 ## 0.127.4 (2024-12-13)
 
 ### Fix
