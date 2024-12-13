@@ -106,7 +106,6 @@ def get_available_balance(data, context):
     if contract_id_str is None:
         return Ok(0) 
     
-    # Proceed with the usual logic
     with SessionManager() as session_manager:
         contracts_invoice_repository = ContractRepository(session_manager)
         filter = FilterContractsByContractId(contract_id=contract_id_str)
@@ -127,10 +126,19 @@ def update_contract_id(data, context):
         accountSelected = data.get('accountSelected')
         accountDestination = data.get('accountDestination')
 
+
         invoice_ids = [invoice['invoice_id'] for invoice in invoices]
 
         try:
-            contracts_invoice_repository.delete_and_reinsert_invoices(invoice_ids, contract_origin, contract_destiny, clientSelected, clientDestination, accountSelected, accountDestination)
+            result = contracts_invoice_repository.delete_and_reinsert_invoices(
+                invoice_ids, contract_origin, contract_destiny, 
+                clientSelected, clientDestination, 
+                accountSelected, accountDestination
+            )
+
+            if result is None:
+                return Err('Origin and destination RFC do not match.x')
+
             return Ok({'message': 'Contracts IDs updated successfully'})
         except Exception as e:
             return Err({'message': str(e)})

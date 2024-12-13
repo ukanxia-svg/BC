@@ -1,3 +1,21 @@
+## 0.127.4 (2024-12-13)
+
+### Fix
+
+- agregar nombre de archivo
+
+## 0.127.3 (2024-12-12)
+
+### Fix
+
+- rfc validations and tests passed
+- rfc validation on mov contratos
+- removed colorama, mov de contratos fixes
+- removed colorama
+- removed colorama
+- mov contratos fix
+- mov contratos fix
+
 ## 0.127.2 (2024-12-12)
 
 ## 0.127.1 (2024-12-12)

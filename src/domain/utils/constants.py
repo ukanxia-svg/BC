@@ -24,6 +24,8 @@ class CatDocumentTypes(Enum):
     NOTA_DE_CREDITO = "019051c3-b390-7c16-b831-b7bd3c09d360"
     PAGO = "019051c3-b390-7982-b6e0-2707a9a42fc1"
 
+class OkCode(Enum):
+    INVOICE_SUCCESS = "Invoice created successfully"
 
 class ErrorCode(Enum):
     UNEXPECTED_ERROR = "unexpected_error"

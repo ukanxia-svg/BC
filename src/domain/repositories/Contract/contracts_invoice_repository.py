@@ -8,20 +8,20 @@ from uuid_extensions import uuid7
 from ..base_repository import BaseRepository
 from domain.utils.constants import ErrorCode
 from domain.entities.contracts.contracts_invoice import ContractsInvoice
+
 from domain.repositories.Contract.contract import ContractRepository
 from domain.entities.invoice.invoices import Invoices
+from domain.entities.customers.customers import Customers
+from domain.entities.customers.customers_integration import CustomersIntegration
 from application.actions.invoice.invoice import validate_balance_contract
 from domain.entities.invoice.invoice_fix_data import InvoiceFixData
 from typing import List
 import pendulum
 from domain.utils.constants import TZ
 
-
 from domain.entities.filter import (
     FilterContractsInvoiceByInvoiceId
 )
-
-
 class ContractsInvoiceRepository(BaseRepository):
     def __init__(self, model, session) -> None:
         super().__init__(model, session)
@@ -52,17 +52,46 @@ class ContractsInvoiceRepository(BaseRepository):
         self, invoice_ids: List[str], contract_origin: str, contract_destiny: str,
             clientSelected: str, clientDestination: str, accountSelected: str, accountDestination: str
     ):
+        
+        rfc_origin = (
+        self.session_manager.session
+        .query(InvoiceFixData.rfc)
+        .filter(InvoiceFixData.invoice_id.in_(invoice_ids))
+        .distinct()
+        .scalar()
+        )
+        rfc_origin = rfc_origin.replace("-", "")
 
-        print('DATA:', invoice_ids, clientSelected, clientDestination, accountSelected, accountDestination, '\n')
+        if accountDestination:
+            destination_field = CustomersIntegration.customer_integration_id
+            destination_value = accountDestination
+            destination_table = CustomersIntegration.rfc
+        else:
+            destination_field = Customers.customer_id
+            destination_value = clientDestination
+            destination_table = Customers.rfc
 
+        rfc_destination = (
+            self.session_manager.session
+            .query(destination_table)
+            .filter(destination_field == destination_value)
+            .distinct()
+            .scalar()
+        )
+        rfc_destination = rfc_destination.replace("-", "")
+
+        if rfc_origin != rfc_destination:
+            self.session_manager.session.rollback()
+            return None
+        
         is_origin_contract = contract_origin != 'sin_contrato'
         try:
+        
             invoices_to_move = self.session_manager.session.query(Invoices).filter(
                 Invoices.invoice_id.in_(invoice_ids)
             ).all()
 
             if not invoices_to_move:
-                print("No invoices found to move.")
                 return
         
             contract_repository = ContractRepository(self.session_manager)
@@ -91,7 +120,7 @@ class ContractsInvoiceRepository(BaseRepository):
                         .where(Invoices.customer_id == clientSelected)
                         .values(customer_id  = clientDestination,
                                 updated_at = pendulum.now(tz=TZ),
-                                updated_by = 'octavio')
+                               )
                     )
                     self.session_manager.session.exec(stmt)
 
@@ -106,8 +135,7 @@ class ContractsInvoiceRepository(BaseRepository):
                     'total_amount': invoice.total,
                     'subtotal_amount': invoice.subtotal,
                     'object_status_id': invoice.object_status_id,
-                    'percentage': float(invoice.percentage) if hasattr(invoice, 'percentage') and invoice.percentage is not None else 0.0,
-                    'updated_by': 'octavio'
+                    'percentage': float(invoice.percentage) if hasattr(invoice, 'percentage') and invoice.percentage is not None else 0.0,       
                 }
 
                 new_contract_invoice = self.model(
@@ -115,48 +143,31 @@ class ContractsInvoiceRepository(BaseRepository):
                     **prev_invoice_data
                 )
                 self.session_manager.session.add(new_contract_invoice)
-            print("Committing changes to ContractsInvoice...")
             self.session_manager.session.commit()
-            print("Changes finished...")
 
         except Exception as e:
-            print(f"Error during ContractsInvoice update: {e}")
             self.session_manager.session.rollback()
             return
 
-        # INVOICE FIXED DATA
         try:
             invoice_fixed_data_records = self.session_manager.session.query(InvoiceFixData).filter(
                 InvoiceFixData.invoice_id.in_(invoice_ids)
             ).all()
 
             if not invoice_fixed_data_records:
-                print("No InvoiceFixData records found for the given invoices.")
                 return
-            
-
-
-            print(f"Fetched {len(invoice_fixed_data_records)} InvoiceFixData records,", invoice_fixed_data_records)
 
             for invoice_fixed_data in invoice_fixed_data_records:
-                print(f"Processing InvoiceFixData: {invoice_fixed_data.invoice_id}")
-
 
                 if invoice_fixed_data.customer_id == clientSelected:
-                    print(invoice_fixed_data.customer_id,'Invoice_fixed_data customer_id matches    clientSelected', clientSelected)
                     invoice_fixed_data.customer_id = clientDestination
-                    print(f"Updated customer_id to {clientDestination} for InvoiceFixData {invoice_fixed_data.invoice_id}")
 
                 if hasattr(invoice_fixed_data, 'customer_integration_id'):
-                    print(invoice_fixed_data.customer_integration_id, 'Invoice_fixed_data customer_integration_id matches accountSelected.', accountSelected)
                     invoice_fixed_data_id = invoice_fixed_data.invoice_fixed_data_id
-                    print('Here!, invoice_fixed_data_id', invoice_fixed_data_id)
     
-    # Determine the value to update customer_integration_id with
                     new_customer_integration_id = accountDestination if accountDestination else accountSelected
     
                     if invoice_fixed_data.customer_integration_id != new_customer_integration_id:
-                        print('Starting update final step')
                         invoice_fixed_data.customer_integration_id = new_customer_integration_id
         
                         stmt = (
@@ -165,19 +176,12 @@ class ContractsInvoiceRepository(BaseRepository):
                             .values(
                                 customer_integration_id=new_customer_integration_id,
                                 customer_id=clientDestination,
-                                updated_by='octavio',
                                 updated_at=pendulum.now(tz=TZ)
                             )
                         )
-                        print('Statement', stmt)
                         self.session_manager.session.exec(stmt)
                         self.session_manager.session.flush()
 
-                        print(f"Updated customer_integration_id to {new_customer_integration_id or 'None'} for InvoiceFixData {invoice_fixed_data.invoice_id}")
-                    # invoice_fixed_data.customer_integration_id.update(accountDestination)
-
-
+            return True
         except Exception as e:
-            print(f"Error during InvoiceFixData update: {e}")
             self.session_manager.session.rollback()
-                    

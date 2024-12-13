@@ -1,7 +1,7 @@
 import uuid
 from venv import logger
 from sqlalchemy.dialects.postgresql import UUID
-from sqlalchemy import delete, update, and_, literal, alias
+from sqlalchemy import delete, update, and_, or_, literal, alias
 from domain.entities.customers.customer_address_integration import CustomerAddressIntegration
 from domain.entities.customers.customer_address_integration_preference import CustomerAddressIntegrationPreference
 from domain.entities.customers.customer_names_integration import CustomerNamesIntegration, CustomerNamesRegimenIntergation
@@ -812,7 +812,12 @@ class CustomerRepository:
             .join(CatNeighborhoods, CustomerAddress.cat_neighborhood_id == CatNeighborhoods.cat_neighborhood_id, isouter=True)
             .join(CustomerAccounts, Customers.customer_id == CustomerAccounts.customer_id, isouter=True)
             .distinct(Customers.customer_id)
-            .where(SharedCustomers.subsidiary_id == Subsidiaries.NACIONAL.value, SharedCustomers.object_status_id == StatusClient.ACTIVO.value)
+            .where(SharedCustomers.subsidiary_id == Subsidiaries.NACIONAL.value, 
+                or_(
+                    SharedCustomers.object_status_id == StatusClient.ACTIVO.value, 
+                    SharedCustomers.object_status_id == StatusClient.PROSPECTO.value
+                )
+            )
         )
 
         return query_customers.subquery()
@@ -906,7 +911,12 @@ class CustomerRepository:
             .join(
                 CatNeighborhoods, CatNeighborhoods.cat_neighborhood_id == CustomerAddressIntegration.cat_neighborhood_id, isouter=True
             )
-            .where(SharedCustomersIntegration.subsidiary_id == Subsidiaries.NACIONAL.value, SharedCustomersIntegration.object_status_id == StatusClient.ACTIVO.value)
+            .where(SharedCustomersIntegration.subsidiary_id == Subsidiaries.NACIONAL.value, 
+                or_(
+                    SharedCustomersIntegration.object_status_id == StatusClient.ACTIVO.value, 
+                    SharedCustomersIntegration.object_status_id == StatusClient.PROSPECTO.value
+                )
+            )
         )
 
         return query_customers_integration.subquery()

@@ -35,19 +35,21 @@ class FilteredContractRepository(BaseRepository):
             Contract.customer_id == filter.customer_id,
             Contract.company_id == filter.company_id,
             Contract.subsidiary_id == filter.subsidiary_id,
-            Contract.year == filter.year
+            Contract.year == filter.year,
         ]
-        if filter.customer_integration_id:
+        if filter.customer_integration_id is not None:
             base_contract_conditions.append(
                 Contract.customer_integration_id == filter.customer_integration_id
             )
+        else:
+            base_contract_conditions.append(
+                Contract.customer_integration_id == None
+            )
 
-        # Fetch contracts based on the conditions
         stmt_contracts = select(Contract).where(*base_contract_conditions)
         results_contracts = self.session_manager.session.exec(stmt_contracts).all()
         contracts_list = [{'contract_id': contract.contract_id, 'contract_short_name': contract.short_name} for contract in results_contracts]
 
-        # Check for invoices without contracts
         base_invoice_conditions = [
             Invoices.customer_id == filter.customer_id,
             Invoices.company_id == filter.company_id,
@@ -59,7 +61,6 @@ class FilteredContractRepository(BaseRepository):
                 InvoiceFixData.customer_integration_id == filter.customer_integration_id
             )
 
-        # Subquery to find invoices without contracts
         subquery_contracts_invoice = select(ContractsInvoice.invoice_id)
 
         stmt_invoices = (
@@ -74,65 +75,66 @@ class FilteredContractRepository(BaseRepository):
         results_invoices = self.session_manager.session.exec(stmt_invoices).all()
 
         if results_invoices:
-            # Add 'SIN CONTRATO' option if invoices without contracts exist
             contracts_list.append({
                 'contract_id': 'sin_contrato',
                 'contract_short_name': 'SIN CONTRATO'
             })
-
         return contracts_list
 
 
-
-
     def get_invoices_by_contract_id(self, contract_id, filter: FilterContractsByCompanyClientYear = None):
+        session = self.session_manager.session
+
         if contract_id == 'sin_contrato':
             if not filter:
                 raise ValueError('Filter must be provided when fetching invoices without contract')
-            base_invoice_conditions = [
-                Invoices.customer_id == filter.customer_id,
-                Invoices.company_id == filter.company_id,
-                Invoices.subsidiary_id == filter.subsidiary_id,
-                extract('year', Invoices.created_at) == filter.year,
-            ]
-            if filter.customer_integration_id:
-                base_invoice_conditions.append(
-                    InvoiceFixData.customer_integration_id == filter.customer_integration_id
-                )
 
-            subquery_contracts_invoice = select(ContractsInvoice.invoice_id)
-            stmt_invoices = (
-                select(Invoices, InvoiceClassification)
+            invoice_ids_stmt = (
+                select(Invoices.invoice_id)
                 .join(InvoiceFixData, Invoices.invoice_id == InvoiceFixData.invoice_id)
-                .join(InvoiceClassification, Invoices.invoice_id == InvoiceClassification.invoice_id)
+                .outerjoin(ContractsInvoice, Invoices.invoice_id == ContractsInvoice.invoice_id)
                 .where(
-                    *base_invoice_conditions,
-                    Invoices.invoice_id.notin_(subquery_contracts_invoice.scalar_subquery())
+                    Invoices.customer_id == filter.customer_id,
+                    Invoices.company_id == filter.company_id,
+                    Invoices.subsidiary_id == filter.subsidiary_id,
+                    extract('year', Invoices.created_at) == filter.year,
+                    (InvoiceFixData.customer_integration_id == filter.customer_integration_id
+                     if filter.customer_integration_id is not None
+                     else InvoiceFixData.customer_integration_id.is_(None)),
+                    ContractsInvoice.invoice_id.is_(None)
                 )
             )
-            results_invoices = self.session_manager.session.exec(stmt_invoices).all()
-            invoice_details_map = {}
-            for invoice, classification in results_invoices:
-                details = self.get_classified_invoice_details([(invoice, classification)])
-                invoice_details_map[invoice.invoice_id] = details
 
-            return list(invoice_details_map.values())
-        # existing code for contract_id != 'sin_contrato'
-        else:
+            invoice_ids = [row for row in session.exec(invoice_ids_stmt)]
+
+            if not invoice_ids:
+                return []
+
             stmt_invoices = (
                 select(Invoices, InvoiceClassification)
                 .join(InvoiceClassification, Invoices.invoice_id == InvoiceClassification.invoice_id)
-                .where(Invoices.invoice_id.in_(
-                    select(ContractsInvoice.invoice_id).where(ContractsInvoice.contract_id == contract_id)
-                ))
+                .where(Invoices.invoice_id.in_(invoice_ids))
             )
-            results_invoices = self.session_manager.session.exec(stmt_invoices).all()
-            invoice_details_map = {}
-            for invoice, classification in results_invoices:
-                details = self.get_classified_invoice_details([(invoice, classification)])
-                invoice_details_map[invoice.invoice_id] = details
 
-            return list(invoice_details_map.values())
+            results_invoices = session.exec(stmt_invoices).all()
+            invoice_classification_list = [(inv, clsf) for inv, clsf in results_invoices]
+
+            details_map = self.get_classified_invoice_details(invoice_classification_list)
+            return list(details_map.values()) if hasattr(details_map, 'values') else details_map
+
+        else:
+            subq_contract = select(ContractsInvoice.invoice_id).where(ContractsInvoice.contract_id == contract_id)
+            stmt_invoices = (
+                select(Invoices, InvoiceClassification)
+                .join(InvoiceClassification, Invoices.invoice_id == InvoiceClassification.invoice_id)
+                .where(Invoices.invoice_id.in_(subq_contract))
+            )
+
+            results_invoices = session.exec(stmt_invoices).all()
+            invoice_classification_list = [(inv, clsf) for inv, clsf in results_invoices]
+
+            details_map = self.get_classified_invoice_details(invoice_classification_list)
+            return list(details_map.values()) if hasattr(details_map, 'values') else details_map
 
     
     def get_classified_invoice_details(self, invoice_details):
@@ -185,7 +187,7 @@ class FilteredContractRepository(BaseRepository):
                 'cat_invoice_type_short_name': cat_invoice_type_name,
                 'cat_invoice_subcategory_short_name': cat_invoice_subcategory_name,
                 'cat_payment_invoice_short_name': cat_payment_invoice_name,
-                'customer_integration_id': customer_integration_id
+                'customer_integration_id': customer_integration_id,
 
             })
         return result_set
