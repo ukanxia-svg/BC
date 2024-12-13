@@ -1,3 +1,9 @@
+## 0.128.1 (2024-12-13)
+
+### Fix
+
+- Cambio en llamado de DOMAIN_EVENTS
+
 ## 0.128.0 (2024-12-13)
 
 ### Feat
