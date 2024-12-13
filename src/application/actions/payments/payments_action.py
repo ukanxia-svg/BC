@@ -485,8 +485,6 @@ def get_payments_to_relate(_filterspaymentinvoice, context):
                     amount_to_relate=(
                         float(payment.total_amount + payment.financial_expense)
                         - float(payment.amount_related)
-                        if payment.amount_related
-                        else payment.total_amount
                     ),
                     tax_id=payment.tax_id,
                     tax_percentage=payment.tax_short_name,
@@ -545,6 +543,7 @@ def create_relationship_payment_invoice(payload_data, context):
             if len(data.invoices_list) >= len(data.payments_list):
 
                 financial_expense = float(data.payments_list[0].financial_expense)
+
                 invoice_len = len(data.invoices_list)
 
                 for Index, invoice in enumerate(data.invoices_list):
@@ -631,18 +630,19 @@ def create_relationship_payment_invoice(payload_data, context):
                                         "El campo tax_id no puede ser None. Se necesita un UUID válido."
                                     )
 
+                                if financial_expense > 0:
+                                    payment_invoice_row, financial_expense = (
+                                        calc_financial_expense(
+                                            payment_invoice_row,
+                                            financial_expense,
+                                            invoice_len,
+                                            CatDocumentTypes.FACTURA.name,
+                                            session,
+                                        )
+                                    )
+
                                 payment_invoice_row = calc_retention(
                                     payment_invoice_row, session
-                                )
-
-                                payment_invoice_row, financial_expense = (
-                                    calc_financial_expense(
-                                        payment_invoice_row,
-                                        financial_expense,
-                                        invoice_len,
-                                        CatDocumentTypes.FACTURA.name,
-                                        session,
-                                    )
                                 )
 
                                 relationship_payment_invoice.create_relationship_payment_invoice(
@@ -1320,6 +1320,10 @@ def create_relationship_payment_invoice(payload_data, context):
                             replace_to_str(item.model_dump())
                             for item in relationship_result
                         ],
+                        "promissory_notes": [
+                             replace_to_str(item.model_dump())
+                            for item in relationship_result
+                        ]
                     }
 
                     DOMAIN_EVENTS[context["event"]][0]["data"] = data_domain
@@ -1988,13 +1992,15 @@ def calc_financial_expense(
             financial_expense_received - financial_expense_applied
         )
 
-        subtotal = float(data.get("amount_related"))
-        new_subtotal = float(subtotal - financial_expense_balance)
+        new_subtotal = float(data.get("amount_total"))
 
+        if not financial_expense_applied == financial_expense_received:
+            new_subtotal = float(float(data.get("amount_total")) - financial_expense_balance)
+        
         if doc_type == CatDocumentTypes.PAGO.name:
-            if new_subtotal < 0:
+            if new_subtotal < 0 :
                 logger.error(
-                    f"calc_financial_expense: financial_expense_exceeds_subtotal: sub {subtotal}, GF={financial_expense_balance}"
+                    f"calc_financial_expense: financial_expense_exceeds_subtotal: sub {data.get('amount_total')}, GF={financial_expense_balance}"
                 )
                 return Err(ErrorCode.FINANCIAL_EXPENSE_EXCEEDS.value)
             data["amount_related"] = new_subtotal
@@ -2002,15 +2008,15 @@ def calc_financial_expense(
             return data, financial_expense_balance
         if new_subtotal < 0 and doc_len == 1:
             logger.error(
-                f"calc_financial_expense: financial_expense_exceeds_subtotal: sub {subtotal}, GF={financial_expense_balance}"
+                f"calc_financial_expense: financial_expense_exceeds_subtotal: sub {data.get('amount_total')}, GF={financial_expense_balance}"
             )
             return Err(ErrorCode.FINANCIAL_EXPENSE_EXCEEDS.value)
 
         new_financial_expense = financial_expense_balance
 
         if doc_len > 1:
-            if financial_expense_balance >= subtotal:
-                new_financial_expense = subtotal
+            if financial_expense_balance >= data.get('amount_total'):
+                new_financial_expense = data.get('amount_total')
                 new_subtotal = 0
 
         data["amount_related"] = new_subtotal
