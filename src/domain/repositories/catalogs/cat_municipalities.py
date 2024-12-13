@@ -8,15 +8,15 @@ class CatMunicipalitiesRepository:
     def __init__(self, session_manager: SessionManager):
         self.session_manager = session_manager
     
-    def cat_municipality_add(self, municipality_data):
+    def cat_municipality_add(self, municipality_data: CatMunicipalities):
         self.session_manager.session.add(municipality_data)
         self.session_manager.session.flush()
 
-    def cat_municipality_update(self, municipality_data):
-        query = select(CatMunicipalities).where(CatMunicipalities.id == municipality_data.id)
+    def cat_municipality_update(self, municipality_data: CatMunicipalities):
+        query = select(CatMunicipalities).where(CatMunicipalities.cat_municipality_id == municipality_data.cat_municipality_id)
         municipality = self.session_manager.session.exec(query).all()
         if municipality:
-            query = update(CatMunicipalities).where(CatMunicipalities.id == municipality_data.id).values(
+            query = update(CatMunicipalities).where(CatMunicipalities.cat_municipality_id == municipality_data.cat_municipality_id).values(
                 name=municipality_data.name,
                 short_name=municipality_data.short_name,
                 long_name=municipality_data.long_name,
@@ -28,4 +28,4 @@ class CatMunicipalitiesRepository:
             self.session_manager.session.exec(query)
             self.session_manager.session.flush()
         else:
-            raise Exception("Municipio no encontrado")
+            raise Exception(f"Municipio {municipality_data.cat_municipality_id} no encontrado")

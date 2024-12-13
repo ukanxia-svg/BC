@@ -27,4 +27,4 @@ class CatRegionsRepository:
             self.session_manager.session.exec(query)
             self.session_manager.session.flush()
         else:
-            raise Exception("Region no encontrada")
+            raise Exception(f"Region cat_region_id={cat_regions.cat_region_id} no encontrada")

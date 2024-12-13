@@ -14,12 +14,13 @@ def municipality_created(data, context):
     try:
         usuario = data.get("created_by", context.get("email", ""))
         creation_time = pendulum.now(tz=TZ)
-        with SessionManager as session_manager:
+        with SessionManager() as session_manager:
             municipality_data = CatMunicipalities(**data)
             municipality_data.created_by = usuario
             municipality_data.created_at = creation_time
             municipalities_repo = CatMunicipalitiesRepository(session_manager)
             municipalities_repo.cat_municipality_add(municipality_data)
+            logger.info(f"request_id: {context.get('request_id')} - sending response: SUCCESS: Municipio creado")
             return Ok("SUCCESS: Municipio creado")
     except Exception as e:
         logger.error(f"request_id: {context.get('request_id')} - sending response: ERR: CatMunicipalities: {str(e)}")
@@ -30,7 +31,7 @@ def municipality_updated(data, context):
     try:
         usuario = data.get("updated_by", context.get("email", ""))
         update_time = pendulum.now(tz=TZ)
-        with SessionManager as session_manager:
+        with SessionManager() as session_manager:
             municipality_data = CatMunicipalities(**data)
             municipality_data.updated_by = usuario
             municipality_data.updated_at = update_time

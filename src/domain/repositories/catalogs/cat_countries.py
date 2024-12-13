@@ -13,10 +13,10 @@ class CatCountriesRepository:
         self.session_manager.session.flush()
 
     def cat_countries_update(self, country: CatCountries):
-        query = select(CatCountries).where(CatCountries.cat_country_id == country.country_id)
+        query = select(CatCountries).where(CatCountries.cat_country_id == country.cat_country_id)
         result = self.session_manager.session.exec(query).all()
         if result:
-            query = update(CatCountries).where(CatCountries.cat_country_id == country.country_id).values(
+            query = update(CatCountries).where(CatCountries.cat_country_id == country.cat_country_id).values(
                 name=country.name,
                 short_name=country.short_name,
                 long_name=country.long_name,
@@ -24,8 +24,13 @@ class CatCountriesRepository:
                 sat_key=country.sat_key,
                 zip_format=country.zip_format,
                 grouping=country.grouping,
+                nationality=country.nationality,
+                cat_region_id=country.cat_region_id,
+                object_status_id=country.object_status_id,
+                updated_at=country.updated_at,
+                updated_by=country.updated_by
             )
             self.session_manager.session.exec(query)
             self.session_manager.session.flush()
         else:
-            raise Exception("Pais no encontrado")
+            raise Exception(f"Pais cat_country_id={country.cat_country_id} no encontrado")

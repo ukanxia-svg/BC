@@ -1,4 +1,4 @@
-from turtle import update
+from sqlalchemy import update
 from sqlmodel import select
 from domain.entities.catalogs.cat_zips import CatZips
 from infrastructure.session_manager import SessionManager
@@ -8,15 +8,15 @@ class CatZipsRepository:
     def __init__(self, session_manager: SessionManager):
         self.session_manager = session_manager
 
-    def cat_zip_add(self, zip_data):
+    def cat_zip_add(self, zip_data: CatZips):
         self.session_manager.session.add(zip_data)
         self.session_manager.session.flush()
     
-    def cat_zip_update(self, zip_data):
-        query = select(CatZips).where(CatZips.id == zip_data.id)
+    def cat_zip_update(self, zip_data: CatZips):
+        query = select(CatZips).where(CatZips.cat_zip_id == zip_data.cat_zip_id)
         zip = self.session_manager.session.exec(query).all()
         if zip:
-            query = update(CatZips).where(CatZips.id == zip_data.id).values(
+            query = update(CatZips).where(CatZips.cat_zip_id == zip_data.cat_zip_id).values(
                 zip_code=zip_data.zip_code,
                 cat_municipality_id=zip_data.cat_municipality_id,
                 object_status_id=zip_data.object_status_id,
@@ -26,4 +26,4 @@ class CatZipsRepository:
             self.session_manager.session.exec(query)
             self.session_manager.session.flush()
         else:
-            raise Exception("Codigo postal no encontrado")
+            raise Exception(f"Codigo postal {zip_data} no encontrado")

@@ -43,3 +43,4 @@ def region_updated(data, context):
             return Ok("SUCCESS: Region actualizada")
     except Exception as e:
         logger.error(f"request_id: {context['request_id']}: sending response: ERR: CatRegion: {str(e)}")
+        return Err(f"ERR: CatRegion: {str(e)}")
