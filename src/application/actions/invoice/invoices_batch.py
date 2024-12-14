@@ -81,12 +81,12 @@ def invoices_batch_create(data, context):
             session_manager.session.commit()
     except Exception as e:
         errors.append(f"Error al guardar en la base de datos: {str(e)}")
+        logger.error(e, stack_info=True, exc_info=True)
         return Err(f"Unexpected error: {str(e)}")
     
     if errors:
         return Err(errors, details=errors)
 
-    # print(json.dumps(normalized_data, indent=4, default=str))
     response = invoice_batch_get_ids(normalized_data, context)
 
     if isinstance(response, Ok):
@@ -235,13 +235,12 @@ def invoice_batch_get_ids(data, context):
         logger.error(e, exc_info=True, stack_info=True)
         return Err(ErrorCode.UNEXPECTED_ERROR.value)
 
-    print(json.dumps(json_result, indent=4, default=str))
+    logger.info(json.dumps(json_result, indent=4, default=str))
     try:
         response = invoice_created(json_result, context)
     except Exception as e:
         return Err(ErrorCode.UNEXPECTED_ERROR.value)
 
-    print("\n\n Respuesta")
     logger.info(response)
     postmark_repository = ElectronicPostmarkRepository(session_manager=session_manager)
     
@@ -279,7 +278,6 @@ def invoice_batch_get_ids(data, context):
 def update_invoices_batch(solicitudes):
     with SessionManager() as session_manager:
         for batch_id, invoice_id in solicitudes.items():
-            print(f"\n batch_id: {batch_id} con  invoice_id: {invoice_id} ") 
             stmt = (
                 update(InvoicesBatch)
                 .where(InvoicesBatch.invoice_batch_id == batch_id)
@@ -300,7 +298,7 @@ def defaultInvoiceJson(new_row):
     new_row["invoice_fixed_data"]["invoice_id"] = new_row.get('invoice_id')
     new_row["invoice_classification"]["invoice_classification_id"] = uuid7()
     new_row["show_address_pdf"] = False
-    new_row["manual_send"] = True
+    new_row["manual_send"] = False
     new_row["sender_address_id"] = '31'
     new_row["objeto_impuesto"] = ''
 
@@ -314,7 +312,6 @@ def validateDetail(detail):
     val = 2
     for column in columns:
         if not detail.get(column):
-            print("\n-> ", column)
             val = 3
 
     detail = popEmpty(detail)
@@ -339,7 +336,6 @@ def validateFixed(fixed):
     val = 2
     for column in columns:
         if not fixed.get(column):
-            print("\n-> ", column)
             val = 3
 
     fixed = popEmpty(fixed)
@@ -354,7 +350,6 @@ def validateClassification(row):
     val = 2
     for column in columns:
         if not row.get(column):
-            print("\n-> ", column)
             val = 3
 
     row = popEmpty(row)
@@ -385,7 +380,6 @@ def setTypeProcess(row):
 
     for column in columns:
         if not row.get(column):
-            print("\n-> ", column)
             return 3
 
     return 2

@@ -325,7 +325,7 @@ def process_invoice_data(data, context):
                                         }
                                     )
                                 except Exception as e:
-                                    logger.error(f"validate_balance_contract: {e}")
+                                    logger.error(f"validate_balance_contract: {e}", exc_info=True, stack_info=True)
                                     session_manager.session.rollback()
                                     return Err(str(e))
 
@@ -771,7 +771,7 @@ def create_data_set_send(
                     )
                     header_set.related_cfdi.append(relations)
             except:
-                logger.error(f"{str(e)}")
+                logger.error(f"{str(e)}", exc_info=True, stack_info=True)
                 return Err(f"Unexpected error: {str(e)}")
 
         if data.get("registers_addendas_headers"):
@@ -834,7 +834,7 @@ def create_data_set_send(
         return electronic_next_val
 
     except Exception as e:
-        logger.error(f"Unexpected error: {str(e)}")
+        logger.error(f"Unexpected error: {str(e)}", exc_info=True, stack_info=True)
         return Err(f"Unexpected error: {str(e)}")
 
 def import_retained_calculations(amount_retained, type_retained, subtotal):        
@@ -982,7 +982,7 @@ def invoices_details_insert(
                 )
         return Ok(True)
     except Exception as e:
-        logger.error(f"Unexpected error: {str(e)}")
+        logger.error(f"Unexpected error: {str(e)}", exc_info=True, stack_info=True)
         return Err(f"Unexpected error: {str(e)}")
 
 def invoice_classification_insert(data, invoice_id, repository):
@@ -1229,7 +1229,7 @@ def invoice_external_created(data, context):
             return Ok(OkMessage.SUCCESSFUL_OPERATION.value)
 
     except ValueError as e:
-        logger.error(f"ValueError in invoice_external_created: {str(e)}")
+        logger.error(f"ValueError in invoice_external_created: {str(e)}", exc_info=True, stack_info=True)
         return Err(ErrorMessage.INVALID_DATA.value)
 
 @register_action("billing-collect.invoice-changes.update.in")
@@ -1370,7 +1370,7 @@ def force_cancel_document(data, context):
                             }
                         )
                 except Exception as e:
-                    logger.error(f"Update Balance Contract: {e}")
+                    logger.error(f"Update Balance Contract: {e}", exc_info=True, stack_info=True)
                     return Err(f"{ErrorMessage.UNEXPECTED_ERROR.value}: {e}")
                 
             case DocumentTypes.NOTA_CREDITO.value:
@@ -1398,7 +1398,7 @@ def force_cancel_document(data, context):
                             }
                         )
                 except Exception as e:
-                    logger.error(f"Update Balance Contract: {e}")
+                    logger.error(f"Update Balance Contract: {e}", exc_info=True, stack_info=True)
                     return Err(f"{ErrorMessage.UNEXPECTED_ERROR.value}: {e}")
         
         request_id = context.get("request_id", "")
