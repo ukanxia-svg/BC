@@ -25,6 +25,7 @@ from domain.entities.catalogs.cat_invoicing_types import CatInvoicingTypes
 from domain.entities.catalogs.cat_payment_invoice import CatPaymentInvoice
 from domain.entities.filter import FilterInvoicesBatch
 from domain.repositories.electronic_postmark.electronic_postmark import ElectronicPostmarkRepository
+from domain.utils.replace_to_str import replace_none
 
 from application.actions.invoice.invoice import invoice_created
 
@@ -167,7 +168,7 @@ def invoice_batch_get_ids(data, context):
     try:
         with SessionManager() as session_manager:
             cat_repository = CatalogsRepository(session_manager=session_manager)
-
+            typeProcess = 1
             for row in data.get('data', []):
                 if row and row.get('cost_center'):
                     new_row = copy.deepcopy(row)
@@ -191,9 +192,6 @@ def invoice_batch_get_ids(data, context):
                                 if (producto_data):
                                     detail['cat_producto_servicio_id'] = producto_data.cat_producto_servicio_id
                                     new_detail['cat_producto_servicio_id'] = producto_data.cat_producto_servicio_id
-                            if (not(detail['cat_claveunidad_sat_id']) or not(detail['cat_producto_servicio_id'])):
-                                typeProcessDetail = 3
-                            detail['process_type'] = typeProcessDetail
                             new_detail = detailsData(detail, new_detail)
                             new_detail["objeto_impuesto"] = new_row["objeto_impuesto"]
                             detail, subtotalDetail, discount = calculateTotal(detail)
@@ -201,8 +199,10 @@ def invoice_batch_get_ids(data, context):
                             detail['total'] = detail['subtotal'] + detail['iva_amount']
                             subtotal += subtotalDetail - discount
                             total_discount += discount
+                            new_detail, typeProcessDetail = validateDetail(new_detail)
+                            typeProcess = 3 if typeProcessDetail == 3 else 1
+                            detail['process_type'] = typeProcessDetail
                             new_row = dict(new_row)
-                            new_detail.setdefault('invoice_cuenta_terceros', {})
                             new_row['invoice_details'].append(new_detail)
                             invoices_batch_detail = InvoicesBatchDetail(**detail )
                             session_manager.session.merge(invoices_batch_detail)
@@ -210,8 +210,11 @@ def invoice_batch_get_ids(data, context):
                     ivaAmount = subtotal * iva_tax_number
                     new_row["total"] = str(subtotal + ivaAmount)
                     new_row["discount"] = str(total_discount)
-                    typeProcess = setTypeProcess(row)
-                    row["process_type"] = typeProcess
+                    new_row["invoice_fixed_data"], typeProcess = validateFixed(new_row.get('invoice_fixed_data', {}))
+                    new_row["invoice_classification"], typeProcess = validateClassification(new_row.get('invoice_classification', {}))
+                    if typeProcess != 3:
+                        typeProcess = setTypeProcess(new_row)
+                    row["process_type"] = typeProcess 
                     fields_to_remove = [
                         "rfc", "formapago_sat", "business_area_short_name", "payment_invoice_name", "invoice_type_short_name",
                         "usocfdi_sat", "invoice_subcat_short_name", "invoice_oper_class_short_name", "metodopago_short_name", 
@@ -220,6 +223,7 @@ def invoice_batch_get_ids(data, context):
                     ]
                     for field in fields_to_remove:
                         new_row.pop(field, None)
+                    print("\n-> process_type", row["process_type"])
                     if (row["process_type"] == 2):
                         solicitudes_aceptadas[row["invoice_batch_id"]] = new_row["invoice_id"]
                         json_invoices['invoice'].append(new_row)
@@ -284,7 +288,6 @@ def defaultInvoiceJson(new_row):
     new_row.setdefault('invoice_details', [])
     new_row.setdefault('invoice_fixed_data', {})
     new_row.setdefault('invoice_classification', {})
-    new_row.setdefault('general_public', {})
     new_row.setdefault('related_cfdis', {})
     new_row["invoice_id"] = uuid7()
     new_row["invoice_fixed_data"]["invoice_fixed_data_id"] = uuid7()
@@ -297,6 +300,68 @@ def defaultInvoiceJson(new_row):
 
     return new_row
 
+def validateDetail(detail):
+    columns = {
+        'cat_producto_servicio_id', 
+        'clave_unidad_value', 'producto_servicio_value'
+    }
+    val = 2
+    for column in columns:
+        if not detail.get(column):
+            print("\n-> ", column)
+            val = 3
+
+    detail = popEmpty(detail)
+
+    return detail, val
+
+def popEmpty(row):
+    for elem in list(row.keys()):
+        if is_valid_variable(elem):
+            row.pop(elem, None)
+
+    return row
+
+def validateFixed(fixed):
+
+    columns = {
+        'customer_id', 'customer_name_id', 'usocfdi_sat',
+        'customer_address_id', 'cat_usocfdi_sat_id',
+        'cat_regimenfiscal_sat_id', 'regimen_fiscal_value',
+        'short_name', 'rfc', 'name', 'cp', 'country', 'country_sat_key'
+    }
+    val = 2
+    for column in columns:
+        if not fixed.get(column):
+            print("\n-> ", column)
+            val = 3
+
+    fixed = popEmpty(fixed)
+
+    return fixed, val
+
+def validateClassification(row):
+    columns = {
+        'invoice_classification_id', 'cat_invoice_type_id', 
+        'cat_invoice_subcategory_id', 'cat_payment_invoice_id',
+    }
+    val = 2
+    for column in columns:
+        if not row.get(column):
+            print("\n-> ", column)
+            val = 3
+
+    row = popEmpty(row)
+
+    return row, val
+
+def popEmpty(row):
+    for elem in list(row.keys()):
+        if not(is_valid_variable(elem)):
+            row.pop(elem, None)
+
+    return row
+
 def setTypeProcess(row):
 
     """
@@ -308,15 +373,13 @@ def setTypeProcess(row):
     columns = {
         'iva_cat_taxes_id', 'cat_metodopago_sat_id',
         'cat_formapago_sat_id', 'cat_moneda_sat_id',
-        'cat_usocfdi_id', 'cat_invoice_operation_class_id',
-        'cat_invoice_subcategory_id', 'cat_invoice_type_id',
-        'cat_payment_invoice_id', 'customer_id',
-        'customer_name_id', 'customer_address_id', 'cat_regimenfiscal_sat_id',
-        'company_id', 'cat_serie_id', 'business_area_id'
+        'company_id', 'cat_serie_id', 'business_area_id',
+        'moneda_value', 'regimen_fiscal_emisor_value', 'subsidiary_id'
     }
 
     for column in columns:
         if not row.get(column):
+            print("\n-> ", column)
             return 3
 
     return 2
@@ -361,9 +424,6 @@ def detailsData(detail, new_detail):
     new_detail["producto_servicio_value"] = detail.get('cat_producto_servicio')
     new_detail["unit_price"] = detail.get('unit_price')
     new_detail["description"] = detail.get('description')
-    new_detail["unidad_medida_m_u"] = ""
-    new_detail["iva_amount_withheld"] = "0"
-    new_detail["ieps_amount"] = "0"
 
     return new_detail
 
@@ -513,3 +573,12 @@ def transform_result(results):
     ]
 
     return next(iter(result_list), None)
+
+def is_valid_variable(value):
+    if value is None:
+        return False
+    if isinstance(value, (str, list, dict)):
+        if isinstance(value, str):
+            return value.strip().lower() not in ('', 'none', 'null')
+        return len(value) > 0
+    return True

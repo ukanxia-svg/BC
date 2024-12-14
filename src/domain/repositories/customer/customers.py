@@ -788,7 +788,7 @@ class CustomerRepository:
                 and_(
                     CustomerAddress.customer_name_id == CustomerNames.customer_name_id,
                     CustomerAddress.object_status_id == CustomerAddressStatus.ACTIVO.value
-                ), isouter=True
+                ), 
             )
             .join(CustomerAddressPreference, 
                 and_(
