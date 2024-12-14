@@ -1,3 +1,15 @@
+## 0.128.4 (2024-12-14)
+
+### Fix
+
+- agregar logger
+
+## 0.128.3 (2024-12-14)
+
+### Fix
+
+- validaciones para generar json
+
 ## 0.128.2 (2024-12-14)
 
 ### Fix
