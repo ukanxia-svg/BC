@@ -1,3 +1,10 @@
+## 0.128.5 (2024-12-14)
+
+### Fix
+
+- se cambia invoice_created por process_invoice_data y se agregan logs
+- se cambia invoice_created por process_invoice_data y se agregan logs
+
 ## 0.128.4 (2024-12-14)
 
 ### Fix
