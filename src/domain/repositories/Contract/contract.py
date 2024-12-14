@@ -209,7 +209,9 @@ class ContractRepository:
                 amount=data.amount,
                 comments=data.comments,
                 overbill_authorization=data.overbill_authorization,
-                overbill_amount=data.overbill_amount
+                overbill_amount=data.overbill_amount,
+                updated_at=data.updated_at,
+                updated_by=data.updated_by
             )
             result = self.session_manager.session.execute(query)
             self.session_manager.session.flush()
@@ -226,7 +228,9 @@ class ContractRepository:
                 invoiced_amount=data.invoiced_amount,
                 payment_amount=data.payment_amount,
                 settled_amount=data.settled_amount,
-                final_balance_estimated=data.final_balance_estimated
+                final_balance_estimated=data.final_balance_estimated,
+                updated_at=data.updated_at,
+                updated_by=data.updated_by
             )
             self.session_manager.session.execute(query)
         else:
