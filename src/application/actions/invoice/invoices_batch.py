@@ -93,6 +93,7 @@ def invoices_batch_create(data, context):
             session_manager.session.commit()
     except Exception as e:
         errors.append(f"Error al guardar en la base de datos: {str(e)}")
+        logger.error(e, stack_info=True, exc_info=True)
         return Err(f"Unexpected error: {str(e)}")
 
     if errors:
@@ -286,14 +287,22 @@ def invoice_batch_get_ids(data, context):
         logger.error(e, exc_info=True, stack_info=True)
         return Err(ErrorCode.UNEXPECTED_ERROR.value)
 
+<<<<<<< HEAD
     logger.info(f"json_result: {json.dumps(json_result, indent=4, default=str)}")
+=======
+    logger.info(json.dumps(json_result, indent=4, default=str))
+>>>>>>> 9e57ab7e8d59a745c5901915f6d29fe8accd1dc0
     try:
         response = process_invoice_data(json_result, context)
     except Exception as e:
         logger.error(e, exc_info=True, stack_info=True)
         return Err(ErrorCode.UNEXPECTED_ERROR.value)
 
+<<<<<<< HEAD
     logger.info(f"Respuesta crear factura: {response}")
+=======
+    logger.info(response)
+>>>>>>> 9e57ab7e8d59a745c5901915f6d29fe8accd1dc0
     postmark_repository = ElectronicPostmarkRepository(session_manager=session_manager)
 
     if typeProcess == 3:
@@ -336,7 +345,10 @@ def invoice_batch_get_ids(data, context):
 def update_invoices_batch(solicitudes):
     with SessionManager() as session_manager:
         for batch_id, invoice_id in solicitudes.items():
+<<<<<<< HEAD
             print(f"\n batch_id: {batch_id} con  invoice_id: {invoice_id} ")
+=======
+>>>>>>> 9e57ab7e8d59a745c5901915f6d29fe8accd1dc0
             stmt = (
                 update(InvoicesBatch)
                 .where(InvoicesBatch.invoice_batch_id == batch_id)
@@ -358,9 +370,15 @@ def defaultInvoiceJson(new_row):
     new_row["invoice_fixed_data"]["invoice_id"] = new_row.get("invoice_id")
     new_row["invoice_classification"]["invoice_classification_id"] = uuid7()
     new_row["show_address_pdf"] = False
+<<<<<<< HEAD
     new_row["manual_send"] = True
     new_row["sender_address_id"] = "31"
     new_row["objeto_impuesto"] = ""
+=======
+    new_row["manual_send"] = False
+    new_row["sender_address_id"] = '31'
+    new_row["objeto_impuesto"] = ''
+>>>>>>> 9e57ab7e8d59a745c5901915f6d29fe8accd1dc0
 
     return new_row
 
@@ -374,7 +392,6 @@ def validateDetail(detail):
     val = 2
     for column in columns:
         if not detail.get(column):
-            print("\n-> ", column)
             val = 3
 
     detail = popEmpty(detail)
@@ -410,7 +427,6 @@ def validateFixed(fixed):
     val = 2
     for column in columns:
         if not fixed.get(column):
-            print("\n-> ", column)
             val = 3
 
     fixed = popEmpty(fixed)
@@ -428,7 +444,6 @@ def validateClassification(row):
     val = 2
     for column in columns:
         if not row.get(column):
-            print("\n-> ", column)
             val = 3
 
     row = popEmpty(row)
@@ -466,7 +481,6 @@ def setTypeProcess(row):
 
     for column in columns:
         if not row.get(column):
-            print("\n-> ", column)
             return 3
 
     return 2
