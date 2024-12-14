@@ -165,10 +165,10 @@ def invoice_batch_get_ids(data, context):
     json_invoices.setdefault('invoice', [])
     solicitudes_aceptadas = {}
     totalPeticiones = len(data.get('data', []))
+    typeProcess = 1
     try:
         with SessionManager() as session_manager:
             cat_repository = CatalogsRepository(session_manager=session_manager)
-            typeProcess = 1
             for row in data.get('data', []):
                 if row and row.get('cost_center'):
                     new_row = copy.deepcopy(row)
@@ -236,12 +236,18 @@ def invoice_batch_get_ids(data, context):
         return Err(ErrorCode.UNEXPECTED_ERROR.value)
 
     print(json.dumps(json_result, indent=4, default=str))
-    response = invoice_created(json_result, context)
+    try:
+        response = invoice_created(json_result, context)
+    except Exception as e:
+        return Err(ErrorCode.UNEXPECTED_ERROR.value)
 
     print("\n\n Respuesta")
     logger.info(response)
     postmark_repository = ElectronicPostmarkRepository(session_manager=session_manager)
     
+    if (typeProcess == 3):
+        return Ok(f"No hay datos completos para factura: {response.value}")
+
     folios = []
     if isinstance(response, Ok):
         folios = [
@@ -251,7 +257,7 @@ def invoice_batch_get_ids(data, context):
         ]
 
         if not folios:
-            return Ok("No valid folios found")
+            return Ok("No se creo factura")
 
         cfdi = postmark_repository.get_cfdi_id_by_tracking_folio(folios)
         invoice_ids = [str(invoice.cfdi_id) for invoice in cfdi]
@@ -264,7 +270,7 @@ def invoice_batch_get_ids(data, context):
         else:
             return Ok("No one invoices created")
     elif isinstance(response, Err):
-        return Err(f"Problema al crear factura: {response.value}")
+        return Ok(f"Problema al crear factura: {response.value}")
     else:
         feedback = "Problema al crear factura"
 
