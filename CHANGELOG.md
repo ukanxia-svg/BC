@@ -1,3 +1,9 @@
+## 0.128.2 (2024-12-14)
+
+### Fix
+
+- se agregan las columnas de updated (by, at) a los eventos de contrato y balance de contratos
+
 ## 0.128.1 (2024-12-13)
 
 ### Fix
