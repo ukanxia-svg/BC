@@ -301,13 +301,13 @@ def invoice_batch_get_ids(data, context):
     postmark_repository = ElectronicPostmarkRepository(session_manager=session_manager)
 
     if typeProcess == 3:
-        return Ok(f"No hay datos completos para factura: {response.value}")
+        return Ok(f"No hay datos completos para factura: {response}")
 
     folios = []
-    if isinstance(response, Ok):
+    if response:
         folios = [
             msg.split(": ")[1]
-            for msg in response.value
+            for msg in response
             if ": " in msg and msg.split(": ")[0] == OkCode.INVOICE_SUCCESS.value
         ]
 
@@ -329,8 +329,9 @@ def invoice_batch_get_ids(data, context):
         else:
             return Ok("No one invoices created")
     elif isinstance(response, Err):
-        return Ok(f"Problema al crear factura: {response.value}")
+        return Err(f"Error: Problema al crear factura: {response}")
     else:
+        logger.info("Error en la respuesta: ", response)
         feedback = "Problema al crear factura"
 
     return Ok((folios, feedback))
@@ -575,7 +576,7 @@ def dataInvoices(row, new_row):
                     new_row["cat_metodopago_sat_id"] = (
                         metodoPago_data.cat_metodopago_sat_id
                     )
-                    new_row["metodo_pago_value"] = metodoPago_data.metodopago_sat
+                    new_row["metodo_pago_value"] = metodoPago_data.short_name
             if row.get("formapago_sat"):
                 formaPago_data = cat_repository.get_formapago_data_by_formapago_sat(
                     row["formapago_sat"]
