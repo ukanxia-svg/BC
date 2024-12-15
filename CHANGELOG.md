@@ -1,3 +1,9 @@
+## 0.128.10 (2024-12-15)
+
+### Fix
+
+- Se corrige un problema al agregar o actualizar los regimenes ficales del ciente hijo
+
 ## 0.128.9 (2024-12-15)
 
 ### Fix
