@@ -1,3 +1,11 @@
+## 0.128.7 (2024-12-15)
+
+### Fix
+
+- cambio del validacion en datos
+- cambio de elemntos vacios
+- agregar logger
+
 ## 0.128.6 (2024-12-14)
 
 ### Fix
