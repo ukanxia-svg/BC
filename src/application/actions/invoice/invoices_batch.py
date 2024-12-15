@@ -207,6 +207,9 @@ def invoice_batch_get_ids(data, context):
                                     new_detail["cat_claveunidad_sat_id"] = (
                                         claveUnidad_data.cat_claveunidad_sat_id
                                     )
+                                    new_detail["unidad_medida_m_u"] = (
+                                        claveUnidad_data.description
+                                    )
                             if detail.get("cat_producto_servicio"):
                                 producto_data = cat_repository.get_productoServicio_data_by_productoServicio(
                                     detail["cat_producto_servicio"]
@@ -381,9 +384,9 @@ def validateDetail(detail):
     return detail, val
 
 def popEmpty(row):
-    for elem in list(row.keys()):
-        if not (is_valid_variable(elem)):
-            elem = ''
+    for k in row.keys():
+        if not (is_valid_variable(row[k])):
+            row[k] = ''
 
     return row
 
