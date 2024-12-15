@@ -4,9 +4,9 @@ import copy
 import re
 from result import Err, Ok
 from application.actions.custom_action import register_action
-from domain.utils.constants import Subsidiaries, TZ, ErrorCode, OkCode
+from domain.utils.constants import Subsidiaries, TZ, ErrorCode, OkCode, CatDocumentTypes
 from domain.entities.invoice.invoices_batch import InvoicesBatch, InvoicesBatchDetail
-from domain.utils.status_enums import Generico, Taxes
+from domain.utils.status_enums import Generico, Taxes, rfc_public
 from uuid_extensions import uuid7
 from infrastructure.session_manager import SessionManager
 from sqlalchemy import update
@@ -102,7 +102,6 @@ def invoices_batch_create(data, context):
     response = invoice_batch_get_ids(normalized_data, context)
 
     if isinstance(response, Ok):
-        print("Success:", response.value)
         return Ok(response.value)
     elif isinstance(response, Err):
         return Err(f"Error occurred: {response.value}")
@@ -242,6 +241,10 @@ def invoice_batch_get_ids(data, context):
                     new_row["invoice_fixed_data"], typeProcess = validateFixed(
                         new_row.get("invoice_fixed_data", {})
                     )
+                    if new_row.get("general_public", {}):
+                        new_row["general_public"], typeProcess = validateGp(
+                            new_row.get("general_public", {})
+                        )
                     new_row["invoice_classification"], typeProcess = (
                         validateClassification(
                             new_row.get("invoice_classification", {})
@@ -273,10 +276,12 @@ def invoice_batch_get_ids(data, context):
                         "serie_short_name",
                         "file_name",
                         "process_type",
+                        "gp_year",
+                        "gp_periodicidad_sat",
+                        "gp_meses_sat"
                     ]
                     for field in fields_to_remove:
                         new_row.pop(field, None)
-                    print("\n-> process_type", row["process_type"])
                     if row["process_type"] == 2:
                         solicitudes_aceptadas[row["invoice_batch_id"]] = new_row[
                             "invoice_id"
@@ -315,7 +320,7 @@ def invoice_batch_get_ids(data, context):
             return Ok("No se creo factura")
 
         cfdi = postmark_repository.get_cfdi_id_by_tracking_folio(folios)
-        invoice_ids = [str(invoice.cfdi_id) for invoice in cfdi]
+        invoice_ids = [str(invoice.cfdi_id) for invoice in cfdi]     
 
         filtered_solicitudes = {
             key: value
@@ -357,6 +362,7 @@ def defaultInvoiceJson(new_row):
     new_row.setdefault("invoice_fixed_data", {})
     new_row.setdefault("invoice_classification", {})
     new_row.setdefault("related_cfdis", {})
+    new_row.setdefault("general_public", {})
     new_row["invoice_id"] = uuid7()
     new_row["invoice_fixed_data"]["invoice_fixed_data_id"] = uuid7()
     new_row["invoice_fixed_data"]["invoice_id"] = new_row.get("invoice_id")
@@ -411,7 +417,6 @@ def validateFixed(fixed):
     val = 2
     for column in columns:
         if not fixed.get(column):
-            print("\n-> ", column)
             val = 3
 
     fixed = popEmpty(fixed)
@@ -425,6 +430,21 @@ def validateClassification(row):
         "cat_invoice_type_id",
         "cat_invoice_subcategory_id",
         "cat_payment_invoice_id",
+    }
+    val = 2
+    for column in columns:
+        if not row.get(column):
+            val = 3
+
+    row = popEmpty(row)
+
+    return row, val
+
+def validateGp(row):
+    columns = {
+        "cat_periodicidad_sat_id", "perioricidad_value",
+        "cat_meses_sat_id", "meses_value",
+        "year",
     }
     val = 2
     for column in columns:
@@ -457,49 +477,79 @@ def setTypeProcess(row):
 
     for column in columns:
         if not row.get(column):
-            print("\n-> ", column)
             return 3
 
     return 2
 
 
 def customerData(row, new_row, customer_entity):
-    row["customer_id"] = customer_entity.customer_id
-    if (
-        str(customer_entity.customer_integration_id)
-        != "00000000-0000-0000-0000-000000000000"
-    ):
-        row["customer_integration_id"] = customer_entity.customer_integration_id
-    row["customer_name_id"] = customer_entity.customer_name_id
-    row["customer_address_id"] = customer_entity.customer_address_id
-    row["cat_regimenfiscal_sat_id"] = customer_entity.cat_regimenfiscal_sat_id
-    new_row["invoice_fixed_data"]["customer_id"] = customer_entity.customer_id
-    new_row["invoice_fixed_data"]["customer_name_id"] = customer_entity.customer_name_id
-    new_row["invoice_fixed_data"][
-        "customer_address_id"
-    ] = customer_entity.customer_address_id
-    new_row["invoice_fixed_data"][
-        "cat_regimenfiscal_sat_id"
-    ] = customer_entity.cat_regimenfiscal_sat_id
-    new_row["invoice_fixed_data"][
-        "regimen_fiscal_value"
-    ] = customer_entity.regimenfiscal_sat
-    new_row["invoice_fixed_data"]["name"] = customer_entity.customer_name
-    new_row["invoice_fixed_data"]["rfc"] = customer_entity.rfc
-    new_row["invoice_fixed_data"]["short_name"] = customer_entity.clave_corta
-    new_row["invoice_fixed_data"]["locality"] = customer_entity.locality
-    new_row["invoice_fixed_data"]["cie_sap"] = customer_entity.cie_sap
-    new_row["invoice_fixed_data"]["borough"] = customer_entity.borough
-    new_row["invoice_fixed_data"]["state"] = customer_entity.state
-    new_row["invoice_fixed_data"]["street"] = customer_entity.street
-    new_row["invoice_fixed_data"]["neighborhood"] = customer_entity.neighborhood
-    new_row["invoice_fixed_data"]["cp"] = customer_entity.zip_code
-    new_row["invoice_fixed_data"]["outdoor_number"] = customer_entity.outdoor_number
-    new_row["invoice_fixed_data"]["indoor_number"] = customer_entity.indoor_number
-    new_row["invoice_fixed_data"]["country"] = customer_entity.country
-    new_row["invoice_fixed_data"]["country_sat_key"] = customer_entity.sat_key
-    new_row["invoice_fixed_data"]["usocfdi_sat"] = row.get("usocfdi_sat")
-    new_row["invoice_fixed_data"]["domicilio"] = ""
+    with SessionManager() as session_manager:
+        cat_repository = CatalogsRepository(session_manager=session_manager)
+
+        row["customer_id"] = customer_entity.customer_id
+        if (
+            str(customer_entity.customer_integration_id)
+            != "00000000-0000-0000-0000-000000000000"
+        ):
+            row["customer_integration_id"] = customer_entity.customer_integration_id
+        row["customer_name_id"] = customer_entity.customer_name_id
+        row["customer_address_id"] = customer_entity.customer_address_id
+        row["cat_regimenfiscal_sat_id"] = customer_entity.cat_regimenfiscal_sat_id
+        new_row["invoice_fixed_data"]["customer_id"] = customer_entity.customer_id
+        new_row["invoice_fixed_data"]["customer_name_id"] = customer_entity.customer_name_id
+        new_row["invoice_fixed_data"][
+            "customer_address_id"
+        ] = customer_entity.customer_address_id
+        new_row["invoice_fixed_data"][
+            "cat_regimenfiscal_sat_id"
+        ] = customer_entity.cat_regimenfiscal_sat_id
+        new_row["invoice_fixed_data"][
+            "regimen_fiscal_value"
+        ] = customer_entity.regimenfiscal_sat
+        new_row["invoice_fixed_data"]["name"] = customer_entity.customer_name
+        new_row["invoice_fixed_data"]["rfc"] = customer_entity.rfc
+        new_row["invoice_fixed_data"]["short_name"] = customer_entity.clave_corta
+        new_row["invoice_fixed_data"]["locality"] = customer_entity.locality
+        new_row["invoice_fixed_data"]["cie_sap"] = customer_entity.cie_sap
+        new_row["invoice_fixed_data"]["borough"] = customer_entity.borough
+        new_row["invoice_fixed_data"]["state"] = customer_entity.state
+        new_row["invoice_fixed_data"]["street"] = customer_entity.street
+        new_row["invoice_fixed_data"]["neighborhood"] = customer_entity.neighborhood
+        if (customer_entity.rfc in rfc_public):
+            new_row["invoice_fixed_data"]["cp"] = new_row["zip_code_company"]
+            if row.get("gp_periodicidad_sat"):
+                periodicidad_data = (
+                    cat_repository.get_cat_periodicidad_data_by_periodicidad_sat(
+                        row["gp_periodicidad_sat"]
+                    )
+                )
+                if periodicidad_data:
+                    row["cat_periodicidad_sat_id"] = (
+                        periodicidad_data.cat_periodicidad_sat_id
+                    )
+                    new_row['general_public']['cat_periodicidad_sat_id'] = periodicidad_data.cat_periodicidad_sat_id
+                    new_row['general_public']['perioricidad_value'] = row.get("gp_periodicidad_sat")
+            if row.get("gp_meses_sat"):
+                meses_data = cat_repository.get_cat_meses_data_by_meses_sat(
+                    row["gp_meses_sat"]
+                )
+                if periodicidad_data:
+                    row["cat_meses_sat_id"] = meses_data.cat_meses_sat_id
+                    new_row['general_public']['cat_meses_sat_id'] = meses_data.cat_meses_sat_id
+                    new_row['general_public']['meses_value'] = row.get("gp_meses_sat")
+            new_row['general_public']['general_public_id'] = uuid7()
+            new_row['general_public']['year'] = row.get("gp_year")
+            new_row['general_public']['document_id'] = new_row.get("invoice_id")
+            new_row['general_public']['cat_document_type_id'] = CatDocumentTypes.FACTURA.value
+        else:
+            new_row["invoice_fixed_data"]["cp"] = customer_entity.zip_code
+
+        new_row["invoice_fixed_data"]["outdoor_number"] = customer_entity.outdoor_number
+        new_row["invoice_fixed_data"]["indoor_number"] = customer_entity.indoor_number
+        new_row["invoice_fixed_data"]["country"] = customer_entity.country
+        new_row["invoice_fixed_data"]["country_sat_key"] = customer_entity.sat_key
+        new_row["invoice_fixed_data"]["usocfdi_sat"] = row.get("usocfdi_sat")
+        new_row["invoice_fixed_data"]["domicilio"] = ""
 
     return row, new_row
 
@@ -657,24 +707,6 @@ def dataInvoices(row, new_row):
                     new_row["invoice_classification"][
                         "cat_payment_invoice_id"
                     ] = paymentInvoice_data.cat_payment_invoice_id
-            if row.get("gp_periodicidad_sat"):
-                periodicidad_data = (
-                    cat_repository.get_cat_periodicidad_data_by_periodicidad_sat(
-                        row["gp_periodicidad_sat"]
-                    )
-                )
-                if periodicidad_data:
-                    row["cat_periodicidad_sat_id"] = (
-                        periodicidad_data.cat_periodicidad_sat_id
-                    )
-                    # new_row['general_public']['cat_periodicidad_sat_id'] = periodicidad_data.cat_periodicidad_sat_id
-            if row.get("gp_meses_sat"):
-                meses_data = cat_repository.get_cat_meses_data_by_meses_sat(
-                    row["gp_meses_sat"]
-                )
-                if periodicidad_data:
-                    row["cat_meses_sat_id"] = meses_data.cat_meses_sat_id
-                    # new_row['general_public']['cat_meses_sat_id'] = meses_data.cat_meses_sat_id
     except Exception as e:
         logger.error(e, exc_info=True, stack_info=True)
         return Err(ErrorCode.UNEXPECTED_ERROR.value)
@@ -687,15 +719,6 @@ def customerCompany(row, new_row):
         with SessionManager() as session_manager:
             company_repository = CompanyRepository(model=None, session=session_manager)
             customer_repository = CustomerRepository(session_manager=session_manager)
-            if row.get("customers_short_name"):
-                filter_customer = FilterInvoicesBatch(
-                    short_name=row["customers_short_name"]
-                )
-                customer_data = customer_repository.get_customers_data_by_short_name(
-                    filter_customer
-                )
-                if customer_data:
-                    row, new_row = customerData(row, new_row, customer_data)
             if (
                 row.get("ri")
                 and row.get("serie_short_name")
@@ -720,6 +743,15 @@ def customerCompany(row, new_row):
                     new_row["regimen_fiscal_emisor_value"] = company_data.get(
                         "regimen_fiscal"
                     )
+            if row.get("customers_short_name"):
+                filter_customer = FilterInvoicesBatch(
+                    short_name=row["customers_short_name"]
+                )
+                customer_data = customer_repository.get_customers_data_by_short_name(
+                    filter_customer
+                )
+                if customer_data:
+                    row, new_row = customerData(row, new_row, customer_data)
     except Exception as e:
         logger.error(e, exc_info=True, stack_info=True)
         return Err(ErrorCode.UNEXPECTED_ERROR.value)
