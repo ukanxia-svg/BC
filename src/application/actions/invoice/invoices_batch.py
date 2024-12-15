@@ -380,14 +380,12 @@ def validateDetail(detail):
 
     return detail, val
 
-
 def popEmpty(row):
     for elem in list(row.keys()):
-        if is_valid_variable(elem):
-            row.pop(elem, None)
+        if not (is_valid_variable(elem)):
+            elem = ''
 
     return row
-
 
 def validateFixed(fixed):
 
@@ -432,15 +430,6 @@ def validateClassification(row):
     row = popEmpty(row)
 
     return row, val
-
-
-def popEmpty(row):
-    for elem in list(row.keys()):
-        if not (is_valid_variable(elem)):
-            row.pop(elem, None)
-
-    return row
-
 
 def setTypeProcess(row):
     """
