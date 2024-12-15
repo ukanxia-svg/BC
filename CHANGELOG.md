@@ -1,3 +1,9 @@
+## 0.128.9 (2024-12-15)
+
+### Fix
+
+- Agregar datos de general public
+
 ## 0.128.8 (2024-12-15)
 
 ### Fix
