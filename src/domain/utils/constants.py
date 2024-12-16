@@ -162,3 +162,14 @@ class CatConversionType(Enum):
 
 class CatCompanies(Enum):
     TVA = "01905be7-37c3-780e-b795-084690bfd8c3"
+
+@unique
+class CatRegimenfiscalSat(Enum):
+    INCORPORACIÓN_FISCAL = ("019051fc-8697-7712-8f59-809d1b82ea28", "INCORPORACIÓN_FISCAL")
+    SIN_OBLIGACIONES_FISCALES = ("019051fc-8697-7993-9742-ab55a7a4093e", "SIN_OBLIGACIONES_FISCALES")
+
+    def __new__(cls, id, descripcion):
+        obj = object.__new__(cls)
+        obj._value_ = id
+        obj.descripcion = descripcion
+        return obj
