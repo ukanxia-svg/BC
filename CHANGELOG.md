@@ -1,3 +1,22 @@
+## 0.128.14 (2024-12-16)
+
+### Fix
+
+- Cambiar regimenfiscal con pubolico general
+
+## 0.128.13 (2024-12-16)
+
+### Fix
+
+- **CU_DOM-EVNT-PAYMENT-INVOICE-PROMISSORY_NOTE**: Se añade el objeto de pagare para la salida de evento de pago-factura
+- **CU_DOM-EVNT-PAYMENT-INVOICE-PROMISSORY_NOTE_SAMP**: Se añade el objeto de promissory_notes para la salida de evento pago-factura
+
+## 0.128.12 (2024-12-16)
+
+### Fix
+
+- se agrega regimenfiscal_sat para clientes hijos, para general la factura con el regimenfiscal_sat del cliente hijo
+
 ## 0.128.11 (2024-12-16)
 
 ### Fix
