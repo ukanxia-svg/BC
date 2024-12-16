@@ -611,7 +611,7 @@ def create_data_set_send(
 def search_credit_note(data, context):
     try:
         page = data.get("page", 1)
-        page_size = data.get("page_size", 15)
+        page_size = data.get("page_size", 40)
 
         with SessionManager() as session_manager:
             credit_note_repository = CreditNoteRepository(session_manager)
