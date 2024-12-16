@@ -52,7 +52,7 @@ class ContractsInvoiceRepository(BaseRepository):
         self, invoice_ids: List[str], contract_origin: str, contract_destiny: str,
             clientSelected: str, clientDestination: str, accountSelected: str, accountDestination: str
     ):
-        
+        print('\n\nDATOS: \nINVOICE_IDS',invoice_ids, '\nCLIENT SELECTED',  clientSelected, '\nACCOUNT SELECTED', accountSelected,  '\nCLIENT DESTINATION', clientDestination, '\nACCOUNT DESTINATION', accountDestination)
         rfc_origin = (
         self.session_manager.session
         .query(InvoiceFixData.rfc)
@@ -66,9 +66,13 @@ class ContractsInvoiceRepository(BaseRepository):
             destination_field = CustomersIntegration.customer_integration_id
             destination_value = accountDestination
             destination_table = CustomersIntegration.rfc
-        else:
+        if clientDestination:
             destination_field = Customers.customer_id
             destination_value = clientDestination
+            destination_table = Customers.rfc     
+        else:
+            destination_field = Customers.customer_id
+            destination_value = clientSelected
             destination_table = Customers.rfc
 
         rfc_destination = (
@@ -79,7 +83,7 @@ class ContractsInvoiceRepository(BaseRepository):
             .scalar()
         )
         rfc_destination = rfc_destination.replace("-", "")
-
+        print('RFC: ORIGIN', rfc_origin, 'DESTINATION', rfc_destination)
         if rfc_origin != rfc_destination:
             self.session_manager.session.rollback()
             return None
@@ -114,16 +118,50 @@ class ContractsInvoiceRepository(BaseRepository):
                     contract_repository.update_invoiced_amount_balance_contract(
                         contract_origin, -amount_to_bill
                     )
-                    stmt = (
-                        update(Invoices)
-                        .where(Invoices.invoice_id == invoice_id)
-                        .where(Invoices.customer_id == clientSelected)
-                        .values(customer_id  = clientDestination,
+                    if clientDestination is None and accountDestination is None:
+                        print('1')
+                        stmt1 = (
+                            update(Invoices)
+                            .where(Invoices.invoice_id == invoice_id)
+                            .where(Invoices.customer_id == clientSelected)
+                            .values(
+                                customer_id = clientSelected,
                                 updated_at = pendulum.now(tz=TZ),
-                               )
-                    )
-                    self.session_manager.session.exec(stmt)
+                                updated_by = 'Cambio Contratos 1 padre'
+                                    )
+                        )
+                        self.session_manager.session.exec(stmt1)
+                        self.session_manager.session.commit()
 
+
+                    if clientDestination is not None and accountDestination is None:
+                        print('2')
+
+                        stmt2 = (
+                            update(Invoices)
+                            .where(Invoices.invoice_id == invoice_id)
+                            .where(Invoices.customer_id == clientSelected)
+                            .values(customer_id  = clientDestination,
+                                updated_at = pendulum.now(tz=TZ),
+                                updated_by = 'Cambio Contratos 2 padres'
+                                    )
+                        )
+                        self.session_manager.session.exec(stmt2)
+                        self.session_manager.session.commit()
+
+
+                    if clientDestination is not None and accountDestination is not None:
+                        print('3')
+                        stmt3 = (
+                            update(Invoices)
+                            .where(Invoices.invoice_id == invoice_id)
+                            .where(Invoices.customer_id == clientSelected)
+                            .values(customer_id  = clientDestination,
+                                updated_at = pendulum.now(tz=TZ),
+                                    )
+                        )
+                        self.session_manager.session.exec(stmt3)
+                        self.session_manager.session.commit()
                     self.session_manager.session.query(self.model).filter(
                         self.model.invoice_id == invoice.invoice_id,
                         self.model.contract_id == contract_origin
@@ -137,7 +175,6 @@ class ContractsInvoiceRepository(BaseRepository):
                     'object_status_id': invoice.object_status_id,
                     'percentage': float(invoice.percentage) if hasattr(invoice, 'percentage') and invoice.percentage is not None else 0.0,       
                 }
-
                 new_contract_invoice = self.model(
                     contract_id=contract_destiny,
                     **prev_invoice_data
@@ -145,11 +182,6 @@ class ContractsInvoiceRepository(BaseRepository):
                 self.session_manager.session.add(new_contract_invoice)
             self.session_manager.session.commit()
 
-        except Exception as e:
-            self.session_manager.session.rollback()
-            return
-
-        try:
             invoice_fixed_data_records = self.session_manager.session.query(InvoiceFixData).filter(
                 InvoiceFixData.invoice_id.in_(invoice_ids)
             ).all()
@@ -158,29 +190,31 @@ class ContractsInvoiceRepository(BaseRepository):
                 return
 
             for invoice_fixed_data in invoice_fixed_data_records:
+             
+            
 
-                if invoice_fixed_data.customer_id == clientSelected:
-                    invoice_fixed_data.customer_id = clientDestination
+                invoice_fixed_data_id = invoice_fixed_data.invoice_fixed_data_id
 
-                if hasattr(invoice_fixed_data, 'customer_integration_id'):
-                    invoice_fixed_data_id = invoice_fixed_data.invoice_fixed_data_id
-    
-                    new_customer_integration_id = accountDestination if accountDestination else accountSelected
-    
-                    if invoice_fixed_data.customer_integration_id != new_customer_integration_id:
-                        invoice_fixed_data.customer_integration_id = new_customer_integration_id
-        
-                        stmt = (
-                            update(InvoiceFixData)
-                            .where(InvoiceFixData.invoice_fixed_data_id == invoice_fixed_data_id)
-                            .values(
-                                customer_integration_id=new_customer_integration_id,
-                                customer_id=clientDestination,
-                                updated_at=pendulum.now(tz=TZ)
-                            )
-                        )
-                        self.session_manager.session.exec(stmt)
-                        self.session_manager.session.flush()
+                account = accountSelected if clientDestination is None else None
+
+                new_customer_integration_id = accountDestination if accountDestination else account
+
+                customer = clientDestination if clientDestination else clientSelected
+                print('here')
+                print(f"InvoiceFixedData ID: {invoice_fixed_data_id}")
+                print(f"New Customer Integration ID: {new_customer_integration_id}")
+                print(f"Customer ID: {customer}")
+                stmt4 = (
+                    update(InvoiceFixData)
+                    .where(InvoiceFixData.invoice_fixed_data_id == invoice_fixed_data_id)    
+                    .values(
+                        customer_integration_id=new_customer_integration_id,
+                        customer_id=customer,
+                        updated_at=pendulum.now(tz=TZ)
+                    )
+                )
+                self.session_manager.session.exec(stmt4)
+                self.session_manager.session.commit()
 
             return True
         except Exception as e:
