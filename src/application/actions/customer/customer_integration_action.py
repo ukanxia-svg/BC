@@ -4,11 +4,15 @@ import pendulum
 from uuid_extensions import uuid7
 from domain.entities.customers.customer_address_integration import CustomerAddressIntegration
 from domain.entities.customers.customer_address_integration_preference import CustomerAddressIntegrationPreference
+from domain.entities.customers.customer_name_regimenfiscal import CustomerNameRegimenFiscal
+from domain.entities.customers.customer_names import CustomerNames
 from domain.entities.customers.customer_names_integration import CustomerNamesIntegration, CustomerNamesRegimenIntergation
 from domain.entities.customers.customer_names_integration_preference import CustomerNamesIntegrationPreferences
 from domain.entities.customers.customers_integration import CustomerAccountsIntegration, CustomerIntegrationRegister, CustomersIntegration, SharedCustomersIntegration
 from domain.repositories.customer.customer_integration import CustomerAccountsIntegrationRepository, CustomerAddressIntegrationPreferenceRepository, CustomerAddressIntegrationRepository, CustomerIntegrationRepository, CustomerNameRegimenIntegrationRepository, CustomerNamesIntegrationPreferencesRepository, CustomerNamesIntegrationRepository, SharedCustomerIntegrationRepository
+from domain.repositories.customer.customers import CustomerNameRegimenRepository, CustomerNameRepository
 from domain.utils.constants import TZ, ErrorCode
+from domain.utils.status_enums import StatusCustomerNames
 from infrastructure.session_manager import SessionManager
 from application.actions.custom_action import register_action
 
@@ -85,18 +89,37 @@ def customer_clone_create_in(information, context):
                     shared_customer_repo.shared_customer_integration_add(shared_customer)
 
                 customer_name_repo = CustomerNamesIntegrationRepository(session_manager)
+                parent_customer_name_repo = CustomerNameRepository(session_manager)
                 for customer_name in data_customer.customer_names:
                     customer_name.created_by = usuario
                     customer_name.created_at = creation_time
+                    parent_customer_name = CustomerNames(
+                        customer_name_id=customer_name.customer_name_integration_id,
+                        customer_name=customer_name.name,
+                        rfc=customer_name.rfc,
+                        customer_id=data_customer.customer_integration_clone.customer_id,
+                        subsidiary_id=customer_name.subsidiary_id,
+                        object_status_id= StatusCustomerNames.INACTIVO.value,
+                        created_at=customer_name.created_at,
+                        created_by=customer_name.created_by,
+                    )
                     customer_name_repo.customer_name_add(customer_name)
-                    customer_name_repo.create_parent_customer_name(customer_name)
+                    parent_customer_name_repo.customer_name_add(parent_customer_name)
                 
                 regimenfiscal_repo = CustomerNameRegimenIntegrationRepository(session_manager)
+                parent_regimenfiscal_repo = CustomerNameRegimenRepository(session_manager)
                 for regimen in customer_names_regimen:
                     regimen.created_by = usuario
                     regimen.created_at = creation_time
+                    parent_regimen = CustomerNameRegimenFiscal(
+                        customer_name_regimenfiscal_id=regimen.customer_name_regimen_integration_id,
+                        customer_name_id=regimen.customer_name_integration_id,
+                        cat_regimenfiscal_sat_id=regimen.cat_regimenfiscal_sat_id,
+                        created_by=regimen.created_by,
+                        created_at=regimen.created_at
+                    )
                     regimenfiscal_repo.customer_name_regimen_integration_add(regimen)
-                    regimenfiscal_repo.add_regimen_to_parent_customer_name(regimen)
+                    parent_regimenfiscal_repo.customer_regimen_add(parent_regimen)
                 
                 customer_name_preference_repo = CustomerNamesIntegrationPreferencesRepository(session_manager)
                 for preference in customer_name_preferences:
@@ -148,10 +171,11 @@ def customer_update(information, context):
 
             if customer_accounts:
                 customer_account_repo = CustomerAccountsIntegrationRepository(session_manager)
+                customer_account_repo.customer_account_integration_delete(data_customer.customer_integration_clone.customer_integration_id)
                 for account in data_customer.customer_accounts:
                     account.updated_by = usuario
                     account.updated_at = update_time
-                    customer_account_repo.customer_account_integration_update(account)
+                    customer_account_repo.customer_account_integration_add(account)
             else: 
                 logger.warning(f"request_id: {context['request_id']} - sending response: El cliente no tiene cuentas asociadas")
             
@@ -177,12 +201,27 @@ def customer_name_clone_create(information, context):
         usuario = information["customer_names_integration"].get("created_by", context["email"])
         creation_time = information["customer_names_integration"].get("created_at", pendulum.now(TZ))
 
+
         with SessionManager() as session_manager:
             data_customer_name.created_by = usuario
             data_customer_name.created_at = creation_time
             customer_name_repo = CustomerNamesIntegrationRepository(session_manager)
+            parent_customer_name_repo = CustomerNameRepository(session_manager)
             customer_name_repo.customer_name_add(data_customer_name)
-            customer_name_repo.create_parent_customer_name(data_customer_name)
+
+            parent_customer_name = CustomerNames(
+                customer_name_id=data_customer_name.customer_name_integration_id,
+                customer_name=data_customer_name.name,
+                rfc=data_customer_name.rfc,
+                customer_id=customer_name_repo.get_parent_customer_id(
+                    data_customer_name.customer_integration_id
+                ),
+                subsidiary_id=data_customer_name.subsidiary_id,
+                object_status_id=StatusCustomerNames.INACTIVO.value,
+                created_at=creation_time,
+                created_by=usuario,
+            )
+            parent_customer_name_repo.customer_name_add(parent_customer_name)
 
             if preference == 'true':
                 preference_data =  {
@@ -204,11 +243,19 @@ def customer_name_clone_create(information, context):
                 )
             
             regimen_fiscal_repo = CustomerNameRegimenIntegrationRepository(session_manager)
+            parent_regimenfiscal_repo = CustomerNameRegimenRepository(session_manager)
             for regimen in data_regimen_fiscal:
                 regimen.created_by = usuario
                 regimen.created_at = creation_time
                 regimen_fiscal_repo.customer_name_regimen_integration_add(regimen)
-                regimen_fiscal_repo.add_regimen_to_parent_customer_name(regimen)
+                parent_regimen = CustomerNameRegimenFiscal(
+                    customer_name_regimenfiscal_id=regimen.customer_name_regimen_integration_id,
+                    customer_name_id=regimen.customer_name_integration_id,
+                    cat_regimenfiscal_sat_id=regimen.cat_regimenfiscal_sat_id,
+                    created_by=regimen.created_by,
+                    created_at=regimen.created_at
+                )
+                parent_regimenfiscal_repo.customer_regimen_add(parent_regimen)
     except Exception as e:
         logger.error(f"request_id: {context['request_id']} - sending response {e}")
         return Err(f"{ErrorCode.ERROR_INTEGRITY.value} - {e}")
@@ -233,7 +280,20 @@ def customer_name_clone_update(information, context):
             data_customer_name.updated_at = update_time
             customer_name_repo = CustomerNamesIntegrationRepository(session_manager)
             customer_name_repo.customer_name_update(data_customer_name)
-            customer_name_repo.update_parent_customer_name(data_customer_name)
+            parent_customer_name = CustomerNames(
+                customer_name_id=data_customer_name.customer_name_integration_id,
+                customer_name=data_customer_name.name,
+                rfc=data_customer_name.rfc,
+                customer_id=customer_name_repo.get_parent_customer_id(
+                    data_customer_name.customer_integration_id
+                ),
+                subsidiary_id=data_customer_name.subsidiary_id,
+                object_status_id=StatusCustomerNames.INACTIVO.value,
+                updated_at=update_time,
+                updated_by=usuario,
+            )
+            parent_customer_name_repo = CustomerNameRepository(session_manager)
+            parent_customer_name_repo.customer_name_update(parent_customer_name)
 
             if preference == 'true':
                 preference_data =  {
@@ -254,11 +314,21 @@ def customer_name_clone_update(information, context):
                 )
 
             regimen_fiscal_repo = CustomerNameRegimenIntegrationRepository(session_manager)
+            regimen_fiscal_repo.customer_name_regimen_delete(data_customer_name.customer_name_integration_id)
+            parent_regimenfiscal_repo = CustomerNameRegimenRepository(session_manager)
+            parent_regimenfiscal_repo.customer_regimen_delete(data_customer_name.customer_name_integration_id)
             for regimen in data_regimen_fiscal:
                 regimen.updated_by = usuario
                 regimen.updated_at = update_time
-                regimen_fiscal_repo.customer_name_regimen_integration_update(regimen)
-                regimen_fiscal_repo.add_regimen_to_parent_customer_name(regimen)
+                regimen_fiscal_repo.customer_name_regimen_integration_add(regimen)
+                parent_regimen = CustomerNameRegimenFiscal(
+                    customer_name_regimenfiscal_id=regimen.customer_name_regimen_integration_id,
+                    customer_name_id=regimen.customer_name_integration_id,
+                    cat_regimenfiscal_sat_id=regimen.cat_regimenfiscal_sat_id,
+                    updated_by=regimen.updated_by,
+                    updated_at=regimen.updated_at
+                )
+                parent_regimenfiscal_repo.customer_regimen_add(parent_regimen)
     except Exception as e:
         logger.error(f"request_id: {context['request_id']} - sending response {e}")
         return Err(f"{ErrorCode.ERROR_INTEGRITY.value} - {e}")
