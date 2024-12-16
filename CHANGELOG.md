@@ -1,3 +1,11 @@
+## 0.128.11 (2024-12-16)
+
+### Fix
+
+- updated conditions mov de contratos
+- updated conditions mov de contratos
+- updated conditions mov de contratos
+
 ## 0.128.10 (2024-12-15)
 
 ### Fix
