@@ -171,7 +171,7 @@ def customer_update(information, context):
 
             if customer_accounts:
                 customer_account_repo = CustomerAccountsIntegrationRepository(session_manager)
-                customer_account_repo.customer_account_integration_delete(data_customer.customer_integration_clone.customer_integration_id)
+                customer_account_repo.customer_accounts_delete(data_customer.customer_integration_clone.customer_integration_id)
                 for account in data_customer.customer_accounts:
                     account.updated_by = usuario
                     account.updated_at = update_time
