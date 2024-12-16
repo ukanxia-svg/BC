@@ -1236,6 +1236,12 @@ def create_relationship_payment_invoice(payload_data, context):
 
                     mail = context["email"]
 
+                    promissory_notes_ids = [data_promissory_notes["invoice_promissory_note_id"]  for data_promissory_notes in format_data_invoice_promissory_note ]
+                    promissory_note_result = []
+                    if promissory_notes_ids != []:
+                        promissory_notes_ids = list(set(promissory_notes_ids))
+                        promissory_note_result = promissory_note_repository.get_promissory_notes_ids(promissory_notes_ids)
+
                     reports_dict = {
                         report["payment_invoice_id"]: report for report in reports_ids
                     }
@@ -1316,10 +1322,8 @@ def create_relationship_payment_invoice(payload_data, context):
                     data_domain = {
                         "payments": [replace_to_str(item) for item in payments_result],
                         "invoices": [replace_to_str(item) for item in invoices_result],
-                        "relationship": [
-                            replace_to_str(item.model_dump())
-                            for item in relationship_result
-                        ],
+                        "relationship": [replace_to_str(item.model_dump()) for item in relationship_result],
+                        "promissory_notes": [replace_to_str(item.model_dump()) for item in promissory_note_result]
                     }
 
                     DOMAIN_EVENTS[context["event"]][0]["data"] = data_domain
