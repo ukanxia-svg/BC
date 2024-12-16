@@ -52,7 +52,6 @@ class ContractsInvoiceRepository(BaseRepository):
         self, invoice_ids: List[str], contract_origin: str, contract_destiny: str,
             clientSelected: str, clientDestination: str, accountSelected: str, accountDestination: str
     ):
-        print('\n\nDATOS: \nINVOICE_IDS',invoice_ids, '\nCLIENT SELECTED',  clientSelected, '\nACCOUNT SELECTED', accountSelected,  '\nCLIENT DESTINATION', clientDestination, '\nACCOUNT DESTINATION', accountDestination)
         rfc_origin = (
         self.session_manager.session
         .query(InvoiceFixData.rfc)
@@ -83,7 +82,6 @@ class ContractsInvoiceRepository(BaseRepository):
             .scalar()
         )
         rfc_destination = rfc_destination.replace("-", "")
-        print('RFC: ORIGIN', rfc_origin, 'DESTINATION', rfc_destination)
         if rfc_origin != rfc_destination:
             self.session_manager.session.rollback()
             return None
@@ -119,7 +117,6 @@ class ContractsInvoiceRepository(BaseRepository):
                         contract_origin, -amount_to_bill
                     )
                     if clientDestination is None and accountDestination is None:
-                        print('1')
                         stmt1 = (
                             update(Invoices)
                             .where(Invoices.invoice_id == invoice_id)
@@ -135,7 +132,6 @@ class ContractsInvoiceRepository(BaseRepository):
 
 
                     if clientDestination is not None and accountDestination is None:
-                        print('2')
 
                         stmt2 = (
                             update(Invoices)
@@ -151,7 +147,6 @@ class ContractsInvoiceRepository(BaseRepository):
 
 
                     if clientDestination is not None and accountDestination is not None:
-                        print('3')
                         stmt3 = (
                             update(Invoices)
                             .where(Invoices.invoice_id == invoice_id)
@@ -195,15 +190,12 @@ class ContractsInvoiceRepository(BaseRepository):
 
                 invoice_fixed_data_id = invoice_fixed_data.invoice_fixed_data_id
 
-                account = accountSelected if clientDestination is None else None
+                account = accountSelected if accountSelected and clientDestination is None else None
 
                 new_customer_integration_id = accountDestination if accountDestination else account
 
                 customer = clientDestination if clientDestination else clientSelected
-                print('here')
-                print(f"InvoiceFixedData ID: {invoice_fixed_data_id}")
-                print(f"New Customer Integration ID: {new_customer_integration_id}")
-                print(f"Customer ID: {customer}")
+
                 stmt4 = (
                     update(InvoiceFixData)
                     .where(InvoiceFixData.invoice_fixed_data_id == invoice_fixed_data_id)    
