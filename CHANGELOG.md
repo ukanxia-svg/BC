@@ -1,3 +1,9 @@
+## 0.128.14 (2024-12-16)
+
+### Fix
+
+- Cambiar regimenfiscal con pubolico general
+
 ## 0.128.13 (2024-12-16)
 
 ### Fix
