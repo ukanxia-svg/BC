@@ -1,3 +1,9 @@
+## 0.128.12 (2024-12-16)
+
+### Fix
+
+- se agrega regimenfiscal_sat para clientes hijos, para general la factura con el regimenfiscal_sat del cliente hijo
+
 ## 0.128.11 (2024-12-16)
 
 ### Fix
