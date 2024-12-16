@@ -9,6 +9,8 @@ from domain.entities.invoice.subsidiary_invoice_types import SubsidiaryInvoiceTy
 from domain.entities.catalogs.cat_invoice_subcategories import CatInvoiceSubTypes
 from domain.entities.catalogs.cat_invoice_operation_class import CatInvoiceOperationClass
 from domain.entities.catalogs.cat_formapago_sat import CatFormaPagoSat
+from domain.entities.catalogs.cat_periodicidad_sat import CatPeriodicidadSat
+from domain.entities.catalogs.cat_meses_sat import CatMesesSat
 
 from sqlmodel import Session, select, or_, func, literal
 from typing import List, Optional
@@ -148,3 +150,9 @@ class CatalogsRepository:
 
     def get_formapago_data_by_formapago_sat(self, forma_pago):
         return self.session_manager.session.query(CatFormaPagoSat).filter(CatFormaPagoSat.formapago_sat == forma_pago).first()
+    
+    def get_cat_periodicidad_data_by_periodicidad_sat(self, periodicidad):
+        return self.session_manager.session.query(CatPeriodicidadSat).filter(CatPeriodicidadSat.periodicidad_sat == periodicidad).first()
+    
+    def get_cat_meses_data_by_meses_sat(self, meses):
+        return self.session_manager.session.query(CatMesesSat).filter(CatMesesSat.meses_sat == meses).first()

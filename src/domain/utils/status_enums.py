@@ -261,3 +261,5 @@ class FormaPago(Enum):
         return obj
     
     POR_DEFINIR = ("01905bd5-9693-7816-a1e3-21afa99842f8", "POR DEFINIR")
+
+rfc_public = ('XAXX010101000', 'XEXX010101000')
