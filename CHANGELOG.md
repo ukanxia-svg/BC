@@ -1,3 +1,36 @@
+## 0.128.13 (2024-12-16)
+
+### Fix
+
+- **CU_DOM-EVNT-PAYMENT-INVOICE-PROMISSORY_NOTE**: Se añade el objeto de pagare para la salida de evento de pago-factura
+- **CU_DOM-EVNT-PAYMENT-INVOICE-PROMISSORY_NOTE_SAMP**: Se añade el objeto de promissory_notes para la salida de evento pago-factura
+
+## 0.128.12 (2024-12-16)
+
+### Fix
+
+- se agrega regimenfiscal_sat para clientes hijos, para general la factura con el regimenfiscal_sat del cliente hijo
+
+## 0.128.11 (2024-12-16)
+
+### Fix
+
+- updated conditions mov de contratos
+- updated conditions mov de contratos
+- updated conditions mov de contratos
+
+## 0.128.10 (2024-12-15)
+
+### Fix
+
+- Se corrige un problema al agregar o actualizar los regimenes ficales del ciente hijo
+
+## 0.128.9 (2024-12-15)
+
+### Fix
+
+- Agregar datos de general public
+
 ## 0.128.8 (2024-12-15)
 
 ### Fix
