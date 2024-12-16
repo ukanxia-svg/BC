@@ -124,7 +124,6 @@ class ContractsInvoiceRepository(BaseRepository):
                             .values(
                                 customer_id = clientSelected,
                                 updated_at = pendulum.now(tz=TZ),
-                                updated_by = 'Cambio Contratos 1 padre'
                                     )
                         )
                         self.session_manager.session.exec(stmt1)
@@ -139,7 +138,6 @@ class ContractsInvoiceRepository(BaseRepository):
                             .where(Invoices.customer_id == clientSelected)
                             .values(customer_id  = clientDestination,
                                 updated_at = pendulum.now(tz=TZ),
-                                updated_by = 'Cambio Contratos 2 padres'
                                     )
                         )
                         self.session_manager.session.exec(stmt2)
