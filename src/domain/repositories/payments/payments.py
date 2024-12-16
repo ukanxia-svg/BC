@@ -359,6 +359,7 @@ class PaymentRepository:
             Payment.cat_concept_payment_id,
             ConceptPayment.description.label("concept_payment_description"),
         )
+        .distinct()
         .join(PaymentInvoice, PaymentInvoice.payment_id == Payment.payment_id)
         .join(Customers, Customers.customer_id == Payment.customer_id)
         .join(CustomersIntegration, CustomersIntegration.customer_integration_id == Payment.customer_integration_id, isouter=True)

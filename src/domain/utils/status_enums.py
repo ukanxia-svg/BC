@@ -101,6 +101,7 @@ class PagosCopan(Enum):
         "018ef37d-b626-7c71-8915-1a834a5cdcc0",
         "TOTALMENTE TRANSFERIDO",
     )
+    UNA_SOLA_EXHIBICION = ("0190602d-88a2-7c03-b81f-3cd79c6b84e2", "UNA_SOLA_EXHIBICION")
 
     def __new__(cls, id, descripcion):
         obj = object.__new__(cls)
@@ -261,3 +262,5 @@ class FormaPago(Enum):
         return obj
     
     POR_DEFINIR = ("01905bd5-9693-7816-a1e3-21afa99842f8", "POR DEFINIR")
+
+rfc_public = ('XAXX010101000', 'XEXX010101000')

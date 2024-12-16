@@ -114,5 +114,6 @@ class InvoicesBatch(ModelBase, table=True):
     updated_by: str = Field(default=None, alias="updated_by")
     created_at: str = Field(default=None, alias="created_at")
     updated_at: str = Field(default=None, alias="updated_at")
+    file_name: str = Field(default=None)
 
     batch_invoice_details: List["InvoicesBatchDetail"] = Relationship(back_populates="invoices_batch")

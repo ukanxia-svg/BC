@@ -69,7 +69,6 @@ class PromissoryNoteRepository:
         self.session_manager.session.flush()
 
         
-
     def promissory_note_delete(self, promissory_note):
         self.session_manager.session.delete(promissory_note)
 
@@ -753,6 +752,12 @@ class PromissoryNoteRepository:
             logger.error(f"{ErrorMessage.UNEXPECTED_ERROR.value}: {e}")
             return None
 
+    def get_promissory_notes_ids(self, promissory_note_ids):
+        query = select(InvoicePromissoryNote).where(InvoicePromissoryNote.invoice_promissory_note_id.in_(promissory_note_ids))
+
+        promissory_notes_result = self.session_manager.exec(query).all()
+
+        return promissory_notes_result 
 
 class InvoicePromissoryNoteRepository:
     def __init__(self, session_manager) -> None:

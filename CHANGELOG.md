@@ -1,3 +1,121 @@
+## 0.128.14 (2024-12-16)
+
+### Fix
+
+- Cambiar regimenfiscal con pubolico general
+
+## 0.128.13 (2024-12-16)
+
+### Fix
+
+- **CU_DOM-EVNT-PAYMENT-INVOICE-PROMISSORY_NOTE**: Se añade el objeto de pagare para la salida de evento de pago-factura
+- **CU_DOM-EVNT-PAYMENT-INVOICE-PROMISSORY_NOTE_SAMP**: Se añade el objeto de promissory_notes para la salida de evento pago-factura
+
+## 0.128.12 (2024-12-16)
+
+### Fix
+
+- se agrega regimenfiscal_sat para clientes hijos, para general la factura con el regimenfiscal_sat del cliente hijo
+
+## 0.128.11 (2024-12-16)
+
+### Fix
+
+- updated conditions mov de contratos
+- updated conditions mov de contratos
+- updated conditions mov de contratos
+
+## 0.128.10 (2024-12-15)
+
+### Fix
+
+- Se corrige un problema al agregar o actualizar los regimenes ficales del ciente hijo
+
+## 0.128.9 (2024-12-15)
+
+### Fix
+
+- Agregar datos de general public
+
+## 0.128.8 (2024-12-15)
+
+### Fix
+
+- cambio en respuesta
+
+## 0.128.7 (2024-12-15)
+
+### Fix
+
+- cambio del validacion en datos
+- cambio de elemntos vacios
+- agregar logger
+
+## 0.128.6 (2024-12-14)
+
+### Fix
+
+- se regresa archivo
+
+## 0.128.5 (2024-12-14)
+
+### Fix
+
+- se cambia invoice_created por process_invoice_data y se agregan logs
+- se cambia invoice_created por process_invoice_data y se agregan logs
+
+## 0.128.4 (2024-12-14)
+
+### Fix
+
+- agregar logger
+
+## 0.128.3 (2024-12-14)
+
+### Fix
+
+- validaciones para generar json
+
+## 0.128.2 (2024-12-14)
+
+### Fix
+
+- se agregan las columnas de updated (by, at) a los eventos de contrato y balance de contratos
+
+## 0.128.1 (2024-12-13)
+
+### Fix
+
+- Cambio en llamado de DOMAIN_EVENTS
+
+## 0.128.0 (2024-12-13)
+
+### Feat
+
+- Se agregan catalogos de system
+
+### Fix
+
+- fixes resultado de pruebas de catalogos de system
+
+## 0.127.4 (2024-12-13)
+
+### Fix
+
+- agregar nombre de archivo
+
+## 0.127.3 (2024-12-12)
+
+### Fix
+
+- rfc validations and tests passed
+- rfc validation on mov contratos
+- removed colorama, mov de contratos fixes
+- removed colorama
+- removed colorama
+- mov contratos fix
+- mov contratos fix
+
 ## 0.127.2 (2024-12-12)
 
 ## 0.127.1 (2024-12-12)
