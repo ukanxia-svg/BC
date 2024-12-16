@@ -1,3 +1,10 @@
+## 0.128.13 (2024-12-16)
+
+### Fix
+
+- **CU_DOM-EVNT-PAYMENT-INVOICE-PROMISSORY_NOTE**: Se añade el objeto de pagare para la salida de evento de pago-factura
+- **CU_DOM-EVNT-PAYMENT-INVOICE-PROMISSORY_NOTE_SAMP**: Se añade el objeto de promissory_notes para la salida de evento pago-factura
+
 ## 0.128.12 (2024-12-16)
 
 ### Fix
