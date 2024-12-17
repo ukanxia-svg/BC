@@ -60,7 +60,6 @@ class ContractsInvoiceRepository(BaseRepository):
         .scalar()
         )
         rfc_origin = rfc_origin.replace("-", "")
-        print('rfc origen', rfc_origin)
         if accountDestination:
             destination_field = CustomersIntegration.customer_integration_id
             destination_value = accountDestination
@@ -83,7 +82,6 @@ class ContractsInvoiceRepository(BaseRepository):
         )
 
         rfc_destination = rfc_destination.replace("-", "")
-        print('rfc destination', rfc_destination)
 
         if rfc_origin != rfc_destination:
             self.session_manager.session.rollback()
