@@ -1,3 +1,33 @@
+## 0.128.19 (2024-12-17)
+
+### Fix
+
+- **Bugs-respuesta-Cancelacion**: )
+
+## 0.128.18 (2024-12-17)
+
+### Fix
+
+- **CU-86dvc91fz_Fix-Aplicacion-Automatica-Pagares-Clientes-Hijos_SAMP**: Se Ajusta el proceso de pagares Automaticos para los clientes hijos
+
+## 0.128.17 (2024-12-17)
+
+### Fix
+
+- **CU-86dvexwy2_Fix-Aplicacion-Automatica-Pagares_SAMP**: Se ajusta el calculo para los pagares aplicados
+
+## 0.128.16 (2024-12-16)
+
+### Fix
+
+- se cambia el shortname por name en country
+
+## 0.128.15 (2024-12-16)
+
+### Fix
+
+- **ajuste-residensia-y-pais**: ajuste residensia y pais
+
 ## 0.128.14 (2024-12-16)
 
 ### Fix
