@@ -1,3 +1,9 @@
+## 0.128.21 (2024-12-17)
+
+### Fix
+
+- se cambian los inner join por left join, en consulta de address para traer direcciones aunque no tenga toda la informacion, util para clientes con rfc generico
+
 ## 0.128.20 (2024-12-17)
 
 ### Fix
