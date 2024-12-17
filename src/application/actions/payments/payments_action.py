@@ -1409,12 +1409,13 @@ def process_promissory_notes_for_contracts(
                         "invoice_id": exist_promissory_note_invoice.invoice_id,
                         "promissory_note_id": exist_promissory_note_invoice.promissory_note_id,
                         "contract_id": exist_promissory_note_invoice.contract_id,
-                        "related_amount": exist_promissory_note_invoice.related_amount,
+                        "related_amount": round(exist_promissory_note_invoice.related_amount, 2),
                         "cat_tax_id": exist_promissory_note_invoice.cat_tax_id,
                         "related_tax_amount": exist_promissory_note_invoice.related_tax_amount,
                         "invoice_promissory_note_date": exist_promissory_note_invoice.invoice_promissory_note_date,
                         "invoice_promissory_note_user": exist_promissory_note_invoice.invoice_promissory_note_user,
                         "exchange_rate_amount": exist_promissory_note_invoice.exchange_rate_amount,
+                        "updated_by": data.created_by,
                     }
                 )
 
@@ -1431,12 +1432,13 @@ def process_promissory_notes_for_contracts(
                     "invoice_id": invoice.invoice_id,
                     "promissory_note_id": promissory_note.get("promissory_note_id"),
                     "contract_id": contract,
-                    "related_amount": amount_related_finaly,
+                    "related_amount": round(amount_related_finaly, 2),
                     "cat_tax_id": invoice.tax_id,
                     "related_tax_amount": related_tax_amount,
                     "invoice_promissory_note_date": related_invoice_promissory_note_date,
                     "invoice_promissory_note_user": data.created_by,
                     "exchange_rate_amount": invoice.exchange_rate,
+                    "created_by": data.created_by,
                 }
 
                 generated_data.append(exist_promissory_note_invoice)
