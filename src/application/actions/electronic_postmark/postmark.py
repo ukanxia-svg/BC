@@ -15,7 +15,8 @@ import os
 def update_electronic_postmark(data, context):
     try:
         with SessionManager() as session_manager:
-            logger.info(data)
+            request_id = context.get("request_id", "")
+            logger.info(f"Event name: ds-multipac.electronic-document.answer.out -request_id: {request_id} - answer_data: {data}")
             user = os.environ["TOPIC"]
             if(data.get("tracking_folio") and data.get("electronic_postmark_id")):
                 electronic_postmark_repository = ElectronicPostmarkRepository(session_manager)
@@ -65,7 +66,7 @@ def data_for_event_domain(data, session_manager):
                         operation_type = data.get("operation_type"),
                         formatted_folio = formatted_folio['formatted_folio']
                 )
-                logger.info(f"json_salida:{data_to_send.model_dump()}")
+                logger.info(f"Event name: billing-collect.postmarked.out -response :{data_to_send.model_dump()}")
 
                 DOMAIN_EVENTS["ds-multipac.electronic-document.answer.out"][0]["data"] = (deep_type_to_string(data_to_send.model_dump()))
                 return Ok("Postmark updated successfully")
@@ -75,5 +76,5 @@ def data_for_event_domain(data, session_manager):
             raise Exception(f"{ErrorCode.ERROR_MESSAGE_POSTMARK_STAMPED.value}")
     
     except Exception as e:
-        logger.error(f"{str(e)}")
+        logger.error(f"Event name: billing-collect.postmarked.out -error :{str(e)}")
         return Err(f"{ErrorCode.UNEXPECTED_ERROR.value}: {str(e)}")

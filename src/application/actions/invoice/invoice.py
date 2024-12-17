@@ -544,7 +544,7 @@ def create_data_set_send(
             municipio=data.get("invoice_fixed_data").get("borough", ""),
             numero_interior=replace_none(data.get("invoice_fixed_data").get("indoor_number", ""), ""),
             numero_exterior=data.get("invoice_fixed_data").get("outdoor_number", ""),
-            pais=data_invoice_fixed.country,
+            pais=replace_none(data_invoice_fixed.country_sat_key, data_invoice_fixed.country),
             regimen_fiscal=data.get("invoice_fixed_data").get("regimen_fiscal_value"),
             usocfdi_sat=data.get("invoice_fixed_data").get("usocfdi_sat"),
             name=data_invoice_fixed.name,
@@ -1321,6 +1321,7 @@ def document_cancellation(data, context):
                 )
 
                 data["general_cancellation_data"]["request_id"] = electronic_postmark[0]["tracking_folio"]
+                data["general_cancellation_data"]["electronic_postmark_id"] = electronic_postmark[0]["electronic_postmark_id"]
                 data["interfactura_cancellation_data"]["sociedad_emisora_uuid"] = result[0]["company_id"]
                 data["interfactura_cancellation_data"]["sat_uuid"] = result[0]["uuid_postmark"]
                 data["interfactura_cancellation_data"]["cancellation_reason"] = result[0]["cat_motivo_cancelacion"] if \
