@@ -3,7 +3,7 @@ import traceback
 
 from result import Err
 from sqlalchemy import func, update
-from sqlmodel import and_, select
+from sqlmodel import and_, or_, select
 from datetime import datetime
 
 from domain.entities.catalogs.cat_invoicing_types import CatInvoicingTypes
@@ -69,7 +69,6 @@ class PromissoryNoteRepository:
         self.session_manager.session.flush()
 
         
-
     def promissory_note_delete(self, promissory_note):
         self.session_manager.session.delete(promissory_note)
 
@@ -753,6 +752,12 @@ class PromissoryNoteRepository:
             logger.error(f"{ErrorMessage.UNEXPECTED_ERROR.value}: {e}")
             return None
 
+    def get_promissory_notes_ids(self, promissory_note_ids):
+        query = select(InvoicePromissoryNote).where(InvoicePromissoryNote.invoice_promissory_note_id.in_(promissory_note_ids))
+
+        promissory_notes_result = self.session_manager.exec(query).all()
+
+        return promissory_notes_result 
 
 class InvoicePromissoryNoteRepository:
     def __init__(self, session_manager) -> None:
@@ -809,15 +814,15 @@ class InvoicePromissoryNoteRepository:
                         ePromissoryNote.amount
                         - amount_related_promissory_note.c.related_amount
                     ).label("balance"),
-                    Customers.customer_id,
-                    Customers.short_name.label("customer_short_name"),
+                    func.coalesce(CustomersIntegration.customer_integration_id, Customers.customer_id).label("customer_id"),
+                    func.coalesce(CustomersIntegration.short_name, Customers.short_name).label("customer_short_name"),
                     Contract.contract_id,
                     Contract.short_name.label("contract_short_name"),
                     ePromissoryNote.settled,
                     ePromissoryNote.tax_amount,
                     ePromissoryNote.tax_id,
                     CatTaxes.tax_percentage,
-                    ObjectStatus.object_status_id,
+                    ePromissoryNote.object_status_id,
                     CatStatus.name.label("status_name"),
                     ePromissoryNote.expiration_date,
                 )
@@ -829,6 +834,7 @@ class InvoicePromissoryNoteRepository:
                 )
                 .join(Contract, Contract.contract_id == ePromissoryNote.contract_id)
                 .join(Customers, Customers.customer_id == Contract.customer_id)
+                .join(CustomersIntegration, CustomersIntegration.customer_integration_id == Contract.customer_integration_id, isouter=True)
                 .join(
                     CatTaxes,
                     CatTaxes.cat_tax_id == ePromissoryNote.tax_id,
@@ -850,7 +856,12 @@ class InvoicePromissoryNoteRepository:
             if company_id:
                 query = query.where(Contract.company_id == company_id)
             if customer_id:
-                query = query.where(Customers.customer_id == customer_id)
+                query = query.where(
+                    or_(
+                        Customers.customer_id == customer_id,
+                        Contract.customer_integration_id == customer_id
+                    )
+                )
             if contract_id:
                 query = query.where(Contract.contract_id == contract_id)
 
@@ -1047,11 +1058,13 @@ class InvoicePromissoryNoteRepository:
 
         return balance
 
-    def exist_promissory_note_invoice(self, contract_id, invoice_id):
+    def exist_promissory_note_invoice(self, contract_id, invoice_id, promissory_note):
         
         query = select(InvoicePromissoryNote).where(
-            InvoicePromissoryNote.contract_id == contract_id,
-            InvoicePromissoryNote.invoice_id == invoice_id,
+            and_(
+                InvoicePromissoryNote.contract_id == contract_id,
+                InvoicePromissoryNote.invoice_id == invoice_id,
+                InvoicePromissoryNote.promissory_note_id == promissory_note)
         )
         
         exist_promissory_note_invoice = self.session_manager.exec(query).one_or_none()

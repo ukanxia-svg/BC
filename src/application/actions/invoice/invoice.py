@@ -544,7 +544,7 @@ def create_data_set_send(
             municipio=data.get("invoice_fixed_data").get("borough", ""),
             numero_interior=replace_none(data.get("invoice_fixed_data").get("indoor_number", ""), ""),
             numero_exterior=data.get("invoice_fixed_data").get("outdoor_number", ""),
-            pais=data_invoice_fixed.country,
+            pais=replace_none(data_invoice_fixed.country_sat_key, data_invoice_fixed.country),
             regimen_fiscal=data.get("invoice_fixed_data").get("regimen_fiscal_value"),
             usocfdi_sat=data.get("invoice_fixed_data").get("usocfdi_sat"),
             name=data_invoice_fixed.name,

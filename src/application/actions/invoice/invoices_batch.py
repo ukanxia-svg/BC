@@ -4,9 +4,9 @@ import copy
 import re
 from result import Err, Ok
 from application.actions.custom_action import register_action
-from domain.utils.constants import Subsidiaries, TZ, ErrorCode, OkCode, CatDocumentTypes
+from domain.utils.constants import Subsidiaries, TZ, ErrorCode, OkCode, CatDocumentTypes, CatRegimenfiscalSat
 from domain.entities.invoice.invoices_batch import InvoicesBatch, InvoicesBatchDetail
-from domain.utils.status_enums import Generico, Taxes, rfc_public
+from domain.utils.status_enums import Generico, Taxes, rfc_public, PagosCopan
 from uuid_extensions import uuid7
 from infrastructure.session_manager import SessionManager
 from sqlalchemy import update
@@ -33,7 +33,6 @@ from domain.entities.filter import FilterInvoicesBatch
 from domain.repositories.electronic_postmark.electronic_postmark import (
     ElectronicPostmarkRepository,
 )
-from domain.utils.replace_to_str import replace_none
 
 from application.actions.invoice.invoice import process_invoice_data
 
@@ -320,13 +319,13 @@ def invoice_batch_get_ids(data, context):
             return Ok("No se creo factura")
 
         cfdi = postmark_repository.get_cfdi_id_by_tracking_folio(folios)
-        invoice_ids = [str(invoice.cfdi_id) for invoice in cfdi]     
+        invoice_ids = {str(invoice.tracking_folio): str(invoice.cfdi_id) for invoice in cfdi}
 
-        filtered_solicitudes = {
-            key: value
+        filtered_solicitudes = [
+            (key, value, next((k for k, v in invoice_ids.items() if v == str(value)), None))
             for key, value in solicitudes_aceptadas.items()
-            if str(value) in invoice_ids
-        }
+            if str(value) in invoice_ids.values()
+        ]
 
         feedback = {"success": len(folios), "fail": (totalPeticiones - len(folios))}
         if solicitudes_aceptadas and response:
@@ -344,16 +343,18 @@ def invoice_batch_get_ids(data, context):
 
 def update_invoices_batch(solicitudes):
     with SessionManager() as session_manager:
-        for batch_id, invoice_id in solicitudes.items():
-            logger.info(f"\n batch_id: {batch_id} con  invoice_id: {invoice_id} ")
+        for batch_id, invoice_id, folio in solicitudes:
+            if not all([batch_id, invoice_id, folio]):
+                logger.warning(f"Datos de batch inválidos para actualizar: {batch_id}, {invoice_id}, {folio}")
+                continue
+            logger.info(f"\n batch_id: {batch_id} con  invoice_id: {invoice_id} y folio: {folio} ")
             stmt = (
                 update(InvoicesBatch)
                 .where(InvoicesBatch.invoice_batch_id == batch_id)
-                .values(invoice_id=invoice_id)
+                .values(invoice_id=invoice_id, tracking_folio=folio)
             )
             session_manager.session.exec(stmt)
         session_manager.session.commit()
-
 
 def defaultInvoiceJson(new_row):
     new_row = dict(new_row)
@@ -529,6 +530,15 @@ def customerData(row, new_row, customer_entity):
                     )
                     new_row['general_public']['cat_periodicidad_sat_id'] = periodicidad_data.cat_periodicidad_sat_id
                     new_row['general_public']['perioricidad_value'] = row.get("gp_periodicidad_sat")
+                try:
+                    if int(row.get("gp_periodicidad_sat", 0)) == 5:
+                        new_row["invoice_fixed_data"]["cat_regimenfiscal_sat_id"] = CatRegimenfiscalSat.INCORPORACIÓN_FISCAL.value
+                        new_row["invoice_fixed_data"]["regimen_fiscal_value"] = "621"
+                    else:
+                        new_row["invoice_fixed_data"]["cat_regimenfiscal_sat_id"] = CatRegimenfiscalSat.SIN_OBLIGACIONES_FISCALES.value
+                        new_row["invoice_fixed_data"]["regimen_fiscal_value"] = "616"
+                except ValueError:
+                    logger.warning(f"Valor no válido en gp_periodicidad_sat: {row.get('gp_periodicidad_sat')}")
             if row.get("gp_meses_sat"):
                 meses_data = cat_repository.get_cat_meses_data_by_meses_sat(
                     row["gp_meses_sat"]
@@ -541,6 +551,8 @@ def customerData(row, new_row, customer_entity):
             new_row['general_public']['year'] = row.get("gp_year")
             new_row['general_public']['document_id'] = new_row.get("invoice_id")
             new_row['general_public']['cat_document_type_id'] = CatDocumentTypes.FACTURA.value
+            new_row['cat_metodopago_sat_id'] = PagosCopan.UNA_SOLA_EXHIBICION.value
+            new_row['metodo_pago_value'] = "PUE"
         else:
             new_row["invoice_fixed_data"]["cp"] = customer_entity.zip_code
 
