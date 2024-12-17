@@ -1,3 +1,14 @@
+## 0.129.0 (2024-12-17)
+
+### Feat
+
+- **version-ds-protobus**: Se actualiza la version ds-protobus
+
+### Refactor
+
+- **86dvdzuhz**: tipo de cambio
+- **paginado**: se refactoriza el paginado
+
 ## 0.128.22 (2024-12-17)
 
 ### Fix
