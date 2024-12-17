@@ -1,3 +1,9 @@
+## 0.128.17 (2024-12-17)
+
+### Fix
+
+- **CU-86dvexwy2_Fix-Aplicacion-Automatica-Pagares_SAMP**: Se ajusta el calculo para los pagares aplicados
+
 ## 0.128.16 (2024-12-16)
 
 ### Fix
