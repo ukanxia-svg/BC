@@ -1,3 +1,10 @@
+## 0.128.22 (2024-12-17)
+
+### Fix
+
+- contracts invoice duplication fixed
+- contracts invoice duplication fixed
+
 ## 0.128.21 (2024-12-17)
 
 ### Fix
