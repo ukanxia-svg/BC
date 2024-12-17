@@ -871,6 +871,12 @@ def create_relationship_payment_invoice(payload_data, context):
                         "Invoices": [],
                     }
 
+                    promissory_notes_ids = [data_promissory_notes["invoice_promissory_note_id"]  for data_promissory_notes in format_data_invoice_promissory_note ]
+                    promissory_note_result = []
+                    if promissory_notes_ids != []:
+                        promissory_notes_ids = list(set(promissory_notes_ids))
+                        promissory_note_result = promissory_note_repository.get_promissory_notes_ids(promissory_notes_ids)
+                    
                     for Index, payment_invoice in enumerate(relationship_result):
                         invoice_id = payment_invoice.invoice_id
                         created_at = payment_invoice.created_at
@@ -915,10 +921,8 @@ def create_relationship_payment_invoice(payload_data, context):
                     data_domain = {
                         "payments": [replace_to_str(item) for item in payments_result],
                         "invoices": [replace_to_str(item) for item in invoices_result],
-                        "relationship": [
-                            replace_to_str(item.model_dump())
-                            for item in relationship_result
-                        ],
+                        "relationship": [replace_to_str(item.model_dump()) for item in relationship_result],
+                        "promissory_notes": [replace_to_str(item.model_dump()) for item in promissory_note_result]                        
                     }
 
                     report_data_final = replace_to_str(report_data_final)
@@ -1379,25 +1383,25 @@ def process_promissory_notes_for_contracts(
             elif float(amount_related_finaly) < balance:
                 amount_related_finaly = float(amount_related_finaly)
 
-            related_tax_amount = (
+            related_tax_amount = round((
                 amount_related_finaly
                 * float(promissory_note.get("tax_percentage", 0))
                 / 100
-            )
+            ), 2)
 
             if amount_related_finaly == 0 or related_tax_amount == 0:
                 continue
 
             exist_promissory_note_invoice = (
                 relationship_payment_invoice.exist_promissory_note_invoice(
-                    contract, invoice.invoice_id
+                    contract, invoice.invoice_id, promissory_note.get("promissory_note_id")
                 )
             )
 
             if exist_promissory_note_invoice:
-                exist_promissory_note_invoice.related_amount = +amount_related_finaly
+                exist_promissory_note_invoice.related_amount = exist_promissory_note_invoice.related_amount + amount_related_finaly
 
-                exist_promissory_note_invoice.related_tax_amount = +(related_tax_amount)
+                exist_promissory_note_invoice.related_tax_amount = exist_promissory_note_invoice.related_tax_amount + (related_tax_amount)
 
                 generated_data.append(
                     {

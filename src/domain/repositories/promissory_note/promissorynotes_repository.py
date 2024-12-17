@@ -1052,11 +1052,13 @@ class InvoicePromissoryNoteRepository:
 
         return balance
 
-    def exist_promissory_note_invoice(self, contract_id, invoice_id):
+    def exist_promissory_note_invoice(self, contract_id, invoice_id, promissory_note):
         
         query = select(InvoicePromissoryNote).where(
-            InvoicePromissoryNote.contract_id == contract_id,
-            InvoicePromissoryNote.invoice_id == invoice_id,
+            and_(
+                InvoicePromissoryNote.contract_id == contract_id,
+                InvoicePromissoryNote.invoice_id == invoice_id,
+                InvoicePromissoryNote.promissory_note_id == promissory_note)
         )
         
         exist_promissory_note_invoice = self.session_manager.exec(query).one_or_none()
