@@ -1,3 +1,9 @@
+## 0.128.18 (2024-12-17)
+
+### Fix
+
+- **CU-86dvc91fz_Fix-Aplicacion-Automatica-Pagares-Clientes-Hijos_SAMP**: Se Ajusta el proceso de pagares Automaticos para los clientes hijos
+
 ## 0.128.17 (2024-12-17)
 
 ### Fix
