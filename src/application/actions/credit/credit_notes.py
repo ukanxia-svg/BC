@@ -533,7 +533,7 @@ def create_data_set_send(
         
         header_data = {
             "total": f"{Decimal(credit_note.total):.2f}",
-            "tipo_cambio": str(credit_note.exchange_rate),
+            "tipo_cambio": f"{Decimal(credit_note.exchange_rate):.2f}",
             "subtotal": f"{Decimal(credit_note.subtotal):.2f}",
             "observaciones": description,
             "moneda": moneda_entity.short_name,
