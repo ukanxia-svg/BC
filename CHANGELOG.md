@@ -1,3 +1,10 @@
+## 0.129.1 (2024-12-17)
+
+### Fix
+
+- Se quita comentario.
+- Evento de salida, primera prueba. Se ajustan datos de salida.
+
 ## 0.129.0 (2024-12-17)
 
 ### Feat
