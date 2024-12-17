@@ -325,7 +325,7 @@ def process_invoice_data(data, context):
                                         }
                                     )
                                 except Exception as e:
-                                    logger.error(f"validate_balance_contract: {e}")
+                                    logger.error(f"validate_balance_contract: {e}", exc_info=True, stack_info=True)
                                     session_manager.session.rollback()
                                     return Err(str(e))
 
@@ -539,7 +539,7 @@ def create_data_set_send(
             municipio=data.get("invoice_fixed_data").get("borough", ""),
             numero_interior=replace_none(data.get("invoice_fixed_data").get("indoor_number", ""), ""),
             numero_exterior=data.get("invoice_fixed_data").get("outdoor_number", ""),
-            pais=data_invoice_fixed.country,
+            pais=replace_none(data_invoice_fixed.country_sat_key, data_invoice_fixed.country),
             regimen_fiscal=data.get("invoice_fixed_data").get("regimen_fiscal_value"),
             usocfdi_sat=data.get("invoice_fixed_data").get("usocfdi_sat"),
             name=data_invoice_fixed.name,
@@ -766,7 +766,7 @@ def create_data_set_send(
                     )
                     header_set.related_cfdi.append(relations)
             except:
-                logger.error(f"{str(e)}")
+                logger.error(f"{str(e)}", exc_info=True, stack_info=True)
                 return Err(f"Unexpected error: {str(e)}")
 
         if data.get("registers_addendas_headers"):
@@ -829,7 +829,7 @@ def create_data_set_send(
         return electronic_next_val
 
     except Exception as e:
-        logger.error(f"Unexpected error: {str(e)}")
+        logger.error(f"Unexpected error: {str(e)}", exc_info=True, stack_info=True)
         return Err(f"Unexpected error: {str(e)}")
 
 def import_retained_calculations(amount_retained, type_retained, subtotal):        
@@ -977,7 +977,7 @@ def invoices_details_insert(
                 )
         return Ok(True)
     except Exception as e:
-        logger.error(f"Unexpected error: {str(e)}")
+        logger.error(f"Unexpected error: {str(e)}", exc_info=True, stack_info=True)
         return Err(f"Unexpected error: {str(e)}")
 
 def invoice_classification_insert(data, invoice_id, repository):
@@ -1224,7 +1224,7 @@ def invoice_external_created(data, context):
             return Ok(OkMessage.SUCCESSFUL_OPERATION.value)
 
     except ValueError as e:
-        logger.error(f"ValueError in invoice_external_created: {str(e)}")
+        logger.error(f"ValueError in invoice_external_created: {str(e)}", exc_info=True, stack_info=True)
         return Err(ErrorMessage.INVALID_DATA.value)
 
 @register_action("billing-collect.invoice-changes.update.in")
@@ -1316,6 +1316,7 @@ def document_cancellation(data, context):
                 )
 
                 data["general_cancellation_data"]["request_id"] = electronic_postmark[0]["tracking_folio"]
+                data["general_cancellation_data"]["electronic_postmark_id"] = electronic_postmark[0]["electronic_postmark_id"]
                 data["interfactura_cancellation_data"]["sociedad_emisora_uuid"] = result[0]["company_id"]
                 data["interfactura_cancellation_data"]["sat_uuid"] = result[0]["uuid_postmark"]
                 data["interfactura_cancellation_data"]["cancellation_reason"] = result[0]["cat_motivo_cancelacion"] if \
@@ -1365,7 +1366,7 @@ def force_cancel_document(data, context):
                             }
                         )
                 except Exception as e:
-                    logger.error(f"Update Balance Contract: {e}")
+                    logger.error(f"Update Balance Contract: {e}", exc_info=True, stack_info=True)
                     return Err(f"{ErrorMessage.UNEXPECTED_ERROR.value}: {e}")
                 
             case DocumentTypes.NOTA_CREDITO.value:
@@ -1393,7 +1394,7 @@ def force_cancel_document(data, context):
                             }
                         )
                 except Exception as e:
-                    logger.error(f"Update Balance Contract: {e}")
+                    logger.error(f"Update Balance Contract: {e}", exc_info=True, stack_info=True)
                     return Err(f"{ErrorMessage.UNEXPECTED_ERROR.value}: {e}")
         
         request_id = context.get("request_id", "")
