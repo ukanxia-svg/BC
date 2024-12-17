@@ -423,7 +423,7 @@ def data_send(data, data_invoice, data_invoice_details, data_invoice_fixed, tasa
         output_data["iva_amount"] = data_invoice.iva_amount
         output_data["ieps_amount"] = data_invoice.ieps_amount
         output_data["iva_amount_withheld"] = data_invoice.iva_amount_withheld
-        output_data["amount_retained"] = data_invoice.amount_retained #CAMBIADO ''
+        output_data["amount_retained"] = data_invoice.amount_retained
         output_data["payment_condition"] = data_invoice.payment_condition
         output_data["is_electronic"] = data_invoice.is_electronic
         output_data["is_electronic"] = str(output_data["is_electronic"])
