@@ -1,3 +1,10 @@
+## 0.130.4 (2024-12-18)
+
+### Fix
+
+- fix duplication in contracts invoice and sin contrato issues
+- fix duplication in contracts invoice and sin contrato issues
+
 ## 0.130.3 (2024-12-18)
 
 ### Fix
