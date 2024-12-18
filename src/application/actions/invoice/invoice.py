@@ -1397,7 +1397,7 @@ def force_cancel_document(data, context):
                     return Err(f"{ErrorMessage.UNEXPECTED_ERROR.value}: {e}")
         electronic_postmark = ElectronicPostmarkRepository(session_manager)
         tracking_folio = electronic_postmark.get_tracking_folio_by_cfdi_id(data.get("general_cancellation_data").get("document_uuid"))
-        data["general_cancellation_data"]["request_id"] =  str(tracking_folio)
+        data["general_cancellation_data"]["request_id"] = str(tracking_folio)
         request_id = context.get("request_id", "")
         logger.info(f"Event name: {event} - request_id: {request_id} - response: {data}")
         DOMAIN_EVENTS[event][0]["data"] = deep_type_to_string(data)       
