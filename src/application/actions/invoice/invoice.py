@@ -423,20 +423,15 @@ def data_send(data, data_invoice, data_invoice_details, data_invoice_fixed, tasa
         output_data["iva_amount"] = data_invoice.iva_amount
         output_data["ieps_amount"] = data_invoice.ieps_amount
         output_data["iva_amount_withheld"] = data_invoice.iva_amount_withheld
-        output_data["amount_retained"] = ''
+        output_data["amount_retained"] = data_invoice.amount_retained
         output_data["payment_condition"] = data_invoice.payment_condition
         output_data["is_electronic"] = data_invoice.is_electronic
         output_data["days_antiquity"] = data_invoice.days_antiquity
         output_data["cat_invoice_outer_id_id"] = None
         output_data['date_maturity'] = data_invoice.date_maturity
         output_data['date_block_customer'] = data_invoice.date_block_customer
-        output_data["is_electronic"] = str(output_data["is_electronic"])
         output_data["discount"] = str(data_invoice.discount) 
         output_data["cost_center"] = str(data_invoice.cost_center) 
-        output_data["iva_amount"] = str(output_data["iva_amount"])
-        output_data["ieps_amount"] = str(output_data["ieps_amount"])
-        output_data["iva_amount_withheld"] = str(output_data["iva_amount_withheld"] )
-        output_data["days_antiquity"] = str(output_data["days_antiquity"])
 
     for out_put_detail in output_data.get('invoice_details'):
         for details in data_invoice_details:
@@ -463,7 +458,6 @@ def data_send(data, data_invoice, data_invoice_details, data_invoice_fixed, tasa
             
     out_put_fixed_data = output_data.get('invoice_fixed_data')
     out_put_fixed_data['indoor_number'] = data_invoice_fixed.indoor_number
-    out_put_fixed_data['indoor_number'] = str(out_put_fixed_data['indoor_number'])
 
     return data
 
@@ -544,7 +538,7 @@ def create_data_set_send(
             municipio=data.get("invoice_fixed_data").get("borough", ""),
             numero_interior=replace_none(data.get("invoice_fixed_data").get("indoor_number", ""), ""),
             numero_exterior=data.get("invoice_fixed_data").get("outdoor_number", ""),
-            pais=data_invoice_fixed.country,
+            pais=replace_none(data_invoice_fixed.country_sat_key, data_invoice_fixed.country),
             regimen_fiscal=data.get("invoice_fixed_data").get("regimen_fiscal_value"),
             usocfdi_sat=data.get("invoice_fixed_data").get("usocfdi_sat"),
             name=data_invoice_fixed.name,
@@ -1321,6 +1315,7 @@ def document_cancellation(data, context):
                 )
 
                 data["general_cancellation_data"]["request_id"] = electronic_postmark[0]["tracking_folio"]
+                data["general_cancellation_data"]["electronic_postmark_id"] = electronic_postmark[0]["electronic_postmark_id"]
                 data["interfactura_cancellation_data"]["sociedad_emisora_uuid"] = result[0]["company_id"]
                 data["interfactura_cancellation_data"]["sat_uuid"] = result[0]["uuid_postmark"]
                 data["interfactura_cancellation_data"]["cancellation_reason"] = result[0]["cat_motivo_cancelacion"] if \
