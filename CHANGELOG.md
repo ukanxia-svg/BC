@@ -1,3 +1,9 @@
+## 0.130.2 (2024-12-18)
+
+### Fix
+
+- agrgar if a get_taxes_by_subsidiary
+
 ## 0.130.1 (2024-12-18)
 
 ### Fix
