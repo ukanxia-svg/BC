@@ -425,7 +425,7 @@ def data_send(data, data_invoice, data_invoice_details, data_invoice_fixed, tasa
         output_data["iva_amount_withheld"] = data_invoice.iva_amount_withheld
         output_data["amount_retained"] = data_invoice.amount_retained
         output_data["payment_condition"] = data_invoice.payment_condition
-        output_data["is_electronic"] = data_invoice.is_electronic
+        output_data["is_electronic"] = str(data_invoice.is_electronic)
         output_data["days_antiquity"] = data_invoice.days_antiquity
         output_data["cat_invoice_outer_id_id"] = None
         output_data['date_maturity'] = data_invoice.date_maturity
