@@ -1271,6 +1271,8 @@ class RelationshipPaymentInvoiceRepository:
                 PaymentInvoice.invoice_id.label("invoice_id"),
                 PaymentInvoice.payment_id.label("payment_id"),
                 ContractInvoice.contract_id.label("contract_id"),
+                PaymentInvoice.amount_related.label("amount_related"),
+                CatTaxes.tax_number.label("tax_number"),
             )
             .join(Invoice, Invoice.invoice_id == PaymentInvoice.invoice_id)
             .join(Payment, Payment.payment_id == PaymentInvoice.payment_id)
@@ -1279,6 +1281,7 @@ class RelationshipPaymentInvoiceRepository:
                 ContractInvoice.invoice_id == PaymentInvoice.invoice_id,
                 isouter=True,
             )
+            .join(CatTaxes, CatTaxes.cat_tax_id == PaymentInvoice.tax_id)
             .where(PaymentInvoice.payment_invoice_id == payment_invoice_id)
         )
         payment_invoice = self.session.exec(query).one_or_none()

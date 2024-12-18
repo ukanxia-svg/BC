@@ -1,6 +1,6 @@
 from venv import logger
 from sqlalchemy import update
-from sqlmodel import and_, select, func
+from sqlmodel import and_, or_, select, func
 from domain.entities.contracts.contracts import Contract
 from domain.entities.contracts.balances_contracts import BalancesContracts
 from domain.entities.catalogs.cat_taxes import CatTaxes
@@ -81,7 +81,12 @@ class ContractRepository:
             .join(BalancesContracts, Contract.contract_id == BalancesContracts.contract_id, isouter=True)
             .join(CatTaxes, Contract.cat_tax_id == CatTaxes.cat_tax_id, isouter=True)
             .join(CatMonedaSat, Contract.cat_moneda_sat_id == CatMonedaSat.cat_moneda_sat_id)
-            .where(Contract.customer_id == filters.customer_id)
+            .where(
+                or_(
+                    and_(Contract.customer_id == filters.customer_id, Contract.customer_integration_id.is_(None)),
+                    Contract.customer_integration_id == filters.customer_id
+                )
+            )
             .where(Contract.company_id == filters.company_id)
         )
 
