@@ -86,7 +86,6 @@ class ContractsInvoiceRepository(BaseRepository):
         if rfc_origin != rfc_destination:
             self.session_manager.session.rollback()
             return None
-        
         is_origin_contract = contract_origin != 'sin_contrato'
         try:
         
@@ -156,32 +155,57 @@ class ContractsInvoiceRepository(BaseRepository):
                     )
                     self.session_manager.session.exec(stmt3)
                     self.session_manager.session.commit()
-                    
-                self.session_manager.session.query(self.model).filter(
-                    self.model.invoice_id == invoice.invoice_id,
-                    self.model.contract_id == contract_origin
-                ).delete()
 
-                existing_record = self.session_manager.session.query(self.model).filter(
+                if contract_origin is not None and clientDestination is None:
+                    
+                    existing_record = self.session_manager.session.query(self.model).filter(
                     self.model.invoice_id == invoice.invoice_id,
                     self.model.contract_id == contract_destiny
                 ).first()
-
+                
                 if not existing_record:
-
                     prev_invoice_data = {
-                        'invoice_id' : invoice.invoice_id,
+                        'invoice_id': invoice.invoice_id,
                         'contract_invoice_id': uuid7(),
                         'total_amount': invoice.total,
                         'subtotal_amount': invoice.subtotal,
                         'object_status_id': invoice.object_status_id,
-                        'percentage': float(invoice.percentage) if hasattr(invoice, 'percentage') and invoice.percentage is not None else 0.0,       
-                   }
+                        'percentage': float(invoice.percentage) if hasattr(invoice, 'percentage') and invoice.percentage is not None else 0.0,
+                    }
                     new_contract_invoice = self.model(
                         contract_id=contract_destiny,
                         **prev_invoice_data
                     )
                     self.session_manager.session.add(new_contract_invoice)
+
+                else:
+
+                    if contract_origin and contract_origin != "sin_contrato":
+                        self.session_manager.session.query(self.model).filter(
+                            self.model.invoice_id == invoice.invoice_id,
+                            self.model.contract_id == contract_origin
+                        ).delete()
+
+                    existing_record = self.session_manager.session.query(self.model).filter(
+                        self.model.invoice_id == invoice.invoice_id,
+                        self.model.contract_id == contract_destiny
+                    ).first()
+
+                    if not existing_record:
+                        prev_invoice_data = {
+                            'invoice_id': invoice.invoice_id,
+                            'contract_invoice_id': uuid7(),
+                            'total_amount': invoice.total,
+                            'subtotal_amount': invoice.subtotal,
+                            'object_status_id': invoice.object_status_id,
+                            'percentage': float(invoice.percentage) if hasattr(invoice, 'percentage') and invoice.percentage is not None else 0.0,
+                        }
+                        new_contract_invoice = self.model(
+                            contract_id=contract_destiny,
+                            **prev_invoice_data
+                        )
+                        self.session_manager.session.add(new_contract_invoice)
+
             # self.session_manager.session.commit()
 
             invoice_fixed_data_records = self.session_manager.session.query(InvoiceFixData).filter(
@@ -213,8 +237,9 @@ class ContractsInvoiceRepository(BaseRepository):
                     )
                 )
                 self.session_manager.session.exec(stmt4)
-                self.session_manager.session.commit()
+            self.session_manager.session.commit()
 
             return True
         except Exception as e:
             self.session_manager.session.rollback()
+            raise e
