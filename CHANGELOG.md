@@ -1,3 +1,9 @@
+## 0.130.1 (2024-12-18)
+
+### Fix
+
+- se corrige la actualizacion del cliente hijo
+
 ## 0.130.0 (2024-12-18)
 
 ### Feat
