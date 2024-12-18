@@ -4,7 +4,7 @@ import time
 import pendulum
 from sqlalchemy import text
 from domain.entities.credit.credit import CfdisRelationship
-from sqlmodel import select, and_
+from sqlmodel import select, and_, desc
 from uuid_extensions import uuid7
 from domain.utils.status_enums import Generico
 from domain.entities.invoice.electronic_postmark import ElectronicPostmark
@@ -223,4 +223,10 @@ class ElectronicPostmarkRepository:
     
     def get_cfdi_id_by_tracking_folio(self, folio):
         return self.session_manager.session.query(ElectronicPostmark).filter(ElectronicPostmark.tracking_folio.in_(folio)).all()
-        
+    
+    def get_tracking_folio_by_cfdi_id(self, cfdi_id):
+        statement = select(ElectronicPostmark.tracking_folio).where(
+            ElectronicPostmark.cfdi_id == cfdi_id).order_by(
+                desc(ElectronicPostmark.tracking_folio))
+        result = self.session_manager.session.exec(statement).first()
+        return result if result else ""
