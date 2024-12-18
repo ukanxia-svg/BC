@@ -1,3 +1,9 @@
+## 0.130.3 (2024-12-18)
+
+### Fix
+
+- **correccion-dominio-de-eventos**: dato isElectronic
+
 ## 0.130.2 (2024-12-18)
 
 ### Fix
