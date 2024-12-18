@@ -1,3 +1,12 @@
+## 0.129.4 (2024-12-18)
+
+### Fix
+
+- **CU-86dvdxpgx_Gasto-Financiero-Aplicacion-Pagos_SAMP**: Reverso de Cambios facturas
+- **CU-86dvdxpgx_Gasto-Financiero-Aplicacion-Pagos_SAMP**: Se añade el atributo de pagares para el dominio de evento  desapliación de pagos
+- **CU-86dvdxpgx_Gasto-Financiero-Aplicacion-Pagos_SAMP**: Merge de DEV
+- **CU-86dvdxpgx_Gasto-Financiero-Aplicacion-Pagos_SAMP**: Ajuste Gasto Financiero totales en pantalla
+
 ## 0.129.3 (2024-12-18)
 
 ### Fix
