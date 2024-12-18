@@ -1,3 +1,9 @@
+## 0.129.2 (2024-12-18)
+
+### Fix
+
+- Batch acepta factura con contrato
+
 ## 0.129.1 (2024-12-17)
 
 ### Fix
