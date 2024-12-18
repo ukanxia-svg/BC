@@ -1,3 +1,70 @@
+## 0.129.1 (2024-12-17)
+
+### Fix
+
+- Se quita comentario.
+- Evento de salida, primera prueba. Se ajustan datos de salida.
+
+## 0.129.0 (2024-12-17)
+
+### Feat
+
+- **version-ds-protobus**: Se actualiza la version ds-protobus
+
+### Refactor
+
+- **86dvdzuhz**: tipo de cambio
+- **paginado**: se refactoriza el paginado
+
+## 0.128.22 (2024-12-17)
+
+### Fix
+
+- contracts invoice duplication fixed
+- contracts invoice duplication fixed
+
+## 0.128.21 (2024-12-17)
+
+### Fix
+
+- se cambian los inner join por left join, en consulta de address para traer direcciones aunque no tenga toda la informacion, util para clientes con rfc generico
+
+## 0.128.20 (2024-12-17)
+
+### Fix
+
+- se mueve la replica de pagares a la carpeta replies
+
+## 0.128.19 (2024-12-17)
+
+### Fix
+
+- **Bugs-respuesta-Cancelacion**: )
+
+## 0.128.18 (2024-12-17)
+
+### Fix
+
+- **CU-86dvc91fz_Fix-Aplicacion-Automatica-Pagares-Clientes-Hijos_SAMP**: Se Ajusta el proceso de pagares Automaticos para los clientes hijos
+
+## 0.128.17 (2024-12-17)
+
+### Fix
+
+- **CU-86dvexwy2_Fix-Aplicacion-Automatica-Pagares_SAMP**: Se ajusta el calculo para los pagares aplicados
+
+## 0.128.16 (2024-12-16)
+
+### Fix
+
+- se cambia el shortname por name en country
+
+## 0.128.15 (2024-12-16)
+
+### Fix
+
+- **ajuste-residensia-y-pais**: ajuste residensia y pais
+
 ## 0.128.14 (2024-12-16)
 
 ### Fix

@@ -1207,8 +1207,8 @@ class  InvoiceRepository(BaseRepository):
             query = query.where(Invoices.customer_id == filter.customer_id)
         if filter.customer_integration_id:
             query = query.where(InvoiceFixData.customer_integration_id == filter.customer_integration_id)
-            
-        per_page = int(filter.page_size) if filter.page_size > 0 else 15
+        
+        per_page = int(filter.page_size) if filter.page_size > 0 else 40
         page = int(filter.page) if filter.page > 0 else 1
                          
         pagination = PaginationTest(
