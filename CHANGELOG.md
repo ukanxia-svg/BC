@@ -1,3 +1,9 @@
+## 0.129.6 (2024-12-18)
+
+### Fix
+
+- Recibir solicitud de invoice con iva 0
+
 ## 0.129.5 (2024-12-18)
 
 ### Fix
