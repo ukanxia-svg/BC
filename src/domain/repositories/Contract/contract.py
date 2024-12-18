@@ -15,7 +15,8 @@ from domain.entities.models import PaymentInvoice
 from domain.utils.response_message import ErrorMessage
 from domain.utils.status_enums import Facturas, NotasDeCredito
 from infrastructure.session_manager import SessionManager
-
+from domain.utils.constants import Subsidiaries
+from domain.utils.status_enums import StatusContracts
 
 class ContractRepository:
     def __init__(self, session_manager) -> None:
@@ -377,3 +378,22 @@ class ContractRepository:
         except Exception as e:
             logger.error(f"{ErrorMessage.UNEXPECTED_ERROR.value}: {e}")
             return None
+
+    def search_contract_for_batch(self, filters: FilterContract):
+        query = select(Contract).where(
+            and_(Contract.object_status_id == StatusContracts.ACTIVO.value,
+                 Contract.subsidiary_id == Subsidiaries.NACIONAL.value))
+
+        if filters.customer_integration_id:
+            query = query.where(Contract.customer_integration_id == filters.customer_integration_id)
+        elif filters.customer_id:
+            query = query.where(
+                and_(Contract.customer_id == filters.customer_id,
+                     Contract.customer_integration_id.is_(None)))
+
+        if filters.short_name:
+            query = query.where(Contract.short_name == filters.short_name)
+
+        results = self.session_manager.session.exec(query).first()
+
+        return str(results.contract_id)

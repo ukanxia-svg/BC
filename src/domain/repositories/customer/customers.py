@@ -390,7 +390,7 @@ class CustomerRepository:
                             CatMunicipalities.name.label("locality"),
                             CatZips.zip_code.label("zip_code"),
                             CatNeighborhoods.name.label("neighborhood")
-                        ).join(CatCountries, model.cat_country_id == CatCountries.cat_country_id).join(CatStates, model.cat_state_id == CatStates.cat_state_id).join(CatCities, model.cat_city_id == CatCities.cat_city_id).join(CatMunicipalities, model.cat_municipality_id == CatMunicipalities.cat_municipality_id).join(CatZips, model.cat_zip_id == CatZips.cat_zip_id).join(CatNeighborhoods, model.cat_neighborhood_id == CatNeighborhoods.cat_neighborhood_id).where(
+                        ).join(CatCountries, model.cat_country_id == CatCountries.cat_country_id, isouter=True).join(CatStates, model.cat_state_id == CatStates.cat_state_id, isouter=True).join(CatCities, model.cat_city_id == CatCities.cat_city_id, isouter=True).join(CatMunicipalities, model.cat_municipality_id == CatMunicipalities.cat_municipality_id, isouter=True).join(CatZips, model.cat_zip_id == CatZips.cat_zip_id, isouter=True).join(CatNeighborhoods, model.cat_neighborhood_id == CatNeighborhoods.cat_neighborhood_id, isouter=True).where(
             and_(query_filter, model.object_status_id == CustomerAddressStatus.ACTIVO.value)
         )
 

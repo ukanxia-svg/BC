@@ -29,12 +29,13 @@ from domain.entities.catalogs.cat_metodopago_sat import CatMetodoPagoSat
 from domain.entities.catalogs.cat_moneda_sat import CatMonedaSat
 from domain.entities.catalogs.cat_invoicing_types import CatInvoicingTypes
 from domain.entities.catalogs.cat_payment_invoice import CatPaymentInvoice
-from domain.entities.filter import FilterInvoicesBatch
+from domain.entities.filter import FilterInvoicesBatch, FilterContract
 from domain.repositories.electronic_postmark.electronic_postmark import (
     ElectronicPostmarkRepository,
 )
-
 from application.actions.invoice.invoice import process_invoice_data
+from domain.repositories.Contract.contract import ContractRepository
+from application.actions.invoice.invoice import validate_balance_contract
 
 import logging
 
@@ -177,12 +178,13 @@ def invoice_batch_get_ids(data, context):
     json_invoices.setdefault("invoice", [])
     solicitudes_aceptadas = {}
     totalPeticiones = len(data.get("data", []))
+    error = "" 
     typeProcess = 1
     try:
         with SessionManager() as session_manager:
             cat_repository = CatalogsRepository(session_manager=session_manager)
             for row in data.get("data", []):
-                if row and row.get("cost_center"):
+                if row and (row.get("cost_center") or row.get("contract_short_name")):
                     new_row = copy.deepcopy(row)
                     new_row = defaultInvoiceJson(new_row)
                     row, new_row = dataInvoices(row, new_row)
@@ -192,7 +194,6 @@ def invoice_batch_get_ids(data, context):
                     iva_tax_number = float(row.get("iva_tax_number", 0.0))
                     for detail in row.get("batchinvoicedetaildata", []):
                         if detail:
-                            typeProcessDetail = 2
                             new_detail = {}
                             if detail.get("claveunidad_sat"):
                                 claveUnidad_data = cat_repository.get_clave_unidad_data_by_clave_unidad(
@@ -226,31 +227,41 @@ def invoice_batch_get_ids(data, context):
                             detail["total"] = detail["subtotal"] + detail["iva_amount"]
                             subtotal += subtotalDetail - discount
                             total_discount += discount
-                            new_detail, typeProcessDetail = validateDetail(new_detail)
-                            typeProcess = 3 if typeProcessDetail == 3 else 1
-                            detail["process_type"] = typeProcessDetail
+                            new_detail, msjErrorDetail = validateDetail(new_detail)
+                            if msjErrorDetail == "":
+                                detail["process_type"] = 2
+                            else:
+                                detail["process_type"] = 3
+                                error = (f"{error}{msjErrorDetail}")
                             new_row = dict(new_row)
                             new_row["invoice_details"].append(new_detail)
                             invoices_batch_detail = InvoicesBatchDetail(**detail)
                             session_manager.session.merge(invoices_batch_detail)
-                    new_row["subTotal"] = str(subtotal)
+                    new_row["subTotal"] = str(round(subtotal, 6))
                     ivaAmount = subtotal * iva_tax_number
-                    new_row["total"] = str(subtotal + ivaAmount)
+                    new_row["total"] = str(round((subtotal + ivaAmount), 6))
                     new_row["discount"] = str(total_discount)
-                    new_row["invoice_fixed_data"], typeProcess = validateFixed(
+                    new_row["invoice_fixed_data"], msjError = validateFixed(
                         new_row.get("invoice_fixed_data", {})
                     )
+                    error = (f"{error}{msjError}")
                     if new_row.get("general_public", {}):
-                        new_row["general_public"], typeProcess = validateGp(
+                        new_row["general_public"], msjError = validateGp(
                             new_row.get("general_public", {})
                         )
-                    new_row["invoice_classification"], typeProcess = (
+                        error = (f"{error}{msjError}")
+                    new_row["invoice_classification"], msjError = (
                         validateClassification(
                             new_row.get("invoice_classification", {})
                         )
                     )
-                    if typeProcess != 3:
-                        typeProcess = setTypeProcess(new_row)
+                    error = (f"{error}{msjError}")
+                    if row.get("contract_short_name") and row.get("customer_id"):
+                        row, new_row, msjError = getContracts(row, new_row)
+                        error = (f"{error}{msjError}")
+                    msjError = setTypeProcess(new_row)
+                    error = (f"{error}{msjError}")
+                    typeProcess = 2 if error == "" else 3
                     row["process_type"] = typeProcess
                     fields_to_remove = [
                         "rfc",
@@ -277,7 +288,7 @@ def invoice_batch_get_ids(data, context):
                         "process_type",
                         "gp_year",
                         "gp_periodicidad_sat",
-                        "gp_meses_sat"
+                        "gp_meses_sat", "contract_short_name"
                     ]
                     for field in fields_to_remove:
                         new_row.pop(field, None)
@@ -304,8 +315,8 @@ def invoice_batch_get_ids(data, context):
     logger.info(f"Respuesta: {response}")
     postmark_repository = ElectronicPostmarkRepository(session_manager=session_manager)
 
-    if typeProcess == 3:
-        return Ok(f"No hay datos completos para factura: {response}")
+    if typeProcess != 2:
+        return Ok(f"Faltan datos: {error}")
 
     folios = []
     if response:
@@ -364,6 +375,7 @@ def defaultInvoiceJson(new_row):
     new_row.setdefault("invoice_classification", {})
     new_row.setdefault("related_cfdis", {})
     new_row.setdefault("general_public", {})
+    new_row.setdefault("contracts", [])
     new_row["invoice_id"] = uuid7()
     new_row["invoice_fixed_data"]["invoice_fixed_data_id"] = uuid7()
     new_row["invoice_fixed_data"]["invoice_id"] = new_row.get("invoice_id")
@@ -382,10 +394,10 @@ def validateDetail(detail):
         "clave_unidad_value",
         "producto_servicio_value",
     }
-    val = 2
+    val = ""
     for column in columns:
         if not detail.get(column):
-            val = 3
+            val = (f" {val} {column}, ")
 
     detail = popEmpty(detail)
 
@@ -415,10 +427,10 @@ def validateFixed(fixed):
         "country",
         "country_sat_key",
     }
-    val = 2
+    val = ""
     for column in columns:
         if not fixed.get(column):
-            val = 3
+            val = (f" {val} {column}, ")
 
     fixed = popEmpty(fixed)
 
@@ -432,10 +444,10 @@ def validateClassification(row):
         "cat_invoice_subcategory_id",
         "cat_payment_invoice_id",
     }
-    val = 2
+    val = ""
     for column in columns:
         if not row.get(column):
-            val = 3
+            val = (f" {val} {column}, ")
 
     row = popEmpty(row)
 
@@ -447,10 +459,10 @@ def validateGp(row):
         "cat_meses_sat_id", "meses_value",
         "year",
     }
-    val = 2
+    val = ""
     for column in columns:
         if not row.get(column):
-            val = 3
+            val = (f" {val} {column}, ")
 
     row = popEmpty(row)
 
@@ -475,12 +487,12 @@ def setTypeProcess(row):
         "regimen_fiscal_emisor_value",
         "subsidiary_id",
     }
-
+    val = ""
     for column in columns:
         if not row.get(column):
-            return 3
+            val = (f" {val} {column}, ")
 
-    return 2
+    return val
 
 
 def customerData(row, new_row, customer_entity):
@@ -493,6 +505,7 @@ def customerData(row, new_row, customer_entity):
             != "00000000-0000-0000-0000-000000000000"
         ):
             row["customer_integration_id"] = customer_entity.customer_integration_id
+            new_row["invoice_fixed_data"]["customer_integration_id"] = customer_entity.customer_integration_id
         row["customer_name_id"] = customer_entity.customer_name_id
         row["customer_address_id"] = customer_entity.customer_address_id
         row["cat_regimenfiscal_sat_id"] = customer_entity.cat_regimenfiscal_sat_id
@@ -573,18 +586,17 @@ def detailsData(detail, new_detail):
     new_detail["clave_unidad_value"] = detail.get("claveunidad_sat")
     new_detail["discount"] = detail.get("discount")
     new_detail["producto_servicio_value"] = detail.get("cat_producto_servicio")
-    new_detail["unit_price"] = detail.get("unit_price")
-    new_detail["description"] = detail.get("description")
+    new_detail["unit_price"] = str(round(float(detail.get("unit_price")), 6))
+    new_detail["description"] = detail.get("description") 
 
     return new_detail
-
 
 def calculateTotal(detail):
     quantity = int(detail.get("quantity", 0))
     unit_price = float(detail.get("unit_price", 0.0))
     discount = float(detail.get("discount", 0.0))
     subtotal = (quantity * unit_price) - discount
-    detail["subtotal"] = subtotal
+    detail["subtotal"] = round(subtotal, 6)
 
     return detail, subtotal, discount
 
@@ -788,3 +800,39 @@ def is_valid_variable(value):
             return value.strip().lower() not in ("", "none", "null")
         return len(value) > 0
     return True
+
+def getContracts(row, new_row):
+    with SessionManager() as session_manager:
+        contract_repository = ContractRepository(session_manager=session_manager)
+        amount_to_bill = new_row.get("subTotal")
+        if (row.get("customer_integration_id")):
+            filter_contract = FilterContract(customer_integration_id=row.get("customer_integration_id"),short_name=row.get("contract_short_name"))
+        else:
+            filter_contract = FilterContract(customer_id=row.get("customer_id"),short_name=row.get("contract_short_name"))
+        contract_id = contract_repository.search_contract_for_batch(filter_contract)
+        val = ""
+        if contract_id:
+            contract = {}
+            row["contract_id"] = contract_id
+            contract["contract_invoice_id"] = str(uuid7())
+            contract["invoice_id"] = new_row.get("invoice_id")
+            contract["contract_id"] = contract_id
+            contract["amount_to_bill"] = amount_to_bill
+            contract["percentage"] = "100"
+            contract["total_amount"] = new_row.get("total")
+            contract["object_status_id"] = Generico.ACTIVO.value
+            available_to_bill, failed_contract_name = (
+                validate_balance_contract(
+                    contract_id, amount_to_bill, session_manager
+                )
+            )
+            if available_to_bill:
+                new_row["contracts"].append(contract)
+            else:
+                logger.info(f"Contrato ({failed_contract_name}) sin saldo suficiente")
+                val = " (contrato sin saldo) "
+        else:
+            logger.info(f"No se encontro contrato")
+            val = " (No hay contrato) "
+
+        return row, new_row, val

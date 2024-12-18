@@ -122,7 +122,7 @@ class CreditNote(ModelBase, table=True):
     total: Optional[int] = Field(default=None)
     moneda_sat_id: Optional[uuid.UUID] = Field(default=None)
     comments: Optional[str] = Field(default=None)
-    exchange_rate: Optional[int] = Field(default=None)
+    exchange_rate: Optional[float] = Field(default=None)
     cancel_date: Optional[datetime.datetime] = Field(default=None)
     cancel_user: Optional[str] = Field(default=None)
     cancel_comments: Optional[str] = Field(default=None)
