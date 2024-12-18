@@ -85,8 +85,7 @@ class CatTaxesRepository(BaseRepository):
                 CatTaxes.cat_type_tax_id.in_([filter.cat_type_tax_id, Taxes.SIN_IVA.value])
             )
 
-        if filter.tax_number:
-            query = query.where(CatTaxes.tax_number == filter.tax_number)
+        query = query.where(CatTaxes.tax_number == filter.tax_number)
 
         return self.session.session.execute(query).all()
     
