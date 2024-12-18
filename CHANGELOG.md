@@ -1,3 +1,10 @@
+## 0.130.0 (2024-12-18)
+
+### Feat
+
+- **Se-agregó-el-tracking_folio-en-la-salida-del**: evento forzar cancelacion
+- **Se-agregó-el-tracking_folio-en-la-salida-del**: evento forzar cancelacion
+
 ## 0.129.6 (2024-12-18)
 
 ### Fix
