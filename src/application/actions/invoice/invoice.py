@@ -251,9 +251,9 @@ def process_invoice_data(data, context):
                     data_invoice.type_retained = type_retained
 
                     if data_invoice.cost_center == 'undefined':
-                        data_invoice.cost_center = None
+                        data_invoice.cost_center = ''
                     if data_invoice.discount == 'undefined':
-                        data_invoice.discount = None 
+                        data_invoice.discount = '0' 
 
                     repository.insert(data_invoice)
 
@@ -426,7 +426,6 @@ def data_send(data, data_invoice, data_invoice_details, data_invoice_fixed, tasa
         output_data["amount_retained"] = data_invoice.amount_retained
         output_data["payment_condition"] = data_invoice.payment_condition
         output_data["is_electronic"] = data_invoice.is_electronic
-        output_data["is_electronic"] = str(output_data["is_electronic"])
         output_data["days_antiquity"] = data_invoice.days_antiquity
         output_data["cat_invoice_outer_id_id"] = None
         output_data['date_maturity'] = data_invoice.date_maturity
@@ -438,19 +437,19 @@ def data_send(data, data_invoice, data_invoice_details, data_invoice_fixed, tasa
         for details in data_invoice_details:
             out_put_detail["quantity"] = details.get("quantity")
             out_put_detail["unit_price"]  = details.get("unit_price")
-            out_put_detail["discount"] = float(round_up(to_fixed(details.get("discount")),2))
+            out_put_detail["discount"] = float(round_up(to_fixed(details.get("discount","0")),4))
             out_put_detail["subtotal"] = round_up(to_fixed(float(out_put_detail["quantity"]) * float(out_put_detail["unit_price"])),4)
             out_put_detail["iva_amount"] = round_up(to_fixed(float(out_put_detail["subtotal"]) * float(tasa_iva)),4)
-            out_put_detail["iva_amount_withheld"] = details.get("iva_amount_withheld")
-            out_put_detail["ieps_amount"] = data_invoice.ieps_amount
+            out_put_detail["iva_amount_withheld"] = details.get("iva_amount_withheld", '0')
+            out_put_detail["ieps_amount"] = details.get("ieps_amount", '0')
             iva_ieps = float(out_put_detail["subtotal"]) * float(out_put_detail["ieps_amount"])
             iva_witheld = float(out_put_detail["iva_amount_withheld"]) * float(out_put_detail["subtotal"])
             out_put_detail["total"] = (((float(out_put_detail["subtotal"]) + float(out_put_detail["iva_amount"])) -  float(out_put_detail["discount"])) - float(iva_witheld)) + float(iva_ieps)
             out_put_detail["ieps_amount"] =  iva_ieps
             out_put_detail["ieps_cat_taxes_id"] = details.get("ieps_cat_taxes_id")
             out_put_detail["withheld_iva_cat_taxes_id"] = details.get("withheld_iva_cat_taxes_id")
-            out_put_detail["numero_identificacion"] = details.get("no_identificacion","")
-            out_put_detail["cost_center"] = details.get("cost_center")
+            out_put_detail["numero_identificacion"] = details.get("no_identificacion","0")
+            out_put_detail["cost_center"] = details.get("cost_center","0")
             out_put_detail["discount"] = str(out_put_detail["discount"])
             out_put_detail["subtotal"] = str(out_put_detail["subtotal"])
             out_put_detail["iva_amount"] = str(out_put_detail["iva_amount"])
