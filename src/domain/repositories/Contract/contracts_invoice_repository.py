@@ -1,7 +1,7 @@
 import logging
 import pendulum
 from result import Err
-from sqlalchemy import Table, MetaData, distinct, text, or_, update, and_
+from sqlalchemy import Table, MetaData, distinct, text, or_, update, and_, insert
 from sqlalchemy.orm import aliased
 from sqlmodel import Session, select, func, extract
 from uuid_extensions import uuid7
@@ -52,6 +52,7 @@ class ContractsInvoiceRepository(BaseRepository):
         self, invoice_ids: List[str], contract_origin: str, contract_destiny: str,
             clientSelected: str, clientDestination: str, accountSelected: str, accountDestination: str
     ):
+        
         rfc_origin = (
         self.session_manager.session
         .query(InvoiceFixData.rfc)
@@ -86,7 +87,6 @@ class ContractsInvoiceRepository(BaseRepository):
         if rfc_origin != rfc_destination:
             self.session_manager.session.rollback()
             return None
-        
         is_origin_contract = contract_origin != 'sin_contrato'
         try:
         
@@ -132,7 +132,6 @@ class ContractsInvoiceRepository(BaseRepository):
 
 
                 if clientDestination is not None and accountDestination is None:
-
                     stmt2 = (
                         update(Invoices)
                         .where(Invoices.invoice_id == invoice_id)
@@ -156,33 +155,28 @@ class ContractsInvoiceRepository(BaseRepository):
                     )
                     self.session_manager.session.exec(stmt3)
                     self.session_manager.session.commit()
-                    
-                self.session_manager.session.query(self.model).filter(
-                    self.model.invoice_id == invoice.invoice_id,
-                    self.model.contract_id == contract_origin
-                ).delete()
+                if contract_origin and contract_origin != 'sin_contrato':
+                    self.session_manager.session.query(self.model).filter(
+                        self.model.invoice_id == invoice.invoice_id,
+                        self.model.contract_id == contract_origin
+                    ).delete()
 
-                existing_record = self.session_manager.session.query(self.model).filter(
-                    self.model.invoice_id == invoice.invoice_id,
-                    self.model.contract_id == contract_destiny
-                ).first()
+                prev_invoice_data = {
+                    'invoice_id': invoice.invoice_id,
+                    'contract_invoice_id': uuid7(),
+                    'total_amount': invoice.total,
+                    'subtotal_amount': invoice.subtotal,
+                    'object_status_id': invoice.object_status_id,
+                    'percentage': float(invoice.percentage) if hasattr(invoice, 'percentage') and invoice.percentage is not None else 0.0,
+                }
 
-                if not existing_record:
-
-                    prev_invoice_data = {
-                        'invoice_id' : invoice.invoice_id,
-                        'contract_invoice_id': uuid7(),
-                        'total_amount': invoice.total,
-                        'subtotal_amount': invoice.subtotal,
-                        'object_status_id': invoice.object_status_id,
-                        'percentage': float(invoice.percentage) if hasattr(invoice, 'percentage') and invoice.percentage is not None else 0.0,       
-                   }
-                    new_contract_invoice = self.model(
-                        contract_id=contract_destiny,
-                        **prev_invoice_data
-                    )
-                    self.session_manager.session.add(new_contract_invoice)
-            # self.session_manager.session.commit()
+                stmt_insert = (
+                    insert(ContractsInvoice)
+                    .values(contract_id=contract_destiny, **prev_invoice_data)
+                )
+                self.session_manager.session.exec(stmt_insert)
+                if contract_origin == 'sin_contrato':
+                    contract_origin == None
 
             invoice_fixed_data_records = self.session_manager.session.query(InvoiceFixData).filter(
                 InvoiceFixData.invoice_id.in_(invoice_ids)
@@ -193,8 +187,6 @@ class ContractsInvoiceRepository(BaseRepository):
 
             for invoice_fixed_data in invoice_fixed_data_records:
              
-            
-
                 invoice_fixed_data_id = invoice_fixed_data.invoice_fixed_data_id
 
                 account = accountSelected if accountSelected and clientDestination is None else None
@@ -213,8 +205,9 @@ class ContractsInvoiceRepository(BaseRepository):
                     )
                 )
                 self.session_manager.session.exec(stmt4)
-                self.session_manager.session.commit()
+            self.session_manager.session.commit()
 
             return True
         except Exception as e:
             self.session_manager.session.rollback()
+            raise e

@@ -423,20 +423,15 @@ def data_send(data, data_invoice, data_invoice_details, data_invoice_fixed, tasa
         output_data["iva_amount"] = data_invoice.iva_amount
         output_data["ieps_amount"] = data_invoice.ieps_amount
         output_data["iva_amount_withheld"] = data_invoice.iva_amount_withheld
-        output_data["amount_retained"] = ''
+        output_data["amount_retained"] = data_invoice.amount_retained
         output_data["payment_condition"] = data_invoice.payment_condition
-        output_data["is_electronic"] = data_invoice.is_electronic
+        output_data["is_electronic"] = str(data_invoice.is_electronic)
         output_data["days_antiquity"] = data_invoice.days_antiquity
         output_data["cat_invoice_outer_id_id"] = None
         output_data['date_maturity'] = data_invoice.date_maturity
         output_data['date_block_customer'] = data_invoice.date_block_customer
-        output_data["is_electronic"] = str(output_data["is_electronic"])
         output_data["discount"] = str(data_invoice.discount) 
         output_data["cost_center"] = str(data_invoice.cost_center) 
-        output_data["iva_amount"] = str(output_data["iva_amount"])
-        output_data["ieps_amount"] = str(output_data["ieps_amount"])
-        output_data["iva_amount_withheld"] = str(output_data["iva_amount_withheld"] )
-        output_data["days_antiquity"] = str(output_data["days_antiquity"])
 
     for out_put_detail in output_data.get('invoice_details'):
         for details in data_invoice_details:
@@ -463,7 +458,6 @@ def data_send(data, data_invoice, data_invoice_details, data_invoice_fixed, tasa
             
     out_put_fixed_data = output_data.get('invoice_fixed_data')
     out_put_fixed_data['indoor_number'] = data_invoice_fixed.indoor_number
-    out_put_fixed_data['indoor_number'] = str(out_put_fixed_data['indoor_number'])
 
     return data
 
@@ -1401,7 +1395,9 @@ def force_cancel_document(data, context):
                 except Exception as e:
                     logger.error(f"Update Balance Contract: {e}", exc_info=True, stack_info=True)
                     return Err(f"{ErrorMessage.UNEXPECTED_ERROR.value}: {e}")
-        
+        electronic_postmark = ElectronicPostmarkRepository(session_manager)
+        tracking_folio = electronic_postmark.get_tracking_folio_by_cfdi_id(data.get("general_cancellation_data").get("document_uuid"))
+        data["general_cancellation_data"]["request_id"] = str(tracking_folio)
         request_id = context.get("request_id", "")
         logger.info(f"Event name: {event} - request_id: {request_id} - response: {data}")
         DOMAIN_EVENTS[event][0]["data"] = deep_type_to_string(data)       
