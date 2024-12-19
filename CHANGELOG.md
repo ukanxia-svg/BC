@@ -1,3 +1,9 @@
+## 0.130.7 (2024-12-19)
+
+### Fix
+
+- **CU-86dve8vfr-Bugs-Trackings-JoseErnestoSamano**: Se agrega un redondeo a 2 decimales para el tipo de cambio
+
 ## 0.130.6 (2024-12-19)
 
 ### Fix
