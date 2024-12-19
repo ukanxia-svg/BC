@@ -1,3 +1,9 @@
+## 0.130.9 (2024-12-19)
+
+### Fix
+
+- **CU_Fix-payment-invoice-delete_SAMP**: Fix Salida de evento desaplicación
+
 ## 0.130.8 (2024-12-19)
 
 ### Fix
