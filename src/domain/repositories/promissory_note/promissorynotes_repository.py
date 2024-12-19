@@ -858,7 +858,7 @@ class InvoicePromissoryNoteRepository:
             if customer_id:
                 query = query.where(
                     or_(
-                        Customers.customer_id == customer_id,
+                        and_(Contract.customer_id == customer_id, Contract.customer_integration_id.is_(None)),
                         Contract.customer_integration_id == customer_id
                     )
                 )

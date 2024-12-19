@@ -1,6 +1,6 @@
 from venv import logger
 from sqlalchemy import update
-from sqlmodel import and_, select, func
+from sqlmodel import and_, or_, select, func
 from domain.entities.contracts.contracts import Contract
 from domain.entities.contracts.balances_contracts import BalancesContracts
 from domain.entities.catalogs.cat_taxes import CatTaxes
@@ -15,7 +15,8 @@ from domain.entities.models import PaymentInvoice
 from domain.utils.response_message import ErrorMessage
 from domain.utils.status_enums import Facturas, NotasDeCredito
 from infrastructure.session_manager import SessionManager
-
+from domain.utils.constants import Subsidiaries
+from domain.utils.status_enums import StatusContracts
 
 class ContractRepository:
     def __init__(self, session_manager) -> None:
@@ -81,7 +82,12 @@ class ContractRepository:
             .join(BalancesContracts, Contract.contract_id == BalancesContracts.contract_id, isouter=True)
             .join(CatTaxes, Contract.cat_tax_id == CatTaxes.cat_tax_id, isouter=True)
             .join(CatMonedaSat, Contract.cat_moneda_sat_id == CatMonedaSat.cat_moneda_sat_id)
-            .where(Contract.customer_id == filters.customer_id)
+            .where(
+                or_(
+                    and_(Contract.customer_id == filters.customer_id, Contract.customer_integration_id.is_(None)),
+                    Contract.customer_integration_id == filters.customer_id
+                )
+            )
             .where(Contract.company_id == filters.company_id)
         )
 
@@ -372,3 +378,22 @@ class ContractRepository:
         except Exception as e:
             logger.error(f"{ErrorMessage.UNEXPECTED_ERROR.value}: {e}")
             return None
+
+    def search_contract_for_batch(self, filters: FilterContract):
+        query = select(Contract).where(
+            and_(Contract.object_status_id == StatusContracts.ACTIVO.value,
+                 Contract.subsidiary_id == Subsidiaries.NACIONAL.value))
+
+        if filters.customer_integration_id:
+            query = query.where(Contract.customer_integration_id == filters.customer_integration_id)
+        elif filters.customer_id:
+            query = query.where(
+                and_(Contract.customer_id == filters.customer_id,
+                     Contract.customer_integration_id.is_(None)))
+
+        if filters.short_name:
+            query = query.where(Contract.short_name == filters.short_name)
+
+        results = self.session_manager.session.exec(query).first()
+
+        return str(results.contract_id)

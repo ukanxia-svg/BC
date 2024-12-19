@@ -1,3 +1,99 @@
+## 0.130.4 (2024-12-18)
+
+### Fix
+
+- fix duplication in contracts invoice and sin contrato issues
+- fix duplication in contracts invoice and sin contrato issues
+
+## 0.130.3 (2024-12-18)
+
+### Fix
+
+- **correccion-dominio-de-eventos**: dato isElectronic
+
+## 0.130.2 (2024-12-18)
+
+### Fix
+
+- agrgar if a get_taxes_by_subsidiary
+
+## 0.130.1 (2024-12-18)
+
+### Fix
+
+- se corrige la actualizacion del cliente hijo
+
+## 0.130.0 (2024-12-18)
+
+### Feat
+
+- **Se-agregó-el-tracking_folio-en-la-salida-del**: evento forzar cancelacion
+- **Se-agregó-el-tracking_folio-en-la-salida-del**: evento forzar cancelacion
+
+## 0.129.6 (2024-12-18)
+
+### Fix
+
+- Recibir solicitud de invoice con iva 0
+
+## 0.129.5 (2024-12-18)
+
+### Fix
+
+- Recibir solicitud de invoice con iva 0
+
+## 0.129.4 (2024-12-18)
+
+### Fix
+
+- **CU-86dvdxpgx_Gasto-Financiero-Aplicacion-Pagos_SAMP**: Reverso de Cambios facturas
+- **CU-86dvdxpgx_Gasto-Financiero-Aplicacion-Pagos_SAMP**: Se añade el atributo de pagares para el dominio de evento  desapliación de pagos
+- **CU-86dvdxpgx_Gasto-Financiero-Aplicacion-Pagos_SAMP**: Merge de DEV
+- **CU-86dvdxpgx_Gasto-Financiero-Aplicacion-Pagos_SAMP**: Ajuste Gasto Financiero totales en pantalla
+
+## 0.129.3 (2024-12-18)
+
+### Fix
+
+- sin contrato fix
+
+## 0.129.2 (2024-12-18)
+
+### Fix
+
+- Batch acepta factura con contrato
+
+## 0.129.1 (2024-12-17)
+
+### Fix
+
+- Se quita comentario.
+- Evento de salida, primera prueba. Se ajustan datos de salida.
+
+## 0.129.0 (2024-12-17)
+
+### Feat
+
+- **version-ds-protobus**: Se actualiza la version ds-protobus
+
+### Refactor
+
+- **86dvdzuhz**: tipo de cambio
+- **paginado**: se refactoriza el paginado
+
+## 0.128.22 (2024-12-17)
+
+### Fix
+
+- contracts invoice duplication fixed
+- contracts invoice duplication fixed
+
+## 0.128.21 (2024-12-17)
+
+### Fix
+
+- se cambian los inner join por left join, en consulta de address para traer direcciones aunque no tenga toda la informacion, util para clientes con rfc generico
+
 ## 0.128.20 (2024-12-17)
 
 ### Fix

@@ -803,9 +803,11 @@ class RelationshipPaymentInvoiceRepository:
                 CatTaxes.short_name.label("tax_short_name"),
                 CatTaxes.cat_tax_id.label("tax_id"),
                 CatStatus.name.label("payment_status"),
-                (
-                    stmt_amount_related_payment.c.amount_related
-                    + stmt_amount_related_payment.c.financial_expense_related
+                func.coalesce(
+                    (
+                        stmt_amount_related_payment.c.amount_related
+                        + stmt_amount_related_payment.c.financial_expense_related
+                    ),0
                 ).label("amount_related"),
                 func.coalesce(Payment.retention, 0).label("retention"),
                 Payment.cat_banking_institution_id,
@@ -1198,7 +1200,7 @@ class RelationshipPaymentInvoiceRepository:
             stmt = select(
                 Payment.payment_id,
                 (
-                    func.coalesce(Payment.total_amount, 0)
+                    func.coalesce(Payment.total_amount, 0) + func.coalesce(Payment.financial_expense, 0)
                 ),
                 func.coalesce(
                     (stmt_amount_related_payments.c.amount_related),
@@ -1269,6 +1271,8 @@ class RelationshipPaymentInvoiceRepository:
                 PaymentInvoice.invoice_id.label("invoice_id"),
                 PaymentInvoice.payment_id.label("payment_id"),
                 ContractInvoice.contract_id.label("contract_id"),
+                PaymentInvoice.amount_related.label("amount_related"),
+                CatTaxes.tax_number.label("tax_number"),
             )
             .join(Invoice, Invoice.invoice_id == PaymentInvoice.invoice_id)
             .join(Payment, Payment.payment_id == PaymentInvoice.payment_id)
@@ -1277,6 +1281,7 @@ class RelationshipPaymentInvoiceRepository:
                 ContractInvoice.invoice_id == PaymentInvoice.invoice_id,
                 isouter=True,
             )
+            .join(CatTaxes, CatTaxes.cat_tax_id == PaymentInvoice.tax_id)
             .where(PaymentInvoice.payment_invoice_id == payment_invoice_id)
         )
         payment_invoice = self.session.exec(query).one_or_none()
