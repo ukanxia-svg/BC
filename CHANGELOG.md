@@ -1,3 +1,21 @@
+## 0.130.7 (2024-12-19)
+
+### Fix
+
+- **CU-86dve8vfr-Bugs-Trackings-JoseErnestoSamano**: Se agrega un redondeo a 2 decimales para el tipo de cambio
+
+## 0.130.6 (2024-12-19)
+
+### Fix
+
+- **CU_Fix-PaymentReceip_SAMP**: Validacion complementos de pago por registro
+
+## 0.130.5 (2024-12-19)
+
+### Fix
+
+- se agrega el id de la direccion en clientes hijos
+
 ## 0.130.4 (2024-12-18)
 
 ### Fix
