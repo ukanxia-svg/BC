@@ -1,3 +1,9 @@
+## 0.130.6 (2024-12-19)
+
+### Fix
+
+- **CU_Fix-PaymentReceip_SAMP**: Validacion complementos de pago por registro
+
 ## 0.130.5 (2024-12-19)
 
 ### Fix
