@@ -1543,12 +1543,26 @@ class RelationshipPaymentInvoiceRepository:
 
         return result
 
-    def validate_PaymentReceipt(self, payment_id):
-        query = select(PaymentReceipt.is_available).where(
-            PaymentReceipt.payment_id == payment_id
-        )
-        is_available = self.session.exec(query).one_or_none()
-        if is_available:
-            return True if str(is_available).lower() == "true" else False
+    def validate_PaymentReceipt(self, payment_id, invoice_id=None):
+        """
+        Validación para complementos de Pago \n
+        Parámetros payment_id \n
+        Retorna Bandera true o false \n
+        FALSE = NO se puede Desaplicar \n TRUE = SE puede Desaplicar
+        """
+        query = select(PaymentReceipt.is_available).where(PaymentReceipt.payment_id == payment_id)
 
-        return False
+        if invoice_id: 
+            query = query.where(PaymentReceipt.invoice_id == invoice_id)
+
+        is_available = self.session.exec(query).all()
+        if is_available:
+
+            for available in is_available:
+                if str(available).lower() == 'false':
+                    return False
+
+            return True
+        
+        else: 
+            return True

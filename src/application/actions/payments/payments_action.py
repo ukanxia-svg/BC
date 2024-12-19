@@ -1755,18 +1755,16 @@ def delete_relationship_payment_invoice(data, context):
             invoices_ids = []
             promissory_notes_result = []
 
-            if RelationshipPaymentInvoiceRepository(session).validate_PaymentReceipt(
-                payment_id
-            ):
-                logger.error(
-                    f" delete_relationship_payment_invoice: { ErrorMessage.EXIST_PAYMENT_RECEIPT.value}"
-                )
-                return Err(ErrorMessage.EXIST_PAYMENT_RECEIPT.value)
-
             for ids in payment_invoices:
                 payment_invoice_result = RelationshipPaymentInvoiceRepository(
                     session
                 ).get_relationship_payment_invoice_id(ids)
+
+                if RelationshipPaymentInvoiceRepository(session).validate_PaymentReceipt(payment_id, payment_invoice_result.invoice_id) == False:
+                        logger.error(
+                            f" delete_relationship_payment_invoice: { ErrorMessage.EXIST_PAYMENT_RECEIPT.value}"
+                        )
+                        return Err(ErrorMessage.EXIST_PAYMENT_RECEIPT.value)
 
                 if payment_invoice_result.contract_id:
                     contracts.append(payment_invoice_result.contract_id)
