@@ -556,7 +556,7 @@ class CustomerRepository:
             "short_name", "short_name_principal", "cie_sap","subsidiary_id", "object_status_id", 
             "customer_name_integration_id", "customer_name", "rfc", "regimen_fiscal", 
             "cat_regimenfiscal_sat_id", "country", "state", "city", "municipality","zip_code",
-            "neighborhood", "outdoor_number", "indoor_number", "sat_key", "reference_key", "regimenfiscal_sat", "customer_address_id"
+            "neighborhood", "outdoor_number", "indoor_number", "sat_key", "reference_key", "regimenfiscal_sat", "customer_address_id", "street"
         ]
 
         if filter_customer.action_type:
@@ -591,6 +591,7 @@ class CustomerRepository:
                 CustomerAddressIntegration.numinside.label("indoor_number"),
                 CustomerAddressIntegration.customer_address_integration_id.label("customer_address_id"),
                 CustomerAddressIntegration.numoutside.label("outdoor_number"),
+                CustomerAddressIntegration.street,
                 CatZips.zip_code.label("zip_code"),
                 CatNeighborhoods.name.label("neighborhood")
             )

@@ -1691,22 +1691,15 @@ def cal_exchange_rate_invoice(invoice, data):
     if data.exist_exchange_rate and data.conversion_operator:
         match data.conversion_operator:
             case "*":
-                operation_result = float(invoice.amount_relate_invoice) * float(
-                    invoice.exchange_rate
-                )
+                operation_result = float(invoice.amount_relate_invoice) * float(invoice.exchange_rate)
             case "/":
-                operation_result = float(invoice.amount_relate_invoice) / float(
-                    invoice.exchange_rate
-                )
-
+                operation_result = float(invoice.amount_relate_invoice) / float(invoice.exchange_rate)
             case _:
-                operation_result = invoice.amount_relate_invoice
-
+                operation_result = float(invoice.amount_relate_invoice)
     else:
-        operation_result = invoice.amount_relate_invoice
+        operation_result = float(invoice.amount_relate_invoice )
 
-    return operation_result
-
+    return round(operation_result, 2)
 
 def calc_invoice_balance(session, invoice_id):
 
