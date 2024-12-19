@@ -1898,7 +1898,7 @@ def delete_relationship_payment_invoice(data, context):
                     "relationship": [
                         replace_to_str(item) for item in relationship_result
                     ],
-                    "promissory_notes": [promissory_notes_result]
+                    "promissory_notes": [promissory_notes_result] if promissory_notes_result != [] else []
                 }
 
                 DOMAIN_EVENTS[context["event"]][0]["data"] = data_domain
