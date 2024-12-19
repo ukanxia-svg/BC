@@ -1,3 +1,9 @@
+## 0.130.8 (2024-12-19)
+
+### Fix
+
+- se agrega el street en clientes hijos
+
 ## 0.130.7 (2024-12-19)
 
 ### Fix
