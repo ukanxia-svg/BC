@@ -1705,7 +1705,7 @@ def cal_exchange_rate_invoice(invoice, data):
     else:
         operation_result = invoice.amount_relate_invoice
 
-    return operation_result
+    return round(operation_result, 2)
 
 
 def calc_invoice_balance(session, invoice_id):
