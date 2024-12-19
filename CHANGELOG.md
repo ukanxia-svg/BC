@@ -1,3 +1,9 @@
+## 0.130.5 (2024-12-19)
+
+### Fix
+
+- se agrega el id de la direccion en clientes hijos
+
 ## 0.130.4 (2024-12-18)
 
 ### Fix
