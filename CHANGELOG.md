@@ -1,3 +1,9 @@
+## 0.131.0 (2024-12-20)
+
+### Feat
+
+- **is_cancellation-y-object_status_id**: Se agregan  is_cancellation y object_status_id en relación CFDI
+
 ## 0.130.9 (2024-12-19)
 
 ### Fix
