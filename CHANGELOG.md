@@ -1,3 +1,9 @@
+## 0.131.2 (2024-12-20)
+
+### Fix
+
+- se agrega el sat key en el servicio de address por razon social para validacion en el front end
+
 ## 0.131.1 (2024-12-20)
 
 ### Fix
