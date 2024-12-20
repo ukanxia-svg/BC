@@ -1,3 +1,9 @@
+## 0.131.1 (2024-12-20)
+
+### Fix
+
+- **CU_Fix-Delete_relationship_payment_invoice_SAMP**: Ajuste Salida Promissory_notes
+
 ## 0.131.0 (2024-12-20)
 
 ### Feat
