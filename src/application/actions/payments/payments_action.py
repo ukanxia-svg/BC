@@ -1691,22 +1691,15 @@ def cal_exchange_rate_invoice(invoice, data):
     if data.exist_exchange_rate and data.conversion_operator:
         match data.conversion_operator:
             case "*":
-                operation_result = float(invoice.amount_relate_invoice) * float(
-                    invoice.exchange_rate
-                )
+                operation_result = float(invoice.amount_relate_invoice) * float(invoice.exchange_rate)
             case "/":
-                operation_result = float(invoice.amount_relate_invoice) / float(
-                    invoice.exchange_rate
-                )
-
+                operation_result = float(invoice.amount_relate_invoice) / float(invoice.exchange_rate)
             case _:
-                operation_result = invoice.amount_relate_invoice
-
+                operation_result = float(invoice.amount_relate_invoice)
     else:
-        operation_result = invoice.amount_relate_invoice
+        operation_result = float(invoice.amount_relate_invoice )
 
-    return operation_result
-
+    return round(operation_result, 2)
 
 def calc_invoice_balance(session, invoice_id):
 
@@ -1755,18 +1748,16 @@ def delete_relationship_payment_invoice(data, context):
             invoices_ids = []
             promissory_notes_result = []
 
-            if RelationshipPaymentInvoiceRepository(session).validate_PaymentReceipt(
-                payment_id
-            ):
-                logger.error(
-                    f" delete_relationship_payment_invoice: { ErrorMessage.EXIST_PAYMENT_RECEIPT.value}"
-                )
-                return Err(ErrorMessage.EXIST_PAYMENT_RECEIPT.value)
-
             for ids in payment_invoices:
                 payment_invoice_result = RelationshipPaymentInvoiceRepository(
                     session
                 ).get_relationship_payment_invoice_id(ids)
+
+                if RelationshipPaymentInvoiceRepository(session).validate_PaymentReceipt(payment_id, payment_invoice_result.invoice_id) == False:
+                        logger.error(
+                            f" delete_relationship_payment_invoice: { ErrorMessage.EXIST_PAYMENT_RECEIPT.value}"
+                        )
+                        return Err(ErrorMessage.EXIST_PAYMENT_RECEIPT.value)
 
                 if payment_invoice_result.contract_id:
                     contracts.append(payment_invoice_result.contract_id)
@@ -1782,7 +1773,7 @@ def delete_relationship_payment_invoice(data, context):
                                     session
                                 ).promissory_note_delete(item)
 
-                                promissory_notes_result.append({"invoice_promissory_note":str(item.invoice_promissory_note_id)})
+                                promissory_notes_result.append({"invoice_promissory_note_id":str(item.invoice_promissory_note_id)})
 
                             else:
                                 item.related_amount = round((item.related_amount - payment_invoice_result.amount_related), 2)
@@ -1907,7 +1898,7 @@ def delete_relationship_payment_invoice(data, context):
                     "relationship": [
                         replace_to_str(item) for item in relationship_result
                     ],
-                    "promissory_notes": [promissory_notes_result]
+                    "promissory_notes": promissory_notes_result
                 }
 
                 DOMAIN_EVENTS[context["event"]][0]["data"] = data_domain

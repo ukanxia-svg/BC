@@ -193,7 +193,7 @@ def parse_request_create_payment_invoice(request: dict) -> RequestRPaymentInvoic
 
 def check_allowed_decimals_with_exchange_rate(sum_payments: float, sum_invoices: float):
 
-    result_rest = round(float(sum_payments - sum_invoices), 6)
+    result_rest = round(float(sum_payments - sum_invoices), 2)
 
     if sum_payments and sum_invoices:
         if (
@@ -208,7 +208,7 @@ def check_allowed_decimals_with_exchange_rate(sum_payments: float, sum_invoices:
 
 def check_allowed_decimals(sum_payments: float, sum_invoices: float):
 
-    result_rest = round(float(sum_payments - sum_invoices), 6)
+    result_rest = round(float(sum_payments - sum_invoices), 2)
 
     if sum_payments and sum_invoices:
         if (

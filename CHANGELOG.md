@@ -1,3 +1,64 @@
+## 0.131.1 (2024-12-20)
+
+### Fix
+
+- **CU_Fix-Delete_relationship_payment_invoice_SAMP**: Ajuste Salida Promissory_notes
+
+## 0.131.0 (2024-12-20)
+
+### Feat
+
+- **is_cancellation-y-object_status_id**: Se agregan  is_cancellation y object_status_id en relación CFDI
+
+## 0.130.9 (2024-12-19)
+
+### Fix
+
+- **CU_Fix-payment-invoice-delete_SAMP**: Fix Salida de evento desaplicación
+
+## 0.130.8 (2024-12-19)
+
+### Fix
+
+- se agrega el street en clientes hijos
+
+## 0.130.7 (2024-12-19)
+
+### Fix
+
+- **CU-86dve8vfr-Bugs-Trackings-JoseErnestoSamano**: Se agrega un redondeo a 2 decimales para el tipo de cambio
+
+## 0.130.6 (2024-12-19)
+
+### Fix
+
+- **CU_Fix-PaymentReceip_SAMP**: Validacion complementos de pago por registro
+
+## 0.130.5 (2024-12-19)
+
+### Fix
+
+- se agrega el id de la direccion en clientes hijos
+
+## 0.130.4 (2024-12-18)
+
+### Fix
+
+- fix duplication in contracts invoice and sin contrato issues
+- fix duplication in contracts invoice and sin contrato issues
+
+## 0.130.3 (2024-12-18)
+
+### Fix
+
+- **correccion-dominio-de-eventos**: dato isElectronic
+
+## 0.130.2 (2024-12-18)
+
+### Fix
+
+- agrgar if a get_taxes_by_subsidiary
+
 ## 0.130.1 (2024-12-18)
 
 ### Fix
