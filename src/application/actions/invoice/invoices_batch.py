@@ -187,8 +187,8 @@ def invoice_batch_get_ids(data, context):
                 if row and (row.get("cost_center") or row.get("contract_short_name")):
                     new_row = copy.deepcopy(row)
                     new_row = defaultInvoiceJson(new_row)
-                    row, new_row = dataInvoices(row, new_row)
-                    row, new_row = customerCompany(row, new_row)
+                    row, new_row = dataInvoices(context, row, new_row)
+                    row, new_row = customerCompany(context, row, new_row)
                     subtotal = 0
                     total_discount = 0
                     iva_tax_number = float(row.get("iva_tax_number", 0.0))
@@ -210,7 +210,7 @@ def invoice_batch_get_ids(data, context):
                                         claveUnidad_data.description
                                     )
                                 else:
-                                    logger.info(f"No se encontro clave unidad")
+                                    logger.info(f"request_id: {context.get('request_id')} - response: No se encontro clave unidad")
                             if detail.get("cat_producto_servicio"):
                                 producto_data = cat_repository.get_productoServicio_data_by_productoServicio(
                                     detail["cat_producto_servicio"]
@@ -223,7 +223,7 @@ def invoice_batch_get_ids(data, context):
                                         producto_data.cat_producto_servicio_id
                                     )
                                 else:
-                                    logger.info(f"No se encontro producto servicio")
+                                    logger.info(f"request_id: {context.get('request_id')} - response: No se encontro producto servicio")
                             new_detail = detailsData(detail, new_detail)
                             new_detail["objeto_impuesto"] = new_row["objeto_impuesto"]
                             detail, subtotalDetail, discount = calculateTotal(detail)
@@ -261,7 +261,7 @@ def invoice_batch_get_ids(data, context):
                     )
                     error = (f"{error}{msjError}")
                     if row.get("contract_short_name") and row.get("customer_id"):
-                        row, new_row, msjError = getContracts(row, new_row)
+                        row, new_row, msjError = getContracts(context, row, new_row)
                         error = (f"{error}{msjError}")
                     msjError = setTypeProcess(new_row)
                     error = (f"{error}{msjError}")
@@ -296,7 +296,7 @@ def invoice_batch_get_ids(data, context):
                     ]
                     for field in fields_to_remove:
                         new_row.pop(field, None)
-                    logger.info(f"new_row: {json.dumps(new_row, indent=4, default=str)}")
+                    logger.info(f" request_id: {context.get('request_id')} - response:new_row: {json.dumps(new_row, indent=4, default=str)}")
                     if row["process_type"] == 2:
                         solicitudes_aceptadas[row["invoice_batch_id"]] = new_row[
                             "invoice_id"
@@ -316,7 +316,7 @@ def invoice_batch_get_ids(data, context):
         logger.error(e, exc_info=True, stack_info=True)
         return Err(ErrorCode.UNEXPECTED_ERROR.value)
 
-    logger.info(f"Respuesta: {response}")
+    logger.info(f"request_id: {context.get('request_id')} - Respuesta: {response}")
     postmark_repository = ElectronicPostmarkRepository(session_manager=session_manager)
 
     if typeProcess != 2:
@@ -344,25 +344,25 @@ def invoice_batch_get_ids(data, context):
 
         feedback = {"success": len(folios), "fail": (totalPeticiones - len(folios))}
         if solicitudes_aceptadas and response:
-            update_invoices_batch(filtered_solicitudes)
+            update_invoices_batch(context, filtered_solicitudes)
         else:
             return Ok("No one invoices created")
     elif isinstance(response, Err):
         return Err(f"Error: Problema al crear factura: {response}")
     else:
-        logger.info("Error en la respuesta: ", response)
+        logger.info(f"request_id: {context.get('request_id')} - Error en la respuesta: {response}")
         feedback = "Problema al crear factura"
 
     return Ok((folios, feedback))
 
 
-def update_invoices_batch(solicitudes):
+def update_invoices_batch(context, solicitudes):
     with SessionManager() as session_manager:
         for batch_id, invoice_id, folio in solicitudes:
             if not all([batch_id, invoice_id, folio]):
                 logger.warning(f"Datos de batch inválidos para actualizar: {batch_id}, {invoice_id}, {folio}")
                 continue
-            logger.info(f"\n batch_id: {batch_id} con  invoice_id: {invoice_id} y folio: {folio} ")
+            logger.info(f"\n request_id: {context.get('request_id')} - batch_id: {batch_id} con  invoice_id: {invoice_id} y folio: {folio} ")
             stmt = (
                 update(InvoicesBatch)
                 .where(InvoicesBatch.invoice_batch_id == batch_id)
@@ -477,10 +477,10 @@ def searchColumsInJson(row, columns):
     return val
 
 
-def customerData(row, new_row, customer_entity):
+def customerData(context, row, new_row, customer_entity):
     with SessionManager() as session_manager:
         cat_repository = CatalogsRepository(session_manager=session_manager)
-        logger.info(f"Datos cliente {customer_entity}")
+        logger.info(f"request_id: {context.get('request_id')} - Datos cliente {customer_entity}")
 
         row["customer_id"] = customer_entity.customer_id
         if (
@@ -527,7 +527,7 @@ def customerData(row, new_row, customer_entity):
                     new_row['general_public']['cat_periodicidad_sat_id'] = periodicidad_data.cat_periodicidad_sat_id
                     new_row['general_public']['perioricidad_value'] = row.get("gp_periodicidad_sat")
                 else:
-                    logger.info(f"No hay datos para periodicidad")
+                    logger.info(f"request_id: {context.get('request_id')} - response: No hay datos para periodicidad")
                 try:
                     if int(row.get("gp_periodicidad_sat", 0)) == 5:
                         new_row["invoice_fixed_data"]["cat_regimenfiscal_sat_id"] = CatRegimenfiscalSat.INCORPORACIÓN_FISCAL.value
@@ -586,7 +586,7 @@ def calculateTotal(detail):
     return detail, subtotal, discount
 
 
-def dataInvoices(row, new_row):
+def dataInvoices(context, row, new_row):
     try:
         with SessionManager() as session_manager:
             repository = BaseRepository(model=None, session=session_manager.session)
@@ -627,7 +627,7 @@ def dataInvoices(row, new_row):
                         }
                     )
                 else:
-                    logger.info(f"No hay datos para IVA")
+                    logger.info(f"request_id: {context.get('request_id')} - response: No hay datos para IVA")
             if row.get("metodopago_short_name"):
                 metodoPago_data = repository.find_by_short_name(
                     CatMetodoPagoSat, row["metodopago_short_name"]
@@ -708,11 +708,11 @@ def dataInvoices(row, new_row):
                                         operation_data["cat_invoice_operation_class_id"]
                                     )
                                 else:
-                                    logger.info(f"No se encontro opration class")
+                                    logger.info(f"request_id: {context.get('request_id')} - response: No se encontro opration class")
                         else:
-                            logger.info(f"No se encontro subtipo de factura")
+                            logger.info(f"request_id: {context.get('request_id')} - response: No se encontro subtipo de factura")
                 else:
-                    logger.info(f"No se encontro tipo de factura")
+                    logger.info(f" request_id: {context.get('request_id')} - response: No se encontro tipo de factura")
             if row.get("payment_invoice_name"):
                 paymentInvoice_data = repository.find_data_by_name(
                     CatPaymentInvoice, row["payment_invoice_name"]
@@ -731,7 +731,7 @@ def dataInvoices(row, new_row):
     return row, new_row
 
 
-def customerCompany(row, new_row):
+def customerCompany(context, row, new_row):
     try:
         with SessionManager() as session_manager:
             company_repository = CompanyRepository(model=None, session=session_manager)
@@ -749,7 +749,7 @@ def customerCompany(row, new_row):
                 company_data = company_repository.get_company_by_invoice_batch(
                     filter_company
                 )
-                logger.info(f"Datos de compañia: {company_data}")
+                logger.info(f"request_id: {context.get('request_id')} - Datos de compañia: {company_data}")
 
                 if company_data:
                     row["company_id"] = company_data.get("company_id")
@@ -770,9 +770,9 @@ def customerCompany(row, new_row):
                     filter_customer
                 )
                 if customer_data:
-                    row, new_row = customerData(row, new_row, customer_data)
+                    row, new_row = customerData(context, row, new_row, customer_data)
                 else:
-                    logger.info(f"No se encontro cliente")
+                    logger.info(f"request_id: {context.get('request_id')} - response: No se encontro cliente")
     except Exception as e:
         logger.error(e, exc_info=True, stack_info=True)
         return Err(ErrorCode.UNEXPECTED_ERROR.value)
@@ -798,7 +798,7 @@ def is_valid_variable(value):
         return len(value) > 0
     return True
 
-def getContracts(row, new_row):
+def getContracts(context, row, new_row):
     with SessionManager() as session_manager:
         contract_repository = ContractRepository(session_manager=session_manager)
         amount_to_bill = new_row.get("subTotal")
@@ -826,10 +826,10 @@ def getContracts(row, new_row):
             if available_to_bill:
                 new_row["contracts"].append(contract)
             else:
-                logger.info(f"Contrato ({failed_contract_name}) sin saldo suficiente")
+                logger.info(f"request_id: {context.get('request_id')} - Contrato ({failed_contract_name}) sin saldo suficiente")
                 val = " (contrato sin saldo) "
         else:
-            logger.info(f"No se encontro contrato")
+            logger.info(f"request_id: {context.get('request_id')} - response: No se encontro contrato")
             val = " (No hay contrato) "
 
         return row, new_row, val
