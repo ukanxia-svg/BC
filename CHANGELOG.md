@@ -1,3 +1,10 @@
+## 0.132.2 (2024-12-22)
+
+### Fix
+
+- **error-consultas**: status
+- **Error-consulta**: de status
+
 ## 0.132.1 (2024-12-22)
 
 ### Fix
