@@ -1,3 +1,9 @@
+## 0.132.1 (2024-12-22)
+
+### Fix
+
+- **Fix-forzar-cancelacion-error-timbrado**: Y que no se manda a cancelar una factura dos veces
+
 ## 0.132.0 (2024-12-22)
 
 ### Feat
