@@ -95,6 +95,7 @@ class  InvoiceRepository(BaseRepository):
             Invoices.invoice_id == invoice_id
         )
         results = self.session_manager.session.exec(query).first()
+        
         if results is None:
             return None
         else:

@@ -1427,7 +1427,7 @@ def check_postmark_out(data, context):
                 for new_uuid_sat in result["new_uuid_sat"]:
                     invoice_status = invoice_repository.get_invoice_status(new_uuid_sat)
 
-                    if invoice_status == None or invoice_status == Facturas.CANCELADO.value:
+                    if invoice_status is None or invoice_status == Facturas.CANCELADO.value:
                         return Err(ErrorCode.NOT_SUPPORTED_DOCUMENT.value)
                 
                 invoice_repository.delete_invoice_relationships(data.get("cfdi_id"))
