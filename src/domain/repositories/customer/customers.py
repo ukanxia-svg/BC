@@ -362,7 +362,8 @@ class CustomerRepository:
                 "indoor_number": "indoor_number",
                 "neighborhood": "neighborhood",
                 "country": "country",
-                "state": "state"
+                "state": "state",
+                "sat_key": "sat_key"
             }
         elif customer_name_integration_id:
             model = CustomerAddressIntegration
@@ -377,7 +378,8 @@ class CustomerRepository:
                 "indoor_number": "numinside",
                 "neighborhood": "neighborhood",
                 "country": "country",
-                "state": "state"
+                "state": "state",
+                "sat_key": "sat_key"
             }
         query = select(
                             getattr(model, fields["id"]),
@@ -385,6 +387,7 @@ class CustomerRepository:
                             getattr(model, fields["outdoor_number"]),
                             getattr(model, fields["indoor_number"]),
                             CatCountries.name.label("country"),
+                            CatCountries.sat_key,
                             CatStates.name.label("state"),
                             CatCities.name.label("borough"),
                             CatMunicipalities.name.label("locality"),
@@ -407,6 +410,7 @@ class CustomerRepository:
                 "neighborhood": getattr(result, fields["neighborhood"]),
                 "country": getattr(result, fields["country"]),
                 "state": getattr(result, fields["state"]),
+                "sat_key": getattr(result, fields["sat_key"]),
             }
             for result in results
         ]

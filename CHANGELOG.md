@@ -1,3 +1,28 @@
+## 0.132.2 (2024-12-22)
+
+### Fix
+
+- **error-consultas**: status
+- **Error-consulta**: de status
+
+## 0.132.1 (2024-12-22)
+
+### Fix
+
+- **Fix-forzar-cancelacion-error-timbrado**: Y que no se manda a cancelar una factura dos veces
+
+## 0.132.0 (2024-12-22)
+
+### Feat
+
+- se agrega el catalogo de colonias de system a la replica de datos
+
+## 0.131.2 (2024-12-20)
+
+### Fix
+
+- se agrega el sat key en el servicio de address por razon social para validacion en el front end
+
 ## 0.131.1 (2024-12-20)
 
 ### Fix
