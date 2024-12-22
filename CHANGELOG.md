@@ -1,3 +1,9 @@
+## 0.132.0 (2024-12-22)
+
+### Feat
+
+- se agrega el catalogo de colonias de system a la replica de datos
+
 ## 0.131.2 (2024-12-20)
 
 ### Fix
