@@ -1420,8 +1420,16 @@ def check_postmark_out(data, context):
             case DocumentTypes.FACTURA.value:
                 invoice_repository = InvoiceRepository(Invoices, session_manager)
                 result = cfdis_repository.get_cfdi_related_documents(data, Invoices)
+
                 if not result:
                     return Err(ErrorCode.NOT_SUPPORTED_DOCUMENT.value)
+            
+                for new_uuid_sat in result["new_uuid_sat"]:
+                    invoice_status = invoice_repository.get_invoice_status(new_uuid_sat)
+
+                    if invoice_status == None or invoice_status == Facturas.CANCELADO.value:
+                        return Err(ErrorCode.NOT_SUPPORTED_DOCUMENT.value)
+                
                 invoice_repository.delete_invoice_relationships(data.get("cfdi_id"))
             case DocumentTypes.NOTA_CREDITO.value:
                 credit_note_repository = CreditNoteRepository(session_manager)

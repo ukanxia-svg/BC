@@ -90,6 +90,16 @@ class  InvoiceRepository(BaseRepository):
         self.metadata = MetaData()
         self.session_manager = session
 
+    def get_invoice_status(self, invoice_id):
+        query = select(Invoices.object_status_id).where(
+            Invoices.invoice_id == invoice_id
+        )
+        results = self.session_manager.session.exec(query).first()
+        if results is None:
+            return None
+        else:
+            return results.object_status_id
+    
     def delete_invoice_relationships(self, invoice_id):
         query = select(ContractsInvoice).where(
             ContractsInvoice.invoice_id == invoice_id
@@ -136,11 +146,21 @@ class  InvoiceRepository(BaseRepository):
         )
         is_stamped = self.session_manager.session.exec(query).all()
 
+        query = (
+            select(ElectronicPostmark)
+            .where(ElectronicPostmark.cfdi_id == invoice_id)
+            .where(ElectronicPostmark.operation_type == "ALTA")
+            .where(ElectronicPostmark.error != None)
+            .where(ElectronicPostmark.uuid_postmark == None)
+        )
+        stamped_error = self.session_manager.session.exec(query).all()
+
         # Determinar las condiciones para cancelar o forzar cancelación
         is_pending_payment = str(current_invoice.object_status_id) == Facturas.PENDIENTE_DE_PAGO.value
         no_credit_notes = len(appears_in_credit_notes) == 0
         no_payments = len(appears_in_payments) == 0
         has_stamp = len(is_stamped) > 0
+        has_error = len(stamped_error) > 0
         is_uncollectible = current_invoice.receivable_class_id if(is_pending_payment) else None
         
         res = {
@@ -149,7 +169,8 @@ class  InvoiceRepository(BaseRepository):
             and no_payments
             and has_stamp,
             "is_forced_cancellable": is_pending_payment
-            or str(current_invoice.object_status_id) == Facturas.ENV_CANCELACION.value,
+            or str(current_invoice.object_status_id) == Facturas.ENV_CANCELACION.value
+            or has_error,
             "is_uncollectible": is_uncollectible
         }
 
