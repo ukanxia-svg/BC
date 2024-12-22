@@ -98,7 +98,7 @@ class  InvoiceRepository(BaseRepository):
         if results is None:
             return None
         else:
-            return results.object_status_id
+            return results
     
     def delete_invoice_relationships(self, invoice_id):
         query = select(ContractsInvoice).where(
