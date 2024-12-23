@@ -1,3 +1,11 @@
+## 0.132.5 (2024-12-23)
+
+### Fix
+
+- **espacio**: se quita espacio
+- **espacio**: espacio
+- **86dvgp7bb**: Uso de CFDI y formatted folio de facturas
+
 ## 0.132.4 (2024-12-22)
 
 ### Fix
