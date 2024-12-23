@@ -1,3 +1,9 @@
+## 0.132.10 (2024-12-23)
+
+### Fix
+
+- **CU_Fix-Financial-Expense_SAMP**: Ajuste Totales con Gaasto Financiero / Monto relacianado a Facturas con NC
+
 ## 0.132.9 (2024-12-23)
 
 ### Fix
