@@ -239,7 +239,7 @@ def process_invoice_data(data, context):
                         type_retained = import_retained.get("type_retained", "fixed")
                         retained_discount = import_retained_calculations(amount_retained, type_retained, subtotal)
 
-                    iva = round_up((float((float(subtotal) - float(discount)) + float(invoice_calculated_iva_ieps)) * tasa_iva),4)
+                    iva = round_up((float((float(subtotal) - float(discount)) + float(invoice_calculated_iva_ieps)) * tasa_iva),4) 
                     total = (((float(iva) + float(subtotal)) + float(invoice_calculated_iva_ieps)) - float(invoice_calculated_iva_witheld)) - float(retained_discount) - float(discount)
                     data_invoice.subtotal = str(round_up_totals(Decimal(subtotal)))
                     data_invoice.total = str(round_up_totals(Decimal(total)))
