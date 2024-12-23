@@ -285,6 +285,7 @@ class CreditNoteRepository:
                 CreditNoteFixedData.domicilio,
                 CreditNoteInvoice.subtotal_related,
                 CreditNoteFixedData.usocfdi_sat.label("uso_fdi"),
+                
                 Invoices.subtotal.label("subtotal_factura"),
                 Invoices.total.label("total_factura"),
                 CatRegimenfiscalSat.name.label("regimen_fiscal"),
