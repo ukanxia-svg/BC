@@ -20,7 +20,7 @@ def zip_created(data, context):
             zips_repo = CatZipsRepository(session_manager)
             zips_repo.cat_zip_add(zip_data)
             logger.info(f"request_id: {context.get('request_id')} - sending response: SUCCESS: Zip created")
-            return Ok("SUCCESS: Cosdigo postal creado")
+            return Ok("SUCCESS: Codigo postal creado")
     except Exception as e:
         logger.error(f"request_id: {context.get('request_id')} - sending response: ERR: CatZips: {str(e)}")
         return Err(f"ERR: CatZips: {str(e)}")

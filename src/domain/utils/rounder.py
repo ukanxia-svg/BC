@@ -1,7 +1,7 @@
 import math
 from decimal import Decimal, ROUND_HALF_UP, InvalidOperation
 
-def round_up(number, decimals=0):
+def round_sat(number, decimals=0):
     if isinstance(number, str):
         number = float(number)
     
@@ -27,3 +27,11 @@ def safe_decimal(value, default=0):
         return Decimal(value)
     except (InvalidOperation, TypeError, ValueError):
         return Decimal(default)
+    
+def round_up(number, decimals=2):
+    if isinstance(number, str):
+        number = float(number)
+    
+    factor = 10 ** decimals
+    # Truncar el número al decimal especificado
+    return math.floor(number * factor) / factor

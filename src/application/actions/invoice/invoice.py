@@ -239,7 +239,7 @@ def process_invoice_data(data, context):
                         type_retained = import_retained.get("type_retained", "fixed")
                         retained_discount = import_retained_calculations(amount_retained, type_retained, subtotal)
 
-                    iva = float((float(subtotal) - float(discount)) + float(invoice_calculated_iva_ieps)) * tasa_iva
+                    iva = round_up((float((float(subtotal) - float(discount)) + float(invoice_calculated_iva_ieps)) * tasa_iva),4) 
                     total = (((float(iva) + float(subtotal)) + float(invoice_calculated_iva_ieps)) - float(invoice_calculated_iva_witheld)) - float(retained_discount) - float(discount)
                     data_invoice.subtotal = str(round_up_totals(Decimal(subtotal)))
                     data_invoice.total = str(round_up_totals(Decimal(total)))
@@ -1420,8 +1420,16 @@ def check_postmark_out(data, context):
             case DocumentTypes.FACTURA.value:
                 invoice_repository = InvoiceRepository(Invoices, session_manager)
                 result = cfdis_repository.get_cfdi_related_documents(data, Invoices)
+
                 if not result:
                     return Err(ErrorCode.NOT_SUPPORTED_DOCUMENT.value)
+            
+                for new_uuid_sat in result["new_uuid_sat"]:
+                    invoice_status = invoice_repository.get_invoice_status(new_uuid_sat)
+
+                    if invoice_status is None or invoice_status == Facturas.CANCELADO.value:
+                        return Err(ErrorCode.NOT_SUPPORTED_DOCUMENT.value)
+                
                 invoice_repository.delete_invoice_relationships(data.get("cfdi_id"))
             case DocumentTypes.NOTA_CREDITO.value:
                 credit_note_repository = CreditNoteRepository(session_manager)

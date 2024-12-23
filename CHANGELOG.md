@@ -1,3 +1,67 @@
+## 0.132.8 (2024-12-23)
+
+### Fix
+
+- **ajuste**: ajuste
+
+## 0.132.7 (2024-12-23)
+
+### Fix
+
+- Agregar operation_class en json de factura
+
+## 0.132.6 (2024-12-23)
+
+### Fix
+
+- **decimales**: decimales
+- **ajuste-decimales**: ajuste decimales
+
+## 0.132.5 (2024-12-23)
+
+### Fix
+
+- **espacio**: se quita espacio
+- **espacio**: espacio
+- **86dvgp7bb**: Uso de CFDI y formatted folio de facturas
+
+## 0.132.4 (2024-12-22)
+
+### Fix
+
+- agregar request_id a logs
+
+## 0.132.3 (2024-12-22)
+
+### Fix
+
+- Agregar logs en batchinvoice
+
+## 0.132.2 (2024-12-22)
+
+### Fix
+
+- **error-consultas**: status
+- **Error-consulta**: de status
+
+## 0.132.1 (2024-12-22)
+
+### Fix
+
+- **Fix-forzar-cancelacion-error-timbrado**: Y que no se manda a cancelar una factura dos veces
+
+## 0.132.0 (2024-12-22)
+
+### Feat
+
+- se agrega el catalogo de colonias de system a la replica de datos
+
+## 0.131.2 (2024-12-20)
+
+### Fix
+
+- se agrega el sat key en el servicio de address por razon social para validacion en el front end
+
 ## 0.131.1 (2024-12-20)
 
 ### Fix
