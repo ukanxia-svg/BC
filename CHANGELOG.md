@@ -1,3 +1,15 @@
+## 0.132.4 (2024-12-22)
+
+### Fix
+
+- agregar request_id a logs
+
+## 0.132.3 (2024-12-22)
+
+### Fix
+
+- Agregar logs en batchinvoice
+
 ## 0.132.2 (2024-12-22)
 
 ### Fix
