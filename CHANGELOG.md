@@ -1,3 +1,10 @@
+## 0.132.6 (2024-12-23)
+
+### Fix
+
+- **decimales**: decimales
+- **ajuste-decimales**: ajuste decimales
+
 ## 0.132.5 (2024-12-23)
 
 ### Fix
