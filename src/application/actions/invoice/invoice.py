@@ -484,14 +484,14 @@ def validate_balance_contract(value, amount_to_bill, pSession_manager, field_nam
             overbill_ammount = data_balance_item.get("overbill_amount")
 
     if overbill_authorization is True:
-        available_amount = float(contract_amount) - float(invoiced_amount)
-        total_available_amount = float(available_amount) + float(overbill_ammount)
-        if float(total_available_amount) >= float(amount_to_bill):
+        available_amount = Decimal(contract_amount) - Decimal(invoiced_amount)
+        total_available_amount = Decimal(available_amount) + Decimal(overbill_ammount)
+        if Decimal(total_available_amount) >= Decimal(amount_to_bill):
             has_balance = True
 
     else:
-        available_amount = float(contract_amount) - float(invoiced_amount)
-        if float(amount_to_bill) <= float(available_amount):
+        available_amount = Decimal(contract_amount) - Decimal(invoiced_amount)
+        if Decimal(amount_to_bill) <= Decimal(available_amount):
             has_balance = True
 
     return has_balance, contract_name
