@@ -609,6 +609,18 @@ class RelationshipPaymentInvoiceRepository:
             .subquery()
         )
 
+        smt_amount_related_credit_notes = (
+            select(
+                CreditNoteInvoice.invoice_id,
+                func.coalesce(
+                    func.sum(CreditNoteInvoice.total_related)
+                ,2)
+                .label("amount_credit_note")
+            )
+            .group_by(CreditNoteInvoice.invoice_id)
+            .subquery()
+        )
+
         stmt_invoices = (
             select(
                 Invoice.invoice_id,
@@ -632,6 +644,7 @@ class RelationshipPaymentInvoiceRepository:
                 (
                     stmt_amount_related_invoice.c.amount_related
                     + stmt_amount_related_invoice.c.financial_expense
+                    + smt_amount_related_credit_notes.c.amount_credit_note
                 ).label("amount_related"),
                 CatStatus.name.label("invoice_status"),
                 func.coalesce(stmt_contract_invoice.c.contract_name, "S/C").label(
@@ -656,6 +669,11 @@ class RelationshipPaymentInvoiceRepository:
             .join(
                 stmt_amount_related_invoice,
                 Invoice.invoice_id == stmt_amount_related_invoice.c.invoice_id,
+                isouter=True,
+            )
+            .join(
+                smt_amount_related_credit_notes,
+                Invoice.invoice_id == smt_amount_related_credit_notes.c.invoice_id,
                 isouter=True,
             )
             .join(
