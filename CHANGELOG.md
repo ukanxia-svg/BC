@@ -1,3 +1,27 @@
+## 0.132.10 (2024-12-23)
+
+### Fix
+
+- **CU_Fix-Financial-Expense_SAMP**: Ajuste Totales con Gaasto Financiero / Monto relacianado a Facturas con NC
+
+## 0.132.9 (2024-12-23)
+
+### Fix
+
+- se corrige error de decimal en contrato, se cambia float por Decimal para calculos
+
+## 0.132.8 (2024-12-23)
+
+### Fix
+
+- **ajuste**: ajuste
+
+## 0.132.7 (2024-12-23)
+
+### Fix
+
+- Agregar operation_class en json de factura
+
 ## 0.132.6 (2024-12-23)
 
 ### Fix

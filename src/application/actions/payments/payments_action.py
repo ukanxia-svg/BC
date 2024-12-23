@@ -2022,6 +2022,7 @@ def calc_financial_expense(
                 )
                 return Err(ErrorCode.FINANCIAL_EXPENSE_EXCEEDS.value)
             data["amount_related"] = new_subtotal
+            data["amount_total"] = new_subtotal
             data["financial_expense"] = financial_expense_balance
             return data, financial_expense_balance
         if new_subtotal < 0 and doc_len == 1:
@@ -2038,6 +2039,7 @@ def calc_financial_expense(
                 new_subtotal = 0
 
         data["amount_related"] = new_subtotal
+        data["amount_total"] = new_subtotal
         data["financial_expense"] = new_financial_expense
         return data, financial_expense_balance
 
