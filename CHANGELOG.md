@@ -1,3 +1,9 @@
+## 0.132.7 (2024-12-23)
+
+### Fix
+
+- Agregar operation_class en json de factura
+
 ## 0.132.6 (2024-12-23)
 
 ### Fix
