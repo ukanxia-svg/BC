@@ -707,6 +707,9 @@ def dataInvoices(context, row, new_row):
                                     row["cat_invoice_operation_class_id"] = (
                                         operation_data["cat_invoice_operation_class_id"]
                                     )
+                                    new_row["invoice_classification"]["cat_invoice_operation_class_id"] = (
+                                        operation_data["cat_invoice_operation_class_id"]
+                                    )
                                 else:
                                     logger.info(f"request_id: {context.get('request_id')} - response: No se encontro opration class")
                         else:
