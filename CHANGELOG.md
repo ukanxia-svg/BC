@@ -1,3 +1,9 @@
+## 0.132.9 (2024-12-23)
+
+### Fix
+
+- se corrige error de decimal en contrato, se cambia float por Decimal para calculos
+
 ## 0.132.8 (2024-12-23)
 
 ### Fix
