@@ -1,3 +1,9 @@
+## 0.132.12 (2024-12-24)
+
+### Fix
+
+- **ajuste-tipo-cambio**: ajuste tipo cambio
+
 ## 0.132.11 (2024-12-24)
 
 ### Fix
