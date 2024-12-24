@@ -1,3 +1,9 @@
+## 0.132.14 (2024-12-24)
+
+### Fix
+
+- **CU_Fix-Promissory-notes-actions_SAMP**: Se quita el archivo de actions de pagares de la validacion de xclusion de archivos
+
 ## 0.132.13 (2024-12-24)
 
 ### Fix
