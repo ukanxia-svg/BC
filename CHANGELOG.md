@@ -1,3 +1,9 @@
+## 0.133.1 (2024-12-24)
+
+### Fix
+
+- **CU_Fix-query-Payment-list_SAMP**: Se cambio ale join para los conceptos de Pago
+
 ## 0.133.0 (2024-12-24)
 
 ### Feat
