@@ -1,3 +1,9 @@
+## 0.133.2 (2024-12-24)
+
+### Fix
+
+- **CU_Fix-query-list-invoice-PaymentApplied_SAMP**: Se Añade coalesce al monto relacionado en Facturas
+
 ## 0.133.1 (2024-12-24)
 
 ### Fix
