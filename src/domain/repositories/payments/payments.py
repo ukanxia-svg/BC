@@ -371,7 +371,7 @@ class PaymentRepository:
         .join(CatMonedaSat, CatMonedaSat.cat_moneda_sat_id == Payment.cat_moneda_sat_id)
         .join(ObjectStatus, ObjectStatus.object_status_id == Payment.object_status_id)
         .join(CatStatus, CatStatus.cat_status_id == ObjectStatus.cat_status_id)
-        .join(ConceptPayment, ConceptPayment.cat_concept_payment_id == Payment.cat_concept_payment_id)
+        .join(ConceptPayment, ConceptPayment.cat_concept_payment_id == Payment.cat_concept_payment_id, isouter=True)
         )
 
         query = query.where(
