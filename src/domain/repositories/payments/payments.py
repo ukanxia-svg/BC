@@ -609,6 +609,18 @@ class RelationshipPaymentInvoiceRepository:
             .subquery()
         )
 
+        smt_amount_related_credit_notes = (
+            select(
+                CreditNoteInvoice.invoice_id,
+                func.coalesce(
+                    func.sum(CreditNoteInvoice.total_related)
+                ,2)
+                .label("amount_credit_note")
+            )
+            .group_by(CreditNoteInvoice.invoice_id)
+            .subquery()
+        )
+
         stmt_invoices = (
             select(
                 Invoice.invoice_id,
@@ -632,6 +644,7 @@ class RelationshipPaymentInvoiceRepository:
                 (
                     stmt_amount_related_invoice.c.amount_related
                     + stmt_amount_related_invoice.c.financial_expense
+                    + smt_amount_related_credit_notes.c.amount_credit_note
                 ).label("amount_related"),
                 CatStatus.name.label("invoice_status"),
                 func.coalesce(stmt_contract_invoice.c.contract_name, "S/C").label(
@@ -656,6 +669,11 @@ class RelationshipPaymentInvoiceRepository:
             .join(
                 stmt_amount_related_invoice,
                 Invoice.invoice_id == stmt_amount_related_invoice.c.invoice_id,
+                isouter=True,
+            )
+            .join(
+                smt_amount_related_credit_notes,
+                Invoice.invoice_id == smt_amount_related_credit_notes.c.invoice_id,
                 isouter=True,
             )
             .join(
@@ -1543,12 +1561,26 @@ class RelationshipPaymentInvoiceRepository:
 
         return result
 
-    def validate_PaymentReceipt(self, payment_id):
-        query = select(PaymentReceipt.is_available).where(
-            PaymentReceipt.payment_id == payment_id
-        )
-        is_available = self.session.exec(query).one_or_none()
-        if is_available:
-            return True if str(is_available).lower() == "true" else False
+    def validate_PaymentReceipt(self, payment_id, invoice_id=None):
+        """
+        Validación para complementos de Pago \n
+        Parámetros payment_id \n
+        Retorna Bandera true o false \n
+        FALSE = NO se puede Desaplicar \n TRUE = SE puede Desaplicar
+        """
+        query = select(PaymentReceipt.is_available).where(PaymentReceipt.payment_id == payment_id)
 
-        return False
+        if invoice_id: 
+            query = query.where(PaymentReceipt.invoice_id == invoice_id)
+
+        is_available = self.session.exec(query).all()
+        if is_available:
+
+            for available in is_available:
+                if str(available).lower() == 'false':
+                    return False
+
+            return True
+        
+        else: 
+            return True

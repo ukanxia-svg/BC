@@ -239,7 +239,7 @@ class CreditNoteRepository:
                         "total_related",
                         CreditNoteInvoice.total_related,
                         "folio_factura",
-                        Invoices.folio,
+                        InvoiceFixData.formatted_folio,
                         "subtotal_factura",
                         Invoices.subtotal,
                         "total_factura",
@@ -250,6 +250,7 @@ class CreditNoteRepository:
                 ).label("credit_note_invoices"),
             )
             .join(Invoices, CreditNoteInvoice.invoice_id == Invoices.invoice_id)
+            .join(InvoiceFixData, Invoices.invoice_id == InvoiceFixData.invoice_id, isouter=True)
             .group_by(CreditNoteInvoice.credit_note_id)
             .subquery()
         )
@@ -283,7 +284,7 @@ class CreditNoteRepository:
                 CreditNoteFixedData.rfc.label("rfc_client"),
                 CreditNoteFixedData.domicilio,
                 CreditNoteInvoice.subtotal_related,
-                CatUsocfdiSat.name.label("uso_fdi"),
+                CreditNoteFixedData.usocfdi_sat.label("uso_fdi"),
                 Invoices.subtotal.label("subtotal_factura"),
                 Invoices.total.label("total_factura"),
                 CatRegimenfiscalSat.name.label("regimen_fiscal"),

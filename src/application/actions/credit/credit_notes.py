@@ -46,7 +46,7 @@ from domain.utils.get_zip_code import get_zipcode
 from domain.utils.replace_to_str import replace_none, replace_to_str
 from domain.utils.response_message import OkMessage
 from domain.utils.rounder import round_up, round_up_totals, safe_decimal
-from domain.utils.status_enums import DocumentTypes, Facturas, NotasDeCredito, Taxes
+from domain.utils.status_enums import DocumentTypes, Facturas, Generico, NotasDeCredito, Taxes
 from infrastructure.session_manager import SessionManager
 from application.actions.custom_action import register_action
 from domain.entities.filter import FilterBillingCreditNotes, FilterCreditNotes
@@ -251,6 +251,8 @@ def create_credit_note(data, context):
                                     cfdi_relationship = CfdisRelationship(**cfdi_data)
                                     cfdi_relationship.created_by = email
                                     cfdi_relationship.updated_by = email
+                                    cfdi_relationship.is_cancellation = True
+                                    cfdi_relationship.object_status_id =  Generico.ACTIVO.value
                                     repository_cfdi_relationship.cfdi_add_relationship(
                                         cfdi_relationship
                                     )
