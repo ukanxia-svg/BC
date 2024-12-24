@@ -1,3 +1,9 @@
+## 0.132.17 (2024-12-24)
+
+### Fix
+
+- se agrega busqueda por id para la copia de factura
+
 ## 0.132.16 (2024-12-24)
 
 ### Fix
