@@ -513,7 +513,7 @@ def customerData(context, row, new_row, customer_entity):
         new_row["invoice_fixed_data"]["street"] = customer_entity.street
         new_row["invoice_fixed_data"]["neighborhood"] = customer_entity.neighborhood
         if (customer_entity.rfc in rfc_public):
-            new_row["invoice_fixed_data"]["cp"] = new_row["zip_code_company"]
+            new_row["invoice_fixed_data"]["cp"] = new_row.get("zip_code_company") if new_row.get("zip_code_company") else ""
             if row.get("gp_periodicidad_sat"):
                 periodicidad_data = (
                     cat_repository.get_cat_periodicidad_data_by_periodicidad_sat(

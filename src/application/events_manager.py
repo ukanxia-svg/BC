@@ -50,7 +50,7 @@ DOMAIN_EVENTS = {
         "billing-collect.invoice-changes.updated.out"
     ],
     "billing-collect.contracts-changes.update.in": [
-        "billing-collect.contracts-changes.updated.out"
+       { "event":"billing-collect.contracts-changes.updated.out", "data": ""}
     ],
     "billing-collect.document.set-uncollectible.in": [
         {"event":"billing-collect.document.set-uncollectible.out","data":[]}
