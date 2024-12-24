@@ -1,3 +1,9 @@
+## 0.133.0 (2024-12-24)
+
+### Feat
+
+- **Se-agregó-la-valiacionel-usuario-genera-una-factura-nueva-relacionando-a-una-cancelada,-ya-no-enviar-a-cancelación-la-cancelada**: de la Sustitución
+
 ## 0.132.17 (2024-12-24)
 
 ### Fix
