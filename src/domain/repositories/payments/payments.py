@@ -642,9 +642,9 @@ class RelationshipPaymentInvoiceRepository:
                 CatTaxes.short_name.label("tax_short_name"),
                 CatTaxes.cat_tax_id.label("tax_id"),
                 (
-                    stmt_amount_related_invoice.c.amount_related
-                    + stmt_amount_related_invoice.c.financial_expense
-                    + smt_amount_related_credit_notes.c.amount_credit_note
+                    func.coalesce(stmt_amount_related_invoice.c.amount_related, 0)
+                    + func.coalesce(stmt_amount_related_invoice.c.financial_expense,0)
+                    + func.coalesce(smt_amount_related_credit_notes.c.amount_credit_note,0)
                 ).label("amount_related"),
                 CatStatus.name.label("invoice_status"),
                 func.coalesce(stmt_contract_invoice.c.contract_name, "S/C").label(
