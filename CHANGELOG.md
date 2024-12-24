@@ -1,3 +1,9 @@
+## 0.132.16 (2024-12-24)
+
+### Fix
+
+- validacion en codigo postal de compañia
+
 ## 0.132.15 (2024-12-24)
 
 ### Fix
