@@ -175,8 +175,7 @@ class ContractsInvoiceRepository(BaseRepository):
                     .values(contract_id=contract_destiny, **prev_invoice_data)
                 )
                 self.session_manager.session.exec(stmt_insert)
-                if contract_origin == 'sin_contrato':
-                    contract_origin == None
+
 
             invoice_fixed_data_records = self.session_manager.session.query(InvoiceFixData).filter(
                 InvoiceFixData.invoice_id.in_(invoice_ids)
@@ -206,7 +205,8 @@ class ContractsInvoiceRepository(BaseRepository):
                 )
                 self.session_manager.session.exec(stmt4)
             self.session_manager.session.commit()
-
+            if contract_origin == 'sin_contrato':
+                contract_origin = None        
             return True
         except Exception as e:
             self.session_manager.session.rollback()

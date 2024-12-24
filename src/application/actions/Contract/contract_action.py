@@ -138,8 +138,9 @@ def update_contract_id(data, context):
 
             if result is None:
                 return Err('Origin and destination RFC do not match.x')
-
-            return Ok({'message': 'Contracts IDs updated successfully'})
+            if result is True and contract_origin == 'sin_contrato':
+                data['contract_origin'] = None
+            return Ok({"data": data})
         except Exception as e:
             return Err({'message': str(e)})
 
