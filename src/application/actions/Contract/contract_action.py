@@ -23,6 +23,8 @@ from domain.entities.filter import FilterContractsByCompanyClientYear
 from domain.entities.filter import FilterContractsByContractId
 from domain.entities.filter import FilterInvoicesByContractId
 from uuid_extensions import uuid7
+from application.events_manager import DOMAIN_EVENTS
+
 
 
 logger = logging.getLogger(__name__)
@@ -139,7 +141,10 @@ def update_contract_id(data, context):
             if result is None:
                 return Err('Origin and destination RFC do not match.x')
             if result is True and contract_origin == 'sin_contrato':
+
                 data['contract_origin'] = None
+                DOMAIN_EVENTS["billing-collect.contracts-changes.update.in"][0]["data"] = (deep_type_to_string(data.model_dump()))
+
             return Ok({"data": data})
         except Exception as e:
             return Err({'message': str(e)})

@@ -1,3 +1,11 @@
+## 0.132.15 (2024-12-24)
+
+### Fix
+
+- fix evento de salida cambio de contrato
+- fix evento de salida cambio de contrato
+- fix evento de salida cambio de contrato
+
 ## 0.132.14 (2024-12-24)
 
 ### Fix
