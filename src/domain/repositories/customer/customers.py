@@ -294,6 +294,9 @@ class CustomerRepository:
         
          # Aplicar límite y ordenamiento
         query = query.limit(filters.max_rows if filters.max_rows else MAX_ROWS )
+
+        if filters.customer_id:
+            query  = query.where(SharedCustomers.customer_id == filters.customer_id)
         
         if filters.search_customer:
             query = query.filter(
