@@ -1,3 +1,41 @@
+## 0.133.2 (2024-12-24)
+
+### Fix
+
+- **CU_Fix-query-list-invoice-PaymentApplied_SAMP**: Se Añade coalesce al monto relacionado en Facturas
+
+## 0.133.1 (2024-12-24)
+
+### Fix
+
+- **CU_Fix-query-Payment-list_SAMP**: Se cambio ale join para los conceptos de Pago
+
+## 0.133.0 (2024-12-24)
+
+### Feat
+
+- **Se-agregó-la-valiacionel-usuario-genera-una-factura-nueva-relacionando-a-una-cancelada,-ya-no-enviar-a-cancelación-la-cancelada**: de la Sustitución
+
+## 0.132.17 (2024-12-24)
+
+### Fix
+
+- se agrega busqueda por id para la copia de factura
+
+## 0.132.16 (2024-12-24)
+
+### Fix
+
+- validacion en codigo postal de compañia
+
+## 0.132.15 (2024-12-24)
+
+### Fix
+
+- fix evento de salida cambio de contrato
+- fix evento de salida cambio de contrato
+- fix evento de salida cambio de contrato
+
 ## 0.132.14 (2024-12-24)
 
 ### Fix
