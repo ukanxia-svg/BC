@@ -44,7 +44,6 @@ from result import Ok, Err
 from domain.utils.constants import TZ
 from domain.utils.business_constants import Business_constants
 from domain.entities.invoice.invoice_classification import InvoiceClassification
-from domain.utils.constants import TZ
 from domain.utils.data_sanitization_utils import deep_type_to_string, sanatize_data
 from domain.utils.replace_to_str import replace_to_str
 from domain.utils.response_message import ErrorMessage
@@ -870,6 +869,10 @@ def flight_plane_create(
     fact_rate_overnight = int(data_cat_sansa_rates.overnight)
     fact_discount = data_cat_sansa_rates.discount
     exchange_rate = float(exchange_rate)
+
+    # Formatear fecha al tipo de dato en BD
+    flight_date = pendulum.from_format(data_flight_plan.flight_date, "DD-MM-YYYY", tz=TZ)
+    data_flight_plan.flight_date = flight_date.start_of("day")
 
     total_minuts = hour_rate / 60
     if fact_arrival_hour < fact_checkin_hour:
