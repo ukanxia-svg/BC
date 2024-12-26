@@ -371,7 +371,7 @@ class PaymentRepository:
         .join(CatMonedaSat, CatMonedaSat.cat_moneda_sat_id == Payment.cat_moneda_sat_id)
         .join(ObjectStatus, ObjectStatus.object_status_id == Payment.object_status_id)
         .join(CatStatus, CatStatus.cat_status_id == ObjectStatus.cat_status_id)
-        .join(ConceptPayment, ConceptPayment.cat_concept_payment_id == Payment.cat_concept_payment_id)
+        .join(ConceptPayment, ConceptPayment.cat_concept_payment_id == Payment.cat_concept_payment_id, isouter=True)
         )
 
         query = query.where(
@@ -642,9 +642,9 @@ class RelationshipPaymentInvoiceRepository:
                 CatTaxes.short_name.label("tax_short_name"),
                 CatTaxes.cat_tax_id.label("tax_id"),
                 (
-                    stmt_amount_related_invoice.c.amount_related
-                    + stmt_amount_related_invoice.c.financial_expense
-                    + smt_amount_related_credit_notes.c.amount_credit_note
+                    func.coalesce(stmt_amount_related_invoice.c.amount_related, 0)
+                    + func.coalesce(stmt_amount_related_invoice.c.financial_expense,0)
+                    + func.coalesce(smt_amount_related_credit_notes.c.amount_credit_note,0)
                 ).label("amount_related"),
                 CatStatus.name.label("invoice_status"),
                 func.coalesce(stmt_contract_invoice.c.contract_name, "S/C").label(

@@ -1427,13 +1427,19 @@ def check_postmark_out(data, context):
 
                 if not result:
                     return Err(ErrorCode.NOT_SUPPORTED_DOCUMENT.value)
-            
-                for new_uuid_sat in result["new_uuid_sat"]:
+                errores = []
+                cfdis_relation = []
+                for idx , new_uuid_sat in enumerate(result["new_uuid_sat"]):
                     invoice_status = invoice_repository.get_invoice_status(new_uuid_sat)
+                    if invoice_status is None or str(invoice_status) in (Facturas.CANCELADO.value, Facturas.CANCELADA_POR_SUSTITUCION.value):
+                        cfdis_repository.change_status(Invoices, new_uuid_sat, Facturas.CANCELADA_POR_SUSTITUCION.value)
+                        errores.append(new_uuid_sat)
+                    else:
+                        cfdis_relation.append(new_uuid_sat)
+               
+                if errores and not cfdis_relation:
+                    return Err(ErrorCode.CFDI_ALREADY_CANCELLED.value)
 
-                    if invoice_status is None or invoice_status == Facturas.CANCELADO.value:
-                        return Err(ErrorCode.NOT_SUPPORTED_DOCUMENT.value)
-                
                 invoice_repository.delete_invoice_relationships(data.get("cfdi_id"))
             case DocumentTypes.NOTA_CREDITO.value:
                 credit_note_repository = CreditNoteRepository(session_manager)
@@ -1451,7 +1457,7 @@ def check_postmark_out(data, context):
                 "sociedad_emisora_uuid": result["company_id"],
                 "type_doc_uuid": data.get("cat_document_type_id"),
                 "cancellation_reason_uuid": "019051f1-c331-7134-94a3-ad53da1a9249",
-                "new_uuid_sat": result["new_uuid_sat"]
+                "new_uuid_sat": cfdis_relation if cfdis_relation else result["new_uuid_sat"]
             }
         }
         response = document_cancellation(json, context)
