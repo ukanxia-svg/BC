@@ -1,3 +1,9 @@
+## 0.133.4 (2024-12-26)
+
+### Fix
+
+- se corrige error de tipo de dato al crear factura con sansa
+
 ## 0.133.3 (2024-12-26)
 
 ### Fix
