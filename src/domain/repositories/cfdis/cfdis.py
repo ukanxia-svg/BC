@@ -95,7 +95,6 @@ class CFDIRepository:
 
                     document_id_to_cancell = data.get("general_cancellation_data").get("document_uuid")
                     query = select(ElectronicPostmark.uuid_postmark).where((ElectronicPostmark.cfdi_id == document_id_to_cancell) &(ElectronicPostmark.uuid_postmark.is_not(None)))
-                    print("solicitud de cancelacion")
                     electronic_postmark = self.session_manager.session.exec(query).first()
                     current_document = self.session_manager.session.get(entity, document_id_to_cancell)
                     query_mot = select(CatMotivocancelacionSat).where(CatMotivocancelacionSat.cat_motivocancelacion_sat_id == data["interfactura_cancellation_data"]["cancellation_reason_uuid"])
