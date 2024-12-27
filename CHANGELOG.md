@@ -1,3 +1,9 @@
+## 0.134.3 (2024-12-27)
+
+### Refactor
+
+- **filtros-notas-de-crédito**: se refactorizan los filtros de notas de crédito
+
 ## 0.134.2 (2024-12-27)
 
 ### Fix
