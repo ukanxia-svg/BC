@@ -101,6 +101,7 @@ class PagosCopan(Enum):
         "018ef37d-b626-7c71-8915-1a834a5cdcc0",
         "TOTALMENTE TRANSFERIDO",
     )
+    UNA_SOLA_EXHIBICION = ("0190602d-88a2-7c03-b81f-3cd79c6b84e2", "UNA_SOLA_EXHIBICION")
 
     def __new__(cls, id, descripcion):
         obj = object.__new__(cls)
@@ -244,6 +245,30 @@ class CustomerAddressStatus(Enum):
 @unique
 class Taxes(Enum):
     EXENTO = ("01905718-6b15-74a1-af21-3b40e607b4dd", "EXENTO")
+    IVA = ("018ef8ab-ad43-77a9-8b3d-d9c4536e50f9", "IVA")
+    SIN_IVA = ("018ef8ab-ad43-7b51-9ddb-a60fb4ef7894", "SIN_IVA")
+
+    def __new__(cls, id, descripcion):
+        obj = object.__new__(cls)
+        obj._value_ = id
+        obj.descripcion = descripcion
+        return obj
+    
+@unique
+class FormaPago(Enum):
+    def __new__(cls, id, descripcion):
+        obj = object.__new__(cls)
+        obj._value_ = id
+        obj.descripcion = descripcion
+        return obj
+    
+    POR_DEFINIR = ("01905bd5-9693-7816-a1e3-21afa99842f8", "POR DEFINIR")
+
+rfc_public = ('XAXX010101000', 'XEXX010101000')
+
+@unique
+class StatusContracts(Enum):
+    ACTIVO = ("01905186-a602-70fb-9f9c-5b30967102b0", "ACTIVO")
 
     def __new__(cls, id, descripcion):
         obj = object.__new__(cls)

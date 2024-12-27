@@ -21,7 +21,10 @@ from domain.entities.contracts.contracts import Contract
 from domain.entities.contracts.contracts_invoice import ContractsInvoice
 from domain.entities.filter import FilterContractsByCompanyClientYear
 from domain.entities.filter import FilterContractsByContractId
+from domain.entities.filter import FilterInvoicesByContractId
 from uuid_extensions import uuid7
+from application.events_manager import DOMAIN_EVENTS
+
 
 
 logger = logging.getLogger(__name__)
@@ -60,9 +63,34 @@ def get_contracts_by_company_client_year(data, context):
             results = repository.get_contracts_by_company_client_year(filter)
             return Ok(results)
         
+        
     except IntegrityError as e:
         logger.error(f"Data integrity error: {e}", stack_info=True, exc_info=True)
         return Err(ErrorCode.ERROR_INTEGRITY.value)
+    
+
+@register_action("billing-collect.invoices-by-contract-id.list.in")
+def get_invoices_by_contract_id(data, context):
+    try:
+        contract_id = data.get("contract_id")
+        if not contract_id:
+            return Err("Missing contract_id")
+
+        with SessionManager() as session_manager:
+            repository = FilteredContractRepository(Contract, session_manager)
+            filter = FilterInvoicesByContractId(contract_id=contract_id)
+            raw_contract_id = filter.contract_id
+            if raw_contract_id == 'sin_contrato':
+                filter_data = FilterContractsByCompanyClientYear(**data)
+                results = repository.get_invoices_by_contract_id(raw_contract_id, filter=filter_data)
+            else:
+                results = repository.get_invoices_by_contract_id(raw_contract_id)
+            return Ok(results)
+  
+    except IntegrityError as e:
+        logger.error(f"Data integrity error: {e}", stack_info=True, exc_info=True)
+        return Err(ErrorCode.ERROR_INTEGRITY.value)
+
     
 
 @register_action("billing-collect.contracts-invoice-by-invoice-id.list.in")
@@ -80,7 +108,6 @@ def get_available_balance(data, context):
     if contract_id_str is None:
         return Ok(0) 
     
-    # Proceed with the usual logic
     with SessionManager() as session_manager:
         contracts_invoice_repository = ContractRepository(session_manager)
         filter = FilterContractsByContractId(contract_id=contract_id_str)
@@ -96,12 +123,29 @@ def update_contract_id(data, context):
         contract_origin = data.get('contract_origin')
         contract_destiny = data.get('contract_destiny')
         invoices = data.get('invoices', [])
+        clientSelected = data.get('clientSelected')
+        clientDestination = data.get('clientDestination')
+        accountSelected = data.get('accountSelected')
+        accountDestination = data.get('accountDestination')
+
 
         invoice_ids = [invoice['invoice_id'] for invoice in invoices]
 
         try:
-            contracts_invoice_repository.delete_and_reinsert_invoices(invoice_ids, contract_origin, contract_destiny)
-            return Ok({'message': 'Contracts IDs updated successfully'})
+            result = contracts_invoice_repository.delete_and_reinsert_invoices(
+                invoice_ids, contract_origin, contract_destiny, 
+                clientSelected, clientDestination, 
+                accountSelected, accountDestination
+            )
+
+            if result is None:
+                return Err('Origin and destination RFC do not match.x')
+            if result is True and contract_origin == 'sin_contrato':
+
+                data['contract_origin'] = None
+                DOMAIN_EVENTS["billing-collect.contracts-changes.update.in"][0]["data"] = (deep_type_to_string(data))
+
+            return Ok({"data": data})
         except Exception as e:
             return Err({'message': str(e)})
 
@@ -144,6 +188,10 @@ def integration_contract_create(data, context):
         contract["overbill_authorization"] = overbill_authorization
         contract["overbill_amount"] = contract.get(
             'billing_overdraft_amount', 0)
+
+        contract["name"] = contract.get("name", "").upper()
+        contract["short_name"] = contract.get("short_name", "").upper()
+        contract["long_name"] = contract.get("long_name", "").upper()
         
         creation_date = pendulum.now(tz=TZ)
         balance_contract = BalancesContracts(**{
@@ -206,6 +254,10 @@ def negotiation_contract_create(data, context):
         contract["overbill_amount"] = contract.get(
             'billing_overdraft_amount', 0)
 
+        contract["name"] = contract.get("name", "").upper()
+        contract["short_name"] = contract.get("short_name", "").upper()
+        contract["long_name"] = contract.get("long_name", "").upper()
+
         creation_date = pendulum.now(tz=TZ)
         balance_contract = BalancesContracts(**{
             "balance_contract_id": uuid7(),
@@ -263,6 +315,10 @@ def integration_contract_update(data, context):
         contract["overbill_authorization"] = overbill_authorization
         contract["overbill_amount"] = contract.get(
             'billing_overdraft_amount', 0)
+
+        contract["name"] = contract.get("name", "").upper()
+        contract["short_name"] = contract.get("short_name", "").upper()
+        contract["long_name"] = contract.get("long_name", "").upper()
         
         creation_date = pendulum.now(tz=TZ)
         balance_contract = BalancesContracts(**{
@@ -323,6 +379,10 @@ def negotiation_contract_update(data, context):
         contract["overbill_authorization"] = overbill_authorization
         contract["overbill_amount"] = contract.get(
             'billing_overdraft_amount', 0)
+
+        contract["name"] = contract.get("name", "").upper()
+        contract["short_name"] = contract.get("short_name", "").upper()
+        contract["long_name"] = contract.get("long_name", "").upper()
 
         creation_date = pendulum.now(tz=TZ)
         balance_contract = BalancesContracts(**{

@@ -41,33 +41,28 @@ from application.actions.custom_action import register_action
 
 logger = logging.getLogger(__name__)
 
-def get_customer_names_preference(customer_names):
-    customer_name_preference = []
-    if type(customer_names) == dict:
-        if customer_names.get(
-            "preference", False) and customer_names["preference"] == "true":
-            customer_name_preference = ([
-                customer_names["customer_name_id"], 
-                customer_names["customer_id"], 
-                customer_names["subsidiary_id"]
-            ])
-    elif type(customer_names) == list:
-        for item in customer_names:
-            if item.get(
-                "preference", False) and item["preference"] == "true":
-                customer_name_preference = ([
-                    item["customer_name_id"], 
-                    item["customer_id"], 
-                    item["subsidiary_id"]
-                ])
-                break
-    elif type(customer_names) == CustomerNames:
-        customer_name_preference = [
-            customer_names.customer_name_id, 
-            customer_names.customer_id, 
-            customer_names.subsidiary_id
-        ] if customer_names.customer_name_id else []
-    return customer_name_preference
+def get_customer_names_preference(customer_names_list):
+    preference_dict = {}
+    for customer_name in customer_names_list:
+        if customer_name["subsidiary_id"] in preference_dict.keys():
+            if customer_name.get("preference", "false") == 'true':
+                preference_dict[customer_name["subsidiary_id"]] = {
+                    "customer_name_id": customer_name["customer_name_id"],
+                    "customer_id": customer_name["customer_id"],
+                    "subsidiary_id": customer_name["subsidiary_id"],
+                }
+        else:
+            preference_dict[customer_name["subsidiary_id"]] = {
+                "customer_name_id": customer_name["customer_name_id"],
+                "customer_id": customer_name["customer_id"],
+                "subsidiary_id": customer_name["subsidiary_id"],
+            }
+    
+    customer_name_preference_list = []
+    for value in preference_dict.values():
+        customer_name_preference_list.append(value)
+    
+    return customer_name_preference_list
 
 def fix_customer_name(customer_names):
     for item in customer_names:
@@ -93,11 +88,7 @@ def customer_create_in(information, context):
         
         customer_names_list = information.get("customer_names_list", [])
         shared_customer_list = information.get("shared_customer_list", [])
-        customer_name_preference = get_customer_names_preference(customer_names)
-        if len(customer_name_preference) == 0:
-            customer_name_preference = get_customer_names_preference(
-                customer_names_list
-            )
+
         data_customer = {
             "customer": customer,
             "customer_accounts": customer_accounts,
@@ -113,6 +104,7 @@ def customer_create_in(information, context):
             else customer_names_list
         )
         fix_customer_name(customer_names)
+        customer_names_preference = get_customer_names_preference(customer_names)
         json = CustomerRegister(**data_customer)
 
         customer = json.customer
@@ -155,35 +147,22 @@ def customer_create_in(information, context):
                 else customer_names_list
             )
             customer_name_repository = CustomerNameRepository(session_manager)
-            customer_names_preference_repo = (
-                        CustomerNamesPreferencesRepository(session_manager)
-                    )
 
-            is_customer_name_preference_set = len(customer_name_preference) > 0
             for customer_name in customer_names:
                 customer_name.created_by = usuario
                 customer_name.created_at = creation_date
 
                 customer_name_repository.customer_name_add(customer_name)
-                if not is_customer_name_preference_set:
-                    customer_name_preference = get_customer_names_preference(customer_name)
-                    is_customer_name_preference_set = True
-                if len(customer_name_preference) > 0:
-                    preference_data = {
-                        "customer_names_preference_id": uuid7(),
-                        "customer_name_id": customer_name_preference[0],
-                        "customer_id": customer_name_preference[1],
-                        "subsidiary_id": customer_name_preference[2],
-                        "created_by": usuario,
-                        "created_at": creation_date,
-                    }
-                    customer_names_preference = (
-                        CustomerNamesPreferences(**preference_data)
-                    )
-                    customer_names_preference_repo.customer_name_preference_add(
-                        customer_names_preference
-                    )
-                    customer_name_preference = []
+
+            customer_name_preference_repo = CustomerNamesPreferencesRepository(
+                session_manager
+            )
+            for preference in customer_names_preference:
+                data_preference = CustomerNamesPreferences(**preference)
+                data_preference.customer_names_preference_id = uuid7()
+                data_preference.created_by = usuario
+                data_preference.created_at = creation_date
+                customer_name_preference_repo.customer_name_preference_add(data_preference)
 
             
             customer_name_regimen_repo = CustomerNameRegimenRepository(
@@ -202,71 +181,43 @@ def customer_create_in(information, context):
         return Err(ErrorCode.ERROR_INTEGRITY.value)
 
 
-# cliente actualizado
 @register_action("negotiation.customers.updated")
 def customer_update(information, context):
     try:
-        customer = information["customer"]
+        customer = information.get("customer", None)
+        customer_accounts = information.get("customer_accounts", None)
+        shared_customer = information.get("shared_customer", None)
+        shared_customer_list = information.get("shared_customer_list", None)
+
+        validation_message = "Los siguientes elementos son requeridos: "
+        mandatory_elements = []
+        if customer is None:
+            mandatory_elements.append("Customer")
+        if not shared_customer and not shared_customer_list:
+            mandatory_elements.append("Shared Customer")
+        
+        if mandatory_elements:
+            validation_message += ", ".join(mandatory_elements)
+            raise Exception(validation_message)
+        
         usuario = customer.get("updated_by", context["email"])
-        update_date = customer.get("updated_at", pendulum.now(tz=TZ))
-        customer_accounts = information.get("customer_accounts", [])
-        shared_customer = information.get("shared_customer", SharedCustomers())
-        customer_names = information.get("customer_names", CustomerNames())
-        customer_names_regimen = information.get(
-            "customer_names_regimen", []
-        )
-        if len(customer_names_regimen) > 0:
-            for regimen in customer_names_regimen:
-                if "customer_names_regimen_id" in regimen:
-                    regimen["customer_name_regimenfiscal_id"] = regimen.pop(
-                        "customer_names_regimen_id"
-                    )
-        customer_names_list = information.get("customer_names_list", [])
-        shared_customer_list = information.get("shared_customer_list", [])
-        customer_name_preference = get_customer_names_preference(customer_names)
-        if len(customer_name_preference) == 0:
-            customer_name_preference = get_customer_names_preference(
-                customer_names_list
-            )
-        data_customer = {
-            "customer": customer,
-            "customer_accounts": customer_accounts,
-            "shared_customer": shared_customer,
-            "customer_names": customer_names,
-            "customer_names_regimen": customer_names_regimen,
-            "customer_names_list": customer_names_list,
-            "shared_customer_list": shared_customer_list,
-        }
-        customer_names = (
-            [customer_names] 
-            if customer_names_list == [] 
-            else customer_names_list
-        )
-        fix_customer_name(customer_names)
-        json = CustomerRegister(**data_customer)
-
-        customer = json.customer
-        customer_accounts = json.customer_accounts
-        shared_customer = json.shared_customer 
-        customer_names = json.customer_names
-        customer_names_regimen = json.customer_names_regimen
-        customer_names_list = json.customer_names_list
-        shared_customer_list = json.shared_customer_list
-
+        update_time = customer.get("updated_at", pendulum.now(tz=TZ))
         with SessionManager() as session_manager:
+            customer = Customers(**customer)
             customer_repository = CustomerRepository(session_manager)
             customer.updated_by = usuario
-            customer.updated_at = update_date
+            customer.updated_at = update_time
             customer_repository.update_customer(customer)
 
             if customer_accounts:
+                customer_accounts = [CustomerAccounts(**account) for account in customer_accounts]
                 customer_account_repository = CustomerAccountRepository(session_manager)
                 customer_account_repository.customer_accounts_delete(
                     customer.customer_id
                 )
                 for account in customer_accounts:
                     account.updated_by = usuario
-                    account.updated_at = update_date
+                    account.updated_at = update_time
                     customer_account_repository.customer_accounts_add(account)
             else: 
                 logger.warning(f"request_id: {context['request_id']} - sending response: El cliente no tiene cuentas asociadas")
@@ -274,56 +225,14 @@ def customer_update(information, context):
             shared_customer_repository = SharedCustomerRepository(session_manager)
             shared_customers = (
                 [shared_customer] 
-                if shared_customer_list == [] 
-                else shared_customer_list
+                if not shared_customer_list else shared_customer_list
             )
             for shared_customer in shared_customers:
+                shared_customer = SharedCustomers(**shared_customer)
                 shared_customer.updated_by = usuario
-                shared_customer.updated_at = update_date
+                shared_customer.updated_at = update_time
                 shared_customer_repository.shared_customer_update(shared_customer)
             
-            customer_name_repository = CustomerNameRepository(session_manager)
-            customer_names = (
-                [customer_names] 
-                if customer_names_list == [] 
-                else customer_names_list
-            )
-            is_customer_name_preference_data_set = len(customer_name_preference) > 0
-            for customer_name in customer_names:
-                customer_name.updated_by = usuario
-                customer_name.updated_at = update_date
-                
-                customer_name_repository.customer_name_update(customer_name)
-                if is_customer_name_preference_data_set:
-                    customer_names_preference_repo = (
-                        CustomerNamesPreferencesRepository(session_manager)
-                    )
-                    preference_data = {
-                        "customer_names_preference_id": uuid7(),
-                        "customer_name_id": customer_name_preference[0],
-                        "customer_id": customer_name_preference[1],
-                        "subsidiary_id": customer_name_preference[2],
-                        "updated_by": usuario,
-                        "updated_at": update_date,
-                    }
-                    customer_names_preference = CustomerNamesPreferences(**preference_data)
-                    customer_names_preference_repo.customer_name_preference_add(
-                        customer_names_preference
-                    )
-                    is_customer_name_preference_data_set = False
-            
-            customer_name_regimen_repo = CustomerNameRegimenRepository(
-                session_manager
-            )
-            for regimen in customer_names_regimen:
-                customer_name_regimen_repo.customer_regimen_delete(
-                    regimen.customer_name_id
-                )
-                regimen.created_by = usuario
-                regimen.updated_by = usuario
-                regimen.updated_at = update_date
-                regimen.object_status_id = Generico.ACTIVO.value
-                customer_name_regimen_repo.customer_regimen_add(regimen)
         response = "Customer updated"
         logger.info(f"request_id: {context['request_id']} - sending response: SUCCESS: {response}")
         return Ok(response)
@@ -332,7 +241,6 @@ def customer_update(information, context):
         return Err(ErrorCode.ERROR_INTEGRITY.value)
 
 
-# shared customer creado
 @register_action("negotiation.shared-customer.created")
 def shared_customer_create(information, context):
     try:
@@ -348,15 +256,13 @@ def shared_customer_create(information, context):
         logger.error(f"request_id: {context['request_id']} - sending response {e}")
         return Err(ErrorCode.ERROR_INTEGRITY.value)
 
-# razon social creada
 @register_action("negotiation.customer-names-with-regimen.created")
 def customer_name_with_regimen_create(information, context):
         try:
             customer_name = information["customer_name"]
             usuario = customer_name.get("created_by", context["email"])
             creation_time = customer_name.get("created_at", pendulum.now(tz=TZ))
-            customer_name_preference = get_customer_names_preference(customer_name)
-            is_customer_name_preference_data_set = len(customer_name_preference) > 0
+            customer_names_preference = customer_name.get("preference", False)
             customer_name_regimen = information["customer_name_regimen"]
 
             if "name" in customer_name:
@@ -373,20 +279,18 @@ def customer_name_with_regimen_create(information, context):
                 customer_names_repo = CustomerNameRepository(session_manager)
                 customer_names_repo.customer_name_add(customer_name)
 
-                if is_customer_name_preference_data_set:
+                if customer_names_preference == 'true':
+                    preference = {
+                        "customer_names_preference_id": uuid7(),
+                        "customer_name_id": customer_name.customer_name_id,
+                        "customer_id": customer_name.customer_id,
+                        "subsidiary_id": customer_name.subsidiary_id,
+                    }
                     customer_names_preference_repo = CustomerNamesPreferencesRepository(
                         session_manager
                     )
-                    preference_data = {
-                        "customer_names_preference_id": uuid7(),
-                        "customer_name_id": customer_name_preference[0],
-                        "customer_id": customer_name_preference[1],
-                        "subsidiary_id": customer_name_preference[2],
-                        "created_by": usuario,
-                        "created_at": creation_time,
-                    }
                     customer_names_preference = CustomerNamesPreferences(
-                        **preference_data
+                        **preference
                     )
                     customer_names_preference_repo.customer_name_preference_add(
                         customer_names_preference
@@ -414,15 +318,14 @@ def customer_name_with_regimen_create(information, context):
                         customer_name_regimen
                     )
 
-                response = "Customer name created"
-                logger.info(f"request_id: {context['request_id']} - sending response: SUCCESS: {response}")
+                response = "SUCCESS: Razon social creada"
+                logger.info(f"request_id: {context['request_id']} - sending response: {response}")
                 return Ok(response)
         except Exception as e:
             logger.error(f"request_id: {context['request_id']} - sending response: {e}")
-            return Err(ErrorCode.ERROR_INTEGRITY.value)
+            return Err(f"{ErrorCode.ERROR_INTEGRITY.value} - {e}")
 
 
-# customer_name_with_regimen updated
 @register_action("negotiation.customer-names-with-regimen.updated")
 def customer_name_with_regimen_update(information, context):
     try:
@@ -430,43 +333,41 @@ def customer_name_with_regimen_update(information, context):
             customer_name = information["customer_name"]
             usuario = customer_name.get("updated_by", context["email"])
             update_time = customer_name.get("updated_at", pendulum.now(tz=TZ))
-            customer_name_preference = get_customer_names_preference(customer_name)
-            is_customer_name_preference_data_set = len(customer_name_preference) > 0
             customer_name_regimen = information["customer_name_regimen"]
+            customer_names_preference = customer_name.get("preference", False)
 
             if "name" in customer_name:
                 customer_name["customer_name"] = customer_name.pop("name")
 
-            information["customer_name"] = customer_name
             customer_name = CustomerNames(**information["customer_name"])
             customer_name.updated_by = usuario
             customer_name.updated_at = update_time
             customer_names_repo = CustomerNameRepository(session_manager)
             customer_names_repo.customer_name_update(customer_name)
+
+            if customer_names_preference == 'true':
+                preference = {
+                    "customer_names_preference_id": uuid7(),
+                    "customer_name_id": customer_name.customer_name_id,
+                    "customer_id": customer_name.customer_id,
+                    "subsidiary_id": customer_name.subsidiary_id,
+                }
+                customer_names_preference_repo = CustomerNamesPreferencesRepository(
+                    session_manager
+                )
+                customer_names_preference = CustomerNamesPreferences(
+                    **preference
+                )
+                customer_names_preference_repo.customer_name_preference_add(
+                    customer_names_preference
+                )
+
             customer_name_regimen_repo = CustomerNameRegimenRepository(
                 session_manager
             )
             customer_name_regimen_repo.customer_regimen_delete(
                 customer_name.customer_name_id
             )
-            if is_customer_name_preference_data_set:
-                customer_names_preference_repo = CustomerNamesPreferencesRepository(
-                    session_manager
-                )
-                preference_data = {
-                    "customer_names_preference_id": uuid7(),
-                    "customer_name_id": customer_name_preference[0],
-                    "customer_id": customer_name_preference[1],
-                    "subsidiary_id": customer_name_preference[2],
-                    "updated_by": usuario,
-                    "updated_at": update_time,
-                }
-                customer_names_preference = CustomerNamesPreferences(
-                    **preference_data
-                )
-                customer_names_preference_repo.customer_name_preference_add(
-                    customer_names_preference
-                )
 
             customer_name_regimen = (
                 [customer_name_regimen] 
@@ -491,7 +392,6 @@ def customer_name_with_regimen_update(information, context):
         logger.error(f"request_id: {context['request_id']} - sending response: {e}")
         return Err(ErrorCode.ERROR_INTEGRITY.value)
 
-# razon social preferente (nueva y actualizar)
 @register_action("negotiation.customer-name-preference.done")
 def customer_name_preference_create(information, context):
     try:
@@ -530,7 +430,7 @@ def customer_address_create(information, context):
             )
             is_first_entry = customer_address_repository.customer_address_add(data_customer_address)
 
-            if customer_address_preference or is_first_entry:
+            if customer_address_preference == 'true' or is_first_entry:
                 customer_address_preference_repo = CustomerAddressPreferenceRepository(session_manager)
                 preference_data = {
                     "customer_address_preference_id": uuid7(),
@@ -549,7 +449,6 @@ def customer_address_create(information, context):
         logger.error(f"request_id: {context['request_id']} - sending response: {e}")
         return Err(ErrorCode.ERROR_INTEGRITY.value)
 
-# direccion actualizada
 @register_action("negotiation.customer-address.updated")
 def customer_address_update(information, context):
         try:
@@ -592,8 +491,6 @@ def customer_address_update(information, context):
             return Err(ErrorCode.ERROR_INTEGRITY.value)
 
 
-# direccion preferente nueva
-# direccion preferente actualizada
 @register_action("negotiation.customer-address-preference.done")
 def customer_address_preference(information, context):
     try:

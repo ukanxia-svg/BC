@@ -1,19 +1,24 @@
+import logging
 from sqlalchemy import update
-from sqlmodel import and_, select, func
+from sqlmodel import and_, or_, select, func
 from domain.entities.contracts.contracts import Contract
 from domain.entities.contracts.balances_contracts import BalancesContracts
 from domain.entities.catalogs.cat_taxes import CatTaxes
 from domain.entities.catalogs.cat_moneda_sat import CatMonedaSat
 
-from domain.entities.credit.credit import CreditNoteInvoice
+from domain.entities.credit.credit import CreditNote, CreditNoteInvoice
 from domain.entities.filter import FilterContract
 from domain.entities.filter import FilterContractsByContractId
 from domain.entities.invoice.contract_invoice import ContractInvoice
 from domain.entities.invoice.invoices import Invoices
 from domain.entities.models import PaymentInvoice
-from domain.utils.status_enums import Facturas
+from domain.utils.response_message import ErrorMessage
+from domain.utils.status_enums import Facturas, NotasDeCredito
 from infrastructure.session_manager import SessionManager
+from domain.utils.constants import Subsidiaries
+from domain.utils.status_enums import StatusContracts
 
+logger = logging.getLogger(__name__)
 
 class ContractRepository:
     def __init__(self, session_manager) -> None:
@@ -30,7 +35,6 @@ class ContractRepository:
 
     def search_contract(self, filters: FilterContract):
         query = select(Contract)
-
 
         if filters.customer_integration_id:
             query = query.where(Contract.customer_integration_id == filters.customer_integration_id)
@@ -80,7 +84,12 @@ class ContractRepository:
             .join(BalancesContracts, Contract.contract_id == BalancesContracts.contract_id, isouter=True)
             .join(CatTaxes, Contract.cat_tax_id == CatTaxes.cat_tax_id, isouter=True)
             .join(CatMonedaSat, Contract.cat_moneda_sat_id == CatMonedaSat.cat_moneda_sat_id)
-            .where(Contract.customer_id == filters.customer_id)
+            .where(
+                or_(
+                    and_(Contract.customer_id == filters.customer_id, Contract.customer_integration_id.is_(None)),
+                    Contract.customer_integration_id == filters.customer_id
+                )
+            )
             .where(Contract.company_id == filters.company_id)
         )
 
@@ -176,7 +185,7 @@ class ContractRepository:
 
     def contract_invoice_add(self, entity: ContractInvoice):
         self.session_manager.session.add(entity)
-    
+
     def create_contract(self, data: Contract):
         self.session_manager.session.add(data)
         self.session_manager.session.flush()
@@ -184,34 +193,37 @@ class ContractRepository:
     def update_contract(self, data: Contract):
         query = select(Contract).where(Contract.contract_id == data.contract_id)
         exists_contract = self.session_manager.session.exec(query).all()
-        if not exists_contract:
+        if exists_contract:
+            query = update(Contract).where(Contract.contract_id == data.contract_id).values(
+                name=data.name,
+                short_name=data.short_name,
+                long_name=data.long_name,
+                object_status_id=data.object_status_id,
+                customer_id=data.customer_id,
+                company_id=data.company_id,
+                product_id=data.product_id,
+                subsidiary_id=data.subsidiary_id,
+                cat_payment_method_id=data.cat_payment_method_id,
+                cat_contract_type_id=data.cat_contract_type_id,
+                cat_invoice_type_id=data.cat_invoice_type_id,
+                cat_tax_id=data.cat_tax_id,
+                cat_investment_contract_type_id=data.cat_investment_contract_type_id,
+                cat_invoice_group_id=data.cat_invoice_group_id,
+                cat_moneda_sat_id=data.cat_moneda_sat_id,
+                begin_date=data.begin_date,
+                end_date=data.end_date,
+                year=data.year,
+                amount=data.amount,
+                comments=data.comments,
+                overbill_authorization=data.overbill_authorization,
+                overbill_amount=data.overbill_amount,
+                updated_at=data.updated_at,
+                updated_by=data.updated_by
+            )
+            self.session_manager.session.execute(query)
+            self.session_manager.session.flush()
+        else:
             raise Exception("Contract not found")
-        
-        query = update(Contract).where(Contract.contract_id == data.contract_id).values(
-            short_name=data.short_name,
-            long_name=data.long_name,
-            object_status_id=data.object_status_id,
-            customer_id=data.customer_id,
-            company_id=data.company_id,
-            product_id=data.product_id,
-            subsidiary_id=data.subsidiary_id,
-            cat_payment_method_id=data.cat_payment_method_id,
-            cat_contract_type_id=data.cat_contract_type_id,
-            cat_invoice_type_id=data.cat_invoice_type_id,
-            cat_tax_id=data.cat_tax_id,
-            cat_investment_contract_type_id=data.cat_investment_contract_type_id,
-            cat_invoice_group_id=data.cat_invoice_group_id,
-            cat_moneda_sat_id=data.cat_moneda_sat_id,
-            begin_date=data.begin_date,
-            end_date=data.end_date,
-            year=data.year,
-            amount=data.amount,
-            comments=data.comments,
-            overbill_authorization=data.overbill_authorization,
-            overbill_amount=data.overbill_amount
-        )
-        self.session_manager.session.execute(query)
-        self.session_manager.session.flush()
 
     def add_contract_balance(self, data: BalancesContracts):
         query = select(BalancesContracts).where(BalancesContracts.contract_id == data.contract_id)
@@ -222,7 +234,9 @@ class ContractRepository:
                 invoiced_amount=data.invoiced_amount,
                 payment_amount=data.payment_amount,
                 settled_amount=data.settled_amount,
-                final_balance_estimated=data.final_balance_estimated
+                final_balance_estimated=data.final_balance_estimated,
+                updated_at=data.updated_at,
+                updated_by=data.updated_by
             )
             self.session_manager.session.execute(query)
         else:
@@ -265,6 +279,7 @@ class ContractRepository:
                 func.coalesce((func.sum(CreditNoteInvoice.total_related)), 0)
             )
             .join(Invoices, and_(Invoices.invoice_id == CreditNoteInvoice.invoice_id, Invoices.object_status_id.notin_([Facturas.CANCELADO.value])))
+            .join(CreditNote, and_(CreditNote.credit_note_id ==  CreditNoteInvoice.credit_note_id, CreditNote.object_status_id.notin_([NotasDeCredito.CANCELADO.value])))
             .join(ContractInvoice, ContractInvoice.invoice_id == Invoices.invoice_id)
             .where(ContractInvoice.contract_id == contract_id)
         )
@@ -297,6 +312,7 @@ class ContractRepository:
                 func.coalesce((func.sum(CreditNoteInvoice.total_related)), 0)
             )
             .join(Invoices, and_(Invoices.invoice_id == CreditNoteInvoice.invoice_id, Invoices.object_status_id.notin_([Facturas.CANCELADO.value])))
+            .join(CreditNote, and_(CreditNote.credit_note_id ==  CreditNoteInvoice.credit_note_id, CreditNote.object_status_id.notin_([NotasDeCredito.CANCELADO.value])))
             .join(ContractInvoice, ContractInvoice.invoice_id == Invoices.invoice_id)
             .where(ContractInvoice.contract_id == contract_id)
         )
@@ -306,7 +322,7 @@ class ContractRepository:
         paid_amount_contract = paid_amount[0] + amount_credit_note[0]
 
         return paid_amount_contract
-    
+
     def update_paid_billing_amount_contract(self, filters_contracts):
 
         if isinstance(self.session_manager, SessionManager):
@@ -325,3 +341,59 @@ class ContractRepository:
 
             session_manager.add(contract_balance_row)
 
+    def get_contracts_invoice_id(self, invoice_id):
+        try:
+            if isinstance(self.session_manager, SessionManager):
+                session_manager = self.session_manager.session
+            else:
+                session_manager = self.session_manager
+
+            query = select(ContractInvoice.contract_id).where(
+                ContractInvoice.invoice_id == invoice_id
+            )
+            contracts = session_manager.exec(query).all()
+            return contracts
+
+        except Exception as e:
+            logger.error(f"{ErrorMessage.UNEXPECTED_ERROR.value}: {e}")
+            return None
+
+    def get_contracts_credit_note_id(self, credit_note_id):
+        try:
+            if isinstance(self.session_manager, SessionManager):
+                session_manager = self.session_manager.session
+            else:
+                session_manager = self.session_manager
+
+            query = (
+                select(ContractInvoice.contract_id)
+                .join(CreditNoteInvoice, CreditNoteInvoice.invoice_id == ContractInvoice.invoice_id)
+                .distinct()
+                .where(CreditNoteInvoice.credit_note_id == credit_note_id)
+            )
+            
+            contracts = session_manager.exec(query).all()
+            return contracts
+
+        except Exception as e:
+            logger.error(f"{ErrorMessage.UNEXPECTED_ERROR.value}: {e}")
+            return None
+
+    def search_contract_for_batch(self, filters: FilterContract):
+        query = select(Contract).where(
+            and_(Contract.object_status_id == StatusContracts.ACTIVO.value,
+                 Contract.subsidiary_id == Subsidiaries.NACIONAL.value))
+
+        if filters.customer_integration_id:
+            query = query.where(Contract.customer_integration_id == filters.customer_integration_id)
+        elif filters.customer_id:
+            query = query.where(
+                and_(Contract.customer_id == filters.customer_id,
+                     Contract.customer_integration_id.is_(None)))
+
+        if filters.short_name:
+            query = query.where(Contract.short_name == filters.short_name)
+
+        results = self.session_manager.session.exec(query).first()
+
+        return str(results.contract_id)

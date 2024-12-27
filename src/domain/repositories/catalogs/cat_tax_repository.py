@@ -8,7 +8,7 @@ from domain.entities.catalogs.subsidiary_taxes import SubsidiaryTaxes
 from domain.strategies.catalogs.cat_type_taxes_strategy import CatTypeTaxeStrategy
 from domain.utils.query_builder import QueryBuilder
 from domain.utils.response_message import ErrorMessage
-from domain.utils.status_enums import Generico
+from domain.utils.status_enums import Generico, Taxes
 from ..base_repository import BaseRepository
 
 
@@ -69,6 +69,7 @@ class CatTaxesRepository(BaseRepository):
                 CatTaxes.short_name,
                 CatTaxes.long_name,
                 CatTaxes.object_status_id,
+                CatTaxes.objeto_impuesto,
             )
             .join(SubsidiaryTaxes, CatTaxes.cat_tax_id == SubsidiaryTaxes.cat_tax_id)
             .where(
@@ -80,7 +81,12 @@ class CatTaxesRepository(BaseRepository):
         )
 
         if filter.cat_type_tax_id:
-            query = query.where(CatTaxes.cat_type_tax_id == filter.cat_type_tax_id)
+            query = query.where(
+                CatTaxes.cat_type_tax_id.in_([filter.cat_type_tax_id, Taxes.SIN_IVA.value])
+            )
+
+        if filter.tax_number or filter.tax_number == 0:
+            query = query.where(CatTaxes.tax_number == filter.tax_number)
 
         return self.session.session.execute(query).all()
     

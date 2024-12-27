@@ -148,3 +148,9 @@ class BaseRepository:
             query = query.filter(or_(*conditions))
 
         return query.all()
+
+    def find_data_by_name(self, model, name):
+        return self.session.query(model).filter(model.name == name).first()
+    
+    def find_by_short_name(self, model, shortName):
+        return self.session.query(model).filter(model.short_name == shortName).first()

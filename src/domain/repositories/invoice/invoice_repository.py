@@ -90,6 +90,17 @@ class  InvoiceRepository(BaseRepository):
         self.metadata = MetaData()
         self.session_manager = session
 
+    def get_invoice_status(self, invoice_id):
+        query = select(Invoices.object_status_id).where(
+            Invoices.invoice_id == invoice_id
+        )
+        results = self.session_manager.session.exec(query).first()
+        
+        if results is None:
+            return None
+        else:
+            return results
+    
     def delete_invoice_relationships(self, invoice_id):
         query = select(ContractsInvoice).where(
             ContractsInvoice.invoice_id == invoice_id
@@ -136,11 +147,21 @@ class  InvoiceRepository(BaseRepository):
         )
         is_stamped = self.session_manager.session.exec(query).all()
 
+        query = (
+            select(ElectronicPostmark)
+            .where(ElectronicPostmark.cfdi_id == invoice_id)
+            .where(ElectronicPostmark.operation_type == "ALTA")
+            .where(ElectronicPostmark.error != None)
+            .where(ElectronicPostmark.uuid_postmark == None)
+        )
+        stamped_error = self.session_manager.session.exec(query).all()
+
         # Determinar las condiciones para cancelar o forzar cancelación
         is_pending_payment = str(current_invoice.object_status_id) == Facturas.PENDIENTE_DE_PAGO.value
         no_credit_notes = len(appears_in_credit_notes) == 0
         no_payments = len(appears_in_payments) == 0
         has_stamp = len(is_stamped) > 0
+        has_error = len(stamped_error) > 0
         is_uncollectible = current_invoice.receivable_class_id if(is_pending_payment) else None
         
         res = {
@@ -149,7 +170,8 @@ class  InvoiceRepository(BaseRepository):
             and no_payments
             and has_stamp,
             "is_forced_cancellable": is_pending_payment
-            or str(current_invoice) == Facturas.ENV_CANCELACION.value,
+            or str(current_invoice.object_status_id) == Facturas.ENV_CANCELACION.value
+            or has_error,
             "is_uncollectible": is_uncollectible
         }
 
@@ -533,9 +555,7 @@ class  InvoiceRepository(BaseRepository):
             query = (
                 select(
                     func.json_build_object(
-                        "invoice_id", Invoices.invoice_id,
-                    # Información del cliente o receptor (eliminada para simplicidad)
-                    
+                        "invoice_id", Invoices.invoice_id,                    
                         "invoice_details", func.json_agg(
                             func.json_build_object(
                                 "invoice_detail_id", InvoiceDetails.invoice_detail_id,
@@ -561,7 +581,6 @@ class  InvoiceRepository(BaseRepository):
             )
 
             result = self.session.session.exec(query).first()
-            print('\n\n\n\nRESULTS\n\n\n\n', result)
             return result
 
         except Exception as e:
@@ -1210,8 +1229,8 @@ class  InvoiceRepository(BaseRepository):
             query = query.where(Invoices.customer_id == filter.customer_id)
         if filter.customer_integration_id:
             query = query.where(InvoiceFixData.customer_integration_id == filter.customer_integration_id)
-            
-        per_page = int(filter.page_size) if filter.page_size > 0 else 15
+        
+        per_page = int(filter.page_size) if filter.page_size > 0 else 40
         page = int(filter.page) if filter.page > 0 else 1
                          
         pagination = PaginationTest(
@@ -1633,7 +1652,7 @@ class InvoiceBalanceRepository:
         subtotal_payment = 0
         subtotal_relationship = 0
         credit_note_related = select(
-            func.coalesce(func.sum(CreditNoteInvoice.subtotal_related), 0).label(
+            func.coalesce(func.sum(CreditNoteInvoice.total_related), 0).label(
                 "credit_note_related"
             ),
         ).where(CreditNoteInvoice.invoice_id == invoice_id)
@@ -1651,12 +1670,12 @@ class InvoiceBalanceRepository:
             payment_invoice_related
         ).all()
 
-        subtotal_invoice = select(func.coalesce(Invoices.subtotal, 0)).where(
+        total_invoice = select(func.coalesce(Invoices.total, 0)).where(
             Invoices.invoice_id == invoice_id
         )
 
         iva_invoice = (
-            select(CatTaxes.tax_percentage)
+            select(CatTaxes.tax_number)
             .select_from(Invoices)
             .join(CatTaxes, CatTaxes.cat_tax_id == Invoices.iva_cat_taxes_id)
             .where(Invoices.invoice_id == invoice_id)
@@ -1672,8 +1691,8 @@ class InvoiceBalanceRepository:
                 InvoiceFixData.formatted_folio.label("formatted_folio"),
                 Invoices.date_invoice.label("date_invoice"),
                 Invoices.subtotal.label("subtotal"),
+                Invoices.total
             )
-            .select_from(Invoices)
             .join(Customers, Customers.customer_id == Invoices.customer_id)
             .join(Company, Company.company_id == Invoices.company_id)
             .join(InvoiceFixData, InvoiceFixData.invoice_id == Invoices.invoice_id)
@@ -1682,8 +1701,8 @@ class InvoiceBalanceRepository:
 
         invoice_data = self.session_manager.exec(invoice_data).one_or_none()
 
-        subtotal_invoice = self.session_manager.exec(subtotal_invoice).one_or_none()
-        subtotal_payment = 0
+        total_invoice = self.session_manager.exec(total_invoice).one_or_none()
+        total_payment = 0
 
         if payment_invoice_related:
 
@@ -1691,7 +1710,7 @@ class InvoiceBalanceRepository:
 
                 subtotal_relationship = round(
                     (
-                        payment_invoice.amount_related
+                        payment_invoice.amount_total
                         + payment_invoice.financial_expense
                     ),
                     2,
@@ -1720,23 +1739,23 @@ class InvoiceBalanceRepository:
                         case _:
                             subtotal_relationship = subtotal_relationship
 
-                subtotal_payment += subtotal_relationship
+                total_payment += subtotal_relationship
 
         balance = round(
-            float(subtotal_invoice)
-            - (float(subtotal_payment) + float(credit_note_related)),
+            float(total_invoice)
+            - (float(total_payment) + float(credit_note_related)),
             2,
         )
 
-        iva_balance = (iva_invoice * float(balance)) / 100
 
-        total_balance = float(balance) + float(iva_balance)
+        subtotal_balance = float(balance) / (1 + float(iva_invoice))
+        iva_balance = balance - subtotal_balance
 
         data_format = {
-            "balance": balance,
-            "subtotal_invoice": subtotal_invoice,
-            "iva_balance": iva_balance,
-            "total_balance": total_balance,
+            "balance": round(subtotal_balance, 2),
+            "subtotal_invoice": total_invoice,
+            "iva_balance": round(iva_balance, 2),
+            "total_balance": balance,
             "iva_invoice": iva_invoice,
             "customer_name": invoice_data.customer_name,
             "formatted_folio": invoice_data.formatted_folio,
@@ -1754,14 +1773,13 @@ class FilteredInvoiceRepository(BaseRepository):
         self.metadata = MetaData()
         self.session_manager = session
 
-    def get_invoices_by_company_client_year(
-        self, filter: FilterInvoicesByCompanyClientYear
-    ):
-        if not (filter.company_id and filter.customer_id and filter.year):
-            return []
+    def get_invoices_by_company_client_year(self, filter: FilterInvoicesByCompanyClientYear):
+        # Initialize base query for `Invoices` and `InvoiceFixData`
+        stmt = select(Invoices, InvoiceFixData).join(
+            InvoiceFixData, Invoices.invoice_id == InvoiceFixData.invoice_id
+        ).where(InvoiceFixData.formatted_folio.is_not(None))
 
-        stmt = select(Invoices).where(True)
-
+    # Apply filters based on provided criteria
         if filter.subsidiary_id:
             stmt = stmt.where(Invoices.subsidiary_id == filter.subsidiary_id)
         if filter.company_id:
@@ -1773,26 +1791,29 @@ class FilteredInvoiceRepository(BaseRepository):
         if filter.year:
             stmt = stmt.where(extract("year", Invoices.date_invoice) == filter.year)
 
+    # Additional filter for `customer_integration_id` if present
+        if filter.customer_integration_id:
+            stmt = stmt.where(InvoiceFixData.customer_integration_id == filter.customer_integration_id)
+
+    # Execute the query to fetch `Invoices` and `InvoiceFixData`
         results = self.session_manager.session.exec(stmt).all()
 
-        stmt2 = select(InvoiceFixData).where(True)
-        updated_data = self.session_manager.session.exec(stmt2).all()
-
-        invoice_fix_data_dict = {
-            fix_data.invoice_id: fix_data.formatted_folio for fix_data in updated_data if fix_data.formatted_folio
-        }
-
-        formatted_results = [
-            {
-                "invoice_id": result.invoice_id,
-                "folio": invoice_fix_data_dict[result.invoice_id],
-                "customer_id": result.customer_id,
-                "company_id": result.company_id,
-                "subsidiary_id": result.subsidiary_id,
-                "date_invoice": result.date_invoice,
-                "cost_center": result.cost_center,
+    # Format results dynamically based on available data
+        formatted_results = []
+        for invoice, invoice_fix_data in results:
+            formatted_result = {
+                "invoice_id": invoice.invoice_id,
+                "customer_id": invoice.customer_id,
+                "company_id": invoice.company_id,
+                "subsidiary_id": invoice.subsidiary_id,
+                "date_invoice": invoice.date_invoice,
+                "cost_center": invoice.cost_center,
+                "folio": invoice_fix_data.formatted_folio
             }
-            for result in results
-            if result.invoice_id in invoice_fix_data_dict
-        ]
+        # Add `customer_integration_id` if in the filter
+            if filter.customer_integration_id:
+                formatted_result["customer_integration_id"] = invoice_fix_data.customer_integration_id
+
+            formatted_results.append(formatted_result)
+
         return formatted_results

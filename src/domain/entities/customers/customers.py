@@ -55,6 +55,7 @@ class Customers(ModelBase, table=True):
     cat_customer_classification_id: Optional[uuid.UUID] = Field(default=None)
     customer_diamond: int = Field(default=0)
     customer_number: int = Field(default=0)
+    object_status_id: str = Field(default=None)
     
     link_customer_name: List["CustomerNames"] = Relationship(
         back_populates="customer_data_customer_name"
@@ -110,8 +111,9 @@ class CustomerAccounts(ModelBase, table=True):
     customer_account_id: uuid.UUID = Field(primary_key=True, default=None)
     customer_id: uuid.UUID = Field(default=None)
     account_group_sap_id: uuid.UUID = Field(default=None)
-    account_sap: int = Field(default=None)
-    associated_account: int = Field(default=None)
+    account_sap: str = Field(default=None)
+    account_sap_final: str = Field(default=None)
+    associated_account: str = Field(default=None)
     object_status_id: uuid.UUID = Field(default=None)
 
 class CustomerRegister(Base):

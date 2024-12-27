@@ -1,12 +1,16 @@
 from domain.entities.base_entity import ModelBase
 from domain.entities.catalogs.cat_clave_unidad_subsidiary import CatClaveunidadSubsidiary
 from domain.entities.catalogs.cat_claveunidad_sat import CatClaveunidadSat
+from domain.entities.catalogs.cat_productos_servicios_sat import CatProductosServiciosSat
 from domain.entities.catalogs.cat_taxes import CatTaxes
 from domain.entities.catalogs.cat_invoicing_types import CatInvoicingTypes
 from domain.entities.catalogs.subsidiary_taxes import SubsidiaryTaxes
 from domain.entities.invoice.subsidiary_invoice_types import SubsidiaryInvoiceTypes
 from domain.entities.catalogs.cat_invoice_subcategories import CatInvoiceSubTypes
 from domain.entities.catalogs.cat_invoice_operation_class import CatInvoiceOperationClass
+from domain.entities.catalogs.cat_formapago_sat import CatFormaPagoSat
+from domain.entities.catalogs.cat_periodicidad_sat import CatPeriodicidadSat
+from domain.entities.catalogs.cat_meses_sat import CatMesesSat
 
 from sqlmodel import Session, select, or_, func, literal
 from typing import List, Optional
@@ -137,3 +141,18 @@ class CatalogsRepository:
             return query.order_by(model_class.descripcion.asc())
         else:
             return query.order_by(model_class.name.asc())
+        
+    def get_clave_unidad_data_by_clave_unidad(self, clave_unidad):
+        return self.session_manager.session.query(CatClaveunidadSat).filter(CatClaveunidadSat.claveunidad_sat == clave_unidad).first()
+
+    def get_productoServicio_data_by_productoServicio(self, producto_servivio):
+        return self.session_manager.session.query(CatProductosServiciosSat).filter(CatProductosServiciosSat.cat_producto_servicio == producto_servivio).first()
+
+    def get_formapago_data_by_formapago_sat(self, forma_pago):
+        return self.session_manager.session.query(CatFormaPagoSat).filter(CatFormaPagoSat.formapago_sat == forma_pago).first()
+    
+    def get_cat_periodicidad_data_by_periodicidad_sat(self, periodicidad):
+        return self.session_manager.session.query(CatPeriodicidadSat).filter(CatPeriodicidadSat.periodicidad_sat == periodicidad).first()
+    
+    def get_cat_meses_data_by_meses_sat(self, meses):
+        return self.session_manager.session.query(CatMesesSat).filter(CatMesesSat.meses_sat == meses).first()

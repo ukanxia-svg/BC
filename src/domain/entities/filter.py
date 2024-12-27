@@ -1,7 +1,7 @@
 from decimal import Decimal
 from pydantic import BaseModel, Field
 import uuid
-from typing import List, Optional
+from typing import List, Optional, Union, Literal
 import datetime
 from domain.entities.catalogs.cat_object import CatObjects
 from domain.entities.catalogs.cat_status import CatStatus
@@ -59,7 +59,7 @@ class FilterBilling(BaseModel):
     cat_invoices_types_ids: Optional[list] = Field(default=[])
     customer_integration_ids: Optional[list] = Field(default=[])
     customer_integration_id: Optional[uuid.UUID] = Field(default=None)
-
+    tax_number: Optional[str] = Field(default=None)
 
 class FilterBillingCreditNotes(BaseModel):
     subsidiary_id: Optional[uuid.UUID] = Field(default=None)
@@ -96,12 +96,12 @@ class FilterCreditNotes(BaseModel):
     client_names: Optional[str] = Field(default=None)
     client_short_names: Optional[str] = Field(default=None)
     customer_ids: Optional[str] = Field(default=None)
-    status: Optional[uuid.UUID] = Field(default=None)
+    status: Optional[str] = Field(default=None)
     subtotal_start: Optional[float] = Field(default=None)
     subtotal_end: Optional[float] = Field(default=None)
     tax: Optional[uuid.UUID] = Field(default=None)
     total: Optional[float] = Field(default=None)
-    currency: Optional[uuid.UUID] = Field(default=None)
+    currency: Optional[str] = Field(default=None)
     cancellation_request_id: Optional[uuid.UUID] = Field(default=None)
     cancellation_request_status: Optional[str] = Field(default=None)
     cancellation_request_date: Optional[datetime.datetime] = Field(default=None)
@@ -180,6 +180,7 @@ class FilterContract(BaseModel):
     customer_id: Optional[uuid.UUID] = Field(default=None)
     company_id: Optional[uuid.UUID] = Field(default=None)
     customer_integration_id: Optional[uuid.UUID] = Field(default=None)
+    short_name: Optional[str] = Field(default=None)
 
 class FilterCompanySeries(BaseModel):
     company_id: Optional[uuid.UUID] = Field(default=None)
@@ -237,14 +238,16 @@ class FilterInvoicesByCompanyClientYear(BaseModel):
     subsidiary_id: Optional[uuid.UUID] = Field(default=None)
     year: Optional[str] = Field(default=None)  
     invoice_id: Optional[uuid.UUID] = Field(default=None)
+    customer_integration_id: Optional[uuid.UUID] = Field(default=None)
 
 class FilterContractsByCompanyClientYear(BaseModel):
     customer_id: Optional[uuid.UUID] = Field(default=None)
     company_id: Optional[uuid.UUID] = Field(default=None)
     subsidiary_id: Optional[uuid.UUID] = Field(default=None)
     year: Optional[str] = Field(default=None)  
-    contract_id: Optional[uuid.UUID] = Field(default=None)
+    contract_id: Union[uuid.UUID, Literal['sin_contrato']] = Field(default=None)
     short_name: Optional[uuid.UUID] = Field(default=None)
+    customer_integration_id: Optional [uuid.UUID] = Field(default=None)
 
 class FilterContractsInvoiceByInvoiceId(BaseModel):
     contract_id: Optional[uuid.UUID] = Field(default=None)
@@ -253,4 +256,16 @@ class FilterContractsInvoiceByInvoiceId(BaseModel):
 class FilterContractsByContractId(BaseModel):
     contract_id: Optional[uuid.UUID] = Field(default=None)
 
-    
+class FilterInvoicesByContractId(BaseModel):
+    contract_id: Union[uuid.UUID, Literal['sin_contrato']] = Field(default=None)
+
+class FilterInvoicesBatch(BaseModel):
+    subsidiary_id: Optional[uuid.UUID] = Field(default=None)
+    cat_type_tax_id: Optional[uuid.UUID] = Field(default=None)
+    tax_number: Optional[float] = Field(default=None)
+    object_status_id: Optional[uuid.UUID] = Field(default=None)
+    cat_invoice_type_id: Optional[uuid.UUID] = Field(default=None)
+    cat_invoice_subcategory_id: Optional[uuid.UUID] = Field(default=None)
+    short_name: Optional[str] = Field(default=None)
+    ri: Optional[str] = Field(default=None)
+    cat_series: Optional[str] = Field(default=None)

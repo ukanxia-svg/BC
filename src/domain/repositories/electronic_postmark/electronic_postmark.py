@@ -4,7 +4,7 @@ import time
 import pendulum
 from sqlalchemy import text
 from domain.entities.credit.credit import CfdisRelationship
-from sqlmodel import select, and_
+from sqlmodel import select, and_, desc
 from uuid_extensions import uuid7
 from domain.utils.status_enums import Generico
 from domain.entities.invoice.electronic_postmark import ElectronicPostmark
@@ -168,10 +168,10 @@ class ElectronicPostmarkRepository:
             raise ValueError("Failed to get the next tracking folio value")
 
         tracking_folio = int(electronic_next_val)
-        uuid_postmark = uuid7()
+        electronic_postmark_id = uuid7()
 
         data_electronic_postmark = {
-            "electronic_postmark_id": str(uuid_postmark),
+            "electronic_postmark_id": str(electronic_postmark_id),
             "cfdi_id": str(id),
             "tracking_folio": str(tracking_folio),
             "cat_document_type_id": str(document_type_id),
@@ -195,6 +195,7 @@ class ElectronicPostmarkRepository:
             creation_register = self.session_manager.session.exec(query).one()
             creation_register.object_status_id = Generico.INACTIVO.value
             electronic_postmark.object_status_id = Generico.ACTIVO.value
+            electronic_postmark.uuid_postmark = creation_register.uuid_postmark
             self.session_manager.session.add(electronic_postmark)
         elif(operation_type == "REVIVIR"):
             query = select(ElectronicPostmark).where(
@@ -217,6 +218,16 @@ class ElectronicPostmarkRepository:
         else:
             electronic_postmark.object_status_id = Generico.ACTIVO.value
             self.session_manager.session.add(electronic_postmark)
-        self.session_manager.session.commit()
+        # self.session_manager.session.commit()
 
         return data_electronic_postmark, electronic_next_val
+    
+    def get_cfdi_id_by_tracking_folio(self, folio):
+        return self.session_manager.session.query(ElectronicPostmark).filter(ElectronicPostmark.tracking_folio.in_(folio)).all()
+    
+    def get_tracking_folio_by_cfdi_id(self, cfdi_id):
+        statement = select(ElectronicPostmark.tracking_folio).where(
+            ElectronicPostmark.cfdi_id == cfdi_id).order_by(
+                desc(ElectronicPostmark.tracking_folio))
+        result = self.session_manager.session.exec(statement).first()
+        return result if result else ""

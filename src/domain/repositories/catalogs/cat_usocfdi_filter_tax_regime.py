@@ -32,3 +32,6 @@ class Cat_usocfdi_filter_tax_regime_repository:
         )
 
         return self.session_manager.session.exec(query).all()
+    
+    def get_usocfdi_data_by_usocfdi(self, usocfdi):
+        return self.session_manager.session.query(CatUsocfdiSat).filter(CatUsocfdiSat.usocfdi_sat == usocfdi).first()

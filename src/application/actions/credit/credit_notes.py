@@ -46,7 +46,7 @@ from domain.utils.get_zip_code import get_zipcode
 from domain.utils.replace_to_str import replace_none, replace_to_str
 from domain.utils.response_message import OkMessage
 from domain.utils.rounder import round_up, round_up_totals, safe_decimal
-from domain.utils.status_enums import DocumentTypes, Facturas, NotasDeCredito, Taxes
+from domain.utils.status_enums import DocumentTypes, Facturas, Generico, NotasDeCredito, Taxes
 from infrastructure.session_manager import SessionManager
 from application.actions.custom_action import register_action
 from domain.entities.filter import FilterBillingCreditNotes, FilterCreditNotes
@@ -86,7 +86,6 @@ def create_credit_note(data, context):
         with SessionManager() as session_manager:
             email = context["email"]
             ieps_amount = 0
-
             credit_note_repository = CreditNoteRepository(session_manager)
             repository = BaseRepository(model=None, session=session_manager.session)
             electronic_postmark_repository = ElectronicPostmarkRepository(
@@ -122,10 +121,11 @@ def create_credit_note(data, context):
                         detail["iva_amount"] = 0
                         data["iva_amount"] = 0
                         detail["iva_amount"] = round(Decimal(detail.get("subtotal", 0)) * Decimal(iva_entity.tax_number), 2)
-                        data["iva_amount"] = round(Decimal(data.get("iva_amount", 0)) + Decimal(detail["iva_amount"]), 2)
+                        data["iva_amount"] += round(Decimal(detail["iva_amount"]), 2)
 
+                        data["subtotal"] = Decimal(data.get("subtotal", 0))
                         detail["subtotal"] = round(Decimal(detail.get("subtotal", 0)), 2)
-                        data["subtotal"] = round(Decimal(data.get("subtotal", 0)) + Decimal(detail["subtotal"]), 2)
+                        data["subtotal"] += round(Decimal(detail["subtotal"]), 2)
 
                         ieps_id = detail.get("ieps_cat_taxes_id", "")
                         ieps_amount = 0
@@ -145,7 +145,7 @@ def create_credit_note(data, context):
                             detail["iva_amount_withheld"] = round(iva_amount_withheld, 2)
                             data["iva_amount_withheld"] += round(Decimal(detail["iva_amount_withheld"]), 2)
                         
-
+                        data["total"] = Decimal(data.get("total", 0))
                         detail["total"] = round(
                                 Decimal(detail["subtotal"]) +
                                 ieps_amount +
@@ -153,7 +153,7 @@ def create_credit_note(data, context):
                                 iva_amount_withheld,
                                 2
                             )
-                        data["total"] = round(Decimal(data.get("total", 0)) + Decimal(detail["total"]), 2)
+                        data["total"] += round(Decimal(detail["total"]), 2)
                         
                         credit_note_detail_repository = CreditNoteDetailRepository(
                             session_manager
@@ -180,11 +180,9 @@ def create_credit_note(data, context):
                             credit_note.updated_by = email
                             credit_note.subtotal = Decimal(credit_note.subtotal)
                             credit_note_repository.credit_note_add(credit_note)
-                            
                             credit_note_detail_repository.credit_note_detail_add(
                                 credit_note_detail
                             )
-                        
 
                             if data.get("credit_note_invoices"):
                                 for invoice_data in data.get("credit_note_invoices"):
@@ -206,7 +204,6 @@ def create_credit_note(data, context):
 
                                         if invoice_balance is None:
                                             continue
-
                                         balance, total = invoice_balance
                                         total = Decimal(total)
                                         if balance is None or balance <= 0:
@@ -254,6 +251,8 @@ def create_credit_note(data, context):
                                     cfdi_relationship = CfdisRelationship(**cfdi_data)
                                     cfdi_relationship.created_by = email
                                     cfdi_relationship.updated_by = email
+                                    cfdi_relationship.is_cancellation = True
+                                    cfdi_relationship.object_status_id =  Generico.ACTIVO.value
                                     repository_cfdi_relationship.cfdi_add_relationship(
                                         cfdi_relationship
                                     )
@@ -345,7 +344,7 @@ def create_data_set_send(
             )
 
             generalPublic = DataGeneralCreditNotes(
-                meses=meses_entity.short_name,
+                meses=meses_entity.meses_sat,
                 perioricidad=perioricidad_entity.periodicidad_sat,
                 year=credit_note_general_public.get("year"),
             )
@@ -511,22 +510,22 @@ def create_data_set_send(
                 )
 
         if credit_note_cfdi_relationship:
-            for creditNote in credit_note_cfdi_relationship:
-                relation_type_id = creditNote.get("cat_tiporelacion_sat_id")
+            for creditNote_cfdi in credit_note_cfdi_relationship:
+                relation_type_id = creditNote_cfdi.get("cat_tiporelacion_sat_id")
                 relation_type_entity = repository.get_data_by_id(
                     CatTiporelacionSat, relation_type_id
                 )
-                cfdi_id = credit_note.credit_note_id
+                cfdi_id =creditNote_cfdi.get("related_document_id")
                 electronicPostmark_entity = repository.get_data_by_cfdi_id(
                     ElectronicPostmark, cfdi_id
                 )
                 
-                if not electronic_postmark_entity or not electronic_postmark_entity.uuid_postmark:
+                if not electronicPostmark_entity or not electronicPostmark_entity.uuid_postmark:
                     return Err(ErrorCode.MISSING_UUID_POSTMARK.value)
 
                 related_cfdi.append(
                     CfdiRelacionado(
-                        uuid_postmark=electronicPostmark_entity,
+                        uuid_postmark=str(electronicPostmark_entity.uuid_postmark),
                         relation_type=relation_type_entity.tiporelacion_sat,
                     )
                 )
@@ -536,16 +535,16 @@ def create_data_set_send(
         
         header_data = {
             "total": f"{Decimal(credit_note.total):.2f}",
-            "tipo_cambio": str(credit_note.exchange_rate),
+            "tipo_cambio": f"{Decimal(credit_note.exchange_rate):.2f}",
             "subtotal": f"{Decimal(credit_note.subtotal):.2f}",
             "observaciones": description,
             "moneda": moneda_entity.short_name,
             "procesoId": str(1),
             "iva": "" if is_exento else ("0" if Decimal(credit_note.iva_amount or 0) == 0 else f"{Decimal(credit_note.iva_amount or 0):.2f}"),
             "ivapct": "" if is_exento else str(int(iva_entity.tax_percentage)),
-            "forma_pago": forma_pago_entity.formapago_sat if forma_pago_entity else "",
+            "forma_pago": forma_pago_entity.formapago_sat if forma_pago_entity else "99",
             "metodo_pago": metodo_pago_entity.short_name,
-            "id_direccion_emision": str(serie_entity.sender_address_id),
+            "id_direccion_emision": str(serie_entity.sender_address_id) if serie_entity.sender_address_id is not None else "",
             "serie": serie_entity.short_name,
             "regimen_fiscal_emisor": regimen_fiscal_entity_company.regimenfiscal_sat,
             "domicilio_fiscal_receptor":replace_none(get_zipcode(subsidiary_repository,
@@ -582,7 +581,6 @@ def create_data_set_send(
                 id, document_type_id
             )
         )
-
         electronic_postmark_transfer = ElectronicPostmarkSendCreditNote(
             cfdi_id=data_electronic_postmark["cfdi_id"],
             electronic_postmark_id=data_electronic_postmark["electronic_postmark_id"],
@@ -615,7 +613,7 @@ def create_data_set_send(
 def search_credit_note(data, context):
     try:
         page = data.get("page", 1)
-        page_size = data.get("page_size", 15)
+        page_size = data.get("page_size", 40)
 
         with SessionManager() as session_manager:
             credit_note_repository = CreditNoteRepository(session_manager)

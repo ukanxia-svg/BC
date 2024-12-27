@@ -1,5 +1,6 @@
 from typing import List
-from sqlalchemy import and_, update
+from venv import logger
+from sqlalchemy import and_, delete, update
 from sqlalchemy.orm.exc import NoResultFound
 from sqlmodel import select
 from domain.entities.catalogs.cat_cities import CatCities
@@ -76,17 +77,9 @@ class CustomerAccountsIntegrationRepository:
     def customer_account_integration_add(self, customer_account: CustomerAccountsIntegration):
         self.session_manager.session.add(customer_account)
         self.session_manager.session.flush()
-
-    def customer_account_integration_update(self, customer_account: CustomerAccountsIntegration):
-        query = update(CustomerAccountsIntegration).where(CustomerAccountsIntegration.customer_account_integration_id == customer_account.customer_account_integration_id).values(
-            account_group_sap_id=customer_account.account_group_sap_id,
-            customer_integration_id=customer_account.customer_integration_id,
-            account_sap=customer_account.account_sap,
-            associated_account=customer_account.associated_account,
-            object_status_id=customer_account.object_status_id,
-            updated_by=customer_account.updated_by,
-            updated_at=customer_account.updated_at
-        )
+    
+    def customer_accounts_delete(self, customer_integration_id):
+        query = delete(CustomerAccountsIntegration).where(CustomerAccountsIntegration.customer_integration_id == customer_integration_id)
         self.session_manager.session.execute(query)
         self.session_manager.session.flush()
 
@@ -133,38 +126,11 @@ class CustomerNamesIntegrationRepository:
         )
         self.session_manager.session.execute(query)
         self.session_manager.session.flush()
-
-    def create_parent_customer_name(self, customer_name: CustomerNamesIntegration):
-        parent_id_query = select(CustomersIntegration.customer_id).where(
-            CustomersIntegration.customer_integration_id == customer_name.customer_integration_id
-            )
-        parent_id = self.session_manager.session.exec(parent_id_query).one()
-        parent_customer_name = CustomerNames(
-            customer_name_id=customer_name.customer_name_integration_id,
-            customer_name=customer_name.name,
-            rfc=customer_name.rfc,
-            customer_id=parent_id,
-            subsidiary_id=customer_name.subsidiary_id,
-            object_status_id= StatusCustomerNames.INACTIVO.value,
-            created_at=customer_name.created_at,
-            created_by=customer_name.created_by
-        )
-        self.session_manager.session.add(parent_customer_name)
-        self.session_manager.session.flush()
     
-    def update_parent_customer_name(self, customer_name: CustomerNamesIntegration):
-        query = update(CustomerNames).where(
-            CustomerNames.customer_name_id == customer_name.customer_name_integration_id).values(
-            customer_name=customer_name.name,
-            rfc=customer_name.rfc,
-            subsidiary_id=customer_name.subsidiary_id,
-            updated_by=customer_name.updated_by,
-            updated_at=customer_name.updated_at
-        )
-        self.session_manager.session.execute(query)
-        self.session_manager.session.flush()
-        
-
+    def get_parent_customer_id(self, customer_integration_id):
+        query = select(CustomersIntegration).where(CustomersIntegration.customer_integration_id == customer_integration_id)
+        customer = self.session_manager.session.exec(query).one()
+        return customer.customer_id
 class CustomerNameRegimenIntegrationRepository:
     def __init__(self, session_manager) -> None:
         self.session_manager = session_manager
@@ -173,35 +139,8 @@ class CustomerNameRegimenIntegrationRepository:
         self.session_manager.session.add(customer_name_regimen)
         self.session_manager.session.flush()
 
-    def customer_name_regimen_integration_update(self, customer_name_regimen: CustomerNamesRegimenIntergation):
-        query = update(CustomerNamesRegimenIntergation).where(CustomerNamesRegimenIntergation.customer_name_regimen_integration_id == customer_name_regimen.customer_name_regimen_integration_id).values(
-            customer_name_integration_id=customer_name_regimen.customer_name_integration_id,
-            cat_regimenfiscal_sat_id=customer_name_regimen.cat_regimenfiscal_sat_id,
-            updated_by=customer_name_regimen.updated_by,
-            updated_at=customer_name_regimen.updated_at
-        )
-        self.session_manager.session.execute(query)
-        self.session_manager.session.flush()
-    
-    def add_regimen_to_parent_customer_name(self, customer_name_regimen: CustomerNamesRegimenIntergation):
-        parent_regimen = CustomerNameRegimenFiscal(
-           customer_name_regimenfiscal_id=uuid7(),
-           customer_name_id = customer_name_regimen.customer_name_integration_id,
-           cat_regimenfiscal_sat_id = customer_name_regimen.cat_regimenfiscal_sat_id,
-           created_by = customer_name_regimen.created_by,
-           created_at = customer_name_regimen.created_at,
-           is_preference=True
-        )
-        self.session_manager.session.add(parent_regimen)
-        self.session_manager.session.flush()
-    
-    def update_regimen_in_parent_customer_name(self, customer_name_regimen: CustomerNamesRegimenIntergation):
-        query = update(CustomerNameRegimenFiscal).where(
-            CustomerNameRegimenFiscal.customer_name_id == customer_name_regimen.customer_name_integration_id).values(
-            cat_regimenfiscal_sat_id=customer_name_regimen.cat_regimenfiscal_sat_id,
-            updated_by=customer_name_regimen.updated_by,
-            updated_at=customer_name_regimen.updated_at
-        )
+    def customer_name_regimen_delete(self, customer_name_integration_id: str):
+        query = delete(CustomerNamesRegimenIntergation).where(CustomerNamesRegimenIntergation.customer_name_integration_id == customer_name_integration_id)
         self.session_manager.session.execute(query)
         self.session_manager.session.flush()
 
@@ -220,6 +159,7 @@ class CustomerAddressIntegrationRepository:
             country = self.session_manager.session.exec(query).one()
             customer_address.country = country.name
         except NoResultFound:
+            logger.warning(f"CustomerAddressIntgration({customer_address.customer_address_id}): El pais con id {customer_address.cat_country_id} no se encontro")
             customer_address.country = None
 
         try:
@@ -365,56 +305,25 @@ class CustomerNamesIntegrationPreferencesRepository:
         self.session_manager = session_manager
 
     def customer_name_integration_preference_add(self, customer_name_preferences: CustomerNamesIntegrationPreferences):
-        query = select(CustomerNamesIntegrationPreferences).where(
+        query = delete(CustomerNamesIntegrationPreferences).where(
             and_(
                 CustomerNamesIntegrationPreferences.customer_integration_id == customer_name_preferences.customer_integration_id,
                 CustomerNamesIntegrationPreferences.subsidiary_id == customer_name_preferences.subsidiary_id
             )
         )
-        exist_customer_name_preference = self.session_manager.session.exec(query).one_or_none()
-        if exist_customer_name_preference:
-            query = update(CustomerNamesIntegrationPreferences).where(
-                and_(
-                    CustomerNamesIntegrationPreferences.customer_integration_id == customer_name_preferences.customer_integration_id,
-                    CustomerNamesIntegrationPreferences.subsidiary_id == customer_name_preferences.subsidiary_id
-                )
-            ).values(
-                customer_integration_id = customer_name_preferences.customer_integration_id,
-                customer_name_integration_id = customer_name_preferences.customer_name_integration_id,
-                subsidiary_id = customer_name_preferences.subsidiary_id,
-                updated_by = customer_name_preferences.updated_by,
-                updated_at = customer_name_preferences.updated_at
-            )
-            self.session_manager.session.execute(query)
-        else:
-            self.session_manager.session.add(customer_name_preferences)
+        self.session_manager.session.execute(query)
+        self.session_manager.session.add(customer_name_preferences)
 
 class CustomerAddressIntegrationPreferenceRepository:
     def __init__(self, session_manager) -> None:
         self.session_manager = session_manager
 
     def customer_adress_preference_add(self, customer_address_preference: CustomerAddressIntegrationPreference):
-        query = select(CustomerAddressIntegrationPreference).where(
+        query = delete(CustomerAddressIntegrationPreference).where(
             and_(
-                CustomerAddressIntegrationPreference.customer_name_integration_id== customer_address_preference.customer_name_integration_id,
-                CustomerAddressIntegrationPreference.subsidiary_id == customer_address_preference.subsidiary_id,
+                CustomerAddressIntegrationPreference.customer_name_integration_id == customer_address_preference.customer_name_integration_id,
+                CustomerAddressIntegrationPreference.subsidiary_id == customer_address_preference.subsidiary_id
             )
         )
-        exist_customer_address_preference = self.session_manager.session.exec(query).one_or_none()
-        if exist_customer_address_preference:
-            query = update(CustomerAddressIntegrationPreference).where(
-                and_(
-                    CustomerAddressIntegrationPreference.customer_name_integration_id == customer_address_preference.customer_name_integration_id,
-                    CustomerAddressIntegrationPreference.subsidiary_id == customer_address_preference.subsidiary_id
-                )
-            ).values(
-                customer_address_integration_preference_id = customer_address_preference.customer_address_integration_preference_id,
-                customer_name_integration_id = customer_address_preference.customer_name_integration_id,
-                customer_address_integration_id = customer_address_preference.customer_address_integration_id,
-                subsidiary_id = customer_address_preference.subsidiary_id,
-                updated_by = customer_address_preference.updated_by,
-                updated_at = customer_address_preference.updated_at
-            )
-            self.session_manager.session.execute(query)
-        else:
-            self.session_manager.session.add(customer_address_preference)
+        self.session_manager.session.execute(query)
+        self.session_manager.session.add(customer_address_preference)

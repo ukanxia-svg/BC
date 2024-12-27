@@ -13,3 +13,4 @@ class Products(ModelBase, table=True):
     object_status_id: uuid.UUID = Field(default=None)
     cat_product_type_id: uuid.UUID = Field(default=None)
     air_on: int = Field(default=None)
+    cat_product_type_id: uuid.UUID = Field(default=None)

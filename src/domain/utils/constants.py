@@ -24,6 +24,8 @@ class CatDocumentTypes(Enum):
     NOTA_DE_CREDITO = "019051c3-b390-7c16-b831-b7bd3c09d360"
     PAGO = "019051c3-b390-7982-b6e0-2707a9a42fc1"
 
+class OkCode(Enum):
+    INVOICE_SUCCESS = "Invoice created successfully"
 
 class ErrorCode(Enum):
     UNEXPECTED_ERROR = "unexpected_error"
@@ -49,6 +51,7 @@ class ErrorCode(Enum):
     INVOICE_ALREADY_USED = "La factura ya ha sido utilizada"
     NOT_SUPPORTED_DOCUMENT = "Documento no reconocido"
     MISSING_UUID_POSTMARK = 'Missing uuid_postmark attribute'
+    CFDI_ALREADY_CANCELLED = "CFDI already cancelled"
 
 
 class ActionTypes(Enum):
@@ -160,3 +163,14 @@ class CatConversionType(Enum):
 
 class CatCompanies(Enum):
     TVA = "01905be7-37c3-780e-b795-084690bfd8c3"
+
+@unique
+class CatRegimenfiscalSat(Enum):
+    INCORPORACIÓN_FISCAL = ("019051fc-8697-7712-8f59-809d1b82ea28", "INCORPORACIÓN_FISCAL")
+    SIN_OBLIGACIONES_FISCALES = ("019051fc-8697-7993-9742-ab55a7a4093e", "SIN_OBLIGACIONES_FISCALES")
+
+    def __new__(cls, id, descripcion):
+        obj = object.__new__(cls)
+        obj._value_ = id
+        obj.descripcion = descripcion
+        return obj

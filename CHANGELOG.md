@@ -1,3 +1,810 @@
+## 0.134.3 (2024-12-27)
+
+### Refactor
+
+- **filtros-notas-de-crédito**: se refactorizan los filtros de notas de crédito
+
+## 0.134.2 (2024-12-27)
+
+### Fix
+
+- **Bugs-en-la-sustitucion**: de cancelacion
+
+## 0.134.1 (2024-12-27)
+
+### Fix
+
+- Eliminacion de logs de pruebas y correccion de actualiacion de pagares
+
+## 0.134.0 (2024-12-27)
+
+### Feat
+
+- **Se-agregó-el-uuid_postmark-al-registro-de-cancelacion-en-la-tabla**: electronic_postmark
+
+### Fix
+
+- **Se-agregó-el-uuid-del-timbrado-al-registro-de-cancelacion-en-la-tabla-de-electronic_postmark**: =)
+
+## 0.133.4 (2024-12-26)
+
+### Fix
+
+- se corrige error de tipo de dato al crear factura con sansa
+
+## 0.133.3 (2024-12-26)
+
+### Fix
+
+- fixes evento de salida
+
+## 0.133.2 (2024-12-24)
+
+### Fix
+
+- **CU_Fix-query-list-invoice-PaymentApplied_SAMP**: Se Añade coalesce al monto relacionado en Facturas
+
+## 0.133.1 (2024-12-24)
+
+### Fix
+
+- **CU_Fix-query-Payment-list_SAMP**: Se cambio ale join para los conceptos de Pago
+
+## 0.133.0 (2024-12-24)
+
+### Feat
+
+- **Se-agregó-la-valiacionel-usuario-genera-una-factura-nueva-relacionando-a-una-cancelada,-ya-no-enviar-a-cancelación-la-cancelada**: de la Sustitución
+
+## 0.132.17 (2024-12-24)
+
+### Fix
+
+- se agrega busqueda por id para la copia de factura
+
+## 0.132.16 (2024-12-24)
+
+### Fix
+
+- validacion en codigo postal de compañia
+
+## 0.132.15 (2024-12-24)
+
+### Fix
+
+- fix evento de salida cambio de contrato
+- fix evento de salida cambio de contrato
+- fix evento de salida cambio de contrato
+
+## 0.132.14 (2024-12-24)
+
+### Fix
+
+- **CU_Fix-Promissory-notes-actions_SAMP**: Se quita el archivo de actions de pagares de la validacion de xclusion de archivos
+
+## 0.132.13 (2024-12-24)
+
+### Fix
+
+- **ajuste-tipocambio**: tipocambio
+
+## 0.132.12 (2024-12-24)
+
+### Fix
+
+- **ajuste-tipo-cambio**: ajuste tipo cambio
+
+## 0.132.11 (2024-12-24)
+
+### Fix
+
+- sin_contrato set to none
+
+## 0.132.10 (2024-12-23)
+
+### Fix
+
+- **CU_Fix-Financial-Expense_SAMP**: Ajuste Totales con Gaasto Financiero / Monto relacianado a Facturas con NC
+
+## 0.132.9 (2024-12-23)
+
+### Fix
+
+- se corrige error de decimal en contrato, se cambia float por Decimal para calculos
+
+## 0.132.8 (2024-12-23)
+
+### Fix
+
+- **ajuste**: ajuste
+
+## 0.132.7 (2024-12-23)
+
+### Fix
+
+- Agregar operation_class en json de factura
+
+## 0.132.6 (2024-12-23)
+
+### Fix
+
+- **decimales**: decimales
+- **ajuste-decimales**: ajuste decimales
+
+## 0.132.5 (2024-12-23)
+
+### Fix
+
+- **espacio**: se quita espacio
+- **espacio**: espacio
+- **86dvgp7bb**: Uso de CFDI y formatted folio de facturas
+
+## 0.132.4 (2024-12-22)
+
+### Fix
+
+- agregar request_id a logs
+
+## 0.132.3 (2024-12-22)
+
+### Fix
+
+- Agregar logs en batchinvoice
+
+## 0.132.2 (2024-12-22)
+
+### Fix
+
+- **error-consultas**: status
+- **Error-consulta**: de status
+
+## 0.132.1 (2024-12-22)
+
+### Fix
+
+- **Fix-forzar-cancelacion-error-timbrado**: Y que no se manda a cancelar una factura dos veces
+
+## 0.132.0 (2024-12-22)
+
+### Feat
+
+- se agrega el catalogo de colonias de system a la replica de datos
+
+## 0.131.2 (2024-12-20)
+
+### Fix
+
+- se agrega el sat key en el servicio de address por razon social para validacion en el front end
+
+## 0.131.1 (2024-12-20)
+
+### Fix
+
+- **CU_Fix-Delete_relationship_payment_invoice_SAMP**: Ajuste Salida Promissory_notes
+
+## 0.131.0 (2024-12-20)
+
+### Feat
+
+- **is_cancellation-y-object_status_id**: Se agregan  is_cancellation y object_status_id en relación CFDI
+
+## 0.130.9 (2024-12-19)
+
+### Fix
+
+- **CU_Fix-payment-invoice-delete_SAMP**: Fix Salida de evento desaplicación
+
+## 0.130.8 (2024-12-19)
+
+### Fix
+
+- se agrega el street en clientes hijos
+
+## 0.130.7 (2024-12-19)
+
+### Fix
+
+- **CU-86dve8vfr-Bugs-Trackings-JoseErnestoSamano**: Se agrega un redondeo a 2 decimales para el tipo de cambio
+
+## 0.130.6 (2024-12-19)
+
+### Fix
+
+- **CU_Fix-PaymentReceip_SAMP**: Validacion complementos de pago por registro
+
+## 0.130.5 (2024-12-19)
+
+### Fix
+
+- se agrega el id de la direccion en clientes hijos
+
+## 0.130.4 (2024-12-18)
+
+### Fix
+
+- fix duplication in contracts invoice and sin contrato issues
+- fix duplication in contracts invoice and sin contrato issues
+
+## 0.130.3 (2024-12-18)
+
+### Fix
+
+- **correccion-dominio-de-eventos**: dato isElectronic
+
+## 0.130.2 (2024-12-18)
+
+### Fix
+
+- agrgar if a get_taxes_by_subsidiary
+
+## 0.130.1 (2024-12-18)
+
+### Fix
+
+- se corrige la actualizacion del cliente hijo
+
+## 0.130.0 (2024-12-18)
+
+### Feat
+
+- **Se-agregó-el-tracking_folio-en-la-salida-del**: evento forzar cancelacion
+- **Se-agregó-el-tracking_folio-en-la-salida-del**: evento forzar cancelacion
+
+## 0.129.6 (2024-12-18)
+
+### Fix
+
+- Recibir solicitud de invoice con iva 0
+
+## 0.129.5 (2024-12-18)
+
+### Fix
+
+- Recibir solicitud de invoice con iva 0
+
+## 0.129.4 (2024-12-18)
+
+### Fix
+
+- **CU-86dvdxpgx_Gasto-Financiero-Aplicacion-Pagos_SAMP**: Reverso de Cambios facturas
+- **CU-86dvdxpgx_Gasto-Financiero-Aplicacion-Pagos_SAMP**: Se añade el atributo de pagares para el dominio de evento  desapliación de pagos
+- **CU-86dvdxpgx_Gasto-Financiero-Aplicacion-Pagos_SAMP**: Merge de DEV
+- **CU-86dvdxpgx_Gasto-Financiero-Aplicacion-Pagos_SAMP**: Ajuste Gasto Financiero totales en pantalla
+
+## 0.129.3 (2024-12-18)
+
+### Fix
+
+- sin contrato fix
+
+## 0.129.2 (2024-12-18)
+
+### Fix
+
+- Batch acepta factura con contrato
+
+## 0.129.1 (2024-12-17)
+
+### Fix
+
+- Se quita comentario.
+- Evento de salida, primera prueba. Se ajustan datos de salida.
+
+## 0.129.0 (2024-12-17)
+
+### Feat
+
+- **version-ds-protobus**: Se actualiza la version ds-protobus
+
+### Refactor
+
+- **86dvdzuhz**: tipo de cambio
+- **paginado**: se refactoriza el paginado
+
+## 0.128.22 (2024-12-17)
+
+### Fix
+
+- contracts invoice duplication fixed
+- contracts invoice duplication fixed
+
+## 0.128.21 (2024-12-17)
+
+### Fix
+
+- se cambian los inner join por left join, en consulta de address para traer direcciones aunque no tenga toda la informacion, util para clientes con rfc generico
+
+## 0.128.20 (2024-12-17)
+
+### Fix
+
+- se mueve la replica de pagares a la carpeta replies
+
+## 0.128.19 (2024-12-17)
+
+### Fix
+
+- **Bugs-respuesta-Cancelacion**: )
+
+## 0.128.18 (2024-12-17)
+
+### Fix
+
+- **CU-86dvc91fz_Fix-Aplicacion-Automatica-Pagares-Clientes-Hijos_SAMP**: Se Ajusta el proceso de pagares Automaticos para los clientes hijos
+
+## 0.128.17 (2024-12-17)
+
+### Fix
+
+- **CU-86dvexwy2_Fix-Aplicacion-Automatica-Pagares_SAMP**: Se ajusta el calculo para los pagares aplicados
+
+## 0.128.16 (2024-12-16)
+
+### Fix
+
+- se cambia el shortname por name en country
+
+## 0.128.15 (2024-12-16)
+
+### Fix
+
+- **ajuste-residensia-y-pais**: ajuste residensia y pais
+
+## 0.128.14 (2024-12-16)
+
+### Fix
+
+- Cambiar regimenfiscal con pubolico general
+
+## 0.128.13 (2024-12-16)
+
+### Fix
+
+- **CU_DOM-EVNT-PAYMENT-INVOICE-PROMISSORY_NOTE**: Se añade el objeto de pagare para la salida de evento de pago-factura
+- **CU_DOM-EVNT-PAYMENT-INVOICE-PROMISSORY_NOTE_SAMP**: Se añade el objeto de promissory_notes para la salida de evento pago-factura
+
+## 0.128.12 (2024-12-16)
+
+### Fix
+
+- se agrega regimenfiscal_sat para clientes hijos, para general la factura con el regimenfiscal_sat del cliente hijo
+
+## 0.128.11 (2024-12-16)
+
+### Fix
+
+- updated conditions mov de contratos
+- updated conditions mov de contratos
+- updated conditions mov de contratos
+
+## 0.128.10 (2024-12-15)
+
+### Fix
+
+- Se corrige un problema al agregar o actualizar los regimenes ficales del ciente hijo
+
+## 0.128.9 (2024-12-15)
+
+### Fix
+
+- Agregar datos de general public
+
+## 0.128.8 (2024-12-15)
+
+### Fix
+
+- cambio en respuesta
+
+## 0.128.7 (2024-12-15)
+
+### Fix
+
+- cambio del validacion en datos
+- cambio de elemntos vacios
+- agregar logger
+
+## 0.128.6 (2024-12-14)
+
+### Fix
+
+- se regresa archivo
+
+## 0.128.5 (2024-12-14)
+
+### Fix
+
+- se cambia invoice_created por process_invoice_data y se agregan logs
+- se cambia invoice_created por process_invoice_data y se agregan logs
+
+## 0.128.4 (2024-12-14)
+
+### Fix
+
+- agregar logger
+
+## 0.128.3 (2024-12-14)
+
+### Fix
+
+- validaciones para generar json
+
+## 0.128.2 (2024-12-14)
+
+### Fix
+
+- se agregan las columnas de updated (by, at) a los eventos de contrato y balance de contratos
+
+## 0.128.1 (2024-12-13)
+
+### Fix
+
+- Cambio en llamado de DOMAIN_EVENTS
+
+## 0.128.0 (2024-12-13)
+
+### Feat
+
+- Se agregan catalogos de system
+
+### Fix
+
+- fixes resultado de pruebas de catalogos de system
+
+## 0.127.4 (2024-12-13)
+
+### Fix
+
+- agregar nombre de archivo
+
+## 0.127.3 (2024-12-12)
+
+### Fix
+
+- rfc validations and tests passed
+- rfc validation on mov contratos
+- removed colorama, mov de contratos fixes
+- removed colorama
+- removed colorama
+- mov contratos fix
+- mov contratos fix
+
+## 0.127.2 (2024-12-12)
+
+## 0.127.1 (2024-12-12)
+
+### Fix
+
+- batch billing descomentar codigo de onvoice.py
+
+## 0.127.0 (2024-12-12)
+
+### Feat
+
+- batch billing evento de guardado
+
+## 0.126.1 (2024-12-12)
+
+### Fix
+
+- **CU_Fix-Payment_Applied_SAMP**: Cambio Object Statusfactura cambio a totales
+
+## 0.126.0 (2024-12-11)
+
+### Feat
+
+- **Se-agregó-la-salida-del-evento**: forzar cancelacion
+
+### Fix
+
+- **Forzar**: cancel
+
+## 0.125.52 (2024-12-11)
+
+### Fix
+
+- **CU_Fix-Customer-Association_SAMP**: Se cambia el join para las cuentas en los clientes asociados
+
+## 0.125.51 (2024-12-11)
+
+### Fix
+
+- **CU_Fix_Create_Payment_SAMP**: Se ajusta el calculo del pago manual con los totales
+
+## 0.125.50 (2024-12-11)
+
+### Fix
+
+- se corrigen entidades que ya se replicaban desde system
+
+### Refactor
+
+- se agregan warnings cuando no se encuentran los id en los catalogos de direcciones de clientes
+- se colocan los campos de nombres de los contrtatos a mayusculas en la replica
+
+## 0.125.49 (2024-12-11)
+
+### Fix
+
+- **86dvcc6y2**: Se arreglan calculos y el id_direccion_emision
+
+### Refactor
+
+- **86dvcg110**: se refactoriza para que id_direccion_emisor no mande None
+
+## 0.125.48 (2024-12-10)
+
+### Fix
+
+- **se-pasó-el-cat_invoive_outer_id-como**: Nullo en la salida de invoice created
+
+## 0.125.47 (2024-12-10)
+
+### Fix
+
+- correccion de flag forzar cancelacion con status env a cancelacion
+
+## 0.125.46 (2024-12-09)
+
+### Fix
+
+- se agrega la columna de name para la actualizacion de los contratos
+
+## 0.125.45 (2024-12-09)
+
+### Fix
+
+- **Evento-de-salida:**: invoice.created
+
+## 0.125.44 (2024-12-09)
+
+### Fix
+
+- **espacio**: se quita espacio
+- **espacio**: se quita un espacio
+- **espacio**: se quito espacio
+- **stacio**: se quita el espacio
+- **publico-en-general**: se corrige el mes en publico en general
+
+## 0.125.43 (2024-12-09)
+
+### Refactor
+
+- se agregan logs. investigando causa de update de contratos
+
+## 0.125.42 (2024-12-09)
+
+### Fix
+
+- correccion de calculos sansa
+
+## 0.125.41 (2024-12-09)
+
+### Fix
+
+- se cambia el account_sap por el account_sap_final para la busqueda en consultas de customer y customer integration
+
+## 0.125.40 (2024-12-09)
+
+### Fix
+
+- **CU-86dvc91fz_Ajuste-Pagos-Nueva-Aplicacion_SAMP**: Se reraliza la aplicaci´+on de pago factura por totales
+- **CU-86dvc91fz_Ajuste-Pagos-Nueva-Aplicacion_SAMP**: Aplicación de Pago Validaciones de saldo Factura
+- **CU-86dvc91fz_Ajuste-Pagos-Nueva-Aplicacion_SAMP**: Ajuste Consulta facturas apliación pago
+
+## 0.125.39 (2024-12-08)
+
+### Fix
+
+- **sustitucion**: sustitucion
+- **ajuste-para-sustitucion-con-canclacion**: sustitucion con cancelacion
+
+## 0.125.38 (2024-12-08)
+
+### Fix
+
+- se corrige error de campo al acualizar pagares de integracion
+
+## 0.125.37 (2024-12-08)
+
+### Fix
+
+- **CU-86dvc9311_Fix-Consulta-Factura-Pagos_SAMP**: Se añade el rango de fechas para las facturas aplicadas
+
+## 0.125.36 (2024-12-07)
+
+### Fix
+
+- correccion de update de customer_accounts
+- se ignora el regimen fiscal de la compañia replicada desde system
+
+## 0.125.35 (2024-12-07)
+
+### Fix
+
+- fix para generar nueva version con protobus actualizado
+
+## 0.125.34 (2024-12-06)
+
+### Fix
+
+- se eliminan todas las RS/direcciones preferentes antes de insertar una nueva
+- se corrige la creacion / actualizacion de razon social para cliente padre
+
+### Refactor
+
+- se re implementa la forma de crear razones sociales preferentes en cliente hijo
+- se vuelve a implementar la forma de generar las RS preferentes en el cliente padre
+
+## 0.125.33 (2024-12-06)
+
+### Fix
+
+- correccion bug sansa
+
+## 0.125.32 (2024-12-06)
+
+### Fix
+
+- **f**: f
+
+## 0.125.31 (2024-12-06)
+
+### Fix
+
+- **comentar-codigo-erroneo-octavio**: error octavio
+
+## 0.125.30 (2024-12-06)
+
+### Fix
+
+- **cambios**: cambios
+
+## 0.125.29 (2024-12-06)
+
+### Fix
+
+- mov contratos fix
+- mov contratos fix
+- fixes in mov contratos
+- fixes in mov contratos
+- working movimiento de contratos
+- working movimiento de contratos
+- working movimiento de contratos
+- working movimiento de contratos
+- fixes in CFDI changes, addition of customer childs
+- contract changes sin_contrato fix
+- latest changes mov de contratos
+
+## 0.125.28 (2024-12-06)
+
+### Fix
+
+- **cambio**: cambio
+
+## 0.125.27 (2024-12-06)
+
+### Fix
+
+- cambios
+
+## 0.125.26 (2024-12-06)
+
+### Fix
+
+- **cambios**: cambios
+
+## 0.125.25 (2024-12-06)
+
+### Fix
+
+- **cambios**: cambios
+
+## 0.125.24 (2024-12-05)
+
+### Fix
+
+- se actualiza la version de ds-protobus a 4.1.5
+
+### Refactor
+
+- se cambia el tipo de dato de int a str en columnas account_sap y associated_account en customers
+
+## 0.125.23 (2024-12-05)
+
+### Fix
+
+- **cambio**: cambio
+- **cambios**: cambios
+
+## 0.125.22 (2024-12-05)
+
+### Fix
+
+- **espacio**: se quita espacio
+- **uuid-postmark**: se arregla que se mande el uuid postmark de una nota timbrada
+
+## 0.125.21 (2024-12-05)
+
+### Fix
+
+- **sustitucion**: sustitucion
+
+## 0.125.20 (2024-12-04)
+
+### Fix
+
+- **ajuste-sustitucion**: sustitucion
+
+## 0.125.19 (2024-12-04)
+
+### Fix
+
+- **CU_Saldo-Contratos-Cancelacion-Documentos_SAMP**: Actualizacion de saldo Forzar cancelación facturas y notas
+- **CU_Saldo-Contratos-Cancelacion-Documentos_SAMP**: Se añade el valor por default de la forma de pago
+- **CU_Saldo-Contratos-Cancelacion-Documentos_SAMP**: Se añade la validación para pago manual y referencia existente
+- **CU_Saldo-Contratos-Cancelacion-Documentos_SAMP**: merge dev
+- **CU_Saldo-Contratos-Cancelacion-Documentos_SAMP**: Ajuste de saldo en contrato al cancelar docuemntos
+
+## 0.125.18 (2024-12-03)
+
+### Fix
+
+- Se quita casteo y se corrige error.
+
+## 0.125.17 (2024-12-03)
+
+### Fix
+
+- **espacio**: se quito espacio
+- **query-de-cada-nota-de-credito**: Se arregla la query de cada nota de credito
+
+## 0.125.16 (2024-12-03)
+
+### Fix
+
+- se corrige bug en la creacion de factura, logge.info
+
+## 0.125.15 (2024-12-03)
+
+### Fix
+
+- **facturacion-con-sustitucion**: =)
+
+## 0.125.14 (2024-12-02)
+
+### Fix
+
+- Se quita el Print y se modifica el log.
+- Se actualiza version.
+- se ajustan propiedades.
+- Se quitan comentarios.
+- se termina tarea datos evento salida invoive.created.
+- Se corrige conflicto de Merge v2.
+- Se corrige conflicto de Merge.
+- Tarea salida de de datos en evento back. Terminada
+
+## 0.125.13 (2024-12-02)
+
+### Fix
+
+- **error-cancellation-type**: FS
+
+## 0.125.12 (2024-12-02)
+
+### Fix
+
+- (cliente hijo): se toma como preferente la ultima razon social que tenga el campo preference =  true
+- se toma la RS preferente desde la ultima que tenga el campo preference en true
+- se quita la actualizacion de la razon social del cliente hijo, se debe hacer a traves del evento correspondiente
+- se ignora la razon social en el update de cliente, se mejoran los mensajes de salida de log
+
+## 0.125.11 (2024-12-02)
+
+### Fix
+
+- **Facturacion-con-sustitucion**: back
+- **Error-en-cancelacion-por-sustitucion**: =)
+
 ## 0.125.10 (2024-11-29)
 
 ### Fix

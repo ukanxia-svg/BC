@@ -1,3 +1,4 @@
+from datetime import datetime
 import uuid
 from domain.entities.base_entity import ModelBase
 from sqlmodel import Field, Relationship
@@ -23,7 +24,7 @@ class FlightPlan(ModelBase, table=True):
         default=None,
         foreign_key=f"{SCHEMA_BILLING}.cat_sansa_passengers.cat_sansa_passenger_id",
     )
-    flight_date: str = Field(default=None)
+    flight_date: datetime = Field(default=None)
     arrival_hour: str = Field(default=None)
     checkin_hour: str = Field(default=None)
     await_time: str = Field(default=None)
