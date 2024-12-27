@@ -1417,7 +1417,7 @@ def check_payment_usage(data, context):
 def check_postmark_out(data, context):
     with SessionManager() as session_manager:
         cfdis_repository = CFDIRepository(session_manager)
-                
+        cfdis_relation = []       
         if data.get("operation_type") != "ALTA":
             return Err(ErrorCode.NOT_SUPPORTED_DOCUMENT.value)
         match(data.get("cat_document_type_id")):
@@ -1428,7 +1428,7 @@ def check_postmark_out(data, context):
                 if not result:
                     return Err(ErrorCode.NOT_SUPPORTED_DOCUMENT.value)
                 errores = []
-                cfdis_relation = []
+              
                 for idx , new_uuid_sat in enumerate(result["new_uuid_sat"]):
                     invoice_status = invoice_repository.get_invoice_status(new_uuid_sat)
                     if invoice_status is None or str(invoice_status) in (Facturas.CANCELADO.value, Facturas.CANCELADA_POR_SUSTITUCION.value):
