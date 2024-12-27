@@ -1,3 +1,9 @@
+## 0.134.1 (2024-12-27)
+
+### Fix
+
+- Eliminacion de logs de pruebas y correccion de actualiacion de pagares
+
 ## 0.134.0 (2024-12-27)
 
 ### Feat
