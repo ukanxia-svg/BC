@@ -1,3 +1,9 @@
+## 0.134.2 (2024-12-27)
+
+### Fix
+
+- **Bugs-en-la-sustitucion**: de cancelacion
+
 ## 0.134.1 (2024-12-27)
 
 ### Fix
