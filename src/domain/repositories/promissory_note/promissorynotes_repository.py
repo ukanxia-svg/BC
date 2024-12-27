@@ -42,12 +42,30 @@ class PromissoryNoteRepository:
     def __init__(self, session_manager) -> None:
         self.session_manager = session_manager
 
+    def get_promissory_note_by_id(self, promissory_note_id: str):
+        try:
+            query = select(ePromissoryNote).where(
+                ePromissoryNote.promissory_note_id == promissory_note_id
+            )
+            promissory_note = self.session_manager.session.exec(query).first()
+            return promissory_note
+        except Exception as e:
+            logger.error(e)
+            return None
+
     def promissory_note_add(self, promissory_note):
         self.session_manager.session.add(promissory_note)
 
     def promissory_note_integration_update(self, promissory_note: ePromissoryNote):
+        query = select(ePromissoryNote).where(
+            ePromissoryNote.promissory_note_id == promissory_note.promissory_note_id)
+        existing_promissory_note = self.session_manager.session.exec(query).all()
+        
+        if not existing_promissory_note:
+            raise Exception(f"Pagare ({promissory_note.promissory_note_id})no encontrado")
+        
         query = update(ePromissoryNote).where(
-            ePromissoryNote.contract_id == promissory_note.contract_id
+            ePromissoryNote.promissory_note_id == promissory_note.promissory_note_id
         ).values(
             contract_id = promissory_note.contract_id,
             object_status_id = promissory_note.object_status_id,

@@ -1,4 +1,4 @@
-from venv import logger
+import logging
 from sqlalchemy import update
 from sqlmodel import and_, or_, select, func
 from domain.entities.contracts.contracts import Contract
@@ -17,6 +17,8 @@ from domain.utils.status_enums import Facturas, NotasDeCredito
 from infrastructure.session_manager import SessionManager
 from domain.utils.constants import Subsidiaries
 from domain.utils.status_enums import StatusContracts
+
+logger = logging.getLogger(__name__)
 
 class ContractRepository:
     def __init__(self, session_manager) -> None:
@@ -191,7 +193,6 @@ class ContractRepository:
     def update_contract(self, data: Contract):
         query = select(Contract).where(Contract.contract_id == data.contract_id)
         exists_contract = self.session_manager.session.exec(query).all()
-        logger.info(f"Contracts found: {len(exists_contract)}")
         if exists_contract:
             query = update(Contract).where(Contract.contract_id == data.contract_id).values(
                 name=data.name,
@@ -219,9 +220,8 @@ class ContractRepository:
                 updated_at=data.updated_at,
                 updated_by=data.updated_by
             )
-            result = self.session_manager.session.execute(query)
+            self.session_manager.session.execute(query)
             self.session_manager.session.flush()
-            logger.info(f"Updated contracts: {result.rowcount}")
         else:
             raise Exception("Contract not found")
 
