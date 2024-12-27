@@ -1,3 +1,13 @@
+## 0.134.0 (2024-12-27)
+
+### Feat
+
+- **Se-agregó-el-uuid_postmark-al-registro-de-cancelacion-en-la-tabla**: electronic_postmark
+
+### Fix
+
+- **Se-agregó-el-uuid-del-timbrado-al-registro-de-cancelacion-en-la-tabla-de-electronic_postmark**: =)
+
 ## 0.133.4 (2024-12-26)
 
 ### Fix
