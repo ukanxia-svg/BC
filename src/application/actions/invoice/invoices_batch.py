@@ -569,7 +569,7 @@ def detailsData(detail, new_detail):
     new_detail["decimals"] = "4"
     new_detail["quantity"] = detail.get("quantity")
     new_detail["clave_unidad_value"] = detail.get("claveunidad_sat")
-    new_detail["discount"] = detail.get("discount")
+    new_detail["discount"] = detail.get("discount") or "0"
     new_detail["producto_servicio_value"] = detail.get("cat_producto_servicio")
     new_detail["unit_price"] = str(round(float(detail.get("unit_price")), 6))
     new_detail["description"] = detail.get("description") 
