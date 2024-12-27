@@ -1,3 +1,9 @@
+## 0.134.4 (2024-12-27)
+
+### Fix
+
+- Quitar ceros a ri para batch billing
+
 ## 0.134.3 (2024-12-27)
 
 ### Refactor
