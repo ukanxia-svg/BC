@@ -747,7 +747,7 @@ def customerCompany(context, row, new_row):
                 filter_company = FilterInvoicesBatch(
                     short_name=row["business_area_short_name"],
                     cat_series=row["serie_short_name"],
-                    ri=row["ri"],
+                    ri=row["ri"].lstrip('0'),
                 )
                 company_data = company_repository.get_company_by_invoice_batch(
                     filter_company
