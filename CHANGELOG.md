@@ -1,3 +1,73 @@
+## 0.134.3 (2024-12-27)
+
+### Refactor
+
+- **filtros-notas-de-crédito**: se refactorizan los filtros de notas de crédito
+
+## 0.134.2 (2024-12-27)
+
+### Fix
+
+- **Bugs-en-la-sustitucion**: de cancelacion
+
+## 0.134.1 (2024-12-27)
+
+### Fix
+
+- Eliminacion de logs de pruebas y correccion de actualiacion de pagares
+
+## 0.134.0 (2024-12-27)
+
+### Feat
+
+- **Se-agregó-el-uuid_postmark-al-registro-de-cancelacion-en-la-tabla**: electronic_postmark
+
+### Fix
+
+- **Se-agregó-el-uuid-del-timbrado-al-registro-de-cancelacion-en-la-tabla-de-electronic_postmark**: =)
+
+## 0.133.4 (2024-12-26)
+
+### Fix
+
+- se corrige error de tipo de dato al crear factura con sansa
+
+## 0.133.3 (2024-12-26)
+
+### Fix
+
+- fixes evento de salida
+
+## 0.133.2 (2024-12-24)
+
+### Fix
+
+- **CU_Fix-query-list-invoice-PaymentApplied_SAMP**: Se Añade coalesce al monto relacionado en Facturas
+
+## 0.133.1 (2024-12-24)
+
+### Fix
+
+- **CU_Fix-query-Payment-list_SAMP**: Se cambio ale join para los conceptos de Pago
+
+## 0.133.0 (2024-12-24)
+
+### Feat
+
+- **Se-agregó-la-valiacionel-usuario-genera-una-factura-nueva-relacionando-a-una-cancelada,-ya-no-enviar-a-cancelación-la-cancelada**: de la Sustitución
+
+## 0.132.17 (2024-12-24)
+
+### Fix
+
+- se agrega busqueda por id para la copia de factura
+
+## 0.132.16 (2024-12-24)
+
+### Fix
+
+- validacion en codigo postal de compañia
+
 ## 0.132.15 (2024-12-24)
 
 ### Fix

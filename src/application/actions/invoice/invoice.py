@@ -44,7 +44,6 @@ from result import Ok, Err
 from domain.utils.constants import TZ
 from domain.utils.business_constants import Business_constants
 from domain.entities.invoice.invoice_classification import InvoiceClassification
-from domain.utils.constants import TZ
 from domain.utils.data_sanitization_utils import deep_type_to_string, sanatize_data
 from domain.utils.replace_to_str import replace_to_str
 from domain.utils.response_message import ErrorMessage
@@ -871,6 +870,10 @@ def flight_plane_create(
     fact_discount = data_cat_sansa_rates.discount
     exchange_rate = float(exchange_rate)
 
+    # Formatear fecha al tipo de dato en BD
+    flight_date = pendulum.from_format(data_flight_plan.flight_date, "DD-MM-YYYY", tz=TZ)
+    data_flight_plan.flight_date = flight_date.start_of("day")
+
     total_minuts = hour_rate / 60
     if fact_arrival_hour < fact_checkin_hour:
         fact_arrival_hour += timedelta(days=1)
@@ -1414,7 +1417,7 @@ def check_payment_usage(data, context):
 def check_postmark_out(data, context):
     with SessionManager() as session_manager:
         cfdis_repository = CFDIRepository(session_manager)
-                
+        cfdis_relation = []       
         if data.get("operation_type") != "ALTA":
             return Err(ErrorCode.NOT_SUPPORTED_DOCUMENT.value)
         match(data.get("cat_document_type_id")):
@@ -1424,13 +1427,19 @@ def check_postmark_out(data, context):
 
                 if not result:
                     return Err(ErrorCode.NOT_SUPPORTED_DOCUMENT.value)
-            
-                for new_uuid_sat in result["new_uuid_sat"]:
+                errores = []
+              
+                for idx , new_uuid_sat in enumerate(result["new_uuid_sat"]):
                     invoice_status = invoice_repository.get_invoice_status(new_uuid_sat)
+                    if invoice_status is None or str(invoice_status) in (Facturas.CANCELADO.value, Facturas.CANCELADA_POR_SUSTITUCION.value):
+                        cfdis_repository.change_status(Invoices, new_uuid_sat, Facturas.CANCELADA_POR_SUSTITUCION.value)
+                        errores.append(new_uuid_sat)
+                    else:
+                        cfdis_relation.append(new_uuid_sat)
+               
+                if errores and not cfdis_relation:
+                    return Err(ErrorCode.CFDI_ALREADY_CANCELLED.value)
 
-                    if invoice_status is None or invoice_status == Facturas.CANCELADO.value:
-                        return Err(ErrorCode.NOT_SUPPORTED_DOCUMENT.value)
-                
                 invoice_repository.delete_invoice_relationships(data.get("cfdi_id"))
             case DocumentTypes.NOTA_CREDITO.value:
                 credit_note_repository = CreditNoteRepository(session_manager)
@@ -1448,7 +1457,7 @@ def check_postmark_out(data, context):
                 "sociedad_emisora_uuid": result["company_id"],
                 "type_doc_uuid": data.get("cat_document_type_id"),
                 "cancellation_reason_uuid": "019051f1-c331-7134-94a3-ad53da1a9249",
-                "new_uuid_sat": result["new_uuid_sat"]
+                "new_uuid_sat": cfdis_relation if cfdis_relation else result["new_uuid_sat"]
             }
         }
         response = document_cancellation(json, context)

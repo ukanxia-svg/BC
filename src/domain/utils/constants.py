@@ -51,6 +51,7 @@ class ErrorCode(Enum):
     INVOICE_ALREADY_USED = "La factura ya ha sido utilizada"
     NOT_SUPPORTED_DOCUMENT = "Documento no reconocido"
     MISSING_UUID_POSTMARK = 'Missing uuid_postmark attribute'
+    CFDI_ALREADY_CANCELLED = "CFDI already cancelled"
 
 
 class ActionTypes(Enum):
