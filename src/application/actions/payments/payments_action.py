@@ -2066,9 +2066,19 @@ def get_payment_invoice_list(data, context):
             results = repository.get_list_corporate_payments()
             return Ok(results)
     except Exception as e:
-        logger.error(f"get_payment_invoice_list: {e}")
-        return {"error": e}
+        logger.error(f"\nError at get_payment_invoice_list action: {str(e)}\n")
+        return {"error": str(e)}
 
+@register_action("billing-collect.get-all-payments.list.in")
+def get_all_payments_list(data, context):
+    try:
+        with SessionManager() as session_manager:
+            repository = BankDepositRepository( session_manager )
+            results = repository.get_all_payments()
+            return Ok(results)
+    except Exception as e:
+        logger.error(f"\nError at get_all_payments_list action: {str(e)}\n")
+        return {"error": str(e)}
 
 @register_action("billing-collect.get-subsidiaries-names.list.in")
 def get_subsidiaries_names_list(data, context):
@@ -2078,8 +2088,8 @@ def get_subsidiaries_names_list(data, context):
             results = repository.get_list_subsidiaries_names()
             return Ok(results)
     except Exception as e:
-        logger.error(f"get_subsidiaries_name_list: {e}")
-        return {"error": e}
+        logger.error(f"\nError at get_subsidiaries_list action: {str(e)}\n")
+        return {"error": str(e)}
 
 @register_action("billing-collect.update-payments.update.in")
 def update_payments(data, context):
@@ -2092,8 +2102,8 @@ def update_payments(data, context):
             results = repository.update_payments(payments_to_update)
             return Ok(results)
     except Exception as e:
-        logger.error(f"update_payments: {e}")
-        return {"error": e}
+        logger.error(f"\nError at update_payments action: {str(e)}\n")
+        return {"error": str(e)}
 
 @register_action("billing-collect.payment-applied.list.in")
 def get_payment_applied_list(filters, context):
@@ -2123,5 +2133,41 @@ def split_payment(data, context):
             results = repository.split_payment(payments_to_update)
             return Ok(results)
     except Exception as e:
-        logger.error(f"update_payments: {e}")
-        return {"error": e}
+        logger.error(f"\nError at split_payment action: {str(e)}\n")
+        return {"error": str(e)}
+
+@register_action("billing-collect.get-associated-payments.list.in")
+def get_associated_payments(data, context):
+    try:
+        id = data.get("payment_id")
+        with SessionManager() as session_manager:
+            repository = BankDepositRepository(session_manager)
+            results = repository.get_associated_payments(id)
+            return Ok(results)
+    except Exception as e:
+        logger.error(f"\nError at get_associated_payments action: {str(e)}\n")
+        return {"error": str(e)}
+
+@register_action("billing-collect.edit-payment.update.in")
+def edit_payment(data, context):
+    try:
+        payments = data.get("edit_payment_body", [])
+        with SessionManager() as session_manager:
+            repository = BankDepositRepository(session_manager)
+            results = repository.edit_payment(payments)
+            return Ok(results)
+    except Exception as e:
+        logger.error(f"\nError at edit_payment action: {str(e)}\n")
+        return {"error": str(e)}
+
+@register_action("billing-collect.debug-payment.update.in")
+def debug_payment(data, context):
+    try:
+        payment_id = data.get("debug_payment_id")
+        with SessionManager() as session_manager:
+            repository = BankDepositRepository(session_manager)
+            results = repository.debug_payment(payment_id)
+            return Ok(results)
+    except Exception as e:
+        logger.error(f"\nError at debug_payment action: {str(e)}\n")
+        return {"error": str(e)}
