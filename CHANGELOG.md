@@ -1,3 +1,10 @@
+## 0.134.5 (2024-12-27)
+
+### Fix
+
+- Correccion al usar y guardar RI
+- Validar descuento
+
 ## 0.134.4 (2024-12-27)
 
 ### Fix
