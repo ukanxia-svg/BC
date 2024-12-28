@@ -1,3 +1,9 @@
+## 0.134.6 (2024-12-28)
+
+### Fix
+
+- Busqueda de customers con RFC
+
 ## 0.134.5 (2024-12-27)
 
 ### Fix
