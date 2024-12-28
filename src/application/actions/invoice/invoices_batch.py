@@ -768,7 +768,8 @@ def customerCompany(context, row, new_row):
                     )
             if row.get("customers_short_name"):
                 filter_customer = FilterInvoicesBatch(
-                    short_name=row["customers_short_name"]
+                    short_name=row["customers_short_name"],
+                    rfc=row["rfc"]
                 )
                 customer_data = customer_repository.get_customers_data_by_short_name(
                     filter_customer

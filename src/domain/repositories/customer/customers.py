@@ -712,6 +712,7 @@ class CustomerRepository:
         filtered_query = (
             select(final_query)
             .where(final_query.c.clave_corta == filter.short_name)
+            .where(func.replace(final_query.c.rfc, '-', '') == filter.rfc.replace("-", ""))
         )
 
         final_result = self.session_manager.session.execute(filtered_query).fetchall()
