@@ -1,3 +1,9 @@
+## 0.134.7 (2024-12-29)
+
+### Fix
+
+- **ajuste-por-error-en-creacion-incompleta**: creacion icompleta
+
 ## 0.134.6 (2024-12-28)
 
 ### Fix
