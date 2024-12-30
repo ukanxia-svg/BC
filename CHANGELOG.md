@@ -1,3 +1,9 @@
+## 0.135.1 (2024-12-30)
+
+### Fix
+
+- **CU-86dvhqca3_Fix-Promissory-Notes-Automatic_SAMP**: Se cambia el formato para los pagares / se cambiass la referencia en el pagare
+
 ## 0.135.0 (2024-12-30)
 
 ### Feat
