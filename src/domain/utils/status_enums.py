@@ -191,6 +191,7 @@ class PromissoryNote(Enum):
     PARCIALMENTE = ("01905186-4ff0-7ece-84f3-65ab113a7ea7", "PARCIALMENTE")
     TOTALMENTE = ("01905186-a604-74f2-a939-01a45e19b64f", "TOTALMENTE")
     SALDADO = ("01905186-4ff0-7c46-8ff5-e4cb9fe41ac4", "SALDADO")
+    ELIMINADO = ("0193e1a6-cc08-7f4c-aa02-6a175f538fd6", "ELIMINADO")
 
     def __new__(cls, id, descripcion):
         obj = object.__new__(cls)
