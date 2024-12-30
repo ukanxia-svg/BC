@@ -1,3 +1,31 @@
+## 0.135.1 (2024-12-30)
+
+### Fix
+
+- **CU-86dvhqca3_Fix-Promissory-Notes-Automatic_SAMP**: Se cambia el formato para los pagares / se cambiass la referencia en el pagare
+
+## 0.135.0 (2024-12-30)
+
+### Feat
+
+- Funcionalidad de eliminacion de pagares desde replica de datos
+
+### Fix
+
+- Actualizacion de librerias (protobus 4.10.1), (message-handler 1.3.2)
+
+## 0.134.7 (2024-12-29)
+
+### Fix
+
+- **ajuste-por-error-en-creacion-incompleta**: creacion icompleta
+
+## 0.134.6 (2024-12-28)
+
+### Fix
+
+- Busqueda de customers con RFC
+
 ## 0.134.5 (2024-12-27)
 
 ### Fix

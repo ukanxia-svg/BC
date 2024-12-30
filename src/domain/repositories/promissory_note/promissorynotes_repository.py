@@ -994,7 +994,7 @@ class InvoicePromissoryNoteRepository:
                 ePromissoryNote.amount.label("promissory_note_amount"),
                 ePromissoryNote.promissory_note_id.label("promissory_note_id"),
                 ePromissoryNote.created_at.label("promissory_note_created_at"),
-                ePromissoryNote.consecutive.label("promissory_note_consecutive"),
+                ePromissoryNote.reference.label("promissory_note_consecutive"),
             )
             .join(Contract, Contract.contract_id == InvoicePromissoryNote.contract_id)
             .join(Invoices, Invoices.invoice_id == InvoicePromissoryNote.invoice_id)
