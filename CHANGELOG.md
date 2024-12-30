@@ -1,3 +1,13 @@
+## 0.135.0 (2024-12-30)
+
+### Feat
+
+- Funcionalidad de eliminacion de pagares desde replica de datos
+
+### Fix
+
+- Actualizacion de librerias (protobus 4.10.1), (message-handler 1.3.2)
+
 ## 0.134.7 (2024-12-29)
 
 ### Fix
