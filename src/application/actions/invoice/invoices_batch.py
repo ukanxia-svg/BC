@@ -6,7 +6,7 @@ from result import Err, Ok
 from application.actions.custom_action import register_action
 from domain.utils.constants import Subsidiaries, TZ, ErrorCode, OkCode, CatDocumentTypes, CatRegimenfiscalSat
 from domain.entities.invoice.invoices_batch import InvoicesBatch, InvoicesBatchDetail
-from domain.utils.status_enums import Generico, Taxes, rfc_public, PagosCopan
+from domain.utils.status_enums import Generico, Taxes, rfc_public, PagosCopan, Usocfdi
 from uuid_extensions import uuid7
 from infrastructure.session_manager import SessionManager
 from sqlalchemy import update
@@ -512,6 +512,7 @@ def customerData(context, row, new_row, customer_entity):
         new_row["invoice_fixed_data"]["state"] = customer_entity.state
         new_row["invoice_fixed_data"]["street"] = customer_entity.street
         new_row["invoice_fixed_data"]["neighborhood"] = customer_entity.neighborhood
+        new_row["invoice_fixed_data"]["usocfdi_sat"] = row.get("usocfdi_sat")
         if (customer_entity.rfc in rfc_public):
             new_row["invoice_fixed_data"]["cp"] = new_row.get("zip_code_company") if new_row.get("zip_code_company") else ""
             if row.get("gp_periodicidad_sat"):
@@ -529,12 +530,15 @@ def customerData(context, row, new_row, customer_entity):
                 else:
                     logger.info(f"request_id: {context.get('request_id')} - response: No hay datos para periodicidad")
                 try:
-                    if int(row.get("gp_periodicidad_sat", 0)) == 5:
+                    value = row.get("gp_periodicidad_sat", "")
+                    if str(value).isdigit() and int(value) == 5 or "5" in str(value):
                         new_row["invoice_fixed_data"]["cat_regimenfiscal_sat_id"] = CatRegimenfiscalSat.INCORPORACIÓN_FISCAL.value
                         new_row["invoice_fixed_data"]["regimen_fiscal_value"] = "621"
+                        row["cat_regimenfiscal_sat_id"] = CatRegimenfiscalSat.INCORPORACIÓN_FISCAL.value
                     else:
                         new_row["invoice_fixed_data"]["cat_regimenfiscal_sat_id"] = CatRegimenfiscalSat.SIN_OBLIGACIONES_FISCALES.value
                         new_row["invoice_fixed_data"]["regimen_fiscal_value"] = "616"
+                        row["cat_regimenfiscal_sat_id"] = CatRegimenfiscalSat.SIN_OBLIGACIONES_FISCALES.value
                 except ValueError:
                     logger.warning(f"Valor no válido en gp_periodicidad_sat: {row.get('gp_periodicidad_sat')}")
             if row.get("gp_meses_sat"):
@@ -551,6 +555,9 @@ def customerData(context, row, new_row, customer_entity):
             new_row['general_public']['cat_document_type_id'] = CatDocumentTypes.FACTURA.value
             new_row['cat_metodopago_sat_id'] = PagosCopan.UNA_SOLA_EXHIBICION.value
             new_row['metodo_pago_value'] = "PUE"
+            new_row["invoice_fixed_data"]["cat_usocfdi_sat_id"] = Usocfdi.SIN_EFECTOS_FISCALES.value
+            row["cat_usocfdi_id"] = Usocfdi.SIN_EFECTOS_FISCALES.value
+            new_row["invoice_fixed_data"]["usocfdi_sat"] = "S01"
         else:
             new_row["invoice_fixed_data"]["cp"] = customer_entity.zip_code
 
@@ -558,7 +565,6 @@ def customerData(context, row, new_row, customer_entity):
         new_row["invoice_fixed_data"]["indoor_number"] = customer_entity.indoor_number
         new_row["invoice_fixed_data"]["country"] = customer_entity.country
         new_row["invoice_fixed_data"]["country_sat_key"] = customer_entity.sat_key
-        new_row["invoice_fixed_data"]["usocfdi_sat"] = row.get("usocfdi_sat")
         new_row["invoice_fixed_data"]["domicilio"] = ""
 
     return row, new_row
