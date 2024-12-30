@@ -1,4 +1,4 @@
-from sqlalchemy import MetaData, update
+from sqlalchemy import Integer, MetaData, update
 from domain.entities.catalogs.subsidiary_companies import *
 from domain.entities.companies.company import Company, CompanyNames, CompanyNamesRegimen
 from domain.entities.catalogs.cat_series import CatSeries
@@ -443,7 +443,7 @@ class CompanyRepository(BaseRepository):
             .where(SubsidiaryCompanies.subsidiary_id == Subsidiaries.NACIONAL.value, Company.object_status_id == Generico.ACTIVO.value)
         )
         if filter.ri:
-            query = query.where(Company.ri == filter.ri)
+            query = query.where(Company.ri.cast(Integer) == int(filter.ri))
         
         if filter.short_name:
             query = query.where(BusinessAreas.short_name == filter.short_name)

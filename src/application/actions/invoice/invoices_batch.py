@@ -569,7 +569,7 @@ def detailsData(detail, new_detail):
     new_detail["decimals"] = "4"
     new_detail["quantity"] = detail.get("quantity")
     new_detail["clave_unidad_value"] = detail.get("claveunidad_sat")
-    new_detail["discount"] = detail.get("discount")
+    new_detail["discount"] = detail.get("discount") or "0"
     new_detail["producto_servicio_value"] = detail.get("cat_producto_servicio")
     new_detail["unit_price"] = str(round(float(detail.get("unit_price")), 6))
     new_detail["description"] = detail.get("description") 
@@ -759,6 +759,7 @@ def customerCompany(context, row, new_row):
                     row["cat_serie_id"] = company_data.get("cat_serie_id")
                     row["business_area_id"] = company_data.get("business_area_id")
                     new_row["company_id"] = company_data.get("company_id")
+                    new_row["ri"] = company_data.get("ri")
                     new_row["cat_serie_id"] = company_data.get("cat_serie_id")
                     new_row["business_area_id"] = company_data.get("business_area_id")
                     new_row["zip_code_company"] = company_data.get("zip_code")
@@ -767,7 +768,8 @@ def customerCompany(context, row, new_row):
                     )
             if row.get("customers_short_name"):
                 filter_customer = FilterInvoicesBatch(
-                    short_name=row["customers_short_name"]
+                    short_name=row["customers_short_name"],
+                    rfc=row["rfc"]
                 )
                 customer_data = customer_repository.get_customers_data_by_short_name(
                     filter_customer

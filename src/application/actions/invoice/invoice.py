@@ -395,21 +395,17 @@ def process_invoice_data(data, context):
                         )
                     
                     data = data_send(data, data_invoice, data_invoice_details, data_invoice_fixed, tasa_iva)
-
                     logger.info(f"request_id: {context['request_id']} - sending response: {deep_type_to_string(data)}")
-
                     DOMAIN_EVENTS[context["event"]][1]["data"] = deep_type_to_string(data)
-                        
-
                     results.append(f"Invoice created successfully: {str(tracking)}")
 
                 except Exception as e:
-                    raise Exception(
-                                    e
-                                )
+                    raise Exception(e)
 
     except Exception as e:
         results.append(f"Error processing invoice data: {str(e)}")
+        raise Exception(e)
+
 
     return results
 
@@ -828,8 +824,9 @@ def create_data_set_send(
         return electronic_next_val
 
     except Exception as e:
+        logger.info(f"request_id: {context['request_id']} - sending response: {deep_type_to_string(data)}")
         logger.error(f"Unexpected error: {str(e)}", exc_info=True, stack_info=True)
-        return Err(f"Unexpected error: {str(e)}")
+        raise Exception(e)
 
 def import_retained_calculations(amount_retained, type_retained, subtotal):        
     if type_retained.upper() == "MILLAR":

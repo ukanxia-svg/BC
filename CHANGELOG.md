@@ -1,3 +1,34 @@
+## 0.134.7 (2024-12-29)
+
+### Fix
+
+- **ajuste-por-error-en-creacion-incompleta**: creacion icompleta
+
+## 0.134.6 (2024-12-28)
+
+### Fix
+
+- Busqueda de customers con RFC
+
+## 0.134.5 (2024-12-27)
+
+### Fix
+
+- Correccion al usar y guardar RI
+- Validar descuento
+
+## 0.134.4 (2024-12-27)
+
+### Fix
+
+- Quitar ceros a ri para batch billing
+
+## 0.134.3 (2024-12-27)
+
+### Refactor
+
+- **filtros-notas-de-crédito**: se refactorizan los filtros de notas de crédito
+
 ## 0.134.2 (2024-12-27)
 
 ### Fix
