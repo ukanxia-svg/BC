@@ -394,8 +394,8 @@ def defaultInvoiceJson(new_row):
 
 def validateDetail(detail):
     columns = {
-        "clave_unidad_value": "Clve de unidad",
-        "producto_servicio_value": "producto_servicio",
+        "cat_claveunidad_sat_id": "Calve de unidad",
+        "cat_producto_servicio_id": "producto_servicio",
     }
 
     detail = popEmpty(detail)
