@@ -1,3 +1,9 @@
+## 0.135.6 (2024-12-31)
+
+### Fix
+
+- **CU_Fix-Limite-Aplicación-Pago-Factura_SAMP**: Se cambia el limite de margen de montos para la aplicación Pago Factura
+
 ## 0.135.5 (2024-12-31)
 
 ### Fix
