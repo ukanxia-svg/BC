@@ -1,3 +1,9 @@
+## 0.135.3 (2024-12-31)
+
+### Fix
+
+- Validacion de medida y producto
+
 ## 0.135.2 (2024-12-30)
 
 ### Fix
