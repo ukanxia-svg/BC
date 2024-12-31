@@ -241,9 +241,9 @@ def invoice_batch_get_ids(data, context):
                             new_row["invoice_details"].append(new_detail)
                             invoices_batch_detail = InvoicesBatchDetail(**detail)
                             session_manager.session.merge(invoices_batch_detail)
-                    new_row["subTotal"] = str(round(subtotal, 6))
+                    new_row["subTotal"] = str(truncate(subtotal, 6))
                     ivaAmount = subtotal * iva_tax_number
-                    new_row["total"] = str(round((subtotal + ivaAmount), 6))
+                    new_row["total"] = str(truncate((subtotal + ivaAmount), 6))
                     new_row["discount"] = str(total_discount)
                     new_row["invoice_fixed_data"], msjError = validateFixed(
                         new_row.get("invoice_fixed_data", {})
@@ -577,7 +577,7 @@ def detailsData(detail, new_detail):
     new_detail["clave_unidad_value"] = detail.get("claveunidad_sat")
     new_detail["discount"] = detail.get("discount") or "0"
     new_detail["producto_servicio_value"] = detail.get("cat_producto_servicio")
-    new_detail["unit_price"] = str(round(float(detail.get("unit_price")), 6))
+    new_detail["unit_price"] = str(truncate(float(detail.get("unit_price")), 6))
     new_detail["description"] = detail.get("description") 
 
     return new_detail
@@ -587,7 +587,7 @@ def calculateTotal(detail):
     unit_price = float(detail.get("unit_price", 0.0))
     discount = float(detail.get("discount", 0.0))
     subtotal = (quantity * unit_price) - discount
-    detail["subtotal"] = round(subtotal, 6)
+    detail["subtotal"] = float(truncate(subtotal, 6))
 
     return detail, subtotal, discount
 
@@ -844,3 +844,11 @@ def getContracts(context, row, new_row):
             val = " (No hay contrato) "
 
         return row, new_row, val
+
+def truncate(f, n):
+    '''Truncates/pads a float f to n decimal places without rounding'''
+    s = '{}'.format(f)
+    if 'e' in s or 'E' in s:
+        return '{0:.{1}f}'.format(f, n)
+    i, p, d = s.partition('.')
+    return '.'.join([i, (d+'0'*n)[:n]])
