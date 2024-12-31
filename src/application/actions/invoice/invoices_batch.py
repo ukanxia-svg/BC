@@ -36,6 +36,7 @@ from domain.repositories.electronic_postmark.electronic_postmark import (
 from application.actions.invoice.invoice import process_invoice_data
 from domain.repositories.Contract.contract import ContractRepository
 from application.actions.invoice.invoice import validate_balance_contract
+from decimal import Decimal, ROUND_DOWN
 
 import logging
 
@@ -191,7 +192,7 @@ def invoice_batch_get_ids(data, context):
                     row, new_row = customerCompany(context, row, new_row)
                     subtotal = 0
                     total_discount = 0
-                    iva_tax_number = float(row.get("iva_tax_number", 0.0))
+                    iva_tax_number = Decimal(row.get("iva_tax_number", 0.0))
                     for detail in row.get("batchinvoicedetaildata", []):
                         if detail:
                             new_detail = {}
@@ -577,17 +578,17 @@ def detailsData(detail, new_detail):
     new_detail["clave_unidad_value"] = detail.get("claveunidad_sat")
     new_detail["discount"] = detail.get("discount") or "0"
     new_detail["producto_servicio_value"] = detail.get("cat_producto_servicio")
-    new_detail["unit_price"] = str(truncate(float(detail.get("unit_price")), 6))
+    new_detail["unit_price"] = str(truncate(Decimal(detail.get("unit_price")), 6))
     new_detail["description"] = detail.get("description") 
 
     return new_detail
 
 def calculateTotal(detail):
     quantity = int(detail.get("quantity", 0))
-    unit_price = float(detail.get("unit_price", 0.0))
-    discount = float(detail.get("discount", 0.0))
+    unit_price = Decimal(detail.get("unit_price", 0.0))
+    discount = Decimal(detail.get("discount", 0.0))
     subtotal = (quantity * unit_price) - discount
-    detail["subtotal"] = float(truncate(subtotal, 6))
+    detail["subtotal"] = Decimal(truncate(subtotal, 6))
 
     return detail, subtotal, discount
 
@@ -845,10 +846,10 @@ def getContracts(context, row, new_row):
 
         return row, new_row, val
 
-def truncate(f, n):
-    '''Truncates/pads a float f to n decimal places without rounding'''
-    s = '{}'.format(f)
-    if 'e' in s or 'E' in s:
-        return '{0:.{1}f}'.format(f, n)
-    i, p, d = s.partition('.')
-    return '.'.join([i, (d+'0'*n)[:n]])
+
+def truncate(value, n):
+    '''Truncates/pads a Decimal value to n decimal places without rounding'''
+    if not isinstance(value, Decimal):
+        value = Decimal(str(value))  # Convertir a Decimal si no lo es
+    quantize_str = '1.' + '0' * n  # Crear el formato para los decimales
+    return value.quantize(Decimal(quantize_str), rounding=ROUND_DOWN)
