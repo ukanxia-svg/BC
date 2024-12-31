@@ -151,9 +151,9 @@ class CreditNoteRepository:
             company_ids_list = [company_id.strip() for company_id in filter.company_id.split(",")]
             query = query.where(CreditNote.company_id.in_(company_ids_list))
         if filter.credit_note_folio_start:
-            query = query.where(CreditNoteFixedData.formatted_folio >= filter.credit_note_folio_start)
+            query = query.where(ElectronicPostmark.tracking_folio >= int(filter.credit_note_folio_start))
         if filter.credit_note_folio_end:
-            query = query.where(CreditNoteFixedData.formatted_folio <= filter.credit_note_folio_end)
+            query = query.where(ElectronicPostmark.tracking_folio <= int(filter.credit_note_folio_end))
         if filter.date_init:
             date = datetime.strptime(filter.date_init, "%d/%m/%Y").date()
             query = query.where(CreditNote.credit_note_date >= date)
