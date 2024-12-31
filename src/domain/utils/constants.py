@@ -18,7 +18,6 @@ class Order(Enum):
     ASC = 1
     DESC = 0
 
-
 class CatDocumentTypes(Enum):
     FACTURA = "019051c3-b390-7e3a-bf88-1eb4b8bd424d"
     NOTA_DE_CREDITO = "019051c3-b390-7c16-b831-b7bd3c09d360"
@@ -53,11 +52,9 @@ class ErrorCode(Enum):
     MISSING_UUID_POSTMARK = 'Missing uuid_postmark attribute'
     CFDI_ALREADY_CANCELLED = "CFDI already cancelled"
 
-
 class ActionTypes(Enum):
     CREDIT_NOTES_SEARCH = "credit_notes_search"
     CFDI_RELATIONSHIP_SEARCH = "cfdi_relationship_search"
-
 
 class Catalogs(Enum):
     CAT_INVOICE_TYPES = "CatInvoicingTypes"
@@ -91,7 +88,6 @@ class Catalogs(Enum):
     CAT_SUBSIDIARY_INVOICE_TYPES = "SubsidiaryInvoiceTypes"
     CAT_WEEKS = 'CatWeeks'
 
-
 INVOICE_STATUS_CREATED = "219f527d-e27a-4453-bd06-8bf12fa04e39"
 
 """ GAVV
@@ -122,7 +118,6 @@ REQUIRED_PAYMENT_FIELDS = [
 SIZES_PER_PAGE = [10, 50, 100, 200]
 FILTERS_PAYMENT_INVOICE = ["page", "per_page"]
 
-
 class DecimalsLimits(Enum):
 
     LEFT_LIMIT_ALLOWED = float("-0.001")
@@ -133,12 +128,10 @@ class DecimalsLimits(Enum):
 
     NUMBER_FOR_RETENTION = float("0.05")
 
-
 class CatTypeTaxes(Enum):
     IEPS_TAX_ID = "018fa26e-64d4-724c-b82a-364ff6ec3ee2"
     IVA_RETENIDO_TAX_ID = "018ef8ab-ad43-7d2c-a3a7-860a065c77d2"
     IVA_TAX_ID = "018ef8ab-ad43-77a9-8b3d-d9c4536e50f9"
-
 
 @unique
 class Subsidiaries(Enum):
@@ -150,11 +143,9 @@ class Subsidiaries(Enum):
         obj.descripcion = descripcion
         return obj
 
-
 WITHOUT_FOLIO = "S/F"
 
 WITHOUT_CONTRACT = "S/C"
-
 
 @unique
 class CatConversionType(Enum):
@@ -174,3 +165,8 @@ class CatRegimenfiscalSat(Enum):
         obj._value_ = id
         obj.descripcion = descripcion
         return obj
+    
+@unique
+class OperationType(Enum):
+    ALTA = "ALTA"
+    BAJA = "BAJA"
