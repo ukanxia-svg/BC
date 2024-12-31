@@ -1,3 +1,15 @@
+## 0.135.5 (2024-12-31)
+
+### Fix
+
+- Cambiar float por decimal
+
+## 0.135.4 (2024-12-31)
+
+### Fix
+
+- truncar decimales
+
 ## 0.135.3 (2024-12-31)
 
 ### Fix
