@@ -36,9 +36,9 @@ def update_electronic_postmark(data, context):
                             if contract_id:
                                 contract_balance.update_paid_billing_amount_contract(
                                                     {
-                                                        "contract_id": contract_id,
+                                                        "contract_id": (contract_id[0]),
                                                         "column": "invoiced_amount",
-                                                        "new_amount":  contract_balance.paid_amount_contract(contract_id)
+                                                        "new_amount":  contract_balance.billed_amount_contract(contract_id[0])
                                                     }
                                                 )
                             
@@ -47,9 +47,9 @@ def update_electronic_postmark(data, context):
                             if contract_id: 
                                 contract_balance.update_paid_billing_amount_contract(
                                                     {
-                                                        "contract_id": contract_id,
+                                                        "contract_id": contract_id[0],
                                                         "column": "paid_amount",
-                                                        "new_amount":  contract_balance.paid_amount_contract(contract_id)
+                                                        "new_amount":  contract_balance.paid_amount_contract(contract_id[0])
                                                     }
                                                 )
 

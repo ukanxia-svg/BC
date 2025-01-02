@@ -1,4 +1,5 @@
 import logging
+import pendulum
 from sqlalchemy import update
 from sqlmodel import and_, or_, select, func
 from domain.entities.contracts.contracts import Contract
@@ -15,7 +16,7 @@ from domain.entities.models import PaymentInvoice
 from domain.utils.response_message import ErrorMessage
 from domain.utils.status_enums import Facturas, NotasDeCredito
 from infrastructure.session_manager import SessionManager
-from domain.utils.constants import Subsidiaries
+from domain.utils.constants import TZ, Subsidiaries
 from domain.utils.status_enums import StatusContracts
 
 logger = logging.getLogger(__name__)
@@ -309,7 +310,7 @@ class ContractRepository:
 
         amount_credit_note_query = (
             select(
-                func.coalesce((func.sum(CreditNoteInvoice.total_related)), 0)
+                func.coalesce((func.sum(CreditNoteInvoice.subtotal_related)), 0)
             )
             .join(Invoices, and_(Invoices.invoice_id == CreditNoteInvoice.invoice_id, Invoices.object_status_id.notin_([Facturas.CANCELADO.value])))
             .join(CreditNote, and_(CreditNote.credit_note_id ==  CreditNoteInvoice.credit_note_id, CreditNote.object_status_id.notin_([NotasDeCredito.CANCELADO.value])))
@@ -339,6 +340,8 @@ class ContractRepository:
             else:
                 contract_balance_row.payment_amount = filters_contracts.get("new_amount")
 
+            contract_balance_row.updated_by = filters_contracts.get("user")
+            contract_balance_row.updated_at = pendulum.now(tz=TZ)
             session_manager.add(contract_balance_row)
 
     def get_contracts_invoice_id(self, invoice_id):
