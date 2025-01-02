@@ -446,7 +446,7 @@ class CompanyRepository(BaseRepository):
             query = query.where(Company.ri.cast(Integer) == int(filter.ri))
         
         if filter.short_name:
-            query = query.where(BusinessAreas.short_name == filter.short_name)
+            query = query.where(or_(BusinessAreas.short_name == filter.short_name, BusinessAreas.name == filter.short_name))
 
         if filter.cat_series:
             query = query.where(CatSeries.short_name == filter.cat_series)

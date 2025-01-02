@@ -276,3 +276,13 @@ class StatusContracts(Enum):
         obj._value_ = id
         obj.descripcion = descripcion
         return obj
+    
+@unique
+class Usocfdi(Enum):
+    SIN_EFECTOS_FISCALES = ("01905be0-bdf1-76f1-87dc-07ff4d8ab268", "SIN_EFECTOS_FISCALES")
+
+    def __new__(cls, id, descripcion):
+        obj = object.__new__(cls)
+        obj._value_ = id
+        obj.descripcion = descripcion
+        return obj

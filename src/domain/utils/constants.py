@@ -120,8 +120,8 @@ FILTERS_PAYMENT_INVOICE = ["page", "per_page"]
 
 class DecimalsLimits(Enum):
 
-    LEFT_LIMIT_ALLOWED = float("-0.001")
-    RIGHT_LIMIT_ALLOWED = float("0.001")
+    LEFT_LIMIT_ALLOWED = float("-0.5")
+    RIGHT_LIMIT_ALLOWED = float("0.5")
 
     LEFT_LIMIT_ALLOWED_FOR_EXCHANGE_RATE = float("-0.5")
     RIGHT_LIMIT_ALLOWED_FOR_EXCHANGE_RATE = float("0.5")

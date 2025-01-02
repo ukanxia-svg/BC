@@ -6,7 +6,7 @@ from result import Err, Ok
 from application.actions.custom_action import register_action
 from domain.utils.constants import Subsidiaries, TZ, ErrorCode, OkCode, CatDocumentTypes, CatRegimenfiscalSat
 from domain.entities.invoice.invoices_batch import InvoicesBatch, InvoicesBatchDetail
-from domain.utils.status_enums import Generico, Taxes, rfc_public, PagosCopan
+from domain.utils.status_enums import Generico, Taxes, rfc_public, PagosCopan, Usocfdi
 from uuid_extensions import uuid7
 from infrastructure.session_manager import SessionManager
 from sqlalchemy import update
@@ -36,6 +36,7 @@ from domain.repositories.electronic_postmark.electronic_postmark import (
 from application.actions.invoice.invoice import process_invoice_data
 from domain.repositories.Contract.contract import ContractRepository
 from application.actions.invoice.invoice import validate_balance_contract
+from decimal import Decimal, ROUND_DOWN
 
 import logging
 
@@ -191,7 +192,7 @@ def invoice_batch_get_ids(data, context):
                     row, new_row = customerCompany(context, row, new_row)
                     subtotal = 0
                     total_discount = 0
-                    iva_tax_number = float(row.get("iva_tax_number", 0.0))
+                    iva_tax_number = Decimal(row.get("iva_tax_number", 0.0))
                     for detail in row.get("batchinvoicedetaildata", []):
                         if detail:
                             new_detail = {}
@@ -241,9 +242,9 @@ def invoice_batch_get_ids(data, context):
                             new_row["invoice_details"].append(new_detail)
                             invoices_batch_detail = InvoicesBatchDetail(**detail)
                             session_manager.session.merge(invoices_batch_detail)
-                    new_row["subTotal"] = str(round(subtotal, 6))
+                    new_row["subTotal"] = str(truncate(subtotal, 6))
                     ivaAmount = subtotal * iva_tax_number
-                    new_row["total"] = str(round((subtotal + ivaAmount), 6))
+                    new_row["total"] = str(truncate((subtotal + ivaAmount), 6))
                     new_row["discount"] = str(total_discount)
                     new_row["invoice_fixed_data"], msjError = validateFixed(
                         new_row.get("invoice_fixed_data", {})
@@ -394,8 +395,8 @@ def defaultInvoiceJson(new_row):
 
 def validateDetail(detail):
     columns = {
-        "clave_unidad_value": "Clve de unidad",
-        "producto_servicio_value": "producto_servicio",
+        "cat_claveunidad_sat_id": "Calve de unidad",
+        "cat_producto_servicio_id": "producto_servicio",
     }
 
     detail = popEmpty(detail)
@@ -512,6 +513,7 @@ def customerData(context, row, new_row, customer_entity):
         new_row["invoice_fixed_data"]["state"] = customer_entity.state
         new_row["invoice_fixed_data"]["street"] = customer_entity.street
         new_row["invoice_fixed_data"]["neighborhood"] = customer_entity.neighborhood
+        new_row["invoice_fixed_data"]["usocfdi_sat"] = row.get("usocfdi_sat")
         if (customer_entity.rfc in rfc_public):
             new_row["invoice_fixed_data"]["cp"] = new_row.get("zip_code_company") if new_row.get("zip_code_company") else ""
             if row.get("gp_periodicidad_sat"):
@@ -529,12 +531,15 @@ def customerData(context, row, new_row, customer_entity):
                 else:
                     logger.info(f"request_id: {context.get('request_id')} - response: No hay datos para periodicidad")
                 try:
-                    if int(row.get("gp_periodicidad_sat", 0)) == 5:
+                    value = row.get("gp_periodicidad_sat", "")
+                    if str(value).isdigit() and int(value) == 5 or "5" in str(value):
                         new_row["invoice_fixed_data"]["cat_regimenfiscal_sat_id"] = CatRegimenfiscalSat.INCORPORACIÓN_FISCAL.value
                         new_row["invoice_fixed_data"]["regimen_fiscal_value"] = "621"
+                        row["cat_regimenfiscal_sat_id"] = CatRegimenfiscalSat.INCORPORACIÓN_FISCAL.value
                     else:
                         new_row["invoice_fixed_data"]["cat_regimenfiscal_sat_id"] = CatRegimenfiscalSat.SIN_OBLIGACIONES_FISCALES.value
                         new_row["invoice_fixed_data"]["regimen_fiscal_value"] = "616"
+                        row["cat_regimenfiscal_sat_id"] = CatRegimenfiscalSat.SIN_OBLIGACIONES_FISCALES.value
                 except ValueError:
                     logger.warning(f"Valor no válido en gp_periodicidad_sat: {row.get('gp_periodicidad_sat')}")
             if row.get("gp_meses_sat"):
@@ -551,6 +556,9 @@ def customerData(context, row, new_row, customer_entity):
             new_row['general_public']['cat_document_type_id'] = CatDocumentTypes.FACTURA.value
             new_row['cat_metodopago_sat_id'] = PagosCopan.UNA_SOLA_EXHIBICION.value
             new_row['metodo_pago_value'] = "PUE"
+            new_row["invoice_fixed_data"]["cat_usocfdi_sat_id"] = Usocfdi.SIN_EFECTOS_FISCALES.value
+            row["cat_usocfdi_id"] = Usocfdi.SIN_EFECTOS_FISCALES.value
+            new_row["invoice_fixed_data"]["usocfdi_sat"] = "S01"
         else:
             new_row["invoice_fixed_data"]["cp"] = customer_entity.zip_code
 
@@ -558,7 +566,6 @@ def customerData(context, row, new_row, customer_entity):
         new_row["invoice_fixed_data"]["indoor_number"] = customer_entity.indoor_number
         new_row["invoice_fixed_data"]["country"] = customer_entity.country
         new_row["invoice_fixed_data"]["country_sat_key"] = customer_entity.sat_key
-        new_row["invoice_fixed_data"]["usocfdi_sat"] = row.get("usocfdi_sat")
         new_row["invoice_fixed_data"]["domicilio"] = ""
 
     return row, new_row
@@ -571,17 +578,17 @@ def detailsData(detail, new_detail):
     new_detail["clave_unidad_value"] = detail.get("claveunidad_sat")
     new_detail["discount"] = detail.get("discount") or "0"
     new_detail["producto_servicio_value"] = detail.get("cat_producto_servicio")
-    new_detail["unit_price"] = str(round(float(detail.get("unit_price")), 6))
+    new_detail["unit_price"] = str(truncate(Decimal(detail.get("unit_price")), 6))
     new_detail["description"] = detail.get("description") 
 
     return new_detail
 
 def calculateTotal(detail):
     quantity = int(detail.get("quantity", 0))
-    unit_price = float(detail.get("unit_price", 0.0))
-    discount = float(detail.get("discount", 0.0))
+    unit_price = Decimal(detail.get("unit_price", 0.0))
+    discount = Decimal(detail.get("discount", 0.0))
     subtotal = (quantity * unit_price) - discount
-    detail["subtotal"] = round(subtotal, 6)
+    detail["subtotal"] = Decimal(truncate(subtotal, 6))
 
     return detail, subtotal, discount
 
@@ -838,3 +845,11 @@ def getContracts(context, row, new_row):
             val = " (No hay contrato) "
 
         return row, new_row, val
+
+
+def truncate(value, n):
+    '''Truncates/pads a Decimal value to n decimal places without rounding'''
+    if not isinstance(value, Decimal):
+        value = Decimal(str(value))  # Convertir a Decimal si no lo es
+    quantize_str = '1.' + '0' * n  # Crear el formato para los decimales
+    return value.quantize(Decimal(quantize_str), rounding=ROUND_DOWN)

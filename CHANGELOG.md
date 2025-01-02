@@ -1,3 +1,42 @@
+## 0.135.7 (2024-12-31)
+
+### Fix
+
+- **espacio**: se pone espacio
+- **stacio**: se quita espacio
+- **espacio**: se agrega espacio
+- **86dvj5jn7**: rango de folios
+
+## 0.135.6 (2024-12-31)
+
+### Fix
+
+- **CU_Fix-Limite-Aplicación-Pago-Factura_SAMP**: Se cambia el limite de margen de montos para la aplicación Pago Factura
+
+## 0.135.5 (2024-12-31)
+
+### Fix
+
+- Cambiar float por decimal
+
+## 0.135.4 (2024-12-31)
+
+### Fix
+
+- truncar decimales
+
+## 0.135.3 (2024-12-31)
+
+### Fix
+
+- Validacion de medida y producto
+
+## 0.135.2 (2024-12-30)
+
+### Fix
+
+- Correccion de usoCFDI
+
 ## 0.135.1 (2024-12-30)
 
 ### Fix
