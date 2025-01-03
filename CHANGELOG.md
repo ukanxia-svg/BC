@@ -1,3 +1,11 @@
+## 0.135.8 (2025-01-03)
+
+### Fix
+
+- **CU-86dvjahyr_Liberacion-saldo-Cacenlar-factura_SAMP**: Se añadel los campos de actualñizacion a balance_contracts
+- **CU-86dvjahyr_Liberacion-saldo-Cacenlar-factura_SAMP**: Ajuste liberación de saldo Cancelación de Documentos (Facturas/NotasdeCredito)
+- **CU-86dvjahyr_Liberacion-saldo-Cacenlar-factura_SAMP**: Liberacion de saldo en envio a cancelacion
+
 ## 0.135.7 (2024-12-31)
 
 ### Fix
