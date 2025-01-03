@@ -712,16 +712,16 @@ class RelationshipPaymentInvoiceRepository:
         if _filterpaymentinvoice.company_id != None:
 
             if _filterpaymentinvoice.society == SOCIETY_DEFAULT:
-                stmt_payments = stmt_payments.where(
+                stmt_invoices = stmt_invoices.where(
                     or_(
                         SubsidiaryCompanies.company_id == _filterpaymentinvoice.company_id,
                         SubsidiaryCompanies.society == _filterpaymentinvoice.society
                     )
                 )
-
-            stmt_invoices = stmt_invoices.where(
-                Invoice.company_id == _filterpaymentinvoice.company_id
-            )
+            else: 
+                stmt_invoices = stmt_invoices.where(
+                    Invoice.company_id == _filterpaymentinvoice.company_id
+                )
 
         if _filterpaymentinvoice.customer_integration_id:
              stmt_invoices = stmt_invoices.where(
