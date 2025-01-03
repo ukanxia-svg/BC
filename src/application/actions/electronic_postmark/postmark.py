@@ -3,8 +3,9 @@ from venv import logger
 from application.actions.custom_action import register_action
 from application.events_manager import DOMAIN_EVENTS
 from domain.entities.electronic_postmark.electronic_postmark_entities import ElectronicDocumentPostmarked
+from domain.repositories.Contract.contract import ContractRepository
 from domain.repositories.electronic_postmark.electronic_postmark import ElectronicPostmarkRepository
-from domain.utils.constants import ErrorCode
+from domain.utils.constants import CatDocumentTypes, ErrorCode, OperationType
 from domain.utils.data_sanitization_utils import deep_type_to_string
 from infrastructure.session_manager import SessionManager
 from domain.entities.invoice.electronic_postmark import ElectronicPostmark
@@ -26,6 +27,42 @@ def update_electronic_postmark(data, context):
                 data.get("folio"),
                 user
                 )
+
+                if data.get("error") is None:
+                    contract_balance =  ContractRepository(session_manager)
+                    if data.get("operation_type") == OperationType.BAJA.value:
+                        if data.get("cat_document_type_id") == CatDocumentTypes.FACTURA.value:
+                            contract_id = contract_balance.get_contracts_invoice_id(data.get("cfdi_id"))
+                            if contract_id:
+                                contract_balance.update_paid_billing_amount_contract(
+                                                    {
+                                                        "contract_id": (contract_id[0]),
+                                                        "column": "invoiced_amount",
+                                                        "new_amount":  contract_balance.billed_amount_contract(contract_id[0]),
+                                                        "user": context.get("email")
+                                                    }
+                                                )
+                            
+                        elif data.get("cat_document_type_id") == CatDocumentTypes.NOTA_DE_CREDITO.value:
+                            contract_id = contract_balance.get_contracts_credit_note_id(data.get("cfdi_id"))
+                            if contract_id: 
+                                contract_balance.update_paid_billing_amount_contract(
+                                                    {
+                                                        "contract_id": (contract_id[0]),
+                                                        "column": "invoiced_amount",
+                                                        "new_amount":  contract_balance.billed_amount_contract(contract_id[0]),
+                                                        "user": context.get("email")
+                                                    }
+                                                )
+                                
+                                contract_balance.update_paid_billing_amount_contract(
+                                                    {
+                                                        "contract_id": contract_id[0],
+                                                        "column": "paid_amount",
+                                                        "new_amount":  contract_balance.paid_amount_contract(contract_id[0]),
+                                                        "user": context.get("email")
+                                                    }
+                                                )
 
                 return data_for_event_domain(data, session_manager)
             

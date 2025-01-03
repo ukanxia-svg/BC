@@ -269,3 +269,4 @@ class FilterInvoicesBatch(BaseModel):
     short_name: Optional[str] = Field(default=None)
     ri: Optional[str] = Field(default=None)
     cat_series: Optional[str] = Field(default=None)
+    rfc: Optional[str] = Field(default=None)
