@@ -673,7 +673,8 @@ def create_relationship_payment_invoice(payload_data, context):
                                                 {
                                                     "contract_id": contract_id,
                                                     "column": "paid_amount",
-                                                    "new_amount":  contract_balance.paid_amount_contract(contract_id)
+                                                    "new_amount":  contract_balance.paid_amount_contract(contract_id),
+                                                    "user": context["email"]
                                                 }
                                             )
                                     
@@ -1056,7 +1057,8 @@ def create_relationship_payment_invoice(payload_data, context):
                                                 {
                                                     "contract_id": contract_id,
                                                     "column": "paid_amount",
-                                                    "new_amount":  contract_balance.paid_amount_contract(contract_id)
+                                                    "new_amount":  contract_balance.paid_amount_contract(contract_id),
+                                                    "user": context["email"]
                                                 }
                                             )
                                     
@@ -1816,7 +1818,8 @@ def delete_relationship_payment_invoice(data, context):
                             {
                                 "contract_id": contract_id,
                                 "column": "paid_amount",
-                                "new_amount": contract_balance.paid_amount_contract(contract_id)
+                                "new_amount": contract_balance.paid_amount_contract(contract_id),
+                                "user": context["email"]
                             }
                         )
                 except Exception as e:

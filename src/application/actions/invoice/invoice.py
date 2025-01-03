@@ -318,9 +318,8 @@ def process_invoice_data(data, context):
                                         {
                                             "column": "invoiced_amount",
                                             "contract_id": contract_id,
-                                            "new_amount": contract_repository.billed_amount_contract(
-                                                contract_id
-                                            ),
+                                            "new_amount": contract_repository.billed_amount_contract(contract_id),
+                                            "user": email
                                         }
                                     )
                                 except Exception as e:
@@ -1362,7 +1361,8 @@ def force_cancel_document(data, context):
                             {
                                 "contract_id": contract_id,
                                 "column": "invoiced_amount",
-                                "new_amount": contracts.billed_amount_contract(contract_id)
+                                "new_amount": contracts.billed_amount_contract(contract_id),
+                                "user": context["email"]
                             }
                         )
                 except Exception as e:
@@ -1382,7 +1382,8 @@ def force_cancel_document(data, context):
                             {
                                 "contract_id": contract_id,
                                 "column": "invoiced_amount",
-                                "new_amount": contracts.billed_amount_contract(contract_id)
+                                "new_amount": contracts.billed_amount_contract(contract_id),
+                                "user": context["email"]
                             }
                         )
 
@@ -1390,7 +1391,8 @@ def force_cancel_document(data, context):
                             {
                                 "contract_id": contract_id,
                                 "column": "paid_amount",
-                                "new_amount": contracts.paid_amount_contract(contract_id)
+                                "new_amount": contracts.paid_amount_contract(contract_id),
+                                "user": context["email"]
                             }
                         )
                 except Exception as e:
