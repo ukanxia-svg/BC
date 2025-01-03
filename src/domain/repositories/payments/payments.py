@@ -1,7 +1,7 @@
 # from fastapi import Query
 from math import ceil
 import uuid
-from sqlmodel import extract, select, func, text, asc, desc, and_
+from sqlmodel import extract, or_, select, func, text, asc, desc, and_
 from domain.entities.catalogs.cat_formapago_sat import CatFormaPagoSat
 from domain.entities.catalogs.cat_moneda_sat import CatMonedaSat
 from domain.entities.catalogs.cat_status import CatStatus
@@ -35,7 +35,7 @@ from domain.utils.data_sanitization_utils import formattedStartEndDate
 from domain.utils.paginate import paginate
 from domain.utils.requests import RequestRPaymentInvoice
 import logging
-from domain.utils.constants import MAX_ROWS, TZ, WITHOUT_FOLIO, WITHOUT_CONTRACT
+from domain.utils.constants import MAX_ROWS, TZ, WITHOUT_FOLIO, WITHOUT_CONTRACT, SOCIETY_DEFAULT
 from sqlalchemy import Boolean
 from domain.utils.responses import PaginationTest
 from domain.utils.status_enums import Facturas, Generico, Pagos
@@ -652,7 +652,12 @@ class RelationshipPaymentInvoiceRepository:
                 ),
             )
             .select_from(Invoice)
-            .join(Company, Invoice.company_id == Company.company_id, isouter=True)
+            .join(Company, Invoice.company_id == Company.company_id)
+            .join(SubsidiaryCompanies, 
+                  and_(SubsidiaryCompanies.company_id == Company.company_id, 
+                       SubsidiaryCompanies.subsidiary_id == Invoice.subsidiary_id
+                    )
+                    , isouter=True)
             .join(
                 CatTaxes, Invoice.iva_cat_taxes_id == CatTaxes.cat_tax_id, isouter=True
             )
@@ -705,6 +710,14 @@ class RelationshipPaymentInvoiceRepository:
         )
 
         if _filterpaymentinvoice.company_id != None:
+
+            if _filterpaymentinvoice.society == SOCIETY_DEFAULT:
+                stmt_payments = stmt_payments.where(
+                    or_(
+                        SubsidiaryCompanies.company_id == _filterpaymentinvoice.company_id,
+                        SubsidiaryCompanies.society == _filterpaymentinvoice.society
+                    )
+                )
 
             stmt_invoices = stmt_invoices.where(
                 Invoice.company_id == _filterpaymentinvoice.company_id
@@ -876,9 +889,7 @@ class RelationshipPaymentInvoiceRepository:
 
         if _filterpaymentinvoice.company_id != None:
 
-            stmt_payments = stmt_payments.where(
-                Payment.company_id == _filterpaymentinvoice.company_id
-            )
+            stmt_payments = stmt_payments.where(Payment.company_id == _filterpaymentinvoice.company_id)
 
         if _filterpaymentinvoice.customer_integration_id:
             stmt_payments = stmt_payments.where(
