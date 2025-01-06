@@ -1,3 +1,131 @@
+## 0.135.8 (2025-01-03)
+
+### Fix
+
+- **CU-86dvjahyr_Liberacion-saldo-Cacenlar-factura_SAMP**: Se añadel los campos de actualñizacion a balance_contracts
+- **CU-86dvjahyr_Liberacion-saldo-Cacenlar-factura_SAMP**: Ajuste liberación de saldo Cancelación de Documentos (Facturas/NotasdeCredito)
+- **CU-86dvjahyr_Liberacion-saldo-Cacenlar-factura_SAMP**: Liberacion de saldo en envio a cancelacion
+
+## 0.135.7 (2024-12-31)
+
+### Fix
+
+- **espacio**: se pone espacio
+- **stacio**: se quita espacio
+- **espacio**: se agrega espacio
+- **86dvj5jn7**: rango de folios
+
+## 0.135.6 (2024-12-31)
+
+### Fix
+
+- **CU_Fix-Limite-Aplicación-Pago-Factura_SAMP**: Se cambia el limite de margen de montos para la aplicación Pago Factura
+
+## 0.135.5 (2024-12-31)
+
+### Fix
+
+- Cambiar float por decimal
+
+## 0.135.4 (2024-12-31)
+
+### Fix
+
+- truncar decimales
+
+## 0.135.3 (2024-12-31)
+
+### Fix
+
+- Validacion de medida y producto
+
+## 0.135.2 (2024-12-30)
+
+### Fix
+
+- Correccion de usoCFDI
+
+## 0.135.1 (2024-12-30)
+
+### Fix
+
+- **CU-86dvhqca3_Fix-Promissory-Notes-Automatic_SAMP**: Se cambia el formato para los pagares / se cambiass la referencia en el pagare
+
+## 0.135.0 (2024-12-30)
+
+### Feat
+
+- Funcionalidad de eliminacion de pagares desde replica de datos
+
+### Fix
+
+- Actualizacion de librerias (protobus 4.10.1), (message-handler 1.3.2)
+
+## 0.134.7 (2024-12-29)
+
+### Fix
+
+- **ajuste-por-error-en-creacion-incompleta**: creacion icompleta
+
+## 0.134.6 (2024-12-28)
+
+### Fix
+
+- Busqueda de customers con RFC
+
+## 0.134.5 (2024-12-27)
+
+### Fix
+
+- Correccion al usar y guardar RI
+- Validar descuento
+
+## 0.134.4 (2024-12-27)
+
+### Fix
+
+- Quitar ceros a ri para batch billing
+
+## 0.134.3 (2024-12-27)
+
+### Refactor
+
+- **filtros-notas-de-crédito**: se refactorizan los filtros de notas de crédito
+
+## 0.134.2 (2024-12-27)
+
+### Fix
+
+- **Bugs-en-la-sustitucion**: de cancelacion
+
+## 0.134.1 (2024-12-27)
+
+### Fix
+
+- Eliminacion de logs de pruebas y correccion de actualiacion de pagares
+
+## 0.134.0 (2024-12-27)
+
+### Feat
+
+- **Se-agregó-el-uuid_postmark-al-registro-de-cancelacion-en-la-tabla**: electronic_postmark
+
+### Fix
+
+- **Se-agregó-el-uuid-del-timbrado-al-registro-de-cancelacion-en-la-tabla-de-electronic_postmark**: =)
+
+## 0.133.4 (2024-12-26)
+
+### Fix
+
+- se corrige error de tipo de dato al crear factura con sansa
+
+## 0.133.3 (2024-12-26)
+
+### Fix
+
+- fixes evento de salida
+
 ## 0.133.2 (2024-12-24)
 
 ### Fix

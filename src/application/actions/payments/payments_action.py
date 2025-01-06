@@ -673,7 +673,8 @@ def create_relationship_payment_invoice(payload_data, context):
                                                 {
                                                     "contract_id": contract_id,
                                                     "column": "paid_amount",
-                                                    "new_amount":  contract_balance.paid_amount_contract(contract_id)
+                                                    "new_amount":  contract_balance.paid_amount_contract(contract_id),
+                                                    "user": context["email"]
                                                 }
                                             )
                                     
@@ -1014,18 +1015,19 @@ def create_relationship_payment_invoice(payload_data, context):
                                     ),
                                 }
 
+                                if financial_expense > 0:
+                                    payment_invoice_row, financial_expense = (
+                                        calc_financial_expense(
+                                            payment_invoice_row,
+                                            financial_expense,
+                                            0,
+                                            CatDocumentTypes.PAGO.name,
+                                            session,
+                                        )
+                                    )
+
                                 payment_invoice_row = calc_retention(
                                     payment_invoice_row, session
-                                )
-
-                                payment_invoice_row, financial_expense = (
-                                    calc_financial_expense(
-                                        payment_invoice_row,
-                                        financial_expense,
-                                        0,
-                                        CatDocumentTypes.PAGO.name,
-                                        session,
-                                    )
                                 )
 
                                 relationship_payment_invoice.create_relationship_payment_invoice(
@@ -1040,9 +1042,7 @@ def create_relationship_payment_invoice(payload_data, context):
 
                                 reports_ids.append(
                                     {
-                                        "payment_invoice_id": payment_invoice_row[
-                                            "payment_invoice_id"
-                                        ],
+                                        "payment_invoice_id": payment_invoice_row["payment_invoice_id"],
                                         "invoice_promissory_note_ids": [],
                                     }
                                 )
@@ -1057,7 +1057,8 @@ def create_relationship_payment_invoice(payload_data, context):
                                                 {
                                                     "contract_id": contract_id,
                                                     "column": "paid_amount",
-                                                    "new_amount":  contract_balance.paid_amount_contract(contract_id)
+                                                    "new_amount":  contract_balance.paid_amount_contract(contract_id),
+                                                    "user": context["email"]
                                                 }
                                             )
                                     
@@ -1078,15 +1079,9 @@ def create_relationship_payment_invoice(payload_data, context):
                                     )
 
                                     for (promissory_note_data) in generated_promissory_notes:
-                                        invoice_promissory_note_id = (
-                                            promissory_note_data[
-                                                "invoice_promissory_note_id"
-                                            ]
-                                        )
+                                        invoice_promissory_note_id = (promissory_note_data["invoice_promissory_note_id"])
 
-                                        reports_ids[Index][
-                                            "invoice_promissory_note_ids"
-                                        ].append(invoice_promissory_note_id)
+                                        reports_ids[Index]["invoice_promissory_note_ids"].append(invoice_promissory_note_id)
 
                                         data_promissory_note_invoice = relation_invoice_promissory_notes.get_data_promissory_note_invoice(
                                             invoice_promissory_note_id
@@ -1146,6 +1141,7 @@ def create_relationship_payment_invoice(payload_data, context):
                                             ),
                                             "balance": balance,
                                             "promissory_note_consecutive": data_promissory_note_invoice.promissory_note_consecutive,
+                                            "payment_id": payment_invoice_row["payment_id"],
                                         }
                                         format_data_invoice_promissory_note.append(
                                             invoice_promissory_note_data
@@ -1303,25 +1299,13 @@ def create_relationship_payment_invoice(payload_data, context):
                                         "PromissoryNotes": [],
                                     }
                                 )
-                                if (
-                                    str(payment_invoice.payment_invoice_id)
-                                    in reports_dict
-                                ):
-                                    for ( data_promissory_notes
-                                    ) in format_data_invoice_promissory_note:
-                                        if (
-                                            data_promissory_notes[
-                                                "invoice_promissory_note_id"
-                                            ]
-                                            in reports_dict[
-                                                str(payment_invoice.payment_invoice_id)
-                                            ]["invoice_promissory_note_ids"]
-                                        ):
-                                            report_data_final[index_applied][
-                                                "Invoices"
-                                            ][0]["PromissoryNotes"].append(
-                                                data_promissory_notes
-                                            )
+
+                                for data_promissory_notes in format_data_invoice_promissory_note:
+                                     if str(payment_invoice.payment_id) == data_promissory_notes.get("payment_id"):
+                                        del data_promissory_notes["payment_id"]
+                                        report_data_final[index_applied]["Invoices"][0]["PromissoryNotes"].append(data_promissory_notes)
+
+
 
                     data_domain = {
                         "payments": [replace_to_str(item) for item in payments_result],
@@ -1834,7 +1818,8 @@ def delete_relationship_payment_invoice(data, context):
                             {
                                 "contract_id": contract_id,
                                 "column": "paid_amount",
-                                "new_amount": contract_balance.paid_amount_contract(contract_id)
+                                "new_amount": contract_balance.paid_amount_contract(contract_id),
+                                "user": context["email"]
                             }
                         )
                 except Exception as e:

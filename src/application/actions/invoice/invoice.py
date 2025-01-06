@@ -44,7 +44,6 @@ from result import Ok, Err
 from domain.utils.constants import TZ
 from domain.utils.business_constants import Business_constants
 from domain.entities.invoice.invoice_classification import InvoiceClassification
-from domain.utils.constants import TZ
 from domain.utils.data_sanitization_utils import deep_type_to_string, sanatize_data
 from domain.utils.replace_to_str import replace_to_str
 from domain.utils.response_message import ErrorMessage
@@ -319,9 +318,8 @@ def process_invoice_data(data, context):
                                         {
                                             "column": "invoiced_amount",
                                             "contract_id": contract_id,
-                                            "new_amount": contract_repository.billed_amount_contract(
-                                                contract_id
-                                            ),
+                                            "new_amount": contract_repository.billed_amount_contract(contract_id),
+                                            "user": email
                                         }
                                     )
                                 except Exception as e:
@@ -396,21 +394,17 @@ def process_invoice_data(data, context):
                         )
                     
                     data = data_send(data, data_invoice, data_invoice_details, data_invoice_fixed, tasa_iva)
-
                     logger.info(f"request_id: {context['request_id']} - sending response: {deep_type_to_string(data)}")
-
                     DOMAIN_EVENTS[context["event"]][1]["data"] = deep_type_to_string(data)
-                        
-
                     results.append(f"Invoice created successfully: {str(tracking)}")
 
                 except Exception as e:
-                    raise Exception(
-                                    e
-                                )
+                    raise Exception(e)
 
     except Exception as e:
         results.append(f"Error processing invoice data: {str(e)}")
+        raise Exception(e)
+
 
     return results
 
@@ -829,8 +823,9 @@ def create_data_set_send(
         return electronic_next_val
 
     except Exception as e:
+        logger.info(f"request_id: {context['request_id']} - sending response: {deep_type_to_string(data)}")
         logger.error(f"Unexpected error: {str(e)}", exc_info=True, stack_info=True)
-        return Err(f"Unexpected error: {str(e)}")
+        raise Exception(e)
 
 def import_retained_calculations(amount_retained, type_retained, subtotal):        
     if type_retained.upper() == "MILLAR":
@@ -870,6 +865,10 @@ def flight_plane_create(
     fact_rate_overnight = int(data_cat_sansa_rates.overnight)
     fact_discount = data_cat_sansa_rates.discount
     exchange_rate = float(exchange_rate)
+
+    # Formatear fecha al tipo de dato en BD
+    flight_date = pendulum.from_format(data_flight_plan.flight_date, "DD-MM-YYYY", tz=TZ)
+    data_flight_plan.flight_date = flight_date.start_of("day")
 
     total_minuts = hour_rate / 60
     if fact_arrival_hour < fact_checkin_hour:
@@ -1362,7 +1361,8 @@ def force_cancel_document(data, context):
                             {
                                 "contract_id": contract_id,
                                 "column": "invoiced_amount",
-                                "new_amount": contracts.billed_amount_contract(contract_id)
+                                "new_amount": contracts.billed_amount_contract(contract_id),
+                                "user": context["email"]
                             }
                         )
                 except Exception as e:
@@ -1382,7 +1382,8 @@ def force_cancel_document(data, context):
                             {
                                 "contract_id": contract_id,
                                 "column": "invoiced_amount",
-                                "new_amount": contracts.billed_amount_contract(contract_id)
+                                "new_amount": contracts.billed_amount_contract(contract_id),
+                                "user": context["email"]
                             }
                         )
 
@@ -1390,7 +1391,8 @@ def force_cancel_document(data, context):
                             {
                                 "contract_id": contract_id,
                                 "column": "paid_amount",
-                                "new_amount": contracts.paid_amount_contract(contract_id)
+                                "new_amount": contracts.paid_amount_contract(contract_id),
+                                "user": context["email"]
                             }
                         )
                 except Exception as e:
@@ -1414,7 +1416,7 @@ def check_payment_usage(data, context):
 def check_postmark_out(data, context):
     with SessionManager() as session_manager:
         cfdis_repository = CFDIRepository(session_manager)
-                
+        cfdis_relation = []       
         if data.get("operation_type") != "ALTA":
             return Err(ErrorCode.NOT_SUPPORTED_DOCUMENT.value)
         match(data.get("cat_document_type_id")):
@@ -1425,7 +1427,7 @@ def check_postmark_out(data, context):
                 if not result:
                     return Err(ErrorCode.NOT_SUPPORTED_DOCUMENT.value)
                 errores = []
-                cfdis_relation = []
+              
                 for idx , new_uuid_sat in enumerate(result["new_uuid_sat"]):
                     invoice_status = invoice_repository.get_invoice_status(new_uuid_sat)
                     if invoice_status is None or str(invoice_status) in (Facturas.CANCELADO.value, Facturas.CANCELADA_POR_SUSTITUCION.value):
