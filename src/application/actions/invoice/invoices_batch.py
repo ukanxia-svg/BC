@@ -189,7 +189,8 @@ def invoice_batch_get_ids(data, context):
                     new_row = copy.deepcopy(row)
                     new_row = defaultInvoiceJson(new_row)
                     row, new_row = dataInvoices(context, row, new_row)
-                    row, new_row = customerCompany(context, row, new_row)
+                    row, new_row, msjError = customerCompany(context, row, new_row)
+                    error = (f"{error}{msjError}")
                     subtotal = 0
                     total_discount = 0
                     iva_tax_number = Decimal(row.get("iva_tax_number", 0.0))
@@ -246,15 +247,6 @@ def invoice_batch_get_ids(data, context):
                     ivaAmount = subtotal * iva_tax_number
                     new_row["total"] = str(truncate((subtotal + ivaAmount), 6))
                     new_row["discount"] = str(total_discount)
-                    new_row["invoice_fixed_data"], msjError = validateFixed(
-                        new_row.get("invoice_fixed_data", {})
-                    )
-                    error = (f"{error}{msjError}")
-                    if new_row.get("general_public", {}):
-                        new_row["general_public"], msjError = validateGp(
-                            new_row.get("general_public", {})
-                        )
-                        error = (f"{error}{msjError}")
                     new_row["invoice_classification"], msjError = (
                         validateClassification(
                             new_row.get("invoice_classification", {})
@@ -321,6 +313,7 @@ def invoice_batch_get_ids(data, context):
     postmark_repository = ElectronicPostmarkRepository(session_manager=session_manager)
 
     if typeProcess != 2:
+        error = error[:-2]
         return Ok(f" {error}")
 
     folios = []
@@ -387,7 +380,6 @@ def defaultInvoiceJson(new_row):
     new_row["invoice_classification"]["invoice_classification_id"] = uuid7()
     new_row["show_address_pdf"] = False
     new_row["manual_send"] = False
-    new_row["sender_address_id"] = "31"
     new_row["objeto_impuesto"] = ""
 
     return new_row
@@ -453,17 +445,23 @@ def validateGp(row):
 
     return row, searchColumsInJson(row, columns)
 
+def validateCompany(row):
+    columns = {
+        "company_id": "No hay compañía",
+        "cat_serie_id": "Serie",
+        "business_area_id": "Area",
+        "regimen_fiscal_emisor_value": "Régimen fiscal de compañía",
+    }
+
+    return searchColumsInJson(row, columns)
+
 def setTypeProcess(row):
 
     columns = {
-        "company_id": "No hay compañía",
         "tax_value": "Tax",
         "metodo_pago_value": "metodo de pago",
         "forma_pago_value": "Forma de pago",
         "moneda_value": "Moneda",
-        "cat_serie_id": "Serie",
-        "business_area_id": "Area",
-        "regimen_fiscal_emisor_value": "Régimen fiscal de compañía",
         "subsidiary_id": "sucursal",
     }
 
@@ -515,6 +513,9 @@ def customerData(context, row, new_row, customer_entity):
         new_row["invoice_fixed_data"]["neighborhood"] = customer_entity.neighborhood
         new_row["invoice_fixed_data"]["usocfdi_sat"] = row.get("usocfdi_sat")
         if (customer_entity.rfc in rfc_public):
+            new_row['general_public']['perioricidad_value'] = ''
+            new_row['general_public']['meses_value'] = ''
+            new_row['general_public']['year'] = ''
             new_row["invoice_fixed_data"]["cp"] = new_row.get("zip_code_company") if new_row.get("zip_code_company") else ""
             if row.get("gp_periodicidad_sat"):
                 periodicidad_data = (
@@ -522,14 +523,16 @@ def customerData(context, row, new_row, customer_entity):
                         row["gp_periodicidad_sat"]
                     )
                 )
-                if periodicidad_data:
-                    row["cat_periodicidad_sat_id"] = (
-                        periodicidad_data.cat_periodicidad_sat_id
-                    )
-                    new_row['general_public']['cat_periodicidad_sat_id'] = periodicidad_data.cat_periodicidad_sat_id
-                    new_row['general_public']['perioricidad_value'] = row.get("gp_periodicidad_sat")
-                else:
-                    logger.info(f"request_id: {context.get('request_id')} - response: No hay datos para periodicidad")
+
+                if customer_entity.rfc == 'XAXX010101000':
+                    if periodicidad_data:
+                        row["cat_periodicidad_sat_id"] = (
+                            periodicidad_data.cat_periodicidad_sat_id
+                        )
+                        new_row['general_public']['cat_periodicidad_sat_id'] = periodicidad_data.cat_periodicidad_sat_id
+                        new_row['general_public']['perioricidad_value'] = row.get("gp_periodicidad_sat")
+                    else:
+                        logger.info(f"request_id: {context.get('request_id')} - response: No hay datos para periodicidad")
                 try:
                     value = row.get("gp_periodicidad_sat", "")
                     if str(value).isdigit() and int(value) == 5 or "5" in str(value):
@@ -542,7 +545,7 @@ def customerData(context, row, new_row, customer_entity):
                         row["cat_regimenfiscal_sat_id"] = CatRegimenfiscalSat.SIN_OBLIGACIONES_FISCALES.value
                 except ValueError:
                     logger.warning(f"Valor no válido en gp_periodicidad_sat: {row.get('gp_periodicidad_sat')}")
-            if row.get("gp_meses_sat"):
+            if row.get("gp_meses_sat") and customer_entity.rfc == 'XAXX010101000':
                 meses_data = cat_repository.get_cat_meses_data_by_meses_sat(
                     row["gp_meses_sat"]
                 )
@@ -550,8 +553,10 @@ def customerData(context, row, new_row, customer_entity):
                     row["cat_meses_sat_id"] = meses_data.cat_meses_sat_id
                     new_row['general_public']['cat_meses_sat_id'] = meses_data.cat_meses_sat_id
                     new_row['general_public']['meses_value'] = row.get("gp_meses_sat")
+
             new_row['general_public']['general_public_id'] = uuid7()
-            new_row['general_public']['year'] = row.get("gp_year")
+            if customer_entity.rfc == 'XAXX010101000':
+                new_row['general_public']['year'] = row.get("gp_year")
             new_row['general_public']['document_id'] = new_row.get("invoice_id")
             new_row['general_public']['cat_document_type_id'] = CatDocumentTypes.FACTURA.value
             new_row['cat_metodopago_sat_id'] = PagosCopan.UNA_SOLA_EXHIBICION.value
@@ -611,8 +616,8 @@ def dataInvoices(context, row, new_row):
 
             new_row.update(
                 {
-                    "tax_number": new_row["iva_tax_number"],
-                    "serie_value": new_row["serie_short_name"],
+                    "tax_number": new_row.get("iva_tax_number", ""),
+                    "serie_value": new_row.get("serie_short_name", "") or "",
                 }
             )
             if row.get("iva_tax_number"):
@@ -744,17 +749,17 @@ def dataInvoices(context, row, new_row):
 def customerCompany(context, row, new_row):
     try:
         with SessionManager() as session_manager:
+            error = ""
             company_repository = CompanyRepository(model=None, session=session_manager)
             customer_repository = CustomerRepository(session_manager=session_manager)
             if (
                 row.get("ri")
-                and row.get("serie_short_name")
                 and row.get("business_area_short_name")
             ):
                 filter_company = FilterInvoicesBatch(
-                    short_name=row["business_area_short_name"],
-                    cat_series=row["serie_short_name"],
-                    ri=row["ri"],
+                    short_name=row.get("business_area_short_name", ""),
+                    cat_series=row.get("serie_short_name", "") or "",
+                    ri=row.get("ri", ""),
                 )
                 company_data = company_repository.get_company_by_invoice_batch(
                     filter_company
@@ -762,17 +767,25 @@ def customerCompany(context, row, new_row):
                 logger.info(f"request_id: {context.get('request_id')} - Datos de compañia: {company_data}")
 
                 if company_data:
-                    row["company_id"] = company_data.get("company_id")
-                    row["cat_serie_id"] = company_data.get("cat_serie_id")
-                    row["business_area_id"] = company_data.get("business_area_id")
-                    new_row["company_id"] = company_data.get("company_id")
-                    new_row["ri"] = company_data.get("ri")
-                    new_row["cat_serie_id"] = company_data.get("cat_serie_id")
-                    new_row["business_area_id"] = company_data.get("business_area_id")
-                    new_row["zip_code_company"] = company_data.get("zip_code")
-                    new_row["regimen_fiscal_emisor_value"] = company_data.get(
-                        "regimen_fiscal"
-                    )
+                    if isinstance(company_data, dict) and company_data.get("company_id", ""):
+                        row["company_id"] = company_data.get("company_id")
+                        row["cat_serie_id"] = company_data.get("cat_serie_id")
+                        row["business_area_id"] = company_data.get("business_area_id")
+                        new_row["company_id"] = company_data.get("company_id")
+                        new_row["ri"] = company_data.get("ri")
+                        new_row["cat_serie_id"] = company_data.get("cat_serie_id")
+                        new_row["business_area_id"] = company_data.get("business_area_id")
+                        new_row["zip_code_company"] = company_data.get("zip_code")
+                        new_row["regimen_fiscal_emisor_value"] = company_data.get(
+                            "regimen_fiscal"
+                        )
+                        new_row["sender_address_id"] = company_data.get("sender_address_id")
+                        msjError = validateCompany(new_row)
+                        error = (f"{error}{msjError}")
+                    else:
+                        error = (f"{error}{company_data}")
+                else:
+                    error = (f"{error}No se encontró compañia y/o área de negocio y/o serie, ")
             if row.get("customers_short_name"):
                 filter_customer = FilterInvoicesBatch(
                     short_name=row["customers_short_name"],
@@ -783,13 +796,23 @@ def customerCompany(context, row, new_row):
                 )
                 if customer_data:
                     row, new_row = customerData(context, row, new_row, customer_data)
+                    new_row["invoice_fixed_data"], msjError = validateFixed(
+                        new_row.get("invoice_fixed_data", {})
+                    )
+                    error = (f"{error}{msjError}")
+                    if customer_data.rfc == 'XAXX010101000':
+                        new_row["general_public"], msjError = validateGp(
+                            new_row.get("general_public", {})
+                        )
+                        error = (f"{error}{msjError}")
                 else:
-                    logger.info(f"request_id: {context.get('request_id')} - response: No se encontro cliente")
+                    error = (f"{error} No se encontró cliente(Revisa ID y RFC (columna A y B)), ")
+                    logger.info(f"request_id: {context.get('request_id')} - response: No se encontró cliente")
     except Exception as e:
         logger.error(e, exc_info=True, stack_info=True)
         return Err(ErrorCode.UNEXPECTED_ERROR.value)
 
-    return row, new_row
+    return row, new_row, error
 
 
 def transform_result(results):
