@@ -245,17 +245,19 @@ class ContractRepository:
 
     def get_available_balance_by_contract(self, filter:FilterContractsByContractId):
         contract_id = filter.contract_id 
-        query = select(BalancesContracts.contract_amount, BalancesContracts.invoiced_amount).where(
+        query = select(BalancesContracts,Contract).join(Contract, BalancesContracts.contract_id == Contract.contract_id).where(
                         BalancesContracts.contract_id == contract_id)
 
         results = self.session_manager.session.exec(query).all()
-        formatted_results = [
-            {               
-                "contract_amount": balance.contract_amount,
-                "invoiced_amount": balance.invoiced_amount,
-            }
-            for balance in results
-        ]
+        formatted_results = []
+        for balance_contract, contract in results:
+
+            formatted_results.append({
+                "contract_amount": balance_contract.contract_amount,
+                "invoiced_amount": balance_contract.invoiced_amount,
+                "overbill_authorization": contract.overbill_authorization,
+                "overbill_amount": contract.overbill_amount
+            })
         return formatted_results
 
     def billed_amount_contract(self, contract_id):
