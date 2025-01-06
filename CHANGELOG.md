@@ -1,3 +1,9 @@
+## 0.135.10 (2025-01-06)
+
+### Fix
+
+- Correccion en publico general caso extranjeros, serie y sender_address_id
+
 ## 0.135.9 (2025-01-06)
 
 ### Fix
