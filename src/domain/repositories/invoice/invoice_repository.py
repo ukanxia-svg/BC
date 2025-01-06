@@ -1774,12 +1774,10 @@ class FilteredInvoiceRepository(BaseRepository):
         self.session_manager = session
 
     def get_invoices_by_company_client_year(self, filter: FilterInvoicesByCompanyClientYear):
-        # Initialize base query for `Invoices` and `InvoiceFixData`
         stmt = select(Invoices, InvoiceFixData).join(
             InvoiceFixData, Invoices.invoice_id == InvoiceFixData.invoice_id
         ).where(InvoiceFixData.formatted_folio.is_not(None))
 
-    # Apply filters based on provided criteria
         if filter.subsidiary_id:
             stmt = stmt.where(Invoices.subsidiary_id == filter.subsidiary_id)
         if filter.company_id:
@@ -1791,14 +1789,11 @@ class FilteredInvoiceRepository(BaseRepository):
         if filter.year:
             stmt = stmt.where(extract("year", Invoices.date_invoice) == filter.year)
 
-    # Additional filter for `customer_integration_id` if present
         if filter.customer_integration_id:
             stmt = stmt.where(InvoiceFixData.customer_integration_id == filter.customer_integration_id)
 
-    # Execute the query to fetch `Invoices` and `InvoiceFixData`
         results = self.session_manager.session.exec(stmt).all()
 
-    # Format results dynamically based on available data
         formatted_results = []
         for invoice, invoice_fix_data in results:
             formatted_result = {
@@ -1810,7 +1805,6 @@ class FilteredInvoiceRepository(BaseRepository):
                 "cost_center": invoice.cost_center,
                 "folio": invoice_fix_data.formatted_folio
             }
-        # Add `customer_integration_id` if in the filter
             if filter.customer_integration_id:
                 formatted_result["customer_integration_id"] = invoice_fix_data.customer_integration_id
 
