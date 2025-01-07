@@ -85,7 +85,7 @@ class CatTaxesRepository(BaseRepository):
                 CatTaxes.cat_type_tax_id.in_([filter.cat_type_tax_id, Taxes.SIN_IVA.value])
             )
 
-        if filter.tax_number is not None:
+        if filter.tax_number or filter.tax_number == 0:
             if str(filter.tax_number).upper() in {"EXENTO", "99", "99.0"}:
                 query = query.where(CatTaxes.short_name == 'EXENTO')
             else:
