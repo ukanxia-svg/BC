@@ -205,19 +205,14 @@ def create_credit_note(data, context):
                                         if invoice_balance is None:
                                             continue
                                         balance, total = invoice_balance
-                                        total = Decimal(total)
                                         if balance is None or balance <= 0:
                                             selected_invoice.object_status_id = Facturas.PAGADA.value
                                         elif balance == invoice_data.get("subtotal_related"):
                                             selected_invoice.object_status_id = Facturas.PAGADA.value
-                                        elif invoice_data.get("total_related") == balance:
-                                            selected_invoice.object_status_id = (
-                                                Facturas.PENDIENTE_DE_PAGO.value
-                                            )
-                                        elif invoice_data.get("total_related") < total:
-                                            selected_invoice.object_status_id = (
-                                                Facturas.PAGADA_PARCIALMENTE.value
-                                            )
+                                        elif balance == Decimal(invoice_data.get("total_related", "0")):
+                                            selected_invoice.object_status_id = Facturas.PENDIENTE_DE_PAGO.value
+                                        elif Decimal(invoice_data.get("total_related", "0")) < total:
+                                            selected_invoice.object_status_id = Facturas.PAGADA_PARCIALMENTE.value
                                         session_manager.session.add(selected_invoice)
                                         session_manager.session.commit()
                                     else:
