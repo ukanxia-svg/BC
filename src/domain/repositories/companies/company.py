@@ -412,7 +412,8 @@ class CompanyRepository(BaseRepository):
                 CatSeries.short_name.label("series_short_name"),
                 CatSeries.cat_serie_id,
                 Company.zip_code,
-                CatRegimenfiscalSat.regimenfiscal_sat
+                CatRegimenfiscalSat.regimenfiscal_sat,
+                CatSeries.sender_address_id
             )
             .join(SubsidiaryCompanies, SubsidiaryCompanies.company_id == Company.company_id, isouter=True)
             .join(
@@ -451,12 +452,17 @@ class CompanyRepository(BaseRepository):
 
         if filter.cat_series:
             query = query.where(CatSeries.short_name == filter.cat_series)
+        else:
+            results = self.session_manager.session.exec(query).all()
+            if len(results) > 1:
+                return "La compañia y área de negocio tienen más de una serie asignada, "
 
         results = self.session_manager.session.exec(query).first()
-
+        
         if not results:
             logger.info("No se encontro compania.")
             return results
+
 
         formatted_companies = {
             "company_id": results[0],
@@ -470,7 +476,8 @@ class CompanyRepository(BaseRepository):
             "series_short_name": results[8],
             "cat_serie_id": str(results[9]),
             "zip_code": str(results[10]),
-            "regimen_fiscal": str(results[11])
+            "regimen_fiscal": str(results[11]),
+            "sender_address_id": str(results[12])
         }
 
         return formatted_companies
