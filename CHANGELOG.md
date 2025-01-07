@@ -1,3 +1,10 @@
+## 0.136.1 (2025-01-07)
+
+### Fix
+
+- iva exento, correccion en cost_center y sender_address
+- iva exento, correccion en cost_center y sender_address
+
 ## 0.136.0 (2025-01-07)
 
 ### Feat
