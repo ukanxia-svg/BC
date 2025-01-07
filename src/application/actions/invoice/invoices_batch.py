@@ -193,7 +193,7 @@ def invoice_batch_get_ids(data, context):
                     error = (f"{error}{msjError}")
                     subtotal = 0
                     total_discount = 0
-                    iva_tax_number = Decimal(row.get("iva_tax_number", 0.0))
+                    iva_tax_number = Decimal(new_row.get("tax_number", 0.0))
                     for detail in row.get("batchinvoicedetaildata", []):
                         if detail:
                             new_detail = {}
@@ -458,7 +458,7 @@ def validateCompany(row):
 def setTypeProcess(row):
 
     columns = {
-        "tax_value": "Tax",
+        "tax_value": "Tasa iva",
         "metodo_pago_value": "metodo de pago",
         "forma_pago_value": "Forma de pago",
         "moneda_value": "Moneda",
@@ -616,7 +616,7 @@ def dataInvoices(context, row, new_row):
 
             new_row.update(
                 {
-                    "tax_number": new_row.get("iva_tax_number", ""),
+                    'cost_center': new_row.get("cost_center", "") or "",
                     "serie_value": new_row.get("serie_short_name", "") or "",
                 }
             )
@@ -634,7 +634,8 @@ def dataInvoices(context, row, new_row):
                         {
                             "iva_cat_taxes_id": iva_data["cat_tax_id"],
                             "IVA": str(iva_data["tax_percentage"]),
-                            "tax_value": str(iva_data["tax_number"]),
+                            "tax_value": str(iva_data["tax_percentage"]),
+                            "tax_number": str(iva_data["tax_number"]),
                             "objeto_impuesto": iva_data["objeto_impuesto"],
                         }
                     )
@@ -779,7 +780,7 @@ def customerCompany(context, row, new_row):
                         new_row["regimen_fiscal_emisor_value"] = company_data.get(
                             "regimen_fiscal"
                         )
-                        new_row["sender_address_id"] = company_data.get("sender_address_id")
+                        new_row["sender_address_id"] = company_data.get("sender_address_id") if company_data.get("sender_address_id") != "None" else ""
                         msjError = validateCompany(new_row)
                         error = (f"{error}{msjError}")
                     else:
@@ -862,10 +863,10 @@ def getContracts(context, row, new_row):
                 new_row["contracts"].append(contract)
             else:
                 logger.info(f"request_id: {context.get('request_id')} - Contrato ({failed_contract_name}) sin saldo suficiente")
-                val = " (contrato sin saldo) "
+                val = " (contrato sin saldo), "
         else:
-            logger.info(f"request_id: {context.get('request_id')} - response: No se encontro contrato")
-            val = " (No hay contrato) "
+            logger.info(f"request_id: {context.get('request_id')} - response: No se encontró contrato")
+            val = " (No se encontró contrato), "
 
         return row, new_row, val
 
