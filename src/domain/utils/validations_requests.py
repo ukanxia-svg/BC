@@ -25,8 +25,8 @@ def parse_request_payment_invoice_list(request: dict) -> RequestRPaymentInvoice 
                 if key not in request.keys():
                     return Err(f"{ErrorMessage.KEY_NOT_FOUND_OR_EMPTY.name}: {key}")
 
-        if "date_init" not in request and "date_end" not in request:
-            return Err(f"{ErrorMessage.INIT_OR_END_DATE_IS_REQUIRED.name}")
+        #if "date_init" not in request and "date_end" not in request:
+        #    return Err(f"{ErrorMessage.INIT_OR_END_DATE_IS_REQUIRED.name}")
 
         if "company_id" not in request and "customer_id" not in request:
             return Err(f"{ErrorMessage.COMPANY_OR_CUSTOMER_IS_REQUIRED.name}")

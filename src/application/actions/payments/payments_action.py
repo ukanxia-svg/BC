@@ -17,6 +17,7 @@ from domain.repositories.promissory_note.promissorynotes_repository import (
     PromissoryNoteRepository,
 )
 from domain.utils.constants import (
+    SOCIETY_DEFAULT,
     CatConversionType,
     CatDocumentTypes,
     ErrorCode,
@@ -401,12 +402,13 @@ def get_invoices_to_relate(_filterspaymentinvoice, context):
     filters_args = parse_request_payment_invoice_list(_filterspaymentinvoice)
 
     invoices: list[ResponseInvoice] = []
-
+    
     if isinstance(filters_args, Err):
         return filters_args
 
     session = SessionManager().session
     with session.begin():
+        parsed_companies = []
 
         invoices_result = RelationshipPaymentInvoiceRepository(
             session
@@ -445,6 +447,11 @@ def get_invoices_to_relate(_filterspaymentinvoice, context):
         parsed_invoices = [item.model_dump() for item in invoices]
         parsed_invoices = [replace_to_str(item) for item in parsed_invoices]
 
+        if filters_args.society == SOCIETY_DEFAULT:
+            companies = [(invoice['company_id'], invoice['company_name']) for invoice in parsed_invoices]
+            distinct_companies = list({(company_id, company_name) for company_id, company_name in companies})
+            parsed_companies = [{"company_id": company_id, "company_name": company_name} for company_id, company_name in distinct_companies]
+
         invoices_pagination = Pagination(
             total_records=invoices_result["invoices_total_records"],
             page=filters_args.page,
@@ -452,9 +459,8 @@ def get_invoices_to_relate(_filterspaymentinvoice, context):
         )
 
     return Ok(
-        {"invoices": parsed_invoices, "pagination": invoices_pagination.model_dump()}
+        {"companies": parsed_companies, "invoices": parsed_invoices, "pagination": invoices_pagination.model_dump()}
     )
-
 
 @register_action("billing-collect.relate-payments.list.in")
 def get_payments_to_relate(_filterspaymentinvoice, context):

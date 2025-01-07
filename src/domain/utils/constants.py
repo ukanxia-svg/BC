@@ -170,3 +170,5 @@ class CatRegimenfiscalSat(Enum):
 class OperationType(Enum):
     ALTA = "ALTA"
     BAJA = "BAJA"
+
+SOCIETY_DEFAULT = '500'
