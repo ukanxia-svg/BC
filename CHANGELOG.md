@@ -1,3 +1,15 @@
+## 0.136.0 (2025-01-07)
+
+### Feat
+
+- **CU-86dvkcd1x_Compañias-Fusion-SOC-500_SAMP**: Nueva funcionalidad compañias fusion Aplicacion de pagos
+
+### Fix
+
+- **CU-86dvkcd1x_Compañias-Fusion-SOC-500_SAMP**: Se actualiza la versión del protobus
+- **CU-86dvkcd1x_Compañias-Fusion-SOC-500_SAMP**: Se quitan los filtros de fechas obligatorias
+- **CU-86dvkcd1x_Compañias-Fusion-SOC-500_SAMP**: Se añade las compañias a la respuesta en la consulta
+
 ## 0.135.10 (2025-01-06)
 
 ### Fix
