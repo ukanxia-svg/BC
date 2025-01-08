@@ -370,7 +370,6 @@ def create_data_set_send(
             traslado_concepto_body_set = []
             retencion_body = RetencionCreditNote()
             description = detail.get("description")
-            
             clave_unidad_id = detail["cat_claveunidad_sat_id"]
             producto_servicio_id = detail["cat_producto_servicio_id"]
 
