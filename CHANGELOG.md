@@ -1,3 +1,9 @@
+## 0.136.2 (2025-01-08)
+
+### Fix
+
+- **ajuste-guardado-de-importes**: ajuste guardado de importes
+
 ## 0.136.1 (2025-01-07)
 
 ### Fix
