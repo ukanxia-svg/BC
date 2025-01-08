@@ -938,7 +938,7 @@ def invoices_details_insert(
                 withheld_iva_cat_taxes_id=details.get("withheld_iva_cat_taxes_id"),
                 ieps_amount=iva_ieps,
                 ieps_cat_taxes_id=details.get("ieps_cat_taxes_id"),
-                cost_center= str(details.get("cost_center",""))
+                cost_center= details.get("cost_center", None)
             )
             
             if details.get("flight_plan"):
