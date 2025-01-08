@@ -1,3 +1,14 @@
+## 0.137.1 (2025-01-08)
+
+### Fix
+
+- **espacio**: se agrego espacio
+- **spacio**: se agrega espacio
+
+### Refactor
+
+- **calculos**: Se modifica la comparación de valores entre balance y los datos provenientes de invoice_data en la creación de la nota
+
 ## 0.137.0 (2025-01-08)
 
 ### Feat
