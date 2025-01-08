@@ -197,6 +197,7 @@ def create_credit_note(data, context):
                                     )
                                     invoice_id = invoice_data.get("invoice_id")
                                     selected_invoice = session_manager.session.get(Invoices, invoice_id)
+                                    
                                     if selected_invoice:
                                         invoice_balance = InvoiceBalanceRepository(
                                             SessionManager().session
