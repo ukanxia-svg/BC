@@ -1,3 +1,9 @@
+## 0.137.0 (2025-01-08)
+
+### Feat
+
+- **CU-86dvmjdnv_Notificaciones-AplicacionPago_SAMP**: Notificaciones Aplicacion de Pago
+
 ## 0.136.2 (2025-01-08)
 
 ### Fix
