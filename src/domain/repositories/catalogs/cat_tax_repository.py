@@ -86,7 +86,10 @@ class CatTaxesRepository(BaseRepository):
             )
 
         if filter.tax_number or filter.tax_number == 0:
-            query = query.where(CatTaxes.tax_number == filter.tax_number)
+            if str(filter.tax_number).upper() in {"EXENTO", "99", "99.0"}:
+                query = query.where(CatTaxes.short_name == 'EXENTO')
+            else:
+                query = query.where(CatTaxes.tax_number == filter.tax_number)
 
         return self.session.session.execute(query).all()
     

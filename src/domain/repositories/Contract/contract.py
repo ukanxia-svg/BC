@@ -401,4 +401,8 @@ class ContractRepository:
 
         results = self.session_manager.session.exec(query).first()
 
+        if not results:
+            logger.info("No se encontro contrato.")
+            return results
+        
         return str(results.contract_id)
