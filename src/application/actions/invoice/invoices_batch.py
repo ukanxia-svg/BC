@@ -234,7 +234,7 @@ def invoice_batch_get_ids(data, context):
                             if detail.get("withheld_iva_tax_number") or detail.get("ieps_tax_number"):
                                 detail, new_detail, msjErrorDetail = searchTasa(context, detail, new_detail)
                                 error = (f"{error}{msjErrorDetail}")
-                                monto_retenido += detail.get("iva_amount_withheld", 0.0) or 0.0
+                                monto_retenido += detail.get("iva_amount_withheld", Decimal(0.0)) or Decimal(0.0)
                             detail["iva_amount"] = detail["subtotal"] * iva_tax_number
                             detail["total"] = detail["subtotal"] + detail["iva_amount"] - monto_retenido_detail
                             subtotal += subtotalDetail - discount
