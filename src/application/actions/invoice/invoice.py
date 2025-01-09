@@ -196,7 +196,7 @@ def process_invoice_data(data, context):
                     retained_discount = Decimal(0.0)
                     total = Decimal(0.0)
                     iva = Decimal(0.0)
-                    tasa_iva = Decimal(global_invoice.get("tax_number", 0))
+                    tasa_iva = float(global_invoice.get("tax_number", 0))
                     invoice_calculated_iva_witheld = Decimal(0.0)
                     invoice_calculated_iva_ieps = Decimal(0.0)
 
@@ -231,15 +231,15 @@ def process_invoice_data(data, context):
                                 subtotal += Decimal(round_up(detail_subtotal,4))
                                 discount += Decimal(round_up(detail_discount,4))
 
-                    subtotal = Decimal(subtotal)
+                    subtotal = float(subtotal)
 
                     if import_retained:
                         amount_retained = float(import_retained.get("amount_retained", 0))
                         type_retained = import_retained.get("type_retained", "fixed")
                         retained_discount = import_retained_calculations(amount_retained, type_retained, subtotal)
 
-                    iva = round_up((Decimal((Decimal(subtotal) - Decimal(discount)) + Decimal(invoice_calculated_iva_ieps)) * tasa_iva),4) 
-                    total = (((Decimal(iva) + Decimal(subtotal)) + Decimal(invoice_calculated_iva_ieps)) - Decimal(invoice_calculated_iva_witheld)) - Decimal(retained_discount) - Decimal(discount)
+                    iva = round_up((float((float(subtotal) - float(discount)) + float(invoice_calculated_iva_ieps)) * tasa_iva),4) 
+                    total = (((float(iva) + float(subtotal)) + float(invoice_calculated_iva_ieps)) - float(invoice_calculated_iva_witheld)) - float(retained_discount) - float(discount)
                     data_invoice.subtotal = str(round_up_totals(Decimal(subtotal)))
                     data_invoice.total = str(round_up_totals(Decimal(total)))
                     data_invoice.iva_amount = str(round_up_totals(Decimal(iva)))
@@ -544,6 +544,7 @@ def create_data_set_send(
             total=str(round_up_totals(Decimal(data_invoice.total))),
             subtotal=str(round_up_totals((Decimal(data_invoice.subtotal)))),
             tipo_cambio = "1" if replace_none(data.get("moneda_value"), "") == "MXN" else replace_none(data_invoice.exchange_rate, ""),
+            # tipo_cambio=replace_none(data_invoice.exchange_rate, ""),
             observaciones=replace_none(data_invoice.observations, ""),
             moneda=replace_none(data.get("moneda_value"), ""),
             sociedad="",
@@ -937,7 +938,7 @@ def invoices_details_insert(
                 withheld_iva_cat_taxes_id=details.get("withheld_iva_cat_taxes_id"),
                 ieps_amount=iva_ieps,
                 ieps_cat_taxes_id=details.get("ieps_cat_taxes_id"),
-                cost_center= details.get("cost_center", None)
+                cost_center= str(details.get("cost_center",None))
             )
             
             if details.get("flight_plan"):
