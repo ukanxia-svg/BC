@@ -1,3 +1,10 @@
+## 0.137.8 (2025-01-09)
+
+### Fix
+
+- Correccion en tasa IEPS
+- Correccion en tasa IEPS
+
 ## 0.137.7 (2025-01-09)
 
 ### Fix
