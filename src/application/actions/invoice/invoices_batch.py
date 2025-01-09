@@ -235,6 +235,7 @@ def invoice_batch_get_ids(data, context):
                                 new_detail["withheld_iva_cat_taxes_id"] = detail.get("withheld_iva_cat_taxes_id")
                                 new_detail["iva_amount_withheld"] = detail.get("withheld_iva_tax_number")
                                 monto_retenido_detail = Decimal(detail.get("withheld_iva_tax_number", 0.0)) * subtotalDetail
+                                detail["iva_amount_withheld"] = monto_retenido_detail
                             monto_retenido += monto_retenido_detail
                             error = (f"{error}{msjErrorDetail}")
                             detail["iva_amount"] = detail["subtotal"] * iva_tax_number
@@ -593,6 +594,7 @@ def detailsData(detail, new_detail):
     new_detail["producto_servicio_value"] = detail.get("cat_producto_servicio")
     new_detail["unit_price"] = str(truncate(Decimal(detail.get("unit_price")), 4))
     new_detail["description"] = detail.get("description") 
+    new_detail["cuenta_predial_numero"] = detail.get("cuenta_predial_numero") or ""
 
     return new_detail
 
