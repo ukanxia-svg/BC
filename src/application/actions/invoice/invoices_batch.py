@@ -10,7 +10,7 @@ from domain.utils.status_enums import Generico, Taxes, rfc_public, PagosCopan, U
 from uuid_extensions import uuid7
 from infrastructure.session_manager import SessionManager
 from sqlalchemy import update
-from domain.utils.replace_to_str import replace_to_str
+from domain.utils.replace_to_str import replace_to_str, replace_none
 from domain.repositories.base_repository import BaseRepository
 from domain.repositories.catalogs.cat_tax_repository import CatTaxesRepository
 from domain.repositories.catalogs.cat_invoice_subcategories_repository import (
@@ -194,6 +194,7 @@ def invoice_batch_get_ids(data, context):
                     subtotal = 0
                     total_discount = 0
                     iva_tax_number = Decimal(new_row.get("tax_number", 0.0))
+                    monto_retenido = Decimal(0.0)
                     for detail in row.get("batchinvoicedetaildata", []):
                         if detail:
                             new_detail = {}
@@ -228,9 +229,16 @@ def invoice_batch_get_ids(data, context):
                                     logger.info(f"request_id: {context.get('request_id')} - response: No se encontro producto servicio")
                             new_detail = detailsData(detail, new_detail)
                             new_detail["objeto_impuesto"] = new_row["objeto_impuesto"]
-                            detail, subtotalDetail, discount = calculateTotal(detail)
+                            detail, subtotalDetail, discount, msjErrorDetail = calculateTotal(context, detail)
+                            monto_retenido_detail = Decimal(0.0)
+                            if detail.get("withheld_iva_tax_number"):
+                                new_detail["withheld_iva_cat_taxes_id"] = detail.get("withheld_iva_cat_taxes_id")
+                                new_detail["iva_amount_withheld"] = detail.get("withheld_iva_tax_number")
+                                monto_retenido_detail = Decimal(detail.get("withheld_iva_tax_number", 0.0)) * subtotalDetail
+                            monto_retenido += monto_retenido_detail
+                            error = (f"{error}{msjErrorDetail}")
                             detail["iva_amount"] = detail["subtotal"] * iva_tax_number
-                            detail["total"] = detail["subtotal"] + detail["iva_amount"]
+                            detail["total"] = detail["subtotal"] + detail["iva_amount"] - monto_retenido_detail
                             subtotal += subtotalDetail - discount
                             total_discount += discount
                             new_detail, msjErrorDetail = validateDetail(new_detail)
@@ -245,7 +253,7 @@ def invoice_batch_get_ids(data, context):
                             session_manager.session.merge(invoices_batch_detail)
                     new_row["subTotal"] = str(truncate(subtotal, 6))
                     ivaAmount = subtotal * iva_tax_number
-                    new_row["total"] = str(truncate((subtotal + ivaAmount), 6))
+                    new_row["total"] = str(truncate((subtotal + ivaAmount - monto_retenido), 6))
                     new_row["discount"] = str(total_discount)
                     new_row["invoice_classification"], msjError = (
                         validateClassification(
@@ -579,23 +587,44 @@ def customerData(context, row, new_row, customer_entity):
 def detailsData(detail, new_detail):
     new_detail["invoice_detail_id"] = uuid7()
     new_detail["decimals"] = "4"
-    new_detail["quantity"] = detail.get("quantity")
+    new_detail["quantity"] = str(truncate(Decimal(detail.get("quantity")), 3))
     new_detail["clave_unidad_value"] = detail.get("claveunidad_sat")
     new_detail["discount"] = detail.get("discount") or "0"
     new_detail["producto_servicio_value"] = detail.get("cat_producto_servicio")
-    new_detail["unit_price"] = str(truncate(Decimal(detail.get("unit_price")), 6))
+    new_detail["unit_price"] = str(truncate(Decimal(detail.get("unit_price")), 4))
     new_detail["description"] = detail.get("description") 
 
     return new_detail
 
-def calculateTotal(detail):
-    quantity = int(detail.get("quantity", 0))
+def calculateTotal(context, detail):
+    try:
+        with SessionManager() as session_manager:
+            error = ''
+            whitehald_repository = CatTaxesRepository(model=None, session=session_manager)
+            if detail.get("withheld_iva_tax_number"):
+                filter_tax = FilterInvoicesBatch(
+                    subsidiary_id=Subsidiaries.NACIONAL.value,
+                    cat_type_tax_id=Taxes.RETENIDO.value,
+                    tax_number=detail["withheld_iva_tax_number"],
+                )
+                whitehald_result = whitehald_repository.get_tax_by_subsidiary(filter_tax)
+                whitehald_data = transform_result(whitehald_result)
+                if whitehald_data:
+                    detail["withheld_iva_cat_taxes_id"] = whitehald_data["cat_tax_id"]
+                else:
+                    error = "Tasa iva retenido no valido, "
+                    logger.info(f"request_id: {context.get('request_id')} - response: Tasa iva retenido no valido")
+    except Exception as e:
+        logger.error(f"request_id: {context.get('request_id')} - response: {e}", exc_info=True, stack_info=True)
+        return Err(ErrorCode.UNEXPECTED_ERROR.value)
+    
+    quantity = Decimal(detail.get("quantity", 0))
     unit_price = Decimal(detail.get("unit_price", 0.0))
     discount = Decimal(detail.get("discount", 0.0))
     subtotal = (quantity * unit_price) - discount
     detail["subtotal"] = Decimal(truncate(subtotal, 6))
 
-    return detail, subtotal, discount
+    return detail, subtotal, discount, error
 
 
 def dataInvoices(context, row, new_row):
