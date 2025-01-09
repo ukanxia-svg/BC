@@ -196,7 +196,7 @@ def process_invoice_data(data, context):
                     retained_discount = Decimal(0.0)
                     total = Decimal(0.0)
                     iva = Decimal(0.0)
-                    tasa_iva = float(global_invoice.get("tax_number", 0))
+                    tasa_iva = Decimal(global_invoice.get("tax_number", 0))
                     invoice_calculated_iva_witheld = Decimal(0.0)
                     invoice_calculated_iva_ieps = Decimal(0.0)
 
@@ -231,15 +231,15 @@ def process_invoice_data(data, context):
                                 subtotal += Decimal(round_up(detail_subtotal,4))
                                 discount += Decimal(round_up(detail_discount,4))
 
-                    subtotal = float(subtotal)
+                    subtotal = Decimal(subtotal)
 
                     if import_retained:
                         amount_retained = float(import_retained.get("amount_retained", 0))
                         type_retained = import_retained.get("type_retained", "fixed")
                         retained_discount = import_retained_calculations(amount_retained, type_retained, subtotal)
 
-                    iva = round_up((float((float(subtotal) - float(discount)) + float(invoice_calculated_iva_ieps)) * tasa_iva),4) 
-                    total = (((float(iva) + float(subtotal)) + float(invoice_calculated_iva_ieps)) - float(invoice_calculated_iva_witheld)) - float(retained_discount) - float(discount)
+                    iva = round_up((Decimal((Decimal(subtotal) - Decimal(discount)) + Decimal(invoice_calculated_iva_ieps)) * tasa_iva),4) 
+                    total = (((Decimal(iva) + Decimal(subtotal)) + Decimal(invoice_calculated_iva_ieps)) - Decimal(invoice_calculated_iva_witheld)) - Decimal(retained_discount) - Decimal(discount)
                     data_invoice.subtotal = str(round_up_totals(Decimal(subtotal)))
                     data_invoice.total = str(round_up_totals(Decimal(total)))
                     data_invoice.iva_amount = str(round_up_totals(Decimal(iva)))

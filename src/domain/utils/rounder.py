@@ -3,20 +3,20 @@ from decimal import Decimal, ROUND_HALF_UP, InvalidOperation
 
 def round_sat(number, decimals=0):
     if isinstance(number, str):
-        number = float(number)
+        number = Decimal(number)
     
     factor = 10 ** decimals
     return math.ceil(number * factor) / factor
 
 def to_fixed(number):
     if isinstance(number, str):
-        number = float(number)
+        number = Decimal(number)
         
     return math.ceil(number / 5) * 5
 
 def round_up_totals(number):
     if isinstance(number, str):
-        number = float(number)
+        number = Decimal(number)
     valor_decimal = Decimal(str(number))
     value_rounded = round_up(valor_decimal,4)
     valor_decimal = Decimal(str(value_rounded))
@@ -30,7 +30,7 @@ def safe_decimal(value, default=0):
     
 def round_up(number, decimals=2):
     if isinstance(number, str):
-        number = float(number)
+        number = Decimal(number)
     
     factor = 10 ** decimals
     # Truncar el número al decimal especificado
