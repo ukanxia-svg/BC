@@ -112,7 +112,11 @@ class ContractRepository:
                 "cat_moneda_short_name": contract.cat_moneda_name,
                 "overbill_authorization": bool(contract.overbill_authorization),
                 "overbill_amount": contract.overbill_amount,
-                "tax_number": contract.tax_number
+                "tax_number": contract.tax_number,
+                "amount_available_to_be_billed": (
+                (contract.contract_amount or 0) +
+                (contract.overbill_amount or 0) -
+                (contract.invoiced_amount or 0)),
             }
             for contract in results
         ]

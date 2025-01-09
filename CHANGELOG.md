@@ -1,3 +1,39 @@
+## 0.137.2 (2025-01-09)
+
+### Fix
+
+- se agrega monto disponible de contrato y se corrige error de cost center en el details
+
+## 0.137.1 (2025-01-08)
+
+### Fix
+
+- **espacio**: se agrego espacio
+- **spacio**: se agrega espacio
+
+### Refactor
+
+- **calculos**: Se modifica la comparación de valores entre balance y los datos provenientes de invoice_data en la creación de la nota
+
+## 0.137.0 (2025-01-08)
+
+### Feat
+
+- **CU-86dvmjdnv_Notificaciones-AplicacionPago_SAMP**: Notificaciones Aplicacion de Pago
+
+## 0.136.2 (2025-01-08)
+
+### Fix
+
+- **ajuste-guardado-de-importes**: ajuste guardado de importes
+
+## 0.136.1 (2025-01-07)
+
+### Fix
+
+- iva exento, correccion en cost_center y sender_address
+- iva exento, correccion en cost_center y sender_address
+
 ## 0.136.0 (2025-01-07)
 
 ### Feat
