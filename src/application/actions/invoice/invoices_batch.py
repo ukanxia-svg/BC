@@ -229,15 +229,12 @@ def invoice_batch_get_ids(data, context):
                                     logger.info(f"request_id: {context.get('request_id')} - response: No se encontro producto servicio")
                             new_detail = detailsData(detail, new_detail)
                             new_detail["objeto_impuesto"] = new_row["objeto_impuesto"]
-                            detail, subtotalDetail, discount, msjErrorDetail = calculateTotal(context, detail)
+                            detail, subtotalDetail, discount = calculateTotal(detail)
                             monto_retenido_detail = Decimal(0.0)
-                            if detail.get("withheld_iva_tax_number"):
-                                new_detail["withheld_iva_cat_taxes_id"] = detail.get("withheld_iva_cat_taxes_id")
-                                new_detail["iva_amount_withheld"] = detail.get("withheld_iva_tax_number")
-                                monto_retenido_detail = Decimal(detail.get("withheld_iva_tax_number", 0.0)) * subtotalDetail
-                                detail["iva_amount_withheld"] = monto_retenido_detail
-                            monto_retenido += monto_retenido_detail
-                            error = (f"{error}{msjErrorDetail}")
+                            if detail.get("withheld_iva_tax_number") or detail.get("ieps_tax_number"):
+                                detail, new_detail, msjErrorDetail = searchTasa(context, detail, new_detail)
+                                error = (f"{error}{msjErrorDetail}")
+                                monto_retenido += detail.get("iva_amount_withheld", 0.0) or 0.0
                             detail["iva_amount"] = detail["subtotal"] * iva_tax_number
                             detail["total"] = detail["subtotal"] + detail["iva_amount"] - monto_retenido_detail
                             subtotal += subtotalDetail - discount
@@ -598,7 +595,17 @@ def detailsData(detail, new_detail):
 
     return new_detail
 
-def calculateTotal(context, detail):
+def calculateTotal(detail):
+
+    quantity = Decimal(detail.get("quantity", 0))
+    unit_price = Decimal(detail.get("unit_price", 0.0))
+    discount = Decimal(detail.get("discount", 0.0))
+    subtotal = (quantity * unit_price) - discount
+    detail["subtotal"] = Decimal(truncate(subtotal, 6))
+
+    return detail, subtotal, discount
+
+def searchTasa(context, detail, new_detail):
     try:
         with SessionManager() as session_manager:
             error = ''
@@ -613,22 +620,34 @@ def calculateTotal(context, detail):
                 whitehald_data = transform_result(whitehald_result)
                 if whitehald_data:
                     detail["withheld_iva_cat_taxes_id"] = whitehald_data["cat_tax_id"]
+                    new_detail["withheld_iva_cat_taxes_id"] = whitehald_data["cat_tax_id"]
+                    new_detail["iva_amount_withheld"] = detail.get("withheld_iva_tax_number")
+                    detail["iva_amount_withheld"] = Decimal(detail.get("withheld_iva_tax_number", 0.0)) * detail["subtotal"]
                 else:
                     error = "Tasa iva retenido no valido, "
                     logger.info(f"request_id: {context.get('request_id')} - response: Tasa iva retenido no valido")
+            if detail.get("ieps_tax_number"):
+                filter_tax = FilterInvoicesBatch(
+                    subsidiary_id=Subsidiaries.NACIONAL.value,
+                    cat_type_tax_id=Taxes.IEPS.value,
+                    tax_number=detail["ieps_tax_number"],
+                )
+                ieps_result = whitehald_repository.get_tax_by_subsidiary(filter_tax)
+                ieps_data = transform_result(ieps_result)
+                if ieps_data:
+                    detail["ieps_cat_taxes_id"] = ieps_data["cat_tax_id"]
+                    new_detail["ieps_cat_taxes_id"] = ieps_data["cat_tax_id"]
+                    new_detail["ieps_amount"] = detail.get("ieps_tax_number")
+                    detail["ieps_amount"] = Decimal(detail.get("ieps_tax_number", 0.0)) * detail["subtotal"]
+                else:
+                    error = (f"{error}Tasa IEPS no valido, ")
+                    logger.info(f"request_id: {context.get('request_id')} - response: Tasa IEPS no valido")
     except Exception as e:
         logger.error(f"request_id: {context.get('request_id')} - response: {e}", exc_info=True, stack_info=True)
         return Err(ErrorCode.UNEXPECTED_ERROR.value)
     
-    quantity = Decimal(detail.get("quantity", 0))
-    unit_price = Decimal(detail.get("unit_price", 0.0))
-    discount = Decimal(detail.get("discount", 0.0))
-    subtotal = (quantity * unit_price) - discount
-    detail["subtotal"] = Decimal(truncate(subtotal, 6))
-
-    return detail, subtotal, discount, error
-
-
+    return detail, new_detail, error
+    
 def dataInvoices(context, row, new_row):
     try:
         with SessionManager() as session_manager:
