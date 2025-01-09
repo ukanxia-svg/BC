@@ -1,3 +1,9 @@
+## 0.137.2 (2025-01-09)
+
+### Fix
+
+- se agrega monto disponible de contrato y se corrige error de cost center en el details
+
 ## 0.137.1 (2025-01-08)
 
 ### Fix
