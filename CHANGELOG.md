@@ -1,3 +1,12 @@
+## 0.137.3 (2025-01-09)
+
+### Fix
+
+- agregar cuenta predial y cambio de version ds-protobus
+- agregar cuenta predial
+- agregar cuenta predial
+- Truncar cantidad y precio unitario, logica para iva retenido
+
 ## 0.137.2 (2025-01-09)
 
 ### Fix
