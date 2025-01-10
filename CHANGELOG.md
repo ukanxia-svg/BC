@@ -1,3 +1,15 @@
+## 0.137.12 (2025-01-10)
+
+### Fix
+
+- fix
+
+## 0.137.11 (2025-01-10)
+
+### Fix
+
+- **CU_Cambio-tipo-dato_SAMP**: Se cambia el tipo de Datos Para aplicacion de Pagares
+
 ## 0.137.10 (2025-01-10)
 
 ### Fix
