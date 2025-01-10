@@ -966,6 +966,7 @@ def invoices_details_insert(
                     a_cuenta_terceros, invoice_id, detail.invoice_detail_id, repository
                 )
         return Ok(True)
+  
     except Exception as e:
         logger.error(f"Unexpected error: {str(e)}", exc_info=True, stack_info=True)
         return Err(f"Unexpected error: {str(e)}")
