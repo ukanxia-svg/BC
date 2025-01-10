@@ -1300,6 +1300,7 @@ class RelationshipPaymentInvoiceRepository:
                 Payment.total_amount.label("total_amount"),
                 PaymentInvoice.invoice_id.label("invoice_id"),
                 PaymentInvoice.payment_id.label("payment_id"),
+                PaymentInvoice.payment_invoice_relation_date.label("payment_invoice_relation_date"),
                 ContractInvoice.contract_id.label("contract_id"),
                 PaymentInvoice.amount_related.label("amount_related"),
                 CatTaxes.tax_number.label("tax_number"),
