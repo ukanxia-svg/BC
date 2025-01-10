@@ -1,3 +1,10 @@
+## 0.137.9 (2025-01-10)
+
+### Fix
+
+- **CU_Cambio-tipo-dato_SAMP**: Actualizacion de version de protobus 4.11.8
+- **CU_Cambio-tipo-dato_SAMP**: Se cambia el tipo de dato float po Decimal en el flujo de Pagos / Pagares
+
 ## 0.137.8 (2025-01-09)
 
 ### Fix
