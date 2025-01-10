@@ -1,4 +1,5 @@
 import datetime
+from decimal import Decimal
 from typing import Optional
 from domain.utils.constants import SCHEMA_BILLING
 from ..base_entity import ModelBase
@@ -15,10 +16,10 @@ class InvoicePromissoryNote(ModelBase, table=True):
     invoice_id: Optional[uuid.UUID] = Field(default=None)
     promissory_note_id: Optional[uuid.UUID] = Field(default=None)
     contract_id: Optional[uuid.UUID] = Field(default=None)
-    related_amount: Optional[float] = Field(default=None)
+    related_amount: Optional[Decimal] = Field(default=None)
     cat_tax_id: Optional[uuid.UUID] = Field(default=None)
-    related_tax_amount: Optional[float] = Field(default=None)
+    related_tax_amount: Optional[Decimal] = Field(default=None)
     invoice_promissory_note_date: Optional[datetime.datetime] = Field(default=None)
     invoice_promissory_note_user: Optional[str] = Field(default=None)
-    exchange_rate_amount: Optional[float] = Field(default=None)
+    exchange_rate_amount: Optional[Decimal] = Field(default=None)
     object_status_id: Optional[uuid.UUID] = Field(default=None)
