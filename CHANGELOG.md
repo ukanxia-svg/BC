@@ -1,3 +1,10 @@
+## 0.137.10 (2025-01-10)
+
+### Fix
+
+- **ajuste-decimales**: ajuste decimales
+- **ajuste-en-volcado-de-datos-a-base**: volcado datos base
+
 ## 0.137.9 (2025-01-10)
 
 ### Fix
