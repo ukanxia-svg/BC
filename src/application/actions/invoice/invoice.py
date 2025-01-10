@@ -333,10 +333,9 @@ def process_invoice_data(data, context):
                         for relationship in global_invoice["related_cfdis"]:
                             relationship["document_id"] = global_invoice.get("invoice_id")
                             relationship["object_status_id"] = Generico.ACTIVO.value
-                            relationship["created_by"] = email
-                            cfdi_repository.cfdi_add_relationship(
-                                CfdisRelationship(**relationship)
-                            )
+                            cfdi_rel =CfdisRelationship(**relationship)
+                            cfdi_rel.created_by =  email                            
+                            cfdi_repository.cfdi_add_relationship(cfdi_rel)
 
                     data_invoice_fixed.created_by = email
                     data_invoice_fixed.updated_by = email
