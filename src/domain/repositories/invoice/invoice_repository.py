@@ -1,3 +1,4 @@
+from decimal import Decimal
 import logging
 import pendulum
 from result import Err, Ok
@@ -1727,13 +1728,13 @@ class InvoiceBalanceRepository:
                         case "*":
                             subtotal_relationship = round(
                                 subtotal_relationship
-                                / float(payment_invoice.exchange_rate),
+                                / Decimal(payment_invoice.exchange_rate),
                                 2,
                             )
                         case "/":
                             subtotal_relationship = round(
                                 subtotal_relationship
-                                * float(payment_invoice.exchange_rate),
+                                * Decimal(payment_invoice.exchange_rate),
                                 2,
                             )
                         case _:
@@ -1742,13 +1743,13 @@ class InvoiceBalanceRepository:
                 total_payment += subtotal_relationship
 
         balance = round(
-            float(total_invoice)
-            - (float(total_payment) + float(credit_note_related)),
+            Decimal(total_invoice)
+            - (Decimal(total_payment) + Decimal(credit_note_related)),
             2,
         )
 
 
-        subtotal_balance = float(balance) / (1 + float(iva_invoice))
+        subtotal_balance = Decimal(balance) / (1 + Decimal(iva_invoice))
         iva_balance = balance - subtotal_balance
 
         data_format = {

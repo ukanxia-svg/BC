@@ -307,7 +307,7 @@ class PromissoryNoteRepository:
             query = (
                 select(
                     ePromissoryNote.promissory_note_id,
-                    ePromissoryNote.consecutive,
+                    ePromissoryNote.reference.label("consecutive"),
                     ePromissoryNote.amount,
                     amount_related_promissory_note.c.related_amount,
                     (
