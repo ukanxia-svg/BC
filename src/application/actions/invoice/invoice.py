@@ -908,13 +908,13 @@ def invoices_details_insert(
             quantity = details.get("quantity")
             unit_price = details.get("unit_price")
             discount = float(round_up(details.get("discount","0"),4))
-            subtotal = round_up((float(quantity) * float(unit_price)),4)
-            iva = round_up(float(subtotal) * float(tasa_iva),4)
+            subtotal = round_up_totals((float(quantity) * float(unit_price)))
+            iva = round_up_totals(float(subtotal) * float(tasa_iva))
             tasa_iva_witheld = details.get("iva_amount_withheld", 0)
             tasa_iva_ieps = details.get("ieps_amount", 0)
             iva_ieps = float(subtotal) * float(tasa_iva_ieps)
             iva_witheld = float(tasa_iva_witheld) * float(subtotal)
-            total = (((float(subtotal) + float(iva)) - discount) - iva_witheld) + iva_ieps
+            total = round_up_totals((((float(subtotal) + float(iva)) - discount) - iva_witheld) + iva_ieps)
             invoice_detail_id = details.get("invoice_detail_id")
 
             detail = InvoiceDetails(
@@ -966,6 +966,7 @@ def invoices_details_insert(
                     a_cuenta_terceros, invoice_id, detail.invoice_detail_id, repository
                 )
         return Ok(True)
+  
     except Exception as e:
         logger.error(f"Unexpected error: {str(e)}", exc_info=True, stack_info=True)
         return Err(f"Unexpected error: {str(e)}")
