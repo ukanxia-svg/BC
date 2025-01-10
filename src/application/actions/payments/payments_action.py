@@ -1,3 +1,4 @@
+from decimal import Decimal
 import logging
 from result import Ok, Err
 from application.events_manager import DOMAIN_EVENTS
@@ -84,8 +85,8 @@ def associate_customer_in(information, context):
                 "associate": filters.associate,
                 "payment_id": filters.payment_id,
                 "tax_id": filters.cat_tax_id,
-                "tax_amount": float(tax_amount),
-                "subtotal_amount": float(subtotal_amount),
+                "tax_amount": Decimal(tax_amount),
+                "subtotal_amount": Decimal(subtotal_amount),
                 "customer_id": filters.customer_id,
                 "financial_expense": filters.financial_expense,
             }
@@ -122,16 +123,16 @@ def payment_create_in(information, context):
 
         usuario = context["email"]
 
-        _total_amount = data_payment.subtotal_amount + data_payment.tax_amount
+        _total_amount = Decimal(data_payment.subtotal_amount) + Decimal(data_payment.tax_amount)
 
         tax = CatTaxesRepository(session_manager).get_cat_taxes(data_payment.cat_tax_id)
-        _subtotal_amount = _total_amount / (1+ tax.tax_number)
-        subtotal_amount = round_up_totals(_subtotal_amount)
+        _subtotal_amount = _total_amount / (1 + Decimal(tax.tax_number))
+        subtotal_amount = round(_subtotal_amount, 2)
 
-        _tax_amount = _total_amount - data_payment.subtotal_amount
-        tax_amount = round_up_totals(_tax_amount)
+        _tax_amount = _total_amount - Decimal(data_payment.subtotal_amount)
+        tax_amount = round(_tax_amount, 2)
 
-        data_payment.total_amount = float(round_up_totals(_total_amount))
+        data_payment.total_amount = round(_total_amount,2)
         data_payment.subtotal_amount = subtotal_amount
         data_payment.tax_amount = tax_amount
 
@@ -230,15 +231,18 @@ def partial_payment_create_in(information, context):
 
 
             tax = tax_repository.get_cat_taxes(payment_info.get("cat_tax_id"))
-            subtotal_amount = payment_info.get("total_amount") / (1 + tax.tax_number)
-            tax_amount = payment_info.get("total_amount") - subtotal_amount
+            _subtotal_amount = Decimal(payment_info.get("total_amount"))/ (1 + Decimal(tax.tax_number))
+            subtotal_amount = round(_subtotal_amount, 2)
+            _tax_amount = Decimal(payment_info.get("total_amount")) - subtotal_amount
+            tax_amount = round(_tax_amount, 2)
+
 
             payment_dict = payment_info.copy()
             payment_dict.update(
                 {
                     "bank_deposit_id": bank_deposit_id,
-                    "subtotal_amount": round_up_totals(subtotal_amount),
-                    "tax_amount": round_up_totals(tax_amount),
+                    "subtotal_amount": subtotal_amount,
+                    "tax_amount": tax_amount,
                     "subsidiary_id": Subsidiaries.NACIONAL.value,
                     "object_status_id": Pagos.SIN_APLICAR_COPAN.value,
                     "created_by": context["email"],
@@ -423,7 +427,7 @@ def get_invoices_to_relate(_filterspaymentinvoice, context):
                     amount=invoice.total,
                     amount_related=invoice.amount_related,
                     amount_to_relate=(
-                        float(invoice.total) - float(invoice.amount_related)
+                        Decimal(invoice.total) - Decimal(invoice.amount_related)
                         if invoice.amount_related
                         else invoice.total
                     ),
@@ -489,8 +493,8 @@ def get_payments_to_relate(_filterspaymentinvoice, context):
                     amount=payment.total_amount,
                     amount_related=payment.amount_related,
                     amount_to_relate=(
-                        float(payment.total_amount + payment.financial_expense)
-                        - float(payment.amount_related)
+                        Decimal(payment.total_amount + payment.financial_expense)
+                        - Decimal(payment.amount_related)
                     ),
                     tax_id=payment.tax_id,
                     tax_percentage=payment.tax_short_name,
@@ -548,7 +552,7 @@ def create_relationship_payment_invoice(payload_data, context):
 
             if len(data.invoices_list) >= len(data.payments_list):
 
-                financial_expense = float(data.payments_list[0].financial_expense)
+                financial_expense = Decimal(data.payments_list[0].financial_expense)
 
                 invoice_len = len(data.invoices_list)
 
@@ -694,7 +698,7 @@ def create_relationship_payment_invoice(payload_data, context):
                                     generated_promissory_notes = (
                                         process_promissory_notes_for_contracts(
                                             contracts,
-                                            float(payment_invoice_row["amount_related"]),
+                                            Decimal(payment_invoice_row["amount_related"]),
                                             invoice,
                                             data,
                                             relation_invoice_promissory_notes,
@@ -723,7 +727,7 @@ def create_relationship_payment_invoice(payload_data, context):
                                             data_promissory_note_invoice.promissory_note_created_at,
                                         )
 
-                                        balance = float(
+                                        balance = Decimal(
                                             balance_promissory_notes["total_balance"]
                                         ) - (
                                             promissory_note_data["related_amount"]
@@ -743,7 +747,7 @@ def create_relationship_payment_invoice(payload_data, context):
                                             "related_amount": promissory_note_data[
                                                 "related_amount"
                                             ],
-                                            "promissory_note_amount": float(
+                                            "promissory_note_amount": Decimal(
                                                 data_promissory_note_invoice.promissory_note_amount
                                             ),
                                             "cat_tax_id": promissory_note_data[
@@ -758,7 +762,7 @@ def create_relationship_payment_invoice(payload_data, context):
                                             "invoice_promissory_note_user": promissory_note_data[
                                                 "invoice_promissory_note_user"
                                             ],
-                                            "exchange_rate_amount": float(
+                                            "exchange_rate_amount": Decimal(
                                                 promissory_note_data[
                                                     "exchange_rate_amount"
                                                 ]
@@ -855,7 +859,6 @@ def create_relationship_payment_invoice(payload_data, context):
                         )
                     )
 
-                    mail = context["email"]
 
                     reports_dict = {
                         report["payment_invoice_id"]: report for report in reports_ids
@@ -896,17 +899,13 @@ def create_relationship_payment_invoice(payload_data, context):
                                 "date_invoice": data_invoice["date_invoice"].isoformat(),
                                 "formatted_folio": data_invoice["formatted_folio"],
                                 "customer_short_name": data_invoice["customer_short_name"],
-                                "amount_related": float(payment_invoice.amount_related),
+                                "amount_related": Decimal(payment_invoice.amount_related),
                                 "iva_invoice": data_invoice["iva_invoice"],
-                                "amount_total": float(payment_invoice.amount_total),
-                                "financial_expense": float(
-                                    payment_invoice.financial_expense
-                                ),
+                                "amount_total": Decimal(payment_invoice.amount_total),
+                                "financial_expense": Decimal(payment_invoice.financial_expense),
                                 "invoice_balance": data_invoice["balance"],
                                 "invoice_iva_balance": data_invoice["iva_balance"],
-                                "subtotal_invoice": float(
-                                    data_invoice["subtotal_invoice"]
-                                ),
+                                "subtotal_invoice": Decimal(data_invoice["subtotal_invoice"]),
                                 "PromissoryNotes": [],
                             }
                         )
@@ -952,7 +951,7 @@ def create_relationship_payment_invoice(payload_data, context):
                 financial_expense = 0
                 for Index, payment in enumerate(data.payments_list):
 
-                    financial_expense = float(payment.financial_expense)
+                    financial_expense = Decimal(payment.financial_expense)
 
                     invoice_amount_available, amount_to_relate_invoice = (
                         verify_result_invoice(
@@ -1077,7 +1076,7 @@ def create_relationship_payment_invoice(payload_data, context):
                                     generated_promissory_notes = (
                                         process_promissory_notes_for_contracts(
                                             contracts,
-                                            float(payment_invoice_row["amount_related"]),
+                                            Decimal(payment_invoice_row["amount_related"]),
                                             data.invoices_list[0],
                                             data,
                                             relation_invoice_promissory_notes,
@@ -1102,9 +1101,9 @@ def create_relationship_payment_invoice(payload_data, context):
                                         
                                         for item_promissory in format_data_invoice_promissory_note:
                                             if item_promissory["invoice_promissory_note_id"] == str(invoice_promissory_note_id):
-                                                related_total =+ float(item_promissory["related_amount"])
+                                                related_total =+ Decimal(item_promissory["related_amount"])
 
-                                        balance = float(
+                                        balance = Decimal(
                                             balance_promissory_notes["total_balance"]
                                         ) - (
                                             promissory_note_data["related_amount"]
@@ -1125,7 +1124,7 @@ def create_relationship_payment_invoice(payload_data, context):
                                             "related_amount": promissory_note_data[
                                                 "related_amount"
                                             ],
-                                            "promissory_note_amount": float(
+                                            "promissory_note_amount": Decimal(
                                                 data_promissory_note_invoice.promissory_note_amount
                                             ),
                                             "cat_tax_id": promissory_note_data[
@@ -1140,7 +1139,7 @@ def create_relationship_payment_invoice(payload_data, context):
                                             "invoice_promissory_note_user": promissory_note_data[
                                                 "invoice_promissory_note_user"
                                             ],
-                                            "exchange_rate_amount": float(
+                                            "exchange_rate_amount": Decimal(
                                                 promissory_note_data[
                                                     "exchange_rate_amount"
                                                 ]
@@ -1289,19 +1288,14 @@ def create_relationship_payment_invoice(payload_data, context):
                                         "date_invoice": data_invoice["date_invoice"].isoformat(),
                                         "formatted_folio": data_invoice["formatted_folio"],
                                         "customer_short_name": data_invoice["customer_short_name"],
-                                        "amount_related": float(payment_invoice.amount_related),
+                                        "amount_related": Decimal(payment_invoice.amount_related),
                                         "iva_invoice": data_invoice["iva_invoice"],
-                                        "amount_total": float(payment_invoice.amount_total),
-                                        "financial_expense": float(
-                                            payment_invoice.financial_expense
-                                        ),
-                                        "invoice_balance": data_invoice["balance"],
+                                        "amount_total": Decimal(payment_invoice.amount_total),
+                                        "financial_expense": Decimal(payment_invoice.financial_expense),                                        "invoice_balance": data_invoice["balance"],
                                         "invoice_iva_balance": data_invoice[
                                             "iva_balance"
                                         ],
-                                        "subtotal_invoice": float(
-                                            data_invoice["subtotal_invoice"]
-                                        ),
+                                        "subtotal_invoice": Decimal(data_invoice["subtotal_invoice"]),
                                         "PromissoryNotes": [],
                                     }
                                 )
@@ -1363,19 +1357,19 @@ def process_promissory_notes_for_contracts(
             if new_amount_related == 0:
                 return generated_data
 
-            balance = float(promissory_note.get("balance"))
+            balance = Decimal(promissory_note.get("balance"))
 
             if balance == 0:
                 continue
 
-            if float(amount_related_finaly) > balance:
+            if Decimal(amount_related_finaly) > balance:
                 amount_related_finaly = balance
-            elif float(amount_related_finaly) < balance:
-                amount_related_finaly = float(amount_related_finaly)
+            elif Decimal(amount_related_finaly) < balance:
+                amount_related_finaly = Decimal(amount_related_finaly)
 
             related_tax_amount = round((
                 amount_related_finaly
-                * float(promissory_note.get("tax_percentage", 0))
+                * Decimal(promissory_note.get("tax_percentage", 0))
                 / 100
             ), 2)
 
@@ -1453,7 +1447,7 @@ def process_promissory_notes_for_contracts(
             )
 
             new_amount_related_finaly = (
-                float(new_amount_related) - amount_related_finaly
+                Decimal(new_amount_related) - amount_related_finaly
             )
 
             new_amount_related = new_amount_related_finaly
@@ -1473,9 +1467,9 @@ def verify_incoming_amount_in_invoices(
 ):
     amount_incoming_allow_invoice = False
     amount_incoming_allow_payment = False
-    amount_to_relate_invoice = float(amount_to_relate_invoice)
-    amount_to_relate_payment = float(amount_to_relate_payment)
-    incoming_amount = float(incoming_amount)
+    amount_to_relate_invoice = Decimal(amount_to_relate_invoice)
+    amount_to_relate_payment = Decimal(amount_to_relate_payment)
+    incoming_amount = Decimal(incoming_amount)
     if data.exist_exchange_rate:
 
         amount_to_relate_invoice += (
@@ -1485,7 +1479,7 @@ def verify_incoming_amount_in_invoices(
         if incoming_amount <= amount_to_relate_invoice:
             amount_incoming_allow_invoice = True
 
-        exchange_rate_calc = float(
+        exchange_rate_calc = Decimal(
             calc_exchange_rate(
                 data.conversion_operator, incoming_amount, invoice.exchange_rate
             )
@@ -1520,13 +1514,13 @@ def verify_incoming_amount_in_payments(
 ):
     amount_incoming_allow_invoice = False
     amount_incoming_allow_payment = False
-    amount_to_relate_invoice = float(amount_to_relate_invoice)
-    amount_to_relate_payment = float(amount_to_relate_payment)
-    incoming_amount = float(incoming_amount)
+    amount_to_relate_invoice = Decimal(amount_to_relate_invoice)
+    amount_to_relate_payment = Decimal(amount_to_relate_payment)
+    incoming_amount = Decimal(incoming_amount)
 
     if data.exist_exchange_rate:
 
-        exchange_rate_calc = float(
+        exchange_rate_calc = Decimal(
             calc_exchange_rate_in_payments(
                 data.conversion_operator, incoming_amount, invoice.exchange_rate
             )
@@ -1566,13 +1560,13 @@ def verify_result_invoice(data, relationship_payment_invoice, invoice_id):
         relationship_payment_invoice.verify_available_invoice(invoice_id)
     )
 
-    total_invoice = float(total_invoice)
-    related_amount_invoice = float(related_amount_invoice)
+    total_invoice = Decimal(total_invoice)
+    related_amount_invoice = Decimal(related_amount_invoice)
 
     if data.exist_exchange_rate:
 
         amount_to_relate_payment = round(
-            float(total_invoice - related_amount_invoice), 2
+            Decimal(total_invoice - related_amount_invoice), 2
         )
 
         if total_invoice and related_amount_invoice:
@@ -1586,7 +1580,7 @@ def verify_result_invoice(data, relationship_payment_invoice, invoice_id):
     else:
 
         amount_to_relate_payment = round(
-            float(total_invoice - related_amount_invoice), 2
+            Decimal(total_invoice - related_amount_invoice), 2
         )
 
         if total_invoice and related_amount_invoice:
@@ -1605,26 +1599,24 @@ def verify_result_payment(data, relationship_payment_invoice, payment_id):
         relationship_payment_invoice.verify_available_payment(payment_id)
     )
 
-    total_payment = float(total_payment)
+    total_payment = Decimal(total_payment)
 
     if data.exist_exchange_rate:
 
         amount_to_relate_payment = round(
-            float(total_payment - amount_related_payment), 2
+            Decimal(total_payment - amount_related_payment), 2
         )
 
         if total_payment and amount_related_payment:
             if (
-                amount_to_relate_payment
-                >= DecimalsLimits.LEFT_LIMIT_ALLOWED_FOR_EXCHANGE_RATE.value
-                and amount_to_relate_payment
-                <= DecimalsLimits.RIGHT_LIMIT_ALLOWED_FOR_EXCHANGE_RATE.value
+                amount_to_relate_payment >= DecimalsLimits.LEFT_LIMIT_ALLOWED_FOR_EXCHANGE_RATE.value
+                and amount_to_relate_payment <= DecimalsLimits.RIGHT_LIMIT_ALLOWED_FOR_EXCHANGE_RATE.value
             ):
                 payment_amount_available = False
     else:
 
         amount_to_relate_payment = round(
-            float(total_payment - amount_related_payment), 2
+            Decimal(total_payment - amount_related_payment), 2
         )
 
         if total_payment and amount_related_payment:
@@ -1642,9 +1634,9 @@ def calc_exchange_rate(conversion_operator, amount_to_relate, exchage_rate):
 
     match conversion_operator:
         case "*":
-            operation_result = float(amount_to_relate) * float(exchage_rate)
+            operation_result = Decimal(amount_to_relate) * Decimal(exchage_rate)
         case "/":
-            operation_result = float(amount_to_relate) / float(exchage_rate)
+            operation_result = Decimal(amount_to_relate) / Decimal(exchage_rate)
 
         case _:
             operation_result = 0
@@ -1657,9 +1649,9 @@ def calc_exchange_rate_in_payments(conversion_operator, amount_to_relate, exchag
 
     match conversion_operator:
         case "*":
-            operation_result = float(amount_to_relate) / float(exchage_rate)
+            operation_result = Decimal(amount_to_relate) / Decimal(exchage_rate)
         case "/":
-            operation_result = float(amount_to_relate) * float(exchage_rate)
+            operation_result = Decimal(amount_to_relate) * Decimal(exchage_rate)
 
         case _:
             operation_result = 0
@@ -1681,13 +1673,13 @@ def cal_exchange_rate_invoice(invoice, data):
     if data.exist_exchange_rate and data.conversion_operator:
         match data.conversion_operator:
             case "*":
-                operation_result = float(invoice.amount_relate_invoice) * float(invoice.exchange_rate)
+                operation_result = Decimal(invoice.amount_relate_invoice) * Decimal(invoice.exchange_rate)
             case "/":
-                operation_result = float(invoice.amount_relate_invoice) / float(invoice.exchange_rate)
+                operation_result = Decimal(invoice.amount_relate_invoice) / Decimal(invoice.exchange_rate)
             case _:
-                operation_result = float(invoice.amount_relate_invoice)
+                operation_result = Decimal(invoice.amount_relate_invoice)
     else:
-        operation_result = float(invoice.amount_relate_invoice )
+        operation_result = Decimal(invoice.amount_relate_invoice )
 
     return round(operation_result, 2)
 
@@ -1932,13 +1924,13 @@ def calc_retention(data, session):
         if invoice_data:
             if invoice_data.retention > 0:
                 retention_invoice = round(
-                    float(invoice_data.retention) / float(invoice_data.subtotal), 2
+                    Decimal(invoice_data.retention) / Decimal(invoice_data.subtotal), 2
                 )
 
                 if retention_invoice >= DecimalsLimits.NUMBER_FOR_RETENTION.value:
-                    percentage_retention = 0.06
+                    percentage_retention = Decimal(0.06)
                 elif retention_invoice < DecimalsLimits.NUMBER_FOR_RETENTION.value:
-                    percentage_retention = 0.03
+                    percentage_retention = Decimal(0.03)
 
                 tax_retention = CatTaxesRepository(session).get_by_number(
                     percentage_retention
@@ -1946,12 +1938,12 @@ def calc_retention(data, session):
 
                 # OBTENEMOS LA TASA DE IVA Y RESTAMOS LA RETENCIóN PARA QUE ESE CALCULADO SE DIVIDA ENTRE EL MONTO DEL PAGO
                 tax_amount_calculate = (
-                    float(invoice_data.tax_number) - percentage_retention
+                    Decimal(invoice_data.tax_number) - percentage_retention
                 ) + 1
 
                 # Se obtiene el subtotal del pago
                 subtotal_payment = round(
-                    float(payment_invoice_row.get("amount_total"))
+                    Decimal(payment_invoice_row.get("amount_total"))
                     / tax_amount_calculate,
                     2,
                 )
@@ -1974,8 +1966,8 @@ def calc_retention(data, session):
             
             else:
 
-                subtotal_new = float(payment_invoice_row.get("amount_total")) / (1 + invoice_data.tax_number)
-                amount_tax = float(payment_invoice_row.get("amount_total") ) - subtotal_new
+                subtotal_new = Decimal(payment_invoice_row.get("amount_total")) / (1 + Decimal(invoice_data.tax_number))
+                amount_tax = Decimal(payment_invoice_row.get("amount_total") ) - subtotal_new
 
                 payment_invoice_row["amount_related"]= round(subtotal_new, 2)
                 payment_invoice_row["amount_tax"] = round(amount_tax, 2)
@@ -2001,10 +1993,10 @@ def calc_financial_expense(
             financial_expense_received - financial_expense_applied
         )
 
-        new_subtotal = float(data.get("amount_total"))
+        new_subtotal = Decimal(data.get("amount_total"))
 
         if not financial_expense_applied == financial_expense_received:
-            new_subtotal = float(float(data.get("amount_total")) - financial_expense_balance)
+            new_subtotal = Decimal(Decimal(data.get("amount_total")) - financial_expense_balance)
         
         if doc_type == CatDocumentTypes.PAGO.name:
             if new_subtotal < 0 :
