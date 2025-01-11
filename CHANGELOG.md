@@ -1,3 +1,16 @@
+## 0.137.13 (2025-01-10)
+
+### Fix
+
+- Facturas relacionadas en batch
+- Facturas relacionadas en batch
+
+## 0.137.12 (2025-01-10)
+
+### Fix
+
+- fix
+
 ## 0.137.11 (2025-01-10)
 
 ### Fix
