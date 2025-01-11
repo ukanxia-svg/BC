@@ -1,3 +1,9 @@
+## 0.137.14 (2025-01-11)
+
+### Fix
+
+- **CU_Nuevo-Atributo-DesaplciaciónPago_SAMP**: Se añade la fecha de aplicación a al Dominio de eventos billing-collect.payment-invoice.disciplined.out
+
 ## 0.137.13 (2025-01-10)
 
 ### Fix
