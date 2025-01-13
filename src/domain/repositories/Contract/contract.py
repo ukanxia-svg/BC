@@ -1,3 +1,4 @@
+from decimal import Decimal
 import logging
 import pendulum
 from sqlalchemy import update
@@ -112,7 +113,11 @@ class ContractRepository:
                 "cat_moneda_short_name": contract.cat_moneda_name,
                 "overbill_authorization": bool(contract.overbill_authorization),
                 "overbill_amount": contract.overbill_amount,
-                "tax_number": contract.tax_number
+                "tax_number": contract.tax_number,
+                "amount_available_to_be_billed": (
+                (contract.contract_amount or 0) +
+                (contract.overbill_amount or 0) -
+                (contract.invoiced_amount or 0)),
             }
             for contract in results
         ]
@@ -322,7 +327,8 @@ class ContractRepository:
 
         amount_credit_note = session_manager.exec(amount_credit_note_query).all()
 
-        paid_amount_contract = paid_amount[0] + amount_credit_note[0]
+        paid_amount_contract = paid_amount[0] + Decimal(amount_credit_note[0])
+        paid_amount_contract = round(paid_amount_contract, 2)
 
         return paid_amount_contract
 
