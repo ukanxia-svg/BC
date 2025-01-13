@@ -1420,7 +1420,7 @@ def check_postmark_out(data, context):
                         invoice_status = invoice_repository.get_invoice_status(new_uuid_sat)
                         if invoice_status is None or str(invoice_status) == Facturas.PENDIENTE_DE_PAGO.value:
                             cfdis_repository.change_status(Invoices, new_uuid_sat, Facturas.SUSTITUCION.value)
-                            electronic_postmark.generate_electronic_postmark_data(new_uuid_sat, "BAJA")
+                            electronic_postmark.generate_electronic_postmark_data(data.get("cfdi_id"), new_uuid_sat, "BAJA")
                     return Err(ErrorCode.NOT_SUPPORTED_DOCUMENT.value)
                 errores = []
               
