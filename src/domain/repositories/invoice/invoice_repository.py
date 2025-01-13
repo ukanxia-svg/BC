@@ -1544,6 +1544,26 @@ class  InvoiceRepository(BaseRepository):
                 current_invoice.receivable_class_id = Facturas.COBRABLE.value
         self.session_manager.session.commit()
         return "Uncollectible done"
+    
+    def get_customer_invoice_status(self, customer_ids):
+        valid_status = [
+            Facturas.PAGADA_PARCIALMENTE.value,
+            Facturas.PENDIENTE_DE_PAGO.value,
+        ]
+        
+        status_map = {str(customer_id): False for customer_id in customer_ids}
+        
+        query = (
+            select(Invoices.customer_id)
+            .where(Invoices.customer_id.in_(customer_ids))
+            .where(Invoices.object_status_id.in_(valid_status))
+        )
+        results = self.session_manager.session.exec(query).all()
+        
+        for customer_id in results:
+            status_map[str(customer_id)] = True
+        
+        return status_map
 
 class InvoiceFixDataRepository(BaseRepository):
     def __init__(self, model, session) -> None:
