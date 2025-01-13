@@ -337,11 +337,6 @@ def process_invoice_data(data, context):
                             cfdi_rel.created_by =  email                            
                             cfdi_repository.cfdi_add_relationship(cfdi_rel)
 
-                            relationship["created_by"] = email
-                            cfdi_repository.cfdi_add_relationship(
-                                CfdisRelationship(**relationship)
-                            )
-                            del relationship["created_by"]
                     data_invoice_fixed.created_by = email
                     data_invoice_fixed.updated_by = email
                     data_invoice_fixed.invoice_id = data_invoice.invoice_id
@@ -1412,6 +1407,7 @@ def check_payment_usage(data, context):
 def check_postmark_out(data, context):
     with SessionManager() as session_manager:
         cfdis_repository = CFDIRepository(session_manager)
+        electronic_postmark = ElectronicPostmarkRepository(session_manager)
         cfdis_relation = []       
         if data.get("operation_type") != "ALTA":
             return Err(ErrorCode.NOT_SUPPORTED_DOCUMENT.value)
@@ -1419,12 +1415,12 @@ def check_postmark_out(data, context):
             case DocumentTypes.FACTURA.value:
                 invoice_repository = InvoiceRepository(Invoices, session_manager)
                 result = cfdis_repository.get_cfdi_related_documents(data, Invoices)
-                logging.info(f"result:{result}")
                 if "without_cancellation" in result:
                     for new_uuid_sat in result["new_uuid_sat"]:
                         invoice_status = invoice_repository.get_invoice_status(new_uuid_sat)
                         if invoice_status is None or str(invoice_status) == Facturas.PENDIENTE_DE_PAGO.value:
                             cfdis_repository.change_status(Invoices, new_uuid_sat, Facturas.SUSTITUCION.value)
+                            electronic_postmark.generate_electronic_postmark_data(new_uuid_sat, "BAJA")
                     return Err(ErrorCode.NOT_SUPPORTED_DOCUMENT.value)
                 errores = []
               
