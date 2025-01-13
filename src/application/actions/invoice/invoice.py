@@ -337,7 +337,7 @@ def process_invoice_data(data, context):
                             cfdi_repository.cfdi_add_relationship(
                                 CfdisRelationship(**relationship)
                             )
-
+                            del relationship["created_by"]
                     data_invoice_fixed.created_by = email
                     data_invoice_fixed.updated_by = email
                     data_invoice_fixed.invoice_id = data_invoice.invoice_id
@@ -1311,7 +1311,7 @@ def document_cancellation(data, context):
                 data["interfactura_cancellation_data"]["sat_uuid"] = result[0]["uuid_postmark"]
                 data["interfactura_cancellation_data"]["cancellation_reason"] = result[0]["cat_motivo_cancelacion"] if \
                     result[0]["cat_motivo_cancelacion"] else ""
-
+        
         request_id = context.get("request_id", "")
         logger.info(f"Event name: {event} - request_id: {request_id} - response: {data}")
         if "cancellation_type" in data:
@@ -1414,8 +1414,12 @@ def check_postmark_out(data, context):
             case DocumentTypes.FACTURA.value:
                 invoice_repository = InvoiceRepository(Invoices, session_manager)
                 result = cfdis_repository.get_cfdi_related_documents(data, Invoices)
-
-                if not result:
+                logging.info(f"result:{result}")
+                if "without_cancellation" in result:
+                    for new_uuid_sat in result["new_uuid_sat"]:
+                        invoice_status = invoice_repository.get_invoice_status(new_uuid_sat)
+                        if invoice_status is None or str(invoice_status) == Facturas.PENDIENTE_DE_PAGO.value:
+                            cfdis_repository.change_status(Invoices, new_uuid_sat, Facturas.SUSTITUCION.value)
                     return Err(ErrorCode.NOT_SUPPORTED_DOCUMENT.value)
                 errores = []
               
