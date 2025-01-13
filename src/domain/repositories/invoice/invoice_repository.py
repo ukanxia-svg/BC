@@ -1280,6 +1280,7 @@ class  InvoiceRepository(BaseRepository):
         return self.session.session.exec(query).mappings().all()
 
     def get_relationship_cfdi_filter(self, filter: FilterInvoiceForCFDIRelationship):
+        invoices_statuses_list = [Facturas.CANCELADO.value, Facturas.PENDIENTE_DE_PAGO.value]
         query = (
             select(
                 Invoices.invoice_id.label("id"),
@@ -1362,8 +1363,9 @@ class  InvoiceRepository(BaseRepository):
             )
             .where(Invoices.company_id == filter.company_id)
             .where(Invoices.subsidiary_id == filter.subsidiary_id)
-            .where(ObjectStatus.object_status_id == Facturas.PENDIENTE_DE_PAGO.value)
+            .where(ObjectStatus.object_status_id.in_(invoices_statuses_list))
             .where(InvoiceFixData.formatted_folio != None)
+            .where(ElectronicPostmark.object_status_id == Generico.ACTIVO.value)
             .group_by(
                 Invoices.invoice_id,
                 Invoices.date_invoice,

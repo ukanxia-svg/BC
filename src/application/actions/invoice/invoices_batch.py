@@ -259,9 +259,13 @@ def invoice_batch_get_ids(data, context):
                         )
                     )
                     error = (f"{error}{msjError}")
+                    if row.get("related_invoice"):
+                        row, new_row, msjError = getRelatedInvoice(context, row, new_row)
+                        error = (f"{error}{msjError}")
                     if row.get("contract_short_name") and row.get("customer_id"):
                         row, new_row, msjError = getContracts(context, row, new_row)
                         error = (f"{error}{msjError}")
+
                     msjError = setTypeProcess(new_row)
                     error = (f"{error}{msjError}")
                     typeProcess = 2 if error == "" else 3
@@ -291,7 +295,8 @@ def invoice_batch_get_ids(data, context):
                         "process_type",
                         "gp_year",
                         "gp_periodicidad_sat",
-                        "gp_meses_sat", "contract_short_name"
+                        "gp_meses_sat", "contract_short_name",
+                        "related_invoice","tiporelacion_sat"
                     ]
                     for field in fields_to_remove:
                         new_row.pop(field, None)
@@ -377,7 +382,7 @@ def defaultInvoiceJson(new_row):
     new_row.setdefault("invoice_details", [])
     new_row.setdefault("invoice_fixed_data", {})
     new_row.setdefault("invoice_classification", {})
-    new_row.setdefault("related_cfdis", {})
+    new_row.setdefault("related_cfdis", [])
     new_row.setdefault("general_public", {})
     new_row.setdefault("contracts", [])
     new_row["invoice_id"] = uuid7()
@@ -610,7 +615,7 @@ def searchTasa(context, detail, new_detail):
         with SessionManager() as session_manager:
             error = ''
             whitehald_repository = CatTaxesRepository(model=None, session=session_manager)
-            if detail.get("withheld_iva_tax_number"):
+            if detail.get("withheld_iva_tax_number") not in [None, "0", 0, ""]:
                 filter_tax = FilterInvoicesBatch(
                     subsidiary_id=Subsidiaries.NACIONAL.value,
                     cat_type_tax_id=Taxes.RETENIDO.value,
@@ -626,7 +631,7 @@ def searchTasa(context, detail, new_detail):
                 else:
                     error = "Tasa iva retenido no valido, "
                     logger.info(f"request_id: {context.get('request_id')} - response: Tasa iva retenido no valido")
-            if detail.get("ieps_tax_number"):
+            if detail.get("ieps_tax_number") not in [None, "0", 0, ""]:
                 filter_tax = FilterInvoicesBatch(
                     subsidiary_id=Subsidiaries.NACIONAL.value,
                     cat_type_tax_id=Taxes.IEPS.value,
@@ -920,7 +925,33 @@ def getContracts(context, row, new_row):
 
         return row, new_row, val
 
-
+def getRelatedInvoice(context, row, new_row):
+    with SessionManager() as session_manager:
+        error = ""
+        postmark_repository = ElectronicPostmarkRepository(session_manager=session_manager)
+        cat_repository = CatalogsRepository(session_manager=session_manager)
+        related_data = postmark_repository.get_customer_from_electronic_postmark(row.get("related_invoice"), CatDocumentTypes.FACTURA.value)
+        if related_data and row.get("customer_id") and str(related_data) == str(row.get("customer_id")):
+            tiporelacion_data = cat_repository.get_tiporelacion_by_tiporelacion_sat(
+                row.get("tiporelacion_sat")
+            )
+            if tiporelacion_data and int(row.get("tiporelacion_sat")) != 1:
+                new_relation = {}
+                new_relation["cfdi_relationship_id"] = uuid7()
+                new_relation["cat_tiporelacion_sat_id"] = tiporelacion_data.cat_tiporelacion_sat_id
+                new_relation["clave_tipo_relacion_sat"] = row.get("tiporelacion_sat")
+                new_relation["uuid_postmark_related"] = row.get("related_invoice")
+                new_relation["related_document_id"] = row.get("related_invoice")
+                new_relation["cat_document_type_id"] = CatDocumentTypes.FACTURA.value
+                new_relation["is_cancellation"] = True
+                new_row["related_cfdis"].append(new_relation)
+            else:
+                error = "El Tipo de relación de factura no existe, "
+        else:
+            error = "Cliente de factura a relacionar no es el mismo cliente a facturar, "
+    
+    return row, new_row, error
+    
 def truncate(value, n):
     '''Truncates/pads a Decimal value to n decimal places without rounding'''
     if not isinstance(value, Decimal):
