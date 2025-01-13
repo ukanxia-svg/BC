@@ -26,7 +26,6 @@ class CFDIRepository:
 
         for cfdi_relationship in cfdi_relationships:
             self.session_manager.session.delete(cfdi_relationship)
-            self.session_manager.session.commit()
 
     def change_status(self, entity, document_id, new_status):
         current_document = self.session_manager.session.get(entity, document_id)

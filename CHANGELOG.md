@@ -1,3 +1,101 @@
+## 0.137.14 (2025-01-11)
+
+### Fix
+
+- **CU_Nuevo-Atributo-DesaplciaciónPago_SAMP**: Se añade la fecha de aplicación a al Dominio de eventos billing-collect.payment-invoice.disciplined.out
+
+## 0.137.13 (2025-01-10)
+
+### Fix
+
+- Facturas relacionadas en batch
+- Facturas relacionadas en batch
+
+## 0.137.12 (2025-01-10)
+
+### Fix
+
+- fix
+
+## 0.137.11 (2025-01-10)
+
+### Fix
+
+- **CU_Cambio-tipo-dato_SAMP**: Se cambia el tipo de Datos Para aplicacion de Pagares
+
+## 0.137.10 (2025-01-10)
+
+### Fix
+
+- **ajuste-decimales**: ajuste decimales
+- **ajuste-en-volcado-de-datos-a-base**: volcado datos base
+
+## 0.137.9 (2025-01-10)
+
+### Fix
+
+- **CU_Cambio-tipo-dato_SAMP**: Actualizacion de version de protobus 4.11.8
+- **CU_Cambio-tipo-dato_SAMP**: Se cambia el tipo de dato float po Decimal en el flujo de Pagos / Pagares
+
+## 0.137.8 (2025-01-09)
+
+### Fix
+
+- Correccion en tasa IEPS
+- Correccion en tasa IEPS
+
+## 0.137.7 (2025-01-09)
+
+### Fix
+
+- **ajuste**: ajuste
+
+## 0.137.6 (2025-01-09)
+
+### Fix
+
+- **ajuste**: ajuste
+
+## 0.137.5 (2025-01-09)
+
+### Fix
+
+- **ajuste**: ajuste
+- **ajuste-decimales**: ajuste decimales
+
+## 0.137.4 (2025-01-09)
+
+### Fix
+
+- **ajuste-decimales**: ajuste decimales
+- **ajuste-decimales**: ajuste decimales
+
+## 0.137.3 (2025-01-09)
+
+### Fix
+
+- agregar cuenta predial y cambio de version ds-protobus
+- agregar cuenta predial
+- agregar cuenta predial
+- Truncar cantidad y precio unitario, logica para iva retenido
+
+## 0.137.2 (2025-01-09)
+
+### Fix
+
+- se agrega monto disponible de contrato y se corrige error de cost center en el details
+
+## 0.137.1 (2025-01-08)
+
+### Fix
+
+- **espacio**: se agrego espacio
+- **spacio**: se agrega espacio
+
+### Refactor
+
+- **calculos**: Se modifica la comparación de valores entre balance y los datos provenientes de invoice_data en la creación de la nota
+
 ## 0.137.0 (2025-01-08)
 
 ### Feat
