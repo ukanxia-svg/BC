@@ -298,7 +298,6 @@ def generate_invoice():
         generate_invoice_detail(),
         generate_invoice_detail(),
         generate_invoice_detail(),
-        generate_invoice_detail(),
     ]
     invoice["invoice_classification"] = generate_invoice_classification()
     return {"invoice": [invoice]}
