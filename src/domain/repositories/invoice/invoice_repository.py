@@ -1280,6 +1280,7 @@ class  InvoiceRepository(BaseRepository):
         return self.session.session.exec(query).mappings().all()
 
     def get_relationship_cfdi_filter(self, filter: FilterInvoiceForCFDIRelationship):
+        invoices_statuses_list = [Facturas.CANCELADO.value, Facturas.PENDIENTE_DE_PAGO.value]
         query = (
             select(
                 Invoices.invoice_id.label("id"),
@@ -1362,8 +1363,9 @@ class  InvoiceRepository(BaseRepository):
             )
             .where(Invoices.company_id == filter.company_id)
             .where(Invoices.subsidiary_id == filter.subsidiary_id)
-            .where(ObjectStatus.object_status_id == Facturas.PENDIENTE_DE_PAGO.value)
+            .where(ObjectStatus.object_status_id.in_(invoices_statuses_list))
             .where(InvoiceFixData.formatted_folio != None)
+            .where(ElectronicPostmark.object_status_id == Generico.ACTIVO.value)
             .group_by(
                 Invoices.invoice_id,
                 Invoices.date_invoice,
@@ -1544,6 +1546,26 @@ class  InvoiceRepository(BaseRepository):
                 current_invoice.receivable_class_id = Facturas.COBRABLE.value
         self.session_manager.session.commit()
         return "Uncollectible done"
+    
+    def get_customer_invoice_status(self, customer_ids):
+        valid_status = [
+            Facturas.PAGADA_PARCIALMENTE.value,
+            Facturas.PENDIENTE_DE_PAGO.value,
+        ]
+        
+        status_map = {str(customer_id): False for customer_id in customer_ids}
+        
+        query = (
+            select(Invoices.customer_id)
+            .where(Invoices.customer_id.in_(customer_ids))
+            .where(Invoices.object_status_id.in_(valid_status))
+        )
+        results = self.session_manager.session.exec(query).all()
+        
+        for customer_id in results:
+            status_map[str(customer_id)] = True
+        
+        return status_map
 
 class InvoiceFixDataRepository(BaseRepository):
     def __init__(self, model, session) -> None:

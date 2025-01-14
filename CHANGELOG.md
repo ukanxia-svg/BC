@@ -1,3 +1,37 @@
+## 0.138.2 (2025-01-13)
+
+### Fix
+
+- **CU-86dvm6r5h-Bugs-Trackings-JoseErnestoSamano**: Se agrega la nueva version de ds-protobus
+- **CU-86dvm6r5h-Bugs-Trackings-JoseErnestoSamano**: Se agrega nuevo evento para diferenciar los clientes que tienen facturas pendientes de pago
+
+## 0.138.1 (2025-01-13)
+
+### Fix
+
+- **fix**: Sustitucion sin cancelkacion
+- **Sustitucion**: sin cancelacion
+
+## 0.138.0 (2025-01-13)
+
+### Feat
+
+- **cambios-para-la**: susttitucion sin cancelacion
+- **Sustitucion-sin-cancelacion**: =)
+
+## 0.137.14 (2025-01-11)
+
+### Fix
+
+- **CU_Nuevo-Atributo-DesaplciaciónPago_SAMP**: Se añade la fecha de aplicación a al Dominio de eventos billing-collect.payment-invoice.disciplined.out
+
+## 0.137.13 (2025-01-10)
+
+### Fix
+
+- Facturas relacionadas en batch
+- Facturas relacionadas en batch
+
 ## 0.137.12 (2025-01-10)
 
 ### Fix

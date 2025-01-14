@@ -1635,11 +1635,12 @@ def delete_relationship_payment_invoice(data, context):
         with session.begin():
             invoices_ids = []
             promissory_notes_result = []
+            relationship_result = []
 
-            for ids in payment_invoices:
+            for payment_invoice_id in payment_invoices:
                 payment_invoice_result = RelationshipPaymentInvoiceRepository(
                     session
-                ).get_relationship_payment_invoice_id(ids)
+                ).get_relationship_payment_invoice_id(payment_invoice_id)
 
                 if RelationshipPaymentInvoiceRepository(session).validate_PaymentReceipt(payment_id, payment_invoice_result.invoice_id) == False:
                         logger.error(
@@ -1708,7 +1709,7 @@ def delete_relationship_payment_invoice(data, context):
                             ).promissory_note_add(promissory_note_temporal)
 
                 RelationshipPaymentInvoiceRepository(session).payment_invoice_delete(
-                    ids
+                    payment_invoice_id
                 )
 
                 invoice_balance, total_invoice = calc_invoice_balance(
@@ -1748,6 +1749,11 @@ def delete_relationship_payment_invoice(data, context):
                 )
 
                 invoices_ids.append(payment_invoice_result.invoice_id)
+                relationship_result.append(
+                    {"payment_invoice_id": payment_invoice_id,
+                     "payment_invoice_relation_date": payment_invoice_result.payment_invoice_relation_date
+                    }
+                )   
 
             update_object_status(
                 session, Payment, payment_id, Pagos.SIN_APLICAR_COPAN.value
@@ -1772,19 +1778,13 @@ def delete_relationship_payment_invoice(data, context):
                     }
                     for item in RelationshipPaymentInvoiceRepository(
                         session
-                    ).get_document_by_id(Invoices, invoices_ids)
+                    ).get_document_by_id(Invoices, invoices_ids)             
                 ]
-
-                relationship_result = [
-                    {"payment_invoice_id": item} for item in data["payment_invoice"]
-                ]                
 
                 data_domain = {
                     "payments": [replace_to_str(item) for item in payments_result],
                     "invoices": [replace_to_str(item) for item in invoices_result],
-                    "relationship": [
-                        replace_to_str(item) for item in relationship_result
-                    ],
+                    "relationship": [replace_to_str(item) for item in relationship_result],
                     "promissory_notes": promissory_notes_result
                 }
 
