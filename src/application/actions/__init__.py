@@ -1,7 +1,11 @@
+from datetime import datetime
+import json
 import os
 import importlib.util
 import sys
 from pathlib import Path
+from typing import Any, Dict, List
+import uuid
 from domain.entity_config import MODEL_MAP, REPOSITORY_MAP
 from domain.repositories.SearchableRepository import SearchableRepository
 from .custom_action import ACTION_MAP
@@ -45,12 +49,38 @@ def adapt_operation_name(operation_name):
     operation_name_cache[operation_name] = error_result
     return error_result
 
+def make_serializable(obj: Any):
+    if isinstance(obj, datetime):
+        return obj.isoformat()
+    elif isinstance(obj, uuid.UUID):
+        return str(obj) 
+    elif isinstance(obj, list):
+        return [make_serializable(item) for item in obj]
+    elif isinstance(obj, dict):
+        return {key: make_serializable(value) for key, value in obj.items()}
+    else:
+        return obj  
+
+def paginate(data: List[Dict], page: int, page_size: int):
+    if len(data) == 1 and isinstance(data[0], list):
+        data = data[0]
+    total_items = len(data)
+    start_index = (page - 1) * page_size
+    end_index = start_index + page_size
+    paginated_data = data[start_index:end_index]
+    return {
+        "page": page,
+        "page_size": page_size,
+        "total_items": total_items,
+        "data": paginated_data,
+    }
+
 
 def call(information):
     event = information.context.event
     data = information.data
     
-    enable_pagination = data.get("data").get("pagination_enabled")
+    enable_pagination = data.get("data", {}).get("pagination_enabled")
     page = data.get("page", 1)
     page_size = data.get("page_size", 40)
 
@@ -81,17 +111,21 @@ def call(information):
     if func:
         try:
             if enable_pagination:
-                results = func(data, context)
-                if isinstance(results, Ok):
-                    results = results.value
-                total_items = len(results)
-                paginated_results = results[(page - 1) * page_size : page * page_size]
-                return {
-                    "results": paginated_results,
-                    "total": total_items,
-                    "page": page,
-                    "page_size": page_size,
-                }
+                data = func(data, context)
+                
+                if hasattr(data, "__iter__") and not isinstance(data, (str, bytes, dict, list)):
+                    data = make_serializable(data)
+                
+                if not isinstance(data, (list, dict)):
+                    try:
+                        data = list(data)
+                    except TypeError:
+                        return Err(ErrorCode.UNSUPPORTED_EVENT.value)
+                
+                serializable_data = make_serializable(data)
+
+                paginated_result = paginate(serializable_data, page, page_size)
+                return Ok(paginated_result)
             else:
                 response = func(data, context)
                 return response
