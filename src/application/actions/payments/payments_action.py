@@ -482,8 +482,6 @@ def get_payments_to_relate(_filterspaymentinvoice, context):
         payments_result = RelationshipPaymentInvoiceRepository(
             session
         ).get_payments_list(filters_args)
-        
-        print(payments_result)
 
         for payment in payments_result["payments"]:
             payments.append(
