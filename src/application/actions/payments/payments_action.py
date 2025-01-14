@@ -482,9 +482,10 @@ def get_payments_to_relate(_filterspaymentinvoice, context):
         payments_result = RelationshipPaymentInvoiceRepository(
             session
         ).get_payments_list(filters_args)
+        
+        print(payments_result)
 
         for payment in payments_result["payments"]:
-
             payments.append(
                 ResponsePayment(
                     payment_date=str(payment.payment_date),
@@ -508,13 +509,14 @@ def get_payments_to_relate(_filterspaymentinvoice, context):
                     currency_id=payment.currency_id,
                     customer_id=payment.customer_id,
                     sap_reference=payment.reference_bankfeed,
+                    bank_account=payment.bank_account,
                     payment_status=payment.payment_status,
                     object_status_id=payment.object_status_id,
                     financial_expense_apply=payment.financial_expense_apply,
                     cat_banking_institution_id=payment.cat_banking_institution_id,
                     cat_banking_name=payment.cat_banking_name,
                     customer_integration_id=payment.customer_integration_id,
-                    short_name=payment.short_name
+                    short_name=payment.short_name,
                 )
             )
 
@@ -530,7 +532,6 @@ def get_payments_to_relate(_filterspaymentinvoice, context):
     return Ok(
         {"payments": parsed_payments, "pagination": payments_pagination.model_dump()}
     )
-
 
 @register_action("billing-collect.relationship-payment-invoice.create.in")
 def create_relationship_payment_invoice(payload_data, context):
