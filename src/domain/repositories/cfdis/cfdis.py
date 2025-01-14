@@ -42,7 +42,10 @@ class CFDIRepository:
             new_uuid.append(deep_type_to_string(cfdi_relationship.related_document_id))
             if(cfdi_relationship.is_cancellation): is_cancellation = True
         
-        if(not is_cancellation): return None
+        if(not is_cancellation): return {
+            "without_cancellation": "SSN",
+            "new_uuid_sat": new_uuid
+        }
 
         query = select(
             Company.issuing_company_id

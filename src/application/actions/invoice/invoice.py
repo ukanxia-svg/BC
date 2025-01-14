@@ -1311,7 +1311,7 @@ def document_cancellation(data, context):
                 data["interfactura_cancellation_data"]["sat_uuid"] = result[0]["uuid_postmark"]
                 data["interfactura_cancellation_data"]["cancellation_reason"] = result[0]["cat_motivo_cancelacion"] if \
                     result[0]["cat_motivo_cancelacion"] else ""
-
+        
         request_id = context.get("request_id", "")
         logger.info(f"Event name: {event} - request_id: {request_id} - response: {data}")
         if "cancellation_type" in data:
@@ -1407,6 +1407,7 @@ def check_payment_usage(data, context):
 def check_postmark_out(data, context):
     with SessionManager() as session_manager:
         cfdis_repository = CFDIRepository(session_manager)
+        electronic_postmark = ElectronicPostmarkRepository(session_manager)
         cfdis_relation = []       
         if data.get("operation_type") != "ALTA":
             return Err(ErrorCode.NOT_SUPPORTED_DOCUMENT.value)
@@ -1414,8 +1415,12 @@ def check_postmark_out(data, context):
             case DocumentTypes.FACTURA.value:
                 invoice_repository = InvoiceRepository(Invoices, session_manager)
                 result = cfdis_repository.get_cfdi_related_documents(data, Invoices)
-
-                if not result:
+                if "without_cancellation" in result:
+                    for new_uuid_sat in result["new_uuid_sat"]:
+                        invoice_status = invoice_repository.get_invoice_status(new_uuid_sat)
+                        if invoice_status is None or str(invoice_status) == Facturas.PENDIENTE_DE_PAGO.value:
+                            cfdis_repository.change_status(Invoices, new_uuid_sat, Facturas.SUSTITUCION.value)
+                            electronic_postmark.generate_electronic_postmark_data(new_uuid_sat, data.get("cat_document_type_id"),"BAJA")
                     return Err(ErrorCode.NOT_SUPPORTED_DOCUMENT.value)
                 errores = []
               
