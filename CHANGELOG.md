@@ -1,3 +1,10 @@
+## 0.138.3 (2025-01-14)
+
+### Fix
+
+- **CU-86dvczwxp-Bugs-Trackings-JoseErnestoSamano**: Se sube el cambiio para regresar las cuenta bancaria y que se pueda mostrar en el front
+- **CU-86dvczwxp-Bugs-Trackings-JoseErnestoSamano**: Se sube un cambio para regresar el banck_account de regreso en un evento
+
 ## 0.138.2 (2025-01-13)
 
 ### Fix
