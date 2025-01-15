@@ -1,3 +1,9 @@
+## 0.139.2 (2025-01-15)
+
+### Fix
+
+- se agrega el object status id para insertar en sansa
+
 ## 0.139.1 (2025-01-15)
 
 ### Fix
