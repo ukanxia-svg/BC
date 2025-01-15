@@ -1,3 +1,16 @@
+## 0.139.0 (2025-01-15)
+
+### Feat
+
+- **paginacion**: Se agrega flujo de paginación para los Catálogos
+- **paginación**: Se agrega la paginación de los catálogos
+- **cncelacion**: Se agrega fila de fecha cancelación
+- **paginacion**: paginacion catalogos
+
+### Fix
+
+- **espacio**: se agrega espacio
+
 ## 0.138.4 (2025-01-15)
 
 ### Fix
