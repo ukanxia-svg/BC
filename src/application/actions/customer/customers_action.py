@@ -9,6 +9,7 @@ from domain.entities.customers.customer_address_preference import (
 )
 from domain.entities.customers.customer_names_preference import CustomerNamesPreferences
 from domain.entities.customers.shared_customers import SharedCustomers
+from domain.repositories.invoice.invoice_repository import InvoiceRepository
 from domain.utils.constants import TZ
 from domain.utils.constants import ErrorCode
 from domain.entities.customers.customers import (
@@ -620,3 +621,31 @@ def get_customer_integration_list(data, context):
         customers_list = [replace_to_str(item) for item in customers_list]
 
         return Ok(customers_list)
+    
+    
+@register_action("billing-collect.search-customer-invoice.list.in")
+def get_customer_invoice_list(data, context):
+    filters = FilterBilling(**data)
+    try:
+        with SessionManager() as session_manager:
+            customer_repo = CustomerRepository(session_manager)
+            invoice_repo = InvoiceRepository(None, session_manager)
+            
+            customers_list = customer_repo.search_or_list_customers(
+                filters
+            )
+            customers_list = [replace_to_str(item) for item in customers_list]
+            
+            customer_ids = [item['customer_id'] for item in customers_list]
+            
+            invoice_status_map = invoice_repo.get_customer_invoice_status(customer_ids)
+            
+            for customer in customers_list:
+                customer['invoice_status'] = invoice_status_map.get(customer['customer_id'], False)
+            
+            return Ok(customers_list)
+    except IntegrityError as e:
+        logger.error(
+            f"Error de integridad de datos: {e}", stack_info=True, exc_info=True
+        )
+        return Err(ErrorCode.ERROR_INTEGRITY.value)

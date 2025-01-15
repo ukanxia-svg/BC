@@ -1,3 +1,138 @@
+## 0.139.0 (2025-01-15)
+
+### Feat
+
+- **paginacion**: Se agrega flujo de paginación para los Catálogos
+- **paginación**: Se agrega la paginación de los catálogos
+- **cncelacion**: Se agrega fila de fecha cancelación
+- **paginacion**: paginacion catalogos
+
+### Fix
+
+- **espacio**: se agrega espacio
+
+## 0.138.4 (2025-01-15)
+
+### Fix
+
+- **checkmark**: checkmark
+- **ajuste-para-checkmarks**: ajuste checkmark
+
+## 0.138.3 (2025-01-14)
+
+### Fix
+
+- **CU-86dvczwxp-Bugs-Trackings-JoseErnestoSamano**: Se sube el cambiio para regresar las cuenta bancaria y que se pueda mostrar en el front
+- **CU-86dvczwxp-Bugs-Trackings-JoseErnestoSamano**: Se sube un cambio para regresar el banck_account de regreso en un evento
+
+## 0.138.2 (2025-01-13)
+
+### Fix
+
+- **CU-86dvm6r5h-Bugs-Trackings-JoseErnestoSamano**: Se agrega la nueva version de ds-protobus
+- **CU-86dvm6r5h-Bugs-Trackings-JoseErnestoSamano**: Se agrega nuevo evento para diferenciar los clientes que tienen facturas pendientes de pago
+
+## 0.138.1 (2025-01-13)
+
+### Fix
+
+- **fix**: Sustitucion sin cancelkacion
+- **Sustitucion**: sin cancelacion
+
+## 0.138.0 (2025-01-13)
+
+### Feat
+
+- **cambios-para-la**: susttitucion sin cancelacion
+- **Sustitucion-sin-cancelacion**: =)
+
+## 0.137.14 (2025-01-11)
+
+### Fix
+
+- **CU_Nuevo-Atributo-DesaplciaciónPago_SAMP**: Se añade la fecha de aplicación a al Dominio de eventos billing-collect.payment-invoice.disciplined.out
+
+## 0.137.13 (2025-01-10)
+
+### Fix
+
+- Facturas relacionadas en batch
+- Facturas relacionadas en batch
+
+## 0.137.12 (2025-01-10)
+
+### Fix
+
+- fix
+
+## 0.137.11 (2025-01-10)
+
+### Fix
+
+- **CU_Cambio-tipo-dato_SAMP**: Se cambia el tipo de Datos Para aplicacion de Pagares
+
+## 0.137.10 (2025-01-10)
+
+### Fix
+
+- **ajuste-decimales**: ajuste decimales
+- **ajuste-en-volcado-de-datos-a-base**: volcado datos base
+
+## 0.137.9 (2025-01-10)
+
+### Fix
+
+- **CU_Cambio-tipo-dato_SAMP**: Actualizacion de version de protobus 4.11.8
+- **CU_Cambio-tipo-dato_SAMP**: Se cambia el tipo de dato float po Decimal en el flujo de Pagos / Pagares
+
+## 0.137.8 (2025-01-09)
+
+### Fix
+
+- Correccion en tasa IEPS
+- Correccion en tasa IEPS
+
+## 0.137.7 (2025-01-09)
+
+### Fix
+
+- **ajuste**: ajuste
+
+## 0.137.6 (2025-01-09)
+
+### Fix
+
+- **ajuste**: ajuste
+
+## 0.137.5 (2025-01-09)
+
+### Fix
+
+- **ajuste**: ajuste
+- **ajuste-decimales**: ajuste decimales
+
+## 0.137.4 (2025-01-09)
+
+### Fix
+
+- **ajuste-decimales**: ajuste decimales
+- **ajuste-decimales**: ajuste decimales
+
+## 0.137.3 (2025-01-09)
+
+### Fix
+
+- agregar cuenta predial y cambio de version ds-protobus
+- agregar cuenta predial
+- agregar cuenta predial
+- Truncar cantidad y precio unitario, logica para iva retenido
+
+## 0.137.2 (2025-01-09)
+
+### Fix
+
+- se agrega monto disponible de contrato y se corrige error de cost center en el details
+
 ## 0.137.1 (2025-01-08)
 
 ### Fix

@@ -238,8 +238,8 @@ def process_invoice_data(data, context):
                         type_retained = import_retained.get("type_retained", "fixed")
                         retained_discount = import_retained_calculations(amount_retained, type_retained, subtotal)
 
-                    iva = round_up((float((float(subtotal) - float(discount)) + float(invoice_calculated_iva_ieps)) * tasa_iva),4) 
-                    total = (((float(iva) + float(subtotal)) + float(invoice_calculated_iva_ieps)) - float(invoice_calculated_iva_witheld)) - float(retained_discount) - float(discount)
+                    iva = round_up_totals((float((float(subtotal) - float(discount)) + float(invoice_calculated_iva_ieps)) * tasa_iva)) 
+                    total = (((float(round_up_totals(Decimal(iva))) + float(round_up_totals(subtotal))) + float(invoice_calculated_iva_ieps)) - float(invoice_calculated_iva_witheld)) - float(retained_discount) - float(discount)
                     data_invoice.subtotal = str(round_up_totals(Decimal(subtotal)))
                     data_invoice.total = str(round_up_totals(Decimal(total)))
                     data_invoice.iva_amount = str(round_up_totals(Decimal(iva)))
@@ -333,10 +333,9 @@ def process_invoice_data(data, context):
                         for relationship in global_invoice["related_cfdis"]:
                             relationship["document_id"] = global_invoice.get("invoice_id")
                             relationship["object_status_id"] = Generico.ACTIVO.value
-                            relationship["created_by"] = email
-                            cfdi_repository.cfdi_add_relationship(
-                                CfdisRelationship(**relationship)
-                            )
+                            cfdi_rel =CfdisRelationship(**relationship)
+                            cfdi_rel.created_by =  email                            
+                            cfdi_repository.cfdi_add_relationship(cfdi_rel)
 
                     data_invoice_fixed.created_by = email
                     data_invoice_fixed.updated_by = email
@@ -908,13 +907,13 @@ def invoices_details_insert(
             quantity = details.get("quantity")
             unit_price = details.get("unit_price")
             discount = float(round_up(details.get("discount","0"),4))
-            subtotal = round_up((float(quantity) * float(unit_price)),4)
-            iva = round_up(float(subtotal) * float(tasa_iva),4)
+            subtotal = round_up_totals((float(quantity) * float(unit_price)))
+            iva = round_up_totals(float(subtotal) * float(tasa_iva))
             tasa_iva_witheld = details.get("iva_amount_withheld", 0)
             tasa_iva_ieps = details.get("ieps_amount", 0)
             iva_ieps = float(subtotal) * float(tasa_iva_ieps)
             iva_witheld = float(tasa_iva_witheld) * float(subtotal)
-            total = (((float(subtotal) + float(iva)) - discount) - iva_witheld) + iva_ieps
+            total = round_up_totals((((float(subtotal) + float(iva)) - discount) - iva_witheld) + iva_ieps)
             invoice_detail_id = details.get("invoice_detail_id")
 
             detail = InvoiceDetails(
@@ -938,7 +937,7 @@ def invoices_details_insert(
                 withheld_iva_cat_taxes_id=details.get("withheld_iva_cat_taxes_id"),
                 ieps_amount=iva_ieps,
                 ieps_cat_taxes_id=details.get("ieps_cat_taxes_id"),
-                cost_center= details.get("cost_center", None)
+                cost_center=details.get("cost_center", None)
             )
             
             if details.get("flight_plan"):
@@ -966,6 +965,7 @@ def invoices_details_insert(
                     a_cuenta_terceros, invoice_id, detail.invoice_detail_id, repository
                 )
         return Ok(True)
+  
     except Exception as e:
         logger.error(f"Unexpected error: {str(e)}", exc_info=True, stack_info=True)
         return Err(f"Unexpected error: {str(e)}")
@@ -1311,7 +1311,7 @@ def document_cancellation(data, context):
                 data["interfactura_cancellation_data"]["sat_uuid"] = result[0]["uuid_postmark"]
                 data["interfactura_cancellation_data"]["cancellation_reason"] = result[0]["cat_motivo_cancelacion"] if \
                     result[0]["cat_motivo_cancelacion"] else ""
-
+        
         request_id = context.get("request_id", "")
         logger.info(f"Event name: {event} - request_id: {request_id} - response: {data}")
         if "cancellation_type" in data:
@@ -1407,6 +1407,7 @@ def check_payment_usage(data, context):
 def check_postmark_out(data, context):
     with SessionManager() as session_manager:
         cfdis_repository = CFDIRepository(session_manager)
+        electronic_postmark = ElectronicPostmarkRepository(session_manager)
         cfdis_relation = []       
         if data.get("operation_type") != "ALTA":
             return Err(ErrorCode.NOT_SUPPORTED_DOCUMENT.value)
@@ -1414,8 +1415,12 @@ def check_postmark_out(data, context):
             case DocumentTypes.FACTURA.value:
                 invoice_repository = InvoiceRepository(Invoices, session_manager)
                 result = cfdis_repository.get_cfdi_related_documents(data, Invoices)
-
-                if not result:
+                if "without_cancellation" in result:
+                    for new_uuid_sat in result["new_uuid_sat"]:
+                        invoice_status = invoice_repository.get_invoice_status(new_uuid_sat)
+                        if invoice_status is None or str(invoice_status) == Facturas.PENDIENTE_DE_PAGO.value:
+                            cfdis_repository.change_status(Invoices, new_uuid_sat, Facturas.SUSTITUCION.value)
+                            electronic_postmark.generate_electronic_postmark_data(new_uuid_sat, data.get("cat_document_type_id"),"BAJA")
                     return Err(ErrorCode.NOT_SUPPORTED_DOCUMENT.value)
                 errores = []
               

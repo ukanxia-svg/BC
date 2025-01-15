@@ -1,4 +1,5 @@
 # from fastapi import Query
+from decimal import Decimal
 from math import ceil
 import uuid
 from sqlmodel import extract, or_, select, func, text, asc, desc, and_
@@ -826,6 +827,7 @@ class RelationshipPaymentInvoiceRepository:
                 func.coalesce(CustomersIntegration.short_name, Customers.short_name).label("short_name"),
                 Payment.object_status_id,
                 Payment.reference_bankfeed,
+                Payment.bank_account,
                 Payment.financial_expense_apply,
                 CatStatus.name,
                 CatMonedaSat.c_moneda.label("currency_symbol"),
@@ -1214,7 +1216,6 @@ class RelationshipPaymentInvoiceRepository:
     def verify_available_payment(self, payment_id: str):
 
         try:
-            print("-----------------")
             stmt_amount_related_payments = (
                 select(
                     PaymentInvoice.payment_id,
@@ -1300,6 +1301,7 @@ class RelationshipPaymentInvoiceRepository:
                 Payment.total_amount.label("total_amount"),
                 PaymentInvoice.invoice_id.label("invoice_id"),
                 PaymentInvoice.payment_id.label("payment_id"),
+                PaymentInvoice.payment_invoice_relation_date.label("payment_invoice_relation_date"),
                 ContractInvoice.contract_id.label("contract_id"),
                 PaymentInvoice.amount_related.label("amount_related"),
                 CatTaxes.tax_number.label("tax_number"),
@@ -1354,7 +1356,7 @@ class RelationshipPaymentInvoiceRepository:
             result = self.session.exec(query).one_or_none()
 
             if result:
-                balance = float(result.subtotal_amount) - float(result.total_related)
+                balance = Decimal(result.subtotal_amount) - Decimal(result.total_related)
 
             return balance
 
@@ -1494,7 +1496,7 @@ class RelationshipPaymentInvoiceRepository:
 
                 result = self.session.exec(get_GF_relation).one_or_none()
 
-                if float(payment.financial_expense) == result:
+                if Decimal(payment.financial_expense) == result:
                     query = select(Payment).where(
                         Payment.payment_id == payment.payment_id
                     )
@@ -1525,7 +1527,6 @@ class RelationshipPaymentInvoiceRepository:
 
     def get_document_by_id(self, model, ids):
 
-        print(ids)
         if model == Payment:
             query = (
                 select(
