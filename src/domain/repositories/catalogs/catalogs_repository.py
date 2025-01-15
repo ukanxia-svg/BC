@@ -11,8 +11,10 @@ from domain.entities.catalogs.cat_invoice_operation_class import CatInvoiceOpera
 from domain.entities.catalogs.cat_formapago_sat import CatFormaPagoSat
 from domain.entities.catalogs.cat_periodicidad_sat import CatPeriodicidadSat
 from domain.entities.catalogs.cat_meses_sat import CatMesesSat
+from domain.entities.catalogs.cat_tiporelacion_sat import CatTiporelacionSat
 
-from sqlmodel import Session, select, or_, func, literal
+from sqlmodel import Session, select, or_, func, literal, and_
+from domain.utils.status_enums import Generico
 from typing import List, Optional
 from datetime import datetime
 
@@ -156,3 +158,11 @@ class CatalogsRepository:
     
     def get_cat_meses_data_by_meses_sat(self, meses):
         return self.session_manager.session.query(CatMesesSat).filter(CatMesesSat.meses_sat == meses).first()
+    
+    def get_tiporelacion_by_tiporelacion_sat(self, tiporelacion):
+        return self.session_manager.session.query(CatTiporelacionSat).filter(
+            and_(
+                CatTiporelacionSat.tiporelacion_sat == tiporelacion,
+                CatTiporelacionSat.object_status_id == Generico.ACTIVO.value
+            )
+        ).first()

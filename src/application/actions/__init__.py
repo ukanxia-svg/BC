@@ -1,11 +1,17 @@
+from datetime import datetime
+import json
 import os
 import importlib.util
 import sys
 from pathlib import Path
+from typing import Any, Dict, List
+import uuid
 from domain.entity_config import MODEL_MAP, REPOSITORY_MAP
 from domain.repositories.SearchableRepository import SearchableRepository
+from domain.utils.paginate import paginateCatalogs
+from domain.utils.serialization import make_serializable
 from .custom_action import ACTION_MAP
-from result import Err
+from result import Err, Ok
 
 from domain.utils.constants import ErrorCode
 import logging
@@ -49,6 +55,10 @@ def adapt_operation_name(operation_name):
 def call(information):
     event = information.context.event
     data = information.data
+    
+    enable_pagination = data.get("data", {}).get("pagination_enabled")
+    page = data.get("data", {}).get("page", 1)
+    page_size = data.get("data", {}).get("page_size", 40)
 
     func = ACTION_MAP.get(event)
     if not func:
@@ -63,7 +73,7 @@ def call(information):
         if not attr.startswith("__")
         and not callable(getattr(information.context, attr))
     }
-
+    
     if needs_model_data:
         model_class_key = data["model_class"]
         model_class = MODEL_MAP.get(model_class_key)
@@ -76,8 +86,26 @@ def call(information):
 
     if func:
         try:
-            response = func(data, context)
-            return response
+            if enable_pagination:
+                data = func(data, context)
+                
+                if hasattr(data, "__iter__") and not isinstance(data, (str, bytes, dict, list)):
+                    data = make_serializable(data)
+                
+                if not isinstance(data, (list, dict)):
+                    try:
+                        data = list(data)
+                    except TypeError:
+                        return Err(ErrorCode.UNSUPPORTED_EVENT.value)
+                
+                serializable_data = make_serializable(data)
+
+                paginated_result = paginateCatalogs(serializable_data, page, page_size)
+                return Ok(paginated_result)
+            else:
+                response = func(data, context)
+                return response
+            
         except Exception as e:
             logger.error(f"Error executing action {event}: {e}", exc_info=True)
             return Err(f"Error: {e}")

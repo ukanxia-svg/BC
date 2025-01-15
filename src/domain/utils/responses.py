@@ -47,6 +47,7 @@ class ResponsePayment(BaseModel):
     currency_id: Optional[uuid.UUID] = Field(default=None)
     customer_id: Optional[uuid.UUID] = Field(default=None)
     sap_reference: Optional[str] = Field(default=None)
+    bank_account: Optional[str] = Field(default=None)
     payment_status: Optional[str] = Field(default=None)
     object_status_id: uuid.UUID = Field(default=None)
     financial_expense_apply: Optional[bool] = Field(default=False)
