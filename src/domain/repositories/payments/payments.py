@@ -827,6 +827,7 @@ class RelationshipPaymentInvoiceRepository:
                 func.coalesce(CustomersIntegration.short_name, Customers.short_name).label("short_name"),
                 Payment.object_status_id,
                 Payment.reference_bankfeed,
+                Payment.bank_account,
                 Payment.financial_expense_apply,
                 CatStatus.name,
                 CatMonedaSat.c_moneda.label("currency_symbol"),
