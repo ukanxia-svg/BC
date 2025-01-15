@@ -1,3 +1,4 @@
+from decimal import Decimal
 import os
 from enum import Enum, unique
 from collections import namedtuple
@@ -120,13 +121,13 @@ FILTERS_PAYMENT_INVOICE = ["page", "per_page"]
 
 class DecimalsLimits(Enum):
 
-    LEFT_LIMIT_ALLOWED = float("-0.5")
-    RIGHT_LIMIT_ALLOWED = float("0.5")
+    LEFT_LIMIT_ALLOWED = Decimal("-0.5")
+    RIGHT_LIMIT_ALLOWED = Decimal("0.5")
 
-    LEFT_LIMIT_ALLOWED_FOR_EXCHANGE_RATE = float("-0.5")
-    RIGHT_LIMIT_ALLOWED_FOR_EXCHANGE_RATE = float("0.5")
+    LEFT_LIMIT_ALLOWED_FOR_EXCHANGE_RATE = Decimal("-0.5")
+    RIGHT_LIMIT_ALLOWED_FOR_EXCHANGE_RATE = Decimal("0.5")
 
-    NUMBER_FOR_RETENTION = float("0.05")
+    NUMBER_FOR_RETENTION = Decimal("0.05")
 
 class CatTypeTaxes(Enum):
     IEPS_TAX_ID = "018fa26e-64d4-724c-b82a-364ff6ec3ee2"
@@ -170,3 +171,5 @@ class CatRegimenfiscalSat(Enum):
 class OperationType(Enum):
     ALTA = "ALTA"
     BAJA = "BAJA"
+
+SOCIETY_DEFAULT = '500'

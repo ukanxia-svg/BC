@@ -197,6 +197,7 @@ def create_credit_note(data, context):
                                     )
                                     invoice_id = invoice_data.get("invoice_id")
                                     selected_invoice = session_manager.session.get(Invoices, invoice_id)
+                                    
                                     if selected_invoice:
                                         invoice_balance = InvoiceBalanceRepository(
                                             SessionManager().session
@@ -205,19 +206,14 @@ def create_credit_note(data, context):
                                         if invoice_balance is None:
                                             continue
                                         balance, total = invoice_balance
-                                        total = Decimal(total)
                                         if balance is None or balance <= 0:
                                             selected_invoice.object_status_id = Facturas.PAGADA.value
                                         elif balance == invoice_data.get("subtotal_related"):
                                             selected_invoice.object_status_id = Facturas.PAGADA.value
-                                        elif invoice_data.get("total_related") == balance:
-                                            selected_invoice.object_status_id = (
-                                                Facturas.PENDIENTE_DE_PAGO.value
-                                            )
-                                        elif invoice_data.get("total_related") < total:
-                                            selected_invoice.object_status_id = (
-                                                Facturas.PAGADA_PARCIALMENTE.value
-                                            )
+                                        elif balance == Decimal(invoice_data.get("total_related", "0")):
+                                            selected_invoice.object_status_id = Facturas.PENDIENTE_DE_PAGO.value
+                                        elif Decimal(invoice_data.get("total_related", "0")) < total:
+                                            selected_invoice.object_status_id = Facturas.PAGADA_PARCIALMENTE.value
                                         session_manager.session.add(selected_invoice)
                                         session_manager.session.commit()
                                     else:
@@ -374,7 +370,6 @@ def create_data_set_send(
             traslado_concepto_body_set = []
             retencion_body = RetencionCreditNote()
             description = detail.get("description")
-            
             clave_unidad_id = detail["cat_claveunidad_sat_id"]
             producto_servicio_id = detail["cat_producto_servicio_id"]
 
@@ -621,6 +616,7 @@ def search_credit_note(data, context):
                 case ActionTypes.CREDIT_NOTES_SEARCH.value:
                     filter = FilterCreditNotes(**data["filter_credit_notes"])
                     return Ok(credit_note_repository.credit_note_search(filter, page, page_size))
+                
                 case ActionTypes.CFDI_RELATIONSHIP_SEARCH.value:
                     filter = FilterBillingCreditNotes(**data["filter_billing"])
                     is_filtered_search = True

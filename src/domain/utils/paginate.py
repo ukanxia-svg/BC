@@ -1,4 +1,5 @@
 from math import ceil
+from typing import Dict, List
 
 
 def paginate(query_builder, session, model, cursor_id=None, limit=10):
@@ -48,4 +49,19 @@ def paginate(query_builder, session, model, cursor_id=None, limit=10):
         "has_previous": has_previous,
         "has_next": has_next,
         "records_in_page": len(results),
+    }
+    
+    
+def paginateCatalogs(data: List[Dict], page: int, page_size: int):
+    if len(data) == 1 and isinstance(data[0], list):
+        data = data[0]
+    total_items = len(data)
+    start_index = max((page - 1) * page_size, 0)
+    end_index = min(start_index + page_size, len(data))
+    paginated_data = data[start_index:end_index]
+    return {
+        "page": page,
+        "page_size": page_size,
+        "total_items": total_items,
+        "data": paginated_data,
     }
