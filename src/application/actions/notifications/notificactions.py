@@ -1,15 +1,56 @@
 import logging
 from result import Ok, Err
 from application.actions.custom_action import register_action
+from domain.entities.notification.notification_configurations import NotificationConfig
+from domain.entities.notification.notification_templates import NotificationTemplate
+from domain.entities.notification.template_contents import TemplateContent
+from domain.repositories.base_repository import BaseRepository
+from domain.utils.response_message import ErrorMessage, OkMessage
+from domain.utils.status_enums import Notificationtemplate
+from infrastructure.session_manager import SessionManager
 logger = logging.getLogger(__name__)
 
 
 @register_action("notifications.configuration.created")
-def associate_customer_in(data, context):
-    logger.info("----------------------------------------------------") 
-    logger.info(data) 
-    logger.info("----------------------------------------------------") 
-    logger.info(context) 
-    logger.info("----------------------------------------------------") 
+def notification_configuration_create(data, context):
+    try:
+        logger.info("----------------------------------------------------") 
+        logger.info(data)
 
-    return Ok("Ok")
+        notification_config_data = data.get("notification_config", {})
+        services_config = notification_config_data.get("services_config", [])
+
+        if not notification_config_data or not services_config:
+            logger.error(f"notification_configuration_create: {ErrorMessage.DATA_NECESSARY.value}")
+            return Err(ErrorMessage.DATA_NECESSARY.value)
+
+        with SessionManager() as session_manager:
+            session = session_manager.session
+            notification_config = NotificationConfig(**notification_config_data)
+            notification_config.created_by = notification_config.updated_by = context["email"]
+
+            notification_template_data = services_config[0]  
+            notification_template = NotificationTemplate(**notification_template_data)
+            notification_template.created_by = notification_template.updated_by = context["email"]
+            notification_template.name = notification_config.workflow_name
+            notification_template.description = notification_config.description
+            notification_template.object_status_id = Notificationtemplate.ACTIVO.value
+
+            notification_config.template_id = notification_template.template_id
+
+            BaseRepository(NotificationConfig, session).add(notification_config)
+            BaseRepository(NotificationTemplate, session).add(notification_template)
+
+            contents = notification_template_data.get("contents", [])
+            if contents:
+                for item_template in contents:
+                    template_content = TemplateContent(**item_template)
+                    template_content.template_id = notification_template.template_id
+                    template_content.created_by = template_content.updated_by = context["email"]
+                    BaseRepository(TemplateContent, session).add(template_content)
+
+            return Ok(OkMessage.SUCCESSFUL_OPERATION.value)
+
+    except Exception as e:
+        logger.error(f"notification_configuration_create: {e}")
+        return Err(f"{ErrorMessage.UNEXPECTED_ERROR.value}: {e}")
