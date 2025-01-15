@@ -1,3 +1,10 @@
+## 0.139.3 (2025-01-15)
+
+### Fix
+
+- sin_contrato event fix
+- sin_contrato change fix
+
 ## 0.139.2 (2025-01-15)
 
 ### Fix
