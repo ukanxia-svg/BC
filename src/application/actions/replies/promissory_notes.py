@@ -6,6 +6,7 @@ from domain.repositories.promissory_note.promissorynotes_repository import Promi
 from domain.utils.constants import TZ
 from infrastructure.session_manager import SessionManager
 from domain.entities.promissory_note.promissory_notes import PromissoryNote as PromissoryNoteEntity
+from domain.utils.status_enums import PromissoryNote
 
 logger = logging.getLogger(__name__)
 
@@ -116,3 +117,34 @@ def promissory_note_integration_replica_update(data, context):
     except Exception as e:
         logger.error(f"request_id: {context['request_id']} - sending response {e}")
         return Err(f"Error updating promissory note: {e}")
+    
+@register_action("negotiation.promissory-notes-integration.disabled")
+def promissory_note_replica_delete(data, context):
+    try:
+        with SessionManager() as session_manager:
+            promissory_note_id = data["promissory_notes_integration"]["promissory_note_integration_id"]
+            usuario = context["email"]
+            disable_time = pendulum.now(tz=TZ)
+            promissory_note_repo = PromissoryNoteRepository(session_manager)
+            current_data = promissory_note_repo.get_promissory_note_by_id(promissory_note_id)
+            promissory_note_checks = {}
+            promissory_note_checks["Existencia en DS"] = current_data is not None
+            promissory_note_checks["Estatus PENDIENTE"] = str(current_data.object_status_id) == PromissoryNote.PENDIENTE.value
+            promissory_note_checks["No saldado"] = str(current_data.settled) == '0'
+            promissory_note_checks["Sin monto aplicado"] =  str(current_data.applied_amount) == '0'
+
+            if all(promissory_note_checks.values()):
+                current_data.object_status_id = PromissoryNote.ELIMINADO.value
+                current_data.updated_at = disable_time
+                current_data.updated_by = usuario
+                promissory_note_repo.promissory_note_integration_update(current_data)
+                response = 'Promissory note disabled'
+                logger.info(f"request_id: {context['request_id']} - sending response: SUCCESS: {response}")
+                return Ok(response)
+            else:
+                failed_checks = [key for key, value in promissory_note_checks.items() if not value]
+                response = f"No se puede desactivar el pagare. Fallos: {', '.join(failed_checks)}"
+                raise Exception(response)
+    except Exception as e:
+        logger.error(f"request_id: {context['request_id']} - sending response: Error in PromissoryNotes: {e}")
+        return Err(f"Error in PromissoryNotes: {e}")

@@ -1,4 +1,4 @@
-from sqlalchemy import MetaData, update
+from sqlalchemy import Integer, MetaData, update
 from domain.entities.catalogs.subsidiary_companies import *
 from domain.entities.companies.company import Company, CompanyNames, CompanyNamesRegimen
 from domain.entities.catalogs.cat_series import CatSeries
@@ -243,8 +243,9 @@ class CompanyRepository(BaseRepository):
 
     def list_company_with_search(self, filters: Optional[FilterCompanySeries] = None) -> list[dict]:
         statement = select(
-            Company.company_id, Company.ri, Company.zip_code, CatRegimenfiscalSat.cat_regimenfiscal_sat_id, CatRegimenfiscalSat.regimenfiscal_sat, 
-            Company.name, Company.object_status_id).distinct().join(SubsidiaryCompanies, Company.company_id == SubsidiaryCompanies.company_id
+            Company.company_id, Company.ri, Company.zip_code, CatRegimenfiscalSat.cat_regimenfiscal_sat_id, 
+            func.coalesce(SubsidiaryCompanies.society, Company.society).label("society"),
+            CatRegimenfiscalSat.regimenfiscal_sat, Company.name, Company.object_status_id).distinct().join(SubsidiaryCompanies, Company.company_id == SubsidiaryCompanies.company_id
             ).join(CatRegimenfiscalSat, CatRegimenfiscalSat.cat_regimenfiscal_sat_id == Company.regimen_fiscal_id
             ).where(SubsidiaryCompanies.subsidiary_id == filters.subsidiary_id)
 
@@ -259,7 +260,7 @@ class CompanyRepository(BaseRepository):
         
         companies = []
         for result in results:
-            companies.append({ "name": result.name, "company_id": result.company_id, "object_status_id": result.object_status_id, "regimenfiscal_sat": result.regimenfiscal_sat, "cat_regimenfiscal_sat_id": result.cat_regimenfiscal_sat_id, "ri": result.ri, "zip_code": result.zip_code })
+            companies.append({ "name": result.name, "company_id": result.company_id, "object_status_id": result.object_status_id, "regimenfiscal_sat": result.regimenfiscal_sat, "cat_regimenfiscal_sat_id": result.cat_regimenfiscal_sat_id, "ri": result.ri, "zip_code": result.zip_code, "society": result.society })
 
         return companies
 
@@ -411,7 +412,8 @@ class CompanyRepository(BaseRepository):
                 CatSeries.short_name.label("series_short_name"),
                 CatSeries.cat_serie_id,
                 Company.zip_code,
-                CatRegimenfiscalSat.regimenfiscal_sat
+                CatRegimenfiscalSat.regimenfiscal_sat,
+                CatSeries.sender_address_id
             )
             .join(SubsidiaryCompanies, SubsidiaryCompanies.company_id == Company.company_id, isouter=True)
             .join(
@@ -443,19 +445,24 @@ class CompanyRepository(BaseRepository):
             .where(SubsidiaryCompanies.subsidiary_id == Subsidiaries.NACIONAL.value, Company.object_status_id == Generico.ACTIVO.value)
         )
         if filter.ri:
-            query = query.where(Company.ri == filter.ri)
+            query = query.where(Company.ri.cast(Integer) == int(filter.ri))
         
         if filter.short_name:
-            query = query.where(BusinessAreas.short_name == filter.short_name)
+            query = query.where(or_(BusinessAreas.short_name == filter.short_name, BusinessAreas.name == filter.short_name))
 
         if filter.cat_series:
             query = query.where(CatSeries.short_name == filter.cat_series)
+        else:
+            results = self.session_manager.session.exec(query).all()
+            if len(results) > 1:
+                return "La compañia y área de negocio tienen más de una serie asignada, "
 
         results = self.session_manager.session.exec(query).first()
-
+        
         if not results:
             logger.info("No se encontro compania.")
             return results
+
 
         formatted_companies = {
             "company_id": results[0],
@@ -469,7 +476,8 @@ class CompanyRepository(BaseRepository):
             "series_short_name": results[8],
             "cat_serie_id": str(results[9]),
             "zip_code": str(results[10]),
-            "regimen_fiscal": str(results[11])
+            "regimen_fiscal": str(results[11]),
+            "sender_address_id": str(results[12])
         }
 
         return formatted_companies

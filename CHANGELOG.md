@@ -1,3 +1,320 @@
+## 0.139.1 (2025-01-15)
+
+### Fix
+
+- se devuelve la fecha de cancelacion en busqueda de factura
+
+## 0.139.0 (2025-01-15)
+
+### Feat
+
+- **paginacion**: Se agrega flujo de paginación para los Catálogos
+- **paginación**: Se agrega la paginación de los catálogos
+- **cncelacion**: Se agrega fila de fecha cancelación
+- **paginacion**: paginacion catalogos
+
+### Fix
+
+- **espacio**: se agrega espacio
+
+## 0.138.4 (2025-01-15)
+
+### Fix
+
+- **checkmark**: checkmark
+- **ajuste-para-checkmarks**: ajuste checkmark
+
+## 0.138.3 (2025-01-14)
+
+### Fix
+
+- **CU-86dvczwxp-Bugs-Trackings-JoseErnestoSamano**: Se sube el cambiio para regresar las cuenta bancaria y que se pueda mostrar en el front
+- **CU-86dvczwxp-Bugs-Trackings-JoseErnestoSamano**: Se sube un cambio para regresar el banck_account de regreso en un evento
+
+## 0.138.2 (2025-01-13)
+
+### Fix
+
+- **CU-86dvm6r5h-Bugs-Trackings-JoseErnestoSamano**: Se agrega la nueva version de ds-protobus
+- **CU-86dvm6r5h-Bugs-Trackings-JoseErnestoSamano**: Se agrega nuevo evento para diferenciar los clientes que tienen facturas pendientes de pago
+
+## 0.138.1 (2025-01-13)
+
+### Fix
+
+- **fix**: Sustitucion sin cancelkacion
+- **Sustitucion**: sin cancelacion
+
+## 0.138.0 (2025-01-13)
+
+### Feat
+
+- **cambios-para-la**: susttitucion sin cancelacion
+- **Sustitucion-sin-cancelacion**: =)
+
+## 0.137.14 (2025-01-11)
+
+### Fix
+
+- **CU_Nuevo-Atributo-DesaplciaciónPago_SAMP**: Se añade la fecha de aplicación a al Dominio de eventos billing-collect.payment-invoice.disciplined.out
+
+## 0.137.13 (2025-01-10)
+
+### Fix
+
+- Facturas relacionadas en batch
+- Facturas relacionadas en batch
+
+## 0.137.12 (2025-01-10)
+
+### Fix
+
+- fix
+
+## 0.137.11 (2025-01-10)
+
+### Fix
+
+- **CU_Cambio-tipo-dato_SAMP**: Se cambia el tipo de Datos Para aplicacion de Pagares
+
+## 0.137.10 (2025-01-10)
+
+### Fix
+
+- **ajuste-decimales**: ajuste decimales
+- **ajuste-en-volcado-de-datos-a-base**: volcado datos base
+
+## 0.137.9 (2025-01-10)
+
+### Fix
+
+- **CU_Cambio-tipo-dato_SAMP**: Actualizacion de version de protobus 4.11.8
+- **CU_Cambio-tipo-dato_SAMP**: Se cambia el tipo de dato float po Decimal en el flujo de Pagos / Pagares
+
+## 0.137.8 (2025-01-09)
+
+### Fix
+
+- Correccion en tasa IEPS
+- Correccion en tasa IEPS
+
+## 0.137.7 (2025-01-09)
+
+### Fix
+
+- **ajuste**: ajuste
+
+## 0.137.6 (2025-01-09)
+
+### Fix
+
+- **ajuste**: ajuste
+
+## 0.137.5 (2025-01-09)
+
+### Fix
+
+- **ajuste**: ajuste
+- **ajuste-decimales**: ajuste decimales
+
+## 0.137.4 (2025-01-09)
+
+### Fix
+
+- **ajuste-decimales**: ajuste decimales
+- **ajuste-decimales**: ajuste decimales
+
+## 0.137.3 (2025-01-09)
+
+### Fix
+
+- agregar cuenta predial y cambio de version ds-protobus
+- agregar cuenta predial
+- agregar cuenta predial
+- Truncar cantidad y precio unitario, logica para iva retenido
+
+## 0.137.2 (2025-01-09)
+
+### Fix
+
+- se agrega monto disponible de contrato y se corrige error de cost center en el details
+
+## 0.137.1 (2025-01-08)
+
+### Fix
+
+- **espacio**: se agrego espacio
+- **spacio**: se agrega espacio
+
+### Refactor
+
+- **calculos**: Se modifica la comparación de valores entre balance y los datos provenientes de invoice_data en la creación de la nota
+
+## 0.137.0 (2025-01-08)
+
+### Feat
+
+- **CU-86dvmjdnv_Notificaciones-AplicacionPago_SAMP**: Notificaciones Aplicacion de Pago
+
+## 0.136.2 (2025-01-08)
+
+### Fix
+
+- **ajuste-guardado-de-importes**: ajuste guardado de importes
+
+## 0.136.1 (2025-01-07)
+
+### Fix
+
+- iva exento, correccion en cost_center y sender_address
+- iva exento, correccion en cost_center y sender_address
+
+## 0.136.0 (2025-01-07)
+
+### Feat
+
+- **CU-86dvkcd1x_Compañias-Fusion-SOC-500_SAMP**: Nueva funcionalidad compañias fusion Aplicacion de pagos
+
+### Fix
+
+- **CU-86dvkcd1x_Compañias-Fusion-SOC-500_SAMP**: Se actualiza la versión del protobus
+- **CU-86dvkcd1x_Compañias-Fusion-SOC-500_SAMP**: Se quitan los filtros de fechas obligatorias
+- **CU-86dvkcd1x_Compañias-Fusion-SOC-500_SAMP**: Se añade las compañias a la respuesta en la consulta
+
+## 0.135.10 (2025-01-06)
+
+### Fix
+
+- Correccion en publico general caso extranjeros, serie y sender_address_id
+
+## 0.135.9 (2025-01-06)
+
+### Fix
+
+- fixes in balance method
+
+## 0.135.8 (2025-01-03)
+
+### Fix
+
+- **CU-86dvjahyr_Liberacion-saldo-Cacenlar-factura_SAMP**: Se añadel los campos de actualñizacion a balance_contracts
+- **CU-86dvjahyr_Liberacion-saldo-Cacenlar-factura_SAMP**: Ajuste liberación de saldo Cancelación de Documentos (Facturas/NotasdeCredito)
+- **CU-86dvjahyr_Liberacion-saldo-Cacenlar-factura_SAMP**: Liberacion de saldo en envio a cancelacion
+
+## 0.135.7 (2024-12-31)
+
+### Fix
+
+- **espacio**: se pone espacio
+- **stacio**: se quita espacio
+- **espacio**: se agrega espacio
+- **86dvj5jn7**: rango de folios
+
+## 0.135.6 (2024-12-31)
+
+### Fix
+
+- **CU_Fix-Limite-Aplicación-Pago-Factura_SAMP**: Se cambia el limite de margen de montos para la aplicación Pago Factura
+
+## 0.135.5 (2024-12-31)
+
+### Fix
+
+- Cambiar float por decimal
+
+## 0.135.4 (2024-12-31)
+
+### Fix
+
+- truncar decimales
+
+## 0.135.3 (2024-12-31)
+
+### Fix
+
+- Validacion de medida y producto
+
+## 0.135.2 (2024-12-30)
+
+### Fix
+
+- Correccion de usoCFDI
+
+## 0.135.1 (2024-12-30)
+
+### Fix
+
+- **CU-86dvhqca3_Fix-Promissory-Notes-Automatic_SAMP**: Se cambia el formato para los pagares / se cambiass la referencia en el pagare
+
+## 0.135.0 (2024-12-30)
+
+### Feat
+
+- Funcionalidad de eliminacion de pagares desde replica de datos
+
+### Fix
+
+- Actualizacion de librerias (protobus 4.10.1), (message-handler 1.3.2)
+
+## 0.134.7 (2024-12-29)
+
+### Fix
+
+- **ajuste-por-error-en-creacion-incompleta**: creacion icompleta
+
+## 0.134.6 (2024-12-28)
+
+### Fix
+
+- Busqueda de customers con RFC
+
+## 0.134.5 (2024-12-27)
+
+### Fix
+
+- Correccion al usar y guardar RI
+- Validar descuento
+
+## 0.134.4 (2024-12-27)
+
+### Fix
+
+- Quitar ceros a ri para batch billing
+
+## 0.134.3 (2024-12-27)
+
+### Refactor
+
+- **filtros-notas-de-crédito**: se refactorizan los filtros de notas de crédito
+
+## 0.134.2 (2024-12-27)
+
+### Fix
+
+- **Bugs-en-la-sustitucion**: de cancelacion
+
+## 0.134.1 (2024-12-27)
+
+### Fix
+
+- Eliminacion de logs de pruebas y correccion de actualiacion de pagares
+
+## 0.134.0 (2024-12-27)
+
+### Feat
+
+- **Se-agregó-el-uuid_postmark-al-registro-de-cancelacion-en-la-tabla**: electronic_postmark
+
+### Fix
+
+- **Se-agregó-el-uuid-del-timbrado-al-registro-de-cancelacion-en-la-tabla-de-electronic_postmark**: =)
+
+## 0.133.4 (2024-12-26)
+
+### Fix
+
+- se corrige error de tipo de dato al crear factura con sansa
+
 ## 0.133.3 (2024-12-26)
 
 ### Fix

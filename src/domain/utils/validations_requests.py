@@ -1,3 +1,4 @@
+from decimal import Decimal
 from result import Err
 from domain.utils.response_message import ErrorMessage
 from domain.utils.constants import (
@@ -25,8 +26,8 @@ def parse_request_payment_invoice_list(request: dict) -> RequestRPaymentInvoice 
                 if key not in request.keys():
                     return Err(f"{ErrorMessage.KEY_NOT_FOUND_OR_EMPTY.name}: {key}")
 
-        if "date_init" not in request and "date_end" not in request:
-            return Err(f"{ErrorMessage.INIT_OR_END_DATE_IS_REQUIRED.name}")
+        #if "date_init" not in request and "date_end" not in request:
+        #    return Err(f"{ErrorMessage.INIT_OR_END_DATE_IS_REQUIRED.name}")
 
         if "company_id" not in request and "customer_id" not in request:
             return Err(f"{ErrorMessage.COMPANY_OR_CUSTOMER_IS_REQUIRED.name}")
@@ -147,12 +148,12 @@ def parse_request_create_payment_invoice(request: dict) -> RequestRPaymentInvoic
     if not exist_exchange_rate:
 
         map_payments_list = list(
-            map(lambda x: float(x["amount_relate_payment"]), payments_list)
+            map(lambda x: Decimal(x["amount_relate_payment"]), payments_list)
         )
         amounts_sum_payments = sum(map_payments_list)
 
         map_invoices_list = list(
-            map(lambda x: float(x["amount_relate_invoice"]), invoices_list)
+            map(lambda x: Decimal(x["amount_relate_invoice"]), invoices_list)
         )
         amounts_sum_invoices = sum(map_invoices_list)
 
@@ -165,7 +166,7 @@ def parse_request_create_payment_invoice(request: dict) -> RequestRPaymentInvoic
 
     else:
         map_payments_list = list(
-            map(lambda x: float(x["amount_relate_payment"]), payments_list)
+            map(lambda x: Decimal(x["amount_relate_payment"]), payments_list)
         )
         amounts_sum_payments = sum(map_payments_list)
 
@@ -191,9 +192,9 @@ def parse_request_create_payment_invoice(request: dict) -> RequestRPaymentInvoic
     )
 
 
-def check_allowed_decimals_with_exchange_rate(sum_payments: float, sum_invoices: float):
+def check_allowed_decimals_with_exchange_rate(sum_payments: Decimal, sum_invoices: Decimal):
 
-    result_rest = round(float(sum_payments - sum_invoices), 2)
+    result_rest = round(Decimal(sum_payments - sum_invoices), 2)
 
     if sum_payments and sum_invoices:
         if (
@@ -206,9 +207,9 @@ def check_allowed_decimals_with_exchange_rate(sum_payments: float, sum_invoices:
     return False
 
 
-def check_allowed_decimals(sum_payments: float, sum_invoices: float):
+def check_allowed_decimals(sum_payments: Decimal, sum_invoices: Decimal):
 
-    result_rest = round(float(sum_payments - sum_invoices), 2)
+    result_rest = round(Decimal(sum_payments - sum_invoices), 2)
 
     if sum_payments and sum_invoices:
         if (
@@ -226,11 +227,11 @@ def summation_values_exchange_rate(invoice, conversion_operator):
     if invoice["amount_relate_invoice"]:
         match conversion_operator:
             case "*":
-                operation_result = float(invoice["amount_relate_invoice"]) * float(
+                operation_result = Decimal(invoice["amount_relate_invoice"]) * Decimal(
                     invoice["exchange_rate"]
                 )
             case "/":
-                operation_result = float(invoice["amount_relate_invoice"]) / float(
+                operation_result = Decimal(invoice["amount_relate_invoice"]) / Decimal(
                     invoice["exchange_rate"]
                 )
 

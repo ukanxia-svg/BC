@@ -191,6 +191,7 @@ class PromissoryNote(Enum):
     PARCIALMENTE = ("01905186-4ff0-7ece-84f3-65ab113a7ea7", "PARCIALMENTE")
     TOTALMENTE = ("01905186-a604-74f2-a939-01a45e19b64f", "TOTALMENTE")
     SALDADO = ("01905186-4ff0-7c46-8ff5-e4cb9fe41ac4", "SALDADO")
+    ELIMINADO = ("0193e1a6-cc08-7f4c-aa02-6a175f538fd6", "ELIMINADO")
 
     def __new__(cls, id, descripcion):
         obj = object.__new__(cls)
@@ -247,6 +248,8 @@ class Taxes(Enum):
     EXENTO = ("01905718-6b15-74a1-af21-3b40e607b4dd", "EXENTO")
     IVA = ("018ef8ab-ad43-77a9-8b3d-d9c4536e50f9", "IVA")
     SIN_IVA = ("018ef8ab-ad43-7b51-9ddb-a60fb4ef7894", "SIN_IVA")
+    RETENIDO = ("018ef8ab-ad43-7d2c-a3a7-860a065c77d2", "RETENIDO")
+    IEPS = ("018fa26e-64d4-724c-b82a-364ff6ec3ee2", "IEPS")
 
     def __new__(cls, id, descripcion):
         obj = object.__new__(cls)
@@ -269,6 +272,16 @@ rfc_public = ('XAXX010101000', 'XEXX010101000')
 @unique
 class StatusContracts(Enum):
     ACTIVO = ("01905186-a602-70fb-9f9c-5b30967102b0", "ACTIVO")
+
+    def __new__(cls, id, descripcion):
+        obj = object.__new__(cls)
+        obj._value_ = id
+        obj.descripcion = descripcion
+        return obj
+    
+@unique
+class Usocfdi(Enum):
+    SIN_EFECTOS_FISCALES = ("01905be0-bdf1-76f1-87dc-07ff4d8ab268", "SIN_EFECTOS_FISCALES")
 
     def __new__(cls, id, descripcion):
         obj = object.__new__(cls)

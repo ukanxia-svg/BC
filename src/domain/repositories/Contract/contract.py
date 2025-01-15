@@ -1,4 +1,6 @@
-from venv import logger
+from decimal import Decimal
+import logging
+import pendulum
 from sqlalchemy import update
 from sqlmodel import and_, or_, select, func
 from domain.entities.contracts.contracts import Contract
@@ -15,8 +17,10 @@ from domain.entities.models import PaymentInvoice
 from domain.utils.response_message import ErrorMessage
 from domain.utils.status_enums import Facturas, NotasDeCredito
 from infrastructure.session_manager import SessionManager
-from domain.utils.constants import Subsidiaries
+from domain.utils.constants import TZ, Subsidiaries
 from domain.utils.status_enums import StatusContracts
+
+logger = logging.getLogger(__name__)
 
 class ContractRepository:
     def __init__(self, session_manager) -> None:
@@ -109,7 +113,11 @@ class ContractRepository:
                 "cat_moneda_short_name": contract.cat_moneda_name,
                 "overbill_authorization": bool(contract.overbill_authorization),
                 "overbill_amount": contract.overbill_amount,
-                "tax_number": contract.tax_number
+                "tax_number": contract.tax_number,
+                "amount_available_to_be_billed": (
+                (contract.contract_amount or 0) +
+                (contract.overbill_amount or 0) -
+                (contract.invoiced_amount or 0)),
             }
             for contract in results
         ]
@@ -191,7 +199,6 @@ class ContractRepository:
     def update_contract(self, data: Contract):
         query = select(Contract).where(Contract.contract_id == data.contract_id)
         exists_contract = self.session_manager.session.exec(query).all()
-        logger.info(f"Contracts found: {len(exists_contract)}")
         if exists_contract:
             query = update(Contract).where(Contract.contract_id == data.contract_id).values(
                 name=data.name,
@@ -219,9 +226,8 @@ class ContractRepository:
                 updated_at=data.updated_at,
                 updated_by=data.updated_by
             )
-            result = self.session_manager.session.execute(query)
+            self.session_manager.session.execute(query)
             self.session_manager.session.flush()
-            logger.info(f"Updated contracts: {result.rowcount}")
         else:
             raise Exception("Contract not found")
 
@@ -245,17 +251,19 @@ class ContractRepository:
 
     def get_available_balance_by_contract(self, filter:FilterContractsByContractId):
         contract_id = filter.contract_id 
-        query = select(BalancesContracts.contract_amount, BalancesContracts.invoiced_amount).where(
+        query = select(BalancesContracts,Contract).join(Contract, BalancesContracts.contract_id == Contract.contract_id).where(
                         BalancesContracts.contract_id == contract_id)
 
         results = self.session_manager.session.exec(query).all()
-        formatted_results = [
-            {               
-                "contract_amount": balance.contract_amount,
-                "invoiced_amount": balance.invoiced_amount,
-            }
-            for balance in results
-        ]
+        formatted_results = []
+        for balance_contract, contract in results:
+
+            formatted_results.append({
+                "contract_amount": balance_contract.contract_amount,
+                "invoiced_amount": balance_contract.invoiced_amount,
+                "overbill_authorization": contract.overbill_authorization,
+                "overbill_amount": contract.overbill_amount
+            })
         return formatted_results
 
     def billed_amount_contract(self, contract_id):
@@ -309,7 +317,7 @@ class ContractRepository:
 
         amount_credit_note_query = (
             select(
-                func.coalesce((func.sum(CreditNoteInvoice.total_related)), 0)
+                func.coalesce((func.sum(CreditNoteInvoice.subtotal_related)), 0)
             )
             .join(Invoices, and_(Invoices.invoice_id == CreditNoteInvoice.invoice_id, Invoices.object_status_id.notin_([Facturas.CANCELADO.value])))
             .join(CreditNote, and_(CreditNote.credit_note_id ==  CreditNoteInvoice.credit_note_id, CreditNote.object_status_id.notin_([NotasDeCredito.CANCELADO.value])))
@@ -319,7 +327,8 @@ class ContractRepository:
 
         amount_credit_note = session_manager.exec(amount_credit_note_query).all()
 
-        paid_amount_contract = paid_amount[0] + amount_credit_note[0]
+        paid_amount_contract = paid_amount[0] + Decimal(amount_credit_note[0])
+        paid_amount_contract = round(paid_amount_contract, 2)
 
         return paid_amount_contract
 
@@ -339,6 +348,8 @@ class ContractRepository:
             else:
                 contract_balance_row.payment_amount = filters_contracts.get("new_amount")
 
+            contract_balance_row.updated_by = filters_contracts.get("user")
+            contract_balance_row.updated_at = pendulum.now(tz=TZ)
             session_manager.add(contract_balance_row)
 
     def get_contracts_invoice_id(self, invoice_id):
@@ -396,4 +407,8 @@ class ContractRepository:
 
         results = self.session_manager.session.exec(query).first()
 
+        if not results:
+            logger.info("No se encontro contrato.")
+            return results
+        
         return str(results.contract_id)
