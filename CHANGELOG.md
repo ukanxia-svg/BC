@@ -1,3 +1,10 @@
+## 0.138.4 (2025-01-15)
+
+### Fix
+
+- **checkmark**: checkmark
+- **ajuste-para-checkmarks**: ajuste checkmark
+
 ## 0.138.3 (2025-01-14)
 
 ### Fix
