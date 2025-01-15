@@ -1,3 +1,9 @@
+## 0.139.1 (2025-01-15)
+
+### Fix
+
+- se devuelve la fecha de cancelacion en busqueda de factura
+
 ## 0.139.0 (2025-01-15)
 
 ### Feat
