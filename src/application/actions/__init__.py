@@ -8,6 +8,8 @@ from typing import Any, Dict, List
 import uuid
 from domain.entity_config import MODEL_MAP, REPOSITORY_MAP
 from domain.repositories.SearchableRepository import SearchableRepository
+from domain.utils.paginate import paginateCatalogs
+from domain.utils.serialization import make_serializable
 from .custom_action import ACTION_MAP
 from result import Err, Ok
 
@@ -49,40 +51,14 @@ def adapt_operation_name(operation_name):
     operation_name_cache[operation_name] = error_result
     return error_result
 
-def make_serializable(obj: Any):
-    if isinstance(obj, datetime):
-        return obj.isoformat()
-    elif isinstance(obj, uuid.UUID):
-        return str(obj) 
-    elif isinstance(obj, list):
-        return [make_serializable(item) for item in obj]
-    elif isinstance(obj, dict):
-        return {key: make_serializable(value) for key, value in obj.items()}
-    else:
-        return obj  
-
-def paginate(data: List[Dict], page: int, page_size: int):
-    if len(data) == 1 and isinstance(data[0], list):
-        data = data[0]
-    total_items = len(data)
-    start_index = (page - 1) * page_size
-    end_index = start_index + page_size
-    paginated_data = data[start_index:end_index]
-    return {
-        "page": page,
-        "page_size": page_size,
-        "total_items": total_items,
-        "data": paginated_data,
-    }
-
 
 def call(information):
     event = information.context.event
     data = information.data
     
     enable_pagination = data.get("data", {}).get("pagination_enabled")
-    page = data.get("page", 1)
-    page_size = data.get("page_size", 40)
+    page = data.get("data", {}).get("page", 1)
+    page_size = data.get("data", {}).get("page_size", 40)
 
     func = ACTION_MAP.get(event)
     if not func:
@@ -124,7 +100,7 @@ def call(information):
                 
                 serializable_data = make_serializable(data)
 
-                paginated_result = paginate(serializable_data, page, page_size)
+                paginated_result = paginateCatalogs(serializable_data, page, page_size)
                 return Ok(paginated_result)
             else:
                 response = func(data, context)
