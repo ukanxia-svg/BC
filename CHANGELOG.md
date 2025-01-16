@@ -1,3 +1,223 @@
+## 0.140.1 (2025-01-16)
+
+### Fix
+
+- **ajuste-decimales**: ajuste decimales
+
+## 0.140.0 (2025-01-16)
+
+### Feat
+
+- **cancelación**: se agrega nombre del archivo cuando se envia a cancelación
+
+## 0.139.3 (2025-01-15)
+
+### Fix
+
+- sin_contrato event fix
+- sin_contrato change fix
+
+## 0.139.2 (2025-01-15)
+
+### Fix
+
+- se agrega el object status id para insertar en sansa
+
+## 0.139.1 (2025-01-15)
+
+### Fix
+
+- se devuelve la fecha de cancelacion en busqueda de factura
+
+## 0.139.0 (2025-01-15)
+
+### Feat
+
+- **paginacion**: Se agrega flujo de paginación para los Catálogos
+- **paginación**: Se agrega la paginación de los catálogos
+- **cncelacion**: Se agrega fila de fecha cancelación
+- **paginacion**: paginacion catalogos
+
+### Fix
+
+- **espacio**: se agrega espacio
+
+## 0.138.4 (2025-01-15)
+
+### Fix
+
+- **checkmark**: checkmark
+- **ajuste-para-checkmarks**: ajuste checkmark
+
+## 0.138.3 (2025-01-14)
+
+### Fix
+
+- **CU-86dvczwxp-Bugs-Trackings-JoseErnestoSamano**: Se sube el cambiio para regresar las cuenta bancaria y que se pueda mostrar en el front
+- **CU-86dvczwxp-Bugs-Trackings-JoseErnestoSamano**: Se sube un cambio para regresar el banck_account de regreso en un evento
+
+## 0.138.2 (2025-01-13)
+
+### Fix
+
+- **CU-86dvm6r5h-Bugs-Trackings-JoseErnestoSamano**: Se agrega la nueva version de ds-protobus
+- **CU-86dvm6r5h-Bugs-Trackings-JoseErnestoSamano**: Se agrega nuevo evento para diferenciar los clientes que tienen facturas pendientes de pago
+
+## 0.138.1 (2025-01-13)
+
+### Fix
+
+- **fix**: Sustitucion sin cancelkacion
+- **Sustitucion**: sin cancelacion
+
+## 0.138.0 (2025-01-13)
+
+### Feat
+
+- **cambios-para-la**: susttitucion sin cancelacion
+- **Sustitucion-sin-cancelacion**: =)
+
+## 0.137.14 (2025-01-11)
+
+### Fix
+
+- **CU_Nuevo-Atributo-DesaplciaciónPago_SAMP**: Se añade la fecha de aplicación a al Dominio de eventos billing-collect.payment-invoice.disciplined.out
+
+## 0.137.13 (2025-01-10)
+
+### Fix
+
+- Facturas relacionadas en batch
+- Facturas relacionadas en batch
+
+## 0.137.12 (2025-01-10)
+
+### Fix
+
+- fix
+
+## 0.137.11 (2025-01-10)
+
+### Fix
+
+- **CU_Cambio-tipo-dato_SAMP**: Se cambia el tipo de Datos Para aplicacion de Pagares
+
+## 0.137.10 (2025-01-10)
+
+### Fix
+
+- **ajuste-decimales**: ajuste decimales
+- **ajuste-en-volcado-de-datos-a-base**: volcado datos base
+
+## 0.137.9 (2025-01-10)
+
+### Fix
+
+- **CU_Cambio-tipo-dato_SAMP**: Actualizacion de version de protobus 4.11.8
+- **CU_Cambio-tipo-dato_SAMP**: Se cambia el tipo de dato float po Decimal en el flujo de Pagos / Pagares
+
+## 0.137.8 (2025-01-09)
+
+### Fix
+
+- Correccion en tasa IEPS
+- Correccion en tasa IEPS
+
+## 0.137.7 (2025-01-09)
+
+### Fix
+
+- **ajuste**: ajuste
+
+## 0.137.6 (2025-01-09)
+
+### Fix
+
+- **ajuste**: ajuste
+
+## 0.137.5 (2025-01-09)
+
+### Fix
+
+- **ajuste**: ajuste
+- **ajuste-decimales**: ajuste decimales
+
+## 0.137.4 (2025-01-09)
+
+### Fix
+
+- **ajuste-decimales**: ajuste decimales
+- **ajuste-decimales**: ajuste decimales
+
+## 0.137.3 (2025-01-09)
+
+### Fix
+
+- agregar cuenta predial y cambio de version ds-protobus
+- agregar cuenta predial
+- agregar cuenta predial
+- Truncar cantidad y precio unitario, logica para iva retenido
+
+## 0.137.2 (2025-01-09)
+
+### Fix
+
+- se agrega monto disponible de contrato y se corrige error de cost center en el details
+
+## 0.137.1 (2025-01-08)
+
+### Fix
+
+- **espacio**: se agrego espacio
+- **spacio**: se agrega espacio
+
+### Refactor
+
+- **calculos**: Se modifica la comparación de valores entre balance y los datos provenientes de invoice_data en la creación de la nota
+
+## 0.137.0 (2025-01-08)
+
+### Feat
+
+- **CU-86dvmjdnv_Notificaciones-AplicacionPago_SAMP**: Notificaciones Aplicacion de Pago
+
+## 0.136.2 (2025-01-08)
+
+### Fix
+
+- **ajuste-guardado-de-importes**: ajuste guardado de importes
+
+## 0.136.1 (2025-01-07)
+
+### Fix
+
+- iva exento, correccion en cost_center y sender_address
+- iva exento, correccion en cost_center y sender_address
+
+## 0.136.0 (2025-01-07)
+
+### Feat
+
+- **CU-86dvkcd1x_Compañias-Fusion-SOC-500_SAMP**: Nueva funcionalidad compañias fusion Aplicacion de pagos
+
+### Fix
+
+- **CU-86dvkcd1x_Compañias-Fusion-SOC-500_SAMP**: Se actualiza la versión del protobus
+- **CU-86dvkcd1x_Compañias-Fusion-SOC-500_SAMP**: Se quitan los filtros de fechas obligatorias
+- **CU-86dvkcd1x_Compañias-Fusion-SOC-500_SAMP**: Se añade las compañias a la respuesta en la consulta
+
+## 0.135.10 (2025-01-06)
+
+### Fix
+
+- Correccion en publico general caso extranjeros, serie y sender_address_id
+
+## 0.135.9 (2025-01-06)
+
+### Fix
+
+- fixes in balance method
+
 ## 0.135.8 (2025-01-03)
 
 ### Fix

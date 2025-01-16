@@ -6,7 +6,7 @@ from sqlalchemy import text
 from domain.entities.credit.credit import CfdisRelationship
 from sqlmodel import select, and_, desc
 from uuid_extensions import uuid7
-from domain.utils.status_enums import Generico
+from domain.utils.status_enums import Generico, StatusClient
 from domain.entities.invoice.electronic_postmark import ElectronicPostmark
 from domain.entities.credit.credit import CreditNote, CreditNoteFixedData
 from domain.strategies.credit_note_strategy import CreditNoteStrategy
@@ -28,6 +28,8 @@ from domain.repositories.invoice.invoice_repository import (
     InvoiceRepository,
     InvoiceFixDataRepository,
 )
+from domain.entities.customers.shared_customers import SharedCustomers
+from domain.utils.constants import Subsidiaries
 
 logger = logging.getLogger(__name__)
 class ElectronicPostmarkRepository:
@@ -196,6 +198,7 @@ class ElectronicPostmarkRepository:
             creation_register.object_status_id = Generico.INACTIVO.value
             electronic_postmark.object_status_id = Generico.ACTIVO.value
             electronic_postmark.uuid_postmark = creation_register.uuid_postmark
+            electronic_postmark.document_name = creation_register.document_name
             self.session_manager.session.add(electronic_postmark)
         elif(operation_type == "REVIVIR"):
             query = select(ElectronicPostmark).where(
@@ -231,3 +234,24 @@ class ElectronicPostmarkRepository:
                 desc(ElectronicPostmark.tracking_folio))
         result = self.session_manager.session.exec(statement).first()
         return result if result else ""
+    
+    def get_customer_from_electronic_postmark(self, id, document_type = None):
+        query = (
+            select(ElectronicPostmark.cfdi_id, SharedCustomers.customer_id)
+            .join(Invoices, Invoices.invoice_id == ElectronicPostmark.cfdi_id)
+            .join(SharedCustomers, 
+                and_(
+                    SharedCustomers.customer_id == Invoices.customer_id,
+                    SharedCustomers.subsidiary_id == Subsidiaries.NACIONAL.value,
+                    SharedCustomers.object_status_id.in_([StatusClient.ACTIVO.value, StatusClient.PROSPECTO.value])
+                )
+            )
+            .where( and_( ElectronicPostmark.uuid_postmark == id, ElectronicPostmark.object_status_id == Generico.ACTIVO.value))
+        )
+
+        if document_type:
+            query = query.where(ElectronicPostmark.cat_document_type_id == document_type)
+
+        result = self.session_manager.session.exec(query).first()
+        
+        return result[1] if result else ""

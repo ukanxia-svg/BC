@@ -1,3 +1,4 @@
+from decimal import Decimal
 import uuid
 from datetime import datetime
 from typing import Optional
@@ -21,10 +22,10 @@ class BankDeposit(SQLModel, table=True):
     bank_deposit_date: Optional[datetime] = Field(default=None)
     serial_number: Optional[str] = Field(default=None)
     cat_formapago_sat_id: Optional[uuid.UUID] = Field(default=None)
-    total_amount: Optional[float] = Field(default=0)
+    total_amount: Optional[Decimal] = Field(default=0)
     cat_moneda_sat_id: Optional[uuid.UUID] = Field(default=None)
     reference_bankfeed: Optional[str] = Field(default=None)
-    exchange_type: Optional[float] = Field(default=0)
+    exchange_type: Optional[Decimal] = Field(default=0)
     customers_reference_key: Optional[str] = Field(default=None)
     object_status_id: Optional[uuid.UUID] = Field(default=None)
     operation_number: Optional[str] = Field(default="0")

@@ -1,3 +1,4 @@
+from decimal import Decimal
 import logging
 import pendulum
 from sqlalchemy import update
@@ -112,7 +113,11 @@ class ContractRepository:
                 "cat_moneda_short_name": contract.cat_moneda_name,
                 "overbill_authorization": bool(contract.overbill_authorization),
                 "overbill_amount": contract.overbill_amount,
-                "tax_number": contract.tax_number
+                "tax_number": contract.tax_number,
+                "amount_available_to_be_billed": (
+                (contract.contract_amount or 0) +
+                (contract.overbill_amount or 0) -
+                (contract.invoiced_amount or 0)),
             }
             for contract in results
         ]
@@ -246,17 +251,19 @@ class ContractRepository:
 
     def get_available_balance_by_contract(self, filter:FilterContractsByContractId):
         contract_id = filter.contract_id 
-        query = select(BalancesContracts.contract_amount, BalancesContracts.invoiced_amount).where(
+        query = select(BalancesContracts,Contract).join(Contract, BalancesContracts.contract_id == Contract.contract_id).where(
                         BalancesContracts.contract_id == contract_id)
 
         results = self.session_manager.session.exec(query).all()
-        formatted_results = [
-            {               
-                "contract_amount": balance.contract_amount,
-                "invoiced_amount": balance.invoiced_amount,
-            }
-            for balance in results
-        ]
+        formatted_results = []
+        for balance_contract, contract in results:
+
+            formatted_results.append({
+                "contract_amount": balance_contract.contract_amount,
+                "invoiced_amount": balance_contract.invoiced_amount,
+                "overbill_authorization": contract.overbill_authorization,
+                "overbill_amount": contract.overbill_amount
+            })
         return formatted_results
 
     def billed_amount_contract(self, contract_id):
@@ -320,7 +327,8 @@ class ContractRepository:
 
         amount_credit_note = session_manager.exec(amount_credit_note_query).all()
 
-        paid_amount_contract = paid_amount[0] + amount_credit_note[0]
+        paid_amount_contract = paid_amount[0] + Decimal(amount_credit_note[0])
+        paid_amount_contract = round(paid_amount_contract, 2)
 
         return paid_amount_contract
 
@@ -399,4 +407,8 @@ class ContractRepository:
 
         results = self.session_manager.session.exec(query).first()
 
+        if not results:
+            logger.info("No se encontro contrato.")
+            return results
+        
         return str(results.contract_id)

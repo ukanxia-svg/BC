@@ -1,9 +1,10 @@
 # from fastapi import Query
+from decimal import Decimal
 from math import ceil
 from typing import List
 from result import Ok, Err
 import uuid
-from sqlmodel import extract, select, func, text, asc, desc, and_
+from sqlmodel import extract, or_, select, func, text, asc, desc, and_
 from domain.entities.catalogs.cat_formapago_sat import CatFormaPagoSat
 from domain.entities.catalogs.cat_moneda_sat import CatMonedaSat
 from domain.entities.catalogs.cat_status import CatStatus
@@ -40,7 +41,7 @@ from domain.utils.data_sanitization_utils import formattedStartEndDate
 from domain.utils.paginate import paginate
 from domain.utils.requests import RequestRPaymentInvoice
 import logging
-from domain.utils.constants import MAX_ROWS, TZ, WITHOUT_FOLIO, WITHOUT_CONTRACT
+from domain.utils.constants import MAX_ROWS, TZ, WITHOUT_FOLIO, WITHOUT_CONTRACT, SOCIETY_DEFAULT
 from sqlalchemy import Boolean
 from domain.utils.responses import PaginationTest
 from domain.utils.status_enums import Facturas, Generico, Pagos
@@ -1153,7 +1154,8 @@ class RelationshipPaymentInvoiceRepository:
         ]
 
 
-        init, end =  formattedStartEndDate(_filterpaymentinvoice.date_init, _filterpaymentinvoice.date_end)      
+        init, end =  formattedStartEndDate(_filterpaymentinvoice.date_init, _filterpaymentinvoice.date_end)
+        date_invoice =""   
         if (_filterpaymentinvoice.date_init and _filterpaymentinvoice.date_end):  
             date_invoice = f"\"{SCHEMA_BILLING}\".invoices.date_invoice between '{init}'  and '{end}'"
         elif _filterpaymentinvoice.date_init:
@@ -1246,7 +1248,12 @@ class RelationshipPaymentInvoiceRepository:
                 ),
             )
             .select_from(Invoice)
-            .join(Company, Invoice.company_id == Company.company_id, isouter=True)
+            .join(Company, Invoice.company_id == Company.company_id)
+            .join(SubsidiaryCompanies, 
+                  and_(SubsidiaryCompanies.company_id == Company.company_id, 
+                       SubsidiaryCompanies.subsidiary_id == Invoice.subsidiary_id
+                    )
+                    , isouter=True)
             .join(
                 CatTaxes, Invoice.iva_cat_taxes_id == CatTaxes.cat_tax_id, isouter=True
             )
@@ -1300,9 +1307,17 @@ class RelationshipPaymentInvoiceRepository:
 
         if _filterpaymentinvoice.company_id != None:
 
-            stmt_invoices = stmt_invoices.where(
-                Invoice.company_id == _filterpaymentinvoice.company_id
-            )
+            if _filterpaymentinvoice.society == SOCIETY_DEFAULT:
+                stmt_invoices = stmt_invoices.where(
+                    or_(
+                        SubsidiaryCompanies.company_id == _filterpaymentinvoice.company_id,
+                        SubsidiaryCompanies.society == _filterpaymentinvoice.society
+                    )
+                )
+            else: 
+                stmt_invoices = stmt_invoices.where(
+                    Invoice.company_id == _filterpaymentinvoice.company_id
+                )
 
         if _filterpaymentinvoice.customer_integration_id:
              stmt_invoices = stmt_invoices.where(
@@ -1406,6 +1421,7 @@ class RelationshipPaymentInvoiceRepository:
                 func.coalesce(CustomersIntegration.short_name, Customers.short_name).label("short_name"),
                 Payment.object_status_id,
                 Payment.reference_bankfeed,
+                Payment.bank_account,
                 Payment.financial_expense_apply,
                 CatStatus.name,
                 CatMonedaSat.c_moneda.label("currency_symbol"),
@@ -1470,9 +1486,7 @@ class RelationshipPaymentInvoiceRepository:
 
         if _filterpaymentinvoice.company_id != None:
 
-            stmt_payments = stmt_payments.where(
-                Payment.company_id == _filterpaymentinvoice.company_id
-            )
+            stmt_payments = stmt_payments.where(Payment.company_id == _filterpaymentinvoice.company_id)
 
         if _filterpaymentinvoice.customer_integration_id:
             stmt_payments = stmt_payments.where(
@@ -1796,7 +1810,6 @@ class RelationshipPaymentInvoiceRepository:
     def verify_available_payment(self, payment_id: str):
 
         try:
-            print("-----------------")
             stmt_amount_related_payments = (
                 select(
                     PaymentInvoice.payment_id,
@@ -1882,6 +1895,7 @@ class RelationshipPaymentInvoiceRepository:
                 Payment.total_amount.label("total_amount"),
                 PaymentInvoice.invoice_id.label("invoice_id"),
                 PaymentInvoice.payment_id.label("payment_id"),
+                PaymentInvoice.payment_invoice_relation_date.label("payment_invoice_relation_date"),
                 ContractInvoice.contract_id.label("contract_id"),
                 PaymentInvoice.amount_related.label("amount_related"),
                 CatTaxes.tax_number.label("tax_number"),
@@ -1936,7 +1950,7 @@ class RelationshipPaymentInvoiceRepository:
             result = self.session.exec(query).one_or_none()
 
             if result:
-                balance = float(result.subtotal_amount) - float(result.total_related)
+                balance = Decimal(result.subtotal_amount) - Decimal(result.total_related)
 
             return balance
 
@@ -2076,7 +2090,7 @@ class RelationshipPaymentInvoiceRepository:
 
                 result = self.session.exec(get_GF_relation).one_or_none()
 
-                if float(payment.financial_expense) == result:
+                if Decimal(payment.financial_expense) == result:
                     query = select(Payment).where(
                         Payment.payment_id == payment.payment_id
                     )
@@ -2107,7 +2121,6 @@ class RelationshipPaymentInvoiceRepository:
 
     def get_document_by_id(self, model, ids):
 
-        print(ids)
         if model == Payment:
             query = (
                 select(
