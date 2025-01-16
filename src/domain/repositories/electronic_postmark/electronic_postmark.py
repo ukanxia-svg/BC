@@ -198,6 +198,7 @@ class ElectronicPostmarkRepository:
             creation_register.object_status_id = Generico.INACTIVO.value
             electronic_postmark.object_status_id = Generico.ACTIVO.value
             electronic_postmark.uuid_postmark = creation_register.uuid_postmark
+            electronic_postmark.document_name = creation_register.document_name
             self.session_manager.session.add(electronic_postmark)
         elif(operation_type == "REVIVIR"):
             query = select(ElectronicPostmark).where(
