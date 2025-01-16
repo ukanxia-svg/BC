@@ -1,3 +1,9 @@
+## 0.140.0 (2025-01-16)
+
+### Feat
+
+- **cancelación**: se agrega nombre del archivo cuando se envia a cancelación
+
 ## 0.139.3 (2025-01-15)
 
 ### Fix
