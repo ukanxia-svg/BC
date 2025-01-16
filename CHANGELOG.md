@@ -1,3 +1,9 @@
+## 0.140.1 (2025-01-16)
+
+### Fix
+
+- **ajuste-decimales**: ajuste decimales
+
 ## 0.140.0 (2025-01-16)
 
 ### Feat
