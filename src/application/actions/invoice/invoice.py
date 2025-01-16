@@ -829,6 +829,7 @@ def import_retained_calculations(amount_retained, type_retained, subtotal):
 def flight_plane_create(
         data, email, detail: InvoiceDetails, tasa_iva, exchange_rate, repository, session_manager
 ):
+    data["object_status_id"] = Generico.ACTIVO.value
     data_flight_plan = FlightPlan(**data)
     cat_sansa_rate_id = data.get("cat_sansa_rate_id")
 
