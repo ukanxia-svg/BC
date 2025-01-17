@@ -1,3 +1,10 @@
+## 0.140.3 (2025-01-17)
+
+### Fix
+
+- sin_contrato fix
+- sin_contrato fix
+
 ## 0.140.2 (2025-01-16)
 
 ### Fix
