@@ -145,7 +145,7 @@ def update_contract_id(data, context):
                 data['contract_origin'] = None
                 DOMAIN_EVENTS["billing-collect.contracts-changes.update.in"][0]["data"] = (deep_type_to_string(data))
                 
-            if result is True and contract_origin is not 'sin_contrato':
+            if result is True and contract_origin != 'sin_contrato':
                 DOMAIN_EVENTS["billing-collect.contracts-changes.update.in"][0]["data"] = (deep_type_to_string(data))
             return Ok({"data": data})
         except Exception as e:
