@@ -5,6 +5,7 @@ from domain.entities.notification.notification_configurations import Notificatio
 from domain.entities.notification.notification_templates import NotificationTemplate
 from domain.entities.notification.template_contents import TemplateContent
 from domain.repositories.base_repository import BaseRepository
+from domain.utils.constants import DOMAIN_BILLING_UUID
 from domain.utils.response_message import ErrorMessage, OkMessage
 from domain.utils.status_enums import Notificationtemplate
 from infrastructure.session_manager import SessionManager
@@ -20,8 +21,14 @@ def notification_configuration_create(data, context):
         notification_config_data = data.get("notification_config", {})
         services_config = notification_config_data.get("services_config", [])
 
+
+
         if not notification_config_data or not services_config:
             logger.error(f"notification_configuration_create: {ErrorMessage.DATA_NECESSARY.value}")
+            return Err(ErrorMessage.DATA_NECESSARY.value)
+        
+        if notification_config_data.domain_id != DOMAIN_BILLING_UUID.value:
+            logger.error(f"notification_configuration_create: {ErrorMessage.DATA_NECESSARY.value} NO {DOMAIN_BILLING_UUID.name}")
             return Err(ErrorMessage.DATA_NECESSARY.value)
 
         with SessionManager() as session_manager:
@@ -53,4 +60,17 @@ def notification_configuration_create(data, context):
 
     except Exception as e:
         logger.error(f"notification_configuration_create: {e}")
+        return Err(f"{ErrorMessage.UNEXPECTED_ERROR.value}: {e}")
+
+@register_action("notifications.configuration.updated")
+def notification_configuration_update(data, context):
+    try:
+        logger.info("----------------------------------------------------") 
+        logger.info(data)
+
+        
+        return Ok(OkMessage.SUCCESSFUL_OPERATION.value)
+
+    except Exception as e:
+        logger.error(f"notification_configuration_update: {e}")
         return Err(f"{ErrorMessage.UNEXPECTED_ERROR.value}: {e}")
