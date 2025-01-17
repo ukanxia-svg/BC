@@ -1,3 +1,9 @@
+## 0.140.4 (2025-01-17)
+
+### Fix
+
+- Correccion en mensaje de error a TASAIVARETENIDO y TASAIEPS
+
 ## 0.140.3 (2025-01-17)
 
 ### Fix
