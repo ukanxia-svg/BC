@@ -1,3 +1,47 @@
+## 0.140.3 (2025-01-17)
+
+### Fix
+
+- sin_contrato fix
+- sin_contrato fix
+
+## 0.140.2 (2025-01-16)
+
+### Fix
+
+- **ajuste-decimales**: ajuste decimales
+
+## 0.140.1 (2025-01-16)
+
+### Fix
+
+- **ajuste-decimales**: ajuste decimales
+
+## 0.140.0 (2025-01-16)
+
+### Feat
+
+- **cancelación**: se agrega nombre del archivo cuando se envia a cancelación
+
+## 0.139.3 (2025-01-15)
+
+### Fix
+
+- sin_contrato event fix
+- sin_contrato change fix
+
+## 0.139.2 (2025-01-15)
+
+### Fix
+
+- se agrega el object status id para insertar en sansa
+
+## 0.139.1 (2025-01-15)
+
+### Fix
+
+- se devuelve la fecha de cancelacion en busqueda de factura
+
 ## 0.139.0 (2025-01-15)
 
 ### Feat
