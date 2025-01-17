@@ -4,6 +4,9 @@ from domain.repositories.base_repository import BaseRepository
 from sqlalchemy import MetaData, select, update
 from domain.utils.status_enums import Generico
 
+from typing import List, Optional
+from domain.entities.companies.subsidiary import Subsidiaries
+from domain.entities.catalogs.object_status import ObjectStatus
 
 class SubsidiariesRepository(BaseRepository):
     def __init__(self, model, session):
@@ -52,5 +55,45 @@ class SubsidiariesRepository(BaseRepository):
         )
         self.session_manager.session.execute(query)
         self.session_manager.session.flush()
+
+    def list_subsidiaries(self, subsidiary_data: Optional[str] = None, subsidiary_type_id=None):
+        query = (
+            select(
+                Subsidiaries
+            )
+            .join(
+                ObjectStatus, ObjectStatus.object_status_id == Subsidiaries.object_status_id
+            )
+            .where(
+                ObjectStatus.cat_status_id == '01905161-6f94-7e38-98ff-f0d5a55d4c72'
+            )
+            .order_by(Subsidiaries.name.asc())
+        )
+            
+        if subsidiary_type_id:
+            query = query.where(Subsidiaries.subsidiary_type_id == subsidiary_type_id)
+
+        results = self.session_manager.session.exec(query).all()
+
+        formatted_subsidiaries = {}
+        for subsidiary_tuple in results:
+            subsidiary = subsidiary_tuple[0]
+            if subsidiary.subsidiary_id not in formatted_subsidiaries:
+                formatted_subsidiary = {
+                    "subsidiary_id": str(subsidiary.subsidiary_id),
+                    "name": subsidiary.name,
+                    "short_name": subsidiary.short_name,
+                    "long_name": subsidiary.long_name,
+                    "object_status_id": str(subsidiary.object_status_id),
+                    "subsidiary_type_id": str(subsidiary.subsidiary_type_id),
+                    "created_by": subsidiary.created_by,
+                    "created_at": subsidiary.created_at,
+                    "zip_code": subsidiary.zip_code,
+                    "const_centre": subsidiary.const_centre
+                }
+                formatted_subsidiaries[subsidiary.subsidiary_id] = formatted_subsidiary
+
+        return list(formatted_subsidiaries.values())
+
 
             

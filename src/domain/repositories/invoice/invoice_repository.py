@@ -5,7 +5,7 @@ from result import Err, Ok
 from datetime import datetime
 from sqlmodel import and_, select, func
 from sqlalchemy.orm import aliased
-from sqlalchemy import Table, MetaData, case, extract
+from sqlalchemy import Table, MetaData, case, cast, String, extract, update
 from domain.entities.addendas.addendas import RegistersAddendasDetails, RegistersAddendasHeaders
 from domain.utils.data_sanitization_utils import deep_type_to_string
 
@@ -81,6 +81,8 @@ from domain.entities.filter import (
 from domain.utils.data_sanitization_utils import deep_type_to_string
 from domain.entities.filter import FilterInvoicesByCompanyClientYear
 from typing import List
+from domain.entities.customers.shared_customers import SharedCustomers
+from domain.entities.invoice.receivable_classes import ReceivableClasses
 
 logger = logging.getLogger(__name__)
 
@@ -1567,6 +1569,158 @@ class  InvoiceRepository(BaseRepository):
             status_map[str(customer_id)] = True
         
         return status_map
+    
+                
+    def get_invoices_for_classification(self, filters: FilterBilling):
+
+        invoices_status = ['01905186-4fee-7300-89a0-3be98fa67dc8', '01905186-4ff0-755f-b7a7-91e0d83e8bcd']
+
+        cus_obj_est = aliased(ObjectStatus)
+        inv_obj_est = aliased(ObjectStatus)
+
+        CustomerState = aliased(CatStatus)
+        InvoiceState = aliased(CatStatus)
+
+        query = (
+            select(
+                Subsidiaries.name.label("subsidiary"),
+                Customers.short_name.label("clv_customer"),
+                Customers.name.label("customer"),
+                CustomerState.name.label("customer_status"),
+                Invoices.serial_number.label("serie"),
+                Invoices.invoice_id,
+                Invoices.folio,
+                CatMonedaSat.name.label("currency"),
+                Invoices.total.label("amount"),
+                Invoices.days_antiquity,
+                Invoices.date_invoice,
+                Invoices.date_maturity,
+                Invoices.object_status_id.label("invoice_status_id"),
+                InvoiceState.name.label("invoice_status"),
+                ReceivableClasses.receivable_class_id,
+                ReceivableClasses.name.label("receivable_class")
+            )
+            .select_from(SharedCustomers)
+            .join(Customers, Customers.customer_id == SharedCustomers.customer_id)
+            .join(Subsidiaries, Subsidiaries.subsidiary_id == SharedCustomers.subsidiary_id)
+            .join(cus_obj_est, cus_obj_est.object_status_id == SharedCustomers.object_status_id)
+            .join(CustomerState, cus_obj_est.cat_status_id == CustomerState.cat_status_id)
+            .join(Invoices, and_(
+                SharedCustomers.customer_id == Invoices.customer_id,
+                SharedCustomers.subsidiary_id == Invoices.subsidiary_id
+            ))
+            .join(CatMonedaSat, Invoices.cat_moneda_sat_id == CatMonedaSat.cat_moneda_sat_id)
+            .join(inv_obj_est, inv_obj_est.object_status_id == Invoices.object_status_id)
+            .join(InvoiceState, inv_obj_est.cat_status_id == InvoiceState.cat_status_id)
+            .join(ReceivableClasses, Invoices.receivable_class_id == ReceivableClasses.receivable_class_id)
+            .where(Invoices.object_status_id.in_(invoices_status))
+            .where(CustomerState.cat_status_id.in_(['01905161-6f94-7e38-98ff-f0d5a55d4c72', '01905161-6f96-7dd0-8c52-b948a54d2188']))
+            .where(Invoices.receivable_class_id.in_(filters.cat_invoices_types_ids))
+            .distinct() 
+        )
+
+        if filters.subsidiary_id:
+            query = query.where(SharedCustomers.subsidiary_id == filters.subsidiary_id)
+        if filters.subsidiary_id:
+            query = query.where(SharedCustomers.subsidiary_id == filters.subsidiary_id)
+        if filters.customer_ids:
+            customer_ids = filters.customer_ids
+
+            id_list = customer_ids.split(',')
+
+            query = query.where(SharedCustomers.customer_id.in_(id_list))
+        if filters.date_init:
+            date_init = datetime.strptime(filters.date_init, "%d/%m/%Y").date()
+            date_end = (
+                datetime.strptime(filters.date_end, "%d/%m/%Y").date() 
+                if filters.date_end 
+                else datetime.now().date()
+            )
+            query = query.where(
+                func.date(Invoices.date_invoice).between(date_init, date_end)
+            )
+        if filters.folio_invoice_init:
+            query = query.filter(cast(Invoices.folio, String).like(f'%{filters.folio_invoice_init}%'))
+        if filters.status:
+            if int(filters.status):
+                query = query.where(SharedCustomers.object_status_id == '01905186-4fee-7af4-bb96-4383724d4f0e')
+
+        subquery = query.subquery()
+
+        count_query = (select( subquery.c.invoice_status, func.count().label("count")))
+
+        if len(filters.cat_invoices_types_ids) == 1:
+            count_query = (select( subquery.c.invoice_status.label("status"), func.count().label("count")).where(subquery.c.invoice_status_id.in_(invoices_status)).group_by(subquery.c.invoice_status))
+        else:
+            count_query = (select( subquery.c.receivable_class.label("status"), func.count().label("count")).where(subquery.c.receivable_class_id.in_(filters.cat_invoices_types_ids)).group_by(subquery.c.receivable_class))
+        
+        results = self.session_manager.session.exec(count_query).all()
+
+        count_subquery = count_query.subquery()
+
+        total_count_query = select(func.sum(count_subquery.c.count).label("total_count"))
+        total_count = self.session_manager.session.execute(total_count_query).scalar()
+        
+        if filters.name and filters.name != "0":
+            if len(filters.cat_invoices_types_ids) == 1:
+                query = query.where(Invoices.object_status_id == invoices_status[int(filters.name)-1])
+            else:
+                query = query.where(Invoices.receivable_class_id == filters.cat_invoices_types_ids[int(filters.name)-1])
+
+        pagination = PaginationTest(
+            session=self.session.session,
+            query=query,
+            page=int(filters.page),
+            per_page=int(filters.max_rows),
+        )
+
+        invoices = []
+        for item in pagination.items:
+            invoice_dict = item._asdict()
+            invoices.append(invoice_dict)
+
+        updated_invoices = []
+        if len(invoices) > 0:
+            for item in invoices:
+                balance, total = InvoiceBalanceRepository(
+                    self.session.session
+                ).calc_invoice_balance(item.get("invoice_id"))
+
+                # if balance is not None and balance > 0:
+                item["balance"] = balance
+                updated_invoices.append(item)
+
+        return {
+            "total_records": pagination.total_records,
+            "page": pagination.page,
+            "per_page": pagination.per_page,
+            "total_pages": pagination.total_pages,
+            "next_page": pagination.next_page,
+            "prev_page": pagination.prev_page,
+            "has_next": pagination.has_next,
+            "has_prev": pagination.has_prev,
+            "data": updated_invoices,
+            "count": results,
+            "all_records": total_count,
+        }
+    
+    def update_invoice_status(self, updateData: FilterBilling):
+        timezone = "America/Mexico_City"
+        now = pendulum.now(timezone)
+
+        query = (
+            update(Invoices)
+            .where(Invoices.invoice_id.in_(updateData.invoice_ids))
+            .values(receivable_class_id=updateData.status, updated_at=now) 
+        )
+        
+        result = self.session_manager.session.execute(query)
+        self.session_manager.session.commit()
+        
+        if result.rowcount > 0:
+            return result.rowcount  
+        else:
+            return 0
 
 class InvoiceFixDataRepository(BaseRepository):
     def __init__(self, model, session) -> None:
