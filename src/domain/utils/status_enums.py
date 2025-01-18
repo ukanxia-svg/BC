@@ -288,3 +288,16 @@ class Usocfdi(Enum):
         obj._value_ = id
         obj.descripcion = descripcion
         return obj
+    
+@unique
+class receivableReserva(Enum):
+    INCOBRABLE_RESERVA = ("01929637-c03c-7523-b648-d7ab27784dbf", "INCOBRABLE_RESERVA")
+    JURIDICO_RESERVA = ("01929637-aa48-758e-beb5-8972486c2d3d", "JURIDICO_RESERVA")
+    AUDITORIA_RESERVA = ("01929637-7ba3-799b-bd01-dd0549b4b2f2", "AUDITORIA_RESERVA")
+    PCJ_RESERVA = ("01929637-92f6-76cc-9629-7ceff231a9b8", "PCJ_RESERVA")
+
+    def __new__(cls, id, descripcion):
+        obj = object.__new__(cls)
+        obj._value_ = id
+        obj.descripcion = descripcion
+        return obj
