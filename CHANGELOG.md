@@ -1,3 +1,9 @@
+## 0.140.5 (2025-01-18)
+
+### Fix
+
+- **paginación**: Se quita la paginación de los catálogos
+
 ## 0.140.4 (2025-01-17)
 
 ### Fix
