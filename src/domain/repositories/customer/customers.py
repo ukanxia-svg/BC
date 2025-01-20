@@ -930,6 +930,17 @@ class CustomerRepository:
         )
 
         return query_customers_integration.subquery()
+    
+    def get_customers_with_rfc(self, customers_ids):
+        query = (
+            select(CustomerNames.rfc)
+            .where(CustomerNames.customer_id.in_(customers_ids))
+            .distinct()
+        )
+
+        rfc_list = self.session_manager.session.exec(query).all()
+
+        return rfc_list
 
 class CustomerNameRepository:
     def __init__(self, session_manager) -> None:
