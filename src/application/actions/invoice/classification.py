@@ -14,7 +14,7 @@ from domain.utils.replace_to_str import replace_to_str
 from application.actions.custom_action import register_action
 from infrastructure.session_transaction import session_transaction
 from domain.entities.filter import FilterBilling
-from domain.utils.status_enums import receivableReserva
+from domain.utils.status_enums import receivableReserva, DocumentTypes
 from uuid_extensions import uuid7
 from domain.repositories.base_repository import BaseRepository
 
@@ -96,15 +96,32 @@ def init_json_credit_note():
     new_json["credit_note_id"] = uuid7()
     new_json["credit_note_fixed_data"]["credit_note_fixed_data_id"] = uuid7()
     new_json["credit_note_fixed_data"]["credit_note_id"] = new_json.get("credit_note_id")
+    new_json["credit_note_invoices"]["credit_note_invoice_id"] = uuid7()
+    new_json["credit_note_invoices"]["credit_note_id"] = new_json.get("credit_note_id")
     
     return new_json
-
-def get_invoice_data(context, invoice_id):
+ 
+def get_invoice_data(context, invoice_id, new_json):
     try:
         with SessionManager() as session_manager:
             repository = BaseRepository(model=None, session=session_manager.session)
             invoice_data = repository.get_data_by_id(Invoices, invoice_id)
             if invoice_data:
+                new_json["customer_id"] = invoice_data.customer_id
+                new_json["company_id"] = invoice_data.company_id
+                new_json["subsidiary_id"] = invoice_data.subsidiary_id
+                new_json["cost_center"] = invoice_data.cost_center
+                new_json["subtotal"] = invoice_data.subtotal
+                new_json["amount_retained"] = invoice_data.amount_retained
+                new_json["type_retained"] = invoice_data.type_retained
+                new_json["iva_amount"] = invoice_data.iva_amount
+                new_json["ieps_amount"] = invoice_data.ieps_amount
+                new_json["iva_amount_withheld"] = invoice_data.iva_amount_withheld
+                new_json["iva_cat_taxes_id"] = invoice_data.iva_cat_taxes_id
+                new_json["total"] = invoice_data.total
+                new_json["exchange_rate"] = invoice_data.exchange_rate
+                new_json["cat_document_type_id"] = DocumentTypes.DOC_CANCEL.value
+                new_json["cat_serie_id"] = invoice_data.cat_serie_id
                 logger.info("hola")
 
     except IntegrityError as e:
@@ -112,3 +129,5 @@ def get_invoice_data(context, invoice_id):
             f"Error de integridad de datos: {e}", stack_info=True, exc_info=True
         )
         return Err(ErrorCode.ERROR_INTEGRITY.value)
+
+    return 0
