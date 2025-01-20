@@ -14,4 +14,3 @@ class TemplateContent (ModelBase, table=True):
     key: Optional[str] = Field(default=None)
     value: Optional[str] = Field(default=None)
     object_status_id: Optional[uuid.UUID] = Field(default=None)
-    object_type_id: Optional[uuid.UUID] = Field(default=None)
