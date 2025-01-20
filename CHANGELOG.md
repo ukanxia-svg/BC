@@ -1,3 +1,9 @@
+## 0.141.1 (2025-01-20)
+
+### Fix
+
+- **CU-86dvczwxp-Bugs-Trackings-JoseErnestoSamano**: se agrega cambio para validar cliente con rfc en las parcialidades de pagos
+
 ## 0.141.0 (2025-01-20)
 
 ### Feat
