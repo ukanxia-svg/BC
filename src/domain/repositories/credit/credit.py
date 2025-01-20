@@ -79,6 +79,7 @@ class CreditNoteRepository:
                 CreditNote.subtotal,
                 CreditNote.total,
                 CreditNote.amount_retained,
+                CreditNote.date_cancel,
                 CatSeries.long_name.label("serie"),
                 CatStatus.name.label("estatus"),
                 Company.name.label("company"),

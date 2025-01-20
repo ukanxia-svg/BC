@@ -959,6 +959,7 @@ class  InvoiceRepository(BaseRepository):
                 Invoices.total,
                 Invoices.subtotal,
                 Invoices.cost_center,
+                Invoices.date_cancel,
                 InvoiceFixData.name.label("customer"),
                 func.string_agg(Contract.short_name, ", ").label(
                     "contracts"

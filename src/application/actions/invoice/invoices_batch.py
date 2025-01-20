@@ -233,7 +233,8 @@ def invoice_batch_get_ids(data, context):
                             monto_retenido_detail = Decimal(0.0)
                             if detail.get("withheld_iva_tax_number") or detail.get("ieps_tax_number"):
                                 detail, new_detail, msjErrorDetail = searchTasa(context, detail, new_detail)
-                                error = (f"{error}{msjErrorDetail}")
+                                if msjErrorDetail and msjErrorDetail not in error:
+                                    error = f"{error}{msjErrorDetail}"
                                 monto_retenido += Decimal(detail.get("iva_amount_withheld", 0.0))
                             detail["iva_amount"] = detail["subtotal"] * iva_tax_number
                             detail["total"] = detail["subtotal"] + detail["iva_amount"] - monto_retenido_detail
@@ -629,7 +630,7 @@ def searchTasa(context, detail, new_detail):
                     new_detail["iva_amount_withheld"] = detail.get("withheld_iva_tax_number")
                     detail["iva_amount_withheld"] = Decimal(detail.get("withheld_iva_tax_number", 0.0)) * detail["subtotal"]
                 else:
-                    error = "Tasa iva retenido no valido, "
+                    error = (f"Tasa iva retenido no valido({detail.get('withheld_iva_tax_number')}), ")
                     logger.info(f"request_id: {context.get('request_id')} - response: Tasa iva retenido no valido")
             if detail.get("ieps_tax_number") not in [None, "0", 0, ""]:
                 filter_tax = FilterInvoicesBatch(
@@ -645,7 +646,7 @@ def searchTasa(context, detail, new_detail):
                     new_detail["ieps_amount"] = detail.get("ieps_tax_number")
                     detail["ieps_amount"] = Decimal(detail.get("ieps_tax_number", 0.0)) * detail["subtotal"]
                 else:
-                    error = (f"{error}Tasa IEPS no valido, ")
+                    error = (f"{error}Tasa IEPS no valido({detail.get('ieps_tax_number')}), ")
                     logger.info(f"request_id: {context.get('request_id')} - response: Tasa IEPS no valido")
     except Exception as e:
         logger.error(f"request_id: {context.get('request_id')} - response: {e}", exc_info=True, stack_info=True)

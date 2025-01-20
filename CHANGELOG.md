@@ -1,3 +1,97 @@
+## 0.141.0 (2025-01-20)
+
+### Feat
+
+- **CU-86dvmjdnv_Notificaciones-AplicacionPago_SAMP**: Se genera el evento para la creación de configuracion de notificaciones
+
+### Fix
+
+- **notification_template**: Fix dominio de evento notification.configuration.updated
+- **CU-86dvmjdnv_Notificaciones-AplicacionPago_SAMP**: Se añade el evento de actualizacion de notificaciones
+
+## 0.140.5 (2025-01-18)
+
+### Fix
+
+- **paginación**: Se quita la paginación de los catálogos
+
+## 0.140.4 (2025-01-17)
+
+### Fix
+
+- Correccion en mensaje de error a TASAIVARETENIDO y TASAIEPS
+
+## 0.140.3 (2025-01-17)
+
+### Fix
+
+- sin_contrato fix
+- sin_contrato fix
+
+## 0.140.2 (2025-01-16)
+
+### Fix
+
+- **ajuste-decimales**: ajuste decimales
+
+## 0.140.1 (2025-01-16)
+
+### Fix
+
+- **ajuste-decimales**: ajuste decimales
+
+## 0.140.0 (2025-01-16)
+
+### Feat
+
+- **cancelación**: se agrega nombre del archivo cuando se envia a cancelación
+
+## 0.139.3 (2025-01-15)
+
+### Fix
+
+- sin_contrato event fix
+- sin_contrato change fix
+
+## 0.139.2 (2025-01-15)
+
+### Fix
+
+- se agrega el object status id para insertar en sansa
+
+## 0.139.1 (2025-01-15)
+
+### Fix
+
+- se devuelve la fecha de cancelacion en busqueda de factura
+
+## 0.139.0 (2025-01-15)
+
+### Feat
+
+- **paginacion**: Se agrega flujo de paginación para los Catálogos
+- **paginación**: Se agrega la paginación de los catálogos
+- **cncelacion**: Se agrega fila de fecha cancelación
+- **paginacion**: paginacion catalogos
+
+### Fix
+
+- **espacio**: se agrega espacio
+
+## 0.138.4 (2025-01-15)
+
+### Fix
+
+- **checkmark**: checkmark
+- **ajuste-para-checkmarks**: ajuste checkmark
+
+## 0.138.3 (2025-01-14)
+
+### Fix
+
+- **CU-86dvczwxp-Bugs-Trackings-JoseErnestoSamano**: Se sube el cambiio para regresar las cuenta bancaria y que se pueda mostrar en el front
+- **CU-86dvczwxp-Bugs-Trackings-JoseErnestoSamano**: Se sube un cambio para regresar el banck_account de regreso en un evento
+
 ## 0.138.2 (2025-01-13)
 
 ### Fix
