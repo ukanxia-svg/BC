@@ -1,3 +1,14 @@
+## 0.141.0 (2025-01-20)
+
+### Feat
+
+- **CU-86dvmjdnv_Notificaciones-AplicacionPago_SAMP**: Se genera el evento para la creación de configuracion de notificaciones
+
+### Fix
+
+- **notification_template**: Fix dominio de evento notification.configuration.updated
+- **CU-86dvmjdnv_Notificaciones-AplicacionPago_SAMP**: Se añade el evento de actualizacion de notificaciones
+
 ## 0.140.5 (2025-01-18)
 
 ### Fix
