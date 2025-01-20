@@ -78,7 +78,8 @@ def create_cancellation_document(data, context):
             reposiory_invoice = InvoiceRepository(Invoices, session_manager)
             for invoice_id in data.get("invoice_ids", []):
                 credit_note = init_json_credit_note()
-                credit_note = get_invoice_data(context, invoice_id)
+                credit_note = get_invoice_data(context, invoice_id, credit_note)
+                credit_note = get_customer_data(context, credit_note)
                 logger.info(f"entra")
     except IntegrityError as e:
         logger.error(
@@ -96,38 +97,49 @@ def init_json_credit_note():
     new_json["credit_note_id"] = uuid7()
     new_json["credit_note_fixed_data"]["credit_note_fixed_data_id"] = uuid7()
     new_json["credit_note_fixed_data"]["credit_note_id"] = new_json.get("credit_note_id")
-    new_json["credit_note_invoices"]["credit_note_invoice_id"] = uuid7()
-    new_json["credit_note_invoices"]["credit_note_id"] = new_json.get("credit_note_id")
     
     return new_json
  
-def get_invoice_data(context, invoice_id, new_json):
+def get_invoice_data(context, invoice_id, credit_note):
     try:
         with SessionManager() as session_manager:
             repository = BaseRepository(model=None, session=session_manager.session)
             invoice_data = repository.get_data_by_id(Invoices, invoice_id)
             if invoice_data:
-                new_json["customer_id"] = invoice_data.customer_id
-                new_json["company_id"] = invoice_data.company_id
-                new_json["subsidiary_id"] = invoice_data.subsidiary_id
-                new_json["cost_center"] = invoice_data.cost_center
-                new_json["subtotal"] = invoice_data.subtotal
-                new_json["amount_retained"] = invoice_data.amount_retained
-                new_json["type_retained"] = invoice_data.type_retained
-                new_json["iva_amount"] = invoice_data.iva_amount
-                new_json["ieps_amount"] = invoice_data.ieps_amount
-                new_json["iva_amount_withheld"] = invoice_data.iva_amount_withheld
-                new_json["iva_cat_taxes_id"] = invoice_data.iva_cat_taxes_id
-                new_json["total"] = invoice_data.total
-                new_json["exchange_rate"] = invoice_data.exchange_rate
-                new_json["cat_document_type_id"] = DocumentTypes.DOC_CANCEL.value
-                new_json["cat_serie_id"] = invoice_data.cat_serie_id
-                logger.info("hola")
-
+                credit_note["customer_id"] = invoice_data.customer_id
+                credit_note["company_id"] = invoice_data.company_id
+                credit_note["subsidiary_id"] = invoice_data.subsidiary_id
+                credit_note["cost_center"] = invoice_data.cost_center
+                credit_note["subtotal"] = invoice_data.subtotal
+                credit_note["amount_retained"] = invoice_data.amount_retained
+                credit_note["type_retained"] = invoice_data.type_retained
+                credit_note["iva_amount"] = invoice_data.iva_amount
+                credit_note["ieps_amount"] = invoice_data.ieps_amount
+                credit_note["iva_amount_withheld"] = invoice_data.iva_amount_withheld
+                credit_note["iva_cat_taxes_id"] = invoice_data.iva_cat_taxes_id
+                credit_note["total"] = invoice_data.total
+                credit_note["exchange_rate"] = invoice_data.exchange_rate
+                credit_note["cat_document_type_id"] = DocumentTypes.DOC_CANCEL.value
+                credit_note["cat_serie_id"] = invoice_data.cat_serie_id
     except IntegrityError as e:
         logger.error(
             f"Error de integridad de datos: {e}", stack_info=True, exc_info=True
         )
         return Err(ErrorCode.ERROR_INTEGRITY.value)
 
-    return 0
+    return credit_note
+
+def get_invoice_data(context, invoice_id, credit_note):
+    try:
+        with SessionManager() as session_manager:
+            repository = BaseRepository(model=None, session=session_manager.session)
+            invoice_data = repository.get_data_by_id(Invoices, invoice_id)
+            if invoice_data:
+                credit_note["credit_note_fixed_data"]["customer_id"] = customer.customer_id
+    except IntegrityError as e:
+        logger.error(
+            f"Error de integridad de datos: {e}", stack_info=True, exc_info=True
+        )
+        return Err(ErrorCode.ERROR_INTEGRITY.value)
+
+    return credit_note
