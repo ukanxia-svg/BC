@@ -110,7 +110,7 @@ from domain.repositories.mongo.mongo_parce_uuid import is_valid_uuid
 from datetime import datetime
 from bson.binary import Binary
 from domain.utils.constants import SCHEMA_BILLING
-from domain.utils.rounder import round_up, to_fixed, round_up_totals, round_up_total_sat
+from domain.utils.rounder import round_up, to_fixed, round_up_totals
 import uuid
 
 USER_ACTIONS = "MJTH"
@@ -240,8 +240,8 @@ def process_invoice_data(data, context):
 
                     iva = round_up_totals((float((float(subtotal) - float(discount)) + float(invoice_calculated_iva_ieps)) * tasa_iva)) 
                     total = (((float(round_up_totals(Decimal(iva))) + float(round_up_totals(subtotal))) + float(invoice_calculated_iva_ieps)) - float(invoice_calculated_iva_witheld)) - float(retained_discount) - float(discount)
-                    data_invoice.subtotal = str(round_up_total_sat(float(subtotal)))
-                    data_invoice.total = str(round_up_total_sat(Decimal(total)))
+                    data_invoice.subtotal = str(round_up_totals(float(subtotal)))
+                    data_invoice.total = str(round_up_totals(Decimal(total)))
                     data_invoice.iva_amount = str(round_up_totals(Decimal(iva)))
                     data_invoice.discount = str(round_up_totals(Decimal(discount)))
                     data_invoice.iva_amount_withheld = str(round_up_totals(Decimal(invoice_calculated_iva_witheld)))
