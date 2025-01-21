@@ -1,5 +1,5 @@
 import math
-from decimal import Decimal, ROUND_HALF_UP, InvalidOperation
+from decimal import Decimal, ROUND_HALF_UP, InvalidOperation, ROUND_UP
 
 def round_sat(number, decimals=0):
     if isinstance(number, str):
@@ -35,3 +35,7 @@ def round_up(number, decimals=2):
     factor = 10 ** decimals
     # Truncar el número al decimal especificado
     return math.floor(number * factor) / factor
+
+def round_up_total_sat(numero):
+    return float(Decimal(str(numero)).quantize(Decimal('0.01'), rounding=ROUND_UP))
+

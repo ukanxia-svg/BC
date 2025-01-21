@@ -944,7 +944,7 @@ def getRelatedInvoice(context, row, new_row):
                 new_relation["uuid_postmark_related"] = row.get("related_invoice")
                 new_relation["related_document_id"] = row.get("related_invoice")
                 new_relation["cat_document_type_id"] = CatDocumentTypes.FACTURA.value
-                new_relation["is_cancellation"] = True
+                new_relation["is_cancellation"] = int(row.get("tiporelacion_sat")) != 7
                 new_row["related_cfdis"].append(new_relation)
             else:
                 error = "El Tipo de relación de factura no existe, "
