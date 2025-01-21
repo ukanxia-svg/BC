@@ -7,6 +7,7 @@ from domain.utils.constants import TZ
 from infrastructure.session_manager import SessionManager
 from domain.entities.promissory_note.promissory_notes import PromissoryNote as PromissoryNoteEntity
 from domain.utils.status_enums import PromissoryNote
+from uuid import UUID
 
 logger = logging.getLogger(__name__)
 
@@ -123,15 +124,20 @@ def promissory_note_replica_delete(data, context):
     try:
         with SessionManager() as session_manager:
             promissory_note_id = data["promissory_notes_integration"]["promissory_note_integration_id"]
+            promissory_note_id = UUID(promissory_note_id)
             usuario = context["email"]
             disable_time = pendulum.now(tz=TZ)
             promissory_note_repo = PromissoryNoteRepository(session_manager)
             current_data = promissory_note_repo.get_promissory_note_by_id(promissory_note_id)
             promissory_note_checks = {}
             promissory_note_checks["Existencia en DS"] = current_data is not None
-            promissory_note_checks["Estatus PENDIENTE"] = str(current_data.object_status_id) == PromissoryNote.PENDIENTE.value
-            promissory_note_checks["No saldado"] = str(current_data.settled) == '0'
-            promissory_note_checks["Sin monto aplicado"] =  str(current_data.applied_amount) == '0'
+            if not promissory_note_checks["Existencia en DS"]:
+                response = f"No se puede desactivar el pagare. No existe en DS"
+                raise Exception(response)
+            logger.info(f"request_id: {context['request_id']} - Pagare encontrado: {current_data}")
+            promissory_note_checks["El estatus debe ser PENDIENTE"] = str(current_data.object_status_id) == PromissoryNote.PENDIENTE.value
+            promissory_note_checks["No debe estar saldado"] = str(current_data.settled) == '0'
+            promissory_note_checks["No debe haber monto aplicado"] =  str(current_data.applied_amount) == '0'
 
             if all(promissory_note_checks.values()):
                 current_data.object_status_id = PromissoryNote.ELIMINADO.value
