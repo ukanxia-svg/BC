@@ -1,3 +1,9 @@
+## 0.141.3 (2025-01-21)
+
+### Fix
+
+- is_cancellation sera false si el tipo de relacion es 07
+
 ## 0.141.2 (2025-01-20)
 
 ### Fix
