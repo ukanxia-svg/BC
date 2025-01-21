@@ -61,6 +61,22 @@ from domain.utils.status_enums import Pagos
 
 logger = logging.getLogger(__name__)
 
+def is_valid_int(value):
+    try:
+        int(value)
+        return True
+    except Exception:
+        return False
+
+def execute_action(action_name, repository_method, *args, **kwargs):
+    try:
+        with SessionManager() as session_manager:
+            repository = BankDepositRepository(session_manager)
+            results = getattr(repository, repository_method)(*args, **kwargs)
+            return Ok(results)
+    except Exception as e:
+        logger.error(f"Error at {action_name} action: {str(e)}")
+        return {"error": str(e)}
 
 @register_action("billing-collect.payment-customer.add.in")
 def associate_customer_in(information, context):
@@ -1971,21 +1987,16 @@ def validate_floats(data):
 @register_action("billing-collect.get-corporate-payments.list.in")
 def get_payment_invoice_list(data, context):
     try:
-        with SessionManager() as session_manager:
-            repository = BankDepositRepository( session_manager)
-            results = repository.get_list_corporate_payments()
-            return Ok(results)
+        return execute_action("get_payment_invoice_list","get_list_corporate_payments", data, context)
     except Exception as e:
+        # logger.error(f"\nError at {context.get("action")} action: {str(e)}, data: {data}\n")
         logger.error(f"\nError at get_payment_invoice_list action: {str(e)}\n")
         return {"error": str(e)}
 
 @register_action("billing-collect.get-all-payments.list.in")
 def get_all_payments_list(data, context):
     try:
-        with SessionManager() as session_manager:
-            repository = BankDepositRepository( session_manager )
-            results = repository.get_all_payments()
-            return Ok(results)
+        return execute_action("get_all_payments_list","get_all_payments", data, context)
     except Exception as e:
         logger.error(f"\nError at get_all_payments_list action: {str(e)}\n")
         return {"error": str(e)}
@@ -1993,10 +2004,7 @@ def get_all_payments_list(data, context):
 @register_action("billing-collect.get-subsidiaries-names.list.in")
 def get_subsidiaries_names_list(data, context):
     try:
-        with SessionManager() as session_manager:
-            repository = BankDepositRepository(session_manager)
-            results = repository.get_list_subsidiaries_names()
-            return Ok(results)
+        return execute_action("get_subsidiaries_names_list","get_list_subsidiaries_names", data, context)
     except Exception as e:
         logger.error(f"\nError at get_subsidiaries_list action: {str(e)}\n")
         return {"error": str(e)}
@@ -2004,13 +2012,26 @@ def get_subsidiaries_names_list(data, context):
 @register_action("billing-collect.update-payments.update.in")
 def update_payments(data, context):
     try:
-        print("\nData:\n")
-        print(data)
         payments_to_update = data.get("modified_payment", [])
-        with SessionManager() as session_manager:
-            repository = BankDepositRepository(session_manager)
-            results = repository.update_payments(payments_to_update)
-            return Ok(results)
+        if not payments_to_update:
+            return {"error": "payments_to_update not provided"}
+        for payment in payments_to_update:
+            if "total_amount" in payment and payment["total_amount"]:
+                try:
+                    payment["total_amount"] = Decimal(payment["total_amount"])
+                except Exception:
+                    return {"error": f"Invalid total_amount value: {payment['total_amount']}"}
+            if "operation_number" in payment:
+                if is_valid_int(payment["operation_number"]):
+                    payment["operation_number"] = int(payment["operation_number"])
+                else:
+                    payment["operation_number"] = 0
+            if "exchange_type" in payment and payment["exchange_type"]:
+                if is_valid_int(payment["exchange_type"]):
+                    payment["exchange_type"] = Decimal(payment["exchange_type"])
+                else:
+                    payment["exchange_type"] = 0
+        return execute_action("update_payments","update_payments", payments_to_update, context)
     except Exception as e:
         logger.error(f"\nError at update_payments action: {str(e)}\n")
         return {"error": str(e)}
@@ -2038,10 +2059,28 @@ def get_payment_applied_list(filters, context):
 def split_payment(data, context):
     try:
         payments_to_update = data.get("split_payment_body", [])
-        with SessionManager() as session_manager:
-            repository = BankDepositRepository(session_manager)
-            results = repository.split_payment(payments_to_update)
-            return Ok(results)
+
+        if not payments_to_update:
+            return {"error": "payments_to_update not provided"}
+
+        for payment in payments_to_update:
+            if "total_amount" in payment and payment["total_amount"]:
+                try:
+                    payment["total_amount"] = Decimal(payment["total_amount"])
+                except Exception:
+                    return {"error": f"Invalid total_amount value: {payment['total_amount']}"}
+            if "operation_number" in payment:
+                if is_valid_int(payment["operation_number"]):
+                    payment["operation_number"] = int(payment["operation_number"])
+                else:
+                    payment["operation_number"] = 0
+            if "exchange_type" in payment and payment["exchange_type"]:
+                if is_valid_int(payment["exchange_type"]):
+                    payment["exchange_type"] = Decimal(payment["exchange_type"])
+                else:
+                    payment["exchange_type"] = 0
+
+        return execute_action("split_payment", "split_payment", payments_to_update, context)
     except Exception as e:
         logger.error(f"\nError at split_payment action: {str(e)}\n")
         return {"error": str(e)}
@@ -2050,10 +2089,9 @@ def split_payment(data, context):
 def get_associated_payments(data, context):
     try:
         id = data.get("payment_id")
-        with SessionManager() as session_manager:
-            repository = BankDepositRepository(session_manager)
-            results = repository.get_associated_payments(id)
-            return Ok(results)
+        if not id:
+            return {"error": "payment_id not provided"}
+        return execute_action("get_associated_payments","get_associated_payments", id, context)
     except Exception as e:
         logger.error(f"\nError at get_associated_payments action: {str(e)}\n")
         return {"error": str(e)}
@@ -2062,10 +2100,25 @@ def get_associated_payments(data, context):
 def edit_payment(data, context):
     try:
         payments = data.get("edit_payment_body", [])
-        with SessionManager() as session_manager:
-            repository = BankDepositRepository(session_manager)
-            results = repository.edit_payment(payments)
-            return Ok(results)
+        if not payments:
+            return {"error": "payments not provided"}
+        for payment in payments:
+            if "total_amount" in payment and payment["total_amount"]:
+                try:
+                    payment["total_amount"] = Decimal(payment["total_amount"])
+                except Exception:
+                    return {"error": f"Invalid total_amount value: {payment['total_amount']}"}
+            if "operation_number" in payment:
+                if is_valid_int(payment["operation_number"]):
+                    payment["operation_number"] = int(payment["operation_number"])
+                else:
+                    payment["operation_number"] = 0
+            if "exchange_type" in payment and payment["exchange_type"]:
+                if is_valid_int(payment["exchange_type"]):
+                    payment["exchange_type"] = Decimal(payment["exchange_type"])
+                else:
+                    payment["exchange_type"] = 0
+        return execute_action("edit_payment","edit_payment", payments, context)
     except Exception as e:
         logger.error(f"\nError at edit_payment action: {str(e)}\n")
         return {"error": str(e)}
@@ -2074,10 +2127,9 @@ def edit_payment(data, context):
 def debug_payment(data, context):
     try:
         payment_id = data.get("debug_payment_id")
-        with SessionManager() as session_manager:
-            repository = BankDepositRepository(session_manager)
-            results = repository.debug_payment(payment_id)
-            return Ok(results)
+        if not payment_id:
+            return {"error": "payment_id not provided"}
+        return execute_action("debug_payment","debug_payment", payment_id, context)
     except Exception as e:
         logger.error(f"\nError at debug_payment action: {str(e)}\n")
         return {"error": str(e)}
