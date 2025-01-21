@@ -1,6 +1,7 @@
 import logging
 import traceback
 
+from uuid import UUID
 from result import Err
 from sqlalchemy import func, update
 from sqlmodel import and_, or_, select
@@ -42,10 +43,10 @@ class PromissoryNoteRepository:
     def __init__(self, session_manager) -> None:
         self.session_manager = session_manager
 
-    def get_promissory_note_by_id(self, promissory_note_id: str):
+    def get_promissory_note_by_id(self, promissory_note_id: UUID):
         try:
             query = select(ePromissoryNote).where(
-                ePromissoryNote.promissory_note_id == promissory_note_id
+                ePromissoryNote.promissory_note_id ==  promissory_note_id
             )
             promissory_note = self.session_manager.session.exec(query).first()
             return promissory_note

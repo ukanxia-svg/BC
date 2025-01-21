@@ -1,3 +1,81 @@
+## 0.141.7 (2025-01-21)
+
+### Fix
+
+- Revision de validaciones al eliminar pagares
+
+## 0.141.6 (2025-01-21)
+
+### Fix
+
+- **fix**: fix
+
+## 0.141.5 (2025-01-21)
+
+### Fix
+
+- **fix**: fix
+
+## 0.141.4 (2025-01-21)
+
+### Fix
+
+- **ajuste-en-calculo-decimales**: ajuste calculo decimales
+
+## 0.141.3 (2025-01-21)
+
+### Fix
+
+- is_cancellation sera false si el tipo de relacion es 07
+
+## 0.141.2 (2025-01-20)
+
+### Fix
+
+- **CU-86dvmjdnv_Notificaciones-AplicacionPago_SAMP**: Se cambia la estructura de base, se ajustan las notificaiones
+
+## 0.141.1 (2025-01-20)
+
+### Fix
+
+- **CU-86dvczwxp-Bugs-Trackings-JoseErnestoSamano**: se agrega cambio para validar cliente con rfc en las parcialidades de pagos
+
+## 0.141.0 (2025-01-20)
+
+### Feat
+
+- **CU-86dvmjdnv_Notificaciones-AplicacionPago_SAMP**: Se genera el evento para la creación de configuracion de notificaciones
+
+### Fix
+
+- **notification_template**: Fix dominio de evento notification.configuration.updated
+- **CU-86dvmjdnv_Notificaciones-AplicacionPago_SAMP**: Se añade el evento de actualizacion de notificaciones
+
+## 0.140.5 (2025-01-18)
+
+### Fix
+
+- **paginación**: Se quita la paginación de los catálogos
+
+## 0.140.4 (2025-01-17)
+
+### Fix
+
+- Correccion en mensaje de error a TASAIVARETENIDO y TASAIEPS
+
+## 0.140.3 (2025-01-17)
+
+### Fix
+
+- sin_contrato fix
+- sin_contrato fix
+
+## 0.140.2 (2025-01-16)
+
+### Fix
+
+- **ajuste-decimales**: ajuste decimales
+
 ## 0.140.1 (2025-01-16)
 
 ### Fix

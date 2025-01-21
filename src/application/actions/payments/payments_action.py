@@ -6,6 +6,7 @@ from domain.entities.invoice.invoices import Invoices
 from domain.repositories.Contract.contract import ContractRepository
 from domain.repositories.base_repository import BaseRepository
 from domain.repositories.customer.customer_integration import CustomerIntegrationRepository
+from domain.repositories.customer.customers import CustomerRepository
 from domain.repositories.invoice.invoice_repository import (
     InvoiceBalanceRepository,
 )
@@ -216,6 +217,12 @@ def partial_payment_create_in(information, context):
         payment_repository = PaymentRepository(session_manager)
         bank_deposit_repository = BankDepositRepository(session_manager)
         customer_int_repository = CustomerIntegrationRepository(session_manager)
+        customer_repo = CustomerRepository(session_manager)
+        
+    rfc_validation = validate_customer_with_rfc(payments_data, customer_repo)
+    
+    if isinstance(rfc_validation, Err):
+        return rfc_validation
 
     first_payment_info = payments_data[0]
     payment_id = first_payment_info.get("payment_id")
@@ -301,6 +308,16 @@ def partial_payment_create_in(information, context):
         logger.error(f"partial_payment_create_in: {e}")
         return Err(ErrorMessage.PAYMENT_NO_FOUND.value)
 
+def validate_customer_with_rfc(payments_data, customer_repo):
+
+    customer_ids = [payment.get("customer_id") for payment in payments_data if payment.get("customer_id")]
+    
+    rfc_list = customer_repo.get_customers_with_rfc(customer_ids)
+    
+    if len(set(rfc_list)) > 1:
+        return Err("No se puede crear el pago parcial. Los clientes tienen diferentes RFCs.")
+
+    return Ok("RFCs validados correctamente")
 
 @register_action("billing-collect.payment.list.in")
 @session_transaction
