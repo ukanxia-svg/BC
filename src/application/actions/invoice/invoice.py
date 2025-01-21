@@ -240,13 +240,13 @@ def process_invoice_data(data, context):
 
                     iva = round_up_totals((float((float(subtotal) - float(discount)) + float(invoice_calculated_iva_ieps)) * tasa_iva)) 
                     total = (((float(round_up_totals(Decimal(iva))) + float(round_up_totals(subtotal))) + float(invoice_calculated_iva_ieps)) - float(invoice_calculated_iva_witheld)) - float(retained_discount) - float(discount)
-                    data_invoice.subtotal = round_up_total_sat(subtotal)
+                    data_invoice.subtotal = str(round_up_total_sat(float(subtotal)))
                     data_invoice.total = str(round_up_total_sat(Decimal(total)))
-                    data_invoice.iva_amount = str(round_up_total_sat(Decimal(iva)))
-                    data_invoice.discount = str(round_up_total_sat(Decimal(discount)))
-                    data_invoice.iva_amount_withheld = str(round_up_total_sat(Decimal(invoice_calculated_iva_witheld)))
-                    data_invoice.ieps_amount = str(round_up_total_sat(Decimal(invoice_calculated_iva_ieps)))
-                    data_invoice.amount_retained = str(round_up_total_sat(Decimal(amount_retained)))
+                    data_invoice.iva_amount = str(round_up_totals(Decimal(iva)))
+                    data_invoice.discount = str(round_up_totals(Decimal(discount)))
+                    data_invoice.iva_amount_withheld = str(round_up_totals(Decimal(invoice_calculated_iva_witheld)))
+                    data_invoice.ieps_amount = str(round_up_totals(Decimal(invoice_calculated_iva_ieps)))
+                    data_invoice.amount_retained = str(round_up_totals(Decimal(amount_retained)))
                     data_invoice.type_retained = type_retained
 
                     if data_invoice.cost_center == 'undefined':
