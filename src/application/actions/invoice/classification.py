@@ -1,4 +1,5 @@
 import logging
+import json
 import pendulum
 from sqlalchemy.exc import IntegrityError
 from result import Ok, Err
@@ -14,9 +15,10 @@ from domain.utils.replace_to_str import replace_to_str
 from application.actions.custom_action import register_action
 from infrastructure.session_transaction import session_transaction
 from domain.entities.filter import FilterBilling
-from domain.utils.status_enums import receivableReserva, DocumentTypes
+from domain.utils.status_enums import receivableReserva, DocumentTypes, StatusClient
 from uuid_extensions import uuid7
 from domain.repositories.base_repository import BaseRepository
+from domain.repositories.customer.customers import CustomerRepository
 
 logger = logging.getLogger(__name__)
 
@@ -73,19 +75,14 @@ def invoices_update_status(data, context):
         return Err(ErrorCode.ERROR_INTEGRITY.value)
 
 def create_cancellation_document(data, context):
-    try:
-        with SessionManager() as session_manager:
-            reposiory_invoice = InvoiceRepository(Invoices, session_manager)
-            for invoice_id in data.get("invoice_ids", []):
-                credit_note = init_json_credit_note()
-                credit_note = get_invoice_data(context, invoice_id, credit_note)
-                credit_note = get_customer_data(context, credit_note)
-                logger.info(f"entra")
-    except IntegrityError as e:
-        logger.error(
-            f"Error de integridad de datos: {e}", stack_info=True, exc_info=True
-        )
-        return Err(ErrorCode.ERROR_INTEGRITY.value)
+    for invoice_id in data.get("invoice_ids", []):
+        credit_note = init_json_credit_note()
+        credit_note = get_invoice_data(context, invoice_id, credit_note)
+        credit_note = get_customer_data(context, credit_note)
+
+    logger.info(f" request_id: {context.get('request_id')} - response:credit_note: {json.dumps(credit_note, indent=4, default=str)}")
+    
+    return 0
 
 def init_json_credit_note():
     new_json = {}
@@ -95,6 +92,8 @@ def init_json_credit_note():
     new_json.setdefault("credit_note_general_public", None)
     new_json.setdefault("credit_note_cfdi_relationship", None)
     new_json["credit_note_id"] = uuid7()
+    new_json["cost_center_description"] = ""
+    new_json["error"] = ""
     new_json["credit_note_fixed_data"]["credit_note_fixed_data_id"] = uuid7()
     new_json["credit_note_fixed_data"]["credit_note_id"] = new_json.get("credit_note_id")
     
@@ -119,8 +118,14 @@ def get_invoice_data(context, invoice_id, credit_note):
                 credit_note["iva_cat_taxes_id"] = invoice_data.iva_cat_taxes_id
                 credit_note["total"] = invoice_data.total
                 credit_note["exchange_rate"] = invoice_data.exchange_rate
+                credit_note["moneda_sat_id"] = invoice_data.cat_moneda_sat_id
                 credit_note["cat_document_type_id"] = DocumentTypes.DOC_CANCEL.value
                 credit_note["cat_serie_id"] = invoice_data.cat_serie_id
+                credit_note = popEmpty(credit_note)
+
+                credit_note = set_credit_note_invoices(credit_note, invoice_id)
+            else:
+                credit_note["error"] = (f"{credit_note['error']}No hay datos de factura, ")
     except IntegrityError as e:
         logger.error(
             f"Error de integridad de datos: {e}", stack_info=True, exc_info=True
@@ -129,13 +134,39 @@ def get_invoice_data(context, invoice_id, credit_note):
 
     return credit_note
 
-def get_invoice_data(context, invoice_id, credit_note):
+def get_customer_data(context, credit_note):
     try:
         with SessionManager() as session_manager:
-            repository = BaseRepository(model=None, session=session_manager.session)
-            invoice_data = repository.get_data_by_id(Invoices, invoice_id)
-            if invoice_data:
-                credit_note["credit_note_fixed_data"]["customer_id"] = customer.customer_id
+            customer_repository = CustomerRepository(session_manager=session_manager)
+            filter_customer = FilterBilling(customer_id=credit_note["customer_id"], 
+                object_status_ids=[StatusClient.ACTIVO.value, StatusClient.CARTERA_VENCIDA.value],
+                subsidiary_id=credit_note["subsidiary_id"]
+            )
+            customer_data = customer_repository.search_or_list_customers(
+                filter_customer
+            )
+            customer_data = customer_data[0]
+            if customer_data:
+                credit_note["credit_note_fixed_data"]["cat_regimenfiscal_sat_id"] = customer_data.get("cat_regimenfiscal_sat_id", "")
+                credit_note["credit_note_fixed_data"]["short_name"] = customer_data.get("short_name", "")
+                credit_note["credit_note_fixed_data"]["customer_name_id"] = customer_data.get("customer_name_id", "")
+                credit_note["credit_note_fixed_data"]["customer_address_id"] = customer_data.get("customer_address_id", "")
+                credit_note["credit_note_fixed_data"]["rfc"] = customer_data.get("rfc", "")
+                credit_note["credit_note_fixed_data"]["name"] = customer_data.get("name", "")
+                credit_note["credit_note_fixed_data"]["state"] = customer_data.get("state", "")
+                credit_note["credit_note_fixed_data"]["street"] = customer_data.get("street", "")
+                credit_note["credit_note_fixed_data"]["neighborhood"] = customer_data.get("neighborhood", "")
+                credit_note["credit_note_fixed_data"]["zip_code"] = customer_data.get("zip_code", "")
+                credit_note["credit_note_fixed_data"]["outdoor_number"] = customer_data.get("outdoor_number", "")
+                credit_note["credit_note_fixed_data"]["indoor_number"] = customer_data.get("indoor_number", "")
+                credit_note["credit_note_fixed_data"]["country"] = customer_data.get("country", "")
+                credit_note["credit_note_fixed_data"]["cie_sap"] = customer_data.get("cie_sap", "")
+                credit_note["credit_note_fixed_data"]["locality"] = customer_data.get("locality", "")
+                credit_note["credit_note_fixed_data"]["borough"] = customer_data.get("borough", "")
+                credit_note["credit_note_fixed_data"]["domicilio"] = ""
+                credit_note["credit_note_fixed_data"] = popEmpty(credit_note.get("credit_note_fixed_data", {}))
+            else:
+                credit_note["error"] = (f"{credit_note['error']}No hay datos de cliente, ")
     except IntegrityError as e:
         logger.error(
             f"Error de integridad de datos: {e}", stack_info=True, exc_info=True
@@ -143,3 +174,33 @@ def get_invoice_data(context, invoice_id, credit_note):
         return Err(ErrorCode.ERROR_INTEGRITY.value)
 
     return credit_note
+
+def set_credit_note_invoices(credit_note, invoice_id):
+    new_cdi = {}
+    new_cdi["credit_note_invoice_id"] = uuid7()
+    new_cdi["invoice_id"] = invoice_id
+    new_cdi["credit_note_id"] = credit_note.get("credit_note_id", "")
+    new_cdi["subtotal_related"] = 0
+    new_cdi["tax_related"] = 0
+    new_cdi["total_related"] = 0
+    new_cdi = popEmpty(new_cdi)
+    credit_note["credit_note_invoices"] = []
+    credit_note["credit_note_invoices"].append(new_cdi)
+
+    return credit_note
+
+def popEmpty(row):
+    for k in row.keys():
+        if not (is_valid_variable(row[k])):
+            row[k] = ''
+
+    return row
+
+def is_valid_variable(value):
+    if value is None:
+        return False
+    if isinstance(value, (str, list, dict)):
+        if isinstance(value, str):
+            return value.strip().lower() not in ("", "none", "null")
+        return len(value) > 0
+    return True
