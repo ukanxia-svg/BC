@@ -1,3 +1,9 @@
+## 0.141.2 (2025-01-20)
+
+### Fix
+
+- **CU-86dvmjdnv_Notificaciones-AplicacionPago_SAMP**: Se cambia la estructura de base, se ajustan las notificaiones
+
 ## 0.141.1 (2025-01-20)
 
 ### Fix

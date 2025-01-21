@@ -288,14 +288,3 @@ class Usocfdi(Enum):
         obj._value_ = id
         obj.descripcion = descripcion
         return obj
-    
-@unique
-class Notificationtemplate(Enum):
-    ACTIVO = ("066a5019-ca86-7dca-8000-02ae91e01ae9","ACTIVO")
-    INACTIVO = ("066a501d-3c25-7143-8000-911e34676d71", "INACTIVO") 
-
-    def __new__(cls, id, descripcion):
-        obj = object.__new__(cls)
-        obj._value_ = id
-        obj.descripcion = descripcion
-        return obj
