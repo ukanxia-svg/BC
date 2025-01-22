@@ -2006,8 +2006,7 @@ def get_payment_invoice_list(data, context):
     try:
         return execute_action("get_payment_invoice_list","get_list_corporate_payments", data, context)
     except Exception as e:
-        # logger.error(f"\nError at {context.get("action")} action: {str(e)}, data: {data}\n")
-        logger.error(f"\nError at get_payment_invoice_list action: {str(e)}\n")
+        logger.error(f"\nError at get_payment_invoice_list action: {str(e)}, data: {data}\n")
         return {"error": str(e)}
 
 @register_action("billing-collect.get-all-payments.list.in")
@@ -2015,7 +2014,7 @@ def get_all_payments_list(data, context):
     try:
         return execute_action("get_all_payments_list","get_all_payments", data, context)
     except Exception as e:
-        logger.error(f"\nError at get_all_payments_list action: {str(e)}\n")
+        logger.error(f"\nError at get_all_payments_list action: {str(e)}, data: {data}\n")
         return {"error": str(e)}
 
 @register_action("billing-collect.get-subsidiaries-names.list.in")
@@ -2023,7 +2022,7 @@ def get_subsidiaries_names_list(data, context):
     try:
         return execute_action("get_subsidiaries_names_list","get_list_subsidiaries_names", data, context)
     except Exception as e:
-        logger.error(f"\nError at get_subsidiaries_list action: {str(e)}\n")
+        logger.error(f"\nError at get_subsidiaries_list action: {str(e)}, data: {data}\n")
         return {"error": str(e)}
 
 @register_action("billing-collect.update-payments.update.in")
@@ -2044,7 +2043,7 @@ def update_payments(data, context):
                 payment["exchange_type"] = Decimal(payment["exchange_type"]) if is_valid_int(payment["exchange_type"]) else 0
         return execute_action("update_payments","update_payments", payments_to_update, context)
     except Exception as e:
-        logger.error(f"\nError at update_payments action: {str(e)}\n")
+        logger.error(f"\nError at update_payments action: {str(e)}, data: {data}\n")
         return {"error": str(e)}
 
 @register_action("billing-collect.payment-applied.list.in")
@@ -2087,7 +2086,7 @@ def split_payment(data, context):
 
         return execute_action("split_payment", "split_payment", payments_to_update, context)
     except Exception as e:
-        logger.error(f"\nError at split_payment action: {str(e)}\n")
+        logger.error(f"\nError at split_payment action: {str(e)}, data: {data}\n")
         return {"error": str(e)}
 
 @register_action("billing-collect.get-associated-payments.list.in")
@@ -2098,7 +2097,7 @@ def get_associated_payments(data, context):
             return {"error": "payment_id not provided"}
         return execute_action("get_associated_payments","get_associated_payments", id, context)
     except Exception as e:
-        logger.error(f"\nError at get_associated_payments action: {str(e)}\n")
+        logger.error(f"\nError at get_associated_payments action: {str(e)}, data: {data}\n")
         return {"error": str(e)}
 
 @register_action("billing-collect.edit-payment.update.in")
@@ -2119,7 +2118,7 @@ def edit_payment(data, context):
                 payment["exchange_type"] = Decimal(payment["exchange_type"]) if is_valid_int(payment["exchange_type"]) else 0
         return execute_action("edit_payment","edit_payment", payments, context)
     except Exception as e:
-        logger.error(f"\nError at edit_payment action: {str(e)}\n")
+        logger.error(f"\nError at edit_payment action: {str(e)}, data: {data}\n")
         return {"error": str(e)}
 
 @register_action("billing-collect.debug-payment.update.in")
@@ -2130,5 +2129,5 @@ def debug_payment(data, context):
             return {"error": "payment_id not provided"}
         return execute_action("debug_payment","debug_payment", payment_id, context)
     except Exception as e:
-        logger.error(f"\nError at debug_payment action: {str(e)}\n")
+        logger.error(f"\nError at debug_payment action: {str(e)}, data: {data}\n")
         return {"error": str(e)}
