@@ -932,7 +932,7 @@ def getRelatedInvoice(context, row, new_row):
         postmark_repository = ElectronicPostmarkRepository(session_manager=session_manager)
         cat_repository = CatalogsRepository(session_manager=session_manager)
         related_data = postmark_repository.get_customer_from_electronic_postmark(row.get("related_invoice"), CatDocumentTypes.FACTURA.value)
-        if related_data and row.get("customer_id") and str(related_data) == str(row.get("customer_id")):
+        if related_data and row.get("customer_id") and str(related_data.customer_id) == str(row.get("customer_id")):
             tiporelacion_data = cat_repository.get_tiporelacion_by_tiporelacion_sat(
                 row.get("tiporelacion_sat")
             )
@@ -942,7 +942,7 @@ def getRelatedInvoice(context, row, new_row):
                 new_relation["cat_tiporelacion_sat_id"] = tiporelacion_data.cat_tiporelacion_sat_id
                 new_relation["clave_tipo_relacion_sat"] = row.get("tiporelacion_sat")
                 new_relation["uuid_postmark_related"] = row.get("related_invoice")
-                new_relation["related_document_id"] = row.get("related_invoice")
+                new_relation["related_document_id"] = related_data.cfdi_id
                 new_relation["cat_document_type_id"] = CatDocumentTypes.FACTURA.value
                 new_relation["is_cancellation"] = int(row.get("tiporelacion_sat")) != 7
                 new_row["related_cfdis"].append(new_relation)

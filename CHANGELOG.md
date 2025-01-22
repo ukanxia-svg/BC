@@ -1,3 +1,27 @@
+## 0.141.10 (2025-01-22)
+
+### Fix
+
+- **restore**: restore
+
+## 0.141.9 (2025-01-22)
+
+### Fix
+
+- **ajuste-calculo-decimales**: calculo decimales
+
+## 0.141.8 (2025-01-22)
+
+### Fix
+
+- Correccion de campo related_document_id
+
+## 0.141.7 (2025-01-21)
+
+### Fix
+
+- Revision de validaciones al eliminar pagares
+
 ## 0.141.6 (2025-01-21)
 
 ### Fix
