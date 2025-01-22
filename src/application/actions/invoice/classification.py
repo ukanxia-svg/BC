@@ -15,10 +15,11 @@ from domain.utils.replace_to_str import replace_to_str
 from application.actions.custom_action import register_action
 from infrastructure.session_transaction import session_transaction
 from domain.entities.filter import FilterBilling
-from domain.utils.status_enums import receivableReserva, DocumentTypes, StatusClient
+from domain.utils.status_enums import receivableReserva, DocumentTypes, StatusClient, NotasDeCredito
 from uuid_extensions import uuid7
 from domain.repositories.base_repository import BaseRepository
 from domain.repositories.customer.customers import CustomerRepository
+from application.actions.credit.credit_notes import create_credit_note
 
 logger = logging.getLogger(__name__)
 
@@ -80,9 +81,24 @@ def create_cancellation_document(data, context):
         credit_note = get_invoice_data(context, invoice_id, credit_note)
         credit_note = get_customer_data(context, credit_note)
 
+    error = credit_note.get("error", "")
+    credit_note.pop("error", None)
     logger.info(f" request_id: {context.get('request_id')} - response:credit_note: {json.dumps(credit_note, indent=4, default=str)}")
-    
-    return 0
+
+    if (error == ""):
+        try:
+            response = create_credit_note(credit_note, context)
+        except Exception as e:
+            logger.info(f" request_id: {context.get('request_id')} - Error en evento create_credit_note")
+            logger.error(e, exc_info=True, stack_info=True)
+            return Err(ErrorCode.UNEXPECTED_ERROR.value)
+    else:
+        response = error
+        logger.info(f" request_id: {context.get('request_id')} - No se creo nota de credito: {error}")
+
+    logger.info(f" request_id: {context.get('request_id')} - response: {response}")
+
+    return response
 
 def init_json_credit_note():
     new_json = {}
@@ -96,6 +112,9 @@ def init_json_credit_note():
     new_json["error"] = ""
     new_json["credit_note_fixed_data"]["credit_note_fixed_data_id"] = uuid7()
     new_json["credit_note_fixed_data"]["credit_note_id"] = new_json.get("credit_note_id")
+    new_json["object_status_id"] = NotasDeCredito.RELACIONADA.value
+    new_json["subject_id"] = "019083fa-7f82-760d-bc10-082e16060d6d"
+    new_json["cat_tiporelacion_sat_id"] = "0190557a-b5f7-71cb-ad6b-35811c1e6678"
     
     return new_json
  
