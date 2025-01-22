@@ -1,3 +1,15 @@
+## 0.141.10 (2025-01-22)
+
+### Fix
+
+- **restore**: restore
+
+## 0.141.9 (2025-01-22)
+
+### Fix
+
+- **ajuste-calculo-decimales**: calculo decimales
+
 ## 0.141.8 (2025-01-22)
 
 ### Fix
