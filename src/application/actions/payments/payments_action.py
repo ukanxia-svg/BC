@@ -2039,15 +2039,9 @@ def update_payments(data, context):
                 except Exception:
                     return {"error": f"Invalid total_amount value: {payment['total_amount']}"}
             if "operation_number" in payment:
-                if is_valid_int(payment["operation_number"]):
-                    payment["operation_number"] = int(payment["operation_number"])
-                else:
-                    payment["operation_number"] = 0
+                payment["operation_number"] = int(payment["operation_number"]) if is_valid_int(payment["operation_number"]) else 0
             if "exchange_type" in payment and payment["exchange_type"]:
-                if is_valid_int(payment["exchange_type"]):
-                    payment["exchange_type"] = Decimal(payment["exchange_type"])
-                else:
-                    payment["exchange_type"] = 0
+                payment["exchange_type"] = Decimal(payment["exchange_type"]) if is_valid_int(payment["exchange_type"]) else 0
         return execute_action("update_payments","update_payments", payments_to_update, context)
     except Exception as e:
         logger.error(f"\nError at update_payments action: {str(e)}\n")
@@ -2087,15 +2081,9 @@ def split_payment(data, context):
                 except Exception:
                     return {"error": f"Invalid total_amount value: {payment['total_amount']}"}
             if "operation_number" in payment:
-                if is_valid_int(payment["operation_number"]):
-                    payment["operation_number"] = int(payment["operation_number"])
-                else:
-                    payment["operation_number"] = 0
+                payment["operation_number"] = int(payment["operation_number"]) if is_valid_int(payment["operation_number"]) else 0
             if "exchange_type" in payment and payment["exchange_type"]:
-                if is_valid_int(payment["exchange_type"]):
-                    payment["exchange_type"] = Decimal(payment["exchange_type"])
-                else:
-                    payment["exchange_type"] = 0
+                payment["exchange_type"] = Decimal(payment["exchange_type"]) if is_valid_int(payment["exchange_type"]) else 0
 
         return execute_action("split_payment", "split_payment", payments_to_update, context)
     except Exception as e:
@@ -2126,15 +2114,9 @@ def edit_payment(data, context):
                 except Exception:
                     return {"error": f"Invalid total_amount value: {payment['total_amount']}"}
             if "operation_number" in payment:
-                if is_valid_int(payment["operation_number"]):
-                    payment["operation_number"] = int(payment["operation_number"])
-                else:
-                    payment["operation_number"] = 0
+                payment["operation_number"] = int(payment["operation_number"]) if is_valid_int(payment["operation_number"]) else 0
             if "exchange_type" in payment and payment["exchange_type"]:
-                if is_valid_int(payment["exchange_type"]):
-                    payment["exchange_type"] = Decimal(payment["exchange_type"])
-                else:
-                    payment["exchange_type"] = 0
+                payment["exchange_type"] = Decimal(payment["exchange_type"]) if is_valid_int(payment["exchange_type"]) else 0
         return execute_action("edit_payment","edit_payment", payments, context)
     except Exception as e:
         logger.error(f"\nError at edit_payment action: {str(e)}\n")

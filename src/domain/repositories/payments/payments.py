@@ -61,6 +61,20 @@ from domain.utils.query_builder import QueryBuilder, configure_query
 import pendulum
 import random
 
+class CatStatusNotFoundError(Exception):
+    def __init__(self, status_name):
+        super().__init__(f"CatStatus '{status_name}' not found.")
+        self.status_name = status_name
+
+class CatObjectNotFoundError(Exception):
+    def __init__(self, object_name):
+        super().__init__(f"CatObject '{object_name}' not found.")
+        self.object_name = object_name
+
+class ObjectStatusNotFoundError(Exception):
+    def __init__(self, status_name):
+        super().__init__(f"ObjectStatus for '{status_name}' not found.")
+        self.status_name = status_name
 
 class BankDepositRepository:
 
@@ -102,77 +116,32 @@ class BankDepositRepository:
         return result
 
     def get_object_status_ids(self):
-        DEPURADO_cat_status_id = self.session_manager.session.query(CatStatus.cat_status_id).where(CatStatus.name == "DEPURADO").first()
-        if DEPURADO_cat_status_id is None:
-            raise Exception("DEPURADO cat_status_id not found")
-        DEPURADO_cat_status_id = DEPURADO_cat_status_id[0]
+        status_names = ["DEPURADO", "NO ASOCIADO", "TOTALMENTE TRANSFERIDO", "PARCIALMENTE TRANSFERIDO", "SIN APLICAR"]
+        object_name = "PAGOS COPAN"
 
-        NO_ASOCIADO_cat_status_id = self.session_manager.session.query(CatStatus.cat_status_id).where(CatStatus.name == "NO ASOCIADO").first()
-        if NO_ASOCIADO_cat_status_id is None:
-            raise Exception("NO_ASOCIADO cat_status_id not found")
-        NO_ASOCIADO_cat_status_id = NO_ASOCIADO_cat_status_id[0]
+        status_ids = {}
+        for name in status_names:
+            status_id = self.session_manager.session.query(CatStatus.cat_status_id).where(CatStatus.name == name).first()
+            if status_id is None:
+                raise CatStatusNotFoundError(f"{name} cat_status_id not found")
+            status_ids[name] = status_id[0]
 
-        TOTALMENTE_TRANSFERIDO_cat_status_id = self.session_manager.session.query(CatStatus.cat_status_id).where(CatStatus.name == "TOTALMENTE TRANSFERIDO").first()
-        if TOTALMENTE_TRANSFERIDO_cat_status_id is None:
-            raise Exception("TOTALMENTE_TRANSFERIDO cat_status_id not found")
-        TOTALMENTE_TRANSFERIDO_cat_status_id = TOTALMENTE_TRANSFERIDO_cat_status_id[0]
+        object_id = self.session_manager.session.query(CatObjects.cat_object_id).where(CatObjects.name == object_name).first()
+        if object_id is None:
+            raise CatObjectNotFoundError(f"{object_name} cat_object_id not found")
+        object_id = object_id[0]
 
-        PARCIALMENTE_TRANSFERIDO_cat_status_id = self.session_manager.session.query(CatStatus.cat_status_id).where(CatStatus.name == "PARCIALMENTE TRANSFERIDO").first()
-        if PARCIALMENTE_TRANSFERIDO_cat_status_id is None:
-            raise Exception("PARCIALMENTE_TRANSFERIDO cat_status_id not found")
-        PARCIALMENTE_TRANSFERIDO_cat_status_id = PARCIALMENTE_TRANSFERIDO_cat_status_id[0]
+        object_status_ids = []
+        for name in status_names:
+            object_status_id = self.session_manager.session.query(ObjectStatus.object_status_id).filter(
+                ObjectStatus.cat_object_id == object_id,
+                ObjectStatus.cat_status_id == status_ids[name]
+            ).first()
+            if object_status_id is None:
+                raise ObjectStatusNotFoundError(f"{name} object_status_id not found")
+            object_status_ids.append(object_status_id[0])
 
-        SIN_APLICAR_cat_status_id = self.session_manager.session.query(CatStatus.cat_status_id).where(CatStatus.name == "SIN APLICAR").first()
-        if SIN_APLICAR_cat_status_id is None:
-            raise Exception("SIN_APLICAR cat_status_id not found")
-        SIN_APLICAR_cat_status_id = SIN_APLICAR_cat_status_id[0] 
-
-        PAGOS_COPAN_cat_object_id = self.session_manager.session.query(CatObjects.cat_object_id).where(CatObjects.name == "PAGOS COPAN").first()
-        if PAGOS_COPAN_cat_object_id is None:
-            raise Exception("PAGOS COPAN cat_object_id not found")
-        PAGOS_COPAN_cat_object_id = PAGOS_COPAN_cat_object_id[0] 
-
-        DEPURADO_object_status_id = self.session_manager.session.query(ObjectStatus.object_status_id).filter(
-            ObjectStatus.cat_object_id == PAGOS_COPAN_cat_object_id,
-            ObjectStatus.cat_status_id == DEPURADO_cat_status_id
-        ).first()
-        if DEPURADO_object_status_id is None:
-            raise Exception("DEPURADO object_status_id not found")
-        DEPURADO_object_status_id = DEPURADO_object_status_id[0] 
-
-        NO_ASOCIADO_object_status_id = self.session_manager.session.query(ObjectStatus.object_status_id).filter(
-            ObjectStatus.cat_object_id == PAGOS_COPAN_cat_object_id,
-            ObjectStatus.cat_status_id == NO_ASOCIADO_cat_status_id
-        ).first()
-        if NO_ASOCIADO_object_status_id is None:
-            raise Exception("NO_ASOCIADO object_status_id not found")
-        NO_ASOCIADO_object_status_id = NO_ASOCIADO_object_status_id[0] 
-
-        TOTALMENTE_TRANSFERIDO_object_status_id = self.session_manager.session.query(ObjectStatus.object_status_id).filter(
-            ObjectStatus.cat_object_id == PAGOS_COPAN_cat_object_id,
-            ObjectStatus.cat_status_id == TOTALMENTE_TRANSFERIDO_cat_status_id
-        ).first()
-        if TOTALMENTE_TRANSFERIDO_object_status_id is None:
-            raise Exception("TOTALMENTE_TRANSFERIDO object_status_id not found")
-        TOTALMENTE_TRANSFERIDO_object_status_id = TOTALMENTE_TRANSFERIDO_object_status_id[0]
-
-        PARCIALMENTE_TRANSFERIDO_object_status_id = self.session_manager.session.query(ObjectStatus.object_status_id).filter(
-            ObjectStatus.cat_object_id == PAGOS_COPAN_cat_object_id,
-            ObjectStatus.cat_status_id == PARCIALMENTE_TRANSFERIDO_cat_status_id
-        ).first()
-        if PARCIALMENTE_TRANSFERIDO_object_status_id is None:
-            raise Exception("PARCIALMENTE_TRANSFERIDO object_status_id not found")
-        PARCIALMENTE_TRANSFERIDO_object_status_id = PARCIALMENTE_TRANSFERIDO_object_status_id[0]
-
-        SIN_APLICAR_object_status_id = self.session_manager.session.query(ObjectStatus.object_status_id).filter(
-            ObjectStatus.cat_object_id == PAGOS_COPAN_cat_object_id,
-            ObjectStatus.cat_status_id == SIN_APLICAR_cat_status_id
-        ).first()
-        if SIN_APLICAR_object_status_id is None:
-            raise Exception("SIN_APLICAR object_status_id not found")
-        SIN_APLICAR_object_status_id = SIN_APLICAR_object_status_id[0]
-
-        return [DEPURADO_object_status_id, NO_ASOCIADO_object_status_id, TOTALMENTE_TRANSFERIDO_object_status_id, PARCIALMENTE_TRANSFERIDO_object_status_id, SIN_APLICAR_object_status_id]
+        return object_status_ids
 
     def get_list_corporate_payments(self, args, kwargs):
         try:
