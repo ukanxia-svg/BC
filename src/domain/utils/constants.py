@@ -174,3 +174,5 @@ class OperationType(Enum):
     BAJA = "BAJA"
 
 SOCIETY_DEFAULT = '500'
+
+NOTIFICATION_PROMISSORY = 'application_promissory_notes'
