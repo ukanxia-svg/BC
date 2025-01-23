@@ -1,6 +1,8 @@
 from decimal import Decimal
 import logging
 from result import Ok, Err
+from application.actions.notifications.notificactions import get_struct_config_notification
+from application.actions.promissory_note.promissory_note_action import invoice_promissory_note_notification
 from application.events_manager import DOMAIN_EVENTS
 from domain.entities.invoice.invoices import Invoices
 from domain.repositories.Contract.contract import ContractRepository
@@ -19,6 +21,7 @@ from domain.repositories.promissory_note.promissorynotes_repository import (
     PromissoryNoteRepository,
 )
 from domain.utils.constants import (
+    NOTIFICATION_PROMISSORY,
     SOCIETY_DEFAULT,
     CatConversionType,
     CatDocumentTypes,
@@ -918,6 +921,14 @@ def create_relationship_payment_invoice(payload_data, context):
 
                     DOMAIN_EVENTS[context["event"]][0]["data"] = data_domain
 
+                    notifications = get_struct_config_notification(context["event"], session)
+                    if len(notifications) > 0:
+                        logger.info(notifications)
+                        for item_notification in notifications:
+                            if item_notification.get('name') == NOTIFICATION_PROMISSORY:
+                                invoice_promissory_note_notification(promissory_notes_ids, item_notification, session, context["event"])
+
+
                     relationship_payment_invoice.store_data()
 
                     return Ok(
@@ -928,6 +939,7 @@ def create_relationship_payment_invoice(payload_data, context):
                     )
                 except Exception as e:
                     logger.error(f"create_relationship_payment_invoice: {e}")
+
                     return Err(ErrorMessage.PAYMENT_NO_FOUND.value)
             else:
 
@@ -1255,6 +1267,14 @@ def create_relationship_payment_invoice(payload_data, context):
                     DOMAIN_EVENTS[context["event"]][0]["data"] = data_domain
 
                     report_data_final = replace_to_str(report_data_final)
+
+
+                    notifications = get_struct_config_notification(context["event"], session)
+                    if len(notifications) > 0:
+                        logger.info(notifications)
+                        for item_notification in notifications:
+                            if item_notification.get('name') == NOTIFICATION_PROMISSORY:
+                                invoice_promissory_note_notification(promissory_notes_ids, item_notification, session, context["event"])
 
                     relationship_payment_invoice.store_data()
 

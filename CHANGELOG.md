@@ -1,3 +1,34 @@
+## 0.141.15 (2025-01-23)
+
+### Fix
+
+- **ajuste-calculos**: ajuste calculos
+
+## 0.141.14 (2025-01-23)
+
+### Fix
+
+- **ajuste-decimales,-subtotal**: subtotal nuevo cambio
+
+## 0.141.13 (2025-01-23)
+
+### Fix
+
+- **ajuste-calculo-de-decimales-sat,-cambio-grande**: ajuste calculo decimales sat, cambio grande
+
+## 0.141.12 (2025-01-23)
+
+### Fix
+
+- se pagina respuesta de get relacion cfdi y se agrega validacion para buscar solo por 1 fecha o rango de fecha
+
+## 0.141.11 (2025-01-23)
+
+### Fix
+
+- **CU-86dvmjdnv_Notificaciones-AplicacionPago_SAMP**: Actualizacion protobus 4.14.3
+- **CU-86dvmjdnv_Notificaciones-AplicacionPago_SAMP**: Envio de notificacion domain-event
+
 ## 0.141.10 (2025-01-22)
 
 ### Fix

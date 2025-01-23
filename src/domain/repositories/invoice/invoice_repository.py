@@ -1357,11 +1357,6 @@ class  InvoiceRepository(BaseRepository):
                 Invoices.invoice_id == ElectronicPostmark.cfdi_id,
                 isouter=True,
             )
-            .where(
-                Invoices.date_invoice.between(
-                    filter.date_invoice_init, filter.date_invoice_end
-                )
-            )
             .where(Invoices.company_id == filter.company_id)
             .where(Invoices.subsidiary_id == filter.subsidiary_id)
             .where(ObjectStatus.object_status_id.in_(invoices_statuses_list))
@@ -1383,18 +1378,43 @@ class  InvoiceRepository(BaseRepository):
                 ElectronicPostmark.tracking_folio,
                 ElectronicPostmark.uuid_postmark,
             )
-            .offset(filter.offset)
-            .limit(filter.limit)
         )
+
+
+        if filter.date_invoice_init and filter.date_invoice_end:
+            query = query.where(
+                Invoices.date_invoice.between(
+                    filter.date_invoice_init, filter.date_invoice_end
+                )
+            )
+        elif filter.date_invoice_init:
+            query = query.where(Invoices.date_invoice >= filter.date_invoice_init)
+        elif filter.date_invoice_end:
+            query = query.where(Invoices.date_invoice <= filter.date_invoice_end)
 
         if filter.contract_id:
             query = query.where(Contract.contract_id == filter.contract_id)
         if filter.customer_id:
             query = query.where(Invoices.customer_id == filter.customer_id)
 
-        results = sanatize_data(self.session_manager.session.exec(query).all())
+        pagination = PaginationTest(
+            session=self.session.session,
+            query=query,
+            page=filter.offset,
+            per_page=filter.limit,
+        )
 
-        return results
+        return {
+            "total_records": pagination.total_records,
+            "page": pagination.page,
+            "per_page": pagination.per_page,
+            "total_pages": pagination.total_pages,
+            "next_page": pagination.next_page,
+            "prev_page": pagination.prev_page,
+            "has_next": pagination.has_next,
+            "has_prev": pagination.has_prev,
+            "data": pagination.items,
+        }
 
     def get_policy_name_by_classification(self, filter: FilterPolicyByClassification):
         if (

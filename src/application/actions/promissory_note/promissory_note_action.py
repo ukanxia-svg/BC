@@ -1,6 +1,7 @@
 import logging
 from result import Err, Ok
 from application.actions.custom_action import register_action
+from application.actions.notifications.notificactions import send_notification
 from application.events_manager import DOMAIN_EVENTS
 from domain.entities.filter import FilterPromissoryNote
 from domain.entities.promissory_note.invoice_promissory_note import (
@@ -417,3 +418,27 @@ def validate_amount_to_relate(session_manager, promissory_note_repository, data)
     except Exception as e:
         logger.error(f"Unexpected error in validate_amount_to_relate: {e}")
         return False, ErrorMessage.UNEXPECTED_ERROR.value
+
+
+def invoice_promissory_note_notification(data, structure, session, event):
+    try:
+        
+        invoice_promissory_notes_ids = list(set(data))
+        for id in invoice_promissory_notes_ids:
+            new_structure = structure
+            data_promissory_notification = InvoicePromissoryNoteRepository(session).get_invoice_promissory_note_notification(id)
+            del new_structure['name']
+            for item in new_structure['content']:
+                key = item['key']
+                if key in data_promissory_notification:
+                    item['value'] = data_promissory_notification[key]
+                    del item['key']
+                else:
+                    item['value'] = ''
+                    del item['key']
+            
+            new_structure = { 'notification_data': replace_to_str(new_structure)}
+            send_notification(new_structure, event)
+
+    except Exception as e:
+        logger.error(f"promissory_note_notification: {e}")
