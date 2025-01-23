@@ -1,3 +1,9 @@
+## 0.141.15 (2025-01-23)
+
+### Fix
+
+- **ajuste-calculos**: ajuste calculos
+
 ## 0.141.14 (2025-01-23)
 
 ### Fix
