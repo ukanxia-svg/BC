@@ -1,3 +1,10 @@
+## 0.141.11 (2025-01-23)
+
+### Fix
+
+- **CU-86dvmjdnv_Notificaciones-AplicacionPago_SAMP**: Actualizacion protobus 4.14.3
+- **CU-86dvmjdnv_Notificaciones-AplicacionPago_SAMP**: Envio de notificacion domain-event
+
 ## 0.141.10 (2025-01-22)
 
 ### Fix
