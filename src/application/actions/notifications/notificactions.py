@@ -1,8 +1,11 @@
 import logging
+from uuid_extensions import uuid7
 import pendulum
 from result import Ok, Err
 from application.actions.custom_action import register_action
+from application.events_manager import DOMAIN_EVENTS
 from domain.entities.notification.notification_configurations import NotificationConfig
+from domain.entities.notification.notification_event import NotificationEvent
 from domain.entities.notification.template_contents import TemplateContent
 from domain.repositories.base_repository import BaseRepository
 from domain.utils.constants import DOMAIN_BILLING_UUID, TZ
@@ -34,8 +37,6 @@ def notification_configuration_update(data, context):
 
 def notification_configuration_action(data, context):
     try:
-        logger.info("----------------------------------------------------") 
-        logger.info(data)
 
         notification_config_data = data.get("notification_config", {})
         services_config = notification_config_data.get("services_config", [])
@@ -95,4 +96,63 @@ def notification_configuration_action(data, context):
     except Exception as e:
         logger.error(f"{context['event']}: {e}")
         return Err(f"{ErrorMessage.UNEXPECTED_ERROR.value}, {e}")
+
+
+
+def get_struct_config_notification(event, session):
+    try:
+        struct_notification = []
+
+        if isinstance(session, SessionManager):
+            session = session.session
+
+        notification_event_results =  BaseRepository(NotificationEvent, session).search(event, 'event')
+        if notification_event_results:
+            for item_notification_event in notification_event_results:
+                notification_config_results = BaseRepository(NotificationConfig, session).get_by_id(item_notification_event.config_id, 'config_id')
+                if notification_config_results:
+                    template_content_result = BaseRepository(TemplateContent, session).search(notification_config_results.template_id, 'template_id')
+                    if template_content_result:
+                        template_content =[]
+                        for item_template_content_result in template_content_result:
+                            template_content.append(
+                                {                                    
+                                    'notification_content_id': uuid7(),
+                                    'template_content_id': item_template_content_result.template_content_id,
+                                    'key': item_template_content_result.key
+                                }
+                            )
+                        
+                        struct_notification.append(
+                            {
+                                'name': item_notification_event.name,
+                                'notification_id': uuid7(),
+                                'domain_id': notification_config_results.domain_id,
+                                'distribution_list_id': notification_config_results.distribution_list_id,
+                                'account_id': notification_config_results.account_id,
+                                'content': template_content
+                            }
+                        )
+                    return struct_notification
+        
+        return struct_notification
+                    
+    except Exception as e:
+        logger.error(f"get_struct_config_notification: {e}")
+        return Err(f"get_struct_config_notification: {e}")
     
+def send_notification(structure_notification, event):
+    try:
+        logger.info('-------------------')
+        logger.info(f"{event} \n {structure_notification}")
+
+        DOMAIN_EVENTS[event].append(
+            {
+                'event': 'notifications.notification.send.in',
+                'data': structure_notification
+            }
+        )
+
+    except Exception as e:
+        logger.error(f"send_notification: {e}")
+        return Err(f"{ErrorMessage.UNEXPECTED_ERROR}: {e}")
