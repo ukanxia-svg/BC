@@ -254,4 +254,4 @@ class ElectronicPostmarkRepository:
 
         result = self.session_manager.session.exec(query).first()
         
-        return result[1] if result else ""
+        return result if result else ""

@@ -1,15 +1,158 @@
 import logging
+from uuid_extensions import uuid7
+import pendulum
 from result import Ok, Err
 from application.actions.custom_action import register_action
+from application.events_manager import DOMAIN_EVENTS
+from domain.entities.notification.notification_configurations import NotificationConfig
+from domain.entities.notification.notification_event import NotificationEvent
+from domain.entities.notification.template_contents import TemplateContent
+from domain.repositories.base_repository import BaseRepository
+from domain.utils.constants import DOMAIN_BILLING_UUID, TZ
+from domain.utils.response_message import ErrorMessage, OkMessage
+from infrastructure.session_manager import SessionManager
 logger = logging.getLogger(__name__)
 
 
 @register_action("notifications.configuration.created")
-def associate_customer_in(data, context):
-    logger.info("----------------------------------------------------") 
-    logger.info(data) 
-    logger.info("----------------------------------------------------") 
-    logger.info(context) 
-    logger.info("----------------------------------------------------") 
+def notification_configuration_create(data, context):
+    try:
 
-    return Ok("Ok")
+        return notification_configuration_action(data, context)
+            
+    except Exception as e:
+        logger.error(f"{context['event']}: {e}")
+        return Err(f"{ErrorMessage.UNEXPECTED_ERROR.value}: {e}")
+
+@register_action("notifications.configuration.updated")
+def notification_configuration_update(data, context):
+    try:
+
+        return notification_configuration_action(data, context)
+    
+    except Exception as e:
+        logger.error(f"{context['event']}: {e}")
+        return Err(f"{ErrorMessage.UNEXPECTED_ERROR.value}: {e}")
+    
+
+def notification_configuration_action(data, context):
+    try:
+
+        notification_config_data = data.get("notification_config", {})
+        services_config = notification_config_data.get("services_config", [])
+
+        if not notification_config_data or not services_config:
+            logger.error(f"notification_configuration_create: {ErrorMessage.DATA_NECESSARY.value}")
+            return Err(ErrorMessage.DATA_NECESSARY.value)
+        
+        if notification_config_data.get("domain_id") != DOMAIN_BILLING_UUID:
+            logger.error(f"notification_configuration_create: {ErrorMessage.DATA_NECESSARY.value} NO DOMAIN_BILLING_UUID")
+            return Err(ErrorMessage.DATA_NECESSARY.value)
+        
+        with SessionManager() as session_manager:
+            session = session_manager.session
+
+            template_id = services_config[0].get("template_id")
+            account_id = services_config[0].get("service_account_id")
+
+            notification_config = NotificationConfig(**notification_config_data)
+            exist_notification_config = BaseRepository(NotificationConfig, session).get_by_id(notification_config.config_id, 'config_id')
+            if exist_notification_config:
+                exist_notification_config.domain_id = notification_config.domain_id
+                exist_notification_config.workflow_name = notification_config.workflow_name
+                exist_notification_config.object_status_id = notification_config.object_status_id
+                exist_notification_config.description = notification_config.description
+                exist_notification_config.distribution_list_id = notification_config.distribution_list_id
+                exist_notification_config.template_id = template_id
+                exist_notification_config.account_id = account_id
+                exist_notification_config.updated_by = context["email"]
+                exist_notification_config.updated_at = pendulum.DateTime.now(TZ)
+                BaseRepository(NotificationConfig, session).update(exist_notification_config)
+            else:
+                notification_config.template_id = template_id
+                notification_config.account_id = account_id
+                notification_config.created_by = notification_config.updated_by = context["email"]
+                BaseRepository(NotificationConfig, session).add(notification_config)
+
+            notification_template_data = services_config[0]  
+            contents = notification_template_data.get("contents", [])
+            if contents:
+                for item_template in contents:
+                    template_content = TemplateContent(**item_template)
+                    exist_template_content = BaseRepository(TemplateContent, session).get_by_id(template_content.template_content_id, 'template_content_id')  
+                    if exist_template_content:
+                        exist_template_content.value = template_content.value
+                        exist_template_content.key = template_content.key
+                        exist_template_content.updated_by = context["email"]
+                        exist_template_content.updated_at = pendulum.DateTime.now(TZ)
+                        BaseRepository(TemplateContent, session).update(exist_template_content)
+                    else: 
+                        template_content.template_id = services_config[0].get("template_id")
+                        template_content.created_by = template_content.updated_by = context["email"]
+                        BaseRepository(TemplateContent, session).add(template_content)
+
+            return Ok(OkMessage.SUCCESSFUL_OPERATION.value)
+    
+    except Exception as e:
+        logger.error(f"{context['event']}: {e}")
+        return Err(f"{ErrorMessage.UNEXPECTED_ERROR.value}, {e}")
+
+
+
+def get_struct_config_notification(event, session):
+    try:
+        struct_notification = []
+
+        if isinstance(session, SessionManager):
+            session = session.session
+
+        notification_event_results =  BaseRepository(NotificationEvent, session).search(event, 'event')
+        if notification_event_results:
+            for item_notification_event in notification_event_results:
+                notification_config_results = BaseRepository(NotificationConfig, session).get_by_id(item_notification_event.config_id, 'config_id')
+                if notification_config_results:
+                    template_content_result = BaseRepository(TemplateContent, session).search(notification_config_results.template_id, 'template_id')
+                    if template_content_result:
+                        template_content =[]
+                        for item_template_content_result in template_content_result:
+                            template_content.append(
+                                {                                    
+                                    'notification_content_id': uuid7(),
+                                    'template_content_id': item_template_content_result.template_content_id,
+                                    'key': item_template_content_result.key
+                                }
+                            )
+                        
+                        struct_notification.append(
+                            {
+                                'name': item_notification_event.name,
+                                'notification_id': uuid7(),
+                                'domain_id': notification_config_results.domain_id,
+                                'distribution_list_id': notification_config_results.distribution_list_id,
+                                'account_id': notification_config_results.account_id,
+                                'content': template_content
+                            }
+                        )
+                    return struct_notification
+        
+        return struct_notification
+                    
+    except Exception as e:
+        logger.error(f"get_struct_config_notification: {e}")
+        return Err(f"get_struct_config_notification: {e}")
+    
+def send_notification(structure_notification, event):
+    try:
+        logger.info('-------------------')
+        logger.info(f"{event} \n {structure_notification}")
+
+        DOMAIN_EVENTS[event].append(
+            {
+                'event': 'notifications.notification.send.in',
+                'data': structure_notification
+            }
+        )
+
+    except Exception as e:
+        logger.error(f"send_notification: {e}")
+        return Err(f"{ErrorMessage.UNEXPECTED_ERROR}: {e}")

@@ -14,6 +14,7 @@ MAX_ROWS = int(os.environ.get("MAX_ROWS", 50))
 
 SCHEMA_BILLING = "BILLING-COLLECT"
 
+DOMAIN_BILLING_UUID = '06736565-d281-7f74-8000-3db5bf2e9707'
 
 class Order(Enum):
     ASC = 1
@@ -173,3 +174,5 @@ class OperationType(Enum):
     BAJA = "BAJA"
 
 SOCIETY_DEFAULT = '500'
+
+NOTIFICATION_PROMISSORY = 'application_promissory_notes'
