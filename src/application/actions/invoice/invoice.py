@@ -219,7 +219,7 @@ def process_invoice_data(data, context):
                                 detail_tasa_iva_witheld = replace_none(details.get("iva_amount_withheld", "0"), 0)
                                 detail_tasa_iva_ieps = replace_none(details.get("ieps_amount"), "0")
 
-                                detail_subtotal = Decimal(round_up(detail_quantity,4)) * Decimal(round_up(detail_unit_price,4))
+                                detail_subtotal = Decimal(detail_quantity) * Decimal(detail_unit_price)
 
                                 detail_calculated_iva_witheld = Decimal(detail_tasa_iva_witheld) * Decimal(detail_subtotal)
                                 detail_calculated_iva_ieps = Decimal(detail_tasa_iva_ieps) * Decimal(detail_subtotal)
