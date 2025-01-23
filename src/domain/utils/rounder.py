@@ -54,3 +54,7 @@ def round_up_total_sat(valor):
     
     resultado = float(f"{entero}.{primer_dos:02}")
     return resultado
+
+def to_decimal_with_two_places(value):
+    return Decimal(value).quantize(Decimal("0.00"), rounding=ROUND_HALF_UP)
+

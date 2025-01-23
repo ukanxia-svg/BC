@@ -26,6 +26,7 @@ from domain.entities.customers.customer_names import CustomerNames
 from domain.entities.invoice.flight_plan import FlightPlan
 from domain.entities.payments.payments import Payment
 from domain.utils.responses import PaginationTest
+from domain.utils.rounder import to_decimal_with_two_places
 
 from ..base_repository import BaseRepository
 from domain.entities.filter import FilterBilling, FilterBillingCreditNotes
@@ -1255,7 +1256,7 @@ class  InvoiceRepository(BaseRepository):
                 ).calc_invoice_balance(item.get("invoice_id"))
 
                 if balance is not None and balance > 0:
-                    item["balance"] = balance
+                    item["balance"] = to_decimal_with_two_places(balance)
                     updated_invoices.append(item)
 
         result = {

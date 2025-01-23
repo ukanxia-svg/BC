@@ -45,7 +45,7 @@ from domain.utils.data_sanitization_utils import deep_type_to_string
 from domain.utils.get_zip_code import get_zipcode
 from domain.utils.replace_to_str import replace_none, replace_to_str
 from domain.utils.response_message import OkMessage
-from domain.utils.rounder import round_up, round_up_totals, safe_decimal
+from domain.utils.rounder import round_up, round_up_totals, safe_decimal, to_decimal_with_two_places
 from domain.utils.status_enums import DocumentTypes, Facturas, Generico, NotasDeCredito, Taxes
 from infrastructure.session_manager import SessionManager
 from application.actions.custom_action import register_action
@@ -206,13 +206,18 @@ def create_credit_note(data, context):
                                         if invoice_balance is None:
                                             continue
                                         balance, total = invoice_balance
-                                        if balance is None or balance <= 0:
+                                        balance = to_decimal_with_two_places(balance) if balance is not None else Decimal("0.00")
+                                        total = to_decimal_with_two_places(total)
+                                        total_related = to_decimal_with_two_places(invoice_data.get("total_related", "0"))
+                                        subtotal_related = to_decimal_with_two_places(invoice_data.get("subtotal_related", "0"))
+
+                                        if balance <= 0:
                                             selected_invoice.object_status_id = Facturas.PAGADA.value
-                                        elif balance == invoice_data.get("subtotal_related"):
+                                        elif balance == subtotal_related:
                                             selected_invoice.object_status_id = Facturas.PAGADA.value
-                                        elif balance == Decimal(invoice_data.get("total_related", "0")):
+                                        elif balance == total_related:
                                             selected_invoice.object_status_id = Facturas.PENDIENTE_DE_PAGO.value
-                                        elif Decimal(invoice_data.get("total_related", "0")) < total:
+                                        elif total_related < total:
                                             selected_invoice.object_status_id = Facturas.PAGADA_PARCIALMENTE.value
                                         session_manager.session.add(selected_invoice)
                                         session_manager.session.commit()
