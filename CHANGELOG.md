@@ -1,3 +1,9 @@
+## 0.141.13 (2025-01-23)
+
+### Fix
+
+- **ajuste-calculo-de-decimales-sat,-cambio-grande**: ajuste calculo decimales sat, cambio grande
+
 ## 0.141.12 (2025-01-23)
 
 ### Fix
