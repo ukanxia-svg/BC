@@ -1,3 +1,9 @@
+## 0.141.14 (2025-01-23)
+
+### Fix
+
+- **ajuste-decimales,-subtotal**: subtotal nuevo cambio
+
 ## 0.141.13 (2025-01-23)
 
 ### Fix
