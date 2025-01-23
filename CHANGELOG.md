@@ -1,3 +1,9 @@
+## 0.141.12 (2025-01-23)
+
+### Fix
+
+- se pagina respuesta de get relacion cfdi y se agrega validacion para buscar solo por 1 fecha o rango de fecha
+
 ## 0.141.11 (2025-01-23)
 
 ### Fix
