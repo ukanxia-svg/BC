@@ -1131,19 +1131,21 @@ def get_invoice_relationship_search_cfdi(filter, context):
         event = context["event"]
 
         if not (
-                filter.get("date_invoice_init")
-                and filter.get("date_invoice_end")
+                (filter.get("date_invoice_init") or filter.get("date_invoice_end"))
                 and filter.get("company_id")
                 and filter.get("subsidiary_id")
         ):
             return Err(ErrorCode.MISSING_ARGUMENTS.value)
+        
 
-        filter["date_invoice_init"] = datetime.strptime(
-            filter["date_invoice_init"], "%d/%m/%Y"
-        ).date()
-        filter["date_invoice_end"] = datetime.strptime(
-            filter["date_invoice_end"], "%d/%m/%Y"
-        ).date()
+        if filter.get("date_invoice_init"):
+            filter["date_invoice_init"] = datetime.strptime(
+                filter["date_invoice_init"], "%d/%m/%Y"
+            ).date()
+        if filter.get("date_invoice_end"):
+            filter["date_invoice_end"] = datetime.strptime(
+                filter["date_invoice_end"], "%d/%m/%Y"
+            ).date()
 
         filters = FilterInvoiceForCFDIRelationship(**filter)
 
