@@ -226,7 +226,7 @@ def process_invoice_data(data, context):
                                 invoice_calculated_iva_witheld += detail_calculated_iva_witheld
                                 invoice_calculated_iva_ieps += detail_calculated_iva_ieps
 
-                                subtotal += Decimal(round_up(detail_subtotal,4))
+                                subtotal += Decimal(detail_subtotal)
                                 discount += Decimal(round_up(detail_discount,4))
 
                     subtotal = float(subtotal)
