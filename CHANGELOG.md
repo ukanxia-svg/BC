@@ -1,3 +1,9 @@
+## 0.141.21 (2025-01-24)
+
+### Fix
+
+- Se valida campo observations y description
+
 ## 0.141.20 (2025-01-24)
 
 ### Fix
