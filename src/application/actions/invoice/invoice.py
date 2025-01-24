@@ -334,6 +334,7 @@ def process_invoice_data(data, context):
                             cfdi_rel =CfdisRelationship(**relationship)
                             cfdi_rel.created_by =  email                            
                             cfdi_repository.cfdi_add_relationship(cfdi_rel)
+                            cfdi_repository.change_status(Invoices,relationship["related_document_id"],Facturas.SUSTITUCION.value)
 
                     data_invoice_fixed.created_by = email
                     data_invoice_fixed.updated_by = email
@@ -1412,12 +1413,7 @@ def check_postmark_out(data, context):
             case DocumentTypes.FACTURA.value:
                 invoice_repository = InvoiceRepository(Invoices, session_manager)
                 result = cfdis_repository.get_cfdi_related_documents(data, Invoices)
-                if "without_cancellation" in result:
-                    for new_uuid_sat in result["new_uuid_sat"]:
-                        invoice_status = invoice_repository.get_invoice_status(new_uuid_sat)
-                        if invoice_status is None or str(invoice_status) == Facturas.PENDIENTE_DE_PAGO.value:
-                            cfdis_repository.change_status(Invoices, new_uuid_sat, Facturas.SUSTITUCION.value)
-                            electronic_postmark.generate_electronic_postmark_data(new_uuid_sat, data.get("cat_document_type_id"),"BAJA")
+                if not result:
                     return Err(ErrorCode.NOT_SUPPORTED_DOCUMENT.value)
                 errores = []
               
