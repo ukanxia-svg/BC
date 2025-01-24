@@ -33,7 +33,6 @@ class CFDIRepository:
 
     def get_cfdi_related_documents(self, data, entity):
         current_document = self.session_manager.session.get(entity, data.get("cfdi_id"))
-
         query = select(CfdisRelationship).where(CfdisRelationship.document_id == data.get("cfdi_id"))
         new_uuid = []
         
