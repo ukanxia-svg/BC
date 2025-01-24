@@ -1,3 +1,9 @@
+## 0.141.20 (2025-01-24)
+
+### Fix
+
+- se agrega la columna de expiration_date a la salida de aplicacion de pago a factura
+
 ## 0.141.19 (2025-01-24)
 
 ### Fix
