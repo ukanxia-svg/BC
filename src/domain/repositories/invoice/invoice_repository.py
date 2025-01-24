@@ -1721,6 +1721,9 @@ class  InvoiceRepository(BaseRepository):
             return result.rowcount  
         else:
             return 0
+    
+    def get_data_by_invoice_id(self, model, id):
+        return self.session.session.query(model).filter(model.invoice_id == id).all()
 
 class InvoiceFixDataRepository(BaseRepository):
     def __init__(self, model, session) -> None:
