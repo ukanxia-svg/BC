@@ -1,3 +1,46 @@
+## 0.141.18 (2025-01-23)
+
+### Fix
+
+- **bug-fix**: bug fix
+
+## 0.141.17 (2025-01-23)
+
+### Fix
+
+- **espacio**: se quita espacio
+- **status**: Se corrige que se cambie bien el object_status_id de las facturas en la creación de notas de crédito
+
+## 0.141.16 (2025-01-23)
+
+### Fix
+
+- **ajuste-decimales**: ajuste decimales
+
+## 0.141.15 (2025-01-23)
+
+### Fix
+
+- **ajuste-calculos**: ajuste calculos
+
+## 0.141.14 (2025-01-23)
+
+### Fix
+
+- **ajuste-decimales,-subtotal**: subtotal nuevo cambio
+
+## 0.141.13 (2025-01-23)
+
+### Fix
+
+- **ajuste-calculo-de-decimales-sat,-cambio-grande**: ajuste calculo decimales sat, cambio grande
+
+## 0.141.12 (2025-01-23)
+
+### Fix
+
+- se pagina respuesta de get relacion cfdi y se agrega validacion para buscar solo por 1 fecha o rango de fecha
+
 ## 0.141.11 (2025-01-23)
 
 ### Fix
