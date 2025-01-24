@@ -29,7 +29,7 @@ from domain.entities.invoice.invoices import Invoices
 from domain.entities.credit.credit import CreditNoteFixedData, CreditNoteInvoice
 from domain.entities.catalogs.cat_tiporelacion_sat import CatTiporelacionSat
 from domain.entities.credit.tiporelacion_document_type import TiporelacionDocumentType
-from sqlmodel import select, func
+from sqlmodel import select, func, and_
 from datetime import datetime
 from domain.entities.catalogs.cat_moneda_sat import CatMonedaSat
 from domain.utils.constants import TZ
@@ -481,7 +481,10 @@ class CreditNoteRepository:
                 == CatTiporelacionSat.cat_tiporelacion_sat_id,
             )
             .where(
-                TiporelacionDocumentType.cat_document_type_id == cat_document_type_id
+                and_(
+                    TiporelacionDocumentType.cat_document_type_id == cat_document_type_id,
+                    TiporelacionDocumentType.object_status_id == Generico.ACTIVO.value,
+                )
             )
             .order_by(CatTiporelacionSat.tiporelacion_sat.asc())
         )

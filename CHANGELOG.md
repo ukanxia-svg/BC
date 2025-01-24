@@ -1,3 +1,9 @@
+## 0.141.19 (2025-01-24)
+
+### Fix
+
+- se agrega filtro para que solo regrese las relaciones con generico activo
+
 ## 0.141.18 (2025-01-23)
 
 ### Fix
