@@ -754,6 +754,7 @@ def create_relationship_payment_invoice(payload_data, context):
                                             "contract_short_name": data_promissory_note_invoice.contract_short_name,
                                             "formatted_folio": data_promissory_note_invoice.formatted_folio,
                                             "promissory_note_date": data_promissory_note_invoice.promissory_note_date.isoformat(),
+                                            "promissory_note_expiration_date": data_promissory_note_invoice.promissory_note_expiration_date.isoformat(),
                                             "promissory_note_created_by": data_promissory_note_invoice.promissory_note_created_by,
                                             "related_amount": promissory_note_data[
                                                 "related_amount"
@@ -1088,6 +1089,7 @@ def create_relationship_payment_invoice(payload_data, context):
                                             "contract_short_name": data_promissory_note_invoice.contract_short_name,
                                             "formatted_folio": data_promissory_note_invoice.formatted_folio,
                                             "promissory_note_date": data_promissory_note_invoice.promissory_note_date.isoformat(),
+                                            "promissory_note_expiration_date": data_promissory_note_invoice.promissory_note_expiration_date.isoformat(),
                                             "promissory_note_created_by": data_promissory_note_invoice.promissory_note_created_by,
                                             "related_amount": promissory_note_data["related_amount"],
                                             "promissory_note_amount": Decimal(data_promissory_note_invoice.promissory_note_amount),

@@ -243,7 +243,7 @@ class CompanyRepository(BaseRepository):
 
     def list_company_with_search(self, filters: Optional[FilterCompanySeries] = None) -> list[dict]:
         statement = select(
-            Company.company_id, Company.ri, Company.zip_code, CatRegimenfiscalSat.cat_regimenfiscal_sat_id, 
+            Company.company_id, Company.ri, Company.zip_code, CatRegimenfiscalSat.cat_regimenfiscal_sat_id, Company.issuing_company_id,
             func.coalesce(SubsidiaryCompanies.society, Company.society).label("society"),
             CatRegimenfiscalSat.regimenfiscal_sat, Company.name, Company.object_status_id).distinct().join(SubsidiaryCompanies, Company.company_id == SubsidiaryCompanies.company_id
             ).join(CatRegimenfiscalSat, CatRegimenfiscalSat.cat_regimenfiscal_sat_id == Company.regimen_fiscal_id
@@ -260,7 +260,7 @@ class CompanyRepository(BaseRepository):
         
         companies = []
         for result in results:
-            companies.append({ "name": result.name, "company_id": result.company_id, "object_status_id": result.object_status_id, "regimenfiscal_sat": result.regimenfiscal_sat, "cat_regimenfiscal_sat_id": result.cat_regimenfiscal_sat_id, "ri": result.ri, "zip_code": result.zip_code, "society": result.society })
+            companies.append({ "name": result.name, "company_id": result.company_id, "object_status_id": result.object_status_id, "regimenfiscal_sat": result.regimenfiscal_sat, "cat_regimenfiscal_sat_id": result.cat_regimenfiscal_sat_id, "ri": result.ri, "zip_code": result.zip_code, "society": result.society, "issuing_company_id": result.issuing_company_id })
 
         return companies
 
