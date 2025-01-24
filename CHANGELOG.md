@@ -1,3 +1,10 @@
+## 0.141.22 (2025-01-24)
+
+### Fix
+
+- **Fix-de-la-susticion-sin-cancelacion**: =)
+- **Se-hizo-un-fix-de-la-funcionalidad-de-sustitucion-sin-cancelacion**: =)
+
 ## 0.141.21 (2025-01-24)
 
 ### Fix
