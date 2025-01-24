@@ -993,6 +993,7 @@ class InvoicePromissoryNoteRepository:
                 Contract.short_name.label("contract_short_name"),
                 InvoiceFixData.formatted_folio.label("formatted_folio"),
                 ePromissoryNote.record_date.label("promissory_note_date"),
+                ePromissoryNote.expiration_date.label("promissory_note_expiration_date"),
                 ePromissoryNote.created_by.label("promissory_note_created_by"),
                 InvoicePromissoryNote.related_amount.label("promissory_note_related_amount"),
                 ePromissoryNote.amount.label("promissory_note_amount"),
