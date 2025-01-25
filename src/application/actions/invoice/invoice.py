@@ -1,3 +1,4 @@
+import os
 from curses import OK
 import logging
 from sqlalchemy.exc import IntegrityError
@@ -112,9 +113,10 @@ from bson.binary import Binary
 from domain.utils.constants import SCHEMA_BILLING
 from domain.utils.rounder import round_up, to_fixed, round_up_total_sat
 import uuid
+from application.actions.invoice.invoice_mongo import insert_xml_into_mongo
 
 USER_ACTIONS = "MJTH"
-
+IS_PYTEST = "PYTEST_CURRENT_TEST" in os.environ
 
 logger = logging.getLogger(__name__)
 
@@ -799,10 +801,8 @@ def create_data_set_send(
 
         DOMAIN_EVENTS[context["event"]][0]["data"] = xml_set.model_dump()
 
-        with NoSQLSessionManager(SCHEMA_BILLING) as session_manager:
-            repository = MongoManger(session_manager)
-            xml_data["date"] = pendulum.now(tz=TZ)
-            repository.insert_one("XML", xml_data)
+        if IS_PYTEST:
+            insert_xml_into_mongo(xml_data)
         
         return electronic_next_val
 

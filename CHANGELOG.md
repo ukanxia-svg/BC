@@ -1,3 +1,15 @@
+## 0.142.0 (2025-01-25)
+
+### Feat
+
+- **se-agregan-columnas-en-la-busqueda**: se agregan columnas en la busqueda
+
+## 0.141.23 (2025-01-24)
+
+### Fix
+
+- **guardado**: xml
+
 ## 0.141.22 (2025-01-24)
 
 ### Fix
