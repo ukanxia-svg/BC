@@ -5,7 +5,7 @@ from result import Err, Ok
 from datetime import datetime
 from sqlmodel import and_, select, func
 from sqlalchemy.orm import aliased
-from sqlalchemy import Table, MetaData, case, extract
+from sqlalchemy import Table, MetaData, case, extract, literal
 from domain.entities.addendas.addendas import RegistersAddendasDetails, RegistersAddendasHeaders
 from domain.utils.data_sanitization_utils import deep_type_to_string
 
@@ -74,7 +74,7 @@ from domain.entities.catalogs.cat_metodopago_sat import CatMetodoPagoSat
 from domain.entities.promissory_note.invoice_promissory_note import (
     InvoicePromissoryNote,
 )
-from domain.entities.credit.credit import CfdisRelationship
+from domain.entities.credit.credit import CfdisRelationship, CreditNoteFixedData
 from domain.entities.filter import (
     FilterInvoiceForCFDIRelationship,
     FilterPolicyByClassification,
@@ -82,6 +82,11 @@ from domain.entities.filter import (
 from domain.utils.data_sanitization_utils import deep_type_to_string
 from domain.entities.filter import FilterInvoicesByCompanyClientYear
 from typing import List
+
+from domain.entities.catalogs.cat_invoicing_types import CatInvoicingTypes
+from domain.entities.catalogs.cat_invoice_subcategories import CatInvoiceSubTypes
+from domain.entities.catalogs.cat_invoice_operation_class import CatInvoiceOperationClass
+from domain.entities.catalogs.cat_payment_invoice import CatPaymentInvoice
 
 logger = logging.getLogger(__name__)
 
@@ -944,6 +949,7 @@ class  InvoiceRepository(BaseRepository):
         return results
 
     def get_invoices_by_filters(self, filters: FilterBilling):
+        RelatedFixData = aliased(InvoiceFixData)
         query = (
             select(
                 Invoices.invoice_id,
@@ -991,6 +997,20 @@ class  InvoiceRepository(BaseRepository):
                 ElectronicPostmark.tracking_folio,
                 ElectronicPostmark.error,
                 ElectronicPostmark.postmark_date,
+                func.concat(
+                    CatPaymentInvoice.short_name,
+                    literal('/'), 
+                    CatInvoicingTypes.short_name,
+                    literal('/'), 
+                    CatInvoiceSubTypes.short_name,
+                    literal('/'), 
+                    CatInvoiceOperationClass.short_name
+                ).label('inv_classification'),
+                func.concat(
+                    func.string_agg(RelatedFixData.formatted_folio, "/"),
+                    literal('/'), 
+                    func.string_agg(CreditNoteFixedData.formatted_folio, "/")
+                ).label("cfdis_related"),
                 case(
                 (
                     and_(
@@ -1049,8 +1069,40 @@ class  InvoiceRepository(BaseRepository):
             )
             .join(
                 InvoiceClassification,
-                InvoiceClassification.invoice_id
-                == Invoices.invoice_id,
+                InvoiceClassification.invoice_id == Invoices.invoice_id,
+            ).join(
+                CatInvoicingTypes,
+                CatInvoicingTypes.cat_invoice_type_id == InvoiceClassification.cat_invoice_type_id,
+                isouter=True
+            ).join(
+                CatInvoiceSubTypes,
+                CatInvoiceSubTypes.cat_invoice_subcategory_id == InvoiceClassification.cat_invoice_subcategory_id,
+                isouter=True
+            ).join(
+                CatInvoiceOperationClass,
+                CatInvoiceOperationClass.cat_invoice_operation_class_id == InvoiceClassification.cat_invoice_operation_class_id,
+                isouter=True
+            ).join(
+                CatPaymentInvoice,
+                CatPaymentInvoice.cat_payment_invoice_id == InvoiceClassification.cat_payment_invoice_id,
+                isouter=True
+            )
+            .join(
+                CfdisRelationship,
+                CfdisRelationship.document_id == Invoices.invoice_id,
+                isouter=True
+            ).join(
+                RelatedFixData,
+                CfdisRelationship.related_document_id == RelatedFixData.invoice_id,
+                isouter=True
+            ).join(
+                CreditNoteInvoice,
+                CreditNoteInvoice.invoice_id == Invoices.invoice_id,
+                isouter=True
+            ).join(
+                CreditNoteFixedData,
+                CreditNoteFixedData.credit_note_id == CreditNoteInvoice.credit_note_id,
+                isouter=True
             )
             .group_by(
                 Invoices.invoice_id,
@@ -1065,7 +1117,11 @@ class  InvoiceRepository(BaseRepository):
                 ElectronicPostmark.electronic_postmark_id,
                 CatRegimenfiscalSat.cat_regimenfiscal_sat_id,
                 ObjectStatus.object_status_id,
-                InvoiceClassification.invoice_id
+                InvoiceClassification.invoice_id,
+                CatInvoicingTypes.short_name,
+                CatInvoiceSubTypes.short_name,
+                CatInvoiceOperationClass.short_name,
+                CatPaymentInvoice.short_name,
             )
         )
         query = query.where(ElectronicPostmark.object_status_id == Generico.ACTIVO.value)
