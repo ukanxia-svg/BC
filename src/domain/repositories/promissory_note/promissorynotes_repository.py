@@ -1132,6 +1132,7 @@ class InvoicePromissoryNoteRepository:
                 'formatted_folio':promissory_note_config.formatted_folio,
                 'promissory_note_type':promissory_note_config.promissory_note_type,
                 'invoice_promissory_note_date':promissory_note_config.invoice_promissory_note_date,
+                'user': promissory_note_config.user
             }
         
         return promissory_note_config

@@ -1,5 +1,6 @@
 import logging
 from result import Err, Ok
+from uuid_extensions import uuid7
 from application.actions.custom_action import register_action
 from application.actions.notifications.notificactions import send_notification
 from application.events_manager import DOMAIN_EVENTS
@@ -428,6 +429,7 @@ def invoice_promissory_note_notification(data, structure, session, event):
             new_structure = structure
             data_promissory_notification = InvoicePromissoryNoteRepository(session).get_invoice_promissory_note_notification(id)
             del new_structure['name']
+            new_structure['notification_id'] = uuid7()
             for item in new_structure['content']:
                 key = item['key']
                 if key in data_promissory_notification:
