@@ -1,3 +1,9 @@
+## 0.142.1 (2025-01-25)
+
+### Fix
+
+- **CU-86dvmjdnv_Notificaciones-AplicacionPago_SAMP**: Fix config_id / atriubruto user
+
 ## 0.142.0 (2025-01-25)
 
 ### Feat
