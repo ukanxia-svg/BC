@@ -1,3 +1,9 @@
+## 0.142.2 (2025-01-27)
+
+### Fix
+
+- **CU-86dvmjdnv_Notificaciones-AplicacionPago_SAMP**: Se añade el atrubito del template
+
 ## 0.142.1 (2025-01-25)
 
 ### Fix
