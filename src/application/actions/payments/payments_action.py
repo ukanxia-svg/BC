@@ -436,8 +436,10 @@ def debug_payment(payment_info, context):
 
 @register_action("billing-collect.payment.disassociate.in")
 def disassociate_payment(payment_info, context):
-    logger.debug(f"disassociate_payment: {payment_info}")
+
     with SessionManager() as session:
+        payment_repository = PaymentRepository(session)
+        bank_deposit_repository = BankDepositRepository(session)
         payment_dict = payment_info.copy()
         payment_dict.update(
             {
@@ -446,43 +448,34 @@ def disassociate_payment(payment_info, context):
                 "cat_tax_id": None,
                 "tax_amount": 0,
                 "object_status_id": Pagos.CREADO_COPAN.value,
-                "customer_integration_id": None,
+                "customer_integration_id": None
             }
         )
-        PaymentRepository(session.session).update_payment(payment_dict)
-        logging.debug("update desasociado")
+        
+        payment_repository.update_payment(payment_dict)
 
-        payment_result = PaymentRepository(session).get_payment_id(
-            payment_dict.get("payment_id")
-        )
-        logger.debug(f"payment_result: {payment_result}")
-
-        bank_deposit = BankDepositRepository(session).get_payment_id(
-            payment_result.bank_deposit_id
-        )
-        logger.debug(f"bank_deposit: {bank_deposit}")
+        payment_result = payment_repository.get_payment_id(
+                    payment_dict.get("payment_id")
+                )
+        
+        bank_deposit = bank_deposit_repository.get_payment_id(payment_result.bank_deposit_id)
 
         if bank_deposit:
             bank_deposit.customer_id = None
             bank_deposit.customer_integration_id = None
             bank_deposit.object_status_id = PagosCopan.NO_ASOCIADO.value
 
-            BankDepositRepository(session).deposit_add(bank_deposit)
-            logging.debug("bank_deposit add")
+            bank_deposit_repository.deposit_add(bank_deposit)
 
         try:
 
-            bank_deposit = BankDepositRepository(session).get_payment_id(
-                payment_result.bank_deposit_id
-            )
-            logger.debug(f"bank_deposit: {bank_deposit}")
             payment_result = validate_floats(payment_result)
 
             DOMAIN_EVENTS[context["event"]][0]["data"] = {
                 "payment": [replace_to_str(payment_result.dict())],
                 "bank_deposit": replace_to_str(bank_deposit.dict()),
             }
-            logger.debug(f"DOMAIN_EVENTS: {DOMAIN_EVENTS}")
+
             return Ok("Debug created")
 
         except Exception as e:

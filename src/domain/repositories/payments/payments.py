@@ -623,14 +623,14 @@ class PaymentRepository:
         payment_id = payment_data.get("payment_id")
         if payment_id:
             query = select(Payment).where(Payment.payment_id == payment_id)
-            payment = self.session.exec(query).one_or_none()
+            result = self.session.session.execute(query)
+            payment = result.scalars().one_or_none()
 
             if payment:
                 for field, value in payment_data.items():
                     setattr(payment, field, value)
                 payment.updated_at = pendulum.now(TZ)
-                self.session.add(payment)
-                self.session.commit()
+                self.session.session.add(payment)
             else:
                 raise Exception(f"Warning: Payment with ID {payment_id} not found.")
         else:
