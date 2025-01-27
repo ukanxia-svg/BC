@@ -38,7 +38,7 @@ from domain.utils.data_sanitization_utils import sanatize_data
 from domain.utils.validation_data import is_numeric
 from infrastructure.session_manager import SessionManager
 
-logging.basicConfig(level=logging.INFO)
+
 logger = logging.getLogger(__name__)
 
 
