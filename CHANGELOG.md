@@ -1,3 +1,9 @@
+## 0.142.3 (2025-01-27)
+
+### Fix
+
+- se elimina linea que sobreescribe el formato de log y se agregan logs debug a evento billing-collect.payment.disassociate.in
+
 ## 0.142.2 (2025-01-27)
 
 ### Fix
