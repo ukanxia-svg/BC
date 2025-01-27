@@ -1,3 +1,14 @@
+## 0.143.0 (2025-01-27)
+
+### Feat
+
+- **se-agrega-busqueda-de-factura-por-contrato**: se agrega busqueda de factura por contrato
+
+### Fix
+
+- **nuevo-filtro**: nuevo filtro
+- **se-agrega-filtro-de-buqeuda-y-cambio-den-pagare**: se agrega filtro de busqueda y cambio en pagares
+
 ## 0.142.6 (2025-01-27)
 
 ### Fix
