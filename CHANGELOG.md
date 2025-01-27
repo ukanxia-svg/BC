@@ -1,3 +1,10 @@
+## 0.142.4 (2025-01-27)
+
+### Fix
+
+- **CU-86dv6pk69-Bugs-Trackings-JoseErnestoSamano**: Se agregan los logger en el evento de desasociar cliente
+- **CU-86dv6pk69-Bugs-Trackings-JoseErnestoSamano**: Se corrige funcion de desaplicar pago
+
 ## 0.142.3 (2025-01-27)
 
 ### Fix
