@@ -1090,8 +1090,7 @@ class InvoicePromissoryNoteRepository:
                 InvoicePromissoryNote.promissory_note_id == promissory_note)
         )
         
-        exist_promissory_note_invoice = self.session_manager.exec(query).one_or_none()
-        
+        exist_promissory_note_invoice = self.session_manager.exec(query).first()        
         return exist_promissory_note_invoice
         
     def get_invoice_promissory_note_notification(self, invoice_promissory_note_id):
@@ -1132,6 +1131,7 @@ class InvoicePromissoryNoteRepository:
                 'formatted_folio':promissory_note_config.formatted_folio,
                 'promissory_note_type':promissory_note_config.promissory_note_type,
                 'invoice_promissory_note_date':promissory_note_config.invoice_promissory_note_date,
+                'user': promissory_note_config.user
             }
         
         return promissory_note_config

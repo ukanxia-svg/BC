@@ -1,3 +1,83 @@
+## 0.143.0 (2025-01-27)
+
+### Feat
+
+- **se-agrega-busqueda-de-factura-por-contrato**: se agrega busqueda de factura por contrato
+
+### Fix
+
+- **nuevo-filtro**: nuevo filtro
+- **se-agrega-filtro-de-buqeuda-y-cambio-den-pagare**: se agrega filtro de busqueda y cambio en pagares
+
+## 0.142.6 (2025-01-27)
+
+### Fix
+
+- se agregan logs en business login y  init
+
+## 0.142.5 (2025-01-27)
+
+### Fix
+
+- **CU-86dv6pk69-Bugs-Trackings-JoseErnestoSamano**: Se sube cambio para la parte de desasiciar y asisiar clientes en pagos
+- **CU-86dv6pk69-Bugs-Trackings-JoseErnestoSamano**: Se corrige problema pára la asosiacionde clientes y la desasociasion de clientes
+
+## 0.142.4 (2025-01-27)
+
+### Fix
+
+- **CU-86dv6pk69-Bugs-Trackings-JoseErnestoSamano**: Se agregan los logger en el evento de desasociar cliente
+- **CU-86dv6pk69-Bugs-Trackings-JoseErnestoSamano**: Se corrige funcion de desaplicar pago
+
+## 0.142.3 (2025-01-27)
+
+### Fix
+
+- se elimina linea que sobreescribe el formato de log y se agregan logs debug a evento billing-collect.payment.disassociate.in
+
+## 0.142.2 (2025-01-27)
+
+### Fix
+
+- **CU-86dvmjdnv_Notificaciones-AplicacionPago_SAMP**: Se añade el atrubito del template
+
+## 0.142.1 (2025-01-25)
+
+### Fix
+
+- **CU-86dvmjdnv_Notificaciones-AplicacionPago_SAMP**: Fix config_id / atriubruto user
+
+## 0.142.0 (2025-01-25)
+
+### Feat
+
+- **se-agregan-columnas-en-la-busqueda**: se agregan columnas en la busqueda
+
+## 0.141.23 (2025-01-24)
+
+### Fix
+
+- **guardado**: xml
+
+## 0.141.22 (2025-01-24)
+
+### Fix
+
+- **Fix-de-la-susticion-sin-cancelacion**: =)
+- **Se-hizo-un-fix-de-la-funcionalidad-de-sustitucion-sin-cancelacion**: =)
+
+## 0.141.21 (2025-01-24)
+
+### Fix
+
+- Se valida campo observations y description
+
+## 0.141.20 (2025-01-24)
+
+### Fix
+
+- se agrega la columna de expiration_date a la salida de aplicacion de pago a factura
+
 ## 0.141.19 (2025-01-24)
 
 ### Fix
