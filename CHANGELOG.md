@@ -1,3 +1,9 @@
+## 0.143.1 (2025-01-27)
+
+### Fix
+
+- se agregan logs a billing-collect.partial-payment.create.in
+
 ## 0.143.0 (2025-01-27)
 
 ### Feat
