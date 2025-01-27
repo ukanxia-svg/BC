@@ -1,3 +1,9 @@
+## 0.142.6 (2025-01-27)
+
+### Fix
+
+- se agregan logs en business login y  init
+
 ## 0.142.5 (2025-01-27)
 
 ### Fix

@@ -11,7 +11,7 @@ logger = logging.getLogger(__name__)
 
 
 def business_logic(data, context) -> dict:
-
+    logger.debug(f"business_logic: {data}")
     event = context.event
 
     data_entity = {}
@@ -21,6 +21,7 @@ def business_logic(data, context) -> dict:
     try:
         features = Information(data=data_entity, context=context, domain_events=DOMAIN_EVENTS)
         action_response = call(features)
+        logger.debug(f"invoke action: {action_response}")
     except Exception as e:
         logger.error(e)
         action_response = Err(ErrorCode.UNEXPECTED_ERROR.value)
