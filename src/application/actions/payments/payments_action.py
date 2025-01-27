@@ -236,6 +236,7 @@ def payment_create_in(information, context):
 @register_action("billing-collect.partial-payment.create.in")
 @session_transaction
 def partial_payment_create_in(information, context):
+    logger.debug(f"partial_payment_create_in: {information}")
     session = context.get("session")
     payments_data = information["payments"]
     payments_dicts = []
@@ -248,6 +249,7 @@ def partial_payment_create_in(information, context):
         customer_repo = CustomerRepository(session_manager)
 
     rfc_validation = validate_customer_with_rfc(payments_data, customer_repo)
+    logger.debug(f"rfc_validation: {rfc_validation}")
 
     if isinstance(rfc_validation, Err):
         return rfc_validation
@@ -256,8 +258,10 @@ def partial_payment_create_in(information, context):
     payment_id = first_payment_info.get("payment_id")
 
     bank_deposit_id = payment_repository.get_validate_bank_deposit(payment_id)
+    logger.debug(f"bank_deposit_id: {bank_deposit_id}")
 
     bank_deposit = bank_deposit_repository.get_payment_id(bank_deposit_id)
+    logger.debug(f"bank_deposit: {bank_deposit}")
 
     bank_deposit.object_status_id = PagosCopan.ASOCIADO.value
 
@@ -271,6 +275,7 @@ def partial_payment_create_in(information, context):
                     payments_data[0].get("customer_integration_id")
                 )
             )
+            logger.debug(f"customer_integration: {customer_integration}")
             if customer_integration:
                 bank_deposit.customer_id = customer_integration.customer_id
 
@@ -287,10 +292,12 @@ def partial_payment_create_in(information, context):
                         payments_data[0].get("customer_integration_id")
                     )
                 )
+                logger.debug(f"customer_integration: {customer_integration}")
                 if customer_integration:
                     payment_info["customer_id"] = customer_integration.customer_id
 
             tax = tax_repository.get_cat_taxes(payment_info.get("cat_tax_id"))
+            logger.debug(f"tax: {tax}")
             _subtotal_amount = Decimal(payment_info.get("total_amount")) / (
                 1 + Decimal(tax.tax_number)
             )
@@ -316,15 +323,19 @@ def partial_payment_create_in(information, context):
             )
 
             payments_dicts.append(payment_dict)
+            logger.debug(f"payment_dict: {payment_dict}")
 
     if len(payments_data) == 1 and len(payment_info) != 1:
         PaymentRepository(session).update_payment(payments_dicts[0])
-
+        logger.debug(f"update payment: {payments_dicts[0]}")
     else:
         PaymentRepository(session).bulk_insert_partials(payments_dicts)
+        logger.debug(f"bulk_insert_partials: {payments_dicts}")
 
     PaymentRepository(session).update_payment_object_status(update)
+    logger.debug(f"update payment object status: {update}")
     bank_deposit_repository.deposit_add(bank_deposit)
+    logger.debug(f"bank_deposit add: {bank_deposit}")
 
     try:
 
@@ -333,16 +344,16 @@ def partial_payment_create_in(information, context):
             payment_result = payment_repository.get_payment_id(item.get("payment_id"))
             payment_result = replace_to_str(payment_result.dict())
             payments.append(payment_result)
-
+        logger.debug(f"payments: {payments}")
         bank_deposit_result = bank_deposit_repository.get_payment_id(bank_deposit_id)
-
+        logger.debug(f"bank_deposit_result: {bank_deposit_result}")
         data_domain = {
             "payment": payments,
             "bank_deposit": replace_to_str(bank_deposit_result.dict()),
         }
 
         DOMAIN_EVENTS[context["event"]][0]["data"] = data_domain
-
+        logger.debug(f"DOMAIN_EVENTS: {DOMAIN_EVENTS}")
         return Ok("Partial created")
 
     except Exception as e:
