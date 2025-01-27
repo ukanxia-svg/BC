@@ -535,6 +535,7 @@ def get_payments_to_relate(_filterspaymentinvoice, context):
                     cat_banking_name=payment.cat_banking_name,
                     customer_integration_id=payment.customer_integration_id,
                     short_name=payment.short_name,
+                    payment_method=payment.payment_method,
                 )
             )
 
@@ -842,6 +843,7 @@ def create_relationship_payment_invoice(payload_data, context):
                     reports_dict = {report["payment_invoice_id"]: report for report in reports_ids}
 
                     report_data_final = {
+                        "payment_id": payments_applied[0].payment_id,
                         "customer_name": payments_applied[0].name,
                         "customer_short_name": payments_applied[0].short_name,
                         "reference_bankfeed": payments_applied[0].reference_bankfeed,
@@ -1194,6 +1196,7 @@ def create_relationship_payment_invoice(payload_data, context):
                     for index_applied, payment_item in enumerate(payments_applied):
                         report_data_final.append(
                             {
+                                "payment_id": payment_item.payment_id,
                                 "customer_name": payment_item.name,
                                 "customer_short_name": payment_item.short_name,
                                 "reference_bankfeed": payment_item.reference_bankfeed,

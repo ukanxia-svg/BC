@@ -55,6 +55,7 @@ class ResponsePayment(BaseModel):
     cat_banking_name:Optional[str] = Field(default=None)
     customer_integration_id: Optional[uuid.UUID] = Field(default=None)
     short_name: Optional[str] = Field(default=None)
+    payment_method: Optional[str] = Field(default=None)
 
 
 class Pagination(BaseModel):
