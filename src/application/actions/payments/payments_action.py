@@ -436,6 +436,7 @@ def debug_payment(payment_info, context):
 
 @register_action("billing-collect.payment.disassociate.in")
 def disassociate_payment(payment_info, context):
+    logger.debug(f"disassociate_payment: {payment_info}")
 
     with SessionManager() as session:
         payment_repository = PaymentRepository(session)
@@ -457,6 +458,7 @@ def disassociate_payment(payment_info, context):
         payment_result = payment_repository.get_payment_id(
                     payment_dict.get("payment_id")
                 )
+        logger.debug(f"payment_result: {payment_result}")
         
         bank_deposit = bank_deposit_repository.get_payment_id(payment_result.bank_deposit_id)
 
@@ -465,6 +467,7 @@ def disassociate_payment(payment_info, context):
             bank_deposit.customer_integration_id = None
             bank_deposit.object_status_id = PagosCopan.NO_ASOCIADO.value
 
+            logging.debug("bank_deposit add")
             bank_deposit_repository.deposit_add(bank_deposit)
 
         try:
@@ -475,6 +478,7 @@ def disassociate_payment(payment_info, context):
                 "payment": [replace_to_str(payment_result.dict())],
                 "bank_deposit": replace_to_str(bank_deposit.dict()),
             }
+            logger.debug(f"DOMAIN_EVENTS: {DOMAIN_EVENTS}")
 
             return Ok("Debug created")
 
