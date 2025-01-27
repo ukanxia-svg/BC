@@ -1,3 +1,10 @@
+## 0.142.5 (2025-01-27)
+
+### Fix
+
+- **CU-86dv6pk69-Bugs-Trackings-JoseErnestoSamano**: Se sube cambio para la parte de desasiciar y asisiar clientes en pagos
+- **CU-86dv6pk69-Bugs-Trackings-JoseErnestoSamano**: Se corrige problema pára la asosiacionde clientes y la desasociasion de clientes
+
 ## 0.142.4 (2025-01-27)
 
 ### Fix
