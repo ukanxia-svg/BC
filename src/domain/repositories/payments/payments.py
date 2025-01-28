@@ -117,7 +117,6 @@ class BankDepositRepository:
 
     def is_valid_bank_deposit(self, payment):
         validations = [
-            "bank_deposit_id",
             "company_id",
             "concept",
             "bank_deposit_date",
@@ -125,8 +124,6 @@ class BankDepositRepository:
             "total_amount",
             "cat_moneda_sat_id",
             "reference_bankfeed",
-            "object_status_id",
-            "created_at",
         ]
         for validation in validations:
             if not payment.get(validation):
@@ -325,6 +322,8 @@ class BankDepositRepository:
             new_payment_object_status_id = NO_ASOCIADO_object_status_id
 
             for payment in payments_to_update:
+                if(self.is_valid_bank_deposit(payment) != True):
+                    return self.is_valid_bank_deposit(payment)
                 payment_id = payment["id"]
                 if payment_id:
                     foundPayment = self.session_manager.session.query(BankDeposit).filter(BankDeposit.bank_deposit_id == payment_id).one_or_none()
@@ -440,6 +439,8 @@ class BankDepositRepository:
                     self.session_manager.session.add(new_origin_payment)
 
                 for payment in new_payments:
+                    if(self.is_valid_bank_deposit(payment) != True):
+                        return self.is_valid_bank_deposit(payment)
                     new_payment_company_id = self.session_manager.session.query(SubsidiaryCompanies.company_id).filter(
                         SubsidiaryCompanies.subsidiary_id == payment["subsidiary_id"]
                     ).first()
