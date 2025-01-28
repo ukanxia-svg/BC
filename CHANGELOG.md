@@ -1,3 +1,10 @@
+## 0.143.3 (2025-01-28)
+
+### Fix
+
+- **busqueda-por-contrato**: busqueda por contrato
+- **busqueda-por-contrato**: busqueda por contrati
+
 ## 0.143.2 (2025-01-28)
 
 ### Fix
