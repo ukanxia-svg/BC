@@ -1314,6 +1314,7 @@ class RelationshipPaymentInvoiceRepository:
                 Payment.reference_bankfeed,
                 Payment.bank_account,
                 Payment.financial_expense_apply,
+                Payment.cat_formapago_sat_id,
                 CatStatus.name,
                 CatMonedaSat.c_moneda.label("currency_symbol"),
                 CatMonedaSat.short_name.label("currency_name"),
@@ -1322,6 +1323,7 @@ class RelationshipPaymentInvoiceRepository:
                 CatTaxes.short_name.label("tax_short_name"),
                 CatTaxes.cat_tax_id.label("tax_id"),
                 CatStatus.name.label("payment_status"),
+                CatFormaPagoSat.name.label("payment_method"),
                 func.coalesce(
                     (
                         stmt_amount_related_payment.c.amount_related
@@ -1363,6 +1365,11 @@ class RelationshipPaymentInvoiceRepository:
                 CustomersIntegration,
                 CustomersIntegration.customer_integration_id == Payment.customer_integration_id,
                 isouter=True
+            )
+            .join(
+                CatFormaPagoSat,
+                Payment.cat_formapago_sat_id == CatFormaPagoSat.cat_formapago_sat_id,
+                isouter=True,
             )
         )
         stmt_payments = stmt_payments.where(

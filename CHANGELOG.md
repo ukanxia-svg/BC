@@ -1,3 +1,26 @@
+## 0.143.2 (2025-01-28)
+
+### Fix
+
+- se agregan dato faltante de pagos para el front
+
+## 0.143.1 (2025-01-27)
+
+### Fix
+
+- se agregan logs a billing-collect.partial-payment.create.in
+
+## 0.143.0 (2025-01-27)
+
+### Feat
+
+- **se-agrega-busqueda-de-factura-por-contrato**: se agrega busqueda de factura por contrato
+
+### Fix
+
+- **nuevo-filtro**: nuevo filtro
+- **se-agrega-filtro-de-buqeuda-y-cambio-den-pagare**: se agrega filtro de busqueda y cambio en pagares
+
 ## 0.142.6 (2025-01-27)
 
 ### Fix
