@@ -1519,7 +1519,7 @@ class  InvoiceRepository(BaseRepository):
             for policy in results
         ]
 
-    def invoice_update_by_postmark(self, cfdi_id, folio, user, operation_type):
+    def invoice_update_by_postmark(self, cfdi_id, folio, user, operation_type, date_cancel):
         table = Invoices
         query_builder = QueryBuilder(table)
         query_builder.add_select_columns(Invoices.invoice_id, Invoices)
@@ -1539,6 +1539,8 @@ class  InvoiceRepository(BaseRepository):
                 invoice_instance.updated_by = user
                 invoice_instance.object_status_id = (Facturas.CANCELADO.value if operation_type == "BAJA" 
                                                      else Facturas.PENDIENTE_DE_PAGO.value)
+                if operation_type == "BAJA":
+                    invoice_instance.date_cancel = pendulum.parse(date_cancel)
 
         self.session_manager.session.commit()
         query = query_builder.build()
@@ -1665,6 +1667,14 @@ class InvoiceFixDataRepository(BaseRepository):
         self.session_manager.session.commit()
         self.session_manager.session.refresh(data.InvoiceFixData)
 
+    def update_date_sent_cancel(self, data):
+        query = select(InvoiceFixData).where(
+            InvoiceFixData.invoice_id
+            == data.get("general_cancellation_data").get("document_uuid")
+        )
+        fixed_data = self.session_manager.session.exec(query).one()
+        fixed_data.date_sent_cancel = pendulum.now(tz=TZ)
+        self.session_manager.session.add(fixed_data)
 
 class InvoiceBalanceRepository:
 
