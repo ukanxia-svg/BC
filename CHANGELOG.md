@@ -1,3 +1,10 @@
+## 0.144.1 (2025-01-28)
+
+### Fix
+
+- **Se-corrige-envio-a-cancelar-de-los-tipos-de-relacion-04**: =)
+- **Se-corrige-envio-a-cancelar-de-los-tipos-de-relacion-04**: =)
+
 ## 0.144.0 (2025-01-28)
 
 ### Feat
