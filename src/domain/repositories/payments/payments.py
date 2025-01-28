@@ -648,14 +648,14 @@ class PaymentRepository:
         payment_id = payment_data.get("payment_id")
         if payment_id:
             query = select(Payment).where(Payment.payment_id == payment_id)
-            payment = self.session.exec(query).one_or_none()
+            result = self.session.execute(query)
+            payment = result.scalars().one_or_none()
 
             if payment:
                 for field, value in payment_data.items():
                     setattr(payment, field, value)
                 payment.updated_at = pendulum.now(TZ)
                 self.session.add(payment)
-                self.session.commit()
             else:
                 raise Exception(f"Warning: Payment with ID {payment_id} not found.")
         else:
@@ -1339,6 +1339,7 @@ class RelationshipPaymentInvoiceRepository:
                 Payment.reference_bankfeed,
                 Payment.bank_account,
                 Payment.financial_expense_apply,
+                Payment.cat_formapago_sat_id,
                 CatStatus.name,
                 CatMonedaSat.c_moneda.label("currency_symbol"),
                 CatMonedaSat.short_name.label("currency_name"),
@@ -1347,6 +1348,7 @@ class RelationshipPaymentInvoiceRepository:
                 CatTaxes.short_name.label("tax_short_name"),
                 CatTaxes.cat_tax_id.label("tax_id"),
                 CatStatus.name.label("payment_status"),
+                CatFormaPagoSat.name.label("payment_method"),
                 func.coalesce(
                     (
                         stmt_amount_related_payment.c.amount_related
@@ -1388,6 +1390,11 @@ class RelationshipPaymentInvoiceRepository:
                 CustomersIntegration,
                 CustomersIntegration.customer_integration_id == Payment.customer_integration_id,
                 isouter=True
+            )
+            .join(
+                CatFormaPagoSat,
+                Payment.cat_formapago_sat_id == CatFormaPagoSat.cat_formapago_sat_id,
+                isouter=True,
             )
         )
         stmt_payments = stmt_payments.where(

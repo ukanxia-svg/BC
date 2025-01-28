@@ -228,6 +228,10 @@ def invoice_batch_get_ids(data, context):
                                 else:
                                     logger.info(f"request_id: {context.get('request_id')} - response: No se encontro producto servicio")
                             new_detail = detailsData(detail, new_detail)
+                            if len(detail.get("description", "")) > 1000:
+                                msjErrorDetail = "La descripcion del concepto supera 1,000 caracteres, "
+                                if msjErrorDetail not in error:
+                                    error = f"{error}{msjErrorDetail}"
                             new_detail["objeto_impuesto"] = new_row["objeto_impuesto"]
                             detail, subtotalDetail, discount = calculateTotal(detail)
                             monto_retenido_detail = Decimal(0.0)
@@ -266,7 +270,8 @@ def invoice_batch_get_ids(data, context):
                     if row.get("contract_short_name") and row.get("customer_id"):
                         row, new_row, msjError = getContracts(context, row, new_row)
                         error = (f"{error}{msjError}")
-
+                    if len(row.get("observations", "")) > 250:
+                        error = f"{error}La observacion de factura supera 250 caracteres, "
                     msjError = setTypeProcess(new_row)
                     error = (f"{error}{msjError}")
                     typeProcess = 2 if error == "" else 3

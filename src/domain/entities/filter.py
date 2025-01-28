@@ -60,6 +60,7 @@ class FilterBilling(BaseModel):
     customer_integration_ids: Optional[list] = Field(default=[])
     customer_integration_id: Optional[uuid.UUID] = Field(default=None)
     tax_number: Optional[str] = Field(default=None)
+    contract_invoice_short: Optional[str] = Field(default=None)
 
 class FilterBillingCreditNotes(BaseModel):
     subsidiary_id: Optional[uuid.UUID] = Field(default=None)

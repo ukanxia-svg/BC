@@ -12,6 +12,9 @@ class MongoManger:
     def insert_many(self, collection_name, data):
         self.db[collection_name].insert_many(data)
     
+    def find_list_by_filter(self, filter, collection_name, projection=None):
+        return list(self.db[collection_name].find(filter, projection))
+    
     def get_include_field(self, query):
         fields = {}
         if query:
