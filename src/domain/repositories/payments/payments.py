@@ -25,6 +25,7 @@ from domain.entities.integration.payment_receipt import PaymentReceipt
 from domain.entities.invoice.contract_invoice import ContractInvoice
 from domain.entities.invoice.electronic_postmark import ElectronicPostmark
 from domain.entities.invoice.invoice_fix_data import InvoiceFixData
+from domain.entities.payments.payment_identified import IdentifiedPayments
 from domain.entities.payments.payments import Payment
 from domain.entities.invoice.invoices import Invoices as Invoice
 from domain.entities.companies.company import Company
@@ -2082,3 +2083,36 @@ class RelationshipPaymentInvoiceRepository:
         
         else: 
             return True
+        
+class IdentifiedPaymentsRepository:
+    def __init__(self, session) -> None:
+        self.session = session
+        self.logger = logging.getLogger(__name__)
+        
+    def add_identified_payment(self, identified_payments_data):
+
+        identified_payments_list = identified_payments_data.get("identified_payments") or identified_payments_data.get("idenfied_payments", [])
+
+        for payment_data in identified_payments_list:
+            processed_data = {
+            "identified_payment_id": payment_data.get("identified_payment_id", ""),
+            "week": int(payment_data.get("week", 0)),
+            "date_payment": datetime.strptime(payment_data.get("date_payment", "2000-01-01"), "%Y-%m-%d").date(),
+            "customer_short_name": payment_data.get("customer_short_name", ""),
+            "customer_name": payment_data.get("customer_name", ""),
+            "t_c": float(payment_data.get("t_c", "0.00")), 
+            "initial_amount": float(payment_data.get("initial_amount", "0").replace(",", "")),
+            "amount_mx": float(payment_data.get("amount_mx", "0").replace(",", "")), 
+            "bussines_area": payment_data.get("bussines_area", ""),
+            "banking_institution": payment_data.get("banking_institution", ""),
+            "bank_account": payment_data.get("bank_account", ""),
+            "reference": payment_data.get("reference", ""),
+            "company_name": payment_data.get("company_name", ""),
+            "business_area_id": int(payment_data.get("business_area_id", 0)),
+            "target_account": payment_data.get("target_account", ""),
+            "wsi_folio": payment_data.get("wsi_folio", ""),
+            "payment_method": payment_data.get("payment_method", "")
+        }
+
+            identified_payment = IdentifiedPayments(**processed_data)
+            self.session.add(identified_payment)

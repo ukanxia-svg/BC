@@ -53,6 +53,7 @@ from domain.utils.status_enums import (
 
 from infrastructure.session_manager import SessionManager
 from domain.repositories.payments.payments import (
+    IdentifiedPaymentsRepository,
     PaymentRepository,
     CatBankingInstitutionRepository,
     CatTaxesRepository,
@@ -2527,3 +2528,33 @@ def debug_payment(data, context):
     except Exception as e:
         logger.error(f"\nError at debug_payment action: {str(e)}, data: {data}\n")
         return {"error": str(e)}
+
+@register_action("billing-collect.identified-payments.create.in")
+def create_identified_payments(data, context):
+    try:
+        session = SessionManager().session
+        with session.begin():
+            identified_payments = IdentifiedPaymentsRepository(session)
+            customers_repo = CustomerRepository(session)
+            
+            identified_payments_list = data.get("identified_payments") or data.get("idenfied_payments", [])
+
+            if not isinstance(identified_payments_list, list):
+                return Err("El formato de los datos es incorrecto. Se esperaba una lista de pagos identificados.")
+            
+            for payment in identified_payments_list:
+                customer_name = payment.get("customer_name", "").strip()
+                customer_short_name = payment.get("customer_short_name", "").strip()
+
+                customer_exists = (
+                    customers_repo.exist_customer_by_name_or_short_name(customer_name) or
+                    customers_repo.exist_customer_by_name_or_short_name(customer_short_name)
+                )
+
+                if not customer_exists:
+                    return Err(f"Cliente '{customer_name}' con short_name '{customer_short_name}' no se encuentra en la base de datos.")
+            
+            identified_payments.add_identified_payment(data)
+            return Ok({"status": OkMessage.SUCCESSFUL_OPERATION.name})
+    except Exception as e:
+        return Err(f"{e}")
