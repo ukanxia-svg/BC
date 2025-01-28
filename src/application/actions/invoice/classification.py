@@ -17,6 +17,7 @@ from domain.repositories.customer.customers import CustomerRepository
 from domain.utils.constants import TZ, ErrorCode
 from domain.utils.replace_to_str import replace_to_str
 from domain.utils.status_enums import receivableReserva, DocumentTypes, StatusClient, NotasDeCredito
+from domain.utils.response_message import OkMessage
 from infrastructure.session_manager import SessionManager
 from infrastructure.session_transaction import session_transaction
 from application.actions.custom_action import register_action
@@ -66,7 +67,7 @@ def invoices_update_status(data, context):
 
         for reserva in receivableReserva:
             if(data.get("status") == reserva.value):
-                return create_cancellation_document(data, context)
+                result = create_cancellation_document(data, context)
 
         return Ok(result)
 
@@ -77,30 +78,49 @@ def invoices_update_status(data, context):
         return Err(ErrorCode.ERROR_INTEGRITY.value)
 
 def create_cancellation_document(data, context):
+    count = 0
+    respuesta = ""
     for invoice_id in data.get("invoice_ids", []):
         credit_note = init_json_credit_note()
         credit_note = get_invoice_data(context, invoice_id, credit_note)
         credit_note = get_customer_data(context, credit_note, invoice_id)
         credit_note = get_inovice_details(context, credit_note, invoice_id)
 
-    error = credit_note.get("error", "")
-    credit_note.pop("error", None)
-    logger.info(f" request_id: {context.get('request_id')} - response:credit_note: {json.dumps(credit_note, indent=4, default=str)}")
+        error = credit_note.get("error", "")
+        folio = credit_note.get("folio", "")
+        credit_note.pop("error", None)
+        credit_note.pop("folio", None)
+        logger.info(f" request_id: {context.get('request_id')} - response:credit_note: {json.dumps(credit_note, indent=4, default=str)}")
 
-    if (error == ""):
-        try:
-            response = create_credit_note(credit_note, context)
-        except Exception as e:
-            logger.info(f" request_id: {context.get('request_id')} - Error en evento create_credit_note")
-            logger.error(e, exc_info=True, stack_info=True)
-            return Err(ErrorCode.UNEXPECTED_ERROR.value)
-    else:
-        response = error
-        logger.info(f" request_id: {context.get('request_id')} - No se creo nota de credito: {error}")
+        if (error == ""):
+            try:
+                response = create_credit_note(credit_note, context)
+            except Exception as e:
+                logger.info(f" request_id: {context.get('request_id')} - Error en evento create_credit_note")
+                logger.error(e, exc_info=True, stack_info=True)
+                return Err(ErrorCode.UNEXPECTED_ERROR.value)
+        else:
+            respuesta = (f"{respuesta}Folio {folio}: {error} \n")
+            response = Err(error)
+            logger.info(f" request_id: {context.get('request_id')} - No se creo nota de credito: {error}")
 
-    logger.info(f" request_id: {context.get('request_id')} - response: {response}")
+        if isinstance(response, Ok):
+            folios = [
+                msg.split(": ")[1]
+                for msg in response
+                if ": " in msg and msg.split(": ")[0] == OkMessage.CREDIT_NOTE_SUCCESS.value
+            ]
 
-    return response
+            if len(folios):
+                count += len(folios)
+            else:
+                return Ok("No se creo factura")
+        else:
+            respuesta = (f"{respuesta}Folio {folio}: Problema al crear documento de cancelación \n")
+
+        logger.info(f" request_id: {context.get('request_id')} - response: {response}")
+
+    return {"count": count, "response": respuesta}
 
 def init_json_credit_note():
     new_json = {}
@@ -127,21 +147,24 @@ def get_invoice_data(context, invoice_id, credit_note):
             invoice_data = repository.get_data_by_id(Invoices, invoice_id)
             if invoice_data:
                 credit_note["customer_id"] = invoice_data.customer_id or ""
+                credit_note["folio"] = invoice_data.folio or ""
                 credit_note["company_id"] = invoice_data.company_id or ""
                 credit_note["subsidiary_id"] = invoice_data.subsidiary_id or ""
                 credit_note["cost_center"] = invoice_data.cost_center or ""
                 credit_note["subtotal"] = invoice_data.subtotal or ""
-                credit_note["amount_retained"] = invoice_data.amount_retained or ""
+                credit_note["amount_retained"] = invoice_data.amount_retained or 0
                 credit_note["type_retained"] = invoice_data.type_retained or ""
-                credit_note["iva_amount"] = invoice_data.iva_amount or ""
-                credit_note["ieps_amount"] = invoice_data.ieps_amount or ""
-                credit_note["iva_amount_withheld"] = invoice_data.iva_amount_withheld or ""
+                credit_note["iva_amount"] = invoice_data.iva_amount or "0"
+                credit_note["ieps_amount"] = invoice_data.ieps_amount or "0"
+                credit_note["iva_amount_withheld"] = invoice_data.iva_amount_withheld or "0"
                 credit_note["iva_cat_taxes_id"] = invoice_data.iva_cat_taxes_id or ""
                 credit_note["total"] = invoice_data.total or ""
                 credit_note["exchange_rate"] = invoice_data.exchange_rate or ""
                 credit_note["moneda_sat_id"] = invoice_data.cat_moneda_sat_id or ""
                 credit_note["cat_document_type_id"] = DocumentTypes.DOC_CANCEL.value
                 credit_note["cat_serie_id"] = invoice_data.cat_serie_id or ""
+                credit_note["cat_formapago_sat_id"] = invoice_data.cat_formapago_sat_id or ""
+                credit_note["cat_metodopago_sat_id"] = invoice_data.cat_metodopago_sat_id or ""
 
                 credit_note = set_credit_note_invoices(credit_note, invoice_id)
             else:
@@ -188,7 +211,8 @@ def get_customer_data(context, credit_note, invoice_id):
                 fixed_data = invoice_repository.get_data_by_invoice_id(InvoiceFixData, invoice_id)
                 if fixed_data:
                     fixed_data = next(iter(fixed_data), None)
-                    credit_note["credit_note_fixed_data"]["usocfdi_sat"] = fixed_data.cat_usocfdi_sat_id
+                    credit_note["credit_note_fixed_data"]["cat_usocfdi_sat_id"] = str(fixed_data.cat_usocfdi_sat_id)
+                    credit_note["credit_note_fixed_data"]["usocfdi_sat"] = str(fixed_data.usocfdi_sat)
                 credit_note["credit_note_fixed_data"] = popEmpty(credit_note.get("credit_note_fixed_data", {}))
             else:
                 credit_note["error"] = (f"{credit_note['error']}No hay datos de cliente, ")
@@ -227,12 +251,12 @@ def get_inovice_details(context, credit_note, invoice_id):
                     new_detail["quantity"] = detail.quantity
                     new_detail["unit_price"] = detail.unit_price
                     new_detail["subtotal"] = detail.subtotal
-                    new_detail["discount"] = detail.discount or ""
-                    new_detail["iva_amount"] = detail.iva_amount or ""
-                    new_detail["ieps_amount"] = detail.ieps_amount or ""
-                    new_detail["iva_amount_withheld"] = detail.iva_amount_withheld or ""
-                    new_detail["ieps_cat_taxes_id"] = detail.ieps_cat_taxes_id or ""
-                    new_detail["withheld_iva_cat_taxes_id"] = detail.withheld_iva_cat_taxes_id or ""
+                    new_detail["discount"] = detail.discount or 0
+                    new_detail["iva_amount"] = detail.iva_amount or 0
+                    new_detail["ieps_amount"] = detail.ieps_amount or 0
+                    new_detail["iva_amount_withheld"] = detail.iva_amount_withheld or 0
+                    new_detail["ieps_cat_taxes_id"] = detail.ieps_cat_taxes_id or None
+                    new_detail["withheld_iva_cat_taxes_id"] = detail.withheld_iva_cat_taxes_id or None
                     new_detail["total"] = detail.total or ""
                     new_detail["description"] = detail.description or ""
                     new_detail["cat_claveunidad_sat_id"] = detail.cat_claveunidad_sat_id or ""

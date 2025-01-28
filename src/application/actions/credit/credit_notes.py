@@ -172,7 +172,8 @@ def create_credit_note(data, context):
                             repository,
                             electronic_postmark_repository,
                             subsidiary_repository,
-                            invoice_outer_repository
+                            invoice_outer_repository,
+                            context
                         )
                         
                         if isinstance(tracking, (int, Decimal)):
@@ -284,7 +285,8 @@ def create_data_set_send(
     repository,
     electronic_postmark_repository,
     subsidiary_repository,
-    invoice_outer_repository
+    invoice_outer_repository,
+    context
 ):
     try:
         is_exento = credit_note.iva_cat_taxes_id == Taxes.EXENTO.value
@@ -599,7 +601,7 @@ def create_data_set_send(
         logger.info(f"{deep_type_to_string(xml_set.model_dump())}")
         print("------------------------")
 
-        DOMAIN_EVENTS["billing-collect.credit-note.create.in"][0]["data"] = (
+        DOMAIN_EVENTS[context["event"]][0]["data"] = (
             deep_type_to_string(xml_set.model_dump())
         )
 
