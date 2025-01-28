@@ -2540,7 +2540,7 @@ def create_identified_payments(data, context):
             identified_payments_list = data.get("identified_payments") or data.get("idenfied_payments", [])
 
             if not isinstance(identified_payments_list, list):
-                return Err("El formato de los datos es incorrecto. Se esperaba una lista de pagos identificados.")
+                return Err(ErrorMessage.FORMAT_IDENTIFIED_PAYMENT.value)
             
             for payment in identified_payments_list:
                 customer_name = payment.get("customer_name", "").strip()
@@ -2555,6 +2555,12 @@ def create_identified_payments(data, context):
                     return Err(f"Cliente '{customer_name}' con short_name '{customer_short_name}' no se encuentra en la base de datos.")
             
             identified_payments.add_identified_payment(data)
-            return Ok({"status": OkMessage.SUCCESSFUL_OPERATION.name})
+            
+            payment_match = identified_payments.exist_identified_payment_in_payment_sap(session, identified_payments_list)
+
+            if not payment_match:
+                return Err(ErrorMessage.EXIST_COINCIDENCE_PAYMENT_IN_PAYMENT_SAP.value)
+
+            return Ok({"status": OkMessage.SUCCESSFUL_OPERATION.name})        
     except Exception as e:
         return Err(f"{e}")

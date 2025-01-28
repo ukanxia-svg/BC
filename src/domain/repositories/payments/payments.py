@@ -2116,3 +2116,69 @@ class IdentifiedPaymentsRepository:
 
             identified_payment = IdentifiedPayments(**processed_data)
             self.session.add(identified_payment)
+            
+    def exist_identified_payment_in_payment_sap(self, session, identified_payments_list):
+        sap_payments_query = select(Payment).where(Payment.created_by == 'SAP')
+        sap_payments = session.execute(sap_payments_query).scalars().all()
+        
+        if not sap_payments:
+            return False
+
+        customers_query = select(Customers).where(Customers.customer_id.in_([p.customer_id for p in sap_payments]))
+        customers_map = {c.customer_id: c.short_name for c in session.execute(customers_query).scalars().all()}
+
+        companies_query = select(Company).where(Company.company_id.in_([p.company_id for p in sap_payments]))
+        companies_map = {c.company_id: c.name for c in session.execute(companies_query).scalars().all()}
+        
+        for identified_payment in identified_payments_list:
+
+            bank_match = any(
+                p.bank_account == identified_payment.get("bank_account", "")
+                for p in sap_payments
+            )
+
+            customer_short_name = identified_payment.get("customer_short_name", "").strip()
+            customer_short_name_match = any(
+                customers_map.get(p.customer_id, "") == customer_short_name
+                for p in sap_payments
+            )
+
+            company_match = any(
+                companies_map.get(p.company_id, "") == identified_payment.get("company_name", "").strip()
+                for p in sap_payments
+            )
+
+            amount_value = identified_payment.get("payment_amount")
+            if amount_value is not None:
+                amount_value = float(amount_value.replace(",", ""))
+            else:
+                amount_value = 0
+
+            amount_match = any(
+                p.total_amount == amount_value
+                for p in sap_payments
+            )
+
+            payment_date_str = identified_payment.get("payment_date", "").strip()
+            payment_date = None
+            if payment_date_str:
+                try:
+                    payment_date = datetime.strptime(payment_date_str, "%Y-%m-%d").date()
+                except ValueError:
+                    continue 
+
+            payment_date_match = any(
+                p.payment_date == payment_date for p in sap_payments
+            )
+
+            reference_value = identified_payment.get("reference", "").strip()
+            reference_match = any(
+                p.description == reference_value for p in sap_payments
+            )
+
+            if bank_match and customer_short_name_match and company_match and amount_match and payment_date_match and reference_match:
+                return True
+
+        return False
+
+
