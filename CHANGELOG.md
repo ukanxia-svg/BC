@@ -1,3 +1,9 @@
+## 0.143.4 (2025-01-28)
+
+### Fix
+
+- **CU-86dvmjdnv_Notificaciones-AplicacionPago_SAMP**: Se añade el formato de numero y fecha en la notificación
+
 ## 0.143.3 (2025-01-28)
 
 ### Fix
