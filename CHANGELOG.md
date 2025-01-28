@@ -1,3 +1,9 @@
+## 0.143.5 (2025-01-28)
+
+### Fix
+
+- se cambia el retorno de informacion de clasificacion por long name
+
 ## 0.143.4 (2025-01-28)
 
 ### Fix
