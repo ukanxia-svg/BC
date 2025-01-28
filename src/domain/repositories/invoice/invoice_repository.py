@@ -1134,7 +1134,7 @@ class  InvoiceRepository(BaseRepository):
         if filters.customers_ids:
             query = query.where(Invoices.customer_id.in_(filters.customers_ids))
         if filters.contract_invoice_short:
-            query = query.where(func.upper(Contract.short_name).like(f"%{filters.contract_invoice_short.upper()}%"))
+            query = query.where(func.upper(Contract.short_name).like(f"%{filters.contract_invoice_short.upper()}%")) 
         if filters.customer_integration_ids:
             query = query.where(InvoiceFixData.customer_integration_id.in_(filters.customer_integration_ids))
         if filters.coin_ids:
