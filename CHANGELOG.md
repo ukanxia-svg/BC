@@ -1,3 +1,9 @@
+## 0.143.2 (2025-01-28)
+
+### Fix
+
+- se agregan dato faltante de pagos para el front
+
 ## 0.143.1 (2025-01-27)
 
 ### Fix
