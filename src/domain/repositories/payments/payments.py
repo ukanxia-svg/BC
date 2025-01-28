@@ -80,6 +80,7 @@ class BankDepositRepository:
 
     def __init__(self, session_manager) -> None:
         self.session_manager = session_manager
+        self.logger = logging.getLogger(__name__)
 
     def deposit_add(self, deposit: BankDeposit):
         self.session_manager.session.add(deposit)
@@ -207,7 +208,7 @@ class BankDepositRepository:
             allPayments = self.session_manager.session.exec(query).all()
             return allPayments
         except Exception as e:
-            print(f"\nError at get_list_corporate_items: {str(e)}\n")
+            self.logger.error(f"\nError at get_list_corporate_items: {str(e)}\n")
             return {"error": str(e)}
 
     def get_all_payments(self, args, kwargs):
@@ -287,7 +288,7 @@ class BankDepositRepository:
             return allNewPayments
 
         except Exception as e:
-            print(f"Error at get_all_payments: {str(e)}")
+            self.logger.error(f"Error at get_all_payments: {str(e)}")
             return {"error": str(e)}
 
     def get_list_subsidiaries_names(self, args, kwargs) -> List[str]:
@@ -310,7 +311,7 @@ class BankDepositRepository:
             allSubsidiaries = self.session_manager.session.exec(query).all()
             return allSubsidiaries
         except Exception as e:
-            print(f"\nError at get_list_subsidiaries_names: {str(e)}\n")
+            self.logger.error(f"\nError at get_list_subsidiaries_names: {str(e)}\n")
             return {"error": str(e)}
     
     def update_payments(self, payments_to_update, kwargs):
@@ -379,7 +380,7 @@ class BankDepositRepository:
                     return {"error": "Payment Id not provided"}
             return random.randint(1, 1000)
         except Exception as e:
-            print(f"\nError at update_payments: {str(e)}\n")
+            self.logger.error(f"\nError at update_payments: {str(e)}\n")
             return {"error": str(e)}
 
     def split_payment(self, payments, kwargs):
@@ -479,7 +480,7 @@ class BankDepositRepository:
             return random.randint(1, 1000)
 
         except Exception as e:
-            print(f"\nError at split_payment: {str(e)}\n")
+            self.logger.error(f"\nError at split_payment: {str(e)}\n")
             return {"error": str(e)}
 
     def get_associated_payments(self, id, kwargs):
@@ -529,7 +530,7 @@ class BankDepositRepository:
             return all_associated_payments
 
         except Exception as e:
-            print(f"\nError at get_associated_payments: {str(e)}\n")
+            self.logger.error(f"\nError at get_associated_payments: {str(e)}\n")
             return {"error": str(e)}
 
     def edit_payment(self, payments, kwargs):
@@ -574,7 +575,7 @@ class BankDepositRepository:
 
             return random.randint(1, 1000)
         except Exception as e:
-            print(f"\nError at edit_payment: {str(e)}\n")
+            self.logger.error(f"\nError at edit_payment: {str(e)}\n")
             return {"error": str(e)}
 
     def debug_payment(self, payment_id, kwargs):
@@ -602,7 +603,7 @@ class BankDepositRepository:
             return random.randint(1, 1000)
 
         except Exception as e:
-            print(f"\nError at split_payment: {str(e)}\n")
+            self.logger.error(f"\nError at split_payment: {str(e)}\n")
             return {"error": str(e)}
 
 class PaymentRepository:
