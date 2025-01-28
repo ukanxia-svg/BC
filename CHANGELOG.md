@@ -1,3 +1,23 @@
+## 0.144.0 (2025-01-28)
+
+### Feat
+
+- adicion de eventos y servicios para editar y depurar pago
+- added corporative payment services
+- Adicion de eventos y servicios para pago corporativo
+
+### Fix
+
+- logger implemented
+- validations added
+- minor fixes for unexisting properties
+- modified logger
+- improvements implemented
+- improved the events logic adn data handling
+- updated the protobus version
+- merging dev changes into branch
+- fix merge conflicts
+
 ## 0.143.5 (2025-01-28)
 
 ### Fix
