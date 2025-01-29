@@ -53,7 +53,6 @@ from domain.utils.status_enums import (
 
 from infrastructure.session_manager import SessionManager
 from domain.repositories.payments.payments import (
-    IdentifiedPaymentsRepository,
     PaymentRepository,
     CatBankingInstitutionRepository,
     CatTaxesRepository,
