@@ -2629,8 +2629,7 @@ def create_identified_payments(data, context):
                 customer_short_name = payment.get("customer_short_name", "").strip()
 
                 customer_exists = (
-                    customers_repo.exist_customer_by_name_or_short_name(customer_name) or
-                    customers_repo.exist_customer_by_name_or_short_name(customer_short_name)
+                    customers_repo.exist_customer_by_short_name(customer_short_name)
                 )
 
                 if not customer_exists:
@@ -2642,6 +2641,8 @@ def create_identified_payments(data, context):
 
             if not payment_match:
                 return Err(ErrorMessage.EXIST_COINCIDENCE_PAYMENT_IN_PAYMENT_SAP.value)
+            
+            identified_payments.create_relationship_payment_with_customer(session, identified_payments_list)
 
             return Ok({"status": OkMessage.SUCCESSFUL_OPERATION.name})        
     except Exception as e:

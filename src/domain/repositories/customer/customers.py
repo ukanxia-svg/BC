@@ -942,11 +942,10 @@ class CustomerRepository:
 
         return rfc_list
     
-    def exist_customer_by_name_or_short_name(self, name):
+    def exist_customer_by_short_name(self, name):
         query = (
             select(Customers.customer_id)
             .where(or_(
-                Customers.name == name,
                 Customers.short_name == name
             ))
         )

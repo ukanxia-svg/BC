@@ -2215,4 +2215,27 @@ class IdentifiedPaymentsRepository:
 
         return False
 
+    def create_relationship_payment_with_customer(session, identified_payments_list):
+        sap_payments_query = select(Payment).where(Payment.created_by == 'SAP')
+        sap_payments = session.execute(sap_payments_query).scalars().all()
+
+        if not sap_payments:
+            return
+
+        customer_names = {p["customer_short_name"] for p in identified_payments_list}
+        
+        customers_query = select(Customers.customer_id, Customers.short_name).where(Customers.short_name.in_(customer_names))
+        customers_map = {c.short_name: c.customer_id for c in session.execute(customers_query).scalars().all()}
+
+        for payment in sap_payments:
+            identified_payment = next(
+                (p for p in identified_payments_list if p["customer_short_name"] == customers_map.get(payment.customer_id, "")),
+                None
+            )
+
+            if identified_payment:
+                customer_id = customers_map.get(identified_payment["customer_short_name"])
+                if customer_id:
+                    payment.customer_id = customer_id
+                    session.add(payment)
 
