@@ -53,6 +53,7 @@ from domain.utils.status_enums import (
 
 from infrastructure.session_manager import SessionManager
 from domain.repositories.payments.payments import (
+    IdentifiedPaymentsRepository,
     PaymentRepository,
     CatBankingInstitutionRepository,
     CatTaxesRepository,
@@ -101,7 +102,7 @@ def execute_action(action_name, repository_method, *args, **kwargs):
 def associate_customer_in(information, context):
     filters = UpdateCustomer(**information)
     with SessionManager() as session_manager:
-        payment_repository = PaymentRepository(session_manager)
+        payment_repository = PaymentRepository(session_manager.session)
 
         payment = payment_repository.get_payment_id(filters.payment_id)
 
@@ -210,7 +211,7 @@ def payment_create_in(information, context):
         logger.info(f"bank_deposit: {data_bank_deposit}")
         bank_deposit_repository.deposit_add(data_bank_deposit)
 
-        payment_repository = PaymentRepository(session_manager)
+        payment_repository = PaymentRepository(session_manager.session)
         payment_repository.payment_add(data_payment)
 
         try:
@@ -428,7 +429,7 @@ def debug_payment(payment_info, context):
         )
         PaymentRepository(session_manager.session).update_payment(payment_dict)
 
-        payment_result = PaymentRepository(session_manager).get_payment_id(payment_id)
+        payment_result = PaymentRepository(session_manager.session).get_payment_id(payment_id)
 
         bank_deposit_result = BankDepositRepository(session_manager).get_payment_id(
             payment_result.bank_deposit_id
@@ -458,7 +459,6 @@ def disassociate_payment(payment_info, context):
     with SessionManager() as session_manager:
         session = session_manager.session
         payment_repository = PaymentRepository(session)
-        payment_repository_2 = PaymentRepository(session_manager)
         bank_deposit_repository = BankDepositRepository(session_manager)
         payment_dict = payment_info.copy()
         payment_dict.update(
@@ -2625,3 +2625,4 @@ def debug_payment(data, context):
     except Exception as e:
         logger.error(f"\nError at debug_payment action: {str(e)}, data: {data}\n")
         return {"error": str(e)}
+    

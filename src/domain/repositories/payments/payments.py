@@ -61,6 +61,8 @@ from domain.utils.query_builder import QueryBuilder, configure_query
 import pendulum
 import random
 
+from infrastructure.session_manager import SessionManager
+
 class CatStatusNotFoundError(Exception):
     def __init__(self, status_name):
         super().__init__(f"CatStatus '{status_name}' not found.")
@@ -619,7 +621,7 @@ class PaymentRepository:
         self.session = session
         self.metadata = MetaData()
 
-    def payment_add(self, payment: Payment):
+    def payment_add(self, payment: Payment):            
         self.session.add(payment)
 
     def link_customer(self, _filterupdate: dict):
