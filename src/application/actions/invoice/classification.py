@@ -214,6 +214,7 @@ def get_customer_data(context, credit_note, invoice_id):
                     credit_note["credit_note_fixed_data"]["cat_usocfdi_sat_id"] = str(fixed_data.cat_usocfdi_sat_id)
                     credit_note["credit_note_fixed_data"]["usocfdi_sat"] = str(fixed_data.usocfdi_sat)
                 credit_note["credit_note_fixed_data"] = popEmpty(credit_note.get("credit_note_fixed_data", {}))
+                credit_note["error"] = (f"{credit_note.get("error", "")}{validateFixedData(credit_note.get("credit_note_fixed_data", {}))}")
             else:
                 credit_note["error"] = (f"{credit_note['error']}No hay datos de cliente, ")
     except IntegrityError as e:
@@ -261,6 +262,7 @@ def get_inovice_details(context, credit_note, invoice_id):
                     new_detail["description"] = detail.description or ""
                     new_detail["cat_claveunidad_sat_id"] = detail.cat_claveunidad_sat_id or ""
                     new_detail["cat_producto_servicio_id"] = detail.cat_producto_servicio_id or ""
+                    credit_note["error"] = (f"{credit_note.get("error", "")}{validateDetail(new_detail)}")
                     credit_note["credit_note_details"].append(new_detail)
     except IntegrityError as e:
         logger.error(
@@ -285,3 +287,32 @@ def is_valid_variable(value):
             return value.strip().lower() not in ("", "none", "null")
         return len(value) > 0
     return True
+
+def validateFixedData(row):
+    columns = {
+        "cat_regimenfiscal_sat_id": "Regimen fiscal",
+        "rfc": "RFC",
+        "usocfdi_sat": "UsoCFDI",
+        "zip_code": "Codigo postal",
+    }
+
+    return searchColumsInJson(row, columns)
+
+def validateDetail(row):
+    columns = {
+        "unit_price": "Precio unitario",
+        "quantity": "Cantidad",
+        "subtotal": "Subtotal",
+        "iva_amount": "Monto de IVA",
+        "total": "Total",
+    }
+
+    return searchColumsInJson(row, columns)
+
+def searchColumsInJson(row, columns):
+    val = ""
+    for key, column in columns.items():
+        if not row.get(key):
+            val += f" {column}, "
+
+    return val
