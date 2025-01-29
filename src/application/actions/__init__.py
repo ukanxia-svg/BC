@@ -88,7 +88,6 @@ def call(information):
             if enable_pagination:
                 page = data.get("data", {}).get("page", 1)
                 page_size = data.get("data", {}).get("page_size", 40)
-                
                 data = func(data, context)
                 
                 if hasattr(data, "__iter__") and not isinstance(data, (str, bytes, dict, list)):
