@@ -61,8 +61,6 @@ from domain.utils.query_builder import QueryBuilder, configure_query
 import pendulum
 import random
 
-from infrastructure.session_manager import SessionManager
-
 class CatStatusNotFoundError(Exception):
     def __init__(self, status_name):
         super().__init__(f"CatStatus '{status_name}' not found.")
