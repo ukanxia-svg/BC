@@ -620,7 +620,7 @@ class PaymentRepository:
         self.session = session
         self.metadata = MetaData()
 
-    def payment_add(self, payment: Payment):
+    def payment_add(self, payment: Payment):            
         self.session.add(payment)
 
     def link_customer(self, _filterupdate: dict):

@@ -1,3 +1,11 @@
+## 0.145.1 (2025-01-29)
+
+### Fix
+
+- **CU-86dvv1g64-Bugs-Trackings-JoseErnestoSamano**: Se quita un import que no se usa en el repository
+- **CU-86dvv1g64-Bugs-Trackings-JoseErnestoSamano**: Se quita un import de la parte del accion que no hace nada
+- **CU-86dvv1g64-Bugs-Trackings-JoseErnestoSamano**: Se corrige session en la parte del repository
+
 ## 0.145.0 (2025-01-29)
 
 ### Feat
