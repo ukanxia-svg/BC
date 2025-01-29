@@ -234,65 +234,60 @@ def payment_create_in(information, context):
 
 
 @register_action("billing-collect.partial-payment.create.in")
-@session_transaction
 def partial_payment_create_in(information, context):
     logger.debug(f"partial_payment_create_in: {information}")
-    session = context.get("session")
     payments_data = information["payments"]
     payments_dicts = []
     update = {}
     with SessionManager() as session_manager:
         tax_repository = CatTaxesRepository(session_manager)
-        payment_repository = PaymentRepository(session_manager)
+        payment_repository = PaymentRepository(session_manager.session)
         bank_deposit_repository = BankDepositRepository(session_manager)
         customer_int_repository = CustomerIntegrationRepository(session_manager)
         customer_repo = CustomerRepository(session_manager)
 
-    rfc_validation = validate_customer_with_rfc(payments_data, customer_repo)
-    logger.debug(f"rfc_validation: {rfc_validation}")
+        rfc_validation = validate_customer_with_rfc(payments_data, customer_repo)
+        logger.debug(f"rfc_validation: {rfc_validation}")
 
-    if isinstance(rfc_validation, Err):
-        return rfc_validation
+        if isinstance(rfc_validation, Err):
+            return rfc_validation
 
-    first_payment_info = payments_data[0]
-    payment_id = first_payment_info.get("payment_id")
+        first_payment_info = payments_data[0]
+        payment_id = first_payment_info.get("payment_id")
 
-    bank_deposit_id = payment_repository.get_validate_bank_deposit(payment_id)
-    logger.debug(f"bank_deposit_id: {bank_deposit_id}")
+        bank_deposit_id = payment_repository.get_validate_bank_deposit(payment_id)
+        logger.debug(f"bank_deposit_id: {bank_deposit_id}")
 
-    bank_deposit = bank_deposit_repository.get_payment_id(bank_deposit_id)
-    logger.debug(f"bank_deposit: {bank_deposit}")
+        bank_deposit = bank_deposit_repository.get_payment_id(bank_deposit_id)
+        logger.debug(f"bank_deposit: {bank_deposit}")
 
-    bank_deposit.object_status_id = PagosCopan.ASOCIADO.value
+        bank_deposit.object_status_id = PagosCopan.ASOCIADO.value
 
-    if len(payments_data) == 1:
-        if payments_data[0].get("customer_integration_id"):
-            bank_deposit.customer_integration_id = payments_data[0].get(
-                "customer_integration_id"
-            )
-            customer_integration = (
-                customer_int_repository.get_customer_integration_by_id(
+        if len(payments_data) == 1:
+            if payments_data[0].get("customer_integration_id"):
+                bank_deposit.customer_integration_id = payments_data[0].get(
+                    "customer_integration_id"
+                )
+                customer_integration = customer_int_repository.get_customer_integration_by_id(
                     payments_data[0].get("customer_integration_id")
                 )
-            )
-            logger.debug(f"customer_integration: {customer_integration}")
-            if customer_integration:
-                bank_deposit.customer_id = customer_integration.customer_id
+                logger.debug(f"customer_integration: {customer_integration}")
+                    
+                if customer_integration:
+                    bank_deposit.customer_id = customer_integration.customer_id
 
-    for payment_info in payments_data:
-        if "payment_id" in payment_info and len(payment_info) == 1:
-            update_data = {"object_status_id": Pagos.CANCELADO_COPAN.value}
-            update = {payment_info["payment_id"]: update_data}
-
-        else:
+        for payment_info in payments_data:
+            if "payment_id" in payment_info and len(payment_info) == 1:
+                update_data = {"object_status_id": Pagos.CANCELADO_COPAN.value}
+                update = {payment_info["payment_id"]: update_data}
+                continue
 
             if payment_info.get("customer_integration_id"):
-                customer_integration = (
-                    customer_int_repository.get_customer_integration_by_id(
-                        payments_data[0].get("customer_integration_id")
-                    )
+                customer_integration = customer_int_repository.get_customer_integration_by_id(
+                    payments_data[0].get("customer_integration_id")
                 )
                 logger.debug(f"customer_integration: {customer_integration}")
+
                 if customer_integration:
                     payment_info["customer_id"] = customer_integration.customer_id
 
@@ -325,36 +320,47 @@ def partial_payment_create_in(information, context):
             payments_dicts.append(payment_dict)
             logger.debug(f"payment_dict: {payment_dict}")
 
-    if len(payments_data) == 1 and len(payment_info) != 1:
-        PaymentRepository(session).update_payment(payments_dicts[0])
-        logger.debug(f"update payment: {payments_dicts[0]}")
-    else:
-        PaymentRepository(session).bulk_insert_partials(payments_dicts)
-        logger.debug(f"bulk_insert_partials: {payments_dicts}")
+        if len(payments_data) == 1 and len(payment_info) != 1:
+            payment_result = payment_repository.get_payment_id(payment_dict.get("payment_id"))
+            
+            if not payment_result:
+                return Err(ErrorMessage.PAYMENT_NO_FOUND.value)
 
-    PaymentRepository(session).update_payment_object_status(update)
-    logger.debug(f"update payment object status: {update}")
-    bank_deposit_repository.deposit_add(bank_deposit)
-    logger.debug(f"bank_deposit add: {bank_deposit}")
+            for field, value in payment_dict.items():
+                setattr(payment_result, field, value)
+            payment_result.updated_at = pendulum.now(TZ)
+            payment_repository.update_payment(payment_result)
+            logger.debug(f"update payment: {payment_result}")
+        else:
+            payment_repository.bulk_insert_partials(payments_dicts)
+            logger.debug(f"bulk_insert_partials: {payments_dicts}")
+
+        payment_repository.update_payment_object_status(update)
+        logger.debug(f"update payment object status: {update}")
+        bank_deposit_repository.deposit_add(bank_deposit)
+        logger.debug(f"bank_deposit add: {bank_deposit}")
 
     try:
+        with SessionManager() as session_manager:
+            payment_repository = PaymentRepository(session_manager.session)
+            bank_deposit_repository = BankDepositRepository(session_manager)
+            payments = []
+            for item in payments_dicts:
+                payment_result = payment_repository.get_payment_id(item.get("payment_id"))
+                payment_result = replace_to_str(payment_result.dict())
+                payments.append(payment_result)
+            logger.debug(f"payments: {payments}")
 
-        payments = []
-        for item in payments_dicts:
-            payment_result = payment_repository.get_payment_id(item.get("payment_id"))
-            payment_result = replace_to_str(payment_result.dict())
-            payments.append(payment_result)
-        logger.debug(f"payments: {payments}")
-        bank_deposit_result = bank_deposit_repository.get_payment_id(bank_deposit_id)
-        logger.debug(f"bank_deposit_result: {bank_deposit_result}")
-        data_domain = {
-            "payment": payments,
-            "bank_deposit": replace_to_str(bank_deposit_result.dict()),
-        }
+            bank_deposit_result = bank_deposit_repository.get_payment_id(bank_deposit_id)
+            logger.debug(f"bank_deposit_result: {bank_deposit_result}")
+            data_domain = {
+                "payment": payments,
+                "bank_deposit": replace_to_str(bank_deposit_result.dict()),
+            }
 
-        DOMAIN_EVENTS[context["event"]][0]["data"] = data_domain
-        logger.debug(f"DOMAIN_EVENTS: {DOMAIN_EVENTS}")
-        return Ok("Partial created")
+            DOMAIN_EVENTS[context["event"]][0]["data"] = data_domain
+            logger.debug(f"DOMAIN_EVENTS: {DOMAIN_EVENTS}")
+            return Ok("Partial created")
 
     except Exception as e:
         logger.error(f"partial_payment_create_in: {e}")
@@ -449,9 +455,11 @@ def debug_payment(payment_info, context):
 def disassociate_payment(payment_info, context):
     logger.debug(f"disassociate_payment: {payment_info}")
 
-    with SessionManager() as session:
+    with SessionManager() as session_manager:
+        session = session_manager.session
         payment_repository = PaymentRepository(session)
-        bank_deposit_repository = BankDepositRepository(session)
+        payment_repository_2 = PaymentRepository(session_manager)
+        bank_deposit_repository = BankDepositRepository(session_manager)
         payment_dict = payment_info.copy()
         payment_dict.update(
             {
@@ -464,22 +472,30 @@ def disassociate_payment(payment_info, context):
             }
         )
         
-        PaymentRepository(session.session).update_payment(payment_dict)
-
-        payment_result = payment_repository.get_payment_id(
-                    payment_dict.get("payment_id")
-                )
-        logger.debug(f"payment_result: {payment_result}")
+        payment_result = payment_repository.get_payment_id(payment_dict.get("payment_id"))
         
         bank_deposit = bank_deposit_repository.get_payment_id(payment_result.bank_deposit_id)
+        
+        if not payment_result:
+            return Err(ErrorMessage.PAYMENT_NO_FOUND.value)
+
+        for field, value in payment_dict.items():
+            setattr(payment_result, field, value)
+        payment_result.updated_at = pendulum.now(TZ)
+        
+        logger.debug("Updating payment...")
+        payment_repository.update_payment(payment_result)
+        logger.debug("Payment updated!")
 
         if bank_deposit:
             bank_deposit.customer_id = None
             bank_deposit.customer_integration_id = None
             bank_deposit.object_status_id = PagosCopan.NO_ASOCIADO.value
 
-            logging.debug("bank_deposit add")
+            logger.debug("bank_deposit add")
             bank_deposit_repository.deposit_add(bank_deposit)
+        else:
+            logger.error("Bank deposit not found")
 
         try:
 
