@@ -1,3 +1,21 @@
+## 0.145.0 (2025-01-29)
+
+### Feat
+
+- **paginado**: Se añade la funcionalidad del paginado de catálogos
+- **variable-que-confirma-paginación**: variable que confirma paginación se pone al principio del código
+- **paginación**: Se hace paginación de catálogos
+
+### Refactor
+
+- **enable_pagination**: Se refactoriza la forma de obtener enable_pagination
+
+## 0.144.3 (2025-01-29)
+
+### Fix
+
+- **CU-86dvu009y-Bugs-Trackings-JoseErnestoSamano**: Se corrige evento de desasociar y parcialidades
+
 ## 0.144.2 (2025-01-29)
 
 ### Fix
