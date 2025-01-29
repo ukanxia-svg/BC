@@ -620,12 +620,12 @@ class PaymentRepository:
         self.metadata = MetaData()
 
     def payment_add(self, payment: Payment):
-        self.session.session.add(payment)
+        self.session.add(payment)
 
     def link_customer(self, _filterupdate: dict):
 
         query = select(Payment).where(Payment.payment_id == _filterupdate["payment_id"])
-        payment = self.session.session.exec(query).one()
+        payment = self.session.exec(query).one()
 
         payment.customer_id = None
         payment.subtotal_amount = None
@@ -640,28 +640,14 @@ class PaymentRepository:
             payment.tax_amount = _filterupdate["tax_amount"]
             payment.financial_expense = _filterupdate["financial_expense"]
 
-        self.session.session.add(payment)
-        self.session.session.commit()
+        self.session.add(payment)
+        self.session.commit()
 
     def bulk_insert_partials(self, data):
         self.session.bulk_insert_mappings(Payment, data)
 
     def update_payment(self, payment_data):
-        payment_id = payment_data.get("payment_id")
-        if payment_id:
-            query = select(Payment).where(Payment.payment_id == payment_id)
-            result = self.session.execute(query)
-            payment = result.scalars().one_or_none()
-
-            if payment:
-                for field, value in payment_data.items():
-                    setattr(payment, field, value)
-                payment.updated_at = pendulum.now(TZ)
-                self.session.add(payment)
-            else:
-                raise Exception(f"Warning: Payment with ID {payment_id} not found.")
-        else:
-            raise Exception("Warning: Payment ID not provided in payment data.")
+        self.session.add(payment_data)
 
     def exist_payment_invoice_relationship(self, payment_id):
         query = select(PaymentInvoice).where(PaymentInvoice.payment_id == payment_id)
@@ -826,11 +812,11 @@ class PaymentRepository:
 
     def get_payment_id(self, id: str):
         query = select(Payment).where(Payment.payment_id == id)
-        return self.session.session.exec(query).one_or_none()
+        return self.session.exec(query).one_or_none()
 
     def get_validate_bank_deposit(self, payment_id):
         query = select(Payment.bank_deposit_id).where(Payment.payment_id == payment_id)
-        return self.session.session.exec(query).one_or_none()
+        return self.session.exec(query).one_or_none()
 
     def get_payment_application_list(self, filters_payment):
 

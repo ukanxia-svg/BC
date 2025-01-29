@@ -339,9 +339,11 @@ def process_invoice_data(data, context):
                                 cfdi_rel.is_cancellation = False                           
                             cfdi_repository.cfdi_add_relationship(cfdi_rel)
                             
-                            is_cancellation = relationship.get("is_cancellation", False)
-                            if not is_cancellation:
-                                cfdi_repository.change_status(Invoices,relationship["related_document_id"],Facturas.SUSTITUCION.value)
+                            # Sustitucion sin cancelacion
+                            # Se comentó el codigo porque se va a validar con el cliente las reglas de negocio
+                            # is_cancellation = relationship.get("is_cancellation", False)
+                            # if not is_cancellation:
+                            #     cfdi_repository.change_status(Invoices,relationship["related_document_id"],Facturas.SUSTITUCION.value)
 
                     data_invoice_fixed.created_by = email
                     data_invoice_fixed.updated_by = email

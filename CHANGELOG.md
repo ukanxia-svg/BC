@@ -1,3 +1,15 @@
+## 0.144.3 (2025-01-29)
+
+### Fix
+
+- **CU-86dvu009y-Bugs-Trackings-JoseErnestoSamano**: Se corrige evento de desasociar y parcialidades
+
+## 0.144.2 (2025-01-29)
+
+### Fix
+
+- **Se-quitó-la-validacion-del-sustitucion-sin-cancelacion**: =)
+
 ## 0.144.1 (2025-01-28)
 
 ### Fix
