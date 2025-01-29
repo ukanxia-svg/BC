@@ -1,3 +1,66 @@
+## 0.145.0 (2025-01-29)
+
+### Feat
+
+- **paginado**: Se añade la funcionalidad del paginado de catálogos
+- **variable-que-confirma-paginación**: variable que confirma paginación se pone al principio del código
+- **paginación**: Se hace paginación de catálogos
+
+### Refactor
+
+- **enable_pagination**: Se refactoriza la forma de obtener enable_pagination
+
+## 0.144.3 (2025-01-29)
+
+### Fix
+
+- **CU-86dvu009y-Bugs-Trackings-JoseErnestoSamano**: Se corrige evento de desasociar y parcialidades
+
+## 0.144.2 (2025-01-29)
+
+### Fix
+
+- **Se-quitó-la-validacion-del-sustitucion-sin-cancelacion**: =)
+
+## 0.144.1 (2025-01-28)
+
+### Fix
+
+- **Se-corrige-envio-a-cancelar-de-los-tipos-de-relacion-04**: =)
+- **Se-corrige-envio-a-cancelar-de-los-tipos-de-relacion-04**: =)
+
+## 0.144.0 (2025-01-28)
+
+### Feat
+
+- adicion de eventos y servicios para editar y depurar pago
+- added corporative payment services
+- Adicion de eventos y servicios para pago corporativo
+
+### Fix
+
+- logger implemented
+- validations added
+- minor fixes for unexisting properties
+- modified logger
+- improvements implemented
+- improved the events logic adn data handling
+- updated the protobus version
+- merging dev changes into branch
+- fix merge conflicts
+
+## 0.143.5 (2025-01-28)
+
+### Fix
+
+- se cambia el retorno de informacion de clasificacion por long name
+
+## 0.143.4 (2025-01-28)
+
+### Fix
+
+- **CU-86dvmjdnv_Notificaciones-AplicacionPago_SAMP**: Se añade el formato de numero y fecha en la notificación
+
 ## 0.143.3 (2025-01-28)
 
 ### Fix

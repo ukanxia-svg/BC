@@ -40,7 +40,7 @@ from domain.repositories.invoice.cat_invoices_outer_id import CatInvoicesOuterId
 from domain.repositories.cfdis.cfdis import CFDIRepository
 from domain.repositories.not_air_sales.not_air_sales import NotAirSalesRepository
 from domain.repositories.Contract.contract import ContractRepository
-from domain.utils.constants import ErrorCode, Subsidiaries
+from domain.utils.constants import ErrorCode, Subsidiaries, CatTipoRelacionSat
 from result import Ok, Err
 from domain.utils.constants import TZ
 from domain.utils.business_constants import Business_constants
@@ -334,9 +334,16 @@ def process_invoice_data(data, context):
                             relationship["document_id"] = global_invoice.get("invoice_id")
                             relationship["object_status_id"] = Generico.ACTIVO.value
                             cfdi_rel =CfdisRelationship(**relationship)
-                            cfdi_rel.created_by =  email                            
+                            cfdi_rel.created_by =  email
+                            if relationship["cat_tiporelacion_sat_id"] != CatTipoRelacionSat.REPLACE_CFDI_04.value:
+                                cfdi_rel.is_cancellation = False                           
                             cfdi_repository.cfdi_add_relationship(cfdi_rel)
-                            cfdi_repository.change_status(Invoices,relationship["related_document_id"],Facturas.SUSTITUCION.value)
+                            
+                            # Sustitucion sin cancelacion
+                            # Se comentó el codigo porque se va a validar con el cliente las reglas de negocio
+                            # is_cancellation = relationship.get("is_cancellation", False)
+                            # if not is_cancellation:
+                            #     cfdi_repository.change_status(Invoices,relationship["related_document_id"],Facturas.SUSTITUCION.value)
 
                     data_invoice_fixed.created_by = email
                     data_invoice_fixed.updated_by = email
