@@ -1090,8 +1090,7 @@ class InvoicePromissoryNoteRepository:
                 InvoicePromissoryNote.promissory_note_id == promissory_note)
         )
         
-        exist_promissory_note_invoice = self.session_manager.exec(query).one_or_none()
-        
+        exist_promissory_note_invoice = self.session_manager.exec(query).first()        
         return exist_promissory_note_invoice
         
     def get_invoice_promissory_note_notification(self, invoice_promissory_note_id):
@@ -1121,17 +1120,19 @@ class InvoicePromissoryNoteRepository:
         promissory_note_config = self.session_manager.exec(query).one_or_none()
 
         if promissory_note_config:
+            total_amount = round(promissory_note_config.amount, 2)
+            related_amount = round(promissory_note_config.related_amount, 2)
             promissory_note_config = {
                 'name':promissory_note_config.name,
-                'total_amount':round(promissory_note_config.amount, 2),
+                'total_amount': (f"{total_amount:,}"),
                 'reference':promissory_note_config.reference,
                 'short_name':promissory_note_config.short_name,
                 'customer_name':promissory_note_config.customer_name,
-                'related_amount':round(promissory_note_config.related_amount, 2),
-                'expiration_date':promissory_note_config.expiration_date,
+                'related_amount':(f"{related_amount:,}"),
+                'expiration_date':promissory_note_config.expiration_date.strftime('%d/%m/%Y'),
                 'formatted_folio':promissory_note_config.formatted_folio,
                 'promissory_note_type':promissory_note_config.promissory_note_type,
-                'invoice_promissory_note_date':promissory_note_config.invoice_promissory_note_date,
+                'invoice_promissory_note_date':promissory_note_config.invoice_promissory_note_date.strftime('%d/%m/%Y'),
                 'user': promissory_note_config.user
             }
         

@@ -237,6 +237,7 @@ def payment_create_in(information, context):
 @register_action("billing-collect.partial-payment.create.in")
 @session_transaction
 def partial_payment_create_in(information, context):
+    logger.debug(f"partial_payment_create_in: {information}")
     session = context.get("session")
     payments_data = information["payments"]
     payments_dicts = []
@@ -249,6 +250,7 @@ def partial_payment_create_in(information, context):
         customer_repo = CustomerRepository(session_manager)
 
     rfc_validation = validate_customer_with_rfc(payments_data, customer_repo)
+    logger.debug(f"rfc_validation: {rfc_validation}")
 
     if isinstance(rfc_validation, Err):
         return rfc_validation
@@ -257,8 +259,10 @@ def partial_payment_create_in(information, context):
     payment_id = first_payment_info.get("payment_id")
 
     bank_deposit_id = payment_repository.get_validate_bank_deposit(payment_id)
+    logger.debug(f"bank_deposit_id: {bank_deposit_id}")
 
     bank_deposit = bank_deposit_repository.get_payment_id(bank_deposit_id)
+    logger.debug(f"bank_deposit: {bank_deposit}")
 
     bank_deposit.object_status_id = PagosCopan.ASOCIADO.value
 
@@ -272,6 +276,7 @@ def partial_payment_create_in(information, context):
                     payments_data[0].get("customer_integration_id")
                 )
             )
+            logger.debug(f"customer_integration: {customer_integration}")
             if customer_integration:
                 bank_deposit.customer_id = customer_integration.customer_id
 
@@ -288,10 +293,12 @@ def partial_payment_create_in(information, context):
                         payments_data[0].get("customer_integration_id")
                     )
                 )
+                logger.debug(f"customer_integration: {customer_integration}")
                 if customer_integration:
                     payment_info["customer_id"] = customer_integration.customer_id
 
             tax = tax_repository.get_cat_taxes(payment_info.get("cat_tax_id"))
+            logger.debug(f"tax: {tax}")
             _subtotal_amount = Decimal(payment_info.get("total_amount")) / (
                 1 + Decimal(tax.tax_number)
             )
@@ -317,15 +324,19 @@ def partial_payment_create_in(information, context):
             )
 
             payments_dicts.append(payment_dict)
+            logger.debug(f"payment_dict: {payment_dict}")
 
     if len(payments_data) == 1 and len(payment_info) != 1:
         PaymentRepository(session).update_payment(payments_dicts[0])
-
+        logger.debug(f"update payment: {payments_dicts[0]}")
     else:
         PaymentRepository(session).bulk_insert_partials(payments_dicts)
+        logger.debug(f"bulk_insert_partials: {payments_dicts}")
 
     PaymentRepository(session).update_payment_object_status(update)
+    logger.debug(f"update payment object status: {update}")
     bank_deposit_repository.deposit_add(bank_deposit)
+    logger.debug(f"bank_deposit add: {bank_deposit}")
 
     try:
 
@@ -334,16 +345,16 @@ def partial_payment_create_in(information, context):
             payment_result = payment_repository.get_payment_id(item.get("payment_id"))
             payment_result = replace_to_str(payment_result.dict())
             payments.append(payment_result)
-
+        logger.debug(f"payments: {payments}")
         bank_deposit_result = bank_deposit_repository.get_payment_id(bank_deposit_id)
-
+        logger.debug(f"bank_deposit_result: {bank_deposit_result}")
         data_domain = {
             "payment": payments,
             "bank_deposit": replace_to_str(bank_deposit_result.dict()),
         }
 
         DOMAIN_EVENTS[context["event"]][0]["data"] = data_domain
-
+        logger.debug(f"DOMAIN_EVENTS: {DOMAIN_EVENTS}")
         return Ok("Partial created")
 
     except Exception as e:
@@ -617,6 +628,7 @@ def get_payments_to_relate(_filterspaymentinvoice, context):
                     cat_banking_name=payment.cat_banking_name,
                     customer_integration_id=payment.customer_integration_id,
                     short_name=payment.short_name,
+                    payment_method=payment.payment_method,
                 )
             )
 
@@ -971,6 +983,7 @@ def create_relationship_payment_invoice(payload_data, context):
                     }
 
                     report_data_final = {
+                        "payment_id": payments_applied[0].payment_id,
                         "customer_name": payments_applied[0].name,
                         "customer_short_name": payments_applied[0].short_name,
                         "reference_bankfeed": payments_applied[0].reference_bankfeed,
@@ -1429,6 +1442,7 @@ def create_relationship_payment_invoice(payload_data, context):
                     for index_applied, payment_item in enumerate(payments_applied):
                         report_data_final.append(
                             {
+                                "payment_id": payment_item.payment_id,
                                 "customer_name": payment_item.name,
                                 "customer_short_name": payment_item.short_name,
                                 "reference_bankfeed": payment_item.reference_bankfeed,
@@ -2529,6 +2543,74 @@ def debug_payment(data, context):
         logger.error(f"\nError at debug_payment action: {str(e)}, data: {data}\n")
         return {"error": str(e)}
 
+
+@register_action("billing-collect.split-payment.create.in")
+def split_payment(data, context):
+    try:
+        payments_to_update = data.get("split_payment_body", [])
+
+        if not payments_to_update:
+            return {"error": "payments_to_update not provided"}
+
+        for payment in payments_to_update:
+            if "total_amount" in payment and payment["total_amount"]:
+                try:
+                    payment["total_amount"] = Decimal(payment["total_amount"])
+                except Exception:
+                    return {"error": f"Invalid total_amount value: {payment['total_amount']}"}
+            if "operation_number" in payment:
+                payment["operation_number"] = int(payment["operation_number"]) if is_valid_int(payment["operation_number"]) else 0
+            if "exchange_type" in payment and payment["exchange_type"]:
+                payment["exchange_type"] = Decimal(payment["exchange_type"]) if is_valid_int(payment["exchange_type"]) else 0
+
+        return execute_action("split_payment", "split_payment", payments_to_update, context)
+    except Exception as e:
+        logger.error(f"\nError at split_payment action: {str(e)}, data: {data}\n")
+        return {"error": str(e)}
+
+@register_action("billing-collect.get-associated-payments.list.in")
+def get_associated_payments(data, context):
+    try:
+        id = data.get("payment_id")
+        if not id:
+            return {"error": "payment_id not provided"}
+        return execute_action("get_associated_payments","get_associated_payments", id, context)
+    except Exception as e:
+        logger.error(f"\nError at get_associated_payments action: {str(e)}, data: {data}\n")
+        return {"error": str(e)}
+
+@register_action("billing-collect.edit-payment.update.in")
+def edit_payment(data, context):
+    try:
+        payments = data.get("edit_payment_body", [])
+        if not payments:
+            return {"error": "payments not provided"}
+        for payment in payments:
+            if "total_amount" in payment and payment["total_amount"]:
+                try:
+                    payment["total_amount"] = Decimal(payment["total_amount"])
+                except Exception:
+                    return {"error": f"Invalid total_amount value: {payment['total_amount']}"}
+            if "operation_number" in payment:
+                payment["operation_number"] = int(payment["operation_number"]) if is_valid_int(payment["operation_number"]) else 0
+            if "exchange_type" in payment and payment["exchange_type"]:
+                payment["exchange_type"] = Decimal(payment["exchange_type"]) if is_valid_int(payment["exchange_type"]) else 0
+        return execute_action("edit_payment","edit_payment", payments, context)
+    except Exception as e:
+        logger.error(f"\nError at edit_payment action: {str(e)}, data: {data}\n")
+        return {"error": str(e)}
+
+@register_action("billing-collect.debug-payment.update.in")
+def debug_payment(data, context):
+    try:
+        payment_id = data.get("debug_payment_id")
+        if not payment_id:
+            return {"error": "payment_id not provided"}
+        return execute_action("debug_payment","debug_payment", payment_id, context)
+    except Exception as e:
+        logger.error(f"\nError at debug_payment action: {str(e)}, data: {data}\n")
+        return {"error": str(e)}
+    
 @register_action("billing-collect.identified-payments.create.in")
 def create_identified_payments(data, context):
     try:

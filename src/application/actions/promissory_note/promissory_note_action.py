@@ -436,7 +436,7 @@ def invoice_promissory_note_notification(data, structure, session, event):
                     item['value'] = data_promissory_notification[key]
                     del item['key']
                 else:
-                    item['value'] = ''
+                    item['value'] = '---'
                     del item['key']
             
             new_structure = { 'notification_data': replace_to_str(new_structure)}

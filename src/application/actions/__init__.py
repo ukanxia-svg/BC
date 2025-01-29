@@ -49,10 +49,12 @@ def adapt_operation_name(operation_name):
 def call(information):
     event = information.context.event
     data = information.data
-
+    logger.debug(f"call event: {event}, data: {data}")
     func = ACTION_MAP.get(event)
     if not func:
+        logger.debug(f"Event {event} not found in ACTION_MAP")
         adapted_operation_name = adapt_operation_name(event)
+        logger.debug(f"Adapted operation name: {adapted_operation_name}")
         func = ACTION_MAP.get(adapted_operation_name)
 
     needs_model_data = "model_class" in data
@@ -63,8 +65,10 @@ def call(information):
         if not attr.startswith("__")
         and not callable(getattr(information.context, attr))
     }
+    logger.debug(f"context: {context}")
 
     if needs_model_data:
+        logger.debug(f"Needs model data")
         model_class_key = data["model_class"]
         model_class = MODEL_MAP.get(model_class_key)
         repository_class = REPOSITORY_MAP.get(model_class_key, SearchableRepository)
@@ -76,13 +80,15 @@ def call(information):
 
     if func:
         try:
+            logger.debug(f"Executing action {event}")
             response = func(data, context)
+            logger.debug(f"Response action: {response}")
             return response
         except Exception as e:
             logger.error(f"Error executing action {event}: {e}", exc_info=True)
             return Err(f"Error: {e}")
     else:
-        logger.warn(f"Unsupported event: {event}")
+        logger.warning(f"Unsupported event: {event}")
         return Err(ErrorCode.UNSUPPORTED_EVENT.value)
 
 

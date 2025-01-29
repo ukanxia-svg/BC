@@ -998,13 +998,13 @@ class  InvoiceRepository(BaseRepository):
                 ElectronicPostmark.error,
                 ElectronicPostmark.postmark_date,
                 func.concat(
-                    CatPaymentInvoice.short_name,
+                    CatPaymentInvoice.long_name,
                     literal('/'), 
-                    CatInvoicingTypes.short_name,
+                    CatInvoicingTypes.long_name,
                     literal('/'), 
-                    CatInvoiceSubTypes.short_name,
+                    CatInvoiceSubTypes.long_name,
                     literal('/'), 
-                    CatInvoiceOperationClass.short_name
+                    CatInvoiceOperationClass.long_name
                 ).label('inv_classification'),
                 func.concat(
                     func.string_agg(RelatedFixData.formatted_folio, "/"),
@@ -1118,10 +1118,10 @@ class  InvoiceRepository(BaseRepository):
                 CatRegimenfiscalSat.cat_regimenfiscal_sat_id,
                 ObjectStatus.object_status_id,
                 InvoiceClassification.invoice_id,
-                CatInvoicingTypes.short_name,
-                CatInvoiceSubTypes.short_name,
-                CatInvoiceOperationClass.short_name,
-                CatPaymentInvoice.short_name,
+                CatInvoicingTypes.long_name,
+                CatInvoiceSubTypes.long_name,
+                CatInvoiceOperationClass.long_name,
+                CatPaymentInvoice.long_name,
             )
         )
         query = query.where(ElectronicPostmark.object_status_id == Generico.ACTIVO.value)
@@ -1133,6 +1133,8 @@ class  InvoiceRepository(BaseRepository):
             )
         if filters.customers_ids:
             query = query.where(Invoices.customer_id.in_(filters.customers_ids))
+        if filters.contract_invoice_short:
+            query = query.where(func.upper(Contract.short_name).like(f"%{filters.contract_invoice_short.upper()}%")) 
         if filters.customer_integration_ids:
             query = query.where(InvoiceFixData.customer_integration_id.in_(filters.customer_integration_ids))
         if filters.coin_ids:
