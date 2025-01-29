@@ -2557,3 +2557,71 @@ def debug_payment(data, context):
     except Exception as e:
         logger.error(f"\nError at debug_payment action: {str(e)}, data: {data}\n")
         return {"error": str(e)}
+
+
+@register_action("billing-collect.split-payment.create.in")
+def split_payment(data, context):
+    try:
+        payments_to_update = data.get("split_payment_body", [])
+
+        if not payments_to_update:
+            return {"error": "payments_to_update not provided"}
+
+        for payment in payments_to_update:
+            if "total_amount" in payment and payment["total_amount"]:
+                try:
+                    payment["total_amount"] = Decimal(payment["total_amount"])
+                except Exception:
+                    return {"error": f"Invalid total_amount value: {payment['total_amount']}"}
+            if "operation_number" in payment:
+                payment["operation_number"] = int(payment["operation_number"]) if is_valid_int(payment["operation_number"]) else 0
+            if "exchange_type" in payment and payment["exchange_type"]:
+                payment["exchange_type"] = Decimal(payment["exchange_type"]) if is_valid_int(payment["exchange_type"]) else 0
+
+        return execute_action("split_payment", "split_payment", payments_to_update, context)
+    except Exception as e:
+        logger.error(f"\nError at split_payment action: {str(e)}, data: {data}\n")
+        return {"error": str(e)}
+
+@register_action("billing-collect.get-associated-payments.list.in")
+def get_associated_payments(data, context):
+    try:
+        id = data.get("payment_id")
+        if not id:
+            return {"error": "payment_id not provided"}
+        return execute_action("get_associated_payments","get_associated_payments", id, context)
+    except Exception as e:
+        logger.error(f"\nError at get_associated_payments action: {str(e)}, data: {data}\n")
+        return {"error": str(e)}
+
+@register_action("billing-collect.edit-payment.update.in")
+def edit_payment(data, context):
+    try:
+        payments = data.get("edit_payment_body", [])
+        if not payments:
+            return {"error": "payments not provided"}
+        for payment in payments:
+            if "total_amount" in payment and payment["total_amount"]:
+                try:
+                    payment["total_amount"] = Decimal(payment["total_amount"])
+                except Exception:
+                    return {"error": f"Invalid total_amount value: {payment['total_amount']}"}
+            if "operation_number" in payment:
+                payment["operation_number"] = int(payment["operation_number"]) if is_valid_int(payment["operation_number"]) else 0
+            if "exchange_type" in payment and payment["exchange_type"]:
+                payment["exchange_type"] = Decimal(payment["exchange_type"]) if is_valid_int(payment["exchange_type"]) else 0
+        return execute_action("edit_payment","edit_payment", payments, context)
+    except Exception as e:
+        logger.error(f"\nError at edit_payment action: {str(e)}, data: {data}\n")
+        return {"error": str(e)}
+
+@register_action("billing-collect.debug-payment.update.in")
+def debug_payment(data, context):
+    try:
+        payment_id = data.get("debug_payment_id")
+        if not payment_id:
+            return {"error": "payment_id not provided"}
+        return execute_action("debug_payment","debug_payment", payment_id, context)
+    except Exception as e:
+        logger.error(f"\nError at debug_payment action: {str(e)}, data: {data}\n")
+        return {"error": str(e)}
