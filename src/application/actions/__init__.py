@@ -81,7 +81,7 @@ def call(information):
         data["model_class"] = model_class
         data["repository_class"] = repository_class
     
-        enable_pagination = data.get("data", {}).get("pagination_enabled", False)
+        enable_pagination = isinstance(data.get("data"), dict) and data["data"].get("pagination_enabled", False)
 
     if func:
         try:
