@@ -51,6 +51,7 @@ def adapt_operation_name(operation_name):
 def call(information):
     event = information.context.event
     data = information.data
+    enable_pagination = False
     logger.debug(f"call event: {event}, data: {data}")
     func = ACTION_MAP.get(event)
     if not func:
