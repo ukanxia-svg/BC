@@ -1,3 +1,9 @@
+## 0.145.2 (2025-01-30)
+
+### Fix
+
+- **CU-86dvu009y-Bugs-Trackings-JoseErnestoSamano**: Se agega cambio para hacer la validacion correcta en las parcialidades del cilentecon el mismo RFC
+
 ## 0.145.1 (2025-01-29)
 
 ### Fix
