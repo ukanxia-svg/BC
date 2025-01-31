@@ -247,7 +247,7 @@ def invoice_batch_get_ids(data, context):
                                     tasa["value"] = detail.get("ieps_tax_number") if detail.get("ieps_tax_number") else detail.get("withheld_iva_tax_number")
                                     msjErrorTasa = "No se le asigno TASA a todos los conceptos, " if not primerConcepto and tasa.get("tasa") == "IEPS" else ""
                                 if (detail.get("withheld_iva_tax_number") and detail.get("ieps_tax_number")):
-                                    msjErrorTasa = "La facura tiene IVA_IEPS y TASAIVARETENIDO"
+                                    msjErrorTasa = "La facura tiene IVA_IEPS y TASAIVARETENIDO, "
                                 elif tasa.get("tasa", "") != newTasa:
                                     msjErrorTasa = f"Los valores TASA {tasa.get('tasa')} de conceptos no coiciden, "
                                 elif (((Decimal(detail.get("ieps_tax_number", 0.0)) == Decimal(row.get("ieps_tax_number", detail.get("ieps_tax_number", 0.0))) ) 
