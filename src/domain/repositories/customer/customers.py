@@ -932,15 +932,27 @@ class CustomerRepository:
         return query_customers_integration.subquery()
     
     def get_customers_with_rfc(self, customers_ids):
-        query = (
-            select(CustomerNames.rfc)
-            .where(CustomerNames.customer_id.in_(customers_ids))
-            .distinct()
-        )
+        customers_rfc_list = []
 
-        rfc_list = self.session_manager.session.exec(query).all()
+        for customer_id in customers_ids:
+            query = (
+                select(CustomerNames.customer_id, CustomerNames.rfc)
+                .where(
+                    and_(
+                        CustomerNames.customer_id == customer_id,
+                        CustomerNames.object_status_id == StatusCustomerNames.ACTIVO.value
+                    )
+                )
+            )
 
-        return rfc_list
+            results = self.session_manager.session.execute(query).all()
+
+            customers_rfc_list.append({
+                "customer_id": customer_id,
+                "rfcs": [result.rfc for result in results] if results else []
+            })
+
+        return customers_rfc_list
     
     def exist_customer_by_short_name(self, name):
         query = (

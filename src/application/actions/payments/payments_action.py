@@ -246,12 +246,19 @@ def partial_payment_create_in(information, context):
         bank_deposit_repository = BankDepositRepository(session_manager)
         customer_int_repository = CustomerIntegrationRepository(session_manager)
         customer_repo = CustomerRepository(session_manager)
+        
+        customer_ids = [
+            payment.get("customer_id")
+            for payment in payments_data
+            if payment.get("customer_id")
+        ]
+        
+        if len(customer_ids) > 1:
+            rfc_validation = validate_customer_with_rfc(customer_ids, customer_repo)
+            logger.debug(f"rfc_validation: {rfc_validation}")
 
-        rfc_validation = validate_customer_with_rfc(payments_data, customer_repo)
-        logger.debug(f"rfc_validation: {rfc_validation}")
-
-        if isinstance(rfc_validation, Err):
-            return rfc_validation
+            if isinstance(rfc_validation, Err):
+                return rfc_validation
 
         first_payment_info = payments_data[0]
         payment_id = first_payment_info.get("payment_id")
@@ -368,20 +375,18 @@ def partial_payment_create_in(information, context):
         return Err(ErrorMessage.PAYMENT_NO_FOUND.value)
 
 
-def validate_customer_with_rfc(payments_data, customer_repo):
-
-    customer_ids = [
-        payment.get("customer_id")
-        for payment in payments_data
-        if payment.get("customer_id")
-    ]
-
+def validate_customer_with_rfc(customer_ids, customer_repo):
     rfc_list = customer_repo.get_customers_with_rfc(customer_ids)
 
-    if len(set(rfc_list)) > 1:
-        return Err(
-            "No se puede crear el pago parcial. Los clientes tienen diferentes RFCs."
-        )
+    all_rfcs_sets = [set(customer_data["rfcs"]) for customer_data in rfc_list if customer_data["rfcs"]]
+
+    if not all_rfcs_sets:
+        return Err("No se puede crear el pago parcial. No hay RFCs registrados para los clientes.")
+
+    common_rfcs = set.intersection(*all_rfcs_sets)
+
+    if not common_rfcs:
+        return Err("No se puede crear el pago parcial. Los clientes no comparten al menos un RFC en común.")
 
     return Ok("RFCs validados correctamente")
 
