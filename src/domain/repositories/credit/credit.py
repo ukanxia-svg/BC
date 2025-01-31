@@ -372,6 +372,7 @@ class CreditNoteRepository:
                 CatStatus.name.label("estatus"),
                 CreditNoteFixedData.formatted_folio.label("folio_NC"),
                 ElectronicPostmark.tracking_folio,
+                ElectronicPostmark.uuid_postmark,
                 CatMonedaSat.short_name.label("currency"),
             )
             .join(
