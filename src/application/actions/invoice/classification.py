@@ -61,13 +61,18 @@ def invoices_update_status(data, context):
     try:
         with SessionManager() as session_manager:
             repository = InvoiceRepository(Invoices, session_manager)
+
+            for reserva in receivableReserva:
+                if(data.get("status") == reserva.value):
+                    data, result = create_cancellation_document(data, context)
+                    updateData = FilterBilling(**data)
+
+                    count = repository.update_invoice_status(updateData)
+                    result["count"] = count
+                    return Ok(result)
+                
             updateData = FilterBilling(**data)
-
-        result = repository.update_invoice_status(updateData)
-
-        for reserva in receivableReserva:
-            if(data.get("status") == reserva.value):
-                result = create_cancellation_document(data, context)
+            result = repository.update_invoice_status(updateData)
 
         return Ok(result)
 
@@ -80,6 +85,7 @@ def invoices_update_status(data, context):
 def create_cancellation_document(data, context):
     count = 0
     respuesta = ""
+    invoices = []
     for invoice_id in data.get("invoice_ids", []):
         credit_note = init_json_credit_note()
         credit_note = get_invoice_data(context, invoice_id, credit_note)
@@ -100,6 +106,7 @@ def create_cancellation_document(data, context):
                 logger.error(e, exc_info=True, stack_info=True)
                 return Err(ErrorCode.UNEXPECTED_ERROR.value)
         else:
+            error = error[:-2]
             respuesta = (f"{respuesta}Folio {folio}: {error} \n")
             response = Err(error)
             logger.info(f" request_id: {context.get('request_id')} - No se creo nota de credito: {error}")
@@ -113,14 +120,14 @@ def create_cancellation_document(data, context):
 
             if len(folios):
                 count += len(folios)
+                invoices.append(invoice_id)
             else:
-                return Ok("No se creo factura")
-        else:
-            respuesta = (f"{respuesta}Folio {folio}: Problema al crear documento de cancelación \n")
+                respuesta = (f"{respuesta}Folio {folio}: Problema al crear documento de cancelación \n")
 
         logger.info(f" request_id: {context.get('request_id')} - response: {response}")
 
-    return {"count": count, "response": respuesta}
+    data["invoice_ids"] = invoices
+    return data, {"count": count, "response": respuesta}
 
 def init_json_credit_note():
     new_json = {}
@@ -148,6 +155,7 @@ def get_invoice_data(context, invoice_id, credit_note):
             if invoice_data:
                 credit_note["customer_id"] = invoice_data.customer_id or ""
                 credit_note["folio"] = invoice_data.folio or ""
+                credit_note["comments"] = f"FACTURA ENVIADA A RESERVA CON FOLIO: {credit_note.get('folio')}"
                 credit_note["company_id"] = invoice_data.company_id or ""
                 credit_note["subsidiary_id"] = invoice_data.subsidiary_id or ""
                 credit_note["cost_center"] = invoice_data.cost_center or ""
@@ -214,7 +222,7 @@ def get_customer_data(context, credit_note, invoice_id):
                     credit_note["credit_note_fixed_data"]["cat_usocfdi_sat_id"] = str(fixed_data.cat_usocfdi_sat_id)
                     credit_note["credit_note_fixed_data"]["usocfdi_sat"] = str(fixed_data.usocfdi_sat)
                 credit_note["credit_note_fixed_data"] = popEmpty(credit_note.get("credit_note_fixed_data", {}))
-                credit_note["error"] = (f"{credit_note.get("error", "")}{validateFixedData(credit_note.get("credit_note_fixed_data", {}))}")
+                credit_note["error"] = (f"{credit_note.get('error', '')}{validateFixedData(credit_note.get('credit_note_fixed_data', {}))}")
             else:
                 credit_note["error"] = (f"{credit_note['error']}No hay datos de cliente, ")
     except IntegrityError as e:
@@ -262,8 +270,10 @@ def get_inovice_details(context, credit_note, invoice_id):
                     new_detail["description"] = detail.description or ""
                     new_detail["cat_claveunidad_sat_id"] = detail.cat_claveunidad_sat_id or ""
                     new_detail["cat_producto_servicio_id"] = detail.cat_producto_servicio_id or ""
-                    credit_note["error"] = (f"{credit_note.get("error", "")}{validateDetail(new_detail)}")
+                    credit_note["error"] = (f"{credit_note.get('error', '')}{validateDetail(new_detail)}")
                     credit_note["credit_note_details"].append(new_detail)
+            else:
+                credit_note["error"] = (f"{credit_note['error']}No hay datos de concepto de factura, ")
     except IntegrityError as e:
         logger.error(
             f"Error de integridad de datos: {e}", stack_info=True, exc_info=True
