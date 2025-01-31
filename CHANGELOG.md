@@ -1,3 +1,9 @@
+## 0.145.5 (2025-01-31)
+
+### Fix
+
+- correccion TASA IEPS en cabecera de factura
+
 ## 0.145.4 (2025-01-31)
 
 ### Fix
