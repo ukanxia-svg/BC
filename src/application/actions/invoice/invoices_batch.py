@@ -566,7 +566,7 @@ def customerData(context, row, new_row, customer_entity):
                 meses_data = cat_repository.get_cat_meses_data_by_meses_sat(
                     row["gp_meses_sat"]
                 )
-                if periodicidad_data:
+                if meses_data:
                     row["cat_meses_sat_id"] = meses_data.cat_meses_sat_id
                     new_row['general_public']['cat_meses_sat_id'] = meses_data.cat_meses_sat_id
                     new_row['general_public']['meses_value'] = row.get("gp_meses_sat")
@@ -944,7 +944,7 @@ def getRelatedInvoice(context, row, new_row):
             if tiporelacion_data and int(row.get("tiporelacion_sat")) != 1:
                 new_relation = {}
                 new_relation["cfdi_relationship_id"] = uuid7()
-                new_relation["cat_tiporelacion_sat_id"] = tiporelacion_data.cat_tiporelacion_sat_id
+                new_relation["cat_tiporelacion_sat_id"] = str(tiporelacion_data.cat_tiporelacion_sat_id)
                 new_relation["clave_tipo_relacion_sat"] = row.get("tiporelacion_sat")
                 new_relation["uuid_postmark_related"] = row.get("related_invoice")
                 new_relation["related_document_id"] = related_data.cfdi_id
