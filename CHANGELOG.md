@@ -1,3 +1,9 @@
+## 0.145.4 (2025-01-31)
+
+### Fix
+
+- correccion tipo de relacion a string
+
 ## 0.145.3 (2025-01-31)
 
 ### Fix
