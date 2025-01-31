@@ -1,3 +1,9 @@
+## 0.145.3 (2025-01-31)
+
+### Fix
+
+- fixes en validaciones para eliminar pagares
+
 ## 0.145.2 (2025-01-30)
 
 ### Fix
