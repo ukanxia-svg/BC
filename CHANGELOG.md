@@ -1,3 +1,9 @@
+## 0.145.6 (2025-01-31)
+
+### Fix
+
+- se coloca siempre el regimen fiscal como preferente en las razones sociales
+
 ## 0.145.5 (2025-01-31)
 
 ### Fix

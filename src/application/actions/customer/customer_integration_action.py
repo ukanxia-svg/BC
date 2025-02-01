@@ -57,6 +57,9 @@ def customer_clone_create_in(information, context):
             customer_accounts = [CustomerAccountsIntegration(**account) for account in customer_accounts]
             shared_customers = [SharedCustomersIntegration(**shared_customer) for shared_customer in shared_customers]
             customer_names = [CustomerNamesIntegration(**customer_name) for customer_name in customer_names]
+            for regimen in customer_names_regimen:
+                regimen["is_preference"] = True
+            
             customer_names_regimen = [CustomerNamesRegimenIntergation(**regimen) for regimen in customer_names_regimen]
 
             data = {
@@ -191,6 +194,9 @@ def customer_update(information, context):
 def customer_name_clone_create(information, context):
     try:
         regimenes_fiscales = information["customer_names_integration"].pop("regimen_fiscal")
+        for regimen in regimenes_fiscales:
+            regimen["is_preference"] = True
+        
         preference = information["customer_names_integration"].pop("preference", False)
         customer_name_regimen = information["customer_names_integration"]
         data_customer_name = CustomerNamesIntegration(**customer_name_regimen)
@@ -268,6 +274,8 @@ def customer_name_clone_create(information, context):
 def customer_name_clone_update(information, context):
     try:
         regimenes_fiscales = information["customer_names_integration"].pop("regimen_fiscal")
+        for regimen in regimenes_fiscales:
+            regimen["is_preference"] = True
         preference = information["customer_names_integration"].pop("preference", False)
         customer_name_regimen = information["customer_names_integration"]
         data_customer_name = CustomerNamesIntegration(**customer_name_regimen)
