@@ -244,12 +244,13 @@ def invoice_batch_get_ids(data, context):
                             detail["total"] = detail["subtotal"] + detail["iva_amount"] - monto_retenido_detail
                             subtotal += subtotalDetail - discount
                             total_discount += discount
-                            new_detail, msjErrorDetail = validateDetail(new_detail)
+                            new_detail, msjValidate = validateDetail(new_detail)
+                            msjErrorDetail = f"{msjErrorDetail}{msjValidate}"
+                            error = f"{error}{msjValidate}"
                             if msjErrorDetail == "":
                                 detail["process_type"] = 2
                             else:
                                 detail["process_type"] = 3
-                                error = (f"{error}{msjErrorDetail}")
                             new_row = dict(new_row)
                             new_row["invoice_details"].append(new_detail)
                             invoices_batch_detail = InvoicesBatchDetail(**detail)
