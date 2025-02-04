@@ -1,3 +1,27 @@
+## 0.145.6 (2025-01-31)
+
+### Fix
+
+- se coloca siempre el regimen fiscal como preferente en las razones sociales
+
+## 0.145.5 (2025-01-31)
+
+### Fix
+
+- correccion TASA IEPS en cabecera de factura
+
+## 0.145.4 (2025-01-31)
+
+### Fix
+
+- correccion tipo de relacion a string
+
+## 0.145.3 (2025-01-31)
+
+### Fix
+
+- fixes en validaciones para eliminar pagares
+
 ## 0.145.2 (2025-01-30)
 
 ### Fix
