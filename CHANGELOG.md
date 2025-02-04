@@ -1,3 +1,9 @@
+## 0.145.7 (2025-02-04)
+
+### Fix
+
+- **CU_Domain-Event-Object-Payment_SAMP**: Se añade el cambio el los dominios de eventos de pagos
+
 ## 0.145.6 (2025-01-31)
 
 ### Fix
