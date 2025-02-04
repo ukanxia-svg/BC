@@ -1264,6 +1264,7 @@ def document_cancellation(data, context):
                     result = cfdi_repository.cancel_document(data, context, Invoices, Facturas.ENV_CANCELACION.value)
                 else:#sustitucion sin cancelacion
                     result = cfdi_repository.cancel_document(data, context, Invoices, Facturas.CANCELADA_POR_SUSTITUCION.value)
+                
                 invoice_fixed_data_repository.update_date_sent_cancel(data)
             case DocumentTypes.NOTA_CREDITO.value:
                 result = cfdi_repository.cancel_document(data, context, CreditNote, NotasDeCredito.ENV_CANCELACION.value)
