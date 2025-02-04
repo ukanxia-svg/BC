@@ -1,3 +1,4 @@
+from decimal import Decimal
 import logging
 import pendulum
 from result import Err, Ok
@@ -136,8 +137,8 @@ def promissory_note_replica_delete(data, context):
                 raise Exception(response)
             logger.info(f"request_id: {context['request_id']} - Pagare encontrado: {current_data}")
             promissory_note_checks["El estatus debe ser PENDIENTE"] = str(current_data.object_status_id) == PromissoryNote.PENDIENTE.value
-            promissory_note_checks["No debe estar saldado"] = str(current_data.settled) == '0'
-            promissory_note_checks["No debe haber monto aplicado"] =  str(current_data.applied_amount) == '0'
+            promissory_note_checks["No debe estar saldado"] = current_data.settled == Decimal('0')
+            promissory_note_checks["No debe haber monto aplicado"] =  current_data.applied_amount == Decimal('0')
 
             if all(promissory_note_checks.values()):
                 current_data.object_status_id = PromissoryNote.ELIMINADO.value
