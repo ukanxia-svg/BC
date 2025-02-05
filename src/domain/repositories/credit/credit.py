@@ -61,7 +61,6 @@ class CreditNoteRepository:
         
 
     def credit_note_search(self, filter: FilterCreditNotes, page: int, page_size: int):
-        
         CatTaxesIva = aliased(CatTaxes, name="cat_taxes_iva")
         CatTaxesIeps = aliased(CatTaxes, name="cat_taxes_ieps")
         CatTaxesWithheldIva = aliased(CatTaxes, name="cat_taxes_withheld_iva")
