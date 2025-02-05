@@ -82,6 +82,7 @@ def customer_create_in(information, context):
         customer_names_regimen = information.get("customer_names_regimen", [])
         if len(customer_names_regimen) > 0:
             for regimen in customer_names_regimen:
+                regimen["is_preference"] = True
                 if "customer_names_regimen_id" in regimen:
                     regimen["customer_name_regimenfiscal_id"] = regimen.pop(
                         "customer_names_regimen_id"
@@ -313,7 +314,7 @@ def customer_name_with_regimen_create(information, context):
                     item["created_by"] = usuario
                     item["created_at"] = creation_time
                     item["object_status_id"] = Generico.ACTIVO.value
-                    item["is_preference"] = item.pop("is_preference", 0) == 1
+                    item["is_preference"] = True
                     customer_name_regimen = CustomerNameRegimenFiscal(**item)
                     customer_name_regimen_repo.customer_regimen_add(
                         customer_name_regimen
@@ -383,7 +384,7 @@ def customer_name_with_regimen_update(information, context):
                 item["updated_by"] = usuario
                 item["updated_at"] = update_time
                 item["object_status_id"] = Generico.ACTIVO.value
-                item["is_preference"] = item.pop("is_preference", 0) == 1
+                item["is_preference"] = True
                 customer_name_regimen = CustomerNameRegimenFiscal(**item)
                 customer_name_regimen_repo.customer_regimen_add(customer_name_regimen)
         response = "Customer name updated"
