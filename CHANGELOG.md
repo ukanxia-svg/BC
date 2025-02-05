@@ -1,3 +1,9 @@
+## 0.147.1 (2025-02-05)
+
+### Fix
+
+- se corrige nombres y se agregan datos en el evento invoice detail
+
 ## 0.147.0 (2025-02-05)
 
 ### Feat
