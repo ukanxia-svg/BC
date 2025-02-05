@@ -71,7 +71,6 @@ class CFDIRepository:
                     current_document.object_status_id = state_value
                     current_document.cat_motivocancelacion_sat_id = data.get("interfactura_cancellation_data").get("cancellation_reason_uuid")
                     current_document.cancellation_user = context["email"]
-                    #current_document.date_cancel = pendulum.now(tz=TZ)
                     current_document.cancellation_reason = data.get("interfactura_cancellation_data").get("cancellation_comments","")
 
                     query = select(CatMotivocancelacionSat).where(
@@ -101,7 +100,6 @@ class CFDIRepository:
                     current_document.object_status_id = state_value
                     current_document.cat_motivocancelacion_sat_id = data.get("interfactura_cancellation_data").get("cancellation_reason_uuid")
                     current_document.cancellation_user = context["email"]
-                    #current_document.date_cancel = pendulum.now(tz=TZ)
                     res_data.append({
                         "uuid_postmark": electronic_postmark if electronic_postmark else 0,
                         "company_id": current_document.company_id,
