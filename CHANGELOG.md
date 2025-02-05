@@ -1,3 +1,15 @@
+## 0.146.0 (2025-02-05)
+
+### Feat
+
+- **cfdis_related**: Se agrega a la query cfdis_related
+- **cfdis_related**: se manda en la query cfdis_related
+- **uuid**: se agrega uuid_postmark a la query de las notas que se van a relacioner
+
+### Fix
+
+- **espacio**: se quita espacio
+
 ## 0.145.7 (2025-02-04)
 
 ### Fix
