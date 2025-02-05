@@ -34,7 +34,7 @@ from domain.repositories.electronic_postmark.electronic_postmark import (
 )
 from domain.repositories.flat_fees.flat_fee import FlatFeeRepository
 from domain.repositories.invoice.invoice_repository import (
-    InvoiceRepository)
+    InvoiceRepository, InvoiceFixDataRepository)
 from domain.repositories.invoice.invoice_repository import FilteredInvoiceRepository
 from domain.repositories.invoice.cat_invoices_outer_id import CatInvoicesOuterIdRepository
 from domain.repositories.cfdis.cfdis import CFDIRepository
@@ -100,7 +100,7 @@ from domain.entities.multi_pac.xml_set import (
     ElectronicPostmarkSend,
     ImpuestoRetencionLocal
 )
-from domain.repositories.credit.credit import CreditNoteRepository
+from domain.repositories.credit.credit import CreditNoteRepository, CreditNoteFixedDataRepository
 from domain.entities.credit.credit import CreditNote
 from domain.repositories.companies.subsidiary import SubsidiariesRepository
 from domain.utils.data_sanitization_utils import deep_type_to_string
@@ -1247,6 +1247,8 @@ def document_cancellation(data, context):
         invoice_repository = InvoiceRepository(Invoices, session_manager)
         cfdi_repository = CFDIRepository(session_manager)
         electronic_postmark_repository = ElectronicPostmarkRepository(session_manager)
+        invoice_fixed_data_repository = InvoiceFixDataRepository(InvoiceFixData, session_manager)
+        credit_note_fixed_data_repository = CreditNoteFixedDataRepository(session_manager)
 
         logger.info(f"data_input", data)
         logger.info(f"data_input", data.get("general_cancellation_data"))
@@ -1262,8 +1264,11 @@ def document_cancellation(data, context):
                     result = cfdi_repository.cancel_document(data, context, Invoices, Facturas.ENV_CANCELACION.value)
                 else:#sustitucion sin cancelacion
                     result = cfdi_repository.cancel_document(data, context, Invoices, Facturas.CANCELADA_POR_SUSTITUCION.value)
+                
+                invoice_fixed_data_repository.update_date_sent_cancel(data)
             case DocumentTypes.NOTA_CREDITO.value:
                 result = cfdi_repository.cancel_document(data, context, CreditNote, NotasDeCredito.ENV_CANCELACION.value)
+                credit_note_fixed_data_repository.update_date_sent_cancel(data)
             case _:
                 return Err(ErrorCode.NOT_SUPPORTED_DOCUMENT.value)
 
