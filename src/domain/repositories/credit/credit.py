@@ -64,7 +64,6 @@ class CreditNoteRepository:
         CatTaxesIva = aliased(CatTaxes, name="cat_taxes_iva")
         CatTaxesIeps = aliased(CatTaxes, name="cat_taxes_ieps")
         CatTaxesWithheldIva = aliased(CatTaxes, name="cat_taxes_withheld_iva")
-        
         RelatedFixData = aliased(CreditNoteFixedData)
         
         document_type = DocumentTypes.NOTA_CREDITO.value
