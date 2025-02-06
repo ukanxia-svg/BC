@@ -81,7 +81,8 @@ class ElectronicPostmarkRepository:
                     )
                     
                     query = invoice_repository.invoice_update_by_postmark(
-                        result_dict["cfdi_id"], folio, user, data.operation_type
+                        result_dict["cfdi_id"], folio, user, data.operation_type,
+                        data.last_answer_date
                     )
 
                     fixed_datas = (
@@ -100,7 +101,7 @@ class ElectronicPostmarkRepository:
                         self.session_manager
                     )
                     query = credit_note_repository.update_by_postmark(
-                        result_dict["cfdi_id"], electronic_postmark_instance.postmark_date, folio, user,
+                        result_dict["cfdi_id"], data.last_answer_date, folio, user,
                         data.operation_type
                     )
 

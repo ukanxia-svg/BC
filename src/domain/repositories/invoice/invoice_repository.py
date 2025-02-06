@@ -7,6 +7,7 @@ from sqlmodel import and_, select, func
 from sqlalchemy.orm import aliased
 from sqlalchemy import Table, MetaData, case, cast, String, extract, literal, update
 from domain.entities.addendas.addendas import RegistersAddendasDetails, RegistersAddendasHeaders
+from domain.entities.customers.shared_customers import SharedCustomers
 from domain.utils.data_sanitization_utils import deep_type_to_string
 
 from domain.entities.catalogs.business_areas import BusinessAreas
@@ -189,12 +190,12 @@ class  InvoiceRepository(BaseRepository):
     def insert(self, data_entity):
         self.session_manager.session.add(data_entity)
 
-    # Invoice Detail
     def get_invoice_detail_by_invoice_id(self, invoice_id):
         # Crea alias para la tabla CatTaxes para cada tipo de impuesto
         IepsTax = aliased(CatTaxes)  # Alias para los impuestos IEPS
         WithheldIvaTax = aliased(CatTaxes)  # Alias para los impuestos de IVA retenido
         CatRegimenfiscalSatCuentaTerceros = aliased(CatRegimenfiscalSat)  # Alias para los regímenes fiscales de cuenta de terceros
+        CatRegimenfiscalSatCompany = aliased(CatRegimenfiscalSat)  # Alias para los regímenes fiscales de la compañía
 
         try:
             query = (
@@ -401,13 +402,38 @@ class  InvoiceRepository(BaseRepository):
                     # Informacion de Business Area
                     "business_area", func.json_build_object(
                         "business_area_id", BusinessAreas.business_area_id,
-                        "name", BusinessAreas.name,
-                        "short_name", BusinessAreas.short_name,
+                        "business_area_name", BusinessAreas.name,
+                        "business_area_short_name", BusinessAreas.short_name,
                         "description", BusinessAreas.description
                     ).label("business_area"),
 
                     # Información de Fix Data
                     "fix_data", func.json_build_object(
+                        "customer", func.json_build_object(
+                            "customer_id", InvoiceFixData.customer_id,
+                            "customer_name", CustomerNames.customer_name,
+                            "account_sap", InvoiceFixData.cie_sap,
+                            "city", InvoiceFixData.borough,
+                            "country", InvoiceFixData.country,
+                            "state", InvoiceFixData.state,
+                            "street", InvoiceFixData.street,
+                            "neighborhood", InvoiceFixData.neighborhood,
+                            "outdoor_number", InvoiceFixData.outdoor_number,
+                            "indoor_number", InvoiceFixData.indoor_number,
+                            "zip_code", InvoiceFixData.cp,
+                            "rfc", InvoiceFixData.rfc,
+                            "customer_name_id", InvoiceFixData.customer_name_id,
+                            "customer_address_id", InvoiceFixData.customer_address_id,
+                            "municipality", InvoiceFixData.locality,
+                            "name", Customers.name,
+                            "reference_key", SharedCustomers.reference_key,
+                            "regimen_fiscal", CatRegimenfiscalSat.name,
+                            "cat_regimenfiscal_sat_id", InvoiceFixData.cat_regimenfiscal_sat_id,
+                            "regimenfiscal_sat", CatRegimenfiscalSat.regimenfiscal_sat,
+                            "sat_key", InvoiceFixData.country_sat_key,
+                            "short_name", InvoiceFixData.short_name,
+                            "object_status_id", SharedCustomers.object_status_id
+                        ),
                         "uso_cfdi", func.json_build_object(
                             "cat_usocfdi_sat_id", InvoiceFixData.cat_usocfdi_sat_id,
                             "name", CatUsocfdiSat.name,
@@ -486,6 +512,13 @@ class  InvoiceRepository(BaseRepository):
                         "company_id", Invoices.company_id,
                         "name", Company.name,
                         "short_name", Company.short_name,
+                        "regimenfiscal_sat", CatRegimenfiscalSatCompany.regimenfiscal_sat,
+                        "cat_regimenfiscal_sat_id", Company.regimen_fiscal_id,
+                        "ri", Company.ri,
+                        "zip_code", Company.zip_code,
+                        "society", Company.society,
+                        "object_status_id", Company.object_status_id,
+                        "issuing_company_id", Company.issuing_company_id,
                         "cat_serie", func.json_build_object(
                             "cat_serie_id", Invoices.cat_serie_id,
                             "name", CatSeries.name,
@@ -501,6 +534,8 @@ class  InvoiceRepository(BaseRepository):
                 .join(InvoiceDetails, Invoices.invoice_id == InvoiceDetails.invoice_id)
                 .join(Company, Invoices.company_id == Company.company_id)
                 .join(InvoiceFixData, Invoices.invoice_id == InvoiceFixData.invoice_id)
+                .join(Customers, InvoiceFixData.customer_id == Customers.customer_id)
+                .join(SharedCustomers, InvoiceFixData.customer_id == SharedCustomers.customer_id)
                 .join(CustomerNames, InvoiceFixData.customer_name_id == CustomerNames.customer_name_id)
                 .join(InvoiceClassification, Invoices.invoice_id == InvoiceClassification.invoice_id)
                 .join(CatInvoicingTypes, InvoiceClassification.cat_invoice_type_id == CatInvoicingTypes.cat_invoice_type_id)
@@ -515,6 +550,7 @@ class  InvoiceRepository(BaseRepository):
                 .join(CatTaxes, Invoices.iva_cat_taxes_id == CatTaxes.cat_tax_id)  # Join para impuestos IVA
                 .join(BusinessAreas, Invoices.business_area_id == BusinessAreas.business_area_id)
                 .join(CatSeries, Invoices.cat_serie_id == CatSeries.cat_serie_id)
+                .join(CatRegimenfiscalSatCompany, Company.regimen_fiscal_id == CatRegimenfiscalSatCompany.cat_regimenfiscal_sat_id)
                 .outerjoin(CatFormaPagoSat, Invoices.cat_formapago_sat_id == CatFormaPagoSat.cat_formapago_sat_id)
                 .outerjoin(CatInvoiceOperationClass, InvoiceClassification.cat_invoice_operation_class_id == CatInvoiceOperationClass.cat_invoice_operation_class_id)
                 .outerjoin(IepsTax, InvoiceDetails.ieps_cat_taxes_id == IepsTax.cat_tax_id)  # Outer join para impuestos IEPS
@@ -547,6 +583,9 @@ class  InvoiceRepository(BaseRepository):
                     CatInvoiceOperationClass.cat_invoice_operation_class_id,
                     CatSeries.cat_serie_id,
                     CatUsocfdiSat.cat_usocfdi_sat_id,
+                    SharedCustomers.shared_customer_id,
+                    Customers.customer_id,
+                    CatRegimenfiscalSatCompany.cat_regimenfiscal_sat_id,
                 )
             )
 
@@ -595,7 +634,6 @@ class  InvoiceRepository(BaseRepository):
         except Exception as e:
             logger.error(f"Error fetching invoice details: {str(e)}")
             return {"error": f"Unexpected error: {str(e)}"}
-
 
     def update_invoice(
         self,
@@ -663,289 +701,6 @@ class  InvoiceRepository(BaseRepository):
             )
             .select_from(invoice_classification)
             .where(invoice_classification.c.invoice_id == invoice_id)
-        )
-        results = self.session.session.execute(stmt).fetchall()
-        return results
-
-    def get_invoices_base_all(self):
-        invoices = Invoices.__table__
-        invoice_fixed_data = Table(
-            "invoice_fixed_data",
-            self.metadata,
-            autoload_with=self.session.session.bind,
-            schema=SCHEMA_BILLING,
-        )
-
-        general_public = Table(
-            "general_public",
-            self.metadata,
-            autoload_with=self.session.session.bind,
-            schema=SCHEMA_BILLING,
-        )
-
-        invoice_details = Table(
-            "invoice_details",
-            self.metadata,
-            autoload_with=self.session.session.bind,
-            schema=SCHEMA_BILLING,
-        )
-
-        cat_moneda_sat = Table(
-            "cat_moneda_sat",
-            self.metadata,
-            autoload_with=self.session.session.bind,
-            schema=SCHEMA_BILLING,
-        )
-        cat_formapago_sat = Table(
-            "cat_formapago_sat",
-            self.metadata,
-            autoload_with=self.session.session.bind,
-            schema=SCHEMA_BILLING,
-        )
-        cat_metodopago_sat = Table(
-            "cat_metodopago_sat",
-            self.metadata,
-            autoload_with=self.session.session.bind,
-            schema=SCHEMA_BILLING,
-        )
-
-        cat_usocfdi_sat = Table(
-            "cat_usocfdi_sat",
-            self.metadata,
-            autoload_with=self.session.session.bind,
-            schema=SCHEMA_BILLING,
-        )
-
-        cat_iva = Table(
-            "cat_taxes",
-            self.metadata,
-            autoload_with=self.session.session.bind,
-            schema=SCHEMA_BILLING,
-        )
-
-        cat_ieps = Table(
-            "cat_taxes",
-            self.metadata,
-            autoload_with=self.session.session.bind,
-            schema=SCHEMA_BILLING,
-        )
-        cat_witheld = Table(
-            "cat_taxes",
-            self.metadata,
-            autoload_with=self.session.session.bind,
-            schema=SCHEMA_BILLING,
-        )
-
-        companies = Table(
-            "companies",
-            self.metadata,
-            autoload_with=self.session.session.bind,
-            schema=SCHEMA_BILLING,
-        )
-
-        customer_names = Table(
-            "customer_names",
-            self.metadata,
-            autoload_with=self.session.session.bind,
-            schema=SCHEMA_BILLING,
-        )
-
-        cat_regimenfiscal_sat = Table(
-            "cat_regimenfiscal_sat",
-            self.metadata,
-            autoload_with=self.session.session.bind,
-            schema=SCHEMA_BILLING,
-        )
-
-        cat_invoice_types = Table(
-            "cat_invoice_types",
-            self.metadata,
-            autoload_with=self.session.session.bind,
-            schema=SCHEMA_BILLING,
-        )
-
-        cat_payment_invoice = Table(
-            "cat_payment_invoice",
-            self.metadata,
-            autoload_with=self.session.session.bind,
-            schema=SCHEMA_BILLING,
-        )
-
-        cat_invoice_subcategories = Table(
-            "cat_invoice_subcategories",
-            self.metadata,
-            autoload_with=self.session.session.bind,
-            schema=SCHEMA_BILLING,
-        )
-
-        cat_invoice_operation_class = Table(
-            "cat_invoice_operation_class",
-            self.metadata,
-            autoload_with=self.session.session.bind,
-            schema=SCHEMA_BILLING,
-        )
-
-        invoice_classification = Table(
-            "invoice_classification",
-            self.metadata,
-            autoload_with=self.session.session.bind,
-            schema=SCHEMA_BILLING,
-        )
-
-        stmt = (
-            select(
-                invoice_details.c.invoice_id,
-                invoices.c.folio,
-                invoices.c.customer_id,
-                invoices.c.date_invoice,
-                invoices.c.subtotal,
-                invoices.c.total,
-                invoices.c.iva_amount,
-                invoices.c.observations,
-                invoices.c.cost_center,
-                invoices.c.exchange_rate,
-                invoices.c.payment_condition,
-                invoices.c.requesting_user,
-                invoice_fixed_data.c.rfc,
-                invoice_fixed_data.c.name,
-                invoice_fixed_data.c.short_name,
-                invoice_fixed_data.c.domicilio,
-                invoice_fixed_data.c.cp,
-                invoice_fixed_data.c.usocfdi_sat,
-                general_public.c.year,
-                cat_moneda_sat.c.c_moneda,
-                cat_moneda_sat.c.name.label("moneda_name"),
-                cat_moneda_sat.c.short_name.label("moneda_short_name"),
-                cat_metodopago_sat.c.metodopago_sat,
-                cat_metodopago_sat.c.name.label("metodo_pago_name"),
-                cat_formapago_sat.c.formapago_sat,
-                cat_formapago_sat.c.name.label("forma_pago_name"),
-                cat_usocfdi_sat.c.usocfdi_sat,
-                cat_usocfdi_sat.c.name.label("uso_cfdi_name"),
-                cat_iva.c.name.label("cat_iva_name"),
-                companies.c.company_id,
-                companies.c.name.label("company_name"),
-                companies.c.short_name.label("company_short_name"),
-                customer_names.c.customer_name,
-                cat_regimenfiscal_sat.c.regimenfiscal_sat,
-                cat_regimenfiscal_sat.c.long_name.label("regimenfiscal_name"),
-                cat_payment_invoice.c.name.label("payment_invoice_name"),
-                cat_invoice_subcategories.c.name.label("invoice_subcategories_name"),
-                cat_invoice_operation_class.c.name.label("operation_class_name"),
-                cat_invoice_types.c.name.label("invoice_types_name"),
-                func.count(invoice_details.c.invoice_id).label("number_of_details"),
-                func.array_agg(func.json_build_object()).label("invoice_details"),
-            )
-            .select_from(
-                invoices.join(
-                    invoice_fixed_data,
-                    invoices.c.invoice_id == invoice_fixed_data.c.invoice_id,
-                )
-                .outerjoin(
-                    general_public,
-                    invoices.c.invoice_id == general_public.c.document_id,
-                )
-                .join(
-                    invoice_details,
-                    invoices.c.invoice_id == invoice_details.c.invoice_id,
-                )
-                .join(
-                    cat_moneda_sat,
-                    cat_moneda_sat.c.cat_moneda_sat_id == invoices.c.cat_moneda_sat_id,
-                )
-                .join(
-                    cat_formapago_sat,
-                    cat_formapago_sat.c.cat_formapago_sat_id
-                    == invoices.c.cat_formapago_sat_id,
-                )
-                .join(
-                    cat_metodopago_sat,
-                    cat_metodopago_sat.c.cat_metodopago_sat_id
-                    == invoices.c.cat_metodopago_sat_id,
-                )
-                .join(
-                    cat_usocfdi_sat,
-                    cat_usocfdi_sat.c.cat_usocfdi_sat_id
-                    == invoice_fixed_data.c.cat_usocfdi_sat_id,
-                )
-                .join(cat_iva, cat_iva.c.cat_tax_id == invoices.c.iva_cat_taxes_id)
-                .join(companies, companies.c.company_id == invoices.c.company_id)
-                .join(
-                    customer_names,
-                    customer_names.c.customer_name_id
-                    == invoice_fixed_data.c.customer_name_id,
-                )
-                .join(
-                    cat_regimenfiscal_sat,
-                    cat_regimenfiscal_sat.c.cat_regimenfiscal_sat_id
-                    == invoice_fixed_data.c.cat_regimenfiscal_sat_id,
-                )
-                .join(
-                    invoice_classification,
-                    invoice_classification.c.invoice_id == invoices.c.invoice_id,
-                )
-                .join(
-                    cat_invoice_types,
-                    cat_invoice_types.c.cat_invoice_type_id
-                    == invoice_classification.c.cat_invoice_type_id,
-                )
-                .join(
-                    cat_payment_invoice,
-                    cat_payment_invoice.c.cat_payment_invoice_id
-                    == invoice_classification.c.cat_payment_invoice_id,
-                )
-                .join(
-                    cat_invoice_subcategories,
-                    cat_invoice_subcategories.c.cat_invoice_subcategory_id
-                    == invoice_classification.c.cat_invoice_subcategory_id,
-                )
-                .join(
-                    cat_invoice_operation_class,
-                    cat_invoice_operation_class.c.cat_invoice_operation_class_id
-                    == invoice_classification.c.cat_invoice_operation_class_id,
-                )
-            )
-            .group_by(
-                invoice_details.c.invoice_id,
-                invoices.c.folio,
-                invoices.c.customer_id,
-                invoices.c.date_invoice,
-                invoices.c.subtotal,
-                invoices.c.total,
-                invoices.c.iva_amount,
-                invoices.c.observations,
-                invoices.c.cost_center,
-                invoices.c.exchange_rate,
-                invoices.c.payment_condition,
-                invoices.c.requesting_user,
-                invoice_fixed_data.c.rfc,
-                invoice_fixed_data.c.name,
-                invoice_fixed_data.c.short_name,
-                invoice_fixed_data.c.domicilio,
-                invoice_fixed_data.c.cp,
-                invoice_fixed_data.c.usocfdi_sat,
-                general_public.c.year,
-                cat_moneda_sat.c.c_moneda,
-                cat_moneda_sat.c.name,
-                cat_moneda_sat.c.short_name,
-                cat_metodopago_sat.c.metodopago_sat,
-                cat_metodopago_sat.c.name,
-                cat_formapago_sat.c.formapago_sat,
-                cat_formapago_sat.c.name,
-                cat_usocfdi_sat.c.usocfdi_sat,
-                cat_usocfdi_sat.c.name,
-                cat_iva.c.name,
-                companies.c.company_id,
-                companies.c.name,
-                companies.c.short_name,
-                customer_names.c.customer_name,
-                cat_regimenfiscal_sat.c.regimenfiscal_sat,
-                cat_regimenfiscal_sat.c.long_name,
-                cat_payment_invoice.c.name,
-                cat_invoice_subcategories.c.name,
-                cat_invoice_operation_class.c.name,
-                cat_invoice_types.c.name,
-            )
         )
         results = self.session.session.execute(stmt).fetchall()
         return results
@@ -1521,7 +1276,7 @@ class  InvoiceRepository(BaseRepository):
             for policy in results
         ]
 
-    def invoice_update_by_postmark(self, cfdi_id, folio, user, operation_type):
+    def invoice_update_by_postmark(self, cfdi_id, folio, user, operation_type, date_cancel):
         table = Invoices
         query_builder = QueryBuilder(table)
         query_builder.add_select_columns(Invoices.invoice_id, Invoices)
@@ -1541,6 +1296,8 @@ class  InvoiceRepository(BaseRepository):
                 invoice_instance.updated_by = user
                 invoice_instance.object_status_id = (Facturas.CANCELADO.value if operation_type == "BAJA" 
                                                      else Facturas.PENDIENTE_DE_PAGO.value)
+                if operation_type == "BAJA":
+                    invoice_instance.date_cancel = pendulum.parse(date_cancel)
 
         self.session_manager.session.commit()
         query = query_builder.build()
@@ -1822,6 +1579,14 @@ class InvoiceFixDataRepository(BaseRepository):
         self.session_manager.session.commit()
         self.session_manager.session.refresh(data.InvoiceFixData)
 
+    def update_date_sent_cancel(self, data):
+        query = select(InvoiceFixData).where(
+            InvoiceFixData.invoice_id
+            == data.get("general_cancellation_data").get("document_uuid")
+        )
+        fixed_data = self.session_manager.session.exec(query).one()
+        fixed_data.date_sent_cancel = pendulum.now(tz=TZ)
+        self.session_manager.session.add(fixed_data)
 
 class InvoiceBalanceRepository:
 
