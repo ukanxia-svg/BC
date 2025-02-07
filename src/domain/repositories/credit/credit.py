@@ -14,13 +14,11 @@ from domain.entities.catalogs.object_status import ObjectStatus
 from domain.entities.catalogs.subjects import Subjects
 from domain.entities.companies.subsidiary import Subsidiaries
 from domain.entities.credit.credit import (
-    CfdisRelationship,
     CreditNote,
     CreditNoteDetail,
     CreditNoteFixedData,
     CreditNoteInvoice,
 )
-from domain.entities.customers.customer_names import CustomerNames
 from domain.entities.customers.customers import Customers
 from domain.entities.filter import FilterBillingCreditNotes, FilterCreditNotes
 from domain.entities.invoice.electronic_postmark import ElectronicPostmark
@@ -33,8 +31,7 @@ from sqlmodel import select, func, and_
 from datetime import datetime
 from domain.entities.catalogs.cat_moneda_sat import CatMonedaSat
 from domain.utils.constants import TZ
-from domain.utils.data_sanitization_utils import deep_type_to_string
-from domain.utils.query_builder import QueryBuilder, apply_strategies, configure_query
+from domain.utils.query_builder import QueryBuilder, apply_strategies
 from domain.strategies.credit_note_strategy import CreditNoteStrategy
 from domain.entities.catalogs.cat_series import CatSeries
 from domain.entities.companies.company import Company
@@ -58,13 +55,12 @@ class CreditNoteRepository:
         creditNote.credit_note_date =  pendulum.now(TZ).start_of('day')
         creditNote.object_status_id = NotasDeCredito.PENDIENTE_DE_RELACIONAR.value
         self.session_manager.session.add(creditNote)
-        
+    
 
     def credit_note_search(self, filter: FilterCreditNotes, page: int, page_size: int):
         CatTaxesIva = aliased(CatTaxes, name="cat_taxes_iva")
         CatTaxesIeps = aliased(CatTaxes, name="cat_taxes_ieps")
         CatTaxesWithheldIva = aliased(CatTaxes, name="cat_taxes_withheld_iva")
-        RelatedFixData = aliased(CreditNoteFixedData)
         
         document_type = DocumentTypes.NOTA_CREDITO.value
         
@@ -108,10 +104,6 @@ class CreditNoteRepository:
                 CatTaxesIeps.tax_percentage.label("ieps_percentage"),
                 CatTaxesWithheldIva.tax_number.label("withheld_iva_number"),
                 CatTaxesWithheldIva.tax_percentage.label("withheld_iva_percentage"),
-                func.coalesce(
-                    func.nullif(func.string_agg(RelatedFixData.formatted_folio, "/"), ""),
-                    func.string_agg(RelatedFixData.formatted_folio, "/")
-                ).label("cfdis_related")
             )
             .select_from(CreditNote)
             .join(Company, CreditNote.company_id == Company.company_id)
@@ -126,50 +118,12 @@ class CreditNoteRepository:
                 (CreditNote.cat_document_type_id == document_type), isouter=True
             )
             .join(CreditNoteFixedData, CreditNote.credit_note_id == CreditNoteFixedData.credit_note_id, isouter=True)
-            .join(
-                CfdisRelationship,
-                CfdisRelationship.document_id == CreditNote.credit_note_id,
-                isouter=True
-            )
-            .join(
-                RelatedFixData,
-                CfdisRelationship.related_document_id == RelatedFixData.credit_note_id,
-                isouter=True
-            )
             .join(CreditNoteDetail, CreditNote.credit_note_id == CreditNoteDetail.credit_note_id, isouter=True)
             .join(CatTaxes, CreditNote.iva_cat_taxes_id == CatTaxes.cat_tax_id)
             .outerjoin(CatTaxesIva, CreditNote.iva_cat_taxes_id == CatTaxesIva.cat_tax_id)
             .outerjoin(CatTaxesIeps, CreditNoteDetail.ieps_cat_taxes_id == CatTaxesIeps.cat_tax_id)
             .outerjoin(CatTaxesWithheldIva, CreditNoteDetail.withheld_iva_cat_taxes_id == CatTaxesWithheldIva.cat_tax_id)
             .distinct()
-            .group_by(
-                CreditNote.credit_note_id,
-                CatStatus.name,
-                Company.name,
-                Company.short_name,
-                Company.issuing_company_id,
-                CreditNoteFixedData.credit_note_fixed_data_id,
-                InvoiceFixData.formatted_folio,
-                CatTaxes.name,
-                CreditNote.iva_amount_withheld,
-                CreditNoteDetail.ieps_amount,
-                ElectronicPostmark.tracking_folio,
-                ElectronicPostmark.uuid_postmark,
-                ElectronicPostmark.postmark_date,
-                ElectronicPostmark.document_name,
-                ElectronicPostmark.error,
-                CreditNote.iva_cat_taxes_id,
-                CreditNoteDetail.ieps_cat_taxes_id,
-                CreditNoteDetail.withheld_iva_cat_taxes_id,
-                CatTaxesIva.tax_number,
-                CatTaxesIva.tax_percentage,
-                CatTaxesIeps.tax_number,
-                CatTaxesIeps.tax_percentage,
-                CatTaxesWithheldIva.tax_number,
-                CatTaxesWithheldIva.tax_percentage,
-                CatMonedaSat.short_name,
-                CatMonedaSat.cat_moneda_sat_id
-            )
         )
 
         if filter.company_id != None:
