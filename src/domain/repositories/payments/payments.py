@@ -2,6 +2,7 @@
 from decimal import Decimal
 from math import ceil
 from typing import List
+from venv import logger
 from result import Ok, Err
 import uuid
 from sqlmodel import extract, or_, select, func, text, asc, desc, and_
@@ -29,7 +30,7 @@ from domain.entities.payments.payment_identified import IdentifiedPayments
 from domain.entities.payments.payments import Payment
 from domain.entities.invoice.invoices import Invoices as Invoice
 from domain.entities.companies.company import Company
-from domain.entities.companies.subsidiary import Subsidiaries
+from domain.utils.constants import Subsidiaries
 from domain.entities.models import PaymentInvoice
 from domain.entities.payments.bank_deposit import BankDeposit
 from domain.entities.catalogs.cat_banking_institutions import CatBankingInstitution
@@ -2117,12 +2118,12 @@ class IdentifiedPaymentsRepository:
             processed_data = {
             "identified_payment_id": payment_data.get("identified_payment_id", ""),
             "week": int(payment_data.get("week", 0)),
-            "date_payment": datetime.strptime(payment_data.get("date_payment", "2000-01-01"), "%Y-%m-%d").date(),
+            "payment_date": payment_data.get("payment_date", ""),
             "customer_short_name": payment_data.get("customer_short_name", ""),
             "customer_name": payment_data.get("customer_name", ""),
-            "t_c": float(payment_data.get("t_c", "0.00")), 
-            "initial_amount": float(payment_data.get("initial_amount", "0").replace(",", "")),
-            "amount_mx": float(payment_data.get("amount_mx", "0").replace(",", "")), 
+            "exchange_rate": float(payment_data.get("exchange_rate", "0.00")), 
+            "payment_amount": float(payment_data.get("payment_amount", "0").replace(",", "")),
+            "payment_amount_mxn": float(payment_data.get("payment_amount_mxn", "0").replace(",", "")), 
             "bussines_area": payment_data.get("bussines_area", ""),
             "banking_institution": payment_data.get("banking_institution", ""),
             "bank_account": payment_data.get("bank_account", ""),
@@ -2224,4 +2225,37 @@ class IdentifiedPaymentsRepository:
                 if customer_id:
                     payment.customer_id = customer_id
                     session.add(payment)
+                    
+    def exist_payment_in_identified_payments(self, session, payment):
+        payment_amount = str(Decimal(payment.total_amount)) if payment.total_amount else ""
+
+        if isinstance(payment.payment_date, str):
+            try:
+                payment_date = datetime.strptime(payment.payment_date, "%Y-%m-%d %H:%M:%S").date()
+            except ValueError:
+                try:
+                    payment_date = datetime.strptime(payment.payment_date, "%Y-%m-%d").date()
+                except ValueError:
+                    logger.error(f"Formato de fecha inválido: {payment.payment_date}")
+                    return []
+        elif isinstance(payment.payment_date, datetime):
+            payment_date = payment.payment_date.date()
+        else:
+            payment_date = payment.payment_date
+
+        reference = payment.description.strip() if payment.description else ""
+        bank_account = payment.bank_account.strip() if payment.bank_account else ""
+
+        query = select(IdentifiedPayments).where(
+            and_(
+                IdentifiedPayments.payment_amount == payment_amount,
+                func.date(IdentifiedPayments.payment_date) == payment_date,
+                IdentifiedPayments.reference == reference,
+                IdentifiedPayments.bank_account == bank_account,
+            )
+        )
+
+        result = session.execute(query).scalars().all()
+
+        return result
 

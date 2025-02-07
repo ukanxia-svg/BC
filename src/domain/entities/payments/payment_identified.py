@@ -11,7 +11,7 @@ class IdentifiedPayments(ModelBase, table=True):
     __primary_key_name__ = "identified_payment_id"
     identified_payment_id: uuid.UUID = Field(primary_key=True, default=None)
     week: Optional[str] = Field(default=None)
-    payment_date: Optional[datetime.datetime] = Field(default=None)
+    payment_date: Optional[datetime.date] = Field(default=None)
     customer_short_name: Optional[str] = Field(default=None)
     customer_name: Optional[str] = Field(default=None)
     exchange_rate: Optional[int] = Field(default=None)
