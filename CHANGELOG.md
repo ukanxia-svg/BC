@@ -1,3 +1,14 @@
+## 0.147.3 (2025-02-07)
+
+### Fix
+
+- **relacion-cfdi**: se quitan los documentos relacionados en notas de crédito
+- **ieps-y-exento**: Cuando es exento, ieps debe decir tasa
+
+### Refactor
+
+- **query-de-listado-de-notas**: se refactoriza la query del listado de las notas
+
 ## 0.147.2 (2025-02-07)
 
 ### Fix
