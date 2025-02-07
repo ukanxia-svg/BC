@@ -36,7 +36,7 @@ from domain.entities.payments.bank_deposit import BankDeposit
 from domain.entities.catalogs.cat_banking_institutions import CatBankingInstitution
 from domain.entities.payments.payment_bank_deposit import PaymentBankDeposit
 from domain.entities.catalogs.cat_concept_payment import ConceptPayment
-from datetime import datetime
+from datetime import datetime, timedelta
 from sqlalchemy import MetaData, Table, alias
 from domain.entities.filter import FilterPaymentInvoice
 from domain.utils.data_sanitization_utils import formattedStartEndDate
@@ -2245,6 +2245,8 @@ class IdentifiedPaymentsRepository:
 
         reference = payment.description.strip() if payment.description else ""
         bank_account = payment.bank_account.strip() if payment.bank_account else ""
+        
+        one_week_ago = datetime.now() - timedelta(weeks=1)
 
         query = select(IdentifiedPayments).where(
             and_(
@@ -2252,6 +2254,7 @@ class IdentifiedPaymentsRepository:
                 func.date(IdentifiedPayments.payment_date) == payment_date,
                 IdentifiedPayments.reference == reference,
                 IdentifiedPayments.bank_account == bank_account,
+                IdentifiedPayments.created_at >= one_week_ago
             )
         )
 
