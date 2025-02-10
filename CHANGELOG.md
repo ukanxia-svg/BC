@@ -1,3 +1,15 @@
+## 0.147.6 (2025-02-10)
+
+### Fix
+
+- **uuid_postmark-mayusculas-en-invoices-list-y-credit_note-search**: =)
+
+## 0.147.5 (2025-02-10)
+
+### Fix
+
+- **cc**: cc
+
 ## 0.147.4 (2025-02-10)
 
 ### Fix
