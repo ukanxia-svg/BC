@@ -464,7 +464,6 @@ class CreditNoteRepository:
             "has_prev": pagination.has_prev,
             "data": credit_note_list if credit_note_list else []
         }
-
         return result
             
 
