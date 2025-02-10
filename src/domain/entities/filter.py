@@ -6,6 +6,7 @@ import datetime
 from domain.entities.catalogs.cat_object import CatObjects
 from domain.entities.catalogs.cat_status import CatStatus
 from domain.entities.base_entity import ModelBase
+from domain.entities.catalogs.object_status import ObjectStatus
 from domain.entities.companies.company import CompanyNames, CompanyNamesRegimen
 
 
@@ -226,8 +227,7 @@ class FilterPaymentReceipt(BaseModel):
 
 class ObjectStatusFilter(ModelBase):
     cat_object: CatObjects = Field(default=None)
-    status: List[CatStatus] = []
-    object_status_ids: List[str] = []
+    object_status: List[ObjectStatus] = []
 
 class CompanyNameWithRegimen(ModelBase):
     company_name: CompanyNames = Field(default=None)
