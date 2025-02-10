@@ -1,3 +1,10 @@
+## 0.148.0 (2025-02-10)
+
+### Feat
+
+- **documentos-relacionados**: Se agrega el formatted_folio de las notas relacionas a la nota en la query
+- **documentos-repacionados**: Se agregan los documentos relacionados en la query del listado de notas
+
 ## 0.147.6 (2025-02-10)
 
 ### Fix
