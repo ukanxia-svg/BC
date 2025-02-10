@@ -27,7 +27,7 @@ from domain.entities.invoice.invoices import Invoices
 from domain.entities.credit.credit import CreditNoteFixedData, CreditNoteInvoice
 from domain.entities.catalogs.cat_tiporelacion_sat import CatTiporelacionSat
 from domain.entities.credit.tiporelacion_document_type import TiporelacionDocumentType
-from sqlmodel import select, func, and_
+from sqlmodel import select, func, and_, String
 from datetime import datetime
 from domain.entities.catalogs.cat_moneda_sat import CatMonedaSat
 from domain.utils.constants import TZ
@@ -90,7 +90,7 @@ class CreditNoteRepository:
                 CreditNote.iva_amount_withheld,
                 CreditNoteDetail.ieps_amount,
                 ElectronicPostmark.tracking_folio,
-                ElectronicPostmark.uuid_postmark,
+                func.upper(func.cast(ElectronicPostmark.uuid_postmark, String)).label("uuid_postmark"),
                 ElectronicPostmark.postmark_date,
                 ElectronicPostmark.document_name,
                 ElectronicPostmark.error,
