@@ -1,3 +1,52 @@
+## 0.147.3 (2025-02-07)
+
+### Fix
+
+- **relacion-cfdi**: se quitan los documentos relacionados en notas de crédito
+- **ieps-y-exento**: Cuando es exento, ieps debe decir tasa
+
+### Refactor
+
+- **query-de-listado-de-notas**: se refactoriza la query del listado de las notas
+
+## 0.147.2 (2025-02-07)
+
+### Fix
+
+- **ajuste-en-CC**: ajuste CC
+
+## 0.147.1 (2025-02-05)
+
+### Fix
+
+- se corrige nombres y se agregan datos en el evento invoice detail
+
+## 0.147.0 (2025-02-05)
+
+### Feat
+
+- **Se-sube-los-cambios-de-date_cancel-y-sent_date-cancel**: =)
+- **Avances-de-date-cancel**: =)
+- **Se-guarda-avances-de-la-fecha-de-cancelacion**: =)
+
+## 0.146.0 (2025-02-05)
+
+### Feat
+
+- **cfdis_related**: Se agrega a la query cfdis_related
+- **cfdis_related**: se manda en la query cfdis_related
+- **uuid**: se agrega uuid_postmark a la query de las notas que se van a relacioner
+
+### Fix
+
+- **espacio**: se quita espacio
+
+## 0.145.7 (2025-02-04)
+
+### Fix
+
+- **CU_Domain-Event-Object-Payment_SAMP**: Se añade el cambio el los dominios de eventos de pagos
+
 ## 0.145.6 (2025-01-31)
 
 ### Fix
