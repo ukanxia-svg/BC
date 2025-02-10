@@ -1,3 +1,9 @@
+## 0.147.4 (2025-02-10)
+
+### Fix
+
+- **ajuste-cost_center**: ajuste cost center
+
 ## 0.147.3 (2025-02-07)
 
 ### Fix
