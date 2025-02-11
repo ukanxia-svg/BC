@@ -46,3 +46,4 @@ egg-info/
 htmlcov/
 
 src/infrastructure/session_manager.py
+.pre-commit-config.yaml
