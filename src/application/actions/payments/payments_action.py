@@ -70,6 +70,7 @@ from domain.utils.responses import ResponseInvoice, ResponsePayment, Pagination
 from domain.utils.validations_requests import (
     parse_request_create_payment_invoice,
     parse_request_payment_invoice_list,
+    is_within_amount_range,
 )
 from domain.repositories.payments.payments import BankDepositRepository
 import pendulum
@@ -2676,7 +2677,54 @@ def generate_payment_invoice_proposal(data, context):
             identified_payments = IdentifiedPaymentsRepository(session)
             filters = FilterBilling(**data)
             
-            identified_payments_list = identified_payments.get_payment_invoice_proposal(filters)
-            return Ok(identified_payments_list)
+            proposals = identified_payments.get_payment_invoice_proposal(filters)
+
+            payments = sorted(proposals, key=lambda p: p.payment_amount or Decimal(0))
+            invoices = sorted(proposals, key=lambda p: p.invoice_amount or Decimal(0))
+
+            proposal_data = []
+            invoice_used = set()
+
+            for payment in payments:
+                for invoice in invoices:
+                    if invoice.invoice_id in invoice_used:
+                        continue 
+
+                    if (
+                        payment.payment_tax_id == invoice.invoice_tax_id
+                        and is_within_amount_range(payment.payment_amount, invoice.invoice_amount)
+                    ):
+                        proposal_data.append({
+                            "payment_id": payment.payment_id,
+                            "payment_date": payment.payment_date.strftime("%Y-%m-%d"),
+                            "reference_bankfeed": payment.reference_bankfeed,
+                            "financial_expense": payment.financial_expense,
+                            "customer_id": payment.customer_id,
+                            "customer_short_name": payment.customer_short_name,
+                            "customer_name": payment.customer_name,
+                            "company_id": payment.company_id,
+                            "payment_amount": payment.payment_amount or Decimal(0),
+                            "payment_tax_id": payment.payment_tax_id,
+                            "forma_pago": payment.forma_pago,
+                            "moneda": payment.moneda,
+                            "banking_institution": payment.banking_institution,
+                            "invoice_id": invoice.invoice_id,
+                            "folio": invoice.folio,
+                            "date_invoice": invoice.date_invoice.strftime("%Y-%m-%d"),
+                            "invoice_amount": invoice.invoice_amount or Decimal(0),
+                            "invoice_subtotal": invoice.invoice_subtotal or Decimal(0),
+                            "invoice_tax_id": invoice.invoice_tax_id
+                        })
+
+                        invoice_used.add(invoice.invoice_id) 
+                        break 
+
+            return Ok({
+                "total_results": len(proposal_data),
+                "page": filters.page,
+                "max_rows": filters.max_rows,
+                "data": proposal_data
+            })
     except Exception as e:
         return Err(f"{e}")
+

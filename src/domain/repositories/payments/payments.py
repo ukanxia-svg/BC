@@ -2343,42 +2343,4 @@ class IdentifiedPaymentsRepository:
 
         proposal_query = proposal_query.limit(max_rows).offset((page - 1) * max_rows)
 
-        proposals = self.session.execute(proposal_query).fetchall()
-
-        if not proposals:
-            return {"total_results": 0, "page": page, "max_rows": max_rows, "data": []}
-
-        proposal_data = [
-            {
-                "payment_id": p.payment_id,
-                "payment_date": p.payment_date.strftime("%Y-%m-%d"),
-                "reference_bankfeed": p.reference_bankfeed,
-                "financial_expense": p.financial_expense,
-                "customer_id": p.customer_id,
-                "customer_short_name": p.customer_short_name,
-                "customer_name": p.customer_name,
-                "company_id": p.company_id,
-                "payment_amount": p.payment_amount or Decimal(0),
-                "payment_tax_id": p.payment_tax_id,
-                "forma_pago": p.forma_pago,
-                "moneda": p.moneda,
-                "banking_institution": p.banking_institution,
-                "invoice_id": p.invoice_id,
-                "folio": p.folio,
-                "date_invoice": p.date_invoice.strftime("%Y-%m-%d"),
-                "invoice_amount": p.invoice_amount or Decimal(0),
-                "invoice_subtotal": p.invoice_subtotal or Decimal(0),
-                "invoice_tax_id": p.invoice_tax_id
-            }
-            for p in proposals
-            if p.payment_tax_id == p.invoice_tax_id
-        ]
-
-        return {
-            "total_results": len(proposal_data),
-            "page": page,
-            "max_rows": max_rows,
-            "data": proposal_data
-        }
-
-
+        return self.session.execute(proposal_query).fetchall()
