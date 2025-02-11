@@ -81,7 +81,7 @@ def update_object(information, context):
             )
 
             incoming_ids = {status.object_status_id for status in incoming_data_relation}
-            existing_ids = {status.object_status_id for status in existing_data_relation}
+            existing_ids = {str(status.object_status_id) for status in existing_data_relation}
 
             new_statuses = incoming_ids - existing_ids
             removed_statuses = existing_ids - incoming_ids
@@ -90,10 +90,13 @@ def update_object(information, context):
                     object_status_repository.object_status_add(object_status)
 
             for object_status in existing_data_relation:
-                if object_status.object_status_id in removed_statuses:
-                    object_status_repository.query(
-                        delete(ObjectStatus).where(ObjectStatus.object_status_id == object_status.object_status_id)
-                    )
+                if str(object_status.object_status_id) in removed_statuses:
+                    try:
+                        object_status_repository.query(
+                            delete(ObjectStatus).where(ObjectStatus.object_status_id == object_status.object_status_id)
+                        )
+                    except Exception as e:
+                        logger.error(f"request_id : {context.get('request_id')} - Error: ObjectStatus Update: no se puede eliminar el object_status_id {object_status.object_status_id}")
     
             response = 'Cat_Object updated successfully'
             logger.info(f"request_id : {context.get('request_id')} - sending message: SUCCESS: {response}")
