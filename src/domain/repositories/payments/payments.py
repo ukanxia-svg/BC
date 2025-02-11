@@ -2298,6 +2298,7 @@ class IdentifiedPaymentsRepository:
                 Customers.name.label("customer_name"),
                 Payment.company_id,
                 Payment.total_amount.label("payment_amount"),
+                Payment.cat_tax_id.label("payment_tax_id"),
                 CatFormaPagoSat.name.label("forma_pago"),
                 CatMonedaSat.name.label("moneda"),
                 CatBankingInstitution.name.label("banking_institution"),
@@ -2305,7 +2306,8 @@ class IdentifiedPaymentsRepository:
                 InvoiceFixData.formatted_folio.label("folio"),
                 Invoice.date_invoice,
                 Invoice.total.label("invoice_amount"),
-                Invoice.subtotal.label("invoice_subtotal")
+                Invoice.subtotal.label("invoice_subtotal"),
+                Invoice.iva_cat_taxes_id.label("invoice_tax_id")
             )
             .join(CatFormaPagoSat, Payment.cat_formapago_sat_id == CatFormaPagoSat.cat_formapago_sat_id, isouter=True)
             .join(CatMonedaSat, Payment.cat_moneda_sat_id == CatMonedaSat.cat_moneda_sat_id, isouter=True)
@@ -2357,6 +2359,7 @@ class IdentifiedPaymentsRepository:
                 "customer_name": p.customer_name,
                 "company_id": p.company_id,
                 "payment_amount": p.payment_amount or Decimal(0),
+                "payment_tax_id": p.payment_tax_id,
                 "forma_pago": p.forma_pago,
                 "moneda": p.moneda,
                 "banking_institution": p.banking_institution,
@@ -2364,9 +2367,11 @@ class IdentifiedPaymentsRepository:
                 "folio": p.folio,
                 "date_invoice": p.date_invoice.strftime("%Y-%m-%d"),
                 "invoice_amount": p.invoice_amount or Decimal(0),
-                "invoice_subtotal": p.invoice_subtotal or Decimal(0)
+                "invoice_subtotal": p.invoice_subtotal or Decimal(0),
+                "invoice_tax_id": p.invoice_tax_id
             }
             for p in proposals
+            if p.payment_tax_id == p.invoice_tax_id
         ]
 
         return {
@@ -2375,4 +2380,5 @@ class IdentifiedPaymentsRepository:
             "max_rows": max_rows,
             "data": proposal_data
         }
+
 
