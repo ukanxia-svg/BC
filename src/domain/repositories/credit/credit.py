@@ -68,10 +68,10 @@ class CreditNoteRepository:
         
         related_credit_note_fixdata = (
             select(
-                CfdisRelationship.document_id.label("credit_note_id"),
-                func.string_agg(CreditNoteFixedData.formatted_folio, ", ").label("related_documents"),
+                CfdisRelationship.document_id.label("credit_note_id_2"),
+                func.string_agg(func.coalesce(CreditNoteFixedData.formatted_folio, 'SIN FOLIO'), ", ").label("related_documents"),
             )
-            .join(CreditNoteFixedData, CfdisRelationship.related_document_id == CreditNoteFixedData.credit_note_id)
+            .outerjoin(CreditNoteFixedData, CfdisRelationship.related_document_id == CreditNoteFixedData.credit_note_id)
             .group_by(CfdisRelationship.document_id)
         ).subquery()
         
@@ -123,7 +123,7 @@ class CreditNoteRepository:
             .join(CreditNoteInvoice, CreditNote.credit_note_id == CreditNoteInvoice.credit_note_id)
             .join(InvoiceFixData, CreditNoteInvoice.invoice_id == InvoiceFixData.invoice_id)
             .join(CfdisRelationship, CreditNote.credit_note_id == CfdisRelationship.document_id)
-            .join(related_credit_note_fixdata, related_credit_note_fixdata.c.credit_note_id == CreditNote.credit_note_id, isouter=True)
+            .join(related_credit_note_fixdata, related_credit_note_fixdata.c.credit_note_id_2 == CreditNote.credit_note_id, isouter=True)
             .join(ElectronicPostmark, 
                 (CreditNote.credit_note_id == ElectronicPostmark.cfdi_id) &
                 (CreditNote.cat_document_type_id == document_type),
