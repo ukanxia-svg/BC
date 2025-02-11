@@ -36,7 +36,7 @@ from domain.entities.payments.bank_deposit import BankDeposit
 from domain.entities.catalogs.cat_banking_institutions import CatBankingInstitution
 from domain.entities.payments.payment_bank_deposit import PaymentBankDeposit
 from domain.entities.catalogs.cat_concept_payment import ConceptPayment
-from datetime import datetime, timedelta
+from datetime import datetime, time, timedelta
 from sqlalchemy import MetaData, Table, alias
 from domain.entities.filter import FilterPaymentInvoice
 from domain.utils.data_sanitization_utils import formattedStartEndDate
@@ -46,7 +46,7 @@ import logging
 from domain.utils.constants import MAX_ROWS, TZ, WITHOUT_FOLIO, WITHOUT_CONTRACT, SOCIETY_DEFAULT
 from sqlalchemy import Boolean
 from domain.utils.responses import PaginationTest
-from domain.utils.status_enums import Facturas, Generico, Pagos
+from domain.utils.status_enums import Facturas, Generico, Pagos, PagosCopan
 from domain.utils.response_message import ErrorMessage
 from uuid_extensions import uuid7
 
@@ -2261,4 +2261,120 @@ class IdentifiedPaymentsRepository:
         result = session.execute(query).scalars().all()
 
         return result
+
+    def get_payment_invoice_proposal(self, filters):
+        PAYMENT_STATUSES = [
+            PagosCopan.CREADO.value,
+            PagosCopan.SIN_APLICAR.value,
+        ]
+        INVOICE_STATUS = Facturas.PENDIENTE_DE_PAGO.value
+        
+        SUBSIDIARY_NACIONAL = Subsidiaries.NACIONAL.value
+
+        customers_ids = filters.customers_ids or []
+        company_ids = filters.company_ids or []
+        fecha_inicial = filters.date_init
+        fecha_final = filters.date_end
+        max_rows = filters.max_rows or 50
+        page = filters.page or 1
+
+        today = datetime.today().date()
+        fecha_inicial = datetime.strptime(fecha_inicial, "%Y-%m-%d").date() if fecha_inicial else None
+        fecha_final = datetime.strptime(fecha_final, "%Y-%m-%d").date() if fecha_final else None
+
+        if fecha_inicial and fecha_final and fecha_final < fecha_inicial:
+            return {
+                "error": "El rango de fechas es inválido: la fecha final no puede ser menor que la fecha inicial."
+            }
+
+        proposal_query = (
+            select(
+                Payment.payment_id,
+                Payment.payment_date,
+                Payment.reference_bankfeed,
+                Payment.financial_expense,
+                Payment.customer_id,
+                Customers.short_name.label("customer_short_name"),
+                Customers.name.label("customer_name"),
+                Payment.company_id,
+                Payment.total_amount.label("payment_amount"),
+                CatFormaPagoSat.name.label("forma_pago"),
+                CatMonedaSat.name.label("moneda"),
+                CatBankingInstitution.name.label("banking_institution"),
+                Invoice.invoice_id,
+                InvoiceFixData.formatted_folio.label("folio"),
+                Invoice.date_invoice,
+                Invoice.total.label("invoice_amount"),
+                Invoice.subtotal.label("invoice_subtotal"),
+                (Invoice.total - Payment.total_amount).label("remaining_amount"),
+            )
+            .join(CatFormaPagoSat, Payment.cat_formapago_sat_id == CatFormaPagoSat.cat_formapago_sat_id, isouter=True)
+            .join(CatMonedaSat, Payment.cat_moneda_sat_id == CatMonedaSat.cat_moneda_sat_id, isouter=True)
+            .join(Customers, Payment.customer_id == Customers.customer_id, isouter=True)
+            .join(CatBankingInstitution, Payment.cat_banking_institution_id == CatBankingInstitution.cat_banking_institution_id, isouter=True)
+            .join(Invoice, and_(
+                Payment.customer_id == Invoice.customer_id,
+                Payment.company_id == Invoice.company_id
+            ))
+            .join(InvoiceFixData, Invoice.invoice_id == InvoiceFixData.invoice_id, isouter=True)
+            .where(Payment.object_status_id.in_(PAYMENT_STATUSES))
+            .where(Payment.subsidiary_id == SUBSIDIARY_NACIONAL)
+            .where(Invoice.subsidiary_id == SUBSIDIARY_NACIONAL)
+            .where(Invoice.object_status_id == INVOICE_STATUS)
+        )
+
+        if fecha_inicial and fecha_final:
+            if fecha_inicial == fecha_final:
+                start_datetime = datetime.combine(fecha_inicial, time.min) 
+                end_datetime = datetime.combine(fecha_final, time.max)
+                proposal_query = proposal_query.where(Payment.payment_date.between(start_datetime, end_datetime))
+            else:
+                proposal_query = proposal_query.where(Payment.payment_date.between(fecha_inicial, fecha_final))
+        elif fecha_inicial:
+            proposal_query = proposal_query.where(Payment.payment_date.between(fecha_inicial, today))
+        elif fecha_final:
+            proposal_query = proposal_query.where(Payment.payment_date.between(datetime(2000, 1, 1).date(), fecha_final))
+
+        if customers_ids:
+            proposal_query = proposal_query.where(Payment.customer_id.in_(customers_ids))
+        if company_ids:
+            proposal_query = proposal_query.where(Payment.company_id.in_(company_ids))
+
+        proposal_query = proposal_query.limit(max_rows).offset((page - 1) * max_rows)
+
+        proposals = self.session.execute(proposal_query).fetchall()
+
+        if not proposals:
+            return {"total_results": 0, "page": page, "max_rows": max_rows, "data": []}
+
+        proposal_data = [
+            {
+                "payment_id": p.payment_id,
+                "payment_date": p.payment_date.strftime("%Y-%m-%d"),
+                "reference_bankfeed": p.reference_bankfeed,
+                "financial_expense": p.financial_expense,
+                "customer_id": p.customer_id,
+                "customer_short_name": p.customer_short_name,
+                "customer_name": p.customer_name,
+                "company_id": p.company_id,
+                "payment_amount": p.payment_amount or Decimal(0),
+                "forma_pago": p.forma_pago,
+                "moneda": p.moneda,
+                "banking_institution": p.banking_institution,
+                "invoice_id": p.invoice_id,
+                "folio": p.folio,
+                "date_invoice": p.date_invoice.strftime("%Y-%m-%d"),
+                "invoice_amount": p.invoice_amount or Decimal(0),
+                "invoice_subtotal": p.invoice_subtotal or Decimal(0),
+                "remaining_amount": p.remaining_amount or Decimal(0)
+            }
+            for p in proposals
+        ]
+
+        return {
+            "total_results": len(proposal_data),
+            "page": page,
+            "max_rows": max_rows,
+            "data": proposal_data
+        }
 

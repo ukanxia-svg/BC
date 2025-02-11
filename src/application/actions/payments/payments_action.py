@@ -2667,3 +2667,16 @@ def create_identified_payments(data, context):
             return Ok({"status": OkMessage.SUCCESSFUL_OPERATION.name})        
     except Exception as e:
         return Err(f"{e}")
+    
+@register_action("billing-collect.identified-payments.list.in")
+def generate_payment_invoice_proposal(data, context):
+    try:
+        session = SessionManager().session
+        with session.begin():
+            identified_payments = IdentifiedPaymentsRepository(session)
+            filters = FilterBilling(**data)
+            
+            identified_payments_list = identified_payments.get_payment_invoice_proposal(filters)
+            return Ok(identified_payments_list)
+    except Exception as e:
+        return Err(f"{e}")
