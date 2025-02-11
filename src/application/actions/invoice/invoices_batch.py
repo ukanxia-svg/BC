@@ -738,6 +738,8 @@ def dataInvoices(context, row, new_row):
                         metodoPago_data.cat_metodopago_sat_id
                     )
                     new_row["metodo_pago_value"] = metodoPago_data.short_name
+                if row.get("metodopago_short_name") == "PPD":
+                    row["formapago_sat"] = "99"
             if row.get("formapago_sat"):
                 formaPago_data = cat_repository.get_formapago_data_by_formapago_sat(
                     row["formapago_sat"]
