@@ -1,3 +1,13 @@
+## 0.148.1 (2025-02-11)
+
+### Fix
+
+- Validacion forma de pago 99 con metodo pago PDD
+- agregar archivo pre-commit a gitignore
+- pre-commit
+- correccion en tipo de proceso de detalle
+- correcion mensaje
+
 ## 0.148.0 (2025-02-10)
 
 ### Feat
