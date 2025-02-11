@@ -3,7 +3,7 @@ import logging
 import pendulum
 from result import Err, Ok
 from datetime import datetime
-from sqlmodel import and_, select, func
+from sqlmodel import and_, select, func, String
 from sqlalchemy.orm import aliased
 from sqlalchemy import Table, MetaData, case, cast, String, extract, literal, update
 from domain.entities.addendas.addendas import RegistersAddendasDetails, RegistersAddendasHeaders
@@ -750,7 +750,7 @@ class  InvoiceRepository(BaseRepository):
                 CatRegimenfiscalSat.name.label("regimen_fiscal"),
                 CatRegimenfiscalSat.regimenfiscal_sat,
                 ElectronicPostmark.document_name,
-                ElectronicPostmark.uuid_postmark,
+                func.upper(func.cast(ElectronicPostmark.uuid_postmark, String)).label("uuid_postmark"),
                 ElectronicPostmark.tracking_folio,
                 ElectronicPostmark.error,
                 ElectronicPostmark.postmark_date,

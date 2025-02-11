@@ -32,7 +32,7 @@ class InvoiceDetails(ModelBase, table=True):
     objeto_impuesto: str = Field(default=None)
     discount: str = Field(default='0')
     numero_identificacion: str = Field(default='0')
-    cost_center: str = Field(default='0')
+    cost_center: str = Field(default=None)
 
     invoice_data_detail: "Invoices" = Relationship(back_populates="link_invoices_detail")
     productos_servicios: "CatProductosServiciosSat" = Relationship(back_populates="link_productos_servicios")
