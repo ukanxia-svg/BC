@@ -85,6 +85,7 @@ def update_object(information, context):
 
             new_statuses = incoming_ids - existing_ids
             removed_statuses = existing_ids - incoming_ids
+            
             for object_status in incoming_data_relation:
                 if object_status.object_status_id in new_statuses:
                     object_status_repository.object_status_add(object_status)
