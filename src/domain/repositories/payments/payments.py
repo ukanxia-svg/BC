@@ -2305,8 +2305,7 @@ class IdentifiedPaymentsRepository:
                 InvoiceFixData.formatted_folio.label("folio"),
                 Invoice.date_invoice,
                 Invoice.total.label("invoice_amount"),
-                Invoice.subtotal.label("invoice_subtotal"),
-                (Invoice.total - Payment.total_amount).label("remaining_amount"),
+                Invoice.subtotal.label("invoice_subtotal")
             )
             .join(CatFormaPagoSat, Payment.cat_formapago_sat_id == CatFormaPagoSat.cat_formapago_sat_id, isouter=True)
             .join(CatMonedaSat, Payment.cat_moneda_sat_id == CatMonedaSat.cat_moneda_sat_id, isouter=True)
@@ -2365,8 +2364,7 @@ class IdentifiedPaymentsRepository:
                 "folio": p.folio,
                 "date_invoice": p.date_invoice.strftime("%Y-%m-%d"),
                 "invoice_amount": p.invoice_amount or Decimal(0),
-                "invoice_subtotal": p.invoice_subtotal or Decimal(0),
-                "remaining_amount": p.remaining_amount or Decimal(0)
+                "invoice_subtotal": p.invoice_subtotal or Decimal(0)
             }
             for p in proposals
         ]
