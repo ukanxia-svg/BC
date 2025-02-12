@@ -1,3 +1,9 @@
+## 0.148.3 (2025-02-12)
+
+### Fix
+
+- **ajuste-guardado-de-concepto**: ajuste guardado concepto
+
 ## 0.148.2 (2025-02-12)
 
 ### Fix
