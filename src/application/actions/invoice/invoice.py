@@ -943,8 +943,6 @@ def invoices_details_insert(
                 cost_center=details.get("cost_center", None)
             )
             
-            repository.insert(detail)
-            
             if details.get("flight_plan"):
                 flight_plane_create(
                     details.get("flight_plan"),
@@ -956,6 +954,7 @@ def invoices_details_insert(
                     session_manager
                 )
 
+            repository.insert(detail)
             a_cuenta_terceros = details.get("invoice_cuenta_terceros")
 
             if(details.get("registers_addendas_details")):
