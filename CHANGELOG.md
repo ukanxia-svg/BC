@@ -1,3 +1,9 @@
+## 0.148.5 (2025-02-12)
+
+### Fix
+
+- **Se-subió-el-fix-del-error-settled_amount-al-actualizar-los-contratos-que-vienen-de-negotiation**: =)
+
 ## 0.148.4 (2025-02-12)
 
 ### Fix
