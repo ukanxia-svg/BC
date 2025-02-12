@@ -32,11 +32,11 @@ def round_up(number, decimals=2):
     factor = Decimal(f'1.{"0" * decimals}')
     return float(Decimal(str(number)).quantize(factor, rounding=ROUND_UP))
 
-def round_up_total_sat(numero):
+def redondeo_sat(numero):
     valor_decimal = Decimal(str(numero))  
     return float(valor_decimal.quantize(Decimal('0.01'), rounding=ROUND_HALF_UP))
 
-def redondeo_sat(valor):    
+def round_up_total_sat(valor):    
     valor_str = f"{valor:.6f}"  
     entero, decimales = valor_str.split(".")
     
