@@ -101,7 +101,10 @@ class PagosCopan(Enum):
         "018ef37d-b626-7c71-8915-1a834a5cdcc0",
         "TOTALMENTE TRANSFERIDO",
     )
-    UNA_SOLA_EXHIBICION = ("0190602d-88a2-7c03-b81f-3cd79c6b84e2", "UNA_SOLA_EXHIBICION")
+    UNA_SOLA_EXHIBICION = (
+        "0190602d-88a2-7c03-b81f-3cd79c6b84e2",
+        "UNA_SOLA_EXHIBICION",
+    )
 
     def __new__(cls, id, descripcion):
         obj = object.__new__(cls)
@@ -156,6 +159,9 @@ class DocumentTypes(Enum):
     RECIBO = "019051c3-b390-706d-a25f-29a45cca9203"
     PAGO = "019051c3-b390-7982-b6e0-2707a9a42fc1"
     DOC_CANCEL = "019051c3-b390-79b9-87b8-ef32955ef5e8"
+    CARGO_DIVERSO = "019051c3-b390-7fef-a84c-78e713820deb"
+    COMPLEMENTO_IVA = "019051c3-b390-787b-a954-d7f8f3cec33f"
+    N_CREDITO_SOCIO = "019051c3-b390-7a2d-a73c-088417e62314"
 
     def __new__(cls, id):
         obj = object.__new__(cls)
@@ -244,6 +250,7 @@ class CustomerAddressStatus(Enum):
         obj.descripcion = descripcion
         return obj
 
+
 @unique
 class Taxes(Enum):
     EXENTO = ("01905718-6b15-74a1-af21-3b40e607b4dd", "EXENTO")
@@ -257,7 +264,8 @@ class Taxes(Enum):
         obj._value_ = id
         obj.descripcion = descripcion
         return obj
-    
+
+
 @unique
 class FormaPago(Enum):
     def __new__(cls, id, descripcion):
@@ -265,10 +273,12 @@ class FormaPago(Enum):
         obj._value_ = id
         obj.descripcion = descripcion
         return obj
-    
+
     POR_DEFINIR = ("01905bd5-9693-7816-a1e3-21afa99842f8", "POR DEFINIR")
 
-rfc_public = ('XAXX010101000', 'XEXX010101000')
+
+rfc_public = ("XAXX010101000", "XEXX010101000")
+
 
 @unique
 class StatusContracts(Enum):
@@ -279,17 +289,22 @@ class StatusContracts(Enum):
         obj._value_ = id
         obj.descripcion = descripcion
         return obj
-    
+
+
 @unique
 class Usocfdi(Enum):
-    SIN_EFECTOS_FISCALES = ("01905be0-bdf1-76f1-87dc-07ff4d8ab268", "SIN_EFECTOS_FISCALES")
+    SIN_EFECTOS_FISCALES = (
+        "01905be0-bdf1-76f1-87dc-07ff4d8ab268",
+        "SIN_EFECTOS_FISCALES",
+    )
 
     def __new__(cls, id, descripcion):
         obj = object.__new__(cls)
         obj._value_ = id
         obj.descripcion = descripcion
         return obj
-    
+
+
 @unique
 class receivableReserva(Enum):
     INCOBRABLE_RESERVA = ("24d17603-5c4e-7de5-7063-951b400a0688", "INCOBRABLE_RESERVA")
