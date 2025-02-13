@@ -394,7 +394,7 @@ def negotiation_contract_update(data, context):
             "contract_amount": contract["amount"],
             "invoiced_amount": contract["invoiced_amount"],
             "payment_amount": contract["payed_amount"],
-            "settled_amount": contract["settled_amount"],
+            "settled_amount": contract.get("settled_amount", None),
             "updated_by": data.get('updated_by', usuario),
             "updated_at": data.get('updated_at', creation_date),
         })
