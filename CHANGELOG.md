@@ -1,3 +1,37 @@
+## 0.148.5 (2025-02-12)
+
+### Fix
+
+- **Se-subió-el-fix-del-error-settled_amount-al-actualizar-los-contratos-que-vienen-de-negotiation**: =)
+
+## 0.148.4 (2025-02-12)
+
+### Fix
+
+- **ajuste-sansa**: ajuste sansa
+
+## 0.148.3 (2025-02-12)
+
+### Fix
+
+- **ajuste-guardado-de-concepto**: ajuste guardado concepto
+
+## 0.148.2 (2025-02-12)
+
+### Fix
+
+- **sansa-ajuste**: sansa ajuste
+
+## 0.148.1 (2025-02-11)
+
+### Fix
+
+- Validacion forma de pago 99 con metodo pago PDD
+- agregar archivo pre-commit a gitignore
+- pre-commit
+- correccion en tipo de proceso de detalle
+- correcion mensaje
+
 ## 0.148.0 (2025-02-10)
 
 ### Feat
