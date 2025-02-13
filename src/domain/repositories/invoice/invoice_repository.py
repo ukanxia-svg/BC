@@ -1409,7 +1409,10 @@ class  InvoiceRepository(BaseRepository):
                 
     def get_invoices_for_classification(self, filters: FilterBilling):
 
-        invoices_status = ['01905186-4fee-7300-89a0-3be98fa67dc8', '01905186-4ff0-755f-b7a7-91e0d83e8bcd']
+        invoices_status = [
+            '01905186-4fee-7300-89a0-3be98fa67dc8', 
+            '01905186-4ff0-755f-b7a7-91e0d83e8bcd'
+            ]
 
         cus_obj_est = aliased(ObjectStatus)
         inv_obj_est = aliased(ObjectStatus)
@@ -1424,39 +1427,71 @@ class  InvoiceRepository(BaseRepository):
                 Customers.name.label("customer"),
                 CustomerState.name.label("customer_status"),
                 Invoices.serial_number.label("serie"),
-                Invoices.invoice_id,
+                Invoices.invoice_id.label("document_id"),
                 Invoices.folio,
                 CatMonedaSat.name.label("currency"),
                 Invoices.total.label("amount"),
                 Invoices.days_antiquity,
-                Invoices.date_invoice,
+                Invoices.date_invoice.label("document_date"),
                 Invoices.date_maturity,
-                Invoices.object_status_id.label("invoice_status_id"),
-                InvoiceState.name.label("invoice_status"),
+                Invoices.object_status_id.label("doc_status_id"),
+                InvoiceState.name.label("doc_status"),
+                CustomerNames.customer_name,
                 ReceivableClasses.receivable_class_id,
                 ReceivableClasses.name.label("receivable_class")
             )
             .select_from(SharedCustomers)
-            .join(Customers, Customers.customer_id == SharedCustomers.customer_id)
-            .join(Subsidiaries, Subsidiaries.subsidiary_id == SharedCustomers.subsidiary_id)
-            .join(cus_obj_est, cus_obj_est.object_status_id == SharedCustomers.object_status_id)
+            .join(
+                Customers, Customers.customer_id == SharedCustomers.customer_id
+            )
+            .join(
+                Subsidiaries, 
+                Subsidiaries.subsidiary_id == SharedCustomers.subsidiary_id
+            )
+            .join(
+                cus_obj_est,
+                cus_obj_est.object_status_id == SharedCustomers.object_status_id
+            )
             .join(CustomerState, cus_obj_est.cat_status_id == CustomerState.cat_status_id)
             .join(Invoices, and_(
                 SharedCustomers.customer_id == Invoices.customer_id,
                 SharedCustomers.subsidiary_id == Invoices.subsidiary_id
             ))
-            .join(CatMonedaSat, Invoices.cat_moneda_sat_id == CatMonedaSat.cat_moneda_sat_id)
-            .join(inv_obj_est, inv_obj_est.object_status_id == Invoices.object_status_id)
-            .join(InvoiceState, inv_obj_est.cat_status_id == InvoiceState.cat_status_id)
-            .join(ReceivableClasses, Invoices.receivable_class_id == ReceivableClasses.receivable_class_id)
-            .where(Invoices.object_status_id.in_(invoices_status))
-            .where(CustomerState.cat_status_id.in_(['01905161-6f94-7e38-98ff-f0d5a55d4c72', '01905161-6f96-7dd0-8c52-b948a54d2188']))
-            .where(Invoices.receivable_class_id.in_(filters.cat_invoices_types_ids))
+            .join(
+                CatMonedaSat, 
+                Invoices.cat_moneda_sat_id == CatMonedaSat.cat_moneda_sat_id
+            )
+            .join(
+                inv_obj_est,
+                inv_obj_est.object_status_id == Invoices.object_status_id
+            )
+            .join(
+                InvoiceState,
+                inv_obj_est.cat_status_id == InvoiceState.cat_status_id
+            )
+            .join(
+                ReceivableClasses,
+                Invoices.receivable_class_id == ReceivableClasses.receivable_class_id
+            )
+            .join(
+                InvoiceFixData,
+                Invoices.invoice_id == InvoiceFixData.invoice_id, isouter=True
+            )
+            .join(
+                CustomerNames,
+                CustomerNames.customer_name_id == InvoiceFixData.customer_name_id,
+                isouter=True
+            )
             .distinct() 
         )
 
-        if filters.subsidiary_id:
-            query = query.where(SharedCustomers.subsidiary_id == filters.subsidiary_id)
+        if filters.object_status_ids:
+            query = query.where(Invoices.object_status_id.in_(filters.object_status_ids))
+        else:
+            query = query.where(Invoices.object_status_id.in_(invoices_status))
+        if filters.cat_invoices_types_ids:
+            query = query.where(CustomerState.cat_status_id.in_(['01905161-6f94-7e38-98ff-f0d5a55d4c72', '01905161-6f96-7dd0-8c52-b948a54d2188']))
+            query = query.where(Invoices.receivable_class_id.in_(filters.cat_invoices_types_ids))
         if filters.subsidiary_id:
             query = query.where(SharedCustomers.subsidiary_id == filters.subsidiary_id)
         if filters.customer_ids:
@@ -1476,19 +1511,55 @@ class  InvoiceRepository(BaseRepository):
                 func.date(Invoices.date_invoice).between(date_init, date_end)
             )
         if filters.folio_invoice_init:
-            query = query.filter(cast(Invoices.folio, String).like(f'%{filters.folio_invoice_init}%'))
+            query = query.filter(
+                cast(Invoices.folio, String).like(f'%{filters.folio_invoice_init}%')
+            )
+        if filters.amount_end:
+            initial = filters.amount_init if filters.amount_init else 0
+            query = query.where(
+                Invoices.total.between(initial, filters.amount_end)
+            )
         if filters.status:
             if int(filters.status):
                 query = query.where(SharedCustomers.object_status_id == '01905186-4fee-7af4-bb96-4383724d4f0e')
 
         subquery = query.subquery()
 
-        count_query = (select( subquery.c.invoice_status, func.count().label("count")))
+        count_query = (
+            select( subquery.c.doc_status.label("status"), 
+                func.count().label("count")
+            )
+        )
 
-        if len(filters.cat_invoices_types_ids) == 1:
-            count_query = (select( subquery.c.invoice_status.label("status"), func.count().label("count")).where(subquery.c.invoice_status_id.in_(invoices_status)).group_by(subquery.c.invoice_status))
-        else:
-            count_query = (select( subquery.c.receivable_class.label("status"), func.count().label("count")).where(subquery.c.receivable_class_id.in_(filters.cat_invoices_types_ids)).group_by(subquery.c.receivable_class))
+        if filters.cat_invoices_types_ids:
+            if len(filters.cat_invoices_types_ids) == 1:
+                count_query = (
+                    select( 
+                        subquery.c.doc_status.label("status"), 
+                        func.count().label("count")
+                    )
+                    .where(subquery.c.doc_status_id.in_(invoices_status))
+                    .group_by(subquery.c.doc_status)
+                )
+            else:
+                count_query = (
+                    select( 
+                        subquery.c.receivable_class.label("status"), 
+                        func.count().label("count")
+                    )
+                    .where(
+                        subquery.c.receivable_class_id.in_(filters.cat_invoices_types_ids)
+                    )
+                    .group_by(subquery.c.receivable_class)
+                )
+        elif filters.object_status_ids:
+            count_query = (
+                select(
+                    subquery.c.doc_status.label("status"), func.count().label("count")
+                )
+                .where(subquery.c.doc_status_id.in_(filters.object_status_ids))
+                .group_by(subquery.c.doc_status)
+            )
         
         results = self.session_manager.session.exec(count_query).all()
 
@@ -1520,7 +1591,7 @@ class  InvoiceRepository(BaseRepository):
             for item in invoices:
                 balance, total = InvoiceBalanceRepository(
                     self.session.session
-                ).calc_invoice_balance(item.get("invoice_id"))
+                ).calc_invoice_balance(item.get("document_id"))
 
                 # if balance is not None and balance > 0:
                 item["balance"] = balance
