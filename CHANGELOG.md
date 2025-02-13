@@ -1,3 +1,16 @@
+## 0.148.6 (2025-02-13)
+
+### Fix
+
+- se refactoriza el codigo de creacion y actualizacion de estatus y objetos
+- actualizacion de ds-protobus v4.21.3
+- se corrige el nombre de los eventos de business_line
+
+### Refactor
+
+- se refactoriza el codigo de creacion y actualizacion de estatus y objetos
+- Se refactorizan los metodos de creacion y actualizacion de object status (replcia de datos)
+
 ## 0.148.5 (2025-02-12)
 
 ### Fix
