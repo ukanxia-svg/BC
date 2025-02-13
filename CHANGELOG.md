@@ -1,3 +1,9 @@
+## 0.148.7 (2025-02-13)
+
+### Fix
+
+- **ajuste-decimales**: ajuste decimales
+
 ## 0.148.6 (2025-02-13)
 
 ### Fix
