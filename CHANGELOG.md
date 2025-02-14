@@ -1,3 +1,9 @@
+## 0.148.11 (2025-02-14)
+
+### Fix
+
+- **iva-exento**: se corrige validacion de iva exento en body del json de salida
+
 ## 0.148.10 (2025-02-14)
 
 ### Fix
