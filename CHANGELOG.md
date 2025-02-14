@@ -1,3 +1,9 @@
+## 0.148.12 (2025-02-14)
+
+### Fix
+
+- **ieps**: se quita validación de exento en ieps
+
 ## 0.148.11 (2025-02-14)
 
 ### Fix
