@@ -728,7 +728,7 @@ class CreditNoteRepository:
             query = query.where(CreditNote.object_status_id == filters.object_status_ids[int(filters.name)-1])
 
         pagination = PaginationTest(
-            session=self.session.session,
+            session=self.session_manager.session,
             query=query,
             page=int(filters.page),
             per_page=int(filters.max_rows),
@@ -743,7 +743,7 @@ class CreditNoteRepository:
         if len(credit_notes) > 0:
             for item in credit_notes:
                 balance, total = InvoiceBalanceRepository(
-                    self.session.session
+                    self.session_manager.session
                 ).calc_invoice_balance(item.get("document_id"))
 
                 # if balance is not None and balance > 0:
