@@ -15,7 +15,7 @@ class Contract(ModelBase, table=True):
     contract_id: Optional[uuid.UUID] = Field(primary_key=True, default=None)
     contract_integration_id: Optional[uuid.UUID] = Field(default=None)
     name: Optional[str] = Field(default=None)
-    short_name: Optional[str] = Field(default=None)
+    short_name: Optional[str] = Field(default=None, index=True)
     long_name: Optional[str] = Field(default=None)
     object_status_id: Optional[uuid.UUID] = Field(default=None)
     customer_id: Optional[uuid.UUID] = Field(
