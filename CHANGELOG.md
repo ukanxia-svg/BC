@@ -1,3 +1,9 @@
+## 0.148.8 (2025-02-14)
+
+### Fix
+
+- validar que factura tenga descripcion de concepto
+
 ## 0.148.7 (2025-02-13)
 
 ### Fix
