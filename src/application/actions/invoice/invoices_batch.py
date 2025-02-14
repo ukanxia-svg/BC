@@ -200,7 +200,7 @@ def invoice_batch_get_ids(data, context):
                     for detail in row.get("batchinvoicedetaildata", []):
                         if detail:
                             new_detail = {}
-
+                            msjErrorDetail = ""
                             if detail.get("claveunidad_sat"):
                                 claveUnidad_data = cat_repository.get_clave_unidad_data_by_clave_unidad(
                                     detail["claveunidad_sat"]
@@ -247,7 +247,7 @@ def invoice_batch_get_ids(data, context):
                                     tasa["value"] = detail.get("ieps_tax_number") if detail.get("ieps_tax_number") else detail.get("withheld_iva_tax_number")
                                     msjErrorTasa = "No se le asigno TASA a todos los conceptos, " if not primerConcepto and tasa.get("tasa") == "IEPS" else ""
                                 if (detail.get("withheld_iva_tax_number") and detail.get("ieps_tax_number")):
-                                    msjErrorTasa = "La facura tiene IVA_IEPS y TASAIVARETENIDO"
+                                    msjErrorTasa = "La facura tiene IVA_IEPS y TASAIVARETENIDO, "
                                 elif tasa.get("tasa", "") != newTasa:
                                     msjErrorTasa = f"Los valores TASA {tasa.get('tasa')} de conceptos no coiciden, "
                                 elif (((Decimal(detail.get("ieps_tax_number", 0.0)) == Decimal(row.get("ieps_tax_number", detail.get("ieps_tax_number", 0.0))) ) 
@@ -273,7 +273,6 @@ def invoice_batch_get_ids(data, context):
                                 detail["process_type"] = 2
                             else:
                                 detail["process_type"] = 3
-                                error = (f"{error}{msjErrorDetail}")
                             primerConcepto = False
                             new_row = dict(new_row)
                             new_row["invoice_details"].append(new_detail)
@@ -739,6 +738,8 @@ def dataInvoices(context, row, new_row):
                         metodoPago_data.cat_metodopago_sat_id
                     )
                     new_row["metodo_pago_value"] = metodoPago_data.short_name
+                if row.get("metodopago_short_name") == "PPD":
+                    row["formapago_sat"] = "99"
             if row.get("formapago_sat"):
                 formaPago_data = cat_repository.get_formapago_data_by_formapago_sat(
                     row["formapago_sat"]
