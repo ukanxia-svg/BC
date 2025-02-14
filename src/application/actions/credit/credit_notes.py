@@ -118,6 +118,7 @@ def create_credit_note(data, context):
                     ):
                         iva_id = credit_note.iva_cat_taxes_id
                         iva_entity = repository.get_data_by_id(CatTaxes, iva_id)
+                        
                         detail["iva_amount"] = 0
                         data["iva_amount"] = 0
                         detail["iva_amount"] = round(Decimal(detail.get("subtotal", 0)) * Decimal(iva_entity.tax_number), 2)
