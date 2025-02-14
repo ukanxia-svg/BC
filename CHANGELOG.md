@@ -1,3 +1,13 @@
+## 0.148.10 (2025-02-14)
+
+### Fix
+
+- **bugs**: Se resuelven bugs del 10 de febrero
+- **bugs**: se resuelven bugs del 10 de febrero
+- **enero**: se arregla la query del listado de notas para que puedas ver el mes de enero
+- **query-de-documentos-relacionados**: se arregla la query de los documentos relacionados
+- **folios**: se arregan los folio inicial y final en notas de credito
+
 ## 0.148.9 (2025-02-14)
 
 ### Fix
