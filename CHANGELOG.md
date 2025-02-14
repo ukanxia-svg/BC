@@ -1,3 +1,9 @@
+## 0.148.9 (2025-02-14)
+
+### Fix
+
+- se refactoriza query para consulta de facturas
+
 ## 0.148.8 (2025-02-14)
 
 ### Fix
