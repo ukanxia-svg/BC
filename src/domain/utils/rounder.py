@@ -29,17 +29,16 @@ def safe_decimal(value, default=0):
         return Decimal(default)
     
 def round_up(number, decimals=2):
-        # Creamos la precisión basada en el número de decimales
     factor = Decimal(f'1.{"0" * decimals}')
-    # Redondeamos hacia arriba según el factor
     return float(Decimal(str(number)).quantize(factor, rounding=ROUND_UP))
 
+# def redondeo_sat(numero):
+def round_up_total_sat(numero):
+    valor_decimal = Decimal(str(numero))  
+    return float(valor_decimal.quantize(Decimal('0.01'), rounding=ROUND_HALF_UP))
 
-def redondeo_sat(numero):
-    return float(Decimal(str(numero)).quantize(Decimal('0.01'), rounding=ROUND_UP))
-
-def round_up_total_sat(valor):
-    
+# def round_up_total_sat(valor):    
+def redondeo_sat(valor):    
     valor_str = f"{valor:.6f}"  
     entero, decimales = valor_str.split(".")
     
@@ -57,4 +56,3 @@ def round_up_total_sat(valor):
 
 def to_decimal_with_two_places(value):
     return Decimal(value).quantize(Decimal("0.00"), rounding=ROUND_HALF_UP)
-

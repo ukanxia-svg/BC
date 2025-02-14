@@ -106,7 +106,7 @@ def update_business_areas_products(information, context):
     except Exception as e:
         return Err(f"Error: no se ha completado la replica de datos\n {str(e)}")
 
-@register_action("system.business_line.created")
+@register_action("system.business-line.created")
 def create_business_line(information, context):
     try:
         with SessionManager() as session_manager:
@@ -124,7 +124,7 @@ def create_business_line(information, context):
     except Exception as e:
         return Err(f"Error: no se ha completado la replica de datos\n {str(e)}")
 
-@register_action("system.business_line.updated")
+@register_action("system.business-line.updated")
 def update_business_line(information, context):
     try:
         with SessionManager() as session_manager:
