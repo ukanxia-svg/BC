@@ -9,7 +9,6 @@ from domain.entities.catalogs.cat_status import CatStatus
 from domain.repositories.catalogs.cat_object import CatObjectRepository
 from domain.repositories.catalogs.cat_status import CatStatusRepository
 from domain.repositories.catalogs.object_status import ObjectStatusRepository
-from domain.entities.filter import ObjectStatusFilter
 from domain.utils.constants import TZ
 
 

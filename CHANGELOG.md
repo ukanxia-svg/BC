@@ -1,3 +1,34 @@
+## 0.148.9 (2025-02-14)
+
+### Fix
+
+- se refactoriza query para consulta de facturas
+
+## 0.148.8 (2025-02-14)
+
+### Fix
+
+- validar que factura tenga descripcion de concepto
+
+## 0.148.7 (2025-02-13)
+
+### Fix
+
+- **ajuste-decimales**: ajuste decimales
+
+## 0.148.6 (2025-02-13)
+
+### Fix
+
+- se refactoriza el codigo de creacion y actualizacion de estatus y objetos
+- actualizacion de ds-protobus v4.21.3
+- se corrige el nombre de los eventos de business_line
+
+### Refactor
+
+- se refactoriza el codigo de creacion y actualizacion de estatus y objetos
+- Se refactorizan los metodos de creacion y actualizacion de object status (replcia de datos)
+
 ## 0.148.5 (2025-02-12)
 
 ### Fix

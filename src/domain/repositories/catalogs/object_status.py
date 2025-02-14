@@ -28,5 +28,5 @@ class ObjectStatusRepository(BaseRepository):
         
     def list(self, query):
         response = self.session_manager.session.exec(query)
-        return response.all()
+        return response.scalars().all()
     
