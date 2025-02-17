@@ -1,3 +1,9 @@
+## 0.148.13 (2025-02-17)
+
+### Fix
+
+- se quitan calculos en la funcion de sansa
+
 ## 0.148.12 (2025-02-14)
 
 ### Fix
