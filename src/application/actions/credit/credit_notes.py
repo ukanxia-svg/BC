@@ -389,7 +389,7 @@ def create_data_set_send(
                 tasa_cuota="" if is_exento else str(iva_entity.tax_number),
                 base=f"{Decimal(detail.get('subtotal')):.2f}",
                 importe="" if is_exento else f'{Decimal(detail.get("iva_amount")):.2f}',
-                factor="Tasa",
+                factor="Exento" if is_exento else "Tasa",
                 impuesto="002",
                 codigo_multiple="TrasladoConcepto",
             ))
@@ -470,7 +470,7 @@ def create_data_set_send(
                 tasa_cuota=tasa_cuota_ieps_value,
                 base=f"{Decimal(credit_note.subtotal):.2f}",
                 importe=str(round_up_totals(safe_decimal(credit_note.ieps_amount))),
-                factor="Exento" if is_exento else "Tasa",
+                factor="Tasa",
                 impuesto="003",
                 codigo_multiple="TrasladoConcepto",
             )
