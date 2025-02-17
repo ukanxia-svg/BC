@@ -826,72 +826,19 @@ def import_retained_calculations(amount_retained, type_retained, subtotal):
         return (amount_retained / 100) * subtotal
     return 0
 
-def flight_plane_create(
-        data, email, detail: InvoiceDetails, tasa_iva, exchange_rate, repository, session_manager
-):
+def flight_plane_create(data, email, detail: InvoiceDetails, repository):
     data["object_status_id"] = Generico.ACTIVO.value
     data_flight_plan = FlightPlan(**data)
-    cat_sansa_rate_id = data.get("cat_sansa_rate_id")
-
-    cat_sansa_rates_repository = CatSansaRatesRepository(CatSansaRates, session_manager)
-    data_cat_sansa_rates = cat_sansa_rates_repository.get_cat_sansa_rate_by_id(cat_sansa_rate_id)
-
-    fact_flight_date = data_flight_plan.flight_date
-    fact_arrival_hour = datetime.strptime(
-        fact_flight_date + " " + data_flight_plan.arrival_hour, "%d-%m-%Y %H:%M"
-    )
-    fact_checkin_hour = datetime.strptime(
-        fact_flight_date + " " + data_flight_plan.checkin_hour, "%d-%m-%Y %H:%M"
-    )
-    hour_rate = int(data_cat_sansa_rates.flight_hour)
-    fact_await_time = datetime.strptime(data_flight_plan.await_time, "%H:%M").time()
-
-    fact_await_time_minuts = fact_await_time.hour * 60 + fact_await_time.minute
-
-    fact_hour_delay = int(data_cat_sansa_rates.hour_delay)
-    fact_baggage_kg = int(data_flight_plan.baggage_kg)
-    fact_weight = int(data_cat_sansa_rates.weight)
-    fact_baggage_pieces = int(data_flight_plan.baggage_pieces)
-    fact_luggage = int(data_cat_sansa_rates.luggage)
-    fact_overnight = int(data_flight_plan.overnight)
-    fact_rate_overnight = int(data_cat_sansa_rates.overnight)
-    fact_discount = data_cat_sansa_rates.discount
-    exchange_rate = float(exchange_rate)
 
     # Formatear fecha al tipo de dato en BD
     flight_date = pendulum.from_format(data_flight_plan.flight_date, "DD-MM-YYYY", tz=TZ)
     data_flight_plan.flight_date = flight_date.start_of("day")
 
-    total_minuts = hour_rate / 60
-    if fact_arrival_hour < fact_checkin_hour:
-        fact_arrival_hour += timedelta(days=1)
-
-    fact_diferencia = fact_arrival_hour - fact_checkin_hour
-    fact_diferencia_minutes = fact_diferencia.total_seconds() / 60
-
-    sum_total_minuts = fact_diferencia_minutes + fact_await_time_minuts
-    amount_minuts_flight = sum_total_minuts * total_minuts
-    amount_await_minutes = fact_await_time_minuts * fact_hour_delay
-    amount_baggage_kg = fact_baggage_kg * fact_weight
-    amount_overnight = fact_overnight * fact_rate_overnight
-    amount_luggage = fact_baggage_pieces * fact_luggage
-    amount_subtotal = (
-                                amount_minuts_flight
-                                + amount_await_minutes
-                                + amount_baggage_kg
-                                + amount_luggage
-                                + amount_overnight
-                        ) - float(fact_discount)
-    amount_iva = amount_subtotal * tasa_iva
-    amount_total = (amount_subtotal + amount_iva) * exchange_rate
-
     try: 
         data_flight_plan.flight_plan_id = data_flight_plan.flight_plan_id
         data_flight_plan.invoice_id = detail.invoice_id
         data_flight_plan.invoice_detail_id = detail.invoice_detail_id
-        detail.subtotal = amount_subtotal
-        detail.total = amount_total
-        amount_iva =  detail.iva_amount
+
         data_flight_plan.created_by = email
         data_flight_plan.updated_by = email
         repository.insert(data_flight_plan)
@@ -948,10 +895,7 @@ def invoices_details_insert(
                     details.get("flight_plan"),
                     email,
                     detail,
-                    tasa_iva,
-                    exchange_rate,
-                    repository,
-                    session_manager
+                    repository
                 )
 
             repository.insert(detail)
