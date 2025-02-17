@@ -2059,9 +2059,9 @@ def delete_relationship_payment_invoice(data, context):
 
                                 promissory_notes_result.append(
                                     {
-                                        "invoice_promissory_note_id": str(
-                                            item.invoice_promissory_note_id
-                                        )
+                                        "invoice_promissory_note_id": str(item.invoice_promissory_note_id),
+                                        "promissory_note_id": str(item.promissory_note_id),
+                                        "contract_id": str(item.contract_id)
                                     }
                                 )
 
@@ -2210,6 +2210,8 @@ def delete_relationship_payment_invoice(data, context):
                 }
 
                 DOMAIN_EVENTS[context["event"]][0]["data"] = data_domain
+
+                session.rollback()
 
                 return Ok({"status": OkMessage.SUCCESSFUL_OPERATION.name})
             except Exception as e:
