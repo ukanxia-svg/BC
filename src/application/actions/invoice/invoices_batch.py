@@ -428,9 +428,9 @@ def defaultInvoiceJson(new_row):
 
 def validateDetail(detail):
     columns = {
-        "description": "Faltan concepto(s)",
-        "cat_claveunidad_sat_id": "Calve de unidad",
-        "cat_producto_servicio_id": "producto_servicio",
+        "description": "Falta concepto",
+        "cat_claveunidad_sat_id": "Calve de unidad incorrecta",
+        "cat_producto_servicio_id": "producto_servicio incorrecto",
     }
 
     detail = popEmpty(detail)
@@ -448,16 +448,16 @@ def validateFixed(fixed):
 
     columns = {
         "customer_id": "No hay cliente",
-        "customer_name_id": "Datos de cliente",
-        "customer_address_id": "Direccion de cliente",
-        "cat_usocfdi_sat_id": "Datos de CFDI SAT",
-        "cat_regimenfiscal_sat_id": "Régimen fiscal",
-        "short_name": "Clave cliente",
-        "rfc": "RFC de cliente",
-        "name": "Nombre de cliente",
-        "cp": "CP de cliente",
-        "country": "País",
-        "country_sat_key": "Clave de país",
+        "customer_name_id": "Cliente no tiene razon social",
+        "customer_address_id": "Cliente no tiene direccion",
+        "cat_usocfdi_sat_id": "Uso CFDI incorrecto",
+        "cat_regimenfiscal_sat_id": "No hay Régimen fiscal",
+        "short_name": "Clave cliente incorrecto",
+        "rfc": "RFC incorrecto",
+        "name": "No hay nombre de cliente",
+        "cp": "CP incorrecto",
+        "country": "País incorrecto",
+        "country_sat_key": "Clave de país incorrecto",
     }
     fixed = popEmpty(fixed)
 
@@ -466,10 +466,10 @@ def validateFixed(fixed):
 
 def validateClassification(row):
     columns = {
-        "invoice_classification_id": "Clasificación de factura",
-        "cat_invoice_type_id": "Tipo de factura",
-        "cat_invoice_subcategory_id": "Subcategoria de factura",
-        "cat_payment_invoice_id": "Pago de factura",
+        "invoice_classification_id": "Clasificación de factura invalido",
+        "cat_invoice_type_id": "Tipo de factura invalido",
+        "cat_invoice_subcategory_id": "Subcategoria de factura invalido",
+        "cat_payment_invoice_id": "Pago de factura invalido",
     }
 
     row = popEmpty(row)
@@ -478,9 +478,9 @@ def validateClassification(row):
 
 def validateGp(row):
     columns = {
-        "cat_periodicidad_sat_id": "Periodicidad SAT",
-        "cat_meses_sat_id": "Meses SAT", 
-        "year": "Año",
+        "cat_periodicidad_sat_id": "Periodicidad SAT incorrecto",
+        "cat_meses_sat_id": "Meses SAT incorrecto", 
+        "year": "Año incorrecto",
     }
 
     row = popEmpty(row)
@@ -490,9 +490,9 @@ def validateGp(row):
 def validateCompany(row):
     columns = {
         "company_id": "No hay compañía",
-        "cat_serie_id": "Serie",
-        "business_area_id": "Area",
-        "regimen_fiscal_emisor_value": "Régimen fiscal de compañía",
+        "cat_serie_id": "Serie incorrecto",
+        "business_area_id": "Area incorrecta",
+        "regimen_fiscal_emisor_value": "Régimen fiscal de compañía invalido",
     }
 
     return searchColumsInJson(row, columns)
@@ -500,11 +500,11 @@ def validateCompany(row):
 def setTypeProcess(row):
 
     columns = {
-        "tax_value": "Tasa iva",
-        "metodo_pago_value": "metodo de pago",
-        "forma_pago_value": "Forma de pago",
-        "moneda_value": "Moneda",
-        "subsidiary_id": "sucursal",
+        "tax_value": "Tasa iva incorrecto",
+        "metodo_pago_value": "metodo de pago incorrecto",
+        "forma_pago_value": "Forma de pago incorrecto",
+        "moneda_value": "Moneda incorrecta",
+        "subsidiary_id": "sucursal incorrecta",
     }
 
     return searchColumsInJson(row, columns)
