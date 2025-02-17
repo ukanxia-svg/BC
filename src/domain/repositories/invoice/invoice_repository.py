@@ -1593,9 +1593,9 @@ class  InvoiceRepository(BaseRepository):
                     self.session.session
                 ).calc_invoice_balance(item.get("document_id"))
 
-                # if balance is not None and balance > 0:
-                item["balance"] = balance
-                updated_invoices.append(item)
+                if balance is not None and balance > 0:
+                    item["balance"] = balance
+                    updated_invoices.append(item)
 
         return {
             "total_records": pagination.total_records,

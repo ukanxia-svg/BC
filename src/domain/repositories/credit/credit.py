@@ -43,7 +43,7 @@ from domain.entities.companies.company import Company
 from domain.utils.responses import PaginationTest
 from domain.utils.status_enums import DocumentTypes, Generico, NotasDeCredito
 from infrastructure.session_manager import SessionManager
-from sqlalchemy import cast
+from sqlalchemy import cast, literal
 
 class CreditNoteRepository:
     def __init__(self, session_manager) -> None:
@@ -589,7 +589,6 @@ class CreditNoteRepository:
         current_credit_note.object_status_id = NotasDeCredito.CANCELADO.value
 
     def get_credit_note_for_balance_cancellation(self, filters: FilterBilling):
-        from domain.repositories.invoice.invoice_repository import InvoiceBalanceRepository
 
         cus_obj_est = aliased(ObjectStatus)
         cre_obj_est = aliased(ObjectStatus)
@@ -610,10 +609,9 @@ class CreditNoteRepository:
                 CreditNote.total.label("amount"),
                 CreditNote.antiquity_days.label("days_antiquity"),
                 CreditNote.credit_note_date.label("document_date"),
-                CreditNote.date_cancel.label("date_maturity"),
+                literal('').label("date_maturity"),
                 CreditNote.object_status_id.label("doc_status_id"),
                 creditState.name.label("doc_status"),
-                Invoices.invoice_id,
                 CustomerNames.customer_name
             )
             .select_from(SharedCustomers)
@@ -642,16 +640,8 @@ class CreditNoteRepository:
                 CreditNote.cat_serie_id == CatSeries.cat_serie_id
             )
             .join(
-                CreditNoteInvoice, 
-                CreditNoteInvoice.credit_note_id == CreditNote.credit_note_id
-            )
-            .join(
-                Invoices, 
-                CreditNoteInvoice.invoice_id == Invoices.invoice_id
-            )
-            .join(
                 cre_obj_est,
-                cre_obj_est.object_status_id == Invoices.object_status_id
+                cre_obj_est.object_status_id == CreditNote.object_status_id
             )
             .join(
                 creditState,
@@ -739,19 +729,46 @@ class CreditNoteRepository:
             credit_dict = item._asdict()
             credit_notes.append(credit_dict)
 
+        count_dict = {status: count for status, count in results}
+
+        print("\n\n1. <<<<<<<<")
+        print("len(credit_notes) = ", len(credit_notes))
+        print("total_count = ", total_count)
+        print(">>>>>>>>>>\n\n")
+
         updated_cn = []
+        print("\n\n2. <<<<<<<<")
+
+        conteo = 0
         if len(credit_notes) > 0:
             for item in credit_notes:
-                balance, total = InvoiceBalanceRepository(
-                    self.session_manager.session
-                ).calc_invoice_balance(item.get("document_id"))
+                print(conteo)
+                conteo += 1
+                balance = 0
 
-                # if balance is not None and balance > 0:
-                item["balance"] = balance
-                updated_cn.append(item)
+                if balance is not None and balance > 0:
+                    print(doc_status)
+                    print(balance)
+
+                    item["balance"] = balance
+                    updated_cn.append(item)
+                else:
+                    total_count -= 1
+                    doc_status = item.get("doc_status")
+
+                    if doc_status in count_dict:
+                        count_dict[doc_status] = max(count_dict[doc_status] - 1, 0)
+
+        count_list = [{"status": status, "count": count} for status, count in count_dict.items()]
+
+        print(">>>>>>>>>>\n\n")
+
+        print("\n\n3. <<<<<<<<")
+        print(count_list)
+        print(">>>>>>>>>>\n\n")
 
         return {
-            "total_records": pagination.total_records,
+            "total_records": total_count,
             "page": pagination.page,
             "per_page": pagination.per_page,
             "total_pages": pagination.total_pages,
@@ -760,7 +777,7 @@ class CreditNoteRepository:
             "has_next": pagination.has_next,
             "has_prev": pagination.has_prev,
             "data": updated_cn,
-            "count": results,
+            "count": count_list,
             "all_records": total_count,
         }
 

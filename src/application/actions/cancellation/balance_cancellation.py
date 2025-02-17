@@ -6,10 +6,16 @@ from sqlalchemy.exc import IntegrityError
 from application.actions.custom_action import register_action
 from domain.entities.filter import FilterBilling
 from domain.entities.invoice.invoices import Invoices
-from domain.repositories.invoice.invoice_repository import InvoiceRepository
 from domain.repositories.credit.credit import CreditNoteRepository
+from domain.repositories.invoice.invoice_repository import InvoiceRepository
+from domain.repositories.payments.payments import PaymentRepository
 from domain.utils.constants import ErrorCode
-from domain.utils.status_enums import DocumentTypes, Facturas, NotasDeCredito
+from domain.utils.status_enums import (
+    DocumentTypes,
+    Facturas,
+    NotasDeCredito,
+    PagosCopan,
+)
 from infrastructure.session_manager import SessionManager
 
 logger = logging.getLogger(__name__)
@@ -27,7 +33,10 @@ def document_list(data, context):
                     Facturas.PAGADA_PARCIALMENTE.value,
                     Facturas.EN_TRANSITO.value,
                 )
-                filter = FilterBilling(**data, object_status_ids=object_status_ids)
+                filter = FilterBilling(
+                    **data,
+                    object_status_ids=object_status_ids,
+                )
                 repository = InvoiceRepository(Invoices, session_manager)
                 result = repository.get_invoices_for_classification(filter)
             elif data.get("cat_document_type_id") in (
@@ -43,12 +52,27 @@ def document_list(data, context):
                     NotasDeCredito.PARCIALMENTE_APLICADO.value,
                 )
                 repository = CreditNoteRepository(session_manager)
-                filter = FilterBilling(**data, object_status_ids=object_status_ids)
-                result = repository.get_credit_note_for_balance_cancellation(filter)
+                filter = FilterBilling(
+                    **data,
+                    object_status_ids=object_status_ids,
+                )
+                result = repository.get_credit_note_for_balance_cancellation(
+                    filter,
+                )
             elif data.get("cat_document_type_id") == DocumentTypes.PAGO.value:
-                repository = InvoiceRepository(Invoices, session_manager)
-                filter = FilterBilling(**data)
-                result = repository.get_invoices_for_classification(filter)
+                object_status_ids = (
+                    PagosCopan.CREADO.value,
+                    PagosCopan.SIN_APLICAR.value,
+                    PagosCopan.PARCIALMENTE_APLICADO.value,
+                )
+                repository = PaymentRepository(session_manager.session)
+                filter = FilterBilling(
+                    **data,
+                    object_status_ids=object_status_ids,
+                )
+                result = repository.get_payment_for_balance_cancellation(
+                    filter,
+                )
             else:
                 return Err(ErrorCode.NOT_SUPPORTED_DOCUMENT.value)
 

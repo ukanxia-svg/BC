@@ -4,7 +4,7 @@ from math import ceil
 from typing import List
 from result import Ok, Err
 import uuid
-from sqlmodel import extract, or_, select, func, text, asc, desc, and_
+from sqlmodel import extract, or_, select, func, text, asc, desc, and_, String
 from domain.entities.catalogs.cat_formapago_sat import CatFormaPagoSat
 from domain.entities.catalogs.cat_moneda_sat import CatMonedaSat
 from domain.entities.catalogs.cat_status import CatStatus
@@ -19,7 +19,7 @@ from domain.entities.catalogs.subsidiary_companies import SubsidiaryCompanies
 from domain.entities.companies.subsidiary import Subsidiaries
 from domain.entities.contracts.contracts import Contract
 from domain.entities.credit.credit import CreditNoteInvoice
-from domain.entities.customers.customers import Customers
+from domain.entities.customers.customers import Customers, SharedCustomers
 from domain.entities.customers.customers_integration import CustomersIntegration
 from domain.entities.integration.payment_receipt import PaymentReceipt
 from domain.entities.invoice.contract_invoice import ContractInvoice
@@ -35,8 +35,8 @@ from domain.entities.catalogs.cat_banking_institutions import CatBankingInstitut
 from domain.entities.payments.payment_bank_deposit import PaymentBankDeposit
 from domain.entities.catalogs.cat_concept_payment import ConceptPayment
 from datetime import datetime
-from sqlalchemy import MetaData, Table, alias
-from domain.entities.filter import FilterPaymentInvoice
+from sqlalchemy import MetaData, Table, alias, cast, literal
+from domain.entities.filter import FilterPaymentInvoice, FilterBilling
 from domain.utils.data_sanitization_utils import formattedStartEndDate
 from domain.utils.paginate import paginate
 from domain.utils.requests import RequestRPaymentInvoice
@@ -60,6 +60,7 @@ from domain.utils.constants import SCHEMA_BILLING
 from domain.utils.query_builder import QueryBuilder, configure_query
 import pendulum
 import random
+from sqlalchemy.orm import aliased
 
 class CatStatusNotFoundError(Exception):
     def __init__(self, status_name):
@@ -981,6 +982,159 @@ class PaymentRepository:
             "data": payments_rows
         }
 
+    def get_payment_for_balance_cancellation(self, filters: FilterBilling):
+
+        cus_obj_est = aliased(ObjectStatus)
+        pay_obj_est = aliased(ObjectStatus)
+
+        CustomerState = aliased(CatStatus)
+        paymentState = aliased(CatStatus)
+
+        query = (
+            select(
+                Subsidiaries.name.label("subsidiary"),
+                Customers.short_name.label("clv_customer"),
+                Customers.name.label("customer"),
+                CustomerState.name.label("customer_status"),
+                literal('').label("serie"),
+                Payment.payment_id.label("document_id"),
+                Payment.reference_bankfeed.label("folio"),
+                CatMonedaSat.name.label("currency"),
+                Payment.total_amount.label("amount"),
+                literal('').label("days_antiquity"),
+                Payment.payment_date.label("document_date"),
+                literal('').label("date_maturity"),
+                Payment.object_status_id.label("doc_status_id"),
+                paymentState.name.label("doc_status"),
+                literal('').label("customer_name")
+            )
+            .select_from(SharedCustomers)
+            .join(
+                Customers, Customers.customer_id == SharedCustomers.customer_id
+            )
+            .join(
+                Subsidiaries, 
+                Subsidiaries.subsidiary_id == SharedCustomers.subsidiary_id
+            )
+            .join(
+                cus_obj_est,
+                cus_obj_est.object_status_id == SharedCustomers.object_status_id
+            )
+            .join(CustomerState, cus_obj_est.cat_status_id == CustomerState.cat_status_id)
+            .join(Payment, and_(
+                SharedCustomers.customer_id == Payment.customer_id,
+                SharedCustomers.subsidiary_id == Payment.subsidiary_id
+            ))
+            .join(
+                CatMonedaSat, 
+                Payment.cat_moneda_sat_id == CatMonedaSat.cat_moneda_sat_id
+            )
+            .join(
+                pay_obj_est,
+                pay_obj_est.object_status_id == Payment.object_status_id
+            )
+            .join(
+                paymentState,
+                pay_obj_est.cat_status_id == paymentState.cat_status_id
+            )
+            .distinct() 
+        )
+
+        if filters.object_status_ids:
+            query = query.where(Payment.object_status_id.in_(filters.object_status_ids))
+        if filters.subsidiary_id:
+            query = query.where(SharedCustomers.subsidiary_id == filters.subsidiary_id)
+        if filters.customer_ids:
+            customer_ids = filters.customer_ids
+
+            id_list = customer_ids.split(',')
+
+            query = query.where(SharedCustomers.customer_id.in_(id_list))
+        if filters.date_init:
+            date_init = datetime.strptime(filters.date_init, "%d/%m/%Y").date()
+            date_end = (
+                datetime.strptime(filters.date_end, "%d/%m/%Y").date() 
+                if filters.date_end 
+                else datetime.now().date()
+            )
+            query = query.where(
+                func.date(Payment.payment_date).between(date_init, date_end)
+            )
+        '''Se usa folio_invoice_init para reference_bankfeed'''
+        if filters.folio_invoice_init:
+            query = query.filter(
+                cast(Payment.reference_bankfeed, String).like(f'%{filters.folio_invoice_init}%')
+            )
+        if filters.amount_end:
+            initial = filters.amount_init if filters.amount_init else 0
+            query = query.where(
+                Payment.total_amount.between(initial, filters.amount_end)
+            )
+
+        subquery = query.subquery()
+
+        count_query = (
+            select( subquery.c.doc_status.label("status"), 
+                func.count().label("count")
+            )
+        )
+
+        if filters.object_status_ids:
+            count_query = (
+                select(
+                    subquery.c.doc_status.label("status"), func.count().label("count")
+                )
+                .where(subquery.c.doc_status_id.in_(filters.object_status_ids))
+                .group_by(subquery.c.doc_status)
+            )
+        
+        results = self.session.exec(count_query).all()
+
+        count_subquery = count_query.subquery()
+
+        total_count_query = select(func.sum(count_subquery.c.count).label("total_count"))
+        total_count = self.session.execute(total_count_query).scalar()
+        
+        if filters.name and filters.name != "0":
+            query = query.where(Payment.object_status_id == filters.object_status_ids[int(filters.name)-1])
+
+        pagination = PaginationTest(
+            session=self.session,
+            query=query,
+            page=int(filters.page),
+            per_page=int(filters.max_rows),
+        )
+
+        payments = []
+        for item in pagination.items:
+            payment_dict = item._asdict()
+            payments.append(payment_dict)
+
+        updated_payment = []
+        if len(payments) > 0:
+            for item in payments:
+                total, amount_related = RelationshipPaymentInvoiceRepository(
+                    self.session
+                ).verify_available_payment(item.get("document_id"))
+                
+                balance = (total or 0) - (amount_related or 0)
+                if balance is not None and balance > 0:
+                    item["balance"] = balance
+                    updated_payment.append(item)
+
+        return {
+            "total_records": pagination.total_records,
+            "page": pagination.page,
+            "per_page": pagination.per_page,
+            "total_pages": pagination.total_pages,
+            "next_page": pagination.next_page,
+            "prev_page": pagination.prev_page,
+            "has_next": pagination.has_next,
+            "has_prev": pagination.has_prev,
+            "data": updated_payment,
+            "count": results,
+            "all_records": total_count,
+        }
 
 class PaymentBankDepositRepository:
 
