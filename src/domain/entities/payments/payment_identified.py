@@ -28,3 +28,4 @@ class IdentifiedPayments(ModelBase, table=True):
     payment_method: Optional[str] = Field(default=None)
     created_by: str = Field(default=None)
     updated_by: str = Field(default=None)
+    tax_percentage: Optional[str] = Field(default=None)

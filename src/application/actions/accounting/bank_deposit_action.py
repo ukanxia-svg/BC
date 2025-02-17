@@ -1,14 +1,16 @@
+import datetime
+from decimal import Decimal
 import logging
 from result import Err, Ok
 from application.actions.custom_action import register_action
+from application.events_manager import DOMAIN_EVENTS
 from domain.repositories.customer.customers import CustomerRepository
-from domain.utils.constants import Subsidiaries
 from domain.entities.payments.bank_deposit import BankDeposit
 from domain.entities.payments.payments import Payment
 from domain.repositories.payments.payments import BankDepositRepository, IdentifiedPaymentsRepository
+from domain.repositories.catalogs.cat_tax_repository import CatTaxesRepository
 from infrastructure.session_manager import SessionManager
 
-from uuid_extensions import uuid7
 
 logger = logging.getLogger(__name__)
 
@@ -21,32 +23,72 @@ def create_bank_deposit_payment(data, context):
         payment.description = bank_deposit.concept
         payment.payment_date = bank_deposit.bank_deposit_date
 
+        customer_id = None 
+        cat_tax_id = None
+
         with SessionManager() as session_manager:
             repository = BankDepositRepository(session_manager)
             identified_payment_repo = IdentifiedPaymentsRepository(session_manager)
             customer_repo = CustomerRepository(session_manager.session)
+            cat_tax_repository = CatTaxesRepository(None, session_manager)
             
             existing_payments = identified_payment_repo.exist_payment_in_identified_payments(
                 session_manager.session, payment
             )
-            
-            if existing_payments:
 
+            if existing_payments:
                 customer_short_names = {p.customer_short_name for p in existing_payments}
 
                 if len(customer_short_names) == 1:
                     customer_short_name = customer_short_names.pop()
-                    
                     customer_id = customer_repo.exist_customer_by_short_name(customer_short_name)
+                    cat_tax_id = cat_tax_repository.get_cat_tax_id_by_tax_percentage(existing_payments[0].tax_percentage)
 
-                    if customer_id:
-                        payment.customer_id = customer_id
+            if customer_id:
+                payment.customer_id = customer_id
+                payment.cat_tax_id = cat_tax_id
+
+                subtotal = Decimal(payment.total_amount) / (1 + (existing_payments[0].tax_percentage / 100))
+                iva_amount = Decimal(payment.total_amount) - subtotal
+
+                payment.subtotal_amount = round(subtotal, 2)
+                payment.tax_amount = round(iva_amount, 2)
 
             logger.info(f"bank_deposit: {bank_deposit}")
             repository.deposit_add(bank_deposit)
 
             logger.info(f"payment: {payment}")
             repository.deposit_add(payment)
+
+            partial_payment_data = {}
+            
+            if customer_id:
+                partial_payment_data = {
+                    "payment": [
+                        {
+                            "payment_id": str(payment.payment_id),
+                            "total_amount": str(payment.total_amount),
+                            "subtotal_amount": str(payment.subtotal_amount),
+                            "tax_amount": str(payment.tax_amount),
+                            "financial_expense": str(payment.financial_expense),
+                            "cat_moneda_sat_id": str(payment.cat_moneda_sat_id),
+                            "bank_account": str(payment.bank_account),
+                            "bank_link": str(payment.bank_link),
+                            "cat_banking_institution_id": str(payment.cat_banking_institution_id),
+                            "reference_bankfeed": str(payment.reference_bankfeed),
+                            "serial_number": str(payment.serial_number),
+                            "payment_date": str(payment.payment_date),
+                            "description": str(payment.description),
+                            "bank_deposit_id": str(bank_deposit.bank_deposit_id),
+                            "cat_tax_id": str(payment.cat_tax_id),
+                            "customer_id": str(customer_id),
+                            "cat_formapago_sat_id": str(payment.cat_formapago_sat_id),
+                        }
+                    ]
+                }
+
+                logger.info(f"Ejecutando partial_payment_create_in con: {partial_payment_data}")
+                DOMAIN_EVENTS[context["event"]][0]["data"] = partial_payment_data
 
         return Ok("payment_created")
     except Exception as e:

@@ -2132,7 +2132,8 @@ class IdentifiedPaymentsRepository:
             "business_area_id": int(payment_data.get("business_area_id", 0)),
             "target_account": payment_data.get("target_account", ""),
             "wsi_folio": payment_data.get("wsi_folio", ""),
-            "payment_method": payment_data.get("payment_method", "")
+            "payment_method": payment_data.get("payment_method", ""),
+            "tax_percentage": float(payment_data.get("tax_percentage", "0.00")),
         }
 
             identified_payment = IdentifiedPayments(**processed_data)
