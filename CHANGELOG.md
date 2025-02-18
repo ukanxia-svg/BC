@@ -1,3 +1,22 @@
+## 0.148.16 (2025-02-18)
+
+### Fix
+
+- **CU_Fix-Desaplicacion-Pago-Factura_SAMP**: Merge dev a la Rama
+- **CU_Fix-Desaplicacion-Pago-Factura_SAMP**: Ajste desaplciacion de Pago-Factura atributos completar info
+
+## 0.148.15 (2025-02-18)
+
+### Fix
+
+- se corrige bug en sustitucion por cancelacion
+
+## 0.148.14 (2025-02-18)
+
+### Fix
+
+- **Excluir-del-monto-facturado-de-un-contrato-las-facturas**: Canceladas y Cancelada por substitución
+
 ## 0.148.13 (2025-02-17)
 
 ### Fix

@@ -129,7 +129,7 @@ class  InvoiceRepository(BaseRepository):
         ).get("cancellation_comments")
         current_invoice.object_status_id = Facturas.CANCELADO.value
 
-    def check_invoice_usage(self, invoice):
+    def check_invoice_status(self, invoice):
         is_pending_payment = str(invoice.object_status_id) == Facturas.PENDIENTE_DE_PAGO.value
         no_credit_notes = invoice.credit_note_count == 0
         no_payments = invoice.payment_count == 0
@@ -143,6 +143,59 @@ class  InvoiceRepository(BaseRepository):
 
 
         return Ok(res)
+
+
+    def check_invoice_usage(self, invoice_id):
+        query = select(Invoices).where(
+            Invoices.invoice_id == invoice_id
+        )
+        current_invoice = self.session_manager.session.exec(query).first()
+
+        query = select(CreditNoteInvoice).where(
+            CreditNoteInvoice.invoice_id == invoice_id
+        )
+        appears_in_credit_notes = self.session_manager.session.exec(query).all()
+
+        query = select(PaymentInvoice).where(PaymentInvoice.invoice_id == invoice_id)
+        appears_in_payments = self.session_manager.session.exec(query).all()
+
+        query = (
+            select(InvoiceFixData)
+            .where(InvoiceFixData.invoice_id == invoice_id)
+            .where(InvoiceFixData.formatted_folio != None)
+        )
+        is_stamped = self.session_manager.session.exec(query).all()
+
+        query = (
+            select(ElectronicPostmark)
+            .where(ElectronicPostmark.cfdi_id == invoice_id)
+            .where(ElectronicPostmark.operation_type == "ALTA")
+            .where(ElectronicPostmark.error != None)
+            .where(ElectronicPostmark.uuid_postmark == None)
+        )
+        stamped_error = self.session_manager.session.exec(query).all()
+
+        # Determinar las condiciones para cancelar o forzar cancelación
+        is_pending_payment = str(current_invoice.object_status_id) == Facturas.PENDIENTE_DE_PAGO.value
+        no_credit_notes = len(appears_in_credit_notes) == 0
+        no_payments = len(appears_in_payments) == 0
+        has_stamp = len(is_stamped) > 0
+        has_error = len(stamped_error) > 0
+        is_uncollectible = current_invoice.receivable_class_id if(is_pending_payment) else None
+        
+        res = {
+            "is_cancellable": is_pending_payment
+            and no_credit_notes
+            and no_payments
+            and has_stamp,
+            "is_forced_cancellable": is_pending_payment
+            or str(current_invoice.object_status_id) == Facturas.ENV_CANCELACION.value
+            or has_error,
+            "is_uncollectible": is_uncollectible
+        }
+
+        return Ok(res)
+
 
     def insert(self, data_entity):
         self.session_manager.session.add(data_entity)
@@ -917,7 +970,7 @@ class  InvoiceRepository(BaseRepository):
 
         invoices_with_cancellation_status = []
         for invoice in pagination.items:
-            cancellation_status = self.check_invoice_usage(invoice)
+            cancellation_status = self.check_invoice_status(invoice)
             invoice_data = invoice._asdict()
 
             invoice_data.update(cancellation_status.unwrap())
