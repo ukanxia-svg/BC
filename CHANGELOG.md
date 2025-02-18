@@ -1,3 +1,9 @@
+## 0.148.14 (2025-02-18)
+
+### Fix
+
+- **Excluir-del-monto-facturado-de-un-contrato-las-facturas**: Canceladas y Cancelada por substitución
+
 ## 0.148.13 (2025-02-17)
 
 ### Fix
