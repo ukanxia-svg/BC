@@ -2211,8 +2211,6 @@ def delete_relationship_payment_invoice(data, context):
 
                 DOMAIN_EVENTS[context["event"]][0]["data"] = data_domain
 
-                session.rollback()
-
                 return Ok({"status": OkMessage.SUCCESSFUL_OPERATION.name})
             except Exception as e:
                 logger.error(f"create_relationship_payment_invoice: {e}")
