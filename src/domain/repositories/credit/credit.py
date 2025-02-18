@@ -759,19 +759,10 @@ class CreditNoteRepository:
 
         count_dict = {status: count for status, count in results}
 
-        print("\n\n1. <<<<<<<<")
-        print("len(credit_notes) = ", len(credit_notes))
-        print("total_count = ", total_count)
-        print(">>>>>>>>>>\n\n")
-
         updated_cn = []
-        print("\n\n2. <<<<<<<<")
 
-        conteo = 0
         if len(credit_notes) > 0:
             for item in credit_notes:
-                print(conteo)
-                conteo += 1
                 balance = 0
 
                 if balance is not None and balance > 0:
@@ -788,12 +779,6 @@ class CreditNoteRepository:
                         count_dict[doc_status] = max(count_dict[doc_status] - 1, 0)
 
         count_list = [{"status": status, "count": count} for status, count in count_dict.items()]
-
-        print(">>>>>>>>>>\n\n")
-
-        print("\n\n3. <<<<<<<<")
-        print(count_list)
-        print(">>>>>>>>>>\n\n")
 
         return {
             "total_records": total_count,

@@ -82,6 +82,7 @@ from domain.entities.catalogs.cat_invoice_operation_class import CatInvoiceOpera
 from domain.entities.catalogs.cat_payment_invoice import CatPaymentInvoice
 from domain.entities.customers.shared_customers import SharedCustomers
 from domain.entities.invoice.receivable_classes import ReceivableClasses
+from domain.entities.companies.subsidiary import Subsidiaries
 
 logger = logging.getLogger(__name__)
 
