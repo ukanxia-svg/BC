@@ -1,3 +1,12 @@
+## 0.148.17 (2025-02-18)
+
+### Fix
+
+- Se agrega cost_center a detalle
+- Se agrega cost_center a detalle
+- agregar mensaje cuando no hay CC o CONTRATO
+- correccion de mensajes de error
+
 ## 0.148.16 (2025-02-18)
 
 ### Fix
