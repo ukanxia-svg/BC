@@ -1,3 +1,9 @@
+## 0.148.15 (2025-02-18)
+
+### Fix
+
+- se corrige bug en sustitucion por cancelacion
+
 ## 0.148.14 (2025-02-18)
 
 ### Fix
