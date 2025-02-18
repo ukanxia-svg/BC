@@ -338,6 +338,8 @@ def invoice_batch_get_ids(data, context):
                         json_invoices["invoice"].append(new_row)
                     invoices_batch_data = InvoicesBatch(**row)
                     session_manager.session.merge(invoices_batch_data)
+                else:
+                    error = "Falta centro de costo o contrato, "
             json_result = json_invoices
             session_manager.session.commit()
     except Exception as e:
