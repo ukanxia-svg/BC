@@ -1020,7 +1020,10 @@ class PaymentRepository:
                 cus_obj_est,
                 cus_obj_est.object_status_id == SharedCustomers.object_status_id
             )
-            .join(CustomerState, cus_obj_est.cat_status_id == CustomerState.cat_status_id)
+            .join(
+                CustomerState, 
+                cus_obj_est.cat_status_id == CustomerState.cat_status_id
+            )
             .join(Payment, and_(
                 SharedCustomers.customer_id == Payment.customer_id,
                 SharedCustomers.subsidiary_id == Payment.subsidiary_id
@@ -1041,9 +1044,13 @@ class PaymentRepository:
         )
 
         if filters.object_status_ids:
-            query = query.where(Payment.object_status_id.in_(filters.object_status_ids))
+            query = query.where(
+                Payment.object_status_id.in_(filters.object_status_ids)
+            )
         if filters.subsidiary_id:
-            query = query.where(SharedCustomers.subsidiary_id == filters.subsidiary_id)
+            query = query.where(
+                SharedCustomers.subsidiary_id == filters.subsidiary_id
+            )
         if filters.customer_ids:
             customer_ids = filters.customer_ids
 
@@ -1063,7 +1070,8 @@ class PaymentRepository:
         '''Se usa folio_invoice_init para reference_bankfeed'''
         if filters.folio_invoice_init:
             query = query.filter(
-                cast(Payment.reference_bankfeed, String).like(f'%{filters.folio_invoice_init}%')
+                cast(Payment.reference_bankfeed, String)
+                .like(f'%{filters.folio_invoice_init}%')
             )
         if filters.amount_end:
             initial = filters.amount_init if filters.amount_init else 0
@@ -1082,7 +1090,8 @@ class PaymentRepository:
         if filters.object_status_ids:
             count_query = (
                 select(
-                    subquery.c.doc_status.label("status"), func.count().label("count")
+                    subquery.c.doc_status.label("status"),
+                    func.count().label("count")
                 )
                 .where(subquery.c.doc_status_id.in_(filters.object_status_ids))
                 .group_by(subquery.c.doc_status)
@@ -1092,11 +1101,15 @@ class PaymentRepository:
 
         count_subquery = count_query.subquery()
 
-        total_count_query = select(func.sum(count_subquery.c.count).label("total_count"))
+        total_count_query = select(
+            func.sum(count_subquery.c.count).label("total_count")
+        )
         total_count = self.session.execute(total_count_query).scalar()
         
         if filters.name and filters.name != "0":
-            query = query.where(Payment.object_status_id == filters.object_status_ids[int(filters.name)-1])
+            query = query.where(
+                Payment.object_status_id == filters.object_status_ids[int(filters.name)-1]
+            )
 
         pagination = PaginationTest(
             session=self.session,
