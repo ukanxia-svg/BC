@@ -1,3 +1,194 @@
+## 0.148.15 (2025-02-18)
+
+### Fix
+
+- se corrige bug en sustitucion por cancelacion
+
+## 0.148.14 (2025-02-18)
+
+### Fix
+
+- **Excluir-del-monto-facturado-de-un-contrato-las-facturas**: Canceladas y Cancelada por substitución
+
+## 0.148.13 (2025-02-17)
+
+### Fix
+
+- se quitan calculos en la funcion de sansa
+
+## 0.148.12 (2025-02-14)
+
+### Fix
+
+- **ieps**: se quita validación de exento en ieps
+
+## 0.148.11 (2025-02-14)
+
+### Fix
+
+- **iva-exento**: se corrige validacion de iva exento en body del json de salida
+
+## 0.148.10 (2025-02-14)
+
+### Fix
+
+- **bugs**: Se resuelven bugs del 10 de febrero
+- **bugs**: se resuelven bugs del 10 de febrero
+- **enero**: se arregla la query del listado de notas para que puedas ver el mes de enero
+- **query-de-documentos-relacionados**: se arregla la query de los documentos relacionados
+- **folios**: se arregan los folio inicial y final en notas de credito
+
+## 0.148.9 (2025-02-14)
+
+### Fix
+
+- se refactoriza query para consulta de facturas
+
+## 0.148.8 (2025-02-14)
+
+### Fix
+
+- validar que factura tenga descripcion de concepto
+
+## 0.148.7 (2025-02-13)
+
+### Fix
+
+- **ajuste-decimales**: ajuste decimales
+
+## 0.148.6 (2025-02-13)
+
+### Fix
+
+- se refactoriza el codigo de creacion y actualizacion de estatus y objetos
+- actualizacion de ds-protobus v4.21.3
+- se corrige el nombre de los eventos de business_line
+
+### Refactor
+
+- se refactoriza el codigo de creacion y actualizacion de estatus y objetos
+- Se refactorizan los metodos de creacion y actualizacion de object status (replcia de datos)
+
+## 0.148.5 (2025-02-12)
+
+### Fix
+
+- **Se-subió-el-fix-del-error-settled_amount-al-actualizar-los-contratos-que-vienen-de-negotiation**: =)
+
+## 0.148.4 (2025-02-12)
+
+### Fix
+
+- **ajuste-sansa**: ajuste sansa
+
+## 0.148.3 (2025-02-12)
+
+### Fix
+
+- **ajuste-guardado-de-concepto**: ajuste guardado concepto
+
+## 0.148.2 (2025-02-12)
+
+### Fix
+
+- **sansa-ajuste**: sansa ajuste
+
+## 0.148.1 (2025-02-11)
+
+### Fix
+
+- Validacion forma de pago 99 con metodo pago PDD
+- agregar archivo pre-commit a gitignore
+- pre-commit
+- correccion en tipo de proceso de detalle
+- correcion mensaje
+
+## 0.148.0 (2025-02-10)
+
+### Feat
+
+- **documentos-relacionados**: Se agrega el formatted_folio de las notas relacionas a la nota en la query
+- **documentos-repacionados**: Se agregan los documentos relacionados en la query del listado de notas
+
+## 0.147.6 (2025-02-10)
+
+### Fix
+
+- **uuid_postmark-mayusculas-en-invoices-list-y-credit_note-search**: =)
+
+## 0.147.5 (2025-02-10)
+
+### Fix
+
+- **cc**: cc
+
+## 0.147.4 (2025-02-10)
+
+### Fix
+
+- **ajuste-cost_center**: ajuste cost center
+
+## 0.147.3 (2025-02-07)
+
+### Fix
+
+- **relacion-cfdi**: se quitan los documentos relacionados en notas de crédito
+- **ieps-y-exento**: Cuando es exento, ieps debe decir tasa
+
+### Refactor
+
+- **query-de-listado-de-notas**: se refactoriza la query del listado de las notas
+
+## 0.147.2 (2025-02-07)
+
+### Fix
+
+- **ajuste-en-CC**: ajuste CC
+
+## 0.147.1 (2025-02-05)
+
+### Fix
+
+- se corrige nombres y se agregan datos en el evento invoice detail
+
+## 0.147.0 (2025-02-05)
+
+### Feat
+
+- **Se-sube-los-cambios-de-date_cancel-y-sent_date-cancel**: =)
+- **Avances-de-date-cancel**: =)
+- **Se-guarda-avances-de-la-fecha-de-cancelacion**: =)
+
+## 0.146.0 (2025-02-05)
+
+### Feat
+
+- **cfdis_related**: Se agrega a la query cfdis_related
+- **cfdis_related**: se manda en la query cfdis_related
+- **uuid**: se agrega uuid_postmark a la query de las notas que se van a relacioner
+
+### Fix
+
+- **espacio**: se quita espacio
+
+## 0.145.7 (2025-02-04)
+
+### Fix
+
+- **CU_Domain-Event-Object-Payment_SAMP**: Se añade el cambio el los dominios de eventos de pagos
+
+## 0.145.6 (2025-01-31)
+
+### Fix
+
+- se coloca siempre el regimen fiscal como preferente en las razones sociales
+
+## 0.145.5 (2025-01-31)
+
+### Fix
+
+- correccion TASA IEPS en cabecera de factura
+
 ## 0.145.4 (2025-01-31)
 
 ### Fix

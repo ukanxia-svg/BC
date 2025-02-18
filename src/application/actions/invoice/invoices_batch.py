@@ -195,9 +195,12 @@ def invoice_batch_get_ids(data, context):
                     total_discount = 0
                     iva_tax_number = Decimal(new_row.get("tax_number", 0.0))
                     monto_retenido = Decimal(0.0)
+                    tasa = {"tasa": "", "value": ""}
+                    primerConcepto = True
                     for detail in row.get("batchinvoicedetaildata", []):
                         if detail:
                             new_detail = {}
+                            msjErrorDetail = ""
                             if detail.get("claveunidad_sat"):
                                 claveUnidad_data = cat_repository.get_clave_unidad_data_by_clave_unidad(
                                     detail["claveunidad_sat"]
@@ -235,21 +238,42 @@ def invoice_batch_get_ids(data, context):
                             new_detail["objeto_impuesto"] = new_row["objeto_impuesto"]
                             detail, subtotalDetail, discount = calculateTotal(detail)
                             monto_retenido_detail = Decimal(0.0)
-                            if detail.get("withheld_iva_tax_number") or detail.get("ieps_tax_number"):
-                                detail, new_detail, msjErrorDetail = searchTasa(context, detail, new_detail)
-                                if msjErrorDetail and msjErrorDetail not in error:
-                                    error = f"{error}{msjErrorDetail}"
+                            msjErrorTasa = ''
+                            detail["ieps_tax_number"] = detail.get("ieps_tax_number") if detail.get("ieps_tax_number", "")  else row.get("ieps_tax_number", 0)
+                            if detail.get("withheld_iva_tax_number") or detail.get("ieps_tax_number") or tasa.get("tasa"):
+                                newTasa = "IEPS" if detail.get("ieps_tax_number") else "IVA RETENIDO"
+                                if not tasa.get("tasa", ""):
+                                    tasa["tasa"] = newTasa
+                                    tasa["value"] = detail.get("ieps_tax_number") if detail.get("ieps_tax_number") else detail.get("withheld_iva_tax_number")
+                                    msjErrorTasa = "No se le asigno TASA a todos los conceptos, " if not primerConcepto and tasa.get("tasa") == "IEPS" else ""
+                                if (detail.get("withheld_iva_tax_number") and detail.get("ieps_tax_number")):
+                                    msjErrorTasa = "La facura tiene IVA_IEPS y TASAIVARETENIDO, "
+                                elif tasa.get("tasa", "") != newTasa:
+                                    msjErrorTasa = f"Los valores TASA {tasa.get('tasa')} de conceptos no coiciden, "
+                                elif (((Decimal(detail.get("ieps_tax_number", 0.0)) == Decimal(row.get("ieps_tax_number", detail.get("ieps_tax_number", 0.0))) ) 
+                                  and Decimal(tasa.get("value", 0.0)) == Decimal(detail.get("ieps_tax_number", 0.0))) 
+                                  or detail.get("withheld_iva_tax_number", "")
+                                ):
+                                    detail, new_detail, msjErrorTasa2 = searchTasa(context, detail, new_detail)
+                                    msjErrorTasa = msjErrorTasa2 if not msjErrorTasa else msjErrorTasa
+                                else:
+                                    msjErrorTasa = f"Hay varios valores para TASA {tasa.get('tasa')}, "
                                 monto_retenido += Decimal(detail.get("iva_amount_withheld", 0.0))
+                            if msjErrorTasa and msjErrorTasa not in error:
+                                msjErrorDetail = msjErrorTasa
+                                error = f"{error}{msjErrorDetail}"
                             detail["iva_amount"] = detail["subtotal"] * iva_tax_number
                             detail["total"] = detail["subtotal"] + detail["iva_amount"] - monto_retenido_detail
                             subtotal += subtotalDetail - discount
                             total_discount += discount
-                            new_detail, msjErrorDetail = validateDetail(new_detail)
+                            new_detail, msjValidate = validateDetail(new_detail)
+                            msjErrorDetail = f"{msjErrorDetail}{msjValidate}"
+                            error = f"{error}{msjValidate}"
                             if msjErrorDetail == "":
                                 detail["process_type"] = 2
                             else:
                                 detail["process_type"] = 3
-                                error = (f"{error}{msjErrorDetail}")
+                            primerConcepto = False
                             new_row = dict(new_row)
                             new_row["invoice_details"].append(new_detail)
                             invoices_batch_detail = InvoicesBatchDetail(**detail)
@@ -404,6 +428,7 @@ def defaultInvoiceJson(new_row):
 
 def validateDetail(detail):
     columns = {
+        "description": "Faltan concepto(s)",
         "cat_claveunidad_sat_id": "Calve de unidad",
         "cat_producto_servicio_id": "producto_servicio",
     }
@@ -621,7 +646,9 @@ def searchTasa(context, detail, new_detail):
         with SessionManager() as session_manager:
             error = ''
             whitehald_repository = CatTaxesRepository(model=None, session=session_manager)
-            if detail.get("withheld_iva_tax_number") not in [None, "0", 0, ""]:
+            if detail.get("withheld_iva_tax_number") not in [None, "0", 0, ""] and detail.get("ieps_tax_number") not in [None, "0", 0, ""]:
+                error = 'El concepto tiene IVA_IEPS Y TASAIVARETENIDO, '
+            elif detail.get("withheld_iva_tax_number") not in [None, "0", 0, ""]:
                 filter_tax = FilterInvoicesBatch(
                     subsidiary_id=Subsidiaries.NACIONAL.value,
                     cat_type_tax_id=Taxes.RETENIDO.value,
@@ -637,7 +664,7 @@ def searchTasa(context, detail, new_detail):
                 else:
                     error = (f"Tasa iva retenido no valido({detail.get('withheld_iva_tax_number')}), ")
                     logger.info(f"request_id: {context.get('request_id')} - response: Tasa iva retenido no valido")
-            if detail.get("ieps_tax_number") not in [None, "0", 0, ""]:
+            elif detail.get("ieps_tax_number") not in [None, "0", 0, ""]:
                 filter_tax = FilterInvoicesBatch(
                     subsidiary_id=Subsidiaries.NACIONAL.value,
                     cat_type_tax_id=Taxes.IEPS.value,
@@ -712,6 +739,8 @@ def dataInvoices(context, row, new_row):
                         metodoPago_data.cat_metodopago_sat_id
                     )
                     new_row["metodo_pago_value"] = metodoPago_data.short_name
+                if row.get("metodopago_short_name") == "PPD":
+                    row["formapago_sat"] = "99"
             if row.get("formapago_sat"):
                 formaPago_data = cat_repository.get_formapago_data_by_formapago_sat(
                     row["formapago_sat"]

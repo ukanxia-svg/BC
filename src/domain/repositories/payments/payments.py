@@ -84,7 +84,7 @@ class BankDepositRepository:
         self.session_manager = session_manager
         self.logger = logging.getLogger(__name__)
 
-    def deposit_add(self, deposit: BankDeposit):
+    def deposit_add(self, deposit):
         self.session_manager.session.add(deposit)
 
     def get_payment_id(self, id: str):

@@ -25,23 +25,23 @@ class Invoices(ModelBase, table=True):
     __tablename__ = "invoices"
     __table_args__ = {"schema": SCHEMA_BILLING, "extend_existing": True}
     invoice_id: uuid.UUID = Field(primary_key=True, default=None)
-    folio: str = Field(default=None)
+    folio: str = Field(default=None, index=True)
     customer_id: uuid.UUID = Field(
-        default=None, foreign_key=f"{SCHEMA_BILLING}.customers.customer_id"
+        default=None, foreign_key=f"{SCHEMA_BILLING}.customers.customer_id",  index=True
     )
     object_status_id: uuid.UUID = Field(
-        default=None, foreign_key=f"{SCHEMA_BILLING}.object_status.object_status_id"
+        default=None, foreign_key=f"{SCHEMA_BILLING}.object_status.object_status_id",  index=True
     )
     company_id: uuid.UUID = Field(
-        default=None, foreign_key=f"{SCHEMA_BILLING}.companies.company_id"
+        default=None, foreign_key=f"{SCHEMA_BILLING}.companies.company_id",  index=True
     )
     subsidiary_id: uuid.UUID = Field(default=None)
     product_id: uuid.UUID = Field(default=None)
-    date_invoice: str = Field(default=None)
+    date_invoice: str = Field(default=None, index=True)
     date_create: str = Field(default=None)
     date_upgrade: str = Field(default=None)
     subtotal: str = Field(default='0')
-    total: str = Field(default='0')
+    total: str = Field(default='0',  index=True)
     iva_amount: str = Field(default='0')
     ieps_amount: str = Field(default='0')
     amount_retained: str = Field(default='0')
@@ -59,13 +59,13 @@ class Invoices(ModelBase, table=True):
         foreign_key=f"{SCHEMA_BILLING}.cat_formapago_sat.cat_formapago_sat_id",
     )
     cat_moneda_sat_id: uuid.UUID = Field(
-        default=None, foreign_key=f"{SCHEMA_BILLING}.cat_moneda_sat.cat_moneda_sat_id"
+        default=None, foreign_key=f"{SCHEMA_BILLING}.cat_moneda_sat.cat_moneda_sat_id",  index=True
     )
     business_area_id: uuid.UUID = Field(default=None)
     observations: str = Field(default=None)
     exchange_rate: str = Field(default=None)
     payment_condition: str = Field(default='0')
-    cost_center: str|None = Field(default='0.00')
+    cost_center: str|None = Field(default=None)
     is_electronic: str = Field(default=False)
     requesting_user: str = Field(default=None)
     days_antiquity : str = Field(default='0')
