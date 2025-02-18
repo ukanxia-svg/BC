@@ -276,7 +276,7 @@ class ContractRepository:
         amount_invoice_query =  (select(
             func.coalesce((func.sum(ContractInvoice.subtotal_amount)), 0)
         )
-        .join(Invoices, and_(Invoices.invoice_id == ContractInvoice.invoice_id, Invoices.object_status_id.notin_([Facturas.CANCELADO.value])))
+        .join(Invoices, and_(Invoices.invoice_id == ContractInvoice.invoice_id, Invoices.object_status_id.notin_([Facturas.CANCELADO.value, Facturas.CANCELADA_POR_SUSTITUCION.value])))
         .where(ContractInvoice.contract_id == contract_id)
         )
 
@@ -286,7 +286,7 @@ class ContractRepository:
             select(
                 func.coalesce((func.sum(CreditNoteInvoice.total_related)), 0)
             )
-            .join(Invoices, and_(Invoices.invoice_id == CreditNoteInvoice.invoice_id, Invoices.object_status_id.notin_([Facturas.CANCELADO.value])))
+            .join(Invoices, and_(Invoices.invoice_id == CreditNoteInvoice.invoice_id, Invoices.object_status_id.notin_([Facturas.CANCELADO.value, Facturas.CANCELADA_POR_SUSTITUCION.value])))
             .join(CreditNote, and_(CreditNote.credit_note_id ==  CreditNoteInvoice.credit_note_id, CreditNote.object_status_id.notin_([NotasDeCredito.CANCELADO.value])))
             .join(ContractInvoice, ContractInvoice.invoice_id == Invoices.invoice_id)
             .where(ContractInvoice.contract_id == contract_id)

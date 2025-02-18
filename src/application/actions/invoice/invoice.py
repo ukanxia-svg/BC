@@ -1384,7 +1384,6 @@ def check_postmark_out(data, context):
                 if errores and not cfdis_relation:
                     return Err(ErrorCode.CFDI_ALREADY_CANCELLED.value)
 
-                invoice_repository.delete_invoice_relationships(data.get("cfdi_id"))
             case DocumentTypes.NOTA_CREDITO.value:
                 credit_note_repository = CreditNoteRepository(session_manager)
                 result = cfdis_repository.get_cfdi_related_documents(data, CreditNote)
