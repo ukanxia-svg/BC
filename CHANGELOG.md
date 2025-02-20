@@ -1,3 +1,10 @@
+## 0.148.18 (2025-02-20)
+
+### Fix
+
+- Actualización del archivo de compilación build-loc.yaml
+- Nuevo archivo build-loc.yaml
+
 ## 0.148.17 (2025-02-18)
 
 ### Fix
