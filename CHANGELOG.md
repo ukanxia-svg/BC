@@ -1,3 +1,9 @@
+## 0.148.20 (2025-02-20)
+
+### Fix
+
+- Actualización del etiquetado de versión en build-loc.yaml
+
 ## 0.148.19 (2025-02-20)
 
 ### Fix
