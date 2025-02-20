@@ -1,3 +1,9 @@
+## 0.148.19 (2025-02-20)
+
+### Fix
+
+- Actualización de condición en archivo build-loc.yaml
+
 ## 0.148.18 (2025-02-20)
 
 ### Fix
