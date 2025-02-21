@@ -1,3 +1,9 @@
+## 0.148.21 (2025-02-21)
+
+### Fix
+
+- Corrección de la función exit de buid-loc
+
 ## 0.148.20 (2025-02-20)
 
 ### Fix
