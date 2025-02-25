@@ -3,6 +3,7 @@ import logging
 from result import Ok, Err
 from application.actions.notifications.notificactions import (
     get_struct_config_notification,
+    send_notification,
 )
 from application.actions.promissory_note.promissory_note_action import (
     invoice_promissory_note_notification,
@@ -2772,9 +2773,10 @@ def fill_domain_bank_deposit(data):
 def create_identified_payments(data, context):
     try:
         session = SessionManager().session
+        session_manager = SessionManager()
         with session.begin():
             identified_payments = IdentifiedPaymentsRepository(session)
-            customers_repo = CustomerRepository(session)
+            customers_repo = CustomerRepository(session_manager)
             
             identified_payments_list = data.get("identified_payments") or data.get("idenfied_payments", [])
 
@@ -2782,24 +2784,21 @@ def create_identified_payments(data, context):
                 return Err(ErrorMessage.FORMAT_IDENTIFIED_PAYMENT.value)
             
             for payment in identified_payments_list:
-                customer_name = payment.get("customer_name", "").strip()
                 customer_short_name = payment.get("customer_short_name", "").strip()
+                
+                customer_id = customers_repo.exist_customer_by_short_name(customer_short_name)
 
-                customer_exists = (
-                    customers_repo.exist_customer_by_short_name(customer_short_name)
-                )
-
-                if not customer_exists:
-                    return Err(f"Cliente '{customer_name}' con short_name '{customer_short_name}' no se encuentra en la base de datos.")
+                if not customer_id:
+                    return Err(f"Cliente con short_name '{customer_short_name}' no se encuentra en la base de datos.")
             
             identified_payments.add_identified_payment(data)
             
-            payment_match = identified_payments.exist_identified_payment_in_payment_sap(session, identified_payments_list)
+            payment_match = identified_payments.exist_identified_payment_in_payment_sap(identified_payments_list)
 
             if not payment_match:
                 return Err(ErrorMessage.EXIST_COINCIDENCE_PAYMENT_IN_PAYMENT_SAP.value)
             
-            identified_payments.create_relationship_payment_with_customer(session, identified_payments_list)
+            identified_payments.create_relationship_payment_with_customer(identified_payments_list)
 
             return Ok({"status": OkMessage.SUCCESSFUL_OPERATION.name})        
     except Exception as e:
@@ -2864,3 +2863,39 @@ def generate_payment_invoice_proposal(data, context):
     except Exception as e:
         return Err(f"{e}")
 
+@register_action("billing-collect.notification-identified-payments.create.in")
+def generate_notification_portal_payment(data, context):
+    try:
+        session = SessionManager().session
+        with session.begin():
+            identified_payments = IdentifiedPaymentsRepository(session)
+            filters = FilterBilling(**data)
+            
+            identified_payments.create_notification_portal_payment(filters)
+
+            return Ok({"status": OkMessage.SUCCESSFUL_OPERATION.name})        
+    except Exception as e:
+        return Err(f"{e}")
+    
+def create_notification_portal_payment(data, structure, session, event):
+    try:
+        invoice_promissory_notes_ids = list(set(data))
+        for id in invoice_promissory_notes_ids:
+            new_structure = structure
+            data_promissory_notification = InvoicePromissoryNoteRepository(session).get_invoice_promissory_note_notification(id)
+            del new_structure['name']
+            new_structure['notification_id'] = uuid7()
+            for item in new_structure['content']:
+                key = item['key']
+                if key in data_promissory_notification:
+                    item['value'] = data_promissory_notification[key]
+                    del item['key']
+                else:
+                    item['value'] = '---'
+                    del item['key']
+            
+            new_structure = { 'notification_data': replace_to_str(new_structure)}
+            send_notification(new_structure, event)
+
+    except Exception as e:
+        logger.error(f"promissory_note_notification: {e}")

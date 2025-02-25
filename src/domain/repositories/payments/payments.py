@@ -2139,21 +2139,20 @@ class IdentifiedPaymentsRepository:
             identified_payment = IdentifiedPayments(**processed_data)
             self.session.add(identified_payment)
             
-    def exist_identified_payment_in_payment_sap(self, session, identified_payments_list):
+    def exist_identified_payment_in_payment_sap(self, identified_payments_list):
         sap_payments_query = select(Payment).where(Payment.created_by == 'SAP')
-        sap_payments = session.execute(sap_payments_query).scalars().all()
+        sap_payments = self.session.execute(sap_payments_query).scalars().all()  # ✅ CORRECTO
         
         if not sap_payments:
             return False
 
         customers_query = select(Customers).where(Customers.customer_id.in_([p.customer_id for p in sap_payments]))
-        customers_map = {c.customer_id: c.short_name for c in session.execute(customers_query).scalars().all()}
+        customers_map = {c.customer_id: c.short_name for c in self.session.execute(customers_query).scalars().all()}  # ✅ CORRECTO
 
         companies_query = select(Company).where(Company.company_id.in_([p.company_id for p in sap_payments]))
-        companies_map = {c.company_id: c.name for c in session.execute(companies_query).scalars().all()}
+        companies_map = {c.company_id: c.name for c in self.session.execute(companies_query).scalars().all()}  # ✅ CORRECTO
         
         for identified_payment in identified_payments_list:
-
             bank_match = any(
                 p.bank_account == identified_payment.get("bank_account", "")
                 for p in sap_payments
@@ -2203,9 +2202,9 @@ class IdentifiedPaymentsRepository:
 
         return False
 
-    def create_relationship_payment_with_customer(session, identified_payments_list):
+    def create_relationship_payment_with_customer(self, identified_payments_list):
         sap_payments_query = select(Payment).where(Payment.created_by == 'SAP')
-        sap_payments = session.execute(sap_payments_query).scalars().all()
+        sap_payments = self.session.execute(sap_payments_query).scalars().all()
 
         if not sap_payments:
             return
@@ -2213,19 +2212,20 @@ class IdentifiedPaymentsRepository:
         customer_names = {p["customer_short_name"] for p in identified_payments_list}
         
         customers_query = select(Customers.customer_id, Customers.short_name).where(Customers.short_name.in_(customer_names))
-        customers_map = {c.short_name: c.customer_id for c in session.execute(customers_query).scalars().all()}
+        customers_map = {c.customer_id: c.short_name for c in self.session.execute(customers_query).all()}
 
         for payment in sap_payments:
             identified_payment = next(
-                (p for p in identified_payments_list if p["customer_short_name"] == customers_map.get(payment.customer_id, "")),
+                (p for p in identified_payments_list if customers_map.get(payment.customer_id, "") == p["customer_short_name"]),
                 None
             )
 
             if identified_payment:
-                customer_id = customers_map.get(identified_payment["customer_short_name"])
+                customer_id = next((cid for cid, short_name in customers_map.items() if short_name == identified_payment["customer_short_name"]), None)
                 if customer_id:
                     payment.customer_id = customer_id
-                    session.add(payment)
+                    self.session.add(payment)
+
                     
     def exist_payment_in_identified_payments(self, session, payment):
         payment_amount = str(Decimal(payment.total_amount)) if payment.total_amount else ""
