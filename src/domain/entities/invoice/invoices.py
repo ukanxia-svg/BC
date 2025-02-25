@@ -99,6 +99,7 @@ class Invoices(ModelBase, table=True):
     link_invoices_detail: list["InvoiceDetails"] = Relationship(
         back_populates="invoice_data_detail"
     )
+    balance: str = Field(default='0')
     link_invoices_fix_data: "InvoiceFixData" = Relationship(
         back_populates="invoice_fix_data"
     )
