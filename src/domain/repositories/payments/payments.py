@@ -1,6 +1,8 @@
 # from fastapi import Query
 from decimal import Decimal
 from math import ceil
+from sqlmodel import alias
+from sqlalchemy.orm import aliased
 from typing import List
 from venv import logger
 from result import Ok, Err
@@ -2263,13 +2265,12 @@ class IdentifiedPaymentsRepository:
 
         return result
 
-    def get_payment_invoice_proposal(self, filters):
+    def get_proposal_by_customer_invoice_payment(self, filters):
         PAYMENT_STATUSES = [
             PagosCopan.CREADO.value,
             PagosCopan.SIN_APLICAR.value,
         ]
         INVOICE_STATUS = Facturas.PENDIENTE_DE_PAGO.value
-        
         SUBSIDIARY_NACIONAL = Subsidiaries.NACIONAL.value
 
         customers_ids = filters.customers_ids or []
@@ -2287,6 +2288,15 @@ class IdentifiedPaymentsRepository:
             return {
                 "error": "El rango de fechas es inválido: la fecha final no puede ser menor que la fecha inicial."
             }
+            
+        CatMonedaSatInvoice = aliased(CatMonedaSat)
+            
+        subquery = (
+            select(CatMonedaSatInvoice.name)
+            .where(CatMonedaSatInvoice.cat_moneda_sat_id == Invoice.cat_moneda_sat_id)
+            .limit(1)
+            .correlate(Invoice)
+        )
 
         proposal_query = (
             select(
@@ -2298,26 +2308,31 @@ class IdentifiedPaymentsRepository:
                 Customers.short_name.label("customer_short_name"),
                 Customers.name.label("customer_name"),
                 Payment.company_id,
+                Company.name.label("company_name"),
                 Payment.total_amount.label("payment_amount"),
                 Payment.cat_tax_id.label("payment_tax_id"),
                 CatFormaPagoSat.name.label("forma_pago"),
                 CatMonedaSat.name.label("moneda"),
                 CatBankingInstitution.name.label("banking_institution"),
                 Invoice.invoice_id,
-                InvoiceFixData.formatted_folio.label("folio"),
+                func.coalesce(InvoiceFixData.formatted_folio, None).label("folio"),
                 Invoice.date_invoice,
                 Invoice.total.label("invoice_amount"),
                 Invoice.subtotal.label("invoice_subtotal"),
-                Invoice.iva_cat_taxes_id.label("invoice_tax_id")
+                Invoice.iva_cat_taxes_id.label("invoice_tax_id"),
+                Invoice.iva_amount.label("iva_amount"),
+                Contract.contract_id,
+                Contract.short_name.label("contract_short_name"),
+                func.coalesce(subquery.as_scalar(), "N/A").label("moneda_invoice"),
             )
+            .join(Company, Payment.company_id == Company.company_id, isouter=True) 
             .join(CatFormaPagoSat, Payment.cat_formapago_sat_id == CatFormaPagoSat.cat_formapago_sat_id, isouter=True)
             .join(CatMonedaSat, Payment.cat_moneda_sat_id == CatMonedaSat.cat_moneda_sat_id, isouter=True)
             .join(Customers, Payment.customer_id == Customers.customer_id, isouter=True)
             .join(CatBankingInstitution, Payment.cat_banking_institution_id == CatBankingInstitution.cat_banking_institution_id, isouter=True)
-            .join(Invoice, and_(
-                Payment.customer_id == Invoice.customer_id,
-                Payment.company_id == Invoice.company_id
-            ))
+            .join(Invoice, and_(Payment.customer_id == Invoice.customer_id, Payment.company_id == Invoice.company_id))
+            .join(ContractInvoice, ContractInvoice.invoice_id == Invoice.invoice_id, isouter=True)
+            .join(Contract, Contract.contract_id == ContractInvoice.contract_id, isouter=True)
             .join(InvoiceFixData, Invoice.invoice_id == InvoiceFixData.invoice_id, isouter=True)
             .where(Payment.object_status_id.in_(PAYMENT_STATUSES))
             .where(Payment.subsidiary_id == SUBSIDIARY_NACIONAL)
@@ -2326,12 +2341,7 @@ class IdentifiedPaymentsRepository:
         )
 
         if fecha_inicial and fecha_final:
-            if fecha_inicial == fecha_final:
-                start_datetime = datetime.combine(fecha_inicial, time.min) 
-                end_datetime = datetime.combine(fecha_final, time.max)
-                proposal_query = proposal_query.where(Payment.payment_date.between(start_datetime, end_datetime))
-            else:
-                proposal_query = proposal_query.where(Payment.payment_date.between(fecha_inicial, fecha_final))
+            proposal_query = proposal_query.where(Payment.payment_date.between(fecha_inicial, fecha_final))
         elif fecha_inicial:
             proposal_query = proposal_query.where(Payment.payment_date.between(fecha_inicial, today))
         elif fecha_final:

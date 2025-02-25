@@ -2812,7 +2812,7 @@ def generate_payment_invoice_proposal(data, context):
             identified_payments = IdentifiedPaymentsRepository(session)
             filters = FilterBilling(**data)
             
-            proposals = identified_payments.get_payment_invoice_proposal(filters)
+            proposals = identified_payments.get_proposal_by_customer_invoice_payment(filters)
 
             payments = sorted(proposals, key=lambda p: p.payment_amount or Decimal(0))
             invoices = sorted(proposals, key=lambda p: p.invoice_amount or Decimal(0))
@@ -2899,3 +2899,82 @@ def create_notification_portal_payment(data, structure, session, event):
 
     except Exception as e:
         logger.error(f"promissory_note_notification: {e}")
+        
+        
+@register_action("billing-collect.propost-payments-invoices.list.in")
+def generate_proposal_by_customer_invoice_payment(data, context):
+    try:
+        session = SessionManager().session
+        with session.begin():
+            proposal_repo = IdentifiedPaymentsRepository(session)
+            filters = FilterBilling(**data)
+            
+            proposals = proposal_repo.get_proposal_by_customer_invoice_payment(filters)
+
+            grouped_data = {}
+
+            for proposal in proposals:
+                if proposal.folio is None:
+                    continue 
+
+                customer_id = proposal.customer_id
+                company_id = proposal.company_id
+
+                if customer_id not in grouped_data:
+                    grouped_data[customer_id] = {
+                        "customer_id": customer_id,
+                        "customer_short_name": proposal.customer_short_name,
+                        "customer_name": proposal.customer_name,
+                        "payments": {}
+                    }
+
+                if company_id not in grouped_data[customer_id]["payments"]:
+                    grouped_data[customer_id]["payments"][company_id] = {
+                        "payment_id": proposal.payment_id,
+                        "payment_date": proposal.payment_date.strftime("%Y-%m-%d"),
+                        "reference_bankfeed": proposal.reference_bankfeed,
+                        "financial_expense": proposal.financial_expense,
+                        "description": proposal.forma_pago,
+                        "moneda": proposal.moneda,
+                        "forma_pago": proposal.forma_pago,
+                        "banking_institution": proposal.banking_institution,
+                        "company_id": company_id,
+                        "company_name": proposal.company_name,
+                        "payment_amount": proposal.payment_amount or Decimal(0),
+                        "payment_tax_id": proposal.payment_tax_id,
+                        "invoices": []
+                    }
+
+                grouped_data[customer_id]["payments"][company_id]["invoices"].append({
+                    "invoice_id": proposal.invoice_id,
+                    "folio": proposal.folio,
+                    "date_invoice": proposal.date_invoice.strftime("%Y-%m-%d"),
+                    "invoice_amount": proposal.invoice_amount or Decimal(0),
+                    "invoice_subtotal": proposal.invoice_subtotal or Decimal(0),
+                    "invoice_tax_id": proposal.invoice_tax_id,
+                    "iva_amount": proposal.iva_amount or Decimal(0),
+                    "contract_id": proposal.contract_id,
+                    "contract_short_name": proposal.contract_short_name,
+                    "moneda_invoice": proposal.moneda_invoice,
+                })
+
+            final_response = {
+                "total_results": len(proposals),
+                "page": filters.page,
+                "max_rows": filters.max_rows,
+                "customers": [
+                    {
+                        "customer_id": customer["customer_id"],
+                        "customer_short_name": customer["customer_short_name"],
+                        "customer_name": customer["customer_name"],
+                        "payments": list(customer["payments"].values())
+                    }
+                    for customer in grouped_data.values()
+                ]
+            }
+
+            return Ok(final_response)
+
+    except Exception as e:
+        return Err(f"{e}")
+
