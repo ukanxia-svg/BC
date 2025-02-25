@@ -1,3 +1,44 @@
+## 0.148.21 (2025-02-21)
+
+### Fix
+
+- Corrección de la función exit de buid-loc
+
+## 0.148.20 (2025-02-20)
+
+### Fix
+
+- Actualización del etiquetado de versión en build-loc.yaml
+
+## 0.148.19 (2025-02-20)
+
+### Fix
+
+- Actualización de condición en archivo build-loc.yaml
+
+## 0.148.18 (2025-02-20)
+
+### Fix
+
+- Actualización del archivo de compilación build-loc.yaml
+- Nuevo archivo build-loc.yaml
+
+## 0.148.17 (2025-02-18)
+
+### Fix
+
+- Se agrega cost_center a detalle
+- Se agrega cost_center a detalle
+- agregar mensaje cuando no hay CC o CONTRATO
+- correccion de mensajes de error
+
+## 0.148.16 (2025-02-18)
+
+### Fix
+
+- **CU_Fix-Desaplicacion-Pago-Factura_SAMP**: Merge dev a la Rama
+- **CU_Fix-Desaplicacion-Pago-Factura_SAMP**: Ajste desaplciacion de Pago-Factura atributos completar info
+
 ## 0.148.15 (2025-02-18)
 
 ### Fix
