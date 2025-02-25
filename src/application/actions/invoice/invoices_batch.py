@@ -338,6 +338,8 @@ def invoice_batch_get_ids(data, context):
                         json_invoices["invoice"].append(new_row)
                     invoices_batch_data = InvoicesBatch(**row)
                     session_manager.session.merge(invoices_batch_data)
+                else:
+                    error = "Falta centro de costo o contrato, "
             json_result = json_invoices
             session_manager.session.commit()
     except Exception as e:
@@ -628,6 +630,8 @@ def detailsData(detail, new_detail):
     new_detail["unit_price"] = str(truncate(Decimal(detail.get("unit_price")), 4))
     new_detail["description"] = detail.get("description") 
     new_detail["cuenta_predial_numero"] = detail.get("cuenta_predial_numero") or ""
+    if detail.get("cost_center"):
+        new_detail["cost_center"] = detail.get("cost_center")
 
     return new_detail
 
