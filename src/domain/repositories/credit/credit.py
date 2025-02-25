@@ -44,7 +44,8 @@ from domain.entities.companies.company import Company
 from domain.utils.responses import PaginationTest
 from domain.utils.status_enums import DocumentTypes, Generico, NotasDeCredito
 from infrastructure.session_manager import SessionManager
-from sqlalchemy import cast, literal
+from sqlalchemy import cast, literal, update
+from domain.entities.catalogs.cat_documents_type import GeneralDocument
 
 class CreditNoteRepository:
     def __init__(self, session_manager) -> None:
@@ -793,6 +794,20 @@ class CreditNoteRepository:
             "count": count_list,
             "all_records": total_count,
         }
+
+    def update_credit_note_field(self, updateData: GeneralDocument, field: str = "object_status_id"): 
+        now = pendulum.now("America/Mexico_City")
+
+        query = (
+            update(CreditNote)
+            .where(CreditNote.credit_note_id.in_(updateData.document_ids))
+            .values({field: updateData.object_status_id, "updated_at": now})
+        )
+
+        result = self.session.execute(query)
+        self.session.commit()
+
+        return result.rowcount if result.rowcount > 0 else 0
 
 class CreditNoteDetailRepository:
     def __init__(self, session_manager) -> None:

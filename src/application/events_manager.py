@@ -69,5 +69,9 @@ DOMAIN_EVENTS = {
         {"event": "billing-collect.credit-note.created.out", "data": ""},
         "billing-collect.credit-note.created",
     ],
+    "billing-collect.cancel_balance_to_documents.update.in": [
+        {"event": "billing-collect.credit-note.created.out", "data": ""},
+        "billing-collect.credit-note.created",
+    ],
 }
 

@@ -83,6 +83,7 @@ from domain.entities.catalogs.cat_payment_invoice import CatPaymentInvoice
 from domain.entities.customers.shared_customers import SharedCustomers
 from domain.entities.invoice.receivable_classes import ReceivableClasses
 from domain.entities.companies.subsidiary import Subsidiaries
+from domain.entities.catalogs.cat_documents_type import GeneralDocument
 
 logger = logging.getLogger(__name__)
 
@@ -1642,23 +1643,19 @@ class  InvoiceRepository(BaseRepository):
             "all_records": total_count,
         }
     
-    def update_invoice_status(self, updateData: FilterBilling):
-        timezone = "America/Mexico_City"
-        now = pendulum.now(timezone)
+    def update_invoice_field(self, updateData: GeneralDocument, field: str = "object_status_id"): 
+        now = pendulum.now("America/Mexico_City")
 
         query = (
             update(Invoices)
-            .where(Invoices.invoice_id.in_(updateData.invoice_ids))
-            .values(receivable_class_id=updateData.status, updated_at=now) 
+            .where(Invoices.invoice_id.in_(updateData.document_ids))
+            .values({field: updateData.object_status_id, "updated_at": now})
         )
-        
+
         result = self.session_manager.session.execute(query)
         self.session_manager.session.commit()
-        
-        if result.rowcount > 0:
-            return result.rowcount  
-        else:
-            return 0
+
+        return result.rowcount if result.rowcount > 0 else 0
     
     def get_data_by_invoice_id(self, model, id):
         return self.session.session.query(model).filter(model.invoice_id == id).all()

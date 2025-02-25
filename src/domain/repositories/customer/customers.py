@@ -289,10 +289,13 @@ class CustomerRepository:
             .join(CustomerAccounts, Customers.customer_id == CustomerAccounts.customer_id, isouter=True)
             .distinct(Customers.customer_id)
             .order_by(Customers.customer_id, CustomerNames.customer_name_id)
-            .where(SharedCustomers.subsidiary_id == filters.subsidiary_id, SharedCustomers.object_status_id.in_(filters.object_status_ids))
-            )
+            .where(SharedCustomers.subsidiary_id == filters.subsidiary_id)
+        )
         
-         # Aplicar límite y ordenamiento
+        if filters.object_status_id:
+            query = query.where(SharedCustomers.object_status_id.in_(filters.object_status_ids))
+
+        # Aplicar límite y ordenamiento
         query = query.limit(filters.max_rows if filters.max_rows else MAX_ROWS )
 
         if filters.customer_id:

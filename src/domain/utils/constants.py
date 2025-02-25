@@ -180,3 +180,14 @@ NOTIFICATION_PROMISSORY = 'application_promissory_notes'
 
 class CatTipoRelacionSat(Enum):
     REPLACE_CFDI_04 = "0190557a-b5f7-79d8-a460-ecde95c9bd76"
+    NC_DE_DOC_RELACIONADOS_01 = "0190557a-b5f7-71cb-ad6b-35811c1e6678"
+
+@unique
+class Subjects(Enum):
+    AFECTACION_DE_INGRESOS = ("019083fa-7f82-760d-bc10-082e16060d6d", "AFECTACION_DE_INGRESOS")
+
+    def __new__(cls, id, descripcion):
+        obj = object.__new__(cls)
+        obj._value_ = id
+        obj.descripcion = descripcion
+        return obj

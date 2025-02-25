@@ -4,18 +4,18 @@ from result import Err, Ok
 from sqlalchemy.exc import IntegrityError
 
 from application.actions.custom_action import register_action
+from application.actions.invoice.classification import (
+    create_cancellation_document,
+)
+from domain.entities.catalogs.cat_documents_type import GeneralDocument
 from domain.entities.filter import FilterBilling
 from domain.entities.invoice.invoices import Invoices
 from domain.repositories.credit.credit import CreditNoteRepository
 from domain.repositories.invoice.invoice_repository import InvoiceRepository
 from domain.repositories.payments.payments import PaymentRepository
 from domain.utils.constants import ErrorCode
-from domain.utils.status_enums import (
-    DocumentTypes,
-    Facturas,
-    NotasDeCredito,
-    PagosCopan,
-)
+from domain.utils.status_enums import (DocumentTypes, Facturas, NotasDeCredito,
+                                       PagosCopan)
 from infrastructure.session_manager import SessionManager
 
 logger = logging.getLogger(__name__)
@@ -73,6 +73,60 @@ def document_list(data, context):
                 result = repository.get_payment_for_balance_cancellation(
                     filter,
                 )
+            else:
+                return Err(ErrorCode.NOT_SUPPORTED_DOCUMENT.value)
+
+        return Ok(result)
+    except IntegrityError as e:
+        logger.error(
+            f"Error de integridad de datos: {e}",
+            stack_info=True,
+            exc_info=True,
+        )
+        return Err(ErrorCode.ERROR_INTEGRITY.value)
+
+
+@register_action("billing-collect.cancel_balance_to_documents.update.in")
+def cancel_blance_document(data, context):
+    try:
+        with SessionManager() as session_manager:
+            if data.get("cat_document_type_id") == DocumentTypes.FACTURA.value:
+                repository = InvoiceRepository(Invoices, session_manager)
+                data["object_status_id"] = Facturas.PAGADA.value
+                data["comment"] = "SALDO CANCELADO DE FACTURA"
+                data, result = create_cancellation_document(data, context)
+                data.pop("comment", None)
+                updateData = GeneralDocument(**data)
+
+                count = repository.update_invoice_field(updateData)
+                result["count"] = count
+            elif data.get("cat_document_type_id") in (
+                DocumentTypes.NOTA_CREDITO.value,
+                DocumentTypes.N_CREDITO_SOCIO.value,
+                DocumentTypes.CARGO_DIVERSO.value,
+            ):
+                repository = CreditNoteRepository(session_manager)
+                estado_pagado = NotasDeCredito.PAGADO_TOTALMENTE.value
+                data["object_status_id"] = estado_pagado
+                data["comment"] = "SALDO CANCELADO DE NOTA DE CREDITO"
+                # data, result = create_cancellation_document(data, context)
+                result = {"count": 0, "response": "Sin doc cancel"}
+                data.pop("comment", None)
+                updateData = GeneralDocument(**data)
+
+                count = repository.update_credit_note_field(updateData)
+                result["count"] = count
+            elif data.get("cat_document_type_id") == DocumentTypes.PAGO.value:
+                repository = PaymentRepository(session_manager.session)
+                data["object_status_id"] = PagosCopan.TOTALMENTE_APLICADO.value
+                data["comment"] = "SALDO CANCELADO DE PAGO"
+                # data, result = create_cancellation_document(data, context)
+                result = {"count": 1, "response": "Sin doc cancel"}
+                data.pop("comment", None)
+                updateData = GeneralDocument(**data)
+
+                count = repository.update_payment_field(updateData)
+                result["count"] = count
             else:
                 return Err(ErrorCode.NOT_SUPPORTED_DOCUMENT.value)
 

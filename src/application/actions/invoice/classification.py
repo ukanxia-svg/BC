@@ -15,12 +15,17 @@ from domain.entities.invoice.invoices import Invoices
 from domain.repositories.base_repository import BaseRepository
 from domain.repositories.companies.subsidiary import SubsidiariesRepository
 from domain.repositories.customer.customers import CustomerRepository
-from domain.repositories.invoice.invoice_repository import InvoiceRepository
-from domain.utils.constants import ErrorCode
+from domain.repositories.invoice.invoice_repository import (
+    InvoiceRepository,
+    InvoiceBalanceRepository,
+)
+from domain.utils.constants import ErrorCode, CatTipoRelacionSat, Subjects
 from domain.utils.response_message import OkMessage
 from domain.utils.status_enums import (DocumentTypes, NotasDeCredito,
-                                       StatusClient, receivableReserva)
+                                       StatusClient, receivableReserva,
+                                       Taxes,)
 from infrastructure.session_manager import SessionManager
+from domain.entities.catalogs.cat_documents_type import GeneralDocument
 
 logger = logging.getLogger(__name__)
 
@@ -66,16 +71,16 @@ def invoices_update_status(data, context):
             repository = InvoiceRepository(Invoices, session_manager)
 
             for reserva in receivableReserva:
-                if data.get("status") == reserva.value:
+                if data.get("object_status_id") == reserva.value:
                     data, result = create_cancellation_document(data, context)
-                    updateData = FilterBilling(**data)
+                    updateData = GeneralDocument(**data)
 
-                    count = repository.update_invoice_status(updateData)
+                    count = repository.update_invoice_field(updateData, "receivable_class_id")
                     result["count"] = count
                     return Ok(result)
 
-            updateData = FilterBilling(**data)
-            result = repository.update_invoice_status(updateData)
+            updateData = GeneralDocument(**data)
+            result = repository.update_invoice_field(updateData, "receivable_class_id")
 
         return Ok(result)
 
@@ -92,11 +97,15 @@ def create_cancellation_document(data, context):
     count = 0
     respuesta = ""
     invoices = []
-    for invoice_id in data.get("invoice_ids", []):
+    for invoice_id in data.get("document_ids", []):
+        with SessionManager() as session_manager:
+            balance, total = InvoiceBalanceRepository(
+                session_manager.session
+            ).calc_invoice_balance(invoice_id)
         credit_note = init_json_credit_note()
-        credit_note = get_invoice_data(context, invoice_id, credit_note)
+        credit_note = get_invoice_data(context, invoice_id, credit_note, data.get("comment", ""), balance)
         credit_note = get_customer_data(context, credit_note, invoice_id)
-        credit_note = get_inovice_details(context, credit_note, invoice_id)
+        credit_note = get_invoice_details(context, credit_note, invoice_id, balance)
 
         error = credit_note.get("error", "")
         folio = credit_note.get("folio", "")
@@ -145,7 +154,7 @@ def create_cancellation_document(data, context):
             f" request_id: {context.get('request_id')} - response: {response}"  # noqa
         )
 
-    data["invoice_ids"] = invoices
+    data["document_ids"] = invoices
     return data, {"count": count, "response": respuesta}
 
 
@@ -164,13 +173,13 @@ def init_json_credit_note():
         "credit_note_id"
     )
     new_json["object_status_id"] = NotasDeCredito.RELACIONADA.value
-    new_json["subject_id"] = "019083fa-7f82-760d-bc10-082e16060d6d"
-    new_json["cat_tiporelacion_sat_id"] = "0190557a-b5f7-71cb-ad6b-35811c1e6678"
+    new_json["subject_id"] = Subjects.AFECTACION_DE_INGRESOS.value
+    new_json["cat_tiporelacion_sat_id"] = CatTipoRelacionSat.NC_DE_DOC_RELACIONADOS_01.value
 
     return new_json
 
 
-def get_invoice_data(context, invoice_id, credit_note):
+def get_invoice_data(context, invoice_id, credit_note, comment, balance = 0):
     try:
         with SessionManager() as session_manager:
             repository = BaseRepository(
@@ -180,30 +189,30 @@ def get_invoice_data(context, invoice_id, credit_note):
                 credit_note["customer_id"] = invoice_data.customer_id or ""
                 credit_note["folio"] = invoice_data.folio or ""
                 credit_note["comments"] = (
-                    f"FACTURA ENVIADA A RESERVA CON FOLIO: {credit_note.get('folio')}"
+                    f"{comment if comment else 'FACTURA ENVIADA A RESERVA'} CON FOLIO: {credit_note.get('folio')}"
                 )
                 credit_note["company_id"] = invoice_data.company_id or ""
                 credit_note["subsidiary_id"] = invoice_data.subsidiary_id or ""
                 credit_note["cost_center"] = invoice_data.cost_center or ""
-                credit_note["subtotal"] = invoice_data.subtotal or ""
+                credit_note["subtotal"] = balance
                 credit_note["amount_retained"] = invoice_data.amount_retained or 0
                 credit_note["type_retained"] = invoice_data.type_retained or ""
-                credit_note["iva_amount"] = invoice_data.iva_amount or "0"
-                credit_note["ieps_amount"] = invoice_data.ieps_amount or "0"
+                credit_note["iva_amount"] = 0
+                credit_note["ieps_amount"] = invoice_data.ieps_amount or 0
                 credit_note["iva_amount_withheld"] = (
-                    invoice_data.iva_amount_withheld or "0"
+                    invoice_data.iva_amount_withheld or 0
                 )
-                credit_note["iva_cat_taxes_id"] = invoice_data.iva_cat_taxes_id or ""
-                credit_note["total"] = invoice_data.total or ""
+                credit_note["iva_cat_taxes_id"] = Taxes.SIN_IVA.value
+                credit_note["total"] = balance
                 credit_note["exchange_rate"] = invoice_data.exchange_rate or ""
                 credit_note["moneda_sat_id"] = invoice_data.cat_moneda_sat_id or ""
                 credit_note["cat_document_type_id"] = DocumentTypes.DOC_CANCEL.value
                 credit_note["cat_serie_id"] = invoice_data.cat_serie_id or ""
                 credit_note["cat_formapago_sat_id"] = (
-                    invoice_data.cat_formapago_sat_id or ""
+                    invoice_data.cat_formapago_sat_id or None
                 )
                 credit_note["cat_metodopago_sat_id"] = (
-                    invoice_data.cat_metodopago_sat_id or ""
+                    invoice_data.cat_metodopago_sat_id or None
                 )
 
                 credit_note = set_credit_note_invoices(credit_note, invoice_id)
@@ -228,10 +237,6 @@ def get_customer_data(context, credit_note, invoice_id):
             invoice_repository = InvoiceRepository(Invoices, session_manager)
             filter_customer = FilterBilling(
                 customer_id=credit_note["customer_id"],
-                object_status_ids=[
-                    StatusClient.ACTIVO.value,
-                    StatusClient.CARTERA_VENCIDA.value,
-                ],
                 subsidiary_id=credit_note["subsidiary_id"],
             )
             customer_data = customer_repository.search_or_list_customers(
@@ -323,9 +328,9 @@ def set_credit_note_invoices(credit_note, invoice_id):
     new_cdi["credit_note_invoice_id"] = uuid7()
     new_cdi["invoice_id"] = invoice_id
     new_cdi["credit_note_id"] = credit_note.get("credit_note_id", "")
-    new_cdi["subtotal_related"] = 0
+    new_cdi["subtotal_related"] = credit_note.get("subtotal", "")
     new_cdi["tax_related"] = 0
-    new_cdi["total_related"] = 0
+    new_cdi["total_related"] = credit_note.get("subtotal", "")
     new_cdi = popEmpty(new_cdi)
     credit_note["credit_note_invoices"] = []
     credit_note["credit_note_invoices"].append(new_cdi)
@@ -333,7 +338,7 @@ def set_credit_note_invoices(credit_note, invoice_id):
     return credit_note
 
 
-def get_inovice_details(context, credit_note, invoice_id):
+def get_invoice_details(context, credit_note, invoice_id, balance = 0):
     try:
         with SessionManager() as session_manager:
             invoice_repository = InvoiceRepository(Invoices, session_manager)
@@ -341,23 +346,22 @@ def get_inovice_details(context, credit_note, invoice_id):
                 InvoiceDetails, invoice_id
             )
             if detail_data:
-                for detail in detail_data:
+                if detail_data[0]:
+                    detail = detail_data[0]
                     new_detail = {}
                     new_detail["credit_note_detail_id"] = uuid7()
                     new_detail["credit_note_id"] = credit_note.get(
                         "credit_note_id")
-                    new_detail["quantity"] = detail.quantity
-                    new_detail["unit_price"] = detail.unit_price
-                    new_detail["subtotal"] = detail.subtotal
-                    new_detail["discount"] = detail.discount or 0
-                    new_detail["iva_amount"] = detail.iva_amount or 0
-                    new_detail["ieps_amount"] = detail.ieps_amount or 0
-                    new_detail["iva_amount_withheld"] = detail.iva_amount_withheld or 0
-                    new_detail["ieps_cat_taxes_id"] = detail.ieps_cat_taxes_id or None
-                    new_detail["withheld_iva_cat_taxes_id"] = (
-                        detail.withheld_iva_cat_taxes_id or None
-                    )
-                    new_detail["total"] = detail.total or ""
+                    new_detail["quantity"] = "1"
+                    new_detail["unit_price"] = balance
+                    new_detail["subtotal"] = balance
+                    new_detail["discount"] = 0
+                    new_detail["iva_amount"] = "0"
+                    new_detail["ieps_amount"] = 0
+                    new_detail["iva_amount_withheld"] = 0
+                    new_detail["ieps_cat_taxes_id"] = None
+                    new_detail["withheld_iva_cat_taxes_id"] = None
+                    new_detail["total"] = balance
                     new_detail["description"] = detail.description or ""
                     new_detail["cat_claveunidad_sat_id"] = (
                         detail.cat_claveunidad_sat_id or ""

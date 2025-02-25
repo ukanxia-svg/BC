@@ -42,7 +42,7 @@ from domain.utils.paginate import paginate
 from domain.utils.requests import RequestRPaymentInvoice
 import logging
 from domain.utils.constants import MAX_ROWS, TZ, WITHOUT_FOLIO, WITHOUT_CONTRACT, SOCIETY_DEFAULT
-from sqlalchemy import Boolean
+from sqlalchemy import Boolean, update
 from domain.utils.responses import PaginationTest
 from domain.utils.status_enums import Facturas, Generico, Pagos
 from domain.utils.response_message import ErrorMessage
@@ -61,6 +61,7 @@ from domain.utils.query_builder import QueryBuilder, configure_query
 import pendulum
 import random
 from sqlalchemy.orm import aliased
+from domain.entities.catalogs.cat_documents_type import GeneralDocument
 
 class CatStatusNotFoundError(Exception):
     def __init__(self, status_name):
@@ -1148,6 +1149,20 @@ class PaymentRepository:
             "count": results,
             "all_records": total_count,
         }
+    
+    def update_payment_field(self, updateData: GeneralDocument, field: str = "object_status_id"): 
+        now = pendulum.now("America/Mexico_City")
+
+        query = (
+            update(Payment)
+            .where(Payment.payment_id.in_(updateData.document_ids))
+            .values({field: updateData.object_status_id, "updated_at": now})
+        )
+
+        result = self.session.execute(query)
+        self.session.commit()
+
+        return result.rowcount if result.rowcount > 0 else 0
 
 class PaymentBankDepositRepository:
 
