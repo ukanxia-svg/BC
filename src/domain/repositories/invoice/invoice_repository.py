@@ -1533,15 +1533,12 @@ class  InvoiceRepository(BaseRepository):
 
             query = query.where(SharedCustomers.customer_id.in_(id_list))
         if filters.date_init:
-            date_init = datetime.strptime(filters.date_init, "%d/%m/%Y").date()
-            date_end = (
-                datetime.strptime(filters.date_end, "%d/%m/%Y").date() 
-                if filters.date_end 
-                else datetime.now().date()
-            )
-            query = query.where(
-                func.date(Invoices.date_invoice).between(date_init, date_end)
-            )
+            date_init = datetime.strptime(filters.date_init, "%d/%m/%Y").date()            
+            if filters.date_end:
+                date_end = datetime.strptime(filters.date_end, "%d/%m/%Y").date()
+                query = query.where(func.date(Invoices.date_invoice).between(date_init, date_end))
+            else:
+                query = query.where(func.date(Invoices.date_invoice) >= date_init)
         if filters.folio_invoice_init:
             query = query.filter(
                 cast(Invoices.folio, String).like(f'%{filters.folio_invoice_init}%')

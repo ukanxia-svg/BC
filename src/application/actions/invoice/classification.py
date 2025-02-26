@@ -7,6 +7,7 @@ from uuid_extensions import uuid7
 
 from application.actions.credit.credit_notes import create_credit_note
 from application.actions.custom_action import register_action
+from domain.entities.catalogs.cat_documents_type import GeneralDocument
 from domain.entities.companies.subsidiary import Subsidiaries
 from domain.entities.filter import FilterBilling
 from domain.entities.invoice.invoice_details import InvoiceDetails
@@ -16,16 +17,12 @@ from domain.repositories.base_repository import BaseRepository
 from domain.repositories.companies.subsidiary import SubsidiariesRepository
 from domain.repositories.customer.customers import CustomerRepository
 from domain.repositories.invoice.invoice_repository import (
-    InvoiceRepository,
-    InvoiceBalanceRepository,
-)
-from domain.utils.constants import ErrorCode, CatTipoRelacionSat, Subjects
+    InvoiceBalanceRepository, InvoiceRepository)
+from domain.utils.constants import CatTipoRelacionSat, ErrorCode, Subjects
 from domain.utils.response_message import OkMessage
 from domain.utils.status_enums import (DocumentTypes, NotasDeCredito,
-                                       StatusClient, receivableReserva,
-                                       Taxes,)
+                                       StatusClient, Taxes, receivableReserva)
 from infrastructure.session_manager import SessionManager
-from domain.entities.catalogs.cat_documents_type import GeneralDocument
 
 logger = logging.getLogger(__name__)
 
@@ -75,7 +72,9 @@ def invoices_update_status(data, context):
                     data, result = create_cancellation_document(data, context)
                     updateData = GeneralDocument(**data)
 
-                    count = repository.update_invoice_field(updateData, "receivable_class_id")
+                    count = repository.update_invoice_field(
+                        updateData, "receivable_class_id"
+                    )
                     result["count"] = count
                     return Ok(result)
 
@@ -93,19 +92,46 @@ def invoices_update_status(data, context):
         return Err(ErrorCode.ERROR_INTEGRITY.value)
 
 
-def create_cancellation_document(data, context):
+def build_by_invoice(context, invoice_id, comment, balance):
+    with SessionManager() as session_manager:
+        balance, total = InvoiceBalanceRepository(
+            session_manager.session
+        ).calc_invoice_balance(invoice_id)
+
+    credit_note = init_json_credit_note()
+    credit_note = get_invoice_data(context, invoice_id, credit_note, comment, balance)
+    credit_note = get_customer_data(context, credit_note, invoice_id)
+    credit_note = get_invoice_details(context, credit_note, invoice_id, balance)
+    return credit_note
+
+
+def build_by_payment(context, document_id, comment, balance):
+    credit_note = init_json_credit_note()
+    credit_note = get_invoice_data(context, document_id, credit_note, comment, balance)
+    credit_note = get_customer_data(context, credit_note, document_id)
+    credit_note = get_invoice_details(context, credit_note, document_id, balance)
+    return credit_note
+
+
+def create_cancellation_document(
+    data, context, typeDocument=DocumentTypes.FACTURA.value
+):
     count = 0
     respuesta = ""
-    invoices = []
-    for invoice_id in data.get("document_ids", []):
-        with SessionManager() as session_manager:
-            balance, total = InvoiceBalanceRepository(
-                session_manager.session
-            ).calc_invoice_balance(invoice_id)
-        credit_note = init_json_credit_note()
-        credit_note = get_invoice_data(context, invoice_id, credit_note, data.get("comment", ""), balance)
-        credit_note = get_customer_data(context, credit_note, invoice_id)
-        credit_note = get_invoice_details(context, credit_note, invoice_id, balance)
+    documents = []
+    for document_id in data.get("document_ids", []):
+        if typeDocument == DocumentTypes.FACTURA.value:
+            credit_note = build_by_invoice(
+                context,
+                document_id,
+                data.get("comment", ""),
+            )
+        elif typeDocument == DocumentTypes.PAGO.value:
+            credit_note = build_by_payment(
+                context,
+                document_id,
+                data.get("comment", ""),
+            )
 
         error = credit_note.get("error", "")
         folio = credit_note.get("folio", "")
@@ -146,7 +172,7 @@ def create_cancellation_document(data, context):
 
             if len(folios):
                 count += len(folios)
-                invoices.append(invoice_id)
+                documents.append(document_id)
             else:
                 respuesta = f"{respuesta}Folio {folio}: "
                 "Problema al crear documento de cancelación \n"
@@ -154,7 +180,7 @@ def create_cancellation_document(data, context):
             f" request_id: {context.get('request_id')} - response: {response}"  # noqa
         )
 
-    data["document_ids"] = invoices
+    data["document_ids"] = documents
     return data, {"count": count, "response": respuesta}
 
 
@@ -174,16 +200,17 @@ def init_json_credit_note():
     )
     new_json["object_status_id"] = NotasDeCredito.RELACIONADA.value
     new_json["subject_id"] = Subjects.AFECTACION_DE_INGRESOS.value
-    new_json["cat_tiporelacion_sat_id"] = CatTipoRelacionSat.NC_DE_DOC_RELACIONADOS_01.value
+    new_json["cat_tiporelacion_sat_id"] = (
+        CatTipoRelacionSat.NC_DE_DOC_RELACIONADOS_01.value
+    )
 
     return new_json
 
 
-def get_invoice_data(context, invoice_id, credit_note, comment, balance = 0):
+def get_invoice_data(context, invoice_id, credit_note, comment, balance=0):
     try:
         with SessionManager() as session_manager:
-            repository = BaseRepository(
-                model=None, session=session_manager.session)
+            repository = BaseRepository(model=None, session=session_manager.session)
             invoice_data = repository.get_data_by_id(Invoices, invoice_id)
             if invoice_data:
                 credit_note["customer_id"] = invoice_data.customer_id or ""
@@ -232,8 +259,7 @@ def get_invoice_data(context, invoice_id, credit_note, comment, balance = 0):
 def get_customer_data(context, credit_note, invoice_id):
     try:
         with SessionManager() as session_manager:
-            customer_repository = CustomerRepository(
-                session_manager=session_manager)
+            customer_repository = CustomerRepository(session_manager=session_manager)
             invoice_repository = InvoiceRepository(Invoices, session_manager)
             filter_customer = FilterBilling(
                 customer_id=credit_note["customer_id"],
@@ -338,7 +364,7 @@ def set_credit_note_invoices(credit_note, invoice_id):
     return credit_note
 
 
-def get_invoice_details(context, credit_note, invoice_id, balance = 0):
+def get_invoice_details(context, credit_note, invoice_id, balance=0):
     try:
         with SessionManager() as session_manager:
             invoice_repository = InvoiceRepository(Invoices, session_manager)
@@ -350,8 +376,7 @@ def get_invoice_details(context, credit_note, invoice_id, balance = 0):
                     detail = detail_data[0]
                     new_detail = {}
                     new_detail["credit_note_detail_id"] = uuid7()
-                    new_detail["credit_note_id"] = credit_note.get(
-                        "credit_note_id")
+                    new_detail["credit_note_id"] = credit_note.get("credit_note_id")
                     new_detail["quantity"] = "1"
                     new_detail["unit_price"] = balance
                     new_detail["subtotal"] = balance
