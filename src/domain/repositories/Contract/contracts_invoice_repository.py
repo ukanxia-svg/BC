@@ -54,13 +54,18 @@ class ContractsInvoiceRepository(BaseRepository):
     ):
         
         rfc_origin = (
-        self.session_manager.session
-        .query(InvoiceFixData.rfc)
-        .filter(InvoiceFixData.invoice_id.in_(invoice_ids))
-        .distinct()
-        .scalar()
-        )
-        rfc_origin = rfc_origin.replace("-", "")
+            self.session_manager.session
+            .query(func.replace(InvoiceFixData.rfc, "-", ""))
+            .filter(InvoiceFixData.invoice_id.in_(invoice_ids))
+            .distinct()
+            .all()
+            )
+        
+        rfc_origin = [rfc[0] for rfc in rfc_origin]
+
+        if len(rfc_origin) > 1:
+            raise ValueError("Los RFC de las facturas seleccionadas no coinciden")
+
         if accountDestination:
             destination_field = CustomersIntegration.customer_integration_id
             destination_value = accountDestination
@@ -84,7 +89,7 @@ class ContractsInvoiceRepository(BaseRepository):
 
         rfc_destination = rfc_destination.replace("-", "")
 
-        if rfc_origin != rfc_destination:
+        if rfc_origin[0] != rfc_destination:
             self.session_manager.session.rollback()
             return None
         is_origin_contract = contract_origin != 'sin_contrato'
