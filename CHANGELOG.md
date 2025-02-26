@@ -1,3 +1,9 @@
+## 0.148.23 (2025-02-26)
+
+### Fix
+
+- agregar campo amount_retained a batch
+
 ## 0.148.22 (2025-02-26)
 
 ### Fix
