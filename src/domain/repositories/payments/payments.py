@@ -2102,3 +2102,76 @@ class RelationshipPaymentInvoiceRepository:
         
         else: 
             return True
+
+class PaymentComplementRepository:
+    def __init__(self, session_manager) -> None:
+        self.session_manager = session_manager
+        self.logger = logging.getLogger(__name__)
+
+    def get_payment_complement(self, filters):
+        # query = select(PaymentComplement).where(PaymentComplement.payment_id == payment_id)
+        # return self.session_manager.session.exec(query).one_or_none()
+        payments_complement = [
+            {
+                "company": "Tech Innovators Inc.",
+                "customer": "John Doe Enterprises",
+                "date": "2025-02-20",
+                "complement_folio": 1023,
+                "complement_if_folio": 4721,
+                "bill_folio": 3872,
+                "status": "Activo",
+                "currency": "USD",
+                "complement_id": "b2f9b478-19c7-4d89-b8c4-bdb20f2a0b0b",
+                "bill_id": "76bc72fc-3d5a-4ed4-a1ed-62b42a8d0772"
+            },
+            {
+                "company": "Global Solutions Ltd.",
+                "customer": "Jane Smith Consulting",
+                "date": "2025-02-15",
+                "complement_folio": 2021,
+                "complement_if_folio": 8932,
+                "bill_folio": 5041,
+                "status": "Inactivo",
+                "currency": "EUR",
+                "complement_id": "3d67b1bc-bd9d-4237-b846-e5e50674d317",
+                "bill_id": "4c7a5012-59da-4750-8b96-38e43f4a1f67"
+            },
+            {
+                "company": "FinTech Partners",
+                "customer": "Alpha Investments",
+                "date": "2025-02-18",
+                "complement_folio": 1012,
+                "complement_if_folio": 9321,
+                "bill_folio": 3145,
+                "status": "Activo",
+                "currency": "GBP",
+                "complement_id": "9f67a5f3-90f4-44a4-a5e7-6f60c39664a7",
+                "bill_id": "b23c2e3d-b9d6-4d45-beb7-b7d2e0726508"
+            },
+            {
+                "company": "Retail Dynamics",
+                "customer": "Maria's Clothing Store",
+                "date": "2025-02-19",
+                "complement_folio": 2507,
+                "complement_if_folio": 5639,
+                "bill_folio": 7843,
+                "status": "Inactivo",
+                "currency": "MXN",
+                "complement_id": "8726b4fe-542b-47a5-bac6-ffdc9d530c7d",
+                "bill_id": "3a2e83ac-5c24-4a45-803e-bebf09e542d9"
+            },
+            {
+                "company": "GreenTech Solutions",
+                "customer": "Beta Environmental Corp.",
+                "date": "2025-02-22",
+                "complement_folio": 5012,
+                "complement_if_folio": 9821,
+                "bill_folio": 1205,
+                "status": "Activo",
+                "currency": "CAD",
+                "complement_id": "e2d1071a-f509-4636-86cc-855c3c659742",
+                "bill_id": "bd923fe2-69fe-4645-9203-bb2764b54543"
+            }
+        ]
+
+        return payments_complement

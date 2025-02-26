@@ -71,6 +71,7 @@ from domain.utils.validations_requests import (
     parse_request_payment_invoice_list,
 )
 from domain.repositories.payments.payments import BankDepositRepository
+from domain.repositories.payments.payments import PaymentComplementRepository
 import pendulum
 from domain.utils.status_enums import Pagos
 
@@ -2682,6 +2683,19 @@ def debug_payment(data, context):
         logger.error(f"\nError at debug_payment action: {str(e)}, data: {data}\n")
         return {"error": str(e)}
 
+@register_action("billing-collect.get-payments-complement.list.in")
+def get_payments_complement(data, context):
+    try:
+        filters = data.get("search_parameters", None)
+        if not filters:
+            return {"error": "search_parameters not provided"}
+        with SessionManager() as session_manager:
+            repository = PaymentComplementRepository(session_manager)
+            results = repository.get_payment_complement(filters)
+            return Ok(results)
+    except Exception as e:
+        logger.error(f"\nError at get_payments_complement action: {str(e)}, data: {data}\n")
+        return {"error": str(e)}
 
 def fill_domain_payment(data):
     try:
