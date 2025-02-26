@@ -1,3 +1,9 @@
+## 0.148.22 (2025-02-26)
+
+### Fix
+
+- se corrige error en movimiento de facturas
+
 ## 0.148.21 (2025-02-21)
 
 ### Fix
