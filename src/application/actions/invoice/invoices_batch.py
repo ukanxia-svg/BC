@@ -37,6 +37,7 @@ from application.actions.invoice.invoice import process_invoice_data
 from domain.repositories.Contract.contract import ContractRepository
 from application.actions.invoice.invoice import validate_balance_contract
 from decimal import Decimal, ROUND_DOWN
+import numbers
 
 import logging
 
@@ -93,9 +94,17 @@ def invoices_batch_create(data, context):
 
             session_manager.session.commit()
     except Exception as e:
-        errors.append(f"Error al guardar en la base de datos: {str(e)}")
-        logger.error(e, exc_info=True, stack_info=True)
-        return Err(f"Unexpected error: {str(e)}")
+        error_message = str(e)
+        match = re.search(r'\(psycopg2\.errors\.[A-Za-z]+\) (.+)', error_message)
+
+        if match:
+            error_message = match.group(1)
+        else:
+            error_message = "Algunos datos no son correctos"
+
+        errors.append(f"Error al guardar en la base de datos: {error_message}")
+        logger.error(error_message, exc_info=True, stack_info=True)
+        return Err(f"Error: {error_message}")
 
     if errors:
         return Err(errors, details=errors)
@@ -126,6 +135,7 @@ def normalize_keys(data):
         "RI": "ri",
         "TASAIVARETENIDO": "withheld_iva_tax_number",
         "TASA_IEPS": "ieps_tax_number",
+        "TASA_RETENCION": "amount_retained",
         "TIPOCAMBIO": "exchange_rate",
         "TIPOINGRESO": "payment_invoice_name",
         "TIPOFACT": "invoice_type_short_name",
@@ -294,6 +304,9 @@ def invoice_batch_get_ids(data, context):
                     if row.get("contract_short_name") and row.get("customer_id"):
                         row, new_row, msjError = getContracts(context, row, new_row)
                         error = (f"{error}{msjError}")
+                    if row.get("amount_retained") and row.get("amount_retained") != "0":
+                        row, new_row, msjError = getRetained(row, new_row)
+                        error = (f"{error}{msjError}")
                     if len(row.get("observations", "")) > 250:
                         error = f"{error}La observacion de factura supera 250 caracteres, "
                     msjError = setTypeProcess(new_row)
@@ -326,7 +339,8 @@ def invoice_batch_get_ids(data, context):
                         "gp_year",
                         "gp_periodicidad_sat",
                         "gp_meses_sat", "contract_short_name",
-                        "related_invoice","tiporelacion_sat"
+                        "related_invoice","tiporelacion_sat",
+                        "amount_retained"
                     ]
                     for field in fields_to_remove:
                         new_row.pop(field, None)
@@ -964,6 +978,18 @@ def getContracts(context, row, new_row):
 
         return row, new_row, val
 
+def getRetained(row, new_row):
+    error = ""
+    retained = new_row.get("amount_retained")
+    if retained.isdigit() and 0 < int(retained) <= 100:
+        new_row.setdefault("import_retained", {})
+        new_row["import_retained"]["amount_retained"] = retained
+        new_row["import_retained"]["type_retained"] = "PORCENTAJE"
+    else:
+        error = "TASA_RETENCION no es valido, "
+    
+    return row, new_row, error
+        
 def getRelatedInvoice(context, row, new_row):
     with SessionManager() as session_manager:
         error = ""
