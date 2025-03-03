@@ -2868,37 +2868,20 @@ def generate_notification_portal_payment(data, context):
     try:
         session = SessionManager().session
         with session.begin():
-            identified_payments = IdentifiedPaymentsRepository(session)
-            filters = FilterBilling(**data)
-            
-            identified_payments.create_notification_portal_payment(filters)
-
-            return Ok({"status": OkMessage.SUCCESSFUL_OPERATION.name})        
+            notifications = get_struct_config_notification(
+                context["event"], session
+            )
+            if len(notifications) > 0:
+                logger.info(notifications)
+                for item_notification in notifications:
+                    if item_notification.get("name") == NOTIFICATION_PROMISSORY:
+                        invoice_promissory_note_notification(
+                            item_notification,
+                            session,
+                            context["event"], 
+                        )  
     except Exception as e:
         return Err(f"{e}")
-    
-def create_notification_portal_payment(data, structure, session, event):
-    try:
-        invoice_promissory_notes_ids = list(set(data))
-        for id in invoice_promissory_notes_ids:
-            new_structure = structure
-            data_promissory_notification = InvoicePromissoryNoteRepository(session).get_invoice_promissory_note_notification(id)
-            del new_structure['name']
-            new_structure['notification_id'] = uuid7()
-            for item in new_structure['content']:
-                key = item['key']
-                if key in data_promissory_notification:
-                    item['value'] = data_promissory_notification[key]
-                    del item['key']
-                else:
-                    item['value'] = '---'
-                    del item['key']
-            
-            new_structure = { 'notification_data': replace_to_str(new_structure)}
-            send_notification(new_structure, event)
-
-    except Exception as e:
-        logger.error(f"promissory_note_notification: {e}")
         
         
 @register_action("billing-collect.propost-payments-invoices.list.in")
@@ -2925,7 +2908,8 @@ def generate_proposal_by_customer_invoice_payment(data, context):
                         "customer_id": customer_id,
                         "customer_short_name": proposal.customer_short_name,
                         "customer_name": proposal.customer_name,
-                        "payments": {}
+                        "payments": {},
+                        "invoices": [] 
                     }
 
                 if company_id not in grouped_data[customer_id]["payments"]:
@@ -2942,10 +2926,9 @@ def generate_proposal_by_customer_invoice_payment(data, context):
                         "company_name": proposal.company_name,
                         "payment_amount": proposal.payment_amount or Decimal(0),
                         "payment_tax_id": proposal.payment_tax_id,
-                        "invoices": []
                     }
 
-                grouped_data[customer_id]["payments"][company_id]["invoices"].append({
+                invoice_entry = {
                     "invoice_id": proposal.invoice_id,
                     "folio": proposal.folio,
                     "date_invoice": proposal.date_invoice.strftime("%Y-%m-%d"),
@@ -2956,7 +2939,10 @@ def generate_proposal_by_customer_invoice_payment(data, context):
                     "contract_id": proposal.contract_id,
                     "contract_short_name": proposal.contract_short_name,
                     "moneda_invoice": proposal.moneda_invoice,
-                })
+                }
+
+                if invoice_entry not in grouped_data[customer_id]["invoices"]:
+                    grouped_data[customer_id]["invoices"].append(invoice_entry)
 
             final_response = {
                 "total_results": len(proposals),
@@ -2967,7 +2953,8 @@ def generate_proposal_by_customer_invoice_payment(data, context):
                         "customer_id": customer["customer_id"],
                         "customer_short_name": customer["customer_short_name"],
                         "customer_name": customer["customer_name"],
-                        "payments": list(customer["payments"].values())
+                        "payments": list(customer["payments"].values()),
+                        "invoices": customer["invoices"]
                     }
                     for customer in grouped_data.values()
                 ]
@@ -2977,4 +2964,5 @@ def generate_proposal_by_customer_invoice_payment(data, context):
 
     except Exception as e:
         return Err(f"{e}")
+
 
