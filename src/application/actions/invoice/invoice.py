@@ -1310,6 +1310,10 @@ def force_cancel_document(data, context):
                                 "user": context["email"]
                             }
                         )
+                    # reestablecer el saldo de la factura
+                    balance_invoice = invoice_repository.get_by_id(data.get("general_cancellation_data").get("document_uuid")).total
+                    logger.debug(f"force cancel invoice: balance_invoice: {balance_invoice}")
+                    invoice_repository.update_balance_column(data.get("general_cancellation_data").get("document_uuid"), balance_invoice)
                 except Exception as e:
                     logger.error(f"Update Balance Contract: {e}", exc_info=True, stack_info=True)
                     return Err(f"{ErrorMessage.UNEXPECTED_ERROR.value}: {e}")
