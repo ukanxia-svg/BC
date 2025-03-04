@@ -1133,9 +1133,11 @@ class  InvoiceRepository(BaseRepository):
                 InvoiceFixData.formatted_folio,
                 Contract.contract_id,
                 Contract.name.label("contract_name"),
+                Contract.short_name.label("contract_short_name"),
                 Customers.customer_id,
                 Customers.name.label("customer_name"),
                 CatStatus.name.label("cat_status_name"),
+                ObjectStatus.object_status_id,
                 CatMonedaSat.short_name.label("cat_moneda_name"),
                 ElectronicPostmark.tracking_folio,
                 ElectronicPostmark.uuid_postmark,
@@ -1218,6 +1220,7 @@ class  InvoiceRepository(BaseRepository):
                 Contract.name,
                 ElectronicPostmark.tracking_folio,
                 ElectronicPostmark.uuid_postmark,
+                ObjectStatus.object_status_id,
             )
         )
 

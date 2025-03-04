@@ -3,6 +3,7 @@ import logging
 import pendulum
 from sqlalchemy import update
 from sqlmodel import and_, or_, select, func
+from sqlalchemy.exc import SQLAlchemyError
 from domain.entities.contracts.contracts import Contract
 from domain.entities.contracts.balances_contracts import BalancesContracts
 from domain.entities.catalogs.cat_taxes import CatTaxes
@@ -183,6 +184,40 @@ class ContractRepository:
             for balance in results
         ]
         return formatted_results
+
+    def get_releasable_subtotal_contract_by_id(self, invoice_ids, contract_id):
+        """
+        Calcula la suma de subtotal_amount para un invoice_id y contract_id específico.
+
+        Args:
+        invoice_id: El ID del invoice.
+        contract_id: El ID del contrato.
+
+        Returns:
+        La suma de subtotal_amount o 0 si no se encuentran registros u ocurre un error.
+        """
+        try:
+
+            query = (
+                select(
+                    func.sum(ContractInvoice.subtotal_amount)
+                )
+                .where(
+                    and_(
+                        ContractInvoice.invoice_id.in_(invoice_ids), 
+                        ContractInvoice.contract_id == contract_id
+                    )
+                )
+            )
+            result = self.session_manager.session.exec(query).first()
+            if result is None:
+                return 0
+        
+            return result
+        except SQLAlchemyError as e:
+            logger.error(f"{ErrorMessage.UNEXPECTED_ERROR.value}: {e}")
+            return 0
+
 
     def update_invoiced_amount_balance_contract(self, contract_id, amount_to_bill):
         query = update(BalancesContracts).where(BalancesContracts.contract_id == contract_id).values(

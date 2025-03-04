@@ -256,6 +256,10 @@ def process_invoice_data(data, context):
 
                     repository.insert(data_invoice)
 
+                    releasable_amount = 0
+                    if global_invoice.get("related_cfdis"):
+                        releasable_amount = get_releasable_subtotal_invoice(global_invoice.get("related_cfdis"), global_invoice.get("contracts")[0]["contract_id"], session_manager)
+
                     if global_invoice.get("contracts"):
                         data_invoice_contracts = global_invoice.get("contracts")
                         for contracts in data_invoice_contracts:
@@ -274,7 +278,7 @@ def process_invoice_data(data, context):
                                 )
                             )
 
-                            if not available_to_bill:
+                            if not available_to_bill and (releasable_amount > 0 and releasable_amount <= float(contract_subtotal_related)):
                                 raise Exception(
                                     f"{ErrorCode.CONTRACT_BALANCE_ERROR.value} {failed_contract_name}"
                                 )
@@ -490,6 +494,13 @@ def validate_balance_contract(value, amount_to_bill, pSession_manager, field_nam
             has_balance = True
 
     return has_balance, contract_name
+
+def get_releasable_subtotal_invoice(related_cfdis, contract_id, session_manager):
+    #Obtener los ids de la factura del mismo contrato
+    invoice_ids = [related_cfdi.get("related_document_id") for related_cfdi in related_cfdis]
+    contract_repository = ContractRepository(session_manager)
+    return contract_repository.get_releasable_subtotal_contract_by_id(invoice_ids, contract_id)
+    
 
 def local_billing(session_manager, invoice):
     if invoice.get("flat_fees"):
