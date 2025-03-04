@@ -1,3 +1,11 @@
+## 0.148.24 (2025-03-04)
+
+### Fix
+
+- update protobus 4.30.3
+- se agrega atributo condicion de pago
+- nueva validacion de contratos cuando es relacionar cfdi
+
 ## 0.148.23 (2025-02-26)
 
 ### Fix

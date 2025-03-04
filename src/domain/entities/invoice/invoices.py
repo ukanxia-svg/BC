@@ -64,7 +64,7 @@ class Invoices(ModelBase, table=True):
     business_area_id: uuid.UUID = Field(default=None)
     observations: str = Field(default=None)
     exchange_rate: str = Field(default=None)
-    payment_condition: str = Field(default='0')
+    payment_condition: str = Field(default=None)
     cost_center: str|None = Field(default=None)
     is_electronic: str = Field(default=False)
     requesting_user: str = Field(default=None)
