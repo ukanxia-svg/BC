@@ -32,6 +32,9 @@ from domain.entities.payments.payment_identified import IdentifiedPayments
 from domain.entities.payments.payments import Payment
 from domain.entities.invoice.invoices import Invoices as Invoice
 from domain.entities.companies.company import Company
+from domain.entities.promissory_note.invoice_promissory_note import InvoicePromissoryNote
+from domain.entities.promissory_note.promissory_notes import PromissoryNote
+from domain.entities.promissory_note.promissory_notes_types import PromissoryNoteType
 from domain.utils.constants import Subsidiaries
 from domain.entities.models import PaymentInvoice
 from domain.entities.payments.bank_deposit import BankDeposit
@@ -2355,3 +2358,184 @@ class IdentifiedPaymentsRepository:
         proposal_query = proposal_query.limit(max_rows).offset((page - 1) * max_rows)
 
         return self.session.execute(proposal_query).fetchall()
+    
+    def get_complete_payment_invoice_mapping(self, payments_ids, invoices_folios):
+        # 1. Obtener customer_id desde algún Payment o Invoice (validando que coincidan)
+        query_payments = select(
+            Payment.payment_id,
+            Payment.customer_id,
+            Payment.reference_bankfeed,
+            Payment.payment_date,
+            Payment.subtotal_amount,
+            Payment.total_amount,
+            Payment.cat_moneda_sat_id
+        ).where(
+            Payment.payment_id.in_(payments_ids)
+        )
+        payments = self.session.execute(query_payments).fetchall()
+
+        query_invoices = select(
+            InvoiceFixData.formatted_folio,
+            InvoiceFixData.invoice_id,
+            Invoice.customer_id,
+            Invoice.date_invoice,
+            Invoice.subtotal,
+            Invoice.total,
+            Invoice.cat_moneda_sat_id
+        ).join(
+            Invoice, Invoice.invoice_id == InvoiceFixData.invoice_id
+        ).where(
+            InvoiceFixData.formatted_folio.in_(invoices_folios)
+        )
+        invoices = self.session.execute(query_invoices).fetchall()
+
+        # Validar customer_id común entre payments e invoices
+        payment_customer_id = set(p.customer_id for p in payments)
+        invoice_customer_id = set(i.customer_id for i in invoices)
+
+        common_customers = payment_customer_id.intersection(invoice_customer_id)
+        if len(common_customers) != 1:
+            raise ValueError("Los payments e invoices no comparten el mismo customer_id o hay conflicto.")
+
+        customer_id = common_customers.pop()
+
+        # 2. Obtener nombre y short_name del cliente
+        customer_query = select(
+            Customers.name,
+            Customers.short_name
+        ).where(
+            Customers.customer_id == customer_id
+        )
+        customer = self.session.execute(customer_query).fetchone()
+
+        # 3. Obtener nombre de moneda para cada payment e invoice
+        currency_query = select(
+            CatMonedaSat.cat_moneda_sat_id,
+            CatMonedaSat.short_name
+        ).where(
+            CatMonedaSat.cat_moneda_sat_id.in_(
+                set(p.cat_moneda_sat_id for p in payments) |
+                set(i.cat_moneda_sat_id for i in invoices)
+            )
+        )
+        currencies = self.session.execute(currency_query).fetchall()
+        currency_map = {c.cat_moneda_sat_id: c.short_name for c in currencies}
+
+        # 4. Obtener exchange_rate desde PaymentInvoice
+        exchange_rate_query = select(
+            PaymentInvoice.payment_id,
+            PaymentInvoice.invoice_id,
+            PaymentInvoice.exchange_rate
+        ).where(
+            PaymentInvoice.payment_id.in_(payments_ids),
+            PaymentInvoice.invoice_id.in_([i.invoice_id for i in invoices])
+        )
+        exchange_rates = self.session.execute(exchange_rate_query).fetchall()
+
+        exchange_rate_map = {(er.payment_id, er.invoice_id): er.exchange_rate for er in exchange_rates}
+
+        # 5. Mapear Payments
+        payments_list = []
+        for p in payments:
+            related_invoice_id = next((i.invoice_id for i in invoices if i.customer_id == p.customer_id), None)
+            exchange_rate = exchange_rate_map.get((p.payment_id, related_invoice_id), 1.0)
+
+            payments_list.append({
+                "payment_id": p.payment_id,
+                "reference_bankfeed": p.reference_bankfeed,
+                "moneda_payment": currency_map.get(p.cat_moneda_sat_id),
+                "subtotal": float(p.subtotal_amount or 0),
+                "total_amount": float(p.total_amount or 0),
+                "payment_date": p.payment_date.strftime("%Y-%m-%d"),
+                "exchange_rate": float(exchange_rate or 1.0)
+            })
+
+        # 6. Mapear Invoices
+        invoices_list = [
+            {
+                "invoice_id": i.invoice_id,
+                "folio": i.formatted_folio,
+                "contract_short_name": None,
+                "moneda_invoice": currency_map.get(i.cat_moneda_sat_id),
+                "subtotal": float(i.subtotal or 0),
+                "total_amount": float(i.total or 0),
+                "invoice_date": i.date_invoice.strftime("%Y-%m-%d")
+            }
+            for i in invoices
+        ]
+
+        # 7. Obtener contrato (contract_short_name) para cada invoice
+        contract_query = select(
+            ContractInvoice.invoice_id,
+            Contract.short_name.label("contract_short_name")
+        ).join(
+            Contract, Contract.contract_id == ContractInvoice.contract_id
+        ).where(
+            ContractInvoice.invoice_id.in_([i['invoice_id'] for i in invoices_list])
+        )
+        contracts = self.session.execute(contract_query).fetchall()
+        contract_map = {c.invoice_id: c.contract_short_name for c in contracts}
+
+        for invoice in invoices_list:
+            invoice['contract_short_name'] = contract_map.get(invoice['invoice_id'])
+
+        # 8. Obtener promissory notes (incluyendo promissory_note_type_id)
+        promissory_notes_query = select(
+            PromissoryNote.promissory_note_id,
+            PromissoryNote.promissory_note_type_id,
+            InvoiceFixData.formatted_folio,
+            func.coalesce(InvoicePromissoryNote.related_amount, 0).label("related_amount")
+        ).join(
+            InvoicePromissoryNote, InvoicePromissoryNote.promissory_note_id == PromissoryNote.promissory_note_id
+        ).join(
+            InvoiceFixData, InvoiceFixData.invoice_id == InvoicePromissoryNote.invoice_id
+        ).where(
+            InvoiceFixData.formatted_folio.in_(invoices_folios)
+        )
+        promissory_notes = self.session.execute(promissory_notes_query).fetchall()
+
+        # 9. Obtener nombre y short_name de PromissoryNoteType
+        promissory_note_type_ids = {p.promissory_note_type_id for p in promissory_notes}
+        
+        promissory_note_type_query = select(
+            PromissoryNoteType.promissory_note_type_id,
+            PromissoryNoteType.name,
+            PromissoryNoteType.short_name
+        ).where(
+            PromissoryNoteType.promissory_note_type_id.in_(promissory_note_type_ids)
+        )
+        promissory_note_types = self.session.execute(promissory_note_type_query).fetchall()
+        
+        promissory_note_type_map = {
+            p.promissory_note_type_id: {
+                "name": p.name,
+                "short_name": p.short_name
+            }
+            for p in promissory_note_types
+        }
+
+        # 10. Mapear promissory_notes
+        promissory_notes_list = []
+        for p in promissory_notes:
+            note_type = promissory_note_type_map.get(p.promissory_note_type_id, {"name": None, "short_name": None})
+            promissory_notes_list.append({
+                "promissory_note_id": p.promissory_note_id,
+                "formatted_folio": p.formatted_folio,
+                "promissory_note_type": note_type["name"],
+                "promissory_note_type_short_name": note_type["short_name"],
+                "related_amount": float(p.related_amount)
+            })
+
+        # 11. Construir la respuesta final
+        response = {
+            "data": {
+                "customer_id": customer_id,
+                "customer_name": customer.name,
+                "customer_short_name": customer.short_name,
+                "payments": payments_list,
+                "invoices": invoices_list,
+                "promissory_notes": promissory_notes_list
+            }
+        }
+
+        return response

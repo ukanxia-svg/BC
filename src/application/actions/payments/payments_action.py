@@ -2868,51 +2868,205 @@ def generate_notification_portal_payment(data, context):
     try:
         session = SessionManager().session
         with session.begin():
+            payment_repo = IdentifiedPaymentsRepository(session)
+            
+            payments_ids = data.get("payments_ids", [])
+            invoices_folios = data.get("invoices_formatted_folio", [])
+            
+            if not payments_ids or not invoices_folios:
+                return Err("Faltan datos: payments_ids o invoices_formatted_folio")
+            
+            payment_invoice_data = payment_repo.get_complete_payment_invoice_mapping(payments_ids, invoices_folios)
+
+            logger.info(f"Payment-Invoice Data Mapping: {payment_invoice_data}")
+            
             notifications = get_struct_config_notification(
                 context["event"], session
             )
             if len(notifications) > 0:
                 logger.info(notifications)
                 for item_notification in notifications:
-                    if item_notification.get("name") == NOTIFICATION_PROMISSORY:
-                        invoice_promissory_note_notification(
+                    if item_notification.get("name") == "application_portal_payments_invoices":
+                        generate_payment_invoice_notification(
+                            payment_invoice_data,
                             item_notification,
                             session,
-                            context["event"], 
-                        )  
+                            context["event"]
+                        )
     except Exception as e:
         return Err(f"{e}")
+    
+def generate_payment_invoice_notification(payment_invoice_data, structure, session, event):
+    try:
+        new_structure = structure.copy()
         
-        
+        html_table = generate_payment_invoice_table_html(payment_invoice_data)
+
+        del new_structure['name']
+        new_structure['notification_id'] = str(uuid7())
+
+        for item in new_structure['content']:
+            key = item['key']
+
+            if key == "payment_invoice": 
+                item['value'] = html_table
+            else:
+                item['value'] = "---"
+
+            del item['key'] 
+
+        new_structure = {'notification_data': replace_to_str(new_structure)}
+
+        send_notification(new_structure, event)
+
+    except Exception as e:
+        logger.error(f"generate_payment_invoice_notification: {e}")
+
+def generate_payment_invoice_table_html(payment_invoice_data):
+    data = payment_invoice_data.get("data", {})
+
+    customer_short_name = data.get("customer_short_name", "---")
+    customer_name = data.get("customer_name", "---")
+
+    html = """
+    <table border="1" style="border-collapse: collapse; width: 100%; font-size: 12px;">
+        <thead>
+            <tr>
+                <th>Referencia SAP</th>
+                <th>Moneda</th>
+                <th>Monto</th>
+                <th>Fecha de pago</th>
+                <th>Folio Factura</th>
+                <th>Contrato</th>
+                <th>Moneda Factura</th>
+                <th>Tipo de Cambio</th>
+                <th>Monto aplicado</th>
+                <th>Fecha de aplicación</th>
+                <th>Fecha de aplicación contable</th>
+                <th>Tipo Pagare</th>
+                <th>Documento</th>
+                <th>Monto aplicado a pagaré</th>
+            </tr>
+        </thead>
+        <tbody>
+    """
+
+    payments = data.get("payments", [])
+    invoices = data.get("invoices", [])
+    promissory_notes = data.get("promissory_notes", [])
+
+    promissory_by_folio = {}
+    for promissory in promissory_notes:
+        folio = promissory.get("formatted_folio")
+        if folio not in promissory_by_folio:
+            promissory_by_folio[folio] = []
+        promissory_by_folio[folio].append(promissory)
+
+    for payment in payments:
+        reference = payment.get("reference_bankfeed", "---")
+        moneda_payment = payment.get("moneda_payment", "---")
+        monto = payment.get("total_amount", 0)
+        fecha_pago = payment.get("payment_date", "---")
+        tipo_cambio = payment.get("exchange_rate", 1)
+
+        for invoice in invoices:
+            folio = invoice.get("folio", "---")
+            contrato = invoice.get("contract_short_name", "---")
+            moneda_factura = invoice.get("moneda_invoice", "---")
+            monto_factura = invoice.get("total_amount", 0)
+            fecha_factura = invoice.get("invoice_date", "---")
+
+            pagarés = promissory_by_folio.get(folio, [])
+
+            if not pagarés:
+                html += f"""
+                <tr>
+                    <td>{reference}</td>
+                    <td>{moneda_payment}</td>
+                    <td>{monto:,.2f}</td>
+                    <td>{fecha_pago}</td>
+                    <td>{folio}</td>
+                    <td>{contrato}</td>
+                    <td>{moneda_factura}</td>
+                    <td>{tipo_cambio}</td>
+                    <td>{monto_factura:,.2f}</td>
+                    <td>{fecha_pago}</td>
+                    <td>{fecha_factura}</td>
+                    <td>---</td>
+                    <td>---</td>
+                    <td>---</td>
+                </tr>
+                """
+            else:
+                for pagare in pagarés:
+                    tipo_pagare = pagare.get("promissory_note_type", "---")
+                    monto_pagare = pagare.get("related_amount", 0)
+                    documento = "DOC-001" 
+                    html += f"""
+                    <tr>
+                        <td>{reference}</td>
+                        <td>{moneda_payment}</td>
+                        <td>{monto:,.2f}</td>
+                        <td>{fecha_pago}</td>
+                        <td>{folio}</td>
+                        <td>{contrato}</td>
+                        <td>{moneda_factura}</td>
+                        <td>{tipo_cambio}</td>
+                        <td>{monto_factura:,.2f}</td>
+                        <td>{fecha_pago}</td>
+                        <td>{fecha_factura}</td>
+                        <td>{tipo_pagare}</td>
+                        <td>{documento}</td>
+                        <td>{monto_pagare:,.2f}</td>
+                    </tr>
+                    """
+
+    html += """
+        </tbody>
+    </table>
+    """
+
+    return html
+
 @register_action("billing-collect.propost-payments-invoices.list.in")
 def generate_proposal_by_customer_invoice_payment(data, context):
     try:
+        logger.info("Iniciando ejecución de generate_proposal_by_customer_invoice_payment")
+
         session = SessionManager().session
         with session.begin():
             proposal_repo = IdentifiedPaymentsRepository(session)
             filters = FilterBilling(**data)
             
+            logger.info(f"Filtros recibidos: {filters}")
+
             proposals = proposal_repo.get_proposal_by_customer_invoice_payment(filters)
+            logger.info(f"Total de propuestas obtenidas: {len(proposals)}")
 
             grouped_data = {}
 
             for proposal in proposals:
+                logger.info(f"Procesando propuesta: {proposal}")
+
                 if proposal.folio is None:
+                    logger.info(f"Propuesta sin folio, se omite: {proposal}")
                     continue 
 
                 customer_id = proposal.customer_id
                 company_id = proposal.company_id
 
                 if customer_id not in grouped_data:
+                    logger.info(f"Creando nuevo bloque para customer_id: {customer_id}")
                     grouped_data[customer_id] = {
                         "customer_id": customer_id,
                         "customer_short_name": proposal.customer_short_name,
                         "customer_name": proposal.customer_name,
                         "payments": {},
-                        "invoices": [] 
+                        "invoices": []
                     }
 
                 if company_id not in grouped_data[customer_id]["payments"]:
+                    logger.info(f"Creando nuevo pago para company_id: {company_id} del customer_id: {customer_id}")
                     grouped_data[customer_id]["payments"][company_id] = {
                         "payment_id": proposal.payment_id,
                         "payment_date": proposal.payment_date.strftime("%Y-%m-%d"),
@@ -2942,6 +3096,7 @@ def generate_proposal_by_customer_invoice_payment(data, context):
                 }
 
                 if invoice_entry not in grouped_data[customer_id]["invoices"]:
+                    logger.info(f"Agregando nueva factura al customer_id: {customer_id}")
                     grouped_data[customer_id]["invoices"].append(invoice_entry)
 
             final_response = {
@@ -2960,9 +3115,10 @@ def generate_proposal_by_customer_invoice_payment(data, context):
                 ]
             }
 
+            logger.info(f"Respuesta final generada: {final_response}")
+
             return Ok(final_response)
 
     except Exception as e:
+        logger.error(f"Error en generate_proposal_by_customer_invoice_payment: {e}")
         return Err(f"{e}")
-
-
