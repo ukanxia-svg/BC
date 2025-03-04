@@ -1,3 +1,9 @@
+## 0.149.0 (2025-03-04)
+
+### Feat
+
+- **short-name**: Se cambia el short_name en invoice_fixed_data del cliente destino
+
 ## 0.148.24 (2025-03-04)
 
 ### Fix
