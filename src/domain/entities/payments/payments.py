@@ -36,3 +36,4 @@ class Payment(ModelBase, table=True):
     bank_deposit_id: Optional[uuid.UUID] = Field(default=None)
     cat_concept_payment_id: Optional[uuid.UUID] = Field(default=None)
     customer_integration_id: Optional[uuid.UUID] = Field(default=None)
+    balance: str = Field(default='0')
