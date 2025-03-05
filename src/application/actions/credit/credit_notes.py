@@ -691,5 +691,3 @@ def get_tipo_relacion_by_document_type(data, context):
 
         if formatted_result:
             return Ok(formatted_result)
-        else:
-            return Err("No data found")
