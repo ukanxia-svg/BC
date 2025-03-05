@@ -1,3 +1,12 @@
+## 0.149.1 (2025-03-05)
+
+### Fix
+
+- se agrega balance en el evento de creacion de una factura
+- se actualiza el balance de notas de credito y facturas relacionadas al crear la nota de credito
+- se agrega calculos para columna de saldos de pagos y relacion pago-factura
+- sea agrega columna de saldo a entidades invoice, payment y credit note
+
 ## 0.149.0 (2025-03-04)
 
 ### Feat
