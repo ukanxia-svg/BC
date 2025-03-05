@@ -248,6 +248,7 @@ def process_invoice_data(data, context):
                     data_invoice.ieps_amount = str(round_up_total_sat(Decimal(invoice_calculated_iva_ieps)))
                     data_invoice.amount_retained = str(round_up_total_sat(Decimal(amount_retained)))
                     data_invoice.type_retained = type_retained
+                    data_invoice.balance = str(data_invoice.total)
 
                     if data_invoice.cost_center == 'undefined':
                         data_invoice.cost_center = None
