@@ -3094,11 +3094,18 @@ def generate_proposal_by_customer_invoice_payment(data, context):
         with session.begin():
             proposal_repo = IdentifiedPaymentsRepository(session)
             filters = FilterBilling(**data)
-            
+
             logger.info(f"Filtros recibidos: {filters}")
 
             proposals = proposal_repo.get_proposal_by_customer_invoice_payment(filters)
             logger.info(f"Total de propuestas obtenidas: {len(proposals)}")
+
+            payment_id_filter = data.get("payment_id")
+
+            if payment_id_filter:
+                proposals = [p for p in proposals if str(p.payment_id) == payment_id_filter]
+                if not proposals:
+                    return Err(f"No se encontró el pago con payment_id: {payment_id_filter}")
 
             grouped_data = {}
 
@@ -3107,13 +3114,12 @@ def generate_proposal_by_customer_invoice_payment(data, context):
 
                 if proposal.folio is None:
                     logger.info(f"Propuesta sin folio, se omite: {proposal}")
-                    continue 
+                    continue
 
                 customer_id = proposal.customer_id
                 company_id = proposal.company_id
 
                 if customer_id not in grouped_data:
-                    logger.info(f"Creando nuevo bloque para customer_id: {customer_id}")
                     grouped_data[customer_id] = {
                         "customer_id": customer_id,
                         "customer_short_name": proposal.customer_short_name,
@@ -3123,7 +3129,6 @@ def generate_proposal_by_customer_invoice_payment(data, context):
                     }
 
                 if company_id not in grouped_data[customer_id]["payments"]:
-                    logger.info(f"Creando nuevo pago para company_id: {company_id} del customer_id: {customer_id}")
                     grouped_data[customer_id]["payments"][company_id] = {
                         "payment_id": proposal.payment_id,
                         "payment_date": proposal.payment_date.strftime("%Y-%m-%d"),
@@ -3153,26 +3158,79 @@ def generate_proposal_by_customer_invoice_payment(data, context):
                 }
 
                 if invoice_entry not in grouped_data[customer_id]["invoices"]:
-                    logger.info(f"Agregando nueva factura al customer_id: {customer_id}")
                     grouped_data[customer_id]["invoices"].append(invoice_entry)
 
-            final_response = {
-                "total_results": len(proposals),
-                "page": filters.page,
-                "max_rows": filters.max_rows,
-                "customers": [
-                    {
-                        "customer_id": customer["customer_id"],
-                        "customer_short_name": customer["customer_short_name"],
-                        "customer_name": customer["customer_name"],
-                        "payments": list(customer["payments"].values()),
-                        "invoices": customer["invoices"]
-                    }
-                    for customer in grouped_data.values()
-                ]
+            if not data.get("name"):
+                final_response = {
+                    "total_results": len(proposals),
+                    "page": filters.page,
+                    "max_rows": filters.max_rows,
+                    "customers": [
+                        {
+                            "customer_id": customer["customer_id"],
+                            "customer_short_name": customer["customer_short_name"],
+                            "customer_name": customer["customer_name"],
+                            "payments": list(customer["payments"].values()),
+                            "invoices": customer["invoices"]
+                        }
+                        for customer in grouped_data.values()
+                    ]
+                }
+                logger.info(f"Respuesta final (sin ordenamiento especial): {final_response}")
+                return Ok(final_response)
+
+            customer_data = next(iter(grouped_data.values()), None)
+            if not customer_data:
+                return Err("No se encontraron datos para el cliente.")
+
+            payment_invoice = {
+                "customer_id": customer_data["customer_id"],
+                "customer_name": customer_data["customer_name"],
+                "customer_short_name": customer_data["customer_short_name"],
+                "payments": [],
+                "promissory_notes": []
             }
 
-            logger.info(f"Respuesta final generada: {final_response}")
+            for payment in customer_data["payments"].values():
+                payment_with_invoices = {
+                    "payment_id": payment["payment_id"],
+                    "reference_bankfeed": payment["reference_bankfeed"],
+                    "moneda_payment": payment["moneda"],
+                    "subtotal": float(payment["payment_amount"]),
+                    "total_amount": float(payment["payment_amount"]),
+                    "payment_date": payment["payment_date"],
+                    "exchange_rate": 1.0,
+                    "invoices": []
+                }
+
+                for invoice in customer_data["invoices"]:
+                    payment_with_invoices["invoices"].append({
+                        "invoice_id": invoice["invoice_id"],
+                        "folio": invoice["folio"],
+                        "contract_short_name": invoice["contract_short_name"],
+                        "moneda_invoice": invoice["moneda_invoice"],
+                        "subtotal": float(invoice["invoice_subtotal"]),
+                        "total_amount": float(invoice["invoice_amount"]),
+                        "invoice_date": invoice["date_invoice"]
+                    })
+
+                if data["name"] == "Facturas de monto mayor a menor":
+                    payment_with_invoices["invoices"].sort(key=lambda x: x["total_amount"], reverse=True)
+
+                elif data["name"] == "Facturas de monto menor a mayor":
+                    payment_with_invoices["invoices"].sort(key=lambda x: x["total_amount"])
+
+                elif data["name"] == "Facturas de más antigua a más reciente":
+                    payment_with_invoices["invoices"].sort(key=lambda x: x["invoice_date"])
+
+                elif data["name"] == "Facturas de más reciente a más antigua":
+                    payment_with_invoices["invoices"].sort(key=lambda x: x["invoice_date"], reverse=True)
+
+                payment_invoice["payments"].append(payment_with_invoices)
+
+            final_response = {"payment_invoice": payment_invoice}
+
+            logger.info(f"Respuesta final (con ordenamiento {data['name']}): {final_response}")
 
             return Ok(final_response)
 

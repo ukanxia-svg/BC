@@ -2380,7 +2380,6 @@ class IdentifiedPaymentsRepository:
         return self.session.execute(proposal_query).fetchall()
     
     def get_complete_payment_invoice_mapping(self, payments_ids, invoices_folios):
-        # 1. Obtener customer_id desde algún Payment o Invoice (validando que coincidan)
         query_payments = select(
             Payment.payment_id,
             Payment.customer_id,
@@ -2409,7 +2408,6 @@ class IdentifiedPaymentsRepository:
         )
         invoices = self.session.execute(query_invoices).fetchall()
 
-        # Validar customer_id común entre payments e invoices
         payment_customer_id = set(p.customer_id for p in payments)
         invoice_customer_id = set(i.customer_id for i in invoices)
 
@@ -2419,7 +2417,6 @@ class IdentifiedPaymentsRepository:
 
         customer_id = common_customers.pop()
 
-        # 2. Obtener nombre y short_name del cliente
         customer_query = select(
             Customers.name,
             Customers.short_name
@@ -2428,7 +2425,6 @@ class IdentifiedPaymentsRepository:
         )
         customer = self.session.execute(customer_query).fetchone()
 
-        # 3. Obtener nombre de moneda para cada payment e invoice
         currency_query = select(
             CatMonedaSat.cat_moneda_sat_id,
             CatMonedaSat.short_name
@@ -2441,7 +2437,6 @@ class IdentifiedPaymentsRepository:
         currencies = self.session.execute(currency_query).fetchall()
         currency_map = {c.cat_moneda_sat_id: c.short_name for c in currencies}
 
-        # 4. Obtener exchange_rate desde PaymentInvoice
         exchange_rate_query = select(
             PaymentInvoice.payment_id,
             PaymentInvoice.invoice_id,
@@ -2454,7 +2449,6 @@ class IdentifiedPaymentsRepository:
 
         exchange_rate_map = {(er.payment_id, er.invoice_id): er.exchange_rate for er in exchange_rates}
 
-        # 5. Mapear Payments
         payments_list = []
         for p in payments:
             related_invoice_id = next((i.invoice_id for i in invoices if i.customer_id == p.customer_id), None)
@@ -2470,7 +2464,6 @@ class IdentifiedPaymentsRepository:
                 "exchange_rate": float(exchange_rate or 1.0)
             })
 
-        # 6. Mapear Invoices
         invoices_list = [
             {
                 "invoice_id": i.invoice_id,
@@ -2484,7 +2477,6 @@ class IdentifiedPaymentsRepository:
             for i in invoices
         ]
 
-        # 7. Obtener contrato (contract_short_name) para cada invoice
         contract_query = select(
             ContractInvoice.invoice_id,
             Contract.short_name.label("contract_short_name")
@@ -2499,7 +2491,6 @@ class IdentifiedPaymentsRepository:
         for invoice in invoices_list:
             invoice['contract_short_name'] = contract_map.get(invoice['invoice_id'])
 
-        # 8. Obtener promissory notes (incluyendo promissory_note_type_id)
         promissory_notes_query = select(
             PromissoryNote.promissory_note_id,
             PromissoryNote.promissory_note_type_id,
@@ -2514,7 +2505,6 @@ class IdentifiedPaymentsRepository:
         )
         promissory_notes = self.session.execute(promissory_notes_query).fetchall()
 
-        # 9. Obtener nombre y short_name de PromissoryNoteType
         promissory_note_type_ids = {p.promissory_note_type_id for p in promissory_notes}
         
         promissory_note_type_query = select(
@@ -2534,7 +2524,6 @@ class IdentifiedPaymentsRepository:
             for p in promissory_note_types
         }
 
-        # 10. Mapear promissory_notes
         promissory_notes_list = []
         for p in promissory_notes:
             note_type = promissory_note_type_map.get(p.promissory_note_type_id, {"name": None, "short_name": None})
@@ -2546,7 +2535,6 @@ class IdentifiedPaymentsRepository:
                 "related_amount": float(p.related_amount)
             })
 
-        # 11. Construir la respuesta final
         response = {
             "data": {
                 "customer_id": customer_id,
