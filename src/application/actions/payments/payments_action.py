@@ -2877,6 +2877,18 @@ def generate_payment_invoice_proposal(data, context):
             proposal_data = []
             invoice_used = set()
 
+            try:
+                amount_init = Decimal(data.get("amount_init") or 0)
+            except:
+                amount_init = Decimal(0)
+
+            try:
+                amount_end = Decimal(data.get("amount_end") or 0)
+            except:
+                amount_end = Decimal(0)
+
+            logger.info(f"Usando amount_init={amount_init} y amount_end={amount_end} para la validación de rangos")
+
             for payment in payments:
                 for invoice in invoices:
                     if invoice.invoice_id in invoice_used:
@@ -2884,7 +2896,7 @@ def generate_payment_invoice_proposal(data, context):
 
                     if (
                         payment.payment_tax_id == invoice.invoice_tax_id
-                        and is_within_amount_range(payment.payment_amount, invoice.invoice_amount)
+                        and is_within_amount_range(payment.payment_amount, invoice.invoice_amount, amount_init, amount_end)
                     ):
                         proposal_data.append({
                             "payment_id": payment.payment_id,
@@ -2908,7 +2920,7 @@ def generate_payment_invoice_proposal(data, context):
                             "invoice_tax_id": invoice.invoice_tax_id
                         })
 
-                        invoice_used.add(invoice.invoice_id) 
+                        invoice_used.add(invoice.invoice_id)
                         break 
 
             return Ok({
