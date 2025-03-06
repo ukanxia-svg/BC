@@ -158,8 +158,7 @@ class ContractRepository:
 
         return formatted_results
 
-    def get_contract_invoiced_amount(self, field_name, value):
-        field = getattr(BalancesContracts, field_name)
+    def get_contract_invoiced_amount(self, value):
         query = select(
             BalancesContracts.contract_amount,
             BalancesContracts.invoiced_amount,
@@ -169,7 +168,7 @@ class ContractRepository:
         ).join(
             Contract, Contract.contract_id == BalancesContracts.contract_id
         ).where(
-            field == value
+            Contract.contract_id == value
         )
 
         results = self.session_manager.session.exec(query).all()
@@ -202,10 +201,13 @@ class ContractRepository:
                 select(
                     func.sum(ContractInvoice.subtotal_amount)
                 )
+                .select_from(Invoices)
+                .join(ContractInvoice, Invoices.invoice_id == ContractInvoice.invoice_id, isouter=True)
                 .where(
                     and_(
                         ContractInvoice.invoice_id.in_(invoice_ids), 
-                        ContractInvoice.contract_id == contract_id
+                        ContractInvoice.contract_id == contract_id,
+                        Invoices.object_status_id.notin_([Facturas.CANCELADO.value])
                     )
                 )
             )
