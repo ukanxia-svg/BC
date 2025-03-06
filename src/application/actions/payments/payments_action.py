@@ -17,6 +17,7 @@ from domain.repositories.customer.customer_integration import (
 from domain.repositories.customer.customers import CustomerRepository
 from domain.repositories.invoice.invoice_repository import (
     InvoiceBalanceRepository,
+    InvoiceRepository,
 )
 from domain.entities.promissory_note.invoice_promissory_note import (
     InvoicePromissoryNote,
@@ -174,6 +175,7 @@ def payment_create_in(information, context):
         data_payment.total_amount = round(_total_amount, 2)
         data_payment.subtotal_amount = subtotal_amount
         data_payment.tax_amount = tax_amount
+        data_payment.balance = data_payment.total_amount
 
         data_payment.object_status_id = Pagos.CREADO_COPAN.value
         data_payment.subsidiary_id = (
@@ -694,8 +696,9 @@ def create_relationship_payment_invoice(payload_data, context):
 
     if isinstance(data, Err):
         return data
-
-    session = SessionManager().session
+    
+    session_manager = SessionManager()
+    session = session_manager.session
     with session.begin():
 
         try:
@@ -814,6 +817,14 @@ def create_relationship_payment_invoice(payload_data, context):
                                 relationship_payment_invoice.create_relationship_payment_invoice(
                                     payment_invoice_row
                                 )
+                                
+                                invoice_repo = InvoiceRepository(Invoices, session_manager)
+                                total_invoice, invoice_amount_applied = (
+                                    relationship_payment_invoice.verify_available_invoice(invoice.invoice_id)
+                                )
+                                invoice_balance = round(Decimal(total_invoice) - Decimal(invoice_amount_applied), 2)
+                                logger.debug(f"aplicacion pago-factura: invoice_balance: {invoice_balance}")
+                                invoice_repo.update_balance_column(invoice.invoice_id, invoice_balance)
 
                                 contracts = (
                                     promissory_note_repository.get_contracts_invoice_id(
@@ -983,6 +994,14 @@ def create_relationship_payment_invoice(payload_data, context):
                 )
 
                 relationship_payment_invoice.Update_GF(data.payments_list)
+
+                total_payment, payment_amount_applied = relationship_payment_invoice.verify_available_payment(
+                    data.payments_list[0].payment_id
+                )
+                payment_balance = round(Decimal(total_payment) - Decimal(payment_amount_applied), 2)
+                logger.debug(f"aplicacion pago factura: payment_balance: {payment_balance}")
+                payment_repo = PaymentRepository(session)
+                payment_repo.update_balance_column(data.payments_list[0].payment_id, payment_balance)
 
                 try:
 
@@ -1237,6 +1256,14 @@ def create_relationship_payment_invoice(payload_data, context):
                                     payment_invoice_row
                                 )
 
+                                total_payment, payment_amount_applied = relationship_payment_invoice.verify_available_payment(
+                                    payment.payment_id
+                                )
+                                payment_balance = round(Decimal(total_payment) - Decimal(payment_amount_applied), 2)
+                                logger.debug(f" aplicacion pago factura: payment_balance: {payment_balance}")
+                                payment_repo = PaymentRepository(session)
+                                payment_repo.update_balance_column(payment.payment_id, payment_balance)
+
                                 contracts = (
                                     promissory_note_repository.get_contracts_invoice_id(
                                         data.invoices_list[0].invoice_id
@@ -1422,6 +1449,15 @@ def create_relationship_payment_invoice(payload_data, context):
                 )
 
                 relationship_payment_invoice.Update_GF(data.payments_list)
+
+                invoice = data.invoices_list[0]
+                total_invoice, invoice_amount_applied = (
+                    relationship_payment_invoice.verify_available_invoice(invoice.invoice_id)
+                )
+                invoice_balance = round(Decimal(total_invoice) - Decimal(invoice_amount_applied), 2)
+                logger.debug(f"aplicacion pago factura: invoice_balance: {invoice_balance}")
+                invoice_repo = InvoiceRepository(Invoices, session_manager)
+                invoice_repo.update_balance_column(invoice.invoice_id, invoice_balance)
 
                 try:
 
@@ -2016,7 +2052,8 @@ def delete_relationship_payment_invoice(data, context):
     object_status_id = PromissoryNote.PARCIALMENTE.value
     contracts = []
     try:
-        session = SessionManager().session
+        session_manager = SessionManager()
+        session = session_manager.session
         with session.begin():
             invoices_ids = []
             promissory_notes_result = []
@@ -2121,6 +2158,16 @@ def delete_relationship_payment_invoice(data, context):
                                 session
                             ).promissory_note_add(promissory_note_temporal)
 
+                new_invoice_balance = RelationshipPaymentInvoiceRepository(
+                    session
+                    ).calc_invoice_balance_on_payment_disapply(
+                        payment_invoice_id
+                    )
+                logger.debug(f"desaplicacion de pago: invoice_balance: {new_invoice_balance}")
+                InvoiceRepository(Invoices, session_manager).update_balance_column(
+                    payment_invoice_result.invoice_id, new_invoice_balance
+                )
+
                 RelationshipPaymentInvoiceRepository(session).payment_invoice_delete(
                     payment_invoice_id
                 )
@@ -2177,6 +2224,16 @@ def delete_relationship_payment_invoice(data, context):
             update_object_status(
                 session, Payment, payment_id, Pagos.SIN_APLICAR_COPAN.value
             )
+
+            payment_invoice_repo = RelationshipPaymentInvoiceRepository(session)
+            total_payment, amount_related_payment = (
+                payment_invoice_repo.verify_available_payment(
+                    payment_id
+                )
+            )
+            balance = round(Decimal(total_payment) - Decimal(amount_related_payment), 2)
+            logger.debug(f"desaplicacion de pago: balance: {balance}")
+            PaymentRepository(session).update_balance_column(payment_id, balance)
 
             try:
 

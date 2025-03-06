@@ -3,6 +3,7 @@ import logging
 import pendulum
 from result import Err, Ok
 from datetime import datetime
+from sqlalchemy import update
 from sqlmodel import and_, select, func, String, literal, extract, case, MetaData
 from sqlalchemy.orm import aliased
 from domain.entities.customers.shared_customers import SharedCustomers
@@ -1433,6 +1434,14 @@ class  InvoiceRepository(BaseRepository):
             status_map[str(customer_id)] = True
         
         return status_map
+
+    def update_balance_column(self, invoice_id: str, balance: Decimal):
+        query = update(Invoices).where(Invoices.invoice_id == invoice_id).values(
+            balance=balance
+        )
+        self.session_manager.session.execute(query)
+        self.session_manager.session.flush()
+
 
 class InvoiceFixDataRepository(BaseRepository):
     def __init__(self, model, session) -> None:

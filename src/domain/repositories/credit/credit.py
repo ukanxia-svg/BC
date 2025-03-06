@@ -1,3 +1,4 @@
+from decimal import Decimal
 import pendulum
 from sqlalchemy import cast
 from sqlalchemy.orm import aliased
@@ -611,6 +612,31 @@ class CreditNoteRepository:
         current_credit_note.cat_reasons_cancellation_id = data.get("interfactura_cancellation_data").get("cancellation_reason_uuid")
         current_credit_note.reason_cancellation_forced = data.get("interfactura_cancellation_data").get("cancellation_comments")
         current_credit_note.object_status_id = NotasDeCredito.CANCELADO.value
+    
+    def calc_credit_note_balance(self, credit_note_id: str):
+        query = (
+            select(
+                func.sum(CreditNoteInvoice.total_related).label("total_related")
+            )
+            .where(CreditNoteInvoice.credit_note_id == credit_note_id)
+        )
+
+        total_related = self.session_manager.session.exec(query).one_or_none()
+        total_related_sum = total_related if total_related else 0
+
+        total_related_sum = Decimal(total_related_sum)
+
+        credit_note_query = (
+            select(CreditNote.total)
+            .where(CreditNote.credit_note_id == credit_note_id)
+        )
+
+        credit_note_total = self.session_manager.session.exec(credit_note_query).one_or_none()
+        credit_note_total_value = credit_note_total if credit_note_total else 0
+
+        balance = round(Decimal(credit_note_total_value - total_related_sum), 2)
+
+        return str(balance)
 
 class CreditNoteDetailRepository:
     def __init__(self, session_manager) -> None:
