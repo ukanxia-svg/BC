@@ -1482,10 +1482,13 @@ class InvoiceBalanceRepository:
         try:
 
             credit_note_related = select(
-                func.coalesce(func.sum(CreditNoteInvoice.subtotal_related), 0).label(
-                    "credit_note_related"
-                ),
-            ).where(CreditNoteInvoice.invoice_id == invoice_id)
+                func.coalesce(func.sum(CreditNoteInvoice.subtotal_related), 0).label("credit_note_related")
+            ).join(
+                CreditNote, CreditNote.credit_note_id == CreditNoteInvoice.credit_note_id
+            ).where(
+                (CreditNoteInvoice.invoice_id == invoice_id) &
+                (CreditNote.object_status_id != NotasDeCredito.CANCELADO.value) 
+            )
 
             credit_note_related = self.session_manager.exec(
                 credit_note_related

@@ -10,7 +10,7 @@ from datetime import datetime
 from domain.entities.catalogs.cat_invoicing_types import CatInvoicingTypes
 from domain.entities.catalogs.cat_moneda_sat import CatMonedaSat
 from domain.entities.contracts.contracts import Contract
-from domain.entities.credit.credit import CreditNoteInvoice
+from domain.entities.credit.credit import CreditNote, CreditNoteInvoice
 from domain.entities.customers.customer_names import CustomerNames
 from domain.entities.customers.customer_names_preference import CustomerNamesPreferences
 from domain.entities.customers.customers import Customers
@@ -35,7 +35,7 @@ from domain.entities.invoice.invoice_fix_data import InvoiceFixData
 
 from domain.entities.promissory_note.promissory_notes_types import PromissoryNoteType
 from domain.utils.data_sanitization_utils import formattedStartEndDate
-from domain.utils.status_enums import Facturas, PromissoryNote
+from domain.utils.status_enums import Facturas, NotasDeCredito, PromissoryNote
 from domain.utils.response_message import ErrorMessage
 
 logger = logging.getLogger(__name__)
@@ -214,6 +214,8 @@ class PromissoryNoteRepository:
                         func.sum(CreditNoteInvoice.subtotal_related), 0
                     ).label("related_amount_credit_note"),
                 )
+                .join(CreditNote, CreditNote.credit_note_id == CreditNoteInvoice.credit_note_id)
+                .where(CreditNote.object_status_id != NotasDeCredito.CANCELADO.value)
                 .group_by(CreditNoteInvoice.invoice_id)
                 .subquery()
             )
@@ -431,6 +433,8 @@ class PromissoryNoteRepository:
                         func.sum(CreditNoteInvoice.subtotal_related), 0
                     ).label("related_amount_credit_note"),
                 )
+                .join(CreditNote, CreditNote.credit_note_id == CreditNoteInvoice.credit_note_id)
+                .where(CreditNote.object_status_id != NotasDeCredito.CANCELADO.value)
                 .group_by(CreditNoteInvoice.invoice_id)
                 .subquery()
             )
@@ -596,6 +600,8 @@ class PromissoryNoteRepository:
                         func.sum(CreditNoteInvoice.subtotal_related), 0
                     ).label("related_amount_credit_note"),
                 )
+                .join(CreditNote, CreditNote.credit_note_id == CreditNoteInvoice.credit_note_id)
+                .where(CreditNote.object_status_id != NotasDeCredito.CANCELADO.value)
                 .group_by(CreditNoteInvoice.invoice_id)
                 .subquery()
             )
@@ -1060,7 +1066,12 @@ class InvoicePromissoryNoteRepository:
             func.coalesce(func.sum(CreditNoteInvoice.subtotal_related), 0).label(
                 "credit_note_related"
             )
-        ).where(CreditNoteInvoice.invoice_id == invoice_id)
+        ).join(
+            CreditNote, CreditNote.credit_note_id == CreditNoteInvoice.credit_note_id
+        ).where(
+            (CreditNoteInvoice.invoice_id == invoice_id) &
+            (CreditNote.object_status_id != NotasDeCredito.CANCELADO.value) 
+        )
 
         credit_note_related = self.session_manager.exec(credit_note_related).one_or_none()
 

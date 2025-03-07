@@ -581,8 +581,7 @@ def create_data_set_send(
             traslado=[],
             related_cfdi=[],
             num_reg_id_trib=replace_none(data_invoice.identificacion_trib, ""),
-            manual_send= manual_send,
-            condicion_pago=replace_none(data_invoice.payment_condition, ""),
+            manual_send= manual_send
         )
 
         general_public_set = {}

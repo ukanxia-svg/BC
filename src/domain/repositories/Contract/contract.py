@@ -359,7 +359,8 @@ class ContractRepository:
             .join(Invoices, and_(Invoices.invoice_id == CreditNoteInvoice.invoice_id, Invoices.object_status_id.notin_([Facturas.CANCELADO.value])))
             .join(CreditNote, and_(CreditNote.credit_note_id ==  CreditNoteInvoice.credit_note_id, CreditNote.object_status_id.notin_([NotasDeCredito.CANCELADO.value])))
             .join(ContractInvoice, ContractInvoice.invoice_id == Invoices.invoice_id)
-            .where(ContractInvoice.contract_id == contract_id)
+            .where((ContractInvoice.contract_id == contract_id)&
+                (CreditNote.object_status_id != NotasDeCredito.CANCELADO.value) )
         )
 
         amount_credit_note = session_manager.exec(amount_credit_note_query).all()
