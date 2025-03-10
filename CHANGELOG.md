@@ -1,3 +1,9 @@
+## 0.150.1 (2025-03-10)
+
+### Fix
+
+- correccion de error en movimiento de factura y se modifica regla de is cancellable
+
 ## 0.150.0 (2025-03-08)
 
 ### Feat
