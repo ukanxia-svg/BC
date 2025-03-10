@@ -257,11 +257,13 @@ def process_invoice_data(data, context):
 
                     repository.insert(data_invoice)
 
-                    releasable_amount = 0
-                    if global_invoice.get("related_cfdis"):
-                        releasable_amount = get_releasable_subtotal_invoice(global_invoice.get("related_cfdis"), global_invoice.get("contracts")[0]["contract_id"], session_manager)
-
                     if global_invoice.get("contracts"):
+
+                        releasable_amount = 0
+                        if global_invoice.get("related_cfdis"):
+                            releasable_amount = get_releasable_subtotal_invoice(global_invoice.get("related_cfdis"), 
+                                                                                global_invoice.get("contracts")[0]["contract_id"], session_manager)
+
                         data_invoice_contracts = global_invoice.get("contracts")
                         for contracts in data_invoice_contracts:
                             contract_invoice_id = contracts.get("contract_invoice_id")
@@ -275,11 +277,11 @@ def process_invoice_data(data, context):
 
                             available_to_bill, failed_contract_name = (
                                 validate_balance_contract(
-                                    contract_id, amount_to_bill, session_manager
+                                    contract_id, amount_to_bill, session_manager, releasable_amount
                                 )
                             )
 
-                            if not available_to_bill and (releasable_amount > 0 and releasable_amount <= float(contract_subtotal_related)):
+                            if not available_to_bill:
                                 raise Exception(
                                     f"{ErrorCode.CONTRACT_BALANCE_ERROR.value} {failed_contract_name}"
                                 )
@@ -462,42 +464,33 @@ def data_send(data, data_invoice, data_invoice_details, data_invoice_fixed, tasa
     return data
 
 
-def validate_balance_contract(value, amount_to_bill, pSession_manager, field_name='contract_id'):
-    has_balance = False
+def validate_balance_contract(contract_id, amount_to_bill, pSession_manager, releasable_amount):
     data_balance_repository = ContractRepository(pSession_manager)
+    data_balance = data_balance_repository.get_contract_invoiced_amount(contract_id)
 
-    if field_name != 'contract_id':
-        contract_id = data_balance_repository.search_contract_id(field_name, value)
-        if contract_id is None:
-            raise ValueError(f"No se encontró ningún contrato con {field_name} = {value}")
-    else:
-        contract_id = value
-
-    data_balance = data_balance_repository.get_contract_invoiced_amount('contract_id', contract_id)
+    has_balance = False
 
     if data_balance:
-        for data_balance_item in data_balance:
-            contract_name = data_balance_item.get("contract_name")
-            contract_amount = data_balance_item.get("contract_amount")
-            invoiced_amount = data_balance_item.get("invoiced_amount")
-            overbill_authorization = data_balance_item.get("overbill_authorization")
-            overbill_ammount = data_balance_item.get("overbill_amount")
+        contract_data = data_balance[0]
+        contract_name = contract_data.get("contract_name", None)
+        contract_amount = Decimal(contract_data.get("contract_amount", 0))
+        invoiced_amount = Decimal(contract_data.get("invoiced_amount", 0))
+        overbill_authorization = contract_data.get("overbill_authorization", False)
+        overbill_amount = Decimal(contract_data.get("overbill_amount", 0))
 
-    if overbill_authorization is True:
-        available_amount = Decimal(contract_amount) - Decimal(invoiced_amount)
-        total_available_amount = Decimal(available_amount) + Decimal(overbill_ammount)
-        if Decimal(total_available_amount) >= Decimal(amount_to_bill):
-            has_balance = True
+        available_amount = contract_amount - invoiced_amount
 
-    else:
-        available_amount = Decimal(contract_amount) - Decimal(invoiced_amount)
-        if Decimal(amount_to_bill) <= Decimal(available_amount):
-            has_balance = True
+        if overbill_authorization:
+            available_amount += overbill_amount
+
+        if releasable_amount:
+            available_amount += Decimal(releasable_amount)
+
+        has_balance = Decimal(amount_to_bill) <= available_amount
 
     return has_balance, contract_name
 
 def get_releasable_subtotal_invoice(related_cfdis, contract_id, session_manager):
-    #Obtener los ids de la factura del mismo contrato
     invoice_ids = [related_cfdi.get("related_document_id") for related_cfdi in related_cfdis]
     contract_repository = ContractRepository(session_manager)
     return contract_repository.get_releasable_subtotal_contract_by_id(invoice_ids, contract_id)

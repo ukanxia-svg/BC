@@ -1,3 +1,20 @@
+## 0.150.0 (2025-03-08)
+
+### Feat
+
+- **saldo**: En los calculos de saldo se excluyen las notas canceladas
+
+### Fix
+
+- **invoice**: se agregan campos que quite en el merge
+- **session**: se quitan los logins a cuentas de dev y qatva
+
+## 0.149.2 (2025-03-06)
+
+### Fix
+
+- se filtra en la sumatoria solo facturas en pendiente de pago y esa sumatoria se le agrega al monto disponible del contrato
+
 ## 0.149.1 (2025-03-05)
 
 ### Fix
