@@ -35,8 +35,6 @@ from domain.entities.credit.tiporelacion_document_type import TiporelacionDocume
 from sqlmodel import select, func, and_, String
 from datetime import datetime
 from domain.entities.catalogs.cat_moneda_sat import CatMonedaSat
-if TYPE_CHECKING:
-    from domain.repositories.invoice.invoice_repository import InvoiceBalanceRepository
 from domain.utils.constants import TZ
 from domain.utils.query_builder import QueryBuilder, apply_strategies
 from domain.strategies.credit_note_strategy import CreditNoteStrategy
@@ -558,7 +556,37 @@ class CreditNoteRepository:
                 credit_instance.updated_at = pendulum.now(TZ).start_of('day')
                 if operation_type == "BAJA":
                     credit_instance.date_cancel = pendulum.parse(date_cancel)
-               
+                
+                invoice_query = select(CreditNoteInvoice).where(
+                    CreditNoteInvoice.credit_note_id == credit_instance.credit_note_id
+                )
+
+                result = self.session_manager.session.execute(invoice_query)
+
+                credit_note_invoice = result.scalars().first()
+                
+                if credit_note_invoice:
+                    invoice_id = credit_note_invoice.invoice_id
+                    selected_invoice = self.session_manager.session.get(Invoices, invoice_id)
+                    from domain.repositories.invoice.invoice_repository import InvoiceBalanceRepository
+
+                    if selected_invoice:
+                        invoice_balance = InvoiceBalanceRepository(
+                            self.session_manager.session
+                        ).calc_invoice_balance(invoice_id)
+
+                        if invoice_balance is not None:
+                            balance, total = invoice_balance
+                            balance = to_decimal_with_two_places(balance) if balance is not None else Decimal("0.00")
+                            total = to_decimal_with_two_places(total)
+                            total_invoice = to_decimal_with_two_places(selected_invoice.total)
+                            
+                            
+                            if total == total_invoice or balance == total_invoice:
+                                selected_invoice.object_status_id = Facturas.PENDIENTE_DE_PAGO.value
+                                self.session_manager.session.add(selected_invoice)
+                                self.session_manager.session.commit()    
+
         query = query_builder.build()
 
         table = CreditNoteFixedData
