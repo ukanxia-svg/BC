@@ -1,3 +1,4 @@
+from collections import defaultdict
 from decimal import Decimal
 import logging
 from result import Ok, Err
@@ -2871,8 +2872,19 @@ def generate_payment_invoice_proposal(data, context):
             
             proposals = identified_payments.get_proposal_by_customer_invoice_payment(filters)
 
+            if not proposals:
+                return Ok({
+                    "total_results": 0,
+                    "page": filters.page,
+                    "max_rows": filters.max_rows,
+                    "data": []
+                })
+
             payments = sorted(proposals, key=lambda p: p.payment_amount or Decimal(0))
-            invoices = sorted(proposals, key=lambda p: p.invoice_amount or Decimal(0))
+            invoice_dict = defaultdict(list)
+
+            for invoice in proposals:
+                invoice_dict[invoice.invoice_tax_id].append(invoice) 
 
             proposal_data = []
             invoice_used = set()
@@ -2890,45 +2902,51 @@ def generate_payment_invoice_proposal(data, context):
             logger.info(f"Usando amount_init={amount_init} y amount_end={amount_end} para la validación de rangos")
 
             for payment in payments:
-                for invoice in invoices:
-                    if invoice.invoice_id in invoice_used:
-                        continue 
+                if payment.payment_tax_id in invoice_dict:
+                    for invoice in invoice_dict[payment.payment_tax_id]:
+                        if invoice.invoice_id in invoice_used:
+                            continue 
 
-                    if (
-                        payment.payment_tax_id == invoice.invoice_tax_id
-                        and is_within_amount_range(payment.payment_amount, invoice.invoice_amount, amount_init, amount_end)
-                    ):
-                        proposal_data.append({
-                            "payment_id": payment.payment_id,
-                            "payment_date": payment.payment_date.strftime("%Y-%m-%d"),
-                            "reference_bankfeed": payment.reference_bankfeed,
-                            "financial_expense": payment.financial_expense,
-                            "customer_id": payment.customer_id,
-                            "customer_short_name": payment.customer_short_name,
-                            "customer_name": payment.customer_name,
-                            "company_id": payment.company_id,
-                            "payment_amount": payment.payment_amount or Decimal(0),
-                            "payment_tax_id": payment.payment_tax_id,
-                            "forma_pago": payment.forma_pago,
-                            "moneda": payment.moneda,
-                            "banking_institution": payment.banking_institution,
-                            "invoice_id": invoice.invoice_id,
-                            "folio": invoice.folio,
-                            "date_invoice": invoice.date_invoice.strftime("%Y-%m-%d"),
-                            "invoice_amount": invoice.invoice_amount or Decimal(0),
-                            "invoice_subtotal": invoice.invoice_subtotal or Decimal(0),
-                            "invoice_tax_id": invoice.invoice_tax_id
-                        })
+                        if is_within_amount_range(payment.payment_amount, invoice.invoice_amount, amount_init, amount_end):
+                            proposal_data.append({
+                                "payment_id": payment.payment_id,
+                                "payment_date": payment.payment_date.strftime("%Y-%m-%d"),
+                                "reference_bankfeed": payment.reference_bankfeed,
+                                "financial_expense": payment.financial_expense,
+                                "customer_id": payment.customer_id,
+                                "customer_short_name": payment.customer_short_name,
+                                "customer_name": payment.customer_name,
+                                "company_id": payment.company_id,
+                                "payment_amount": payment.payment_amount or Decimal(0),
+                                "payment_tax_id": payment.payment_tax_id,
+                                "forma_pago": payment.forma_pago,
+                                "moneda": payment.moneda,
+                                "banking_institution": payment.banking_institution,
+                                "invoice_id": invoice.invoice_id,
+                                "folio": invoice.folio,
+                                "date_invoice": invoice.date_invoice.strftime("%Y-%m-%d"),
+                                "invoice_amount": invoice.invoice_amount or Decimal(0),
+                                "invoice_subtotal": invoice.invoice_subtotal or Decimal(0),
+                                "invoice_tax_id": invoice.invoice_tax_id
+                            })
 
-                        invoice_used.add(invoice.invoice_id)
-                        break 
+                            invoice_used.add(invoice.invoice_id)
+                            break 
+
+                        if len(proposal_data) >= filters.max_rows:
+                            break
+
+            start_index = (filters.page - 1) * filters.max_rows
+            end_index = start_index + filters.max_rows
+            paginated_data = proposal_data[start_index:end_index]
 
             return Ok({
                 "total_results": len(proposal_data),
                 "page": filters.page,
                 "max_rows": filters.max_rows,
-                "data": proposal_data
+                "data": paginated_data
             })
+
     except Exception as e:
         return Err(f"{e}")
 
@@ -3113,7 +3131,6 @@ def generate_proposal_by_customer_invoice_payment(data, context):
             logger.info(f"Total de propuestas obtenidas: {len(proposals)}")
 
             payment_id_filter = data.get("payment_id")
-
             if payment_id_filter:
                 proposals = [p for p in proposals if str(p.payment_id) == payment_id_filter]
                 if not proposals:
@@ -3122,10 +3139,7 @@ def generate_proposal_by_customer_invoice_payment(data, context):
             grouped_data = {}
 
             for proposal in proposals:
-                logger.info(f"Procesando propuesta: {proposal}")
-
                 if proposal.folio is None:
-                    logger.info(f"Propuesta sin folio, se omite: {proposal}")
                     continue
 
                 customer_id = proposal.customer_id
@@ -3172,78 +3186,28 @@ def generate_proposal_by_customer_invoice_payment(data, context):
                 if invoice_entry not in grouped_data[customer_id]["invoices"]:
                     grouped_data[customer_id]["invoices"].append(invoice_entry)
 
-            if not data.get("name"):
-                final_response = {
-                    "total_results": len(proposals),
-                    "page": filters.page,
-                    "max_rows": filters.max_rows,
-                    "customers": [
-                        {
-                            "customer_id": customer["customer_id"],
-                            "customer_short_name": customer["customer_short_name"],
-                            "customer_name": customer["customer_name"],
-                            "payments": list(customer["payments"].values()),
-                            "invoices": customer["invoices"]
-                        }
-                        for customer in grouped_data.values()
-                    ]
-                }
-                logger.info(f"Respuesta final (sin ordenamiento especial): {final_response}")
-                return Ok(final_response)
+            total_results = len(grouped_data)
+            start_index = (filters.page - 1) * filters.max_rows
+            end_index = start_index + filters.max_rows
+            paginated_customers = list(grouped_data.values())[start_index:end_index]
 
-            customer_data = next(iter(grouped_data.values()), None)
-            if not customer_data:
-                return Err("No se encontraron datos para el cliente.")
-
-            payment_invoice = {
-                "customer_id": customer_data["customer_id"],
-                "customer_name": customer_data["customer_name"],
-                "customer_short_name": customer_data["customer_short_name"],
-                "payments": [],
-                "promissory_notes": []
+            final_response = {
+                "total_results": total_results,
+                "page": filters.page,
+                "max_rows": filters.max_rows,
+                "customers": [
+                    {
+                        "customer_id": customer["customer_id"],
+                        "customer_short_name": customer["customer_short_name"],
+                        "customer_name": customer["customer_name"],
+                        "payments": list(customer["payments"].values()),
+                        "invoices": customer["invoices"]
+                    }
+                    for customer in paginated_customers
+                ]
             }
 
-            for payment in customer_data["payments"].values():
-                payment_with_invoices = {
-                    "payment_id": payment["payment_id"],
-                    "reference_bankfeed": payment["reference_bankfeed"],
-                    "moneda_payment": payment["moneda"],
-                    "subtotal": float(payment["payment_amount"]),
-                    "total_amount": float(payment["payment_amount"]),
-                    "payment_date": payment["payment_date"],
-                    "exchange_rate": 1.0,
-                    "invoices": []
-                }
-
-                for invoice in customer_data["invoices"]:
-                    payment_with_invoices["invoices"].append({
-                        "invoice_id": invoice["invoice_id"],
-                        "folio": invoice["folio"],
-                        "contract_short_name": invoice["contract_short_name"],
-                        "moneda_invoice": invoice["moneda_invoice"],
-                        "subtotal": float(invoice["invoice_subtotal"]),
-                        "total_amount": float(invoice["invoice_amount"]),
-                        "invoice_date": invoice["date_invoice"]
-                    })
-
-                if data["name"] == "Facturas de monto mayor a menor":
-                    payment_with_invoices["invoices"].sort(key=lambda x: x["total_amount"], reverse=True)
-
-                elif data["name"] == "Facturas de monto menor a mayor":
-                    payment_with_invoices["invoices"].sort(key=lambda x: x["total_amount"])
-
-                elif data["name"] == "Facturas de más antigua a más reciente":
-                    payment_with_invoices["invoices"].sort(key=lambda x: x["invoice_date"])
-
-                elif data["name"] == "Facturas de más reciente a más antigua":
-                    payment_with_invoices["invoices"].sort(key=lambda x: x["invoice_date"], reverse=True)
-
-                payment_invoice["payments"].append(payment_with_invoices)
-
-            final_response = {"payment_invoice": payment_invoice}
-
-            logger.info(f"Respuesta final (con ordenamiento {data['name']}): {final_response}")
-
+            logger.info(f"Respuesta final (paginada): {final_response}")
             return Ok(final_response)
 
     except Exception as e:

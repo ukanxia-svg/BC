@@ -2300,8 +2300,6 @@ class IdentifiedPaymentsRepository:
         company_ids = filters.company_ids or []
         fecha_inicial = filters.date_init
         fecha_final = filters.date_end
-        max_rows = filters.max_rows or 50
-        page = filters.page or 1
 
         today = datetime.today().date()
         fecha_inicial = datetime.strptime(fecha_inicial, "%Y-%m-%d").date() if fecha_inicial else None
@@ -2375,9 +2373,8 @@ class IdentifiedPaymentsRepository:
         if company_ids:
             proposal_query = proposal_query.where(Payment.company_id.in_(company_ids))
 
-        proposal_query = proposal_query.limit(max_rows).offset((page - 1) * max_rows)
-
         return self.session.execute(proposal_query).fetchall()
+
     
     def get_complete_payment_invoice_mapping(self, payments_ids, invoices_folios):
         query_payments = select(
