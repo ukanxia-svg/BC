@@ -464,7 +464,7 @@ def data_send(data, data_invoice, data_invoice_details, data_invoice_fixed, tasa
     return data
 
 
-def validate_balance_contract(contract_id, amount_to_bill, pSession_manager, releasable_amount):
+def validate_balance_contract(contract_id, amount_to_bill, pSession_manager, releasable_amount=0):
     data_balance_repository = ContractRepository(pSession_manager)
     data_balance = data_balance_repository.get_contract_invoiced_amount(contract_id)
 

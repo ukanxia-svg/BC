@@ -126,12 +126,10 @@ class  InvoiceRepository(BaseRepository):
 
     def check_invoice_status(self, invoice):
         is_pending_payment = str(invoice.object_status_id) == Facturas.PENDIENTE_DE_PAGO.value
-        no_credit_notes = invoice.credit_note_count == 0
-        no_payments = invoice.payment_count == 0
         is_uncollectible = invoice.receivable_class_id if is_pending_payment else None
 
         res = {
-            "is_cancellable": is_pending_payment and no_credit_notes and no_payments and invoice.is_stamped,
+            "is_cancellable": is_pending_payment and invoice.is_stamped,
             "is_forced_cancellable": is_pending_payment or str(invoice.object_status_id) == Facturas.ENV_CANCELACION.value or invoice.stamped_error,
             "is_uncollectible": is_uncollectible
         }
