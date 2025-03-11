@@ -584,8 +584,7 @@ class CreditNoteRepository:
                             
                             if total == total_invoice or balance == total_invoice:
                                 selected_invoice.object_status_id = Facturas.PENDIENTE_DE_PAGO.value
-                                self.session_manager.session.add(selected_invoice)
-                                self.session_manager.session.commit()    
+                                self.session_manager.session.add(selected_invoice)  
 
         query = query_builder.build()
 
