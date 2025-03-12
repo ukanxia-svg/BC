@@ -35,8 +35,6 @@ from domain.entities.credit.tiporelacion_document_type import TiporelacionDocume
 from sqlmodel import select, func, and_, String
 from datetime import datetime
 from domain.entities.catalogs.cat_moneda_sat import CatMonedaSat
-if TYPE_CHECKING:
-    from domain.repositories.invoice.invoice_repository import InvoiceBalanceRepository
 from domain.utils.constants import TZ
 from domain.utils.query_builder import QueryBuilder, apply_strategies
 from domain.strategies.credit_note_strategy import CreditNoteStrategy
@@ -558,17 +556,18 @@ class CreditNoteRepository:
                 credit_instance.updated_at = pendulum.now(TZ).start_of('day')
                 if operation_type == "BAJA":
                     credit_instance.date_cancel = pendulum.parse(date_cancel)
-               
+                
                 invoice_query = select(CreditNoteInvoice).where(
                     CreditNoteInvoice.credit_note_id == credit_instance.credit_note_id
                 )
-                credit_note_invoice = self.session_manager.session.get(
-                    CreditNoteInvoice, invoice_query.credit_note_invoice_id
-                )
+                result = self.session_manager.session.execute(invoice_query)
 
+                credit_note_invoice = result.scalars().first()
+                
                 if credit_note_invoice:
                     invoice_id = credit_note_invoice.invoice_id
                     selected_invoice = self.session_manager.session.get(Invoices, invoice_id)
+                    from domain.repositories.invoice.invoice_repository import InvoiceBalanceRepository
 
                     if selected_invoice:
                         invoice_balance = InvoiceBalanceRepository(
@@ -584,8 +583,7 @@ class CreditNoteRepository:
                             
                             if total == total_invoice or balance == total_invoice:
                                 selected_invoice.object_status_id = Facturas.PENDIENTE_DE_PAGO.value
-                                self.session_manager.session.add(selected_invoice)
-                                self.session_manager.session.commit()    
+                                self.session_manager.session.add(selected_invoice)  
 
         query = query_builder.build()
 

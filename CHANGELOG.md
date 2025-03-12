@@ -1,3 +1,17 @@
+## 0.150.3 (2025-03-12)
+
+### Fix
+
+- **espacio**: se quita espacio de más
+- **commit**: se quita el commit
+- **estatus**: Si el saldo de la factura es igual al total de ella, el estado es pendiente de pago.
+
+## 0.150.2 (2025-03-11)
+
+### Fix
+
+- **status-factura**: que quita el código para cambiar el estatus de la factura
+
 ## 0.150.1 (2025-03-10)
 
 ### Fix
