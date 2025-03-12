@@ -560,7 +560,6 @@ class CreditNoteRepository:
                 invoice_query = select(CreditNoteInvoice).where(
                     CreditNoteInvoice.credit_note_id == credit_instance.credit_note_id
                 )
-
                 result = self.session_manager.session.execute(invoice_query)
 
                 credit_note_invoice = result.scalars().first()
