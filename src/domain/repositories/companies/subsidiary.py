@@ -61,11 +61,8 @@ class SubsidiariesRepository(BaseRepository):
             select(
                 Subsidiaries
             )
-            .join(
-                ObjectStatus, ObjectStatus.object_status_id == Subsidiaries.object_status_id
-            )
             .where(
-                ObjectStatus.cat_status_id == '01905161-6f94-7e38-98ff-f0d5a55d4c72'
+                Subsidiaries.object_status_id == Generico.ACTIVO.value
             )
             .order_by(Subsidiaries.name.asc())
         )

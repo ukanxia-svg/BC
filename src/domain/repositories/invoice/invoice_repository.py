@@ -50,7 +50,7 @@ from domain.entities.invoice.invoice_fix_data import InvoiceFixData
 from domain.entities.invoice.billing_policy_setup import PolicySetup
 from domain.utils.query_builder import QueryBuilder, apply_strategies
 from domain.entities.contracts.contracts_invoice import ContractsInvoice
-from domain.utils.status_enums import Facturas, Generico, NotasDeCredito
+from domain.utils.status_enums import Facturas, Generico, NotasDeCredito, StatusClient
 from domain.entities.invoice.electronic_postmark import ElectronicPostmark
 from domain.entities.catalogs.cat_conversion_type import cat_conversion_type
 from domain.entities.catalogs.cat_claveunidad_sat import CatClaveunidadSat
@@ -1442,15 +1442,43 @@ class  InvoiceRepository(BaseRepository):
     def get_invoices_for_classification(self, filters: FilterBilling):
 
         invoices_status = [
-            '01905186-4fee-7300-89a0-3be98fa67dc8', 
-            '01905186-4ff0-755f-b7a7-91e0d83e8bcd'
+            Facturas.PENDIENTE_DE_PAGO.value,
+            Facturas.PAGADA_PARCIALMENTE.value
             ]
 
         cus_obj_est = aliased(ObjectStatus)
         inv_obj_est = aliased(ObjectStatus)
-
         CustomerState = aliased(CatStatus)
         InvoiceState = aliased(CatStatus)
+
+        credit_notes_cte = (
+            select(
+                CreditNoteInvoice.invoice_id,
+                func.coalesce(func.sum(CreditNoteInvoice.subtotal_related), 0).label("credit_note_related")
+            )
+            .group_by(CreditNoteInvoice.invoice_id)
+            .cte("credit_notes_cte")
+        )
+
+        payments_cte = (
+            select(
+                PaymentInvoice.invoice_id,
+                func.round(
+                    func.sum(
+                        case(
+                            (cat_conversion_type.operation == '*', 
+                                (PaymentInvoice.amount_related + PaymentInvoice.financial_expense) * PaymentInvoice.exchange_rate),
+                            (cat_conversion_type.operation == '/',
+                                (PaymentInvoice.amount_related + PaymentInvoice.financial_expense) / PaymentInvoice.exchange_rate),
+                            else_=(PaymentInvoice.amount_related + PaymentInvoice.financial_expense)
+                        )
+                    ), 2
+                ).label("adjusted_payment")
+            )
+            .join(cat_conversion_type, cat_conversion_type.cat_conversion_type_id == PaymentInvoice.cat_conversion_type_id, isouter=True)
+            .group_by(PaymentInvoice.invoice_id)
+            .cte("payments_cte")
+        )
 
         query = (
             select(
@@ -1470,7 +1498,10 @@ class  InvoiceRepository(BaseRepository):
                 InvoiceState.name.label("doc_status"),
                 CustomerNames.customer_name,
                 ReceivableClasses.receivable_class_id,
-                ReceivableClasses.name.label("receivable_class")
+                ReceivableClasses.name.label("receivable_class"),
+                func.round(
+                    Invoices.subtotal - (func.coalesce(payments_cte.c.adjusted_payment, 0) + func.coalesce(credit_notes_cte.c.credit_note_related, 0)), 2
+                ).label("balance")
             )
             .select_from(SharedCustomers)
             .join(
@@ -1514,6 +1545,8 @@ class  InvoiceRepository(BaseRepository):
                 CustomerNames.customer_name_id == InvoiceFixData.customer_name_id,
                 isouter=True
             )
+            .outerjoin(payments_cte, payments_cte.c.invoice_id == Invoices.invoice_id)
+            .outerjoin(credit_notes_cte, credit_notes_cte.c.invoice_id == Invoices.invoice_id)
             .distinct() 
         )
 
@@ -1522,8 +1555,28 @@ class  InvoiceRepository(BaseRepository):
         else:
             query = query.where(Invoices.object_status_id.in_(invoices_status))
         if filters.cat_invoices_types_ids:
-            query = query.where(CustomerState.cat_status_id.in_(['01905161-6f94-7e38-98ff-f0d5a55d4c72', '01905161-6f96-7dd0-8c52-b948a54d2188']))
+            query = query.where(cus_obj_est.object_status_id.in_([StatusClient.ACTIVO.value, StatusClient.CARTERA_VENCIDA.value]))
             query = query.where(Invoices.receivable_class_id.in_(filters.cat_invoices_types_ids))
+        else:
+            if filters.amount_end:
+                initial = filters.amount_init if filters.amount_init else 0
+                query = query.where(
+                    func.round(
+                        Invoices.subtotal - (
+                            func.coalesce(payments_cte.c.adjusted_payment, 0) + 
+                            func.coalesce(credit_notes_cte.c.credit_note_related, 0)
+                        ), 2
+                    ).between(initial, filters.amount_end)
+                )
+            else:
+                query = query.where(
+                    func.round(
+                        Invoices.subtotal - (
+                            func.coalesce(payments_cte.c.adjusted_payment, 0) + 
+                            func.coalesce(credit_notes_cte.c.credit_note_related, 0)
+                        ), 2
+                    ) > 0
+                )
         if filters.subsidiary_id:
             query = query.where(SharedCustomers.subsidiary_id == filters.subsidiary_id)
         if filters.customer_ids:
@@ -1543,14 +1596,9 @@ class  InvoiceRepository(BaseRepository):
             query = query.filter(
                 cast(Invoices.folio, String).like(f'%{filters.folio_invoice_init}%')
             )
-        if filters.amount_end:
-            initial = filters.amount_init if filters.amount_init else 0
-            query = query.where(
-                Invoices.total.between(initial, filters.amount_end)
-            )
         if filters.status:
             if int(filters.status):
-                query = query.where(SharedCustomers.object_status_id == '01905186-4fee-7af4-bb96-4383724d4f0e')
+                query = query.where(SharedCustomers.object_status_id == StatusClient.CARTERA_VENCIDA.value)
 
         subquery = query.subquery()
 
@@ -1591,11 +1639,6 @@ class  InvoiceRepository(BaseRepository):
             )
         
         results = self.session_manager.session.exec(count_query).all()
-
-        count_subquery = count_query.subquery()
-
-        total_count_query = select(func.sum(count_subquery.c.count).label("total_count"))
-        total_count = self.session_manager.session.execute(total_count_query).scalar()
         
         if filters.name and filters.name != "0":
             if len(filters.cat_invoices_types_ids) == 1:
@@ -1615,16 +1658,16 @@ class  InvoiceRepository(BaseRepository):
             invoice_dict = item._asdict()
             invoices.append(invoice_dict)
 
-        updated_invoices = []
-        if len(invoices) > 0:
-            for item in invoices:
-                balance, total = InvoiceBalanceRepository(
-                    self.session.session
-                ).calc_invoice_balance(item.get("document_id"))
+        # updated_invoices = []
+        # if len(invoices) > 0:
+        #     for item in invoices:
+        #         balance, total = InvoiceBalanceRepository(
+        #             self.session.session
+        #         ).calc_invoice_balance(item.get("document_id"))
 
-                if balance is not None and balance > 0:
-                    item["balance"] = balance
-                    updated_invoices.append(item)
+        #         if balance is not None and balance > 0:
+        #             item["balance"] = balance
+        #             updated_invoices.append(item)
 
         return {
             "total_records": pagination.total_records,
@@ -1635,9 +1678,9 @@ class  InvoiceRepository(BaseRepository):
             "prev_page": pagination.prev_page,
             "has_next": pagination.has_next,
             "has_prev": pagination.has_prev,
-            "data": updated_invoices,
+            "data": invoices,
             "count": results,
-            "all_records": total_count,
+            "all_records": pagination.total_records,
         }
     
     def update_invoice_field(self, updateData: GeneralDocument, field: str = "object_status_id"): 

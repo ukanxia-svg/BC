@@ -991,6 +991,25 @@ class PaymentRepository:
         CustomerState = aliased(CatStatus)
         paymentState = aliased(CatStatus)
 
+        stmt_amount_related_payments = (
+            select(
+                PaymentInvoice.payment_id,
+                func.sum(PaymentInvoice.amount_total).label("amount_related"),
+                func.sum(PaymentInvoice.financial_expense).label("financial_expense_related"),
+            )
+            .group_by(PaymentInvoice.payment_id)
+            .subquery()
+        )
+
+        balance_expr = (
+            func.coalesce(Payment.total_amount, 0) 
+            + func.coalesce(Payment.financial_expense, 0) 
+            - (
+                func.coalesce(stmt_amount_related_payments.c.amount_related, 0) 
+                + func.coalesce(stmt_amount_related_payments.c.financial_expense_related, 0)
+            )
+        )
+
         query = (
             select(
                 Subsidiaries.name.label("subsidiary"),
@@ -1007,7 +1026,8 @@ class PaymentRepository:
                 literal('').label("date_maturity"),
                 Payment.object_status_id.label("doc_status_id"),
                 paymentState.name.label("doc_status"),
-                literal('').label("customer_name")
+                literal('').label("customer_name"),
+                balance_expr.label("balance")
             )
             .select_from(SharedCustomers)
             .join(
@@ -1041,9 +1061,18 @@ class PaymentRepository:
                 paymentState,
                 pay_obj_est.cat_status_id == paymentState.cat_status_id
             )
+            .outerjoin(
+                stmt_amount_related_payments,
+                Payment.payment_id == stmt_amount_related_payments.c.payment_id
+            )
             .distinct() 
         )
 
+        if filters.amount_end:
+            initial = filters.amount_init if filters.amount_init else 0
+            query = query.where(balance_expr.between(initial, filters.amount_end))
+        else:
+            query = query.where(balance_expr > 0)
         if filters.object_status_ids:
             query = query.where(
                 Payment.object_status_id.in_(filters.object_status_ids)
@@ -1074,11 +1103,11 @@ class PaymentRepository:
                 cast(Payment.reference_bankfeed, String)
                 .like(f'%{filters.folio_invoice_init}%')
             )
-        if filters.amount_end:
-            initial = filters.amount_init if filters.amount_init else 0
-            query = query.where(
-                Payment.total_amount.between(initial, filters.amount_end)
-            )
+        # if filters.amount_end:
+        #     initial = filters.amount_init if filters.amount_init else 0
+        #     query = query.where(
+        #         Payment.total_amount.between(initial, filters.amount_end)
+        #     )
 
         subquery = query.subquery()
 
@@ -1100,12 +1129,12 @@ class PaymentRepository:
         
         results = self.session.exec(count_query).all()
 
-        count_subquery = count_query.subquery()
+        # count_subquery = count_query.subquery()
 
-        total_count_query = select(
-            func.sum(count_subquery.c.count).label("total_count")
-        )
-        total_count = self.session.execute(total_count_query).scalar()
+        # total_count_query = select(
+        #     func.sum(count_subquery.c.count).label("total_count")
+        # )
+        # total_count = self.session.execute(total_count_query).scalar()
         
         if filters.name and filters.name != "0":
             query = query.where(
@@ -1124,17 +1153,16 @@ class PaymentRepository:
             payment_dict = item._asdict()
             payments.append(payment_dict)
 
-        updated_payment = []
-        if len(payments) > 0:
-            for item in payments:
-                total, amount_related = RelationshipPaymentInvoiceRepository(
-                    self.session
-                ).verify_available_payment(item.get("document_id"))
-                
-                balance = (total or 0) - (amount_related or 0)
-                if balance is not None and balance > 0:
-                    item["balance"] = balance
-                    updated_payment.append(item)
+        # updated_payment = []
+        # if len(payments) > 0:
+        #     for item in payments:
+        #         total, amount_related = RelationshipPaymentInvoiceRepository(
+        #             self.session
+        #         ).verify_available_payment(item.get("document_id"))
+        #         balance = (total or 0) - (amount_related or 0)
+        #         if balance is not None and balance > 0:
+        #             item["balance"] = balance
+        #             updated_payment.append(item)
 
         return {
             "total_records": pagination.total_records,
@@ -1145,9 +1173,9 @@ class PaymentRepository:
             "prev_page": pagination.prev_page,
             "has_next": pagination.has_next,
             "has_prev": pagination.has_prev,
-            "data": updated_payment,
+            "data": payments,
             "count": results,
-            "all_records": total_count,
+            "all_records": pagination.total_records,
         }
     
     def update_payment_field(self, updateData: GeneralDocument, field: str = "object_status_id"): 

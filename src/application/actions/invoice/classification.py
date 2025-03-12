@@ -18,9 +18,10 @@ from domain.repositories.companies.subsidiary import SubsidiariesRepository
 from domain.repositories.customer.customers import CustomerRepository
 from domain.repositories.invoice.invoice_repository import (
     InvoiceBalanceRepository, InvoiceRepository)
+from domain.repositories.payments.payments import RelationshipPaymentInvoiceRepository
 from domain.utils.constants import CatTipoRelacionSat, ErrorCode, Subjects
 from domain.utils.response_message import OkMessage
-from domain.utils.status_enums import (DocumentTypes, NotasDeCredito,
+from domain.utils.status_enums import (Facturas, DocumentTypes, NotasDeCredito,
                                        StatusClient, Taxes, receivableReserva)
 from infrastructure.session_manager import SessionManager
 
@@ -48,6 +49,13 @@ def invoices_list(data, context):
     try:
         with SessionManager() as session_manager:
             repository = InvoiceRepository(Invoices, session_manager)
+            if set(data.get("cat_invoices_types_ids", [])) == {e.value for e in receivableReserva}:
+                invoices_status = [
+                    Facturas.PENDIENTE_DE_PAGO.value,
+                    Facturas.PAGADA_PARCIALMENTE.value,
+                    Facturas.PAGADA.value
+                    ]
+                data["object_status_ids"] = invoices_status
             filter = FilterBilling(**data)
 
         return Ok(repository.get_invoices_for_classification(filter))
@@ -73,7 +81,7 @@ def invoices_update_status(data, context):
                     updateData = GeneralDocument(**data)
 
                     count = repository.update_invoice_field(
-                        updateData, "receivable_class_id"
+                        updateData, field="receivable_class_id"
                     )
                     result["count"] = count
                     return Ok(result)
@@ -92,7 +100,7 @@ def invoices_update_status(data, context):
         return Err(ErrorCode.ERROR_INTEGRITY.value)
 
 
-def build_by_invoice(context, invoice_id, comment, balance):
+def build_by_invoice(context, invoice_id, comment):
     with SessionManager() as session_manager:
         balance, total = InvoiceBalanceRepository(
             session_manager.session
@@ -100,15 +108,23 @@ def build_by_invoice(context, invoice_id, comment, balance):
 
     credit_note = init_json_credit_note()
     credit_note = get_invoice_data(context, invoice_id, credit_note, comment, balance)
-    credit_note = get_customer_data(context, credit_note, invoice_id)
+    credit_note = get_customer_data(credit_note)
+    credit_note = get_usocfdi(credit_note, invoice_id)
     credit_note = get_invoice_details(context, credit_note, invoice_id, balance)
     return credit_note
 
 
-def build_by_payment(context, document_id, comment, balance):
+def build_by_payment(context, document_id, comment):
+    with SessionManager() as session_manager:
+        total, amount_related = RelationshipPaymentInvoiceRepository(
+            session_manager.session
+        ).verify_available_payment(document_id)
+    
+    balance = (total or 0) - (amount_related or 0)
     credit_note = init_json_credit_note()
     credit_note = get_invoice_data(context, document_id, credit_note, comment, balance)
-    credit_note = get_customer_data(context, credit_note, document_id)
+    credit_note = get_customer_data(credit_note)
+    # credit_note = get_usocfdi(credit_note, document_id)
     credit_note = get_invoice_details(context, credit_note, document_id, balance)
     return credit_note
 
@@ -256,11 +272,10 @@ def get_invoice_data(context, invoice_id, credit_note, comment, balance=0):
     return credit_note
 
 
-def get_customer_data(context, credit_note, invoice_id):
+def get_customer_data(credit_note):
     try:
         with SessionManager() as session_manager:
             customer_repository = CustomerRepository(session_manager=session_manager)
-            invoice_repository = InvoiceRepository(Invoices, session_manager)
             filter_customer = FilterBilling(
                 customer_id=credit_note["customer_id"],
                 subsidiary_id=credit_note["subsidiary_id"],
@@ -319,17 +334,6 @@ def get_customer_data(context, credit_note, invoice_id):
                     "borough", ""
                 )
                 credit_note["credit_note_fixed_data"]["domicilio"] = ""
-                fixed_data = invoice_repository.get_data_by_invoice_id(
-                    InvoiceFixData, invoice_id
-                )
-                if fixed_data:
-                    fixed_data = next(iter(fixed_data), None)
-                    credit_note["credit_note_fixed_data"]["cat_usocfdi_sat_id"] = str(
-                        fixed_data.cat_usocfdi_sat_id
-                    )
-                    credit_note["credit_note_fixed_data"]["usocfdi_sat"] = str(
-                        fixed_data.usocfdi_sat
-                    )
                 credit_note["credit_note_fixed_data"] = popEmpty(
                     credit_note.get("credit_note_fixed_data", {})
                 )
@@ -348,7 +352,33 @@ def get_customer_data(context, credit_note, invoice_id):
 
     return credit_note
 
+def get_usocfdi(credit_note, invoice_id):
+    try:
+        with SessionManager() as session_manager:
+            invoice_repository = InvoiceRepository(Invoices, session_manager)
+            fixed_data = invoice_repository.get_data_by_invoice_id(
+                InvoiceFixData, invoice_id
+            )
+            if fixed_data:
+                fixed_data = next(iter(fixed_data), None)
+                credit_note["credit_note_fixed_data"]["cat_usocfdi_sat_id"] = str(
+                    fixed_data.cat_usocfdi_sat_id
+                )
+                credit_note["credit_note_fixed_data"]["usocfdi_sat"] = str(
+                    fixed_data.usocfdi_sat
+                )
+            else:
+                credit_note["error"] = (
+                    f"{credit_note['error']}No hay UsoCFDI de cliente, "
+                )
+    except IntegrityError as e:
+        logger.error(
+            f"Error de integridad de datos: {e}", stack_info=True, exc_info=True
+        )
+        return Err(ErrorCode.ERROR_INTEGRITY.value)
 
+    return credit_note
+        
 def set_credit_note_invoices(credit_note, invoice_id):
     new_cdi = {}
     new_cdi["credit_note_invoice_id"] = uuid7()
@@ -433,7 +463,6 @@ def validateFixedData(row):
     columns = {
         "cat_regimenfiscal_sat_id": "Regimen fiscal",
         "rfc": "RFC",
-        "usocfdi_sat": "UsoCFDI",
         "zip_code": "Codigo postal",
     }
 
