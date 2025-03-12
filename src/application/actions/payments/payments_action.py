@@ -2918,6 +2918,7 @@ def generate_payment_invoice_proposal(data, context):
                                 "customer_name": payment.customer_name,
                                 "company_id": payment.company_id,
                                 "payment_amount": payment.payment_amount or Decimal(0),
+                                "payment_balance": payment.payment_balance or Decimal(0),
                                 "payment_tax_id": payment.payment_tax_id,
                                 "forma_pago": payment.forma_pago,
                                 "moneda": payment.moneda,
@@ -2927,7 +2928,8 @@ def generate_payment_invoice_proposal(data, context):
                                 "date_invoice": invoice.date_invoice.strftime("%Y-%m-%d"),
                                 "invoice_amount": invoice.invoice_amount or Decimal(0),
                                 "invoice_subtotal": invoice.invoice_subtotal or Decimal(0),
-                                "invoice_tax_id": invoice.invoice_tax_id
+                                "invoice_tax_id": invoice.invoice_tax_id,
+                                "invoice_balance": invoice.invoice_balance or Decimal(0),
                             })
 
                             invoice_used.add(invoice.invoice_id)
@@ -3168,6 +3170,7 @@ def generate_proposal_by_customer_invoice_payment(data, context):
                         "company_name": proposal.company_name,
                         "payment_amount": proposal.payment_amount or Decimal(0),
                         "payment_tax_id": proposal.payment_tax_id,
+                        "payment_balance": proposal.payment_balance or Decimal(0),
                     }
 
                 invoice_entry = {
@@ -3178,6 +3181,7 @@ def generate_proposal_by_customer_invoice_payment(data, context):
                     "invoice_subtotal": proposal.invoice_subtotal or Decimal(0),
                     "invoice_tax_id": proposal.invoice_tax_id,
                     "iva_amount": proposal.iva_amount or Decimal(0),
+                    "invoice_balance": proposal.invoice_balance or Decimal(0),
                     "contract_id": proposal.contract_id,
                     "contract_short_name": proposal.contract_short_name,
                     "moneda_invoice": proposal.moneda_invoice,
