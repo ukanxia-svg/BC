@@ -1,3 +1,11 @@
+## 0.150.5 (2025-03-12)
+
+### Fix
+
+- **espacio**: se quita espacio
+- **subtotal**: se cambia el nombre de la variable a subtotal_invoice
+- **subtotal**: se cambia el total de la factura a subtotal para comparar con saldo
+
 ## 0.150.4 (2025-03-12)
 
 ### Fix
