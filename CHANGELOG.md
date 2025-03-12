@@ -1,3 +1,9 @@
+## 0.150.2 (2025-03-11)
+
+### Fix
+
+- **status-factura**: que quita el código para cambiar el estatus de la factura
+
 ## 0.150.1 (2025-03-10)
 
 ### Fix
