@@ -3,6 +3,7 @@ import logging
 import pendulum
 from sqlalchemy import update
 from sqlmodel import and_, or_, select, func
+from sqlalchemy.exc import SQLAlchemyError
 from domain.entities.contracts.contracts import Contract
 from domain.entities.contracts.balances_contracts import BalancesContracts
 from domain.entities.catalogs.cat_taxes import CatTaxes
@@ -157,8 +158,7 @@ class ContractRepository:
 
         return formatted_results
 
-    def get_contract_invoiced_amount(self, field_name, value):
-        field = getattr(BalancesContracts, field_name)
+    def get_contract_invoiced_amount(self, value):
         query = select(
             BalancesContracts.contract_amount,
             BalancesContracts.invoiced_amount,
@@ -168,7 +168,7 @@ class ContractRepository:
         ).join(
             Contract, Contract.contract_id == BalancesContracts.contract_id
         ).where(
-            field == value
+            Contract.contract_id == value
         )
 
         results = self.session_manager.session.exec(query).all()
@@ -183,6 +183,43 @@ class ContractRepository:
             for balance in results
         ]
         return formatted_results
+
+    def get_releasable_subtotal_contract_by_id(self, invoice_ids, contract_id):
+        """
+        Calcula la suma de subtotal_amount para un invoice_id y contract_id específico.
+
+        Args:
+        invoice_id: El ID del invoice.
+        contract_id: El ID del contrato.
+
+        Returns:
+        La suma de subtotal_amount o 0 si no se encuentran registros u ocurre un error.
+        """
+        try:
+
+            query = (
+                select(
+                    func.sum(ContractInvoice.subtotal_amount)
+                )
+                .select_from(Invoices)
+                .join(ContractInvoice, Invoices.invoice_id == ContractInvoice.invoice_id, isouter=True)
+                .where(
+                    and_(
+                        ContractInvoice.invoice_id.in_(invoice_ids), 
+                        ContractInvoice.contract_id == contract_id,
+                        Invoices.object_status_id.notin_([Facturas.CANCELADO.value])
+                    )
+                )
+            )
+            result = self.session_manager.session.exec(query).first()
+            if result is None:
+                return 0
+        
+            return result
+        except SQLAlchemyError as e:
+            logger.error(f"{ErrorMessage.UNEXPECTED_ERROR.value}: {e}")
+            return 0
+
 
     def update_invoiced_amount_balance_contract(self, contract_id, amount_to_bill):
         query = update(BalancesContracts).where(BalancesContracts.contract_id == contract_id).values(
@@ -322,7 +359,8 @@ class ContractRepository:
             .join(Invoices, and_(Invoices.invoice_id == CreditNoteInvoice.invoice_id, Invoices.object_status_id.notin_([Facturas.CANCELADO.value])))
             .join(CreditNote, and_(CreditNote.credit_note_id ==  CreditNoteInvoice.credit_note_id, CreditNote.object_status_id.notin_([NotasDeCredito.CANCELADO.value])))
             .join(ContractInvoice, ContractInvoice.invoice_id == Invoices.invoice_id)
-            .where(ContractInvoice.contract_id == contract_id)
+            .where((ContractInvoice.contract_id == contract_id)&
+                (CreditNote.object_status_id != NotasDeCredito.CANCELADO.value) )
         )
 
         amount_credit_note = session_manager.exec(amount_credit_note_query).all()

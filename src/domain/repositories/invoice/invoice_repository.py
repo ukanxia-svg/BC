@@ -3,6 +3,7 @@ import logging
 import pendulum
 from result import Err, Ok
 from datetime import datetime
+from sqlalchemy import update
 from sqlmodel import and_, select, func, String, literal, extract, case, MetaData
 from sqlalchemy.orm import aliased
 from sqlalchemy import Table, MetaData, case, cast, String, extract, literal, update
@@ -132,12 +133,10 @@ class  InvoiceRepository(BaseRepository):
 
     def check_invoice_status(self, invoice):
         is_pending_payment = str(invoice.object_status_id) == Facturas.PENDIENTE_DE_PAGO.value
-        no_credit_notes = invoice.credit_note_count == 0
-        no_payments = invoice.payment_count == 0
         is_uncollectible = invoice.receivable_class_id if is_pending_payment else None
 
         res = {
-            "is_cancellable": is_pending_payment and no_credit_notes and no_payments and invoice.is_stamped,
+            "is_cancellable": is_pending_payment and invoice.is_stamped,
             "is_forced_cancellable": is_pending_payment or str(invoice.object_status_id) == Facturas.ENV_CANCELACION.value or invoice.stamped_error,
             "is_uncollectible": is_uncollectible
         }
@@ -1140,9 +1139,11 @@ class  InvoiceRepository(BaseRepository):
                 InvoiceFixData.formatted_folio,
                 Contract.contract_id,
                 Contract.name.label("contract_name"),
+                Contract.short_name.label("contract_short_name"),
                 Customers.customer_id,
                 Customers.name.label("customer_name"),
                 CatStatus.name.label("cat_status_name"),
+                ObjectStatus.object_status_id,
                 CatMonedaSat.short_name.label("cat_moneda_name"),
                 ElectronicPostmark.tracking_folio,
                 ElectronicPostmark.uuid_postmark,
@@ -1225,6 +1226,7 @@ class  InvoiceRepository(BaseRepository):
                 Contract.name,
                 ElectronicPostmark.tracking_folio,
                 ElectronicPostmark.uuid_postmark,
+                ObjectStatus.object_status_id,
             )
         )
 
@@ -1700,6 +1702,14 @@ class  InvoiceRepository(BaseRepository):
     def get_data_by_invoice_id(self, model, id):
         return self.session.session.query(model).filter(model.invoice_id == id).all()
 
+    def update_balance_column(self, invoice_id: str, balance: Decimal):
+        query = update(Invoices).where(Invoices.invoice_id == invoice_id).values(
+            balance=balance
+        )
+        self.session_manager.session.execute(query)
+        self.session_manager.session.flush()
+
+
 class InvoiceFixDataRepository(BaseRepository):
     def __init__(self, model, session) -> None:
         super().__init__(model, session)
@@ -1739,10 +1749,13 @@ class InvoiceBalanceRepository:
         try:
 
             credit_note_related = select(
-                func.coalesce(func.sum(CreditNoteInvoice.subtotal_related), 0).label(
-                    "credit_note_related"
-                ),
-            ).where(CreditNoteInvoice.invoice_id == invoice_id)
+                func.coalesce(func.sum(CreditNoteInvoice.subtotal_related), 0).label("credit_note_related")
+            ).join(
+                CreditNote, CreditNote.credit_note_id == CreditNoteInvoice.credit_note_id
+            ).where(
+                (CreditNoteInvoice.invoice_id == invoice_id) &
+                (CreditNote.object_status_id != NotasDeCredito.CANCELADO.value) 
+            )
 
             credit_note_related = self.session_manager.exec(
                 credit_note_related

@@ -1,3 +1,63 @@
+## 0.150.3 (2025-03-12)
+
+### Fix
+
+- **espacio**: se quita espacio de más
+- **commit**: se quita el commit
+- **estatus**: Si el saldo de la factura es igual al total de ella, el estado es pendiente de pago.
+
+## 0.150.2 (2025-03-11)
+
+### Fix
+
+- **status-factura**: que quita el código para cambiar el estatus de la factura
+
+## 0.150.1 (2025-03-10)
+
+### Fix
+
+- correccion de error en movimiento de factura y se modifica regla de is cancellable
+
+## 0.150.0 (2025-03-08)
+
+### Feat
+
+- **saldo**: En los calculos de saldo se excluyen las notas canceladas
+
+### Fix
+
+- **invoice**: se agregan campos que quite en el merge
+- **session**: se quitan los logins a cuentas de dev y qatva
+
+## 0.149.2 (2025-03-06)
+
+### Fix
+
+- se filtra en la sumatoria solo facturas en pendiente de pago y esa sumatoria se le agrega al monto disponible del contrato
+
+## 0.149.1 (2025-03-05)
+
+### Fix
+
+- se agrega balance en el evento de creacion de una factura
+- se actualiza el balance de notas de credito y facturas relacionadas al crear la nota de credito
+- se agrega calculos para columna de saldos de pagos y relacion pago-factura
+- sea agrega columna de saldo a entidades invoice, payment y credit note
+
+## 0.149.0 (2025-03-04)
+
+### Feat
+
+- **short-name**: Se cambia el short_name en invoice_fixed_data del cliente destino
+
+## 0.148.24 (2025-03-04)
+
+### Fix
+
+- update protobus 4.30.3
+- se agrega atributo condicion de pago
+- nueva validacion de contratos cuando es relacionar cfdi
+
 ## 0.148.23 (2025-02-26)
 
 ### Fix

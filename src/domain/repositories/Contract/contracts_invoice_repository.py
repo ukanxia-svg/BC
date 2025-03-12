@@ -198,6 +198,13 @@ class ContractsInvoiceRepository(BaseRepository):
                 new_customer_integration_id = accountDestination if accountDestination else account
 
                 customer = clientDestination if clientDestination else clientSelected
+                
+                destination_short_name = (
+                    self.session_manager.session
+                    .query(Customers.short_name)
+                    .filter(Customers.customer_id == customer) 
+                    .scalar()
+                )
 
                 stmt4 = (
                     update(InvoiceFixData)
@@ -205,6 +212,7 @@ class ContractsInvoiceRepository(BaseRepository):
                     .values(
                         customer_integration_id=new_customer_integration_id,
                         customer_id=customer,
+                        short_name=destination_short_name,
                         updated_at=pendulum.now(tz=TZ)
                     )
                 )

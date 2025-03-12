@@ -212,6 +212,10 @@ def create_credit_note(data, context):
                                         total_related = to_decimal_with_two_places(invoice_data.get("total_related", "0"))
                                         subtotal_related = to_decimal_with_two_places(invoice_data.get("subtotal_related", "0"))
 
+                                        invoice_balance_column = selected_invoice.balance - Decimal(total_related)
+                                        selected_invoice.balance = invoice_balance_column
+                                        logger.debug(f"Create Credit note: invoice balance: {balance}")
+
                                         if balance <= 0:
                                             selected_invoice.object_status_id = Facturas.PAGADA.value
                                         elif balance == subtotal_related:
@@ -265,6 +269,10 @@ def create_credit_note(data, context):
                                 credit_note = session_manager.session.exec(credit_note_query).one()
                                 credit_note.object_status_id = NotasDeCredito.POR_APLICAR.value
                                 session_manager.session.add(credit_note)
+
+                            credit_note.balance = credit_note_repository.calc_credit_note_balance(str(credit_note.credit_note_id))
+                            logger.debug(f"Credit note balance: {credit_note.balance}")
+                            session_manager.session.add(credit_note)
                 
                             return Ok(f"{OkMessage.CREDIT_NOTE_SUCCESS.value}: {str(tracking)}")
                         else:

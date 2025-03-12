@@ -160,6 +160,7 @@ class CreditNote(ModelBase, table=True):
         default=None, foreign_key=f"{SCHEMA_BILLING}.cat_reasons_cancellation.cat_reasons_cancellation_id"
     )
     reason_cancellation_forced: Optional[str] = Field(default=None)
+    balance: str = Field(default='0')
 
 class CatGenerationReason(ModelBase, table=True):
     __tablename__ = "cat_generation_reason"

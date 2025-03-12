@@ -982,6 +982,13 @@ class PaymentRepository:
             "has_prev": pagination.has_prev,
             "data": payments_rows
         }
+    
+    def update_balance_column(self, payment_id: str, balance: Decimal):
+        query = select(Payment).where(Payment.payment_id == payment_id)
+        payment = self.session.exec(query).one()
+        payment.balance = balance
+        self.session.add(payment)
+        self.session.flush()
 
     def get_payment_for_balance_cancellation(self, filters: FilterBilling):
 
@@ -2312,3 +2319,16 @@ class RelationshipPaymentInvoiceRepository:
         
         else: 
             return True
+    
+    def calc_invoice_balance_on_payment_disapply(self, payment_invoice_id: str) -> Decimal:
+        query = select(PaymentInvoice).where(PaymentInvoice.payment_invoice_id == payment_invoice_id)
+        payment_invoice = self.session.exec(query).one()
+        query_invoice = select(
+            Invoice.invoice_id,
+            Invoice.balance
+            ).where(Invoice.invoice_id == payment_invoice.invoice_id)
+        invoice = self.session.exec(query_invoice).one()
+        balance = round(
+            invoice.balance 
+            + payment_invoice.amount_total, 2)
+        return Decimal(balance)
