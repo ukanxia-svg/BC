@@ -1,3 +1,10 @@
+## 0.150.4 (2025-03-12)
+
+### Fix
+
+- **espacio**: se quita espacio de más
+- **estatus-factura**: solo se cambia el status de la factura cuando es baja el operation_type
+
 ## 0.150.3 (2025-03-12)
 
 ### Fix
