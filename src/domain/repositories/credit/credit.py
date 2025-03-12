@@ -581,7 +581,6 @@ class CreditNoteRepository:
                                 total = to_decimal_with_two_places(total)
                                 total_invoice = to_decimal_with_two_places(selected_invoice.total)
                                 
-                                
                                 if total == total_invoice or balance == total_invoice:
                                     selected_invoice.object_status_id = Facturas.PENDIENTE_DE_PAGO.value
                                     self.session_manager.session.add(selected_invoice)  
