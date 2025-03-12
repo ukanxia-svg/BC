@@ -579,9 +579,9 @@ class CreditNoteRepository:
                                 balance, total = invoice_balance
                                 balance = to_decimal_with_two_places(balance) if balance is not None else Decimal("0.00")
                                 total = to_decimal_with_two_places(total)
-                                total_invoice = to_decimal_with_two_places(selected_invoice.subtotal)
+                                subtotal_invoice = to_decimal_with_two_places(selected_invoice.subtotal)
                                 
-                                if total == total_invoice or balance == total_invoice:
+                                if total == subtotal_invoice or balance == subtotal_invoice:
                                     selected_invoice.object_status_id = Facturas.PENDIENTE_DE_PAGO.value
                                     self.session_manager.session.add(selected_invoice)  
 
