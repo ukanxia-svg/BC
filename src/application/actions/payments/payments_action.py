@@ -1,5 +1,6 @@
 from collections import defaultdict
 from decimal import Decimal
+import json
 import logging
 from result import Ok, Err
 from application.actions.notifications.notificactions import (
@@ -3133,6 +3134,8 @@ def generate_proposal_by_customer_invoice_payment(data, context):
             logger.info(f"Total de propuestas obtenidas: {len(proposals)}")
 
             payment_id_filter = data.get("payment_id")
+            has_name = "name" in data 
+            
             if payment_id_filter:
                 proposals = [p for p in proposals if str(p.payment_id) == payment_id_filter]
                 if not proposals:
@@ -3144,8 +3147,10 @@ def generate_proposal_by_customer_invoice_payment(data, context):
                 if proposal.folio is None:
                     continue
 
-                customer_id = proposal.customer_id
-                company_id = proposal.company_id
+                customer_id = str(proposal.customer_id)
+                company_id = str(proposal.company_id)
+                payment_id = str(proposal.payment_id)
+                invoice_id = str(proposal.invoice_id)
 
                 if customer_id not in grouped_data:
                     grouped_data[customer_id] = {
@@ -3153,65 +3158,130 @@ def generate_proposal_by_customer_invoice_payment(data, context):
                         "customer_short_name": proposal.customer_short_name,
                         "customer_name": proposal.customer_name,
                         "payments": {},
-                        "invoices": []
+                        "invoices": [] if not has_name else None 
                     }
 
-                if company_id not in grouped_data[customer_id]["payments"]:
-                    grouped_data[customer_id]["payments"][company_id] = {
-                        "payment_id": proposal.payment_id,
+                if payment_id not in grouped_data[customer_id]["payments"]:
+                    grouped_data[customer_id]["payments"][payment_id] = {
+                        "payment_id": payment_id,
                         "payment_date": proposal.payment_date.strftime("%Y-%m-%d"),
                         "reference_bankfeed": proposal.reference_bankfeed,
-                        "financial_expense": proposal.financial_expense,
+                        "financial_expense": float(proposal.financial_expense or 0),
                         "description": proposal.forma_pago,
                         "moneda": proposal.moneda,
                         "forma_pago": proposal.forma_pago,
                         "banking_institution": proposal.banking_institution,
                         "company_id": company_id,
                         "company_name": proposal.company_name,
-                        "payment_amount": proposal.payment_amount or Decimal(0),
-                        "payment_tax_id": proposal.payment_tax_id,
-                        "payment_balance": proposal.payment_balance or Decimal(0),
+                        "payment_amount": float(proposal.payment_amount or Decimal(0)),
+                        "payment_tax_id": str(proposal.payment_tax_id),
+                        "payment_balance": float(proposal.payment_balance or Decimal(0)),
+                        "invoices": [] if has_name else None
                     }
 
                 invoice_entry = {
-                    "invoice_id": proposal.invoice_id,
+                    "invoice_id": invoice_id,
                     "folio": proposal.folio,
                     "date_invoice": proposal.date_invoice.strftime("%Y-%m-%d"),
-                    "invoice_amount": proposal.invoice_amount or Decimal(0),
-                    "invoice_subtotal": proposal.invoice_subtotal or Decimal(0),
-                    "invoice_tax_id": proposal.invoice_tax_id,
-                    "iva_amount": proposal.iva_amount or Decimal(0),
-                    "invoice_balance": proposal.invoice_balance or Decimal(0),
-                    "contract_id": proposal.contract_id,
-                    "contract_short_name": proposal.contract_short_name,
+                    "invoice_amount": float(proposal.invoice_amount or Decimal(0)),
+                    "invoice_subtotal": float(proposal.invoice_subtotal or Decimal(0)),
+                    "invoice_tax_id": str(proposal.invoice_tax_id),
+                    "iva_amount": float(proposal.iva_amount or Decimal(0)),
+                    "invoice_balance": float(proposal.invoice_balance or Decimal(0)),
+                    "contract_id": str(proposal.contract_id) if proposal.contract_id else "",
+                    "contract_short_name": proposal.contract_short_name or "",
                     "moneda_invoice": proposal.moneda_invoice,
                 }
 
-                if invoice_entry not in grouped_data[customer_id]["invoices"]:
-                    grouped_data[customer_id]["invoices"].append(invoice_entry)
+                if has_name:
+                    if invoice_entry not in grouped_data[customer_id]["payments"][payment_id]["invoices"]:
+                        grouped_data[customer_id]["payments"][payment_id]["invoices"].append(invoice_entry)
+                else:
+                    if invoice_entry not in grouped_data[customer_id]["invoices"]:
+                        grouped_data[customer_id]["invoices"].append(invoice_entry)
 
-            total_results = len(grouped_data)
-            start_index = (filters.page - 1) * filters.max_rows
-            end_index = start_index + filters.max_rows
-            paginated_customers = list(grouped_data.values())[start_index:end_index]
+            for customer in grouped_data.values():
+                if has_name:
+                    for payment in customer["payments"].values():
+                        payment["invoices"] = payment["invoices"]
+                else:
+                    customer["invoices"] = customer["invoices"] 
 
-            final_response = {
-                "total_results": total_results,
-                "page": filters.page,
-                "max_rows": filters.max_rows,
-                "customers": [
-                    {
-                        "customer_id": customer["customer_id"],
-                        "customer_short_name": customer["customer_short_name"],
-                        "customer_name": customer["customer_name"],
-                        "payments": list(customer["payments"].values()),
-                        "invoices": customer["invoices"]
-                    }
-                    for customer in paginated_customers
-                ]
+            max_rows = int(data.get("max_rows", 10))  
+
+            paginated_customers = list(grouped_data.values())[:max_rows]
+
+            if not has_name:
+                final_response = {
+                    "total_results": len(proposals),
+                    "page": filters.page,
+                    "max_rows": max_rows,  
+                    "customers": [
+                        {
+                            "customer_id": customer["customer_id"],
+                            "customer_short_name": customer["customer_short_name"],
+                            "customer_name": customer["customer_name"],
+                            "payments": list(customer["payments"].values()), 
+                            "invoices": customer["invoices"] 
+                        }
+                        for customer in paginated_customers
+                    ]
+                }
+                logger.info(f"Respuesta final (max_rows aplicado solo a customers): {json.dumps(final_response, indent=2)}")
+                return Ok(final_response)
+
+            customer_data = next(iter(paginated_customers), None)
+            if not customer_data:
+                return Err("No se encontraron datos para el cliente.")
+
+            payment_invoice = {
+                "customer_id": customer_data["customer_id"],
+                "customer_name": customer_data["customer_name"],
+                "customer_short_name": customer_data["customer_short_name"],
+                "payments": [],
+                "promissory_notes": []
             }
 
-            logger.info(f"Respuesta final (paginada): {final_response}")
+            for payment in customer_data["payments"].values():
+                payment_with_invoices = {
+                    "payment_id": payment["payment_id"],
+                    "reference_bankfeed": payment["reference_bankfeed"],
+                    "moneda_payment": payment["moneda"],
+                    "subtotal": float(payment["payment_amount"]),
+                    "total_amount": float(payment["payment_amount"]),
+                    "payment_date": payment["payment_date"],
+                    "exchange_rate": 1.0,
+                    "invoices": []
+                }
+
+                for invoice in payment["invoices"]:
+                    payment_with_invoices["invoices"].append({
+                        "invoice_id": invoice["invoice_id"],
+                        "folio": invoice["folio"],
+                        "contract_short_name": invoice["contract_short_name"],
+                        "moneda_invoice": invoice["moneda_invoice"],
+                        "subtotal": float(invoice["invoice_subtotal"]),
+                        "total_amount": float(invoice["invoice_amount"]),
+                        "invoice_date": invoice["date_invoice"]
+                    })
+
+                if data["name"] == "Facturas de monto mayor a menor":
+                    payment_with_invoices["invoices"].sort(key=lambda x: x["total_amount"], reverse=True)
+                elif data["name"] == "Facturas de monto menor a mayor":
+                    payment_with_invoices["invoices"].sort(key=lambda x: x["total_amount"])
+                elif data["name"] == "Facturas de más antigua a más reciente":
+                    payment_with_invoices["invoices"].sort(key=lambda x: x["invoice_date"])
+                elif data["name"] == "Facturas de más reciente a más antigua":
+                    payment_with_invoices["invoices"].sort(key=lambda x: x["invoice_date"], reverse=True)
+
+                payment_invoice["payments"].append(payment_with_invoices)
+
+            final_response = {
+                "payment_invoice": payment_invoice
+            }
+
+            logger.info(f"Respuesta final (max_rows aplicado a customers): {json.dumps(final_response, indent=2)}")
+
             return Ok(final_response)
 
     except Exception as e:
