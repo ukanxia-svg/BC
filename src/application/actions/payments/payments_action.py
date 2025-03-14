@@ -3258,11 +3258,15 @@ def generate_proposal_by_customer_invoice_payment(data, context):
                     payment_with_invoices["invoices"].append({
                         "invoice_id": invoice["invoice_id"],
                         "folio": invoice["folio"],
+                        "date_invoice": invoice["date_invoice"],
+                        "invoice_amount": float(invoice["invoice_amount"]),
+                        "invoice_subtotal": float(invoice["invoice_subtotal"]),
+                        "invoice_tax_id": invoice["invoice_tax_id"],
+                        "iva_amount": float(invoice["iva_amount"]),
                         "contract_short_name": invoice["contract_short_name"],
+                        "contract_id": invoice["contract_id"],
                         "moneda_invoice": invoice["moneda_invoice"],
-                        "subtotal": float(invoice["invoice_subtotal"]),
-                        "total_amount": float(invoice["invoice_amount"]),
-                        "invoice_date": invoice["date_invoice"]
+                        "invoice_balance": float(invoice["invoice_balance"])
                     })
 
                 if data["name"] == "Facturas de monto mayor a menor":
