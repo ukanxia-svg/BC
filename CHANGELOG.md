@@ -1,3 +1,9 @@
+## 0.150.7 (2025-03-14)
+
+### Fix
+
+- se valida tipo de cambio
+
 ## 0.150.6 (2025-03-14)
 
 ### Refactor
