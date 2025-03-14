@@ -298,6 +298,12 @@ def invoice_batch_get_ids(data, context):
                         )
                     )
                     error = (f"{error}{msjError}")
+                    if row.get("moneda_short_name", "") and row.get("moneda_short_name", "").upper() != "MXN":
+                        msjError = "El valor del tipo de cambio es incorrecto para la moneda, " if int(row.get("exchange_rate", "0")) <= 1 else ""
+                        error = (f"{error}{msjError}")
+                    elif int(row.get("exchange_rate", "0")) != 1:
+                        new_row["exchange_rate"] = "1"
+                        row["exchange_rate"] = "1"
                     if row.get("related_invoice"):
                         row, new_row, msjError = getRelatedInvoice(context, row, new_row)
                         error = (f"{error}{msjError}")
