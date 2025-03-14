@@ -1,3 +1,9 @@
+## 0.150.6 (2025-03-14)
+
+### Refactor
+
+- **saldo**: Se refactoriza el codigo del cambio de status de la factura para que contemple cuando mas de una factura se relacionan con Notas de crédito
+
 ## 0.150.5 (2025-03-12)
 
 ### Fix
