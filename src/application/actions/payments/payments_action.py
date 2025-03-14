@@ -3190,8 +3190,11 @@ def generate_proposal_by_customer_invoice_payment(data, context):
                     "invoice_balance": float(proposal.invoice_balance or Decimal(0)),
                     "contract_id": str(proposal.contract_id) if proposal.contract_id else "",
                     "contract_short_name": proposal.contract_short_name or "",
-                    "moneda_invoice": proposal.moneda_invoice,
+                    "moneda_invoice": proposal.moneda_invoice
                 }
+
+                invoice_entry["total_amount"] = invoice_entry.get("invoice_amount", 0.0)
+                invoice_entry["invoice_date"] = invoice_entry.get("date_invoice", "")
 
                 if has_name:
                     if invoice_entry not in grouped_data[customer_id]["payments"][payment_id]["invoices"]:
@@ -3199,13 +3202,6 @@ def generate_proposal_by_customer_invoice_payment(data, context):
                 else:
                     if invoice_entry not in grouped_data[customer_id]["invoices"]:
                         grouped_data[customer_id]["invoices"].append(invoice_entry)
-
-            for customer in grouped_data.values():
-                if has_name:
-                    for payment in customer["payments"].values():
-                        payment["invoices"] = payment["invoices"]
-                else:
-                    customer["invoices"] = customer["invoices"] 
 
             max_rows = int(data.get("max_rows", 10))  
 
@@ -3258,7 +3254,7 @@ def generate_proposal_by_customer_invoice_payment(data, context):
                     payment_with_invoices["invoices"].append({
                         "invoice_id": invoice["invoice_id"],
                         "folio": invoice["folio"],
-                        "date_invoice": invoice["date_invoice"],
+                        "date_invoice": invoice["invoice_date"], 
                         "invoice_amount": float(invoice["invoice_amount"]),
                         "invoice_subtotal": float(invoice["invoice_subtotal"]),
                         "invoice_tax_id": invoice["invoice_tax_id"],
