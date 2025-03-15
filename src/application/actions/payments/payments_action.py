@@ -3266,13 +3266,14 @@ def generate_proposal_by_customer_invoice_payment(data, context):
                     })
 
                 if data["name"] == "Facturas de monto mayor a menor":
-                    payment_with_invoices["invoices"].sort(key=lambda x: x["total_amount"], reverse=True)
+                    payment_with_invoices["invoices"].sort(key=lambda x: float(x.get("total_amount", 0)), reverse=True)
                 elif data["name"] == "Facturas de monto menor a mayor":
-                    payment_with_invoices["invoices"].sort(key=lambda x: x["total_amount"])
+                    payment_with_invoices["invoices"].sort(key=lambda x: float(x.get("total_amount", 0)))
                 elif data["name"] == "Facturas de más antigua a más reciente":
-                    payment_with_invoices["invoices"].sort(key=lambda x: x["invoice_date"])
+                    payment_with_invoices["invoices"].sort(key=lambda x: x.get("invoice_date", "9999-12-31")) 
                 elif data["name"] == "Facturas de más reciente a más antigua":
-                    payment_with_invoices["invoices"].sort(key=lambda x: x["invoice_date"], reverse=True)
+                    payment_with_invoices["invoices"].sort(key=lambda x: x.get("invoice_date", "0000-01-01"), reverse=True)
+
 
                 payment_invoice["payments"].append(payment_with_invoices)
 
