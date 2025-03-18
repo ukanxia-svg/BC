@@ -2375,7 +2375,9 @@ class IdentifiedPaymentsRepository:
         if company_ids:
             proposal_query = proposal_query.where(Payment.company_id.in_(company_ids))
 
-        proposal_query = proposal_query.limit(filters.max_rows).offset((filters.page - 1) * filters.max_rows)
+        proposal_query = proposal_query.order_by(Invoice.date_invoice.asc()) \
+                               .limit(filters.max_rows) \
+                               .offset((filters.page - 1) * filters.max_rows)
 
         return self.session.execute(proposal_query).fetchall()
 
