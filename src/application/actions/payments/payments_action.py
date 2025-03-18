@@ -2870,7 +2870,9 @@ def generate_payment_invoice_proposal(data, context):
         with session.begin():
             identified_payments = IdentifiedPaymentsRepository(session)
             filters = FilterBilling(**data)
-            
+
+            logger.info(f"Recibiendo filtros: {filters}")
+
             proposals = identified_payments.get_proposal_by_customer_invoice_payment(filters)
 
             if not proposals:
@@ -2881,67 +2883,63 @@ def generate_payment_invoice_proposal(data, context):
                     "data": []
                 })
 
-            payments = sorted(proposals, key=lambda p: p.payment_amount or Decimal(0))
             invoice_dict = defaultdict(list)
-
             for invoice in proposals:
-                invoice_dict[invoice.invoice_tax_id].append(invoice) 
+                invoice_dict[invoice.invoice_tax_id].append(invoice)
 
             proposal_data = []
             invoice_used = set()
 
-            try:
-                amount_init = Decimal(data.get("amount_init") or 0)
-            except:
-                amount_init = Decimal(0)
+            amount_init = Decimal(data.get("amount_init") or 0)
+            amount_end = Decimal(data.get("amount_end") or 0)
 
-            try:
-                amount_end = Decimal(data.get("amount_end") or 0)
-            except:
-                amount_end = Decimal(0)
+            logger.info(f"Filtrando rangos amount_init={amount_init} y amount_end={amount_end}")
 
-            logger.info(f"Usando amount_init={amount_init} y amount_end={amount_end} para la validación de rangos")
+            count = 0 
 
-            for payment in payments:
+            for payment in proposals:
+                if count >= filters.max_rows:
+                    break  
+
                 if payment.payment_tax_id in invoice_dict:
                     for invoice in invoice_dict[payment.payment_tax_id]:
                         if invoice.invoice_id in invoice_used:
-                            continue 
+                            continue  
 
                         if is_within_amount_range(payment.payment_amount, invoice.invoice_amount, amount_init, amount_end):
                             proposal_data.append({
-                                "payment_id": payment.payment_id,
+                                "payment_id": str(payment.payment_id),
                                 "payment_date": payment.payment_date.strftime("%Y-%m-%d"),
                                 "reference_bankfeed": payment.reference_bankfeed,
-                                "financial_expense": payment.financial_expense,
-                                "customer_id": payment.customer_id,
+                                "financial_expense": float(payment.financial_expense or 0),
+                                "customer_id": str(payment.customer_id),
                                 "customer_short_name": payment.customer_short_name,
                                 "customer_name": payment.customer_name,
-                                "company_id": payment.company_id,
-                                "payment_amount": payment.payment_amount or Decimal(0),
-                                "payment_balance": payment.payment_balance or Decimal(0),
-                                "payment_tax_id": payment.payment_tax_id,
+                                "company_id": str(payment.company_id),
+                                "payment_amount": float(payment.payment_amount or Decimal(0)),
+                                "payment_balance": float(payment.payment_balance or Decimal(0)),
+                                "payment_tax_id": str(payment.payment_tax_id),
                                 "forma_pago": payment.forma_pago,
                                 "moneda": payment.moneda,
                                 "banking_institution": payment.banking_institution,
-                                "invoice_id": invoice.invoice_id,
+                                "invoice_id": str(invoice.invoice_id),
                                 "folio": invoice.folio,
                                 "date_invoice": invoice.date_invoice.strftime("%Y-%m-%d"),
-                                "invoice_amount": invoice.invoice_amount or Decimal(0),
-                                "invoice_subtotal": invoice.invoice_subtotal or Decimal(0),
-                                "invoice_tax_id": invoice.invoice_tax_id,
-                                "invoice_balance": invoice.invoice_balance or Decimal(0),
+                                "invoice_amount": float(invoice.invoice_amount or Decimal(0)),
+                                "invoice_subtotal": float(invoice.invoice_subtotal or Decimal(0)),
+                                "invoice_tax_id": str(invoice.invoice_tax_id),
+                                "invoice_balance": float(invoice.invoice_balance or Decimal(0)),
                             })
 
                             invoice_used.add(invoice.invoice_id)
-                            break 
-
-                        if len(proposal_data) >= filters.max_rows:
-                            break
+                            count += 1  
+                            break  
 
             start_index = (filters.page - 1) * filters.max_rows
             end_index = start_index + filters.max_rows
             paginated_data = proposal_data[start_index:end_index]
+
+            logger.info(f"Retornando {len(paginated_data)} resultados paginados de {len(proposal_data)} totales.")
 
             return Ok({
                 "total_results": len(proposal_data),
@@ -2951,6 +2949,7 @@ def generate_payment_invoice_proposal(data, context):
             })
 
     except Exception as e:
+        logger.error(f"Error en generate_payment_invoice_proposal: {e}")
         return Err(f"{e}")
 
 @register_action("billing-collect.notification-identified-payments.create.in")
@@ -3266,13 +3265,13 @@ def generate_proposal_by_customer_invoice_payment(data, context):
                     })
 
                 if data["name"] == "Facturas de monto mayor a menor":
-                    payment_with_invoices["invoices"].sort(key=lambda x: float(x.get("total_amount", 0)), reverse=True)
+                    payment_with_invoices["invoices"].sort(key=lambda x: float(x.get("invoice_amount", 0)), reverse=True)
                 elif data["name"] == "Facturas de monto menor a mayor":
-                    payment_with_invoices["invoices"].sort(key=lambda x: float(x.get("total_amount", 0)))
+                    payment_with_invoices["invoices"].sort(key=lambda x: float(x.get("invoice_amount", 0)))
                 elif data["name"] == "Facturas de más antigua a más reciente":
-                    payment_with_invoices["invoices"].sort(key=lambda x: x.get("invoice_date", "9999-12-31")) 
+                    payment_with_invoices["invoices"].sort(key=lambda x: x.get("date_invoice", "9999-12-31")) 
                 elif data["name"] == "Facturas de más reciente a más antigua":
-                    payment_with_invoices["invoices"].sort(key=lambda x: x.get("invoice_date", "0000-01-01"), reverse=True)
+                    payment_with_invoices["invoices"].sort(key=lambda x: x.get("date_invoice", "0000-01-01"), reverse=True)
 
 
                 payment_invoice["payments"].append(payment_with_invoices)

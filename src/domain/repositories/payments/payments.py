@@ -2309,9 +2309,9 @@ class IdentifiedPaymentsRepository:
             return {
                 "error": "El rango de fechas es inválido: la fecha final no puede ser menor que la fecha inicial."
             }
-            
+
         CatMonedaSatInvoice = aliased(CatMonedaSat)
-            
+
         subquery = (
             select(CatMonedaSatInvoice.name)
             .where(CatMonedaSatInvoice.cat_moneda_sat_id == Invoice.cat_moneda_sat_id)
@@ -2374,6 +2374,8 @@ class IdentifiedPaymentsRepository:
             proposal_query = proposal_query.where(Payment.customer_id.in_(customers_ids))
         if company_ids:
             proposal_query = proposal_query.where(Payment.company_id.in_(company_ids))
+
+        proposal_query = proposal_query.limit(filters.max_rows).offset((filters.page - 1) * filters.max_rows)
 
         return self.session.execute(proposal_query).fetchall()
 
