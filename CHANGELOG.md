@@ -1,3 +1,44 @@
+## 0.150.8 (2025-03-14)
+
+### Fix
+
+- se valida tipo de cambio
+
+## 0.150.7 (2025-03-14)
+
+### Fix
+
+- se valida tipo de cambio
+
+## 0.150.6 (2025-03-14)
+
+### Refactor
+
+- **saldo**: Se refactoriza el codigo del cambio de status de la factura para que contemple cuando mas de una factura se relacionan con Notas de crédito
+
+## 0.150.5 (2025-03-12)
+
+### Fix
+
+- **espacio**: se quita espacio
+- **subtotal**: se cambia el nombre de la variable a subtotal_invoice
+- **subtotal**: se cambia el total de la factura a subtotal para comparar con saldo
+
+## 0.150.4 (2025-03-12)
+
+### Fix
+
+- **espacio**: se quita espacio de más
+- **estatus-factura**: solo se cambia el status de la factura cuando es baja el operation_type
+
+## 0.150.3 (2025-03-12)
+
+### Fix
+
+- **espacio**: se quita espacio de más
+- **commit**: se quita el commit
+- **estatus**: Si el saldo de la factura es igual al total de ella, el estado es pendiente de pago.
+
 ## 0.150.2 (2025-03-11)
 
 ### Fix

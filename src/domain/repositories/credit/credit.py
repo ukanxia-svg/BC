@@ -35,8 +35,6 @@ from domain.entities.credit.tiporelacion_document_type import TiporelacionDocume
 from sqlmodel import select, func, and_, String
 from datetime import datetime
 from domain.entities.catalogs.cat_moneda_sat import CatMonedaSat
-if TYPE_CHECKING:
-    from domain.repositories.invoice.invoice_repository import InvoiceBalanceRepository
 from domain.utils.constants import TZ
 from domain.utils.query_builder import QueryBuilder, apply_strategies
 from domain.strategies.credit_note_strategy import CreditNoteStrategy
@@ -556,9 +554,45 @@ class CreditNoteRepository:
                 credit_instance.object_status_id = (NotasDeCredito.CANCELADO.value if operation_type == "BAJA" 
                                                     else NotasDeCredito.RELACIONADA.value)
                 credit_instance.updated_at = pendulum.now(TZ).start_of('day')
+                
                 if operation_type == "BAJA":
                     credit_instance.date_cancel = pendulum.parse(date_cancel)
-               
+                
+                invoice_query = QueryBuilder(table)
+                invoice_query.add_select_columns(CreditNoteInvoice.credit_note_id, CreditNoteInvoice)
+
+                invoice_query.add_condition_if_present(CreditNoteInvoice.credit_note_id, cfdi_id)
+                query_invoices = invoice_query.build()
+                credit_note_invoices = self.session_manager.session.execute(query_invoices).mappings().all()
+                
+                if operation_type == "BAJA":
+                    for credit_note_invoice in credit_note_invoices:
+                        if credit_note_invoice:
+                            credit_note_invoice_instance = credit_note_invoice["CreditNoteInvoice"]
+                            invoice_id = credit_note_invoice_instance.invoice_id
+                            selected_invoice = self.session_manager.session.get(Invoices, invoice_id)
+                            from domain.repositories.invoice.invoice_repository import InvoiceBalanceRepository
+
+                            if selected_invoice:
+                                invoice_balance = InvoiceBalanceRepository(
+                                    self.session_manager.session
+                                ).calc_invoice_balance(invoice_id)
+
+                                if invoice_balance is None:
+                                    continue
+                                balance, total = invoice_balance
+                                balance = to_decimal_with_two_places(balance) if balance is not None else Decimal("0.00")
+                                total = to_decimal_with_two_places(total)
+                                total_invoice = to_decimal_with_two_places(selected_invoice.total)
+                                subtotal_invoice = to_decimal_with_two_places(selected_invoice.subtotal)
+                                
+                                if balance <= 0:
+                                    selected_invoice.object_status_id = Facturas.PAGADA.value
+                                elif balance == subtotal_invoice or total == total_invoice:
+                                    selected_invoice.object_status_id = Facturas.PENDIENTE_DE_PAGO.value
+                                elif balance < subtotal_invoice:
+                                    selected_invoice.object_status_id = Facturas.PAGADA_PARCIALMENTE.value
+
         query = query_builder.build()
 
         table = CreditNoteFixedData
