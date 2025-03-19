@@ -1,3 +1,10 @@
+## 0.150.9 (2025-03-19)
+
+### Fix
+
+- se actualiza protobus
+- se agregan campos de impuestos retenidos y se calculan a nivel de detalle
+
 ## 0.150.8 (2025-03-14)
 
 ### Fix
