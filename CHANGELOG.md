@@ -1,3 +1,45 @@
+## 0.151.0 (2025-03-19)
+
+### Feat
+
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se agrega la nueva version de ds-protobus
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se agrega nueva funcion para consultar un nuevo catalogo
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se agrega la nueva parte para la propuesta de asociacion de pago a la factura
+
+### Fix
+
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se resuelve conflicto con dev
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se agrega condicion para la propuesta se aplique de la factura mas antigua a la mas reciente
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se agrega un cambio para poder filtrar de manera correcta
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se corrige error en la parte de la propuesta de 1 a n
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se corrigen errores en la parte de la propuesta de 1 a N
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se agregan algunos datos daltantes en el formato de 1/N
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se corrige formato en la prupuesta de 1 pago n facturas
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se agrega el cambio pára regresar el saldo del pago y la fatura
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se corrige el envio de cantidades de filas apra que se pueda mandar la misma cantidad que se recibe
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se agrega cambio para el valor maximo y valor minimo que se va a usar en portal de pagos
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se corrige el evento para la nueva propuesta de la nueva ventana de portal de pagos
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se resuelven conflictos con el merge
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se subem cambios de dev
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se corrige el evento para que la informacion viaje correctamente en la notificacion
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se corrige el formato de respuesta para mostrar la informacion de pagos y faccturas
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se sube el cambio para la propuesta de portal de pagos
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se corrige la validacion para cargar el archivo de excel
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se resuelve conflicto con el merge de dev
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se agrega proceso de asociar cliente en el evento de accounting para la entrada de pagos SAP
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se agrega validacion de iva para la propuesta de aplicacion pago a la factura
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se quita un campo que no es requerido
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se suben cambios para la propuesta de aplicacion pago a factura
+- **IdentifiedPayments.created_at->=-one_week_ago**: Se agrega el filtrado de busqueda dee hace una semana en identified_payments
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se agregan cambio para los nuevos pagos de sap contra los pagos que se cargan del excel
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se resuelve conflicto con dev
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se resuelven conflictos del merge con dev
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se agrega la relacion del pago con el cliente
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se corrige merge de dev
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se agrega cambio de la validacion de los pagos nuevos contra los pagos de SAP de base
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se agrega la validacion para los clientes cuando se inserta el archiv de excel
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se agrega el evento pára insertar informacion de un documento de excel a la base
+
 ## 0.150.9 (2025-03-19)
 
 ### Fix
