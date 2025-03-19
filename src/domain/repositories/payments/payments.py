@@ -35,7 +35,7 @@ from domain.entities.companies.company import Company
 from domain.entities.promissory_note.invoice_promissory_note import InvoicePromissoryNote
 from domain.entities.promissory_note.promissory_notes import PromissoryNote
 from domain.entities.promissory_note.promissory_notes_types import PromissoryNoteType
-from domain.utils.constants import Subsidiaries
+from domain.utils.constants import Subsidiaries as SubsidiariesConstants
 from domain.entities.models import PaymentInvoice
 from domain.entities.payments.bank_deposit import BankDeposit
 from domain.entities.catalogs.cat_banking_institutions import CatBankingInstitution
@@ -2166,16 +2166,16 @@ class IdentifiedPaymentsRepository:
             
     def exist_identified_payment_in_payment_sap(self, identified_payments_list):
         sap_payments_query = select(Payment).where(Payment.created_by == 'SAP')
-        sap_payments = self.session.execute(sap_payments_query).scalars().all()  # ✅ CORRECTO
+        sap_payments = self.session.execute(sap_payments_query).scalars().all()
         
         if not sap_payments:
             return False
 
         customers_query = select(Customers).where(Customers.customer_id.in_([p.customer_id for p in sap_payments]))
-        customers_map = {c.customer_id: c.short_name for c in self.session.execute(customers_query).scalars().all()}  # ✅ CORRECTO
+        customers_map = {c.customer_id: c.short_name for c in self.session.execute(customers_query).scalars().all()}
 
         companies_query = select(Company).where(Company.company_id.in_([p.company_id for p in sap_payments]))
-        companies_map = {c.company_id: c.name for c in self.session.execute(companies_query).scalars().all()}  # ✅ CORRECTO
+        companies_map = {c.company_id: c.name for c in self.session.execute(companies_query).scalars().all()}
         
         for identified_payment in identified_payments_list:
             bank_match = any(
@@ -2294,7 +2294,7 @@ class IdentifiedPaymentsRepository:
             PagosCopan.SIN_APLICAR.value,
         ]
         INVOICE_STATUS = Facturas.PENDIENTE_DE_PAGO.value
-        SUBSIDIARY_NACIONAL = Subsidiaries.NACIONAL.value
+        SUBSIDIARY_NACIONAL = SubsidiariesConstants.NACIONAL.value
 
         customers_ids = filters.customers_ids or []
         company_ids = filters.company_ids or []
