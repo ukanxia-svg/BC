@@ -1,3 +1,9 @@
+## 0.151.1 (2025-03-19)
+
+### Fix
+
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se corrige una llamada a subsidiaries y se coloca un alias en el import
+
 ## 0.151.0 (2025-03-19)
 
 ### Feat
