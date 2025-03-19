@@ -1,4 +1,4 @@
-from typing import TYPE_CHECKING, Optional, List
+from typing import TYPE_CHECKING
 from ..base_entity import ModelBase
 from sqlmodel import Field, Relationship
 import uuid
@@ -33,6 +33,10 @@ class InvoiceDetails(ModelBase, table=True):
     discount: str = Field(default='0')
     numero_identificacion: str = Field(default='0')
     cost_center: str = Field(default=None)
+    local_tax_factor: str = Field(default=None)
+    local_tax_fee: str = Field(default=None)
+    local_tax_withheld: str = Field(default=None)
+    local_tax_transferred: str = Field(default=None)
 
     invoice_data_detail: "Invoices" = Relationship(back_populates="link_invoices_detail")
     productos_servicios: "CatProductosServiciosSat" = Relationship(back_populates="link_productos_servicios")
