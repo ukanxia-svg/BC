@@ -1,3 +1,9 @@
+## 0.152.2 (2025-03-20)
+
+### Refactor
+
+- **estatus**: Se cambia la logica para obtener el object_status_id de la nota o factura al timbrar o cancelar
+
 ## 0.152.1 (2025-03-20)
 
 ### Fix
