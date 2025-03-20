@@ -201,8 +201,8 @@ def process_invoice_data(data, context):
                     tasa_iva = float(global_invoice.get("tax_number", 0))
                     invoice_calculated_iva_witheld = Decimal(0.0)
                     invoice_calculated_iva_ieps = Decimal(0.0)
-                    invoice_calculated_tax_withheld = Decimal(0.0)
                     invoice_retained_fee = Decimal(0.0)
+                    invoice_calculated_tax_withheld = Decimal(0.0)
 
                     if data_invoice_details:
                         if invoices_details_insert(
@@ -216,12 +216,10 @@ def process_invoice_data(data, context):
                                 session_manager
                         ):
                             for details in data_invoice_details:
-                                invoice_retained_fee = Decimal(0.0)
                                 detail_quantity = details.get("quantity")
                                 detail_unit_price = details.get("unit_price")
                                 detail_discount = replace_none(details.get("discount", "0"))
-                                if details.get("local_tax_fee"):
-                                    invoice_retained_fee = Decimal(details.get("local_tax_fee", "0"))
+                                detail_calculated_local_tax = Decimal(0.0)
 
                                 detail_tasa_iva_witheld = replace_none(details.get("iva_amount_withheld", "0"), 0)
                                 detail_tasa_iva_ieps = replace_none(details.get("ieps_amount"), "0")
@@ -230,7 +228,9 @@ def process_invoice_data(data, context):
 
                                 detail_calculated_iva_witheld = Decimal(detail_tasa_iva_witheld) * Decimal(detail_subtotal)
                                 detail_calculated_iva_ieps = Decimal(detail_tasa_iva_ieps) * Decimal(detail_subtotal)
-                                detail_calculated_local_tax = Decimal(detail_subtotal) * (invoice_retained_fee / 100) 
+                                if details.get("local_tax_factor"):
+                                    invoice_retained_fee = Decimal(details.get("local_tax_fee", "0"))
+                                    detail_calculated_local_tax = Decimal(detail_subtotal) * (invoice_retained_fee / 100)
                                 invoice_calculated_iva_witheld += detail_calculated_iva_witheld
                                 invoice_calculated_iva_ieps += detail_calculated_iva_ieps
                                 invoice_calculated_tax_withheld += detail_calculated_local_tax
@@ -241,10 +241,13 @@ def process_invoice_data(data, context):
 
                     subtotal = float(subtotal)
 
-                    if import_retained:
-                        amount_retained = float(import_retained.get("amount_retained", 0))
-                        type_retained = import_retained.get("type_retained", "fixed")
-                        retained_discount = import_retained_calculations(amount_retained, type_retained, subtotal)
+                    if import_retained or invoice_calculated_tax_withheld:
+                        if invoice_calculated_tax_withheld:
+                            retained_discount = invoice_calculated_tax_withheld
+                        else:
+                            amount_retained = float(import_retained.get("amount_retained", 0))
+                            type_retained = import_retained.get("type_retained", "fixed")
+                            retained_discount = import_retained_calculations(amount_retained, type_retained, subtotal)
 
                     data_invoice.subtotal = str(round_up_total_sat(subtotal))
                     iva = round_up_total_sat((float((float(subtotal) - float(discount)) + float(invoice_calculated_iva_ieps)) * tasa_iva)) 
@@ -256,7 +259,6 @@ def process_invoice_data(data, context):
                     data_invoice.ieps_amount = str(round_up_total_sat(Decimal(invoice_calculated_iva_ieps)))
                     data_invoice.amount_retained = str(round_up_total_sat(Decimal(invoice_calculated_tax_withheld if invoice_calculated_tax_withheld else  str(round_up_total_sat(Decimal(retained_discount))))))
                     data_invoice.retained_fee = str(round_up_total_sat(Decimal(invoice_retained_fee if invoice_retained_fee else  str(round_up_total_sat(Decimal(amount_retained))))))
-                    # data_invoice.amount_retained = str(round_up_total_sat(Decimal(amount_retained)))
                     data_invoice.type_retained = type_retained
                     data_invoice.balance = str(data_invoice.total)    
                     
@@ -442,8 +444,8 @@ def data_send(data, data_invoice, data_invoice_details, data_invoice_fixed, tasa
         output_data["cat_invoice_outer_id_id"] = None
         output_data['date_maturity'] = data_invoice.date_maturity
         output_data['date_block_customer'] = data_invoice.date_block_customer
-        output_data["discount"] = str(data_invoice.discount) 
-        output_data["cost_center"] = str(data_invoice.cost_center) 
+        output_data["discount"] = str(data_invoice.discount)
+        output_data["cost_center"] = str(data_invoice.cost_center)
 
     for out_put_detail in output_data.get('invoice_details'):
         for details in data_invoice_details:
@@ -617,6 +619,7 @@ def create_data_set_send(
         addenda_to_body = []
         local_tax_fee = Decimal(0.0)
         local_tax_factor = None
+        invoice_calculated_tax_withheld = Decimal(0.0)
 
         for details in data_invoice_details:
             cuenta_tercero_set = {}
@@ -626,8 +629,18 @@ def create_data_set_send(
             retencion_body = Retencion()
             decimals = int(replace_none(details.get("decimals"), "4"))
             importe_ieps = Decimal(0.0)
-            local_tax_fee = Decimal(details.get("local_tax_fee", "0"))
-            local_tax_factor = details.get("local_tax_factor", None)
+            detail_quantity = details.get("quantity")
+            detail_unit_price = details.get("unit_price")
+            detail_calculated_local_tax = Decimal(0.0)
+            detail_subtotal = Decimal(detail_quantity) * Decimal(detail_unit_price)
+            
+
+            if details.get("local_tax_factor"):
+                local_tax_factor = details.get("local_tax_factor")
+                local_tax_fee = Decimal(details.get("local_tax_fee", "0"))
+                detail_calculated_local_tax = Decimal(detail_subtotal) * (local_tax_fee / 100)
+                
+            invoice_calculated_tax_withheld += detail_calculated_local_tax
 
             if details.get("ieps_amount"):
                 if float(details.get("ieps_amount")) > 0:
@@ -783,32 +796,31 @@ def create_data_set_send(
                 )
                 header_set.addenda_header.append(addenda_to_head)
 
-        if data.get("import_retained") or local_tax_factor is not None:
-            tasa_retencion = replace_none(data.get("import_retained", {}).get("amount_retained"), "0")
-            tipo_retencion = replace_none(data.get("import_retained", {}).get("type_retained"), "")
-            tasa = 0
-            tipo = ""
+        if data.get("import_retained") or invoice_calculated_tax_withheld:
+            tasa_retencion = data.get("import_retained", {}).get("amount_retained", "0")
+            tipo_retencion = data.get("import_retained", {}).get("type_retained", "")
+            importe_retencion = None
+            
+            if invoice_calculated_tax_withheld:
+                importe_retencion = invoice_calculated_tax_withheld
+            else:
+                importe_retencion = import_retained_calculations(float(tasa_retencion), tipo_retencion, float(header_set.subtotal))
 
-            if local_tax_fee > 0:
+            tasa = 0
+
+            if local_tax_factor:
                 tasa = float(local_tax_fee)
-                tipo = local_tax_factor if local_tax_factor else tipo_retencion
-            elif local_tax_factor is not None:
-                tasa = float(tasa_retencion)
-                tipo = local_tax_factor
             else:
                 tasa = float(tasa_retencion)
-                tipo = tipo_retencion
 
-            importe_retencion = import_retained_calculations(float(tasa), tipo,
-                                                             float(header_set.subtotal))
-            impuesto_local = round(float(header_set.subtotal) * float(tasa) / float(importe_retencion), 0)
+            impuesto_local = round(float(header_set.subtotal) * tasa / float(importe_retencion), 0)
 
             impuesto_local_header = ImpuestoRetencionLocal(
                 codigo_multiple="RetencionesLocales",
                 importe=str(round(importe_retencion, 2)),
-                imp_loc_retenido=(f"RETENCIÓN DEL {tasa_retencion} AL MILLAR") if impuesto_local == 1000 else (
-                    f"Derecho de {tasa_retencion}%"),
-                tasa_retencion=replace_none(str(float(tasa_retencion) / 10), "0.0")
+                imp_loc_retenido=(f"RETENCIÓN DEL {tasa} AL MILLAR") if impuesto_local == 1000 else (
+                    f"Derecho de {tasa}%"),
+                tasa_retencion=replace_none(str(float(tasa) / 10), "0.0")
             )
             header_set.retencion_local = impuesto_local_header
 
@@ -895,9 +907,9 @@ def invoices_details_insert(
             tasa_iva_ieps = details.get("ieps_amount", 0)
             iva_ieps = float(subtotal) * float(tasa_iva_ieps)
             iva_witheld = float(tasa_iva_witheld) * float(subtotal)
-            total = round_up_total_sat((((float(subtotal) + float(iva)) - discount) - iva_witheld) + iva_ieps)
-            invoice_detail_id = details.get("invoice_detail_id")
             local_tax_withheld = (Decimal(str(subtotal)) * (Decimal(details.get("local_tax_fee", "0")) / 100))
+            total = round_up_total_sat(((((float(subtotal) + float(iva)) - discount) - iva_witheld) + iva_ieps) - float(local_tax_withheld))
+            invoice_detail_id = details.get("invoice_detail_id")
 
             detail = InvoiceDetails(
                 created_by=email,
