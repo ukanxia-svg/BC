@@ -1,3 +1,9 @@
+## 0.152.0 (2025-03-20)
+
+### Feat
+
+- **object_status_id**: Se agrega el object_status_id de las notas o facturas en el json de salida
+
 ## 0.151.1 (2025-03-19)
 
 ### Fix
