@@ -1,3 +1,9 @@
+## 0.152.1 (2025-03-20)
+
+### Fix
+
+- se agregan calculos en el json de salida a multipac
+
 ## 0.152.0 (2025-03-20)
 
 ### Feat
