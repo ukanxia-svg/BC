@@ -2686,15 +2686,59 @@ def debug_payment(data, context):
 @register_action("billing-collect.get-payments-complement.list.in")
 def get_payments_complement(data, context):
     try:
-        filters = data.get("search_parameters", None)
-        if not filters:
-            return {"error": "search_parameters not provided"}
+        with SessionManager() as session_manager:
+            filters = data.get("search_parameters", None)
+            repository = PaymentComplementRepository(session_manager)
+            result = repository.get_payments_complement(filters)
+            return Ok(result)
+    except Exception as e:
+        logger.error(
+            f"\nError at get_payments_complement action: {str(e)}, data: {data}\n"
+        )
+        return {"error": str(e)}
+
+@register_action("billing-collect.get-pue-invoices.list.in")
+def get_pue_invoices(data, context):
+    try:
         with SessionManager() as session_manager:
             repository = PaymentComplementRepository(session_manager)
-            results = repository.get_payment_complement(filters)
-            return Ok(results)
+            filters = data.get("search_parameters", {})
+            result = repository.get_pue_invoices(filters)
+            return Ok(result)
     except Exception as e:
-        logger.error(f"\nError at get_payments_complement action: {str(e)}, data: {data}\n")
+        logger.error(
+            f"\nError at get_pue_invoices action: {str(e)}, data: {data}\n"
+        )
+        return {"error": str(e)}
+
+@register_action("billing-collect.update-invoices-ppd.update.in")
+def update_invoices_ppd(data, context):
+    try:
+        with SessionManager() as session_manager:
+            repository = PaymentComplementRepository(session_manager)
+            invoice_ids = data.get("invoice_ids", [])
+            result = repository.update_invoices_ppd(invoice_ids)
+            return Ok(result)
+    except Exception as e:
+        logger.error(
+            f"\nError at update_invoices_ppd action: {str(e)}, data: {data}\n"
+        )
+        return {"error": str(e)}
+
+@register_action("billing-collect.internal-cancelation-payment-complement.update.in")
+def internal_cancelation_payment_complement(data, context):
+    try:
+        with SessionManager() as session_manager:
+            repository = PaymentComplementRepository(session_manager)
+            paymment_complement_id = data.get("payment_complement_id", None)
+            if paymment_complement_id is None:
+                return Ok({"error": "payment_complement_id not provided"})
+            result = repository.internal_cancelation_payment_complement(paymment_complement_id)
+            return Ok(result)
+    except Exception as e:
+        logger.error(
+            f"\nError at internal_cancelation_payment_complement action: {str(e)}, data: {data}\n"
+        )
         return {"error": str(e)}
 
 def fill_domain_payment(data):

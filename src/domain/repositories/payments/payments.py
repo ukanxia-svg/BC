@@ -34,6 +34,7 @@ from domain.entities.payments.bank_deposit import BankDeposit
 from domain.entities.catalogs.cat_banking_institutions import CatBankingInstitution
 from domain.entities.payments.payment_bank_deposit import PaymentBankDeposit
 from domain.entities.catalogs.cat_concept_payment import ConceptPayment
+from domain.entities.catalogs.cat_metodopago_sat import CatMetodoPagoSat
 from datetime import datetime
 from sqlalchemy import MetaData, Table, alias
 from domain.entities.filter import FilterPaymentInvoice
@@ -60,6 +61,14 @@ from domain.utils.constants import SCHEMA_BILLING
 from domain.utils.query_builder import QueryBuilder, configure_query
 import pendulum
 import random
+from domain.entities.payments.payment_supplement import PaymentSupplement
+from domain.entities.payments.payment_supplement_data_banking import PaymentSupplementDataBanking
+from domain.entities.payments.payment_supplement_docto_rel import PaymentSupplementDoctoRel
+from domain.entities.payments.payment_supplement_fixed_data import PaymentSupplementFixedData
+from domain.entities.payments.payment_supplement_group import PaymentSupplementGroup
+from domain.entities.payments.payment_supplement_taxes import PaymentSupplementTaxes
+from domain.entities.payments.payment_supplement_total_taxes import PaymentSupplementTotalTaxes
+from domain.utils.status_enums import PaymentSupplementStatus
 
 class CatStatusNotFoundError(Exception):
     def __init__(self, status_name):
@@ -2104,74 +2113,257 @@ class RelationshipPaymentInvoiceRepository:
             return True
 
 class PaymentComplementRepository:
+
     def __init__(self, session_manager) -> None:
         self.session_manager = session_manager
         self.logger = logging.getLogger(__name__)
 
-    def get_payment_complement(self, filters):
-        # query = select(PaymentComplement).where(PaymentComplement.payment_id == payment_id)
-        # return self.session_manager.session.exec(query).one_or_none()
-        payments_complement = [
-            {
-                "company": "Tech Innovators Inc.",
-                "customer": "John Doe Enterprises",
-                "date": "2025-02-20",
-                "complement_folio": 1023,
-                "complement_if_folio": 4721,
-                "bill_folio": 3872,
-                "status": "Activo",
-                "currency": "USD",
-                "complement_id": "b2f9b478-19c7-4d89-b8c4-bdb20f2a0b0b",
-                "bill_id": "76bc72fc-3d5a-4ed4-a1ed-62b42a8d0772"
-            },
-            {
-                "company": "Global Solutions Ltd.",
-                "customer": "Jane Smith Consulting",
-                "date": "2025-02-15",
-                "complement_folio": 2021,
-                "complement_if_folio": 8932,
-                "bill_folio": 5041,
-                "status": "Inactivo",
-                "currency": "EUR",
-                "complement_id": "3d67b1bc-bd9d-4237-b846-e5e50674d317",
-                "bill_id": "4c7a5012-59da-4750-8b96-38e43f4a1f67"
-            },
-            {
-                "company": "FinTech Partners",
-                "customer": "Alpha Investments",
-                "date": "2025-02-18",
-                "complement_folio": 1012,
-                "complement_if_folio": 9321,
-                "bill_folio": 3145,
-                "status": "Activo",
-                "currency": "GBP",
-                "complement_id": "9f67a5f3-90f4-44a4-a5e7-6f60c39664a7",
-                "bill_id": "b23c2e3d-b9d6-4d45-beb7-b7d2e0726508"
-            },
-            {
-                "company": "Retail Dynamics",
-                "customer": "Maria's Clothing Store",
-                "date": "2025-02-19",
-                "complement_folio": 2507,
-                "complement_if_folio": 5639,
-                "bill_folio": 7843,
-                "status": "Inactivo",
-                "currency": "MXN",
-                "complement_id": "8726b4fe-542b-47a5-bac6-ffdc9d530c7d",
-                "bill_id": "3a2e83ac-5c24-4a45-803e-bebf09e542d9"
-            },
-            {
-                "company": "GreenTech Solutions",
-                "customer": "Beta Environmental Corp.",
-                "date": "2025-02-22",
-                "complement_folio": 5012,
-                "complement_if_folio": 9821,
-                "bill_folio": 1205,
-                "status": "Activo",
-                "currency": "CAD",
-                "complement_id": "e2d1071a-f509-4636-86cc-855c3c659742",
-                "bill_id": "bd923fe2-69fe-4645-9203-bb2764b54543"
-            }
-        ]
+    def get_payments_complement(self, filters):
+        try:
+            companies = filters.get("companies", None)
 
-        return payments_complement
+            customers = filters.get("customers", None)
+
+            start_date = filters.get("start_date", None)
+            end_date = filters.get("end_date", None)
+
+            start_bill_folio = filters.get("start_bill_folio", None)
+            end_bill_folio = filters.get("end_bill_folio", None)
+
+            start_rep_folio = filters.get("start_complement_folio", None)
+            end_rep_folio = filters.get("end_complement_folio", None)
+
+            currencies = filters.get("currencies", None)
+
+            bill_id = filters.get("bill_id", None)
+
+            complement_id = filters.get("complement_id", None)
+
+            if start_date is not None:
+                start_date = datetime.strptime(start_date, "%Y-%m-%dT%H:%M:%S.%fZ").date()
+
+            if end_date is not None:
+                end_date = datetime.strptime(end_date, "%Y-%m-%dT%H:%M:%S.%fZ").date()
+
+            if companies is not None and customers is None and start_date is None and end_date is None and start_bill_folio is None and end_bill_folio is None and start_rep_folio is None and end_rep_folio is None and currencies is None and bill_id is None and complement_id is None:
+                return []
+
+            query = (
+                select(
+                    PaymentSupplement.payment_supplement_id.label("id"),
+                    PaymentSupplement.payment_currency,
+                    PaymentSupplement.folio,
+                    PaymentSupplementFixedData.pago_fecha_pago,
+                    PaymentSupplementFixedData.formatted_folio.label("folio_rep"),
+                    Company.name.label("company"),
+                    Customers.long_name.label("customer"),
+                    CatStatus.name.label("status"),
+                    Subsidiaries.name.label("subsidiary_name"),
+                    # ElectronicPostmark.electronic_postmark_id,
+                    # ElectronicPostmark.tracking_folio.label("complement_if_folio"),
+                ).join(
+                    Subsidiaries, Subsidiaries.subsidiary_id == PaymentSupplement.subsidiary_id
+                ).join(
+                    PaymentSupplementFixedData, PaymentSupplementFixedData.payment_supplement_id == PaymentSupplement.payment_supplement_id
+                ).join(
+                    Company, PaymentSupplementFixedData.company_id == Company.company_id
+                ).join(
+                    Customers, PaymentSupplementFixedData.customer_id == Customers.customer_id
+                ).join(
+                    ObjectStatus, ObjectStatus.object_status_id == PaymentSupplement.object_status_id
+                ).join(
+                    CatStatus, CatStatus.cat_status_id == ObjectStatus.cat_status_id
+                )
+            )
+
+            if companies is not None:
+                query = query.where(PaymentSupplementFixedData.company_id.in_(companies))
+
+            if customers is not None:
+                query = query.where(PaymentSupplementFixedData.customer_id.in_(customers))
+
+            if start_date is not None and end_date is not None:
+                query = query.where(PaymentSupplementFixedData.pago_fecha_pago.between(start_date, end_date))
+
+            if start_date is not None and end_date is None:
+                query = query.where(Invoice.date_invoice >= start_date)
+
+            if currencies is not None:
+                query = query.where(PaymentSupplement.payment_currency.in_(currencies))
+
+            if bill_id is not None:
+                query = query.where(PaymentSupplement.payment_id == bill_id)
+
+            if complement_id is not None:
+                query = query.where(PaymentSupplement.payment_supplement_id == complement_id)
+
+            filteredPaymentSupplements = self.session_manager.session.exec(query).all()
+            return filteredPaymentSupplements
+        except Exception as e:
+            self.logger.error(f"\nError at get_payments:complement: {str(e)}\n")
+            return {"error": str(e)}
+
+    def get_pue_invoices(self, filters):
+        try:
+            PUE_cat_metodopago_sat_id = self.session_manager.session.query(CatMetodoPagoSat.cat_metodopago_sat_id).where(CatMetodoPagoSat.short_name == "PUE").first()
+            if PUE_cat_metodopago_sat_id is None:
+                raise Exception("PUE cat_metodopago_sat_id not found")
+            PUE_cat_metodopago_sat_id = PUE_cat_metodopago_sat_id[0]
+
+            company = filters.get("company", None)
+
+            customer = filters.get("customer", None)
+
+            start_date = filters.get("start_date", None)
+
+            end_date = filters.get("end_date", None)
+
+            if start_date is not None:
+                start_date = datetime.strptime(start_date, "%Y-%m-%dT%H:%M:%S.%fZ").date()
+
+            if end_date is not None:
+                end_date = datetime.strptime(end_date, "%Y-%m-%dT%H:%M:%S.%fZ").date()
+
+            query = (
+                select(
+                    Invoice.date_invoice,
+                    Invoice.invoice_id.label("id"),
+                    Invoice.folio,
+                    CatMetodoPagoSat.name.label("metodo_pago"),
+                    Customers.long_name.label("customer"),
+                    Customers.customer_id,
+                    Customers.rfc,
+                    Company.name.label("company"),
+                ).join(
+                    CatMetodoPagoSat, Invoice.cat_metodopago_sat_id == CatMetodoPagoSat.cat_metodopago_sat_id
+                ).join(
+                    Customers, Invoice.customer_id == Customers.customer_id
+                ).join(
+                    Company, Invoice.company_id == Company.company_id
+                ).order_by(Customers.long_name.asc())
+            ).where(Invoice.cat_metodopago_sat_id == PUE_cat_metodopago_sat_id)
+
+            if company is not None:
+                query = query.where(Invoice.company_id == company)
+
+            if customer is not None:
+                query = query.where(Invoice.customer_id == customer)
+
+            if start_date is not None and end_date is not None:
+                query = query.where(Invoice.date_invoice.between(start_date, end_date))
+            
+            if start_date is not None and end_date is None:
+                query = query.where(Invoice.date_invoice >= start_date)
+
+            allPUEInvoices = self.session_manager.session.exec(query).all()
+            return allPUEInvoices
+        except Exception as e:
+            self.logger.error(f"\nError at get_pue_invoices: {str(e)}\n")
+            return {"error": str(e)}
+
+    def update_invoices_ppd(self, invoice_ids):
+        try:
+            PPD_cat_metodopago_sat_id = self.session_manager.session.query(CatMetodoPagoSat.cat_metodopago_sat_id).where(CatMetodoPagoSat.short_name == "PPD").first()
+            if PPD_cat_metodopago_sat_id is None:
+                raise Exception("PPD cat_metodopago_sat_id not found")
+            PPD_cat_metodopago_sat_id = PPD_cat_metodopago_sat_id[0]
+
+            for invoice_id in invoice_ids:
+                foundInvoice = self.session_manager.session.query(Invoice).filter(Invoice.invoice_id == invoice_id).one_or_none()
+                if foundInvoice is None:
+                    return {"error": f"Invoice with id {invoice_id} not found"}
+                foundInvoice.cat_metodopago_sat_id = PPD_cat_metodopago_sat_id
+                self.session_manager.session.add(foundInvoice)
+            return random.randint(1, 1000)
+        except Exception as e:
+            self.logger.error(f"\nError at update_invoices_ppd: {str(e)}\n")
+            return {"error": str(e)}
+
+    def internal_cancelation_payment_complement(self, id):
+        try:
+            CANCELADO_object_status_id = PaymentSupplementStatus.CANCELADO.value
+            CREADO_object_status_id = PaymentSupplementStatus.CREADO.value
+
+            # foundPayment = self.session_manager.session.query(
+            #     PaymentSupplement.payment_supplement_id,
+            #     PaymentSupplement.payment_supplement_data_banking_id,
+            #     PaymentSupplement.folio,
+            #     PaymentSupplement.subsidiary_id,
+            #     PaymentSupplement.payment_id,
+            #     PaymentSupplement.object_status_id,
+            #     PaymentSupplement.payment_supplement_year,
+            #     PaymentSupplement.payment_operation_number,
+            #     PaymentSupplement.payment_amount,
+            #     PaymentSupplement.payment_exchange_rate,
+            #     PaymentSupplement.payment_currency,
+            #     PaymentSupplement.cat_moneda_sat_id,
+            #     PaymentSupplement.payment_forma_pago,
+            #     PaymentSupplement.cat_formapago_sat_id,
+            #     PaymentSupplementDataBanking.payment_supplement_data_banking_id,
+            #     PaymentSupplementDataBanking.cat_banking_institution_id,
+            #     PaymentSupplementDataBanking.rfc_emisor_cta_ord,
+            #     PaymentSupplementDataBanking.nom_banco_ord_ext,
+            #     PaymentSupplementDataBanking.cta_ordenante,
+            #     PaymentSupplementDataBanking.rfc_emisor_cta_ben,
+            #     PaymentSupplementDataBanking.cta_beneficiario,
+            #     PaymentSupplementDataBanking.tipo_cad_pago,
+            #     PaymentSupplementDataBanking.cert_pago,
+            #     PaymentSupplementDataBanking.cad_pago,
+            #     PaymentSupplementDataBanking.sello_pago,
+            #     PaymentSupplementDoctoRel.payment_supplement_docto_rel_id,
+            #     PaymentSupplementDoctoRel.invoice_id,
+            #     PaymentSupplementDoctoRel.folio.label("payment_supplement_docto_rel_folio"),
+            #     PaymentSupplementDoctoRel.serie,
+            #     PaymentSupplementDoctoRel.objeto_impuesto,
+            #     PaymentSupplementDoctoRel.equivalencia,
+            #     PaymentSupplementDoctoRel.importe_saldo_insoluto,
+            #     PaymentSupplementDoctoRel.importe_pagado,
+            #     PaymentSupplementDoctoRel.importe_saldo_anterior,
+            #     PaymentSupplementDoctoRel.parcialidad,
+            #     PaymentSupplementDoctoRel.metodo_pago,
+            #     PaymentSupplementDoctoRel.cat_metodopago_sat_id.label("payment_supplement_docto_rel_cat_metodopago_sat_id"),
+
+            # ).join(
+            #     PaymentSupplementDataBanking, PaymentSupplement.payment_supplement_data_banking_id == PaymentSupplementDataBanking.payment_supplement_data_banking_id
+            # ).filter(PaymentSupplement.payment_supplement_id == id).one_or_none()
+
+            foundPayment = self.session_manager.session.query(
+                PaymentSupplement,
+                PaymentSupplementFixedData
+            ).join(
+                PaymentSupplementFixedData, PaymentSupplementFixedData.payment_supplement_id == PaymentSupplement.payment_supplement_id
+            ).filter(PaymentSupplement.payment_supplement_id == id).one_or_none()
+
+            if foundPayment is None:
+                return {"error": f"Payment with id {id} not found"}
+            [foundPayment, foundPaymentSupplementFixedData] = foundPayment
+            foundPayment.object_status_id = CANCELADO_object_status_id
+
+            print("\n\n")
+            print(foundPayment.as_dict())
+            print("\n\n")
+
+            # duplicatedComplementPayment = PaymentSupplement(
+            #     payment_supplement_id=newDuplicatedComplementPaymentId,
+            #     payment_supplement_data_banking_id=foundPayment.get('payment_supplement_data_banking_id', None),
+            #     folio=foundPayment.get('folio', None),
+            #     subsidiary_id=foundPayment.get('subsidiary_id', None),
+            #     payment_id=foundPayment.get('payment_id', None),
+            #     object_status_id=CREADO_object_status_id,
+            #     payment_supplement_year=foundPayment.get('payment_supplement_year', None),
+            #     payment_operation_number=foundPayment.get('payment_operation_number', None),
+            #     payment_amount=foundPayment.get('payment_amount', None),
+            #     payment_exchange_rate=foundPayment.get('payment_exchange_rate', None),
+            #     payment_currency=foundPayment.get('payment_currency', None),
+            #     cat_moneda_sat_id=foundPayment.get('cat_moneda_sat_id', None),
+            #     payment_forma_pago=foundPayment.get('payment_forma_pago', None),
+            #     cat_formapago_sat_id=foundPayment.get('cat_formapago_sat_id', None)
+            # )
+
+            self.session_manager.session.add(foundPayment)
+            # self.session_manager.session.add(duplicatedComplementPayment)
+
+            return foundPayment.as_dict()
+        except Exception as e:
+            self.logger.error(f"\nError at internal_cancelation_payment_complement: {str(e)}\n")
+            return {"error": str(e)}
