@@ -953,6 +953,17 @@ class CustomerRepository:
             })
 
         return customers_rfc_list
+    
+    def exist_customer_by_short_name(self, name):
+        query = (
+            select(Customers)
+            .where(or_(
+                Customers.short_name == name
+            ))
+        )
+
+        customer = self.session_manager.session.execute(query).scalar()
+        return customer
 
 class CustomerNameRepository:
     def __init__(self, session_manager) -> None:

@@ -62,6 +62,17 @@ class CreditNoteRepository:
         creditNote.object_status_id = NotasDeCredito.PENDIENTE_DE_RELACIONAR.value
         self.session_manager.session.add(creditNote)
     
+    def get_credit_note_status(self, credit_note_id):
+        query = select(CreditNote.object_status_id).where(
+            CreditNote.credit_note_id == credit_note_id
+        )
+        results = self.session_manager.session.exec(query).first()
+        
+        if results is None:
+            return None
+        else:
+            return results
+    
 
     def credit_note_search(self, filter: FilterCreditNotes, page: int, page_size: int):
         CatTaxesIva = aliased(CatTaxes, name="cat_taxes_iva")
