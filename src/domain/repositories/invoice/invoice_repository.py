@@ -78,6 +78,8 @@ from domain.entities.catalogs.cat_invoicing_types import CatInvoicingTypes
 from domain.entities.catalogs.cat_invoice_subcategories import CatInvoiceSubTypes
 from domain.entities.catalogs.cat_invoice_operation_class import CatInvoiceOperationClass
 from domain.entities.catalogs.cat_payment_invoice import CatPaymentInvoice
+from domain.entities.invoice.invoices import Invoices
+import re
 
 logger = logging.getLogger(__name__)
 
@@ -1723,3 +1725,28 @@ class FilteredInvoiceRepository(BaseRepository):
             formatted_results.append(formatted_result)
 
         return formatted_results
+
+class InvoiceSyncRepository:
+    def __init__(self, session_manager) -> None:
+        self.session_manager = session_manager
+        self.logger = logging.getLogger(__name__)
+
+    def sync_invoice_external_portal(self, invoice_data):
+        try:
+            invoice_id = invoice_data.get("invoice_id", None)
+            object_status_id = invoice_data.get("object_status_id", None)
+
+            if invoice_id is None:
+                logger.error(f"Error at sync_invoice_external_portal: invoice_id is None")
+
+            invoiceToUpdate = Invoices(
+                invoice_id=invoice_id,
+                object_status_id=object_status_id,
+            )
+
+            self.session_manager.session.add(invoiceToUpdate)
+
+            return 0
+        except Exception as e:
+            self.logger.error(f"\nError at get_list_subsidiaries_names: {str(e)}\n")
+            return {"error": str(e)}#

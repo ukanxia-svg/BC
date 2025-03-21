@@ -80,6 +80,7 @@ from domain.utils.validations_requests import (
 from domain.repositories.payments.payments import BankDepositRepository
 import pendulum
 from domain.utils.status_enums import Pagos
+from domain.repositories.invoice.invoice_repository import InvoiceSyncRepository
 
 
 logger = logging.getLogger(__name__)
@@ -2745,6 +2746,18 @@ def debug_payment(data, context):
         logger.error(f"\nError at debug_payment action: {str(e)}, data: {data}\n")
         return {"error": str(e)}
 
+@register_action("billing-collect.sync-invoice-external-portal.update.in")
+def sync_invoice_external_portal(data, context):
+    try:
+        with SessionManager() as session_manager:
+            invoice_data = data.get("invoce_data", None)
+            if not invoice_data:
+                return {"error": "Invoice data not provided"}
+            repository = InvoiceSyncRepository(session_manager)
+            return Ok(repository.sync_invoice_external_portal(invoice_data))
+    except Exception as e:
+        logger.error(f"\nError at sync_invoices_external_portal action: {str(e)}, data: {data}\n")
+        return {"error": str(e)}
 
 def fill_domain_payment(data):
     try:
