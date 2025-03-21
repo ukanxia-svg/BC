@@ -1,3 +1,9 @@
+## 0.152.3 (2025-03-21)
+
+### Refactor
+
+- **protobus**: se cambia la versión de ds-protobus
+
 ## 0.152.2 (2025-03-20)
 
 ### Refactor
