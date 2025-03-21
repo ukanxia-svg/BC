@@ -2647,44 +2647,6 @@ def debug_payment(data, context):
         logger.error(f"\nError at debug_payment action: {str(e)}, data: {data}\n")
         return {"error": str(e)}
 
-
-@register_action("billing-collect.split-payment.create.in")
-def split_payment(data, context):
-    try:
-        payments_to_update = data.get("split_payment_body", [])
-
-        if not payments_to_update:
-            return {"error": "payments_to_update not provided"}
-
-        for payment in payments_to_update:
-            if "total_amount" in payment and payment["total_amount"]:
-                try:
-                    payment["total_amount"] = Decimal(payment["total_amount"])
-                except Exception:
-                    return {
-                        "error": f"Invalid total_amount value: {payment['total_amount']}"
-                    }
-            if "operation_number" in payment:
-                payment["operation_number"] = (
-                    int(payment["operation_number"])
-                    if is_valid_int(payment["operation_number"])
-                    else 0
-                )
-            if "exchange_type" in payment and payment["exchange_type"]:
-                payment["exchange_type"] = (
-                    Decimal(payment["exchange_type"])
-                    if is_valid_int(payment["exchange_type"])
-                    else 0
-                )
-
-        return execute_action(
-            "split_payment", "split_payment", payments_to_update, context
-        )
-    except Exception as e:
-        logger.error(f"\nError at split_payment action: {str(e)}, data: {data}\n")
-        return {"error": str(e)}
-
-
 @register_action("billing-collect.get-associated-payments.list.in")
 def get_associated_payments(data, context):
     try:
