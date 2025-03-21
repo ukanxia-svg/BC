@@ -2339,16 +2339,16 @@ class PaymentComplementRepository:
                 foundPaymentSupplementGroup, 
             ] = foundPayment
 
-            # if foundPaymentSupplement is None:
-            #     return {"error": f"Payment Supplement with id {id} not found"}
-            # if foundPaymentSupplementFixedData is None:
-            #     return {"error": f"Payment Supplement Fixed Data not found"}
-            # if foundPaymentSupplementDoctoRel is None:
-            #     return {"error": f"Payment Supplement DoctoRel not found"}
-            # if foundPaymentSupplementTaxes is None:
-            #     return {"error": f"Payment Supplement Taxes not found"}
-            # if foundPaymentSupplementTotalTaxes is None:
-            #     return {"error": f"Payment Supplement Total Taxes not found"}
+            if foundPaymentSupplement is None:
+                return {"error": f"Payment Supplement with id {id} not found"}
+            if foundPaymentSupplementFixedData is None:
+                return {"error": f"Payment Supplement Fixed Data not found"}
+            if foundPaymentSupplementDoctoRel is None:
+                return {"error": f"Payment Supplement DoctoRel not found"}
+            if foundPaymentSupplementTaxes is None:
+                return {"error": f"Payment Supplement Taxes not found"}
+            if foundPaymentSupplementTotalTaxes is None:
+                return {"error": f"Payment Supplement Total Taxes not found"}
 
             foundPaymentSupplement.object_status_id = CANCELADO_object_status_id
 
@@ -2473,6 +2473,8 @@ class PaymentComplementRepository:
             if duplicatedPaymentSupplementGroup is not None:
                 self.session_manager.session.add(duplicatedPaymentSupplementGroup)
 
+            self.session_manager.session.add(foundPaymentSupplement)
+
             # print("\n\n")
             # print(foundPaymentSupplement)
             # print(foundPaymentSupplementFixedData)
@@ -2483,9 +2485,7 @@ class PaymentComplementRepository:
             # print(foundPaymentSupplementTotalTaxes)
             # print("\n\n")
 
-            self.session_manager.session.add(foundPaymentSupplement)
-
-            return foundPaymentSupplement.as_dict()
+            return random.randint(1, 1000)
         except Exception as e:
             self.logger.error(f"\nError at internal_cancelation_payment_complement: {str(e)}\n")
             return {"error": str(e)}
