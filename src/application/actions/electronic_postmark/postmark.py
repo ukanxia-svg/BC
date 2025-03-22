@@ -21,12 +21,15 @@ def update_electronic_postmark(data, context):
             user = os.environ["TOPIC"]
             if(data.get("tracking_folio") and data.get("electronic_postmark_id")):
                 electronic_postmark_repository = ElectronicPostmarkRepository(session_manager)
-
+                
+                status_container = {"object_status_id": None}
                 electronic_postmark_repository.electronic_postmark_update(
                     ElectronicPostmark(**data),
-                data.get("folio"),
-                user
+                    data.get("folio"),
+                    user, 
+                    status_container
                 )
+                data["object_status_id"] = str(status_container["object_status_id"])
 
                 if data.get("error") is None:
                     contract_balance =  ContractRepository(session_manager)
@@ -85,7 +88,8 @@ def data_for_event_domain(data, session_manager):
 
             if error is None or error == '' or uuid_postmark is None or uuid_postmark == '':
                 logger.info(f"postmarked:{data}")
-                if electronic_postmark_id:                
+                if electronic_postmark_id:       
+                    object_status_id = data.get("object_status_id", "")              
 
                     data_to_send = ElectronicDocumentPostmarked(
                         electronic_postmark_id = data.get("electronic_postmark_id"),
@@ -101,7 +105,8 @@ def data_for_event_domain(data, session_manager):
                         tracking_folio = data.get("tracking_folio"),
                         country = data.get("country"),
                         operation_type = data.get("operation_type"),
-                        formatted_folio = formatted_folio['formatted_folio']
+                        formatted_folio = formatted_folio['formatted_folio'],
+                        object_status_id = object_status_id
                 )
                 logger.info(f"Event name: billing-collect.postmarked.out -response :{data_to_send.model_dump()}")
 

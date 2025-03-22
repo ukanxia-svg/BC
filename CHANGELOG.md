@@ -1,3 +1,33 @@
+## 0.152.3 (2025-03-21)
+
+### Refactor
+
+- **protobus**: se cambia la versión de ds-protobus
+
+## 0.152.2 (2025-03-20)
+
+### Refactor
+
+- **estatus**: Se cambia la logica para obtener el object_status_id de la nota o factura al timbrar o cancelar
+
+## 0.152.1 (2025-03-20)
+
+### Fix
+
+- se agregan calculos en el json de salida a multipac
+
+## 0.152.0 (2025-03-20)
+
+### Feat
+
+- **object_status_id**: Se agrega el object_status_id de las notas o facturas en el json de salida
+
+## 0.151.1 (2025-03-19)
+
+### Fix
+
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se corrige una llamada a subsidiaries y se coloca un alias en el import
+
 ## 0.151.0 (2025-03-19)
 
 ### Feat
