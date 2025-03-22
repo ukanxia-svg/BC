@@ -1,3 +1,9 @@
+## 0.152.4 (2025-03-22)
+
+### Fix
+
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se corrige fallo en el evento de notificaciones de portal de pagos
+
 ## 0.152.3 (2025-03-21)
 
 ### Refactor
