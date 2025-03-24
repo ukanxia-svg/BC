@@ -1,3 +1,9 @@
+## 0.152.5 (2025-03-24)
+
+### Fix
+
+- se agregan los impuestos retenidos en el detalle y listado de facturas
+
 ## 0.152.4 (2025-03-22)
 
 ### Fix
