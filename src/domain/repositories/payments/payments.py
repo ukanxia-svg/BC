@@ -65,6 +65,7 @@ from domain.strategies.catalogs.object_status_join_strategy import (
 )
 from domain.utils.constants import SCHEMA_BILLING
 from domain.utils.query_builder import QueryBuilder, configure_query
+from domain.utils.build_payment import build_payment_data
 import pendulum
 import random
 
@@ -446,6 +447,8 @@ class BankDepositRepository:
                     )
                     self.session_manager.session.add(new_origin_payment)
 
+                payment_data = []
+
                 for payment in new_payments:
                     if(self.is_valid_bank_deposit(payment) != True):
                         return self.is_valid_bank_deposit(payment)
@@ -478,13 +481,17 @@ class BankDepositRepository:
                         sucursal=payment.get("sucursal", None),
                         total_amount=payment.get("total_amount", 0),
                         created_at=pendulum.now(TZ),
+                        created_by= kwargs.get("email", ""),
+                        date_association=pendulum.now(TZ),
                         company_id_origin=original_origin_payment.company_id,
                         subsidiary_id_origin=original_origin_payment.subsidiary_id,
                         bank_deposit_id_origin=original_origin_payment.bank_deposit_id,
                     )
                     self.session_manager.session.add(new_payment)
 
-            return random.randint(1, 1000)
+                    payment_data.append(new_payment)
+
+            return payment_data
 
         except Exception as e:
             self.logger.error(f"\nError at split_payment: {str(e)}\n")

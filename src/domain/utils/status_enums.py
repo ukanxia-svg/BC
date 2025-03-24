@@ -247,7 +247,7 @@ class CustomerAddressStatus(Enum):
 class Taxes(Enum):
     EXENTO = ("01905718-6b15-74a1-af21-3b40e607b4dd", "EXENTO")
     IVA = ("018ef8ab-ad43-77a9-8b3d-d9c4536e50f9", "IVA")
-    SIN_IVA = ("018ef8ab-ad43-7b51-9ddb-a60fb4ef7894", "SIN_IVA")
+    SIN_IVA = ("01905718-6b15-769a-8675-18b8d69e1d86", "SIN_IVA")
     RETENIDO = ("018ef8ab-ad43-7d2c-a3a7-860a065c77d2", "RETENIDO")
     IEPS = ("018fa26e-64d4-724c-b82a-364ff6ec3ee2", "IEPS")
 
