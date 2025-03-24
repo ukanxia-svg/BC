@@ -1733,20 +1733,27 @@ class InvoiceSyncRepository:
 
     def sync_invoice_external_portal(self, invoice_data):
         try:
+            if not invoice_data:
+                logger.error(f"Error at sync_invoice_external_portal: invoice_data is None")
+                return {"error": "invoice_data is None"}
             invoice_id = invoice_data.get("invoice_id", None)
             object_status_id = invoice_data.get("object_status_id", None)
 
             if invoice_id is None:
                 logger.error(f"Error at sync_invoice_external_portal: invoice_id is None")
 
+            if object_status_id is None:
+                logger.error(f"Error at sync_invoice_external_portal: object_status_id is None")
+
             invoiceToUpdate = Invoices(
                 invoice_id=invoice_id,
                 object_status_id=object_status_id,
+                updated_at=pendulum.now(tz=TZ),
             )
 
             self.session_manager.session.add(invoiceToUpdate)
 
-            return 0
+            return invoice_data
         except Exception as e:
             self.logger.error(f"\nError at get_list_subsidiaries_names: {str(e)}\n")
             return {"error": str(e)}#

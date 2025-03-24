@@ -2750,11 +2750,8 @@ def debug_payment(data, context):
 def sync_invoice_external_portal(data, context):
     try:
         with SessionManager() as session_manager:
-            invoice_data = data.get("invoce_data", None)
-            if not invoice_data:
-                return {"error": "Invoice data not provided"}
             repository = InvoiceSyncRepository(session_manager)
-            return Ok(repository.sync_invoice_external_portal(invoice_data))
+            return Ok(repository.sync_invoice_external_portal(data))
     except Exception as e:
         logger.error(f"\nError at sync_invoices_external_portal action: {str(e)}, data: {data}\n")
         return {"error": str(e)}
