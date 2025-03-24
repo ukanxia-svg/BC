@@ -249,6 +249,9 @@ class  InvoiceRepository(BaseRepository):
                             "discount", InvoiceDetails.discount,
                             "numero_identificacion", InvoiceDetails.numero_identificacion,
                             "cost_center", InvoiceDetails.cost_center,
+                            "local_tax_fee", InvoiceDetails.local_tax_fee,
+                            "local_tax_withheld", InvoiceDetails.local_tax_withheld,
+                            "local_tax_factor", InvoiceDetails.local_tax_factor,
 
                             # Información adicional de cat_claveunidad_sat
                             "cat_clave_unidad", func.json_build_object(
@@ -727,6 +730,7 @@ class  InvoiceRepository(BaseRepository):
                 Invoices.subtotal,
                 Invoices.cost_center,
                 Invoices.date_cancel,
+                Invoices.amount_retained,
                 Invoices.receivable_class_id,
                 InvoiceFixData.name.label("customer"),
                 func.string_agg(Contract.short_name, ", ").label(
