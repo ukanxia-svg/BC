@@ -2972,10 +2972,14 @@ def generate_notification_portal_payment(data, context):
             notifications = get_struct_config_notification(
                 context["event"], session
             )
+            
+            logger.info(f"Notifications: {notifications}")
 
             if not notifications:
                 logger.warning("No se encontraron notificaciones configuradas.")
                 return Err("No hay notificaciones configuradas.")
+
+            notificacion_enviada = False
 
             for item_notification in notifications:
                 if item_notification.get("name") == "application_portal_payments_invoices":
@@ -2985,6 +2989,10 @@ def generate_notification_portal_payment(data, context):
                         session,
                         context["event"]
                     )
+                    notificacion_enviada = True
+
+            if not notificacion_enviada:
+                return Err("No se encontró una notificación con name = 'application_portal_payments_invoices'.")
 
             return Ok("Notificación generada correctamente.")
 
