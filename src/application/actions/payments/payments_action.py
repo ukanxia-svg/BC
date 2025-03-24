@@ -2746,7 +2746,7 @@ def debug_payment(data, context):
         logger.error(f"\nError at debug_payment action: {str(e)}, data: {data}\n")
         return {"error": str(e)}
 
-@register_action("billing-collect.sync-invoice-external-portal.update.in")
+@register_action("billing-collect.payments-ext-invoice.update.in'")
 def sync_invoice_external_portal(data, context):
     try:
         with SessionManager() as session_manager:
