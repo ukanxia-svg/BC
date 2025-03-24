@@ -1741,7 +1741,3 @@ class FilteredInvoiceRepository(BaseRepository):
             formatted_results.append(formatted_result)
 
         return formatted_results
-
-
-
-    
