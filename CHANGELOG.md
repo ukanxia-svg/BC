@@ -1,3 +1,11 @@
+## 0.152.6 (2025-03-25)
+
+### Fix
+
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se corrige un fallo en la parte de la insercion del excel
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se corrige parte del back para la insersion del excel
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se agrega un ligero cambio en el envio de noitificaciones
+
 ## 0.152.5 (2025-03-24)
 
 ### Fix
