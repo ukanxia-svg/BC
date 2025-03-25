@@ -1,3 +1,9 @@
+## 0.152.8 (2025-03-25)
+
+### Fix
+
+- agregar campos para impuesto retenido local
+
 ## 0.152.7 (2025-03-25)
 
 ### Fix
