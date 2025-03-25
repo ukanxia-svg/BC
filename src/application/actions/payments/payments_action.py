@@ -2803,30 +2803,37 @@ def create_identified_payments(data, context):
         with session.begin():
             identified_payments = IdentifiedPaymentsRepository(session)
             customers_repo = CustomerRepository(session_manager)
-            
+
             identified_payments_list = data.get("identified_payments") or data.get("idenfied_payments", [])
 
             if not isinstance(identified_payments_list, list):
                 return Err(ErrorMessage.FORMAT_IDENTIFIED_PAYMENT.value)
-            
+
+            created_by = context.get("email")
+
             for payment in identified_payments_list:
                 customer_short_name = payment.get("customer_short_name", "").strip()
-                
-                customer_id = customers_repo.exist_customer_by_short_name(customer_short_name)
+                customer = customers_repo.exist_customer_by_short_name(customer_short_name)
 
-                if not customer_id:
+                if not customer:
                     return Err(f"Cliente con short_name '{customer_short_name}' no se encuentra en la base de datos.")
-            
+
+                payment["created_by"] = created_by
+                payment["updated_by"] = created_by
+
+            data["identified_payments"] = identified_payments_list
+
             identified_payments.add_identified_payment(data)
-            
-            payment_match = identified_payments.exist_identified_payment_in_payment_sap(identified_payments_list)
+
+            with session.no_autoflush:
+                payment_match = identified_payments.exist_identified_payment_in_payment_sap(identified_payments_list)
 
             if not payment_match:
                 return Err(ErrorMessage.EXIST_COINCIDENCE_PAYMENT_IN_PAYMENT_SAP.value)
-            
+
             identified_payments.create_relationship_payment_with_customer(identified_payments_list)
 
-            return Ok({"status": OkMessage.SUCCESSFUL_OPERATION.name})        
+            return Ok({"status": OkMessage.SUCCESSFUL_OPERATION.name})
     except Exception as e:
         return Err(f"{e}")
     
@@ -2939,17 +2946,32 @@ def generate_notification_portal_payment(data, context):
             notifications = get_struct_config_notification(
                 context["event"], session
             )
-            if len(notifications) > 0:
-                logger.info(notifications)
-                for item_notification in notifications:
-                    if item_notification.get("name") == "application_portal_payments_invoices":
-                        generate_payment_invoice_notification(
-                            payment_invoice_data,
-                            item_notification,
-                            session,
-                            context["event"]
-                        )
+            
+            logger.info(f"Notifications: {notifications}")
+
+            if not notifications:
+                logger.warning("No se encontraron notificaciones configuradas.")
+                return Err("No hay notificaciones configuradas.")
+
+            notificacion_enviada = False
+
+            for item_notification in notifications:
+                if item_notification.get("name") == "application_portal_payments_invoices":
+                    generate_payment_invoice_notification(
+                        payment_invoice_data,
+                        item_notification,
+                        session,
+                        context["event"]
+                    )
+                    notificacion_enviada = True
+
+            if not notificacion_enviada:
+                return Err("No se encontró una notificación con name = 'application_portal_payments_invoices'.")
+
+            return Ok("Notificación generada correctamente.")
+
     except Exception as e:
+        logger.error(f"Error en generate_notification_portal_payment: {e}")
         return Err(f"{e}")
     
 def generate_payment_invoice_notification(payment_invoice_data, structure, session, event):
@@ -2957,9 +2979,13 @@ def generate_payment_invoice_notification(payment_invoice_data, structure, sessi
         new_structure = structure.copy()
         
         html_table = generate_payment_invoice_table_html(payment_invoice_data)
+        
+        logger.info(f"generate_payment_invoice_notification: {html_table}")
 
         del new_structure['name']
         new_structure['notification_id'] = str(uuid7())
+        
+        logger.info(f"generate_payment_invoice_notification_uuid: {new_structure}")
 
         for item in new_structure['content']:
             key = item['key']
@@ -2972,6 +2998,8 @@ def generate_payment_invoice_notification(payment_invoice_data, structure, sessi
             del item['key'] 
 
         new_structure = {'notification_data': replace_to_str(new_structure)}
+        
+        logger.info(f"Nueva Estructura: {new_structure}")
 
         send_notification(new_structure, event)
 

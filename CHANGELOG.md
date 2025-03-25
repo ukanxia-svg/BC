@@ -1,3 +1,47 @@
+## 0.152.8 (2025-03-25)
+
+### Fix
+
+- agregar campos para impuesto retenido local
+
+## 0.152.7 (2025-03-25)
+
+### Fix
+
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se corrige problema con el Create_by y update_by en la insercion del excel
+
+## 0.152.6 (2025-03-25)
+
+### Fix
+
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se corrige un fallo en la parte de la insercion del excel
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se corrige parte del back para la insersion del excel
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se agrega un ligero cambio en el envio de noitificaciones
+
+## 0.152.5 (2025-03-24)
+
+### Fix
+
+- se agregan los impuestos retenidos en el detalle y listado de facturas
+
+## 0.152.4 (2025-03-22)
+
+### Fix
+
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se corrige fallo en el evento de notificaciones de portal de pagos
+
+## 0.152.3 (2025-03-21)
+
+### Refactor
+
+- **protobus**: se cambia la versión de ds-protobus
+
+## 0.152.2 (2025-03-20)
+
+### Refactor
+
+- **estatus**: Se cambia la logica para obtener el object_status_id de la nota o factura al timbrar o cancelar
+
 ## 0.152.1 (2025-03-20)
 
 ### Fix

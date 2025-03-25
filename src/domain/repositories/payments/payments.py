@@ -2166,6 +2166,8 @@ class IdentifiedPaymentsRepository:
             "wsi_folio": payment_data.get("wsi_folio", ""),
             "payment_method": payment_data.get("payment_method", ""),
             "tax_percentage": float(payment_data.get("tax_percentage", "0.00")),
+            "created_by": payment_data.get("created_by"),
+            "updated_by": payment_data.get("updated_by"),
         }
 
             identified_payment = IdentifiedPayments(**processed_data)

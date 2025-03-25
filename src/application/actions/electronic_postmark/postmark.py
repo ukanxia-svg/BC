@@ -88,8 +88,8 @@ def data_for_event_domain(data, session_manager):
 
             if error is None or error == '' or uuid_postmark is None or uuid_postmark == '':
                 logger.info(f"postmarked:{data}")
-                if electronic_postmark_id:
-                    object_status_id = data.get("object_status_id", None)              
+                if electronic_postmark_id:       
+                    object_status_id = data.get("object_status_id", "")              
 
                     data_to_send = ElectronicDocumentPostmarked(
                         electronic_postmark_id = data.get("electronic_postmark_id"),
@@ -106,7 +106,7 @@ def data_for_event_domain(data, session_manager):
                         country = data.get("country"),
                         operation_type = data.get("operation_type"),
                         formatted_folio = formatted_folio['formatted_folio'],
-                        object_status_id = object_status_id,
+                        object_status_id = object_status_id
                 )
                 logger.info(f"Event name: billing-collect.postmarked.out -response :{data_to_send.model_dump()}")
 

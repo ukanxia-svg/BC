@@ -36,7 +36,7 @@ from domain.repositories.electronic_postmark.electronic_postmark import (
 from application.actions.invoice.invoice import process_invoice_data
 from domain.repositories.Contract.contract import ContractRepository
 from application.actions.invoice.invoice import validate_balance_contract
-from decimal import Decimal, ROUND_DOWN
+from decimal import Decimal, ROUND_DOWN, InvalidOperation
 import numbers
 
 import logging
@@ -164,6 +164,9 @@ def normalize_keys(data):
         "PRODUCTO": "cat_producto_servicio",
         "MEDIDA": "claveunidad_sat",
         "CONCEPTO": "description",
+        "TASA_IMP_LOCAL": "local_tax_fee",
+        "FACTOR_IMP_LOCAL": "local_tax_factor",
+        "TIPO_IMP_LOCAL": "local_tax_type",
         "FILENAME": "file_name",
     }
 
@@ -272,6 +275,10 @@ def invoice_batch_get_ids(data, context):
                             if msjErrorTasa and msjErrorTasa not in error:
                                 msjErrorDetail = msjErrorTasa
                                 error = f"{error}{msjErrorDetail}"
+                            if detail.get("local_tax_factor") or detail.get("local_tax_type") or detail.get("local_tax_fee"):
+                                new_detail, msjErrorTax = retainedLocalDetail(detail, new_detail)
+                                msjErrorDetail = f"{msjErrorDetail}{msjErrorTax}"
+                                error = f"{error}{msjErrorTax}"
                             detail["iva_amount"] = detail["subtotal"] * iva_tax_number
                             detail["total"] = detail["subtotal"] + detail["iva_amount"] - monto_retenido_detail
                             subtotal += subtotalDetail - discount
@@ -450,6 +457,29 @@ def defaultInvoiceJson(new_row):
 
     return new_row
 
+def retainedLocalDetail(detail, new_detail):
+    error = ""
+
+    tax_factor = detail.get("local_tax_factor", "")
+    if tax_factor is not None and tax_factor.strip().upper() not in {"TASA", "CUOTA"}:
+        error = f"{error}FACTOR_IMP_LOCAL no valido, "
+    tax_type = detail.get("local_tax_type", "RETENCION")
+    if tax_type is not None and tax_type.strip().upper() != "RETENCION":
+        tax_type = "RETENCION"
+    try:
+        tax_fee = Decimal(detail.get("local_tax_fee", "0").strip())
+    except (InvalidOperation, ValueError):
+        tax_fee = Decimal("1")
+        error = f"{error}TASA_IMP_LOCAL no valido, "
+    if (tax_fee % 1 != 0) or (
+            tax_factor.strip().upper() == "TASA" and not (1 <= tax_fee <= 100)
+        ):
+        error = f"{error}TASA_IMP_LOCAL no valido, "
+    new_detail["local_tax_factor"] = detail.get("local_tax_factor", "")
+    new_detail["local_tax_type"] = tax_type
+    new_detail["local_tax_fee"] = detail.get("local_tax_fee", "")
+    
+    return new_detail, error
 
 def validateDetail(detail):
     columns = {
