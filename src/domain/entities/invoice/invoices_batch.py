@@ -40,6 +40,9 @@ class InvoicesBatchDetail(ModelBase, table=True):
     updated_by: str = Field(default=None, alias="updated_by")
     created_at: str = Field(default=None, alias="created_at")
     updated_at: str = Field(default=None, alias="updated_at")
+    local_tax_factor: str = Field(default=None, alias="local_tax_factor")
+    local_tax_fee: str = Field(default=None, alias="local_tax_fee")
+    local_tax_type: str = Field(default=None, alias="local_tax_type")
 
     invoices_batch: Optional["InvoicesBatch"] = Relationship(back_populates="batch_invoice_details")
 
