@@ -1,3 +1,21 @@
+## 0.152.9 (2025-03-26)
+
+### Fix
+
+- **CU-86dwb3pee_INV-PNotes-Integration_SAMP**: Filtros y ordenamientos consultas pagare
+
+## 0.152.8 (2025-03-25)
+
+### Fix
+
+- agregar campos para impuesto retenido local
+
+## 0.152.7 (2025-03-25)
+
+### Fix
+
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se corrige problema con el Create_by y update_by en la insercion del excel
+
 ## 0.152.6 (2025-03-25)
 
 ### Fix
