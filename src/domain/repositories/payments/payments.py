@@ -1,7 +1,7 @@
 # from fastapi import Query
 from decimal import Decimal
 from math import ceil
-from sqlmodel import alias
+from sqlmodel import alias, update
 from sqlalchemy.orm import aliased
 from typing import List
 from venv import logger
@@ -995,6 +995,11 @@ class PaymentRepository:
         self.session.add(payment)
         self.session.flush()
 
+    def sync_external_payment(self, payment_id, data):
+        query = update(PaymentInvoice).where(PaymentInvoice.payment_id == payment_id).values(**data)
+        result = self.session.exec(query)
+
+        return result
 
 class PaymentBankDepositRepository:
 

@@ -80,7 +80,6 @@ from domain.utils.validations_requests import (
 from domain.repositories.payments.payments import BankDepositRepository
 import pendulum
 from domain.utils.status_enums import Pagos
-from domain.repositories.invoice.invoice_repository import InvoiceSyncRepository
 
 
 logger = logging.getLogger(__name__)
@@ -2746,16 +2745,6 @@ def debug_payment(data, context):
         logger.error(f"\nError at debug_payment action: {str(e)}, data: {data}\n")
         return {"error": str(e)}
 
-@register_action("billing-collect.payments-ext-invoice.update.in'")
-def sync_invoice_external_portal(data, context):
-    try:
-        with SessionManager() as session_manager:
-            repository = InvoiceSyncRepository(session_manager)
-            return Ok(repository.sync_invoice_external_portal(data))
-    except Exception as e:
-        logger.error(f"\nError at sync_invoices_external_portal action: {str(e)}, data: {data}\n")
-        return {"error": str(e)}
-
 def fill_domain_payment(data):
     try:
         logger.debug(f"fill_domain_payment: {data}")
@@ -3368,3 +3357,29 @@ def generate_proposal_by_customer_invoice_payment(data, context):
     except Exception as e:
         logger.error(f"Error en generate_proposal_by_customer_invoice_payment: {e}")
         return Err(f"{e}")
+    
+@register_action("billing-collect.payments-ext-payment-record.update.in")
+def sync_payment_from_external_portal(data, context):
+    logger.info(f"Getting data to sync payment from external payments portal")
+    try:
+        with SessionManager() as session_manager:
+            repository = PaymentRepository(None, session_manager)
+            payment_id = data.get('payment_record_id')
+            data = {
+                'proof_retention': data.get('proof_retention'),
+                'updated_by': data.get('updated_by'),
+                'payment_date': data.get('payment_date'),
+            }
+            
+            result = repository.sync_external_payment(payment_id, data)
+            
+            if not result:
+                return Err("Payment not updated")
+            
+            return Ok("Ok")
+            
+    except Exception as e:
+        logger.error(f"Error en sync_payment_from_external_portal: {e}")
+        return Err(f"{e}")
+    
+    return Ok("Ok")

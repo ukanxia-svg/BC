@@ -1446,6 +1446,23 @@ class  InvoiceRepository(BaseRepository):
         self.session_manager.session.execute(query)
         self.session_manager.session.flush()
 
+    def sync_invoice_external_portal(self, invoice_id, data: dict):
+
+        try:
+            query = update(Invoices).where(Invoices.invoice_id == invoice_id).values(**data)
+
+            result = self.session_manager.session.execute(query)
+            self.session_manager.session.flush()
+
+            if result:
+                return {"message": "Invoice updated successfully"}
+            
+            raise Exception("Invoice not updated")
+            
+        except Exception as e:
+            logger.error(f"\nError updating invoice: {str(e)}\n")
+            return {"error": str(e)}
+
 
 class InvoiceFixDataRepository(BaseRepository):
     def __init__(self, model, session) -> None:
@@ -1680,7 +1697,6 @@ class InvoiceBalanceRepository:
 
         return data_format
 
-
 class FilteredInvoiceRepository(BaseRepository):
     def __init__(self, model, session) -> None:
         super().__init__(model, session)
@@ -1726,34 +1742,6 @@ class FilteredInvoiceRepository(BaseRepository):
 
         return formatted_results
 
-class InvoiceSyncRepository:
-    def __init__(self, session_manager) -> None:
-        self.session_manager = session_manager
-        self.logger = logging.getLogger(__name__)
 
-    def sync_invoice_external_portal(self, invoice_data):
-        try:
-            if not invoice_data:
-                logger.error(f"Error at sync_invoice_external_portal: invoice_data is None")
-                return {"error": "invoice_data is None"}
-            invoice_id = invoice_data.get("invoice_id", None)
-            object_status_id = invoice_data.get("object_status_id", None)
 
-            if invoice_id is None:
-                logger.error(f"Error at sync_invoice_external_portal: invoice_id is None")
-
-            if object_status_id is None:
-                logger.error(f"Error at sync_invoice_external_portal: object_status_id is None")
-
-            invoiceToUpdate = Invoices(
-                invoice_id=invoice_id,
-                object_status_id=object_status_id,
-                updated_at=pendulum.now(tz=TZ),
-            )
-
-            self.session_manager.session.add(invoiceToUpdate)
-
-            return invoice_data
-        except Exception as e:
-            self.logger.error(f"\nError at get_list_subsidiaries_names: {str(e)}\n")
-            return {"error": str(e)}#
+    
