@@ -2168,27 +2168,27 @@ class PaymentComplementRepository:
                     ElectronicPostmarkInvoice.uuid_postmark.label("bill_uuid_sat"),
                     InvoiceFixData.formatted_folio.label("bill_if_folio"),
                 ).join(
-                    Subsidiaries, Subsidiaries.subsidiary_id == PaymentSupplement.subsidiary_id
+                    Subsidiaries, Subsidiaries.subsidiary_id == PaymentSupplement.subsidiary_id, isouter=True
                 ).join(
-                    PaymentSupplementFixedData, PaymentSupplementFixedData.payment_supplement_id == PaymentSupplement.payment_supplement_id
+                    PaymentSupplementFixedData, PaymentSupplementFixedData.payment_supplement_id == PaymentSupplement.payment_supplement_id, isouter=True
                 ).join(
-                    Company, PaymentSupplementFixedData.company_id == Company.company_id
+                    Company, PaymentSupplementFixedData.company_id == Company.company_id, isouter=True
                 ).join(
-                    Customers, PaymentSupplementFixedData.customer_id == Customers.customer_id
+                    Customers, PaymentSupplementFixedData.customer_id == Customers.customer_id, isouter=True
                 ).join(
-                    ObjectStatus, ObjectStatus.object_status_id == PaymentSupplement.object_status_id
+                    ObjectStatus, ObjectStatus.object_status_id == PaymentSupplement.object_status_id, isouter=True
                 ).join(
-                    CatStatus, CatStatus.cat_status_id == ObjectStatus.cat_status_id
+                    CatStatus, CatStatus.cat_status_id == ObjectStatus.cat_status_id, isouter=True
                 ).join(
-                    PaymentSupplementDoctoRel, PaymentSupplementDoctoRel.payment_supplement_id == PaymentSupplement.payment_supplement_id
+                    PaymentSupplementDoctoRel, PaymentSupplementDoctoRel.payment_supplement_id == PaymentSupplement.payment_supplement_id, isouter=True
                 ).join(
-                    Invoice, PaymentSupplementDoctoRel.invoice_id == Invoice.invoice_id
+                    Invoice, PaymentSupplementDoctoRel.invoice_id == Invoice.invoice_id, isouter=True
                 ).join(
-                    InvoiceFixData, 
+                    InvoiceFixData, Invoice.invoice_id == InvoiceFixData.invoice_id, isouter=True
                 ).join(
-                    ElectronicPostmark, ElectronicPostmark.cfdi_id == PaymentSupplement.payment_supplement_id,
+                    ElectronicPostmark, ElectronicPostmark.cfdi_id == PaymentSupplement.payment_supplement_id, isouter=True
                 ).join(
-                    ElectronicPostmarkInvoice, ElectronicPostmarkInvoice.cfdi_id == Invoice.invoice_id,
+                    ElectronicPostmarkInvoice, ElectronicPostmarkInvoice.cfdi_id == Invoice.invoice_id, isouter=True
                 )
             )
 
@@ -2219,7 +2219,7 @@ class PaymentComplementRepository:
             filteredPaymentSupplements = self.session_manager.session.exec(query).all()
             return filteredPaymentSupplements
         except Exception as e:
-            self.logger.error(f"\nError at get_payments:complement: {str(e)}\n")
+            self.logger.error(f"\nError at get_payments_complement: {str(e)}\n")
             return {"error": str(e)}
 
     def get_pue_invoices(self, filters):
@@ -2352,6 +2352,43 @@ class PaymentComplementRepository:
 
             foundPaymentSupplement.object_status_id = CANCELADO_object_status_id
 
+            # duplicatedPaymentSupplementDataBankingId = uuid7()
+
+            # duplicatedPaymentSupplement = foundPaymentSupplement
+            # duplicatedPaymentSupplement.payment_supplement_id = uuid7()
+            # duplicatedPaymentSupplement.object_status_id = CREADO_object_status_id
+            # duplicatedPaymentSupplement.payment_supplement_data_banking_id =None
+            # if foundPaymentSupplementDataBanking is not None:
+            #     duplicatedPaymentSupplement.payment_supplement_data_banking_id = duplicatedPaymentSupplementDataBankingId
+
+            # duplicatedPaymentSupplementFixedData = foundPaymentSupplementFixedData
+            # duplicatedPaymentSupplementFixedData.payment_supplement_fixed_data_id = uuid7()
+            # duplicatedPaymentSupplementFixedData.payment_supplement_id = duplicatedPaymentSupplement.payment_supplement_id
+
+            # duplicatedPaymentSupplementDoctoRel = foundPaymentSupplementDoctoRel
+            # duplicatedPaymentSupplementDoctoRel.payment_supplement_docto_rel_id = uuid7()
+            # duplicatedPaymentSupplementDoctoRel.payment_supplement_id = duplicatedPaymentSupplement.payment_supplement_id
+
+            # duplicatedPaymentSupplementTaxes = foundPaymentSupplementTaxes
+            # duplicatedPaymentSupplementTaxes.payment_supplement_tax_id = uuid7()
+            # duplicatedPaymentSupplementTaxes.payment_supplement_id = duplicatedPaymentSupplement.payment_supplement_id
+
+            # duplicatedPaymentSupplementTotalTaxes = foundPaymentSupplementTotalTaxes
+            # duplicatedPaymentSupplementTotalTaxes.payment_supplement_total_taxes_id = uuid7()
+            # duplicatedPaymentSupplementTotalTaxes.payment_supplement_id = duplicatedPaymentSupplement.payment_supplement_id
+
+            # duplicatedPaymentSupplementDataBanking = None
+            # if foundPaymentSupplementDataBanking is not None:
+            #     duplicatedPaymentSupplementDataBanking = foundPaymentSupplementDataBanking
+            #     duplicatedPaymentSupplementDataBanking.payment_supplement_data_banking_id = duplicatedPaymentSupplementDataBankingId
+            #     duplicatedPaymentSupplementDataBanking.payment_supplement_id = duplicatedPaymentSupplement.payment_supplement_id
+
+            # duplicatedPaymentSupplementGroup = None
+            # if foundPaymentSupplementGroup is not None:
+            #     duplicatedPaymentSupplementGroup = foundPaymentSupplementGroup
+            #     duplicatedPaymentSupplementGroup.payment_supplement_group_id = uuid7()
+            #     duplicatedPaymentSupplementGroup.payment_supplement_id = duplicatedPaymentSupplement.payment_supplement_id
+
             duplicatedPaymentSupplement = PaymentSupplement(
                 payment_supplement_id=uuid7(),
                 payment_supplement_data_banking_id=foundPaymentSupplement.payment_supplement_data_banking_id or None,
@@ -2366,7 +2403,8 @@ class PaymentComplementRepository:
                 payment_currency=foundPaymentSupplement.payment_currency or None,
                 cat_moneda_sat_id=foundPaymentSupplement.cat_moneda_sat_id or None,
                 payment_forma_pago=foundPaymentSupplement.payment_forma_pago or None,
-                cat_formapago_id=foundPaymentSupplement.cat_formapago_id or None,
+                cat_formapago_sat_id=foundPaymentSupplement.cat_formapago_sat_id or None,
+                created_by=foundPaymentSupplement.created_by or None,
             )
 
             duplicatedPaymentSupplementFixedData = PaymentSupplementFixedData(
@@ -2389,6 +2427,7 @@ class PaymentComplementRepository:
                 receptor_name=foundPaymentSupplementFixedData.receptor_name or None,
                 regimen_fiscal_receptor=foundPaymentSupplementFixedData.regimen_fiscal_receptor or None,
                 domicilio_fiscal_receptor=foundPaymentSupplementFixedData.domicilio_fiscal_receptor or None,
+                created_by=foundPaymentSupplementFixedData.created_by or None,
             )
 
             duplicatedPaymentSupplementDoctoRel = PaymentSupplementDoctoRel(
@@ -2408,15 +2447,17 @@ class PaymentComplementRepository:
                 moneda=foundPaymentSupplementDoctoRel.moneda or None,
                 cat_moneda_sat_id=foundPaymentSupplementDoctoRel.cat_moneda_sat_id or None,
                 uuid_docto_rel=foundPaymentSupplementDoctoRel.uuid_docto_rel or None,
+                created_by=foundPaymentSupplementDoctoRel.created_by or None,
             )
 
             duplicatedPaymentSupplementTaxes = PaymentSupplementTaxes(
-                payment_supplement_taxes_id=uuid7(),
+                payment_supplement_tax_id=uuid7(),
                 payment_supplement_id=duplicatedPaymentSupplement.payment_supplement_id,
                 cat_taxes_id=foundPaymentSupplementTaxes.cat_taxes_id or None,
                 base=foundPaymentSupplementTaxes.base or None,
                 importe=foundPaymentSupplementTaxes.importe or None,
                 codigo_multiplo=foundPaymentSupplementTaxes.codigo_multiplo or None,
+                created_by=foundPaymentSupplementTaxes.created_by or None,
             )
 
             duplicatedPaymentSupplementTotalTaxes = PaymentSupplementTotalTaxes(
@@ -2432,6 +2473,7 @@ class PaymentComplementRepository:
                 total_retenciones_ieps=foundPaymentSupplementTotalTaxes.total_retenciones_ieps or None,
                 total_retenciones_isr=foundPaymentSupplementTotalTaxes.total_retenciones_isr or None,
                 total_retenciones_iva=foundPaymentSupplementTotalTaxes.total_retenciones_iva or None,
+                created_by=foundPaymentSupplementTotalTaxes.created_by or None,
             )
 
             duplicatedPaymentSupplementDataBanking = None
@@ -2451,6 +2493,7 @@ class PaymentComplementRepository:
                     cert_pago=foundPaymentSupplementDataBanking.cert_pago or None,
                     cad_pago=foundPaymentSupplementDataBanking.cad_pago or None,
                     sello_pago=foundPaymentSupplementDataBanking.sello_pago or None,
+                    created_by=foundPaymentSupplementDataBanking.created_by or None,
                 )
 
             if foundPaymentSupplementGroup is not None:
@@ -2459,6 +2502,7 @@ class PaymentComplementRepository:
                     payment_supplement_id=duplicatedPaymentSupplement.payment_supplement_id,
                     group_number=foundPaymentSupplementGroup.group_number or None,
                     payment_id=foundPaymentSupplementGroup.payment_id or None,
+                    created_by=foundPaymentSupplementGroup.created_by or None,
                 )
 
             self.session_manager.session.add(duplicatedPaymentSupplement)

@@ -19,7 +19,7 @@ class PaymentSupplementTaxes(ModelBase, table=True):
         default=None, foreign_key=f"{SCHEMA_BILLING}.payment_supplement.payment_supplement_id"
     )
     cat_taxes_id: uuid.UUID = Field(
-        default=None, foreign_key=f"{SCHEMA_BILLING}.cat_taxes.cat_taxes_id"
+        default=None, foreign_key=f"{SCHEMA_BILLING}.cat_taxes.cat_tax_id"
     )
     base: float = Field(default=None)
     importe: float = Field(default=None)
