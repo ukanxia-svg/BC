@@ -1,3 +1,9 @@
+## 0.152.9 (2025-03-26)
+
+### Fix
+
+- **CU-86dwb3pee_INV-PNotes-Integration_SAMP**: Filtros y ordenamientos consultas pagare
+
 ## 0.152.8 (2025-03-25)
 
 ### Fix
