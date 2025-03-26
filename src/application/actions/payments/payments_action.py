@@ -81,7 +81,6 @@ from domain.repositories.payments.payments import BankDepositRepository
 import pendulum
 from domain.utils.status_enums import Pagos
 
-
 logger = logging.getLogger(__name__)
 
 
@@ -2576,7 +2575,7 @@ def split_payment(data, context):
                 )
             if "exchange_type" in payment and payment["exchange_type"]:
                 payment["exchange_type"] = (
-                    Decimal(payment["exchange_type"])
+                    str(payment["exchange_type"])
                     if is_valid_int(payment["exchange_type"])
                     else 0
                 )
@@ -2585,7 +2584,8 @@ def split_payment(data, context):
             "split_payment", "split_payment", payments_to_update, context
         )
 
-        result = build_payment_data(context, payments)
+        if isinstance(payments, Ok):
+            result = build_payment_data(context, payments.value)
 
         return result
     except Exception as e:
@@ -3289,17 +3289,19 @@ def build_payment_data(context, bank_deposit):
     try:
         for data in bank_deposit:
             payment_id = str(uuid7())
+            date_association = data.get("date_association", None)
+            payment_date = date_association.strftime("%Y-%m-%dT%H:%M:%S.%f%z")
             payment = {
                 "payment_id": payment_id,
                 "customer_id": data.get("customer_id", ""),
                 "subsidiary_id": data.get("subsidiary_id", ""),
                 "company_id": data.get("company_id", ""),
-                "total_amount": data.get("total_amount", ""),
-                "subtotal_amount": data.get("total_amount", ""),
+                "total_amount": data.get("total_amount", "0"),
+                "subtotal_amount": data.get("total_amount", "0"),
                 "cat_tax_id": Taxes.SIN_IVA.value,
                 "tax_amount": "0",
-                "financial_expense": "",
-                "retention": "",
+                "financial_expense": "0",
+                "retention": "0",
                 "bank_account": data.get("bank_account", ""),
                 "bank_link": data.get("bank_link", ""),
                 "serial_number": data.get("serial_number", ""),
@@ -3310,19 +3312,20 @@ def build_payment_data(context, bank_deposit):
                 "customers_reference_key": data.get("customers_reference_key", ""),
                 "reference_bankfeed": data.get("reference_bankfeed", ""),
                 "object_status_id": PagosCopan.CREADO.value,
-                "payment_date": data.get("date_association", ""),
+                "payment_date": payment_date,
                 "created_by": context.get("email", ""),
                 "created_at": pendulum.now(TZ),
-                "financial_expense_apply": data.get("financial_expense_apply", ""),
+                "financial_expense_apply": data.get("financial_expense_apply", False),
                 "bank_deposit_id": data.get("bank_deposit_id", ""),
-                "cat_concept_payment_id": "",
+                "cat_concept_payment_id": None,
             }
+
+            logger.info(f"new payment: {payment}")
 
             result = payment_create_in(payment, context)
     except Exception as e:
         msjError = (
-            "Error al procesar el pago nuevo: "
-            + str(data.get("ID", "sin ID"))
+            "Error al crear el pago: "
             + ". Error: "
             + str(e)
         )
