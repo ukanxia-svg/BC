@@ -2174,6 +2174,7 @@ class IdentifiedPaymentsRepository:
             "tax_percentage": float(payment_data.get("tax_percentage", "0.00")),
             "created_by": payment_data.get("created_by"),
             "updated_by": payment_data.get("updated_by"),
+            "payment_id": payment_data.get("payment_id"),
         }
 
             identified_payment = IdentifiedPayments(**processed_data)
@@ -2182,90 +2183,102 @@ class IdentifiedPaymentsRepository:
     def exist_identified_payment_in_payment_sap(self, identified_payments_list):
         sap_payments_query = select(Payment).where(Payment.created_by == 'SAP')
         sap_payments = self.session.execute(sap_payments_query).scalars().all()
-        
+
         if not sap_payments:
-            return False
+            return []
 
-        customers_query = select(Customers).where(Customers.customer_id.in_([p.customer_id for p in sap_payments]))
-        customers_map = {c.customer_id: c.short_name for c in self.session.execute(customers_query).scalars().all()}
+        matched = []
 
-        companies_query = select(Company).where(Company.company_id.in_([p.company_id for p in sap_payments]))
-        companies_map = {c.company_id: c.name for c in self.session.execute(companies_query).scalars().all()}
-        
         for identified_payment in identified_payments_list:
-            bank_match = any(
-                p.bank_account == identified_payment.get("bank_account", "")
-                for p in sap_payments
-            )
+            bank_account = (identified_payment.get("bank_account") or "").strip()
+            reference_value = (identified_payment.get("reference") or "").strip().lower()
+            payment_date_str = (identified_payment.get("payment_date") or "").strip()
 
-            customer_short_name = identified_payment.get("customer_short_name", "").strip()
-            customer_short_name_match = any(
-                customers_map.get(p.customer_id, "") == customer_short_name
-                for p in sap_payments
-            )
-
-            company_match = any(
-                companies_map.get(p.company_id, "") == identified_payment.get("company_name", "").strip()
-                for p in sap_payments
-            )
+            try:
+                payment_date = datetime.strptime(payment_date_str, "%Y-%m-%d").date() if payment_date_str else None
+            except ValueError:
+                continue
 
             amount_value = identified_payment.get("payment_amount")
-            if amount_value is not None:
-                amount_value = float(amount_value.replace(",", ""))
-            else:
-                amount_value = 0
+            amount_value = float(amount_value.replace(",", "")) if amount_value else 0
 
-            amount_match = any(
-                p.total_amount == amount_value
-                for p in sap_payments
-            )
+            for sap in sap_payments:
+                sap_reference = (sap.description or "").strip().lower()
+                sap_account_clean = (sap.bank_account or "").strip().lstrip("0")
+                incoming_account_clean = bank_account.lstrip("0")
 
-            payment_date_str = identified_payment.get("payment_date", "").strip()
-            payment_date = None
-            if payment_date_str:
-                try:
-                    payment_date = datetime.strptime(payment_date_str, "%Y-%m-%d").date()
-                except ValueError:
-                    continue 
+                if (
+                    sap_account_clean == incoming_account_clean and
+                    sap_reference == reference_value and
+                    sap.payment_date == payment_date and
+                    float(sap.total_amount) == amount_value
+                ):
+                    matched.append({
+                        **identified_payment,
+                        "payment_id": str(sap.payment_id)
+                    })
+                    break
 
-            payment_date_match = any(
-                p.payment_date == payment_date for p in sap_payments
-            )
-
-            reference_value = identified_payment.get("reference", "").strip()
-            reference_match = any(
-                p.description == reference_value for p in sap_payments
-            )
-
-            if bank_match and customer_short_name_match and company_match and amount_match and payment_date_match and reference_match:
-                return True
-
-        return False
+        return matched
 
     def create_relationship_payment_with_customer(self, identified_payments_list):
-        sap_payments_query = select(Payment).where(Payment.created_by == 'SAP')
-        sap_payments = self.session.execute(sap_payments_query).scalars().all()
-
-        if not sap_payments:
+        if not identified_payments_list:
             return
 
-        customer_names = {p["customer_short_name"] for p in identified_payments_list}
-        
-        customers_query = select(Customers.customer_id, Customers.short_name).where(Customers.short_name.in_(customer_names))
-        customers_map = {c.customer_id: c.short_name for c in self.session.execute(customers_query).all()}
+        payment_ids = [p.get("payment_id") for p in identified_payments_list if p.get("payment_id")]
+        if not payment_ids:
+            return
 
-        for payment in sap_payments:
-            identified_payment = next(
-                (p for p in identified_payments_list if customers_map.get(payment.customer_id, "") == p["customer_short_name"]),
-                None
-            )
+        with self.session.no_autoflush:
+            payments_query = select(Payment).where(Payment.payment_id.in_(payment_ids))
+            sap_payments = self.session.execute(payments_query).scalars().all()
+            sap_payments_map = {str(p.payment_id): p for p in sap_payments}
 
-            if identified_payment:
-                customer_id = next((cid for cid, short_name in customers_map.items() if short_name == identified_payment["customer_short_name"]), None)
-                if customer_id:
+            if not sap_payments_map:
+                return
+
+            customer_names = {p["customer_short_name"] for p in identified_payments_list}
+            customers_query = select(Customers.customer_id, Customers.short_name).where(Customers.short_name.in_(customer_names))
+            customer_rows = self.session.execute(customers_query).all()
+            customers_map = {short_name: customer_id for customer_id, short_name in customer_rows}
+
+            tax_percentages = {
+                float(p["tax_percentage"])
+                for p in identified_payments_list
+                if p.get("tax_percentage")
+            }
+
+            taxes_query = select(CatTaxes.cat_tax_id, CatTaxes.tax_percentage).where(CatTaxes.tax_percentage.in_(tax_percentages))
+            tax_rows = self.session.execute(taxes_query).all()
+            taxes_map = {float(tax_percentage): cat_tax_id for cat_tax_id, tax_percentage in tax_rows}
+
+            for identified_payment in identified_payments_list:
+                payment_id = identified_payment.get("payment_id")
+                customer_short_name = identified_payment.get("customer_short_name", "").strip()
+                tax_percentage_str = identified_payment.get("tax_percentage", "0").strip()
+                amount_str = identified_payment.get("payment_amount", "0").replace(",", "").strip()
+
+                try:
+                    payment_amount = float(amount_str)
+                    tax_percentage = float(tax_percentage_str)
+                except ValueError:
+                    continue  
+
+                customer_id = customers_map.get(customer_short_name)
+                cat_tax_id = taxes_map.get(tax_percentage)
+                payment = sap_payments_map.get(payment_id)
+
+                if customer_id and payment:
+                    tax_amount = round(payment_amount * (tax_percentage / 100), 2)
+                    subtotal_amount = round(payment_amount - tax_amount, 2)
+
                     payment.customer_id = customer_id
-                    self.session.add(payment)
+                    payment.tax_amount = tax_amount
+                    payment.subtotal_amount = subtotal_amount
+                    if cat_tax_id:
+                        payment.cat_tax_id = cat_tax_id
 
+                    self.session.add(payment)
                     
     def exist_payment_in_identified_payments(self, session, payment):
         payment_amount = str(Decimal(payment.total_amount)) if payment.total_amount else ""
@@ -2286,16 +2299,13 @@ class IdentifiedPaymentsRepository:
 
         reference = payment.description.strip() if payment.description else ""
         bank_account = payment.bank_account.strip() if payment.bank_account else ""
-        
-        one_week_ago = datetime.now() - timedelta(weeks=1)
 
         query = select(IdentifiedPayments).where(
             and_(
                 IdentifiedPayments.payment_amount == payment_amount,
                 func.date(IdentifiedPayments.payment_date) == payment_date,
                 IdentifiedPayments.reference == reference,
-                IdentifiedPayments.bank_account == bank_account,
-                IdentifiedPayments.created_at >= one_week_ago
+                IdentifiedPayments.bank_account == bank_account
             )
         )
 
@@ -2565,3 +2575,22 @@ class IdentifiedPaymentsRepository:
         }
 
         return response
+
+    def get_related_payment_ids(self):
+        query = select(IdentifiedPayments.payment_id).where(IdentifiedPayments.payment_id.isnot(None))
+        results = self.session.execute(query).scalars().all()
+        return set(str(pid) for pid in results if pid)
+    
+    def get_existing_identified_payment_ids(self, ids: list[str]) -> set[str]:
+        query = select(IdentifiedPayments.identified_payment_id).where(
+            IdentifiedPayments.identified_payment_id.in_(ids)
+        )
+        results = self.session.execute(query).scalars().all()
+        return set(str(r) for r in results if r)
+    
+    def assign_payment_id_to_first_identified(self, payment_id, identified_payments_list):
+        for identified in identified_payments_list:
+            if not identified.payment_id:
+                identified.payment_id = payment_id
+                self.session.add(identified)
+                break

@@ -28,14 +28,14 @@ def create_bank_deposit_payment(data, context):
 
         with SessionManager() as session_manager:
             repository = BankDepositRepository(session_manager)
-            identified_payment_repo = IdentifiedPaymentsRepository(session_manager)
-            customer_repo = CustomerRepository(session_manager.session)
+            identified_payment_repo = IdentifiedPaymentsRepository(session_manager.session)
+            customer_repo = CustomerRepository(session_manager)
             cat_tax_repository = CatTaxesRepository(None, session_manager)
             
             existing_payments = identified_payment_repo.exist_payment_in_identified_payments(
                 session_manager.session, payment
             )
-
+            
             if existing_payments:
                 customer_short_names = {p.customer_short_name for p in existing_payments}
 
@@ -43,6 +43,11 @@ def create_bank_deposit_payment(data, context):
                     customer_short_name = customer_short_names.pop()
                     customer_id = customer_repo.exist_customer_by_short_name(customer_short_name)
                     cat_tax_id = cat_tax_repository.get_cat_tax_id_by_tax_percentage(existing_payments[0].tax_percentage)
+                    
+                    identified_payment_repo.assign_payment_id_to_first_identified(
+                        payment.payment_id,
+                        existing_payments
+                    )
 
             if customer_id:
                 payment.customer_id = customer_id

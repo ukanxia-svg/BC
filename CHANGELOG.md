@@ -1,3 +1,22 @@
+## 0.152.11 (2025-03-31)
+
+### Fix
+
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se agrega validacion para no repetir payment_id en identified_payments
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se agrega validacion para agregar el payment_id en la informacion del excel
+
+## 0.152.10 (2025-03-26)
+
+### Fix
+
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se agrega la nueva validacion con el nuevo caso de uso para el payment_id
+
+## 0.152.9 (2025-03-26)
+
+### Fix
+
+- **CU-86dwb3pee_INV-PNotes-Integration_SAMP**: Filtros y ordenamientos consultas pagare
+
 ## 0.152.8 (2025-03-25)
 
 ### Fix
