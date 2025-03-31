@@ -65,7 +65,6 @@ from domain.strategies.catalogs.object_status_join_strategy import (
 )
 from domain.utils.constants import SCHEMA_BILLING
 from domain.utils.query_builder import QueryBuilder, configure_query
-from domain.utils.build_payment import build_payment_data
 import pendulum
 import random
 
@@ -414,41 +413,8 @@ class BankDepositRepository:
 
                 original_origin_payment.object_status_id = origin_payment_object_status_id
                 original_origin_payment.updated_at = pendulum.now(TZ)
-                self.session_manager.session.add(original_origin_payment)
 
                 origin_total_amount = origin_payment.get("total_amount") or 0
-
-                if(origin_total_amount > 0):
-                    new_origin_payment = BankDeposit(
-                        bank_deposit_id=uuid7(),
-                        bank_account=origin_payment.get("bank_account", None),
-                        bank_deposit_date=origin_payment.get("bank_deposit_date", None),
-                        bank_link=origin_payment.get("bank_link", None),
-                        cat_banking_institution_id=origin_payment.get("cat_banking_institution_id", None),
-                        cat_banking_institution_name=origin_payment.get("cat_banking_institution_name", None),
-                        cat_formapago_sat_id=origin_payment.get("cat_formapago_sat_id", None),
-                        cat_moneda_sat_id=origin_payment.get("cat_moneda_sat_id", None),
-                        cat_moneda_sat_name=origin_payment.get("cat_moneda_sat_name", None),
-                        company_id=origin_payment.get("company_id", None),
-                        concept=origin_payment.get("concept", None),
-                        customer_id=origin_payment.get("customer_id", None),
-                        customers_reference_key=origin_payment.get("customers_reference_key", None),
-                        exchange_type=origin_payment.get("exchange_type", 0),
-                        object_status_id=new_payment_object_status_id,
-                        reference_bankfeed=origin_payment.get("reference_bankfeed", None),
-                        serial_number=origin_payment.get("serial_number", None),
-                        subsidiary_id=origin_payment.get("subsidiary_id", None),
-                        sucursal=origin_payment.get("sucursal", None),
-                        created_at=pendulum.now(TZ),
-                        created_by=kwargs.get("email", ""),
-                        updated_at=pendulum.now(TZ),
-                        updated_by=kwargs.get("email", ""),
-                        total_amount=origin_total_amount,
-                        company_id_origin=original_origin_payment.company_id,
-                        subsidiary_id_origin=original_origin_payment.subsidiary_id,
-                        bank_deposit_id_origin=original_origin_payment.bank_deposit_id,
-                    )
-                    self.session_manager.session.add(new_origin_payment)
 
                 payment_data = []
 
@@ -493,6 +459,43 @@ class BankDepositRepository:
                     # self.session_manager.session.add(BankDeposit(**new_payment))
 
                     payment_data.append(new_payment)
+
+                self.session_manager.session.add(original_origin_payment)
+
+                if(origin_total_amount > 0):
+                    new_origin_payment = BankDeposit(
+                        bank_deposit_id=uuid7(),
+                        bank_account=origin_payment.get("bank_account", None),
+                        bank_deposit_date=origin_payment.get("bank_deposit_date", None),
+                        bank_link=origin_payment.get("bank_link", None),
+                        cat_banking_institution_id=origin_payment.get("cat_banking_institution_id", None),
+                        cat_banking_institution_name=origin_payment.get("cat_banking_institution_name", None),
+                        cat_formapago_sat_id=origin_payment.get("cat_formapago_sat_id", None),
+                        cat_moneda_sat_id=origin_payment.get("cat_moneda_sat_id", None),
+                        cat_moneda_sat_name=origin_payment.get("cat_moneda_sat_name", None),
+                        company_id=origin_payment.get("company_id", None),
+                        concept=origin_payment.get("concept", None),
+                        customer_id=origin_payment.get("customer_id", None),
+                        customers_reference_key=origin_payment.get("customers_reference_key", None),
+                        exchange_type=origin_payment.get("exchange_type", 0),
+                        object_status_id=new_payment_object_status_id,
+                        reference_bankfeed=origin_payment.get("reference_bankfeed", None),
+                        serial_number=origin_payment.get("serial_number", None),
+                        subsidiary_id=origin_payment.get("subsidiary_id", None),
+                        sucursal=origin_payment.get("sucursal", None),
+                        created_at=pendulum.now(TZ),
+                        created_by=kwargs.get("email", ""),
+                        updated_at=pendulum.now(TZ),
+                        updated_by=kwargs.get("email", ""),
+                        total_amount=origin_total_amount,
+                        company_id_origin=original_origin_payment.company_id,
+                        subsidiary_id_origin=original_origin_payment.subsidiary_id,
+                        bank_deposit_id_origin=original_origin_payment.bank_deposit_id,
+                    )
+
+                    self.session_manager.session.add(new_origin_payment)
+
+                    logger.info("Bank_deposit updated correctly and set array payment")
 
             return payment_data
 

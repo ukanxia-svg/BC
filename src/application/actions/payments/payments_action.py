@@ -197,7 +197,7 @@ def payment_create_in(information, context):
         )
         data_bank_deposit.object_status_id = Pagos.ASOCIADO_COPAN.value
         data_bank_deposit.subsidiary_id = data_payment.subsidiary_id
-        data_bank_deposit.exchange_type = 1
+        data_bank_deposit.exchange_type = "1"
         data_bank_deposit.created_by = usuario
         data_bank_deposit.updated_by = usuario
         data_bank_deposit.created_at = pendulum.now(tz=TZ)
@@ -2584,14 +2584,18 @@ def split_payment(data, context):
             "split_payment", "split_payment", payments_to_update, context
         )
 
-        if isinstance(payments, Ok):
+        result = ""
+        if isinstance(payments, Ok) and not (isinstance(payments.value, dict) and bool(payments.value.get("error", ""))):
             result = build_payment_data(context, payments.value)
+        else:
+            logger.error(f"\nError at create Bank_repository: {payments.value.get('error', '')}\n")
+            return Err(f"Problema con datos del pago: {payments.value.get('error', '')}")
 
+        logger.info(f"\nrespuesta: {result}\n")
         return result
     except Exception as e:
         logger.error(f"\nError at split_payment action: {str(e)}, data: {data}\n")
-        return {"error": str(e)}
-
+        return Err("Problema al dividir pago")
 
 @register_action("billing-collect.get-associated-payments.list.in")
 def get_associated_payments(data, context):
@@ -3284,18 +3288,20 @@ def generate_proposal_by_customer_invoice_payment(data, context):
         return Err(f"{e}")
 
 def build_payment_data(context, bank_deposit):
-    payment = {}
-
+    results = []
+    logger.info("Sending data to event 'create-paymnet.in'")
+    
     try:
         for data in bank_deposit:
+            payment = {}
             payment_id = str(uuid7())
             date_association = data.get("date_association", None)
             payment_date = date_association.strftime("%Y-%m-%dT%H:%M:%S.%f%z")
             payment = {
                 "payment_id": payment_id,
-                "customer_id": data.get("customer_id", ""),
-                "subsidiary_id": data.get("subsidiary_id", ""),
-                "company_id": data.get("company_id", ""),
+                "customer_id": data.get("customer_id", None),
+                "subsidiary_id": data.get("subsidiary_id", None),
+                "company_id": data.get("company_id", None),
                 "total_amount": data.get("total_amount", "0"),
                 "subtotal_amount": data.get("total_amount", "0"),
                 "cat_tax_id": Taxes.SIN_IVA.value,
@@ -3306,9 +3312,9 @@ def build_payment_data(context, bank_deposit):
                 "bank_link": data.get("bank_link", ""),
                 "serial_number": data.get("serial_number", ""),
                 "description": data.get("concept", ""),
-                "cat_formapago_sat_id": data.get("cat_formapago_sat_id", ""),
-                "cat_banking_institution_id": data.get("cat_banking_institution_id", ""),
-                "cat_moneda_sat_id": data.get("cat_moneda_sat_id", ""),
+                "cat_formapago_sat_id": data.get("cat_formapago_sat_id", None),
+                "cat_banking_institution_id": data.get("cat_banking_institution_id", None),
+                "cat_moneda_sat_id": data.get("cat_moneda_sat_id", None),
                 "customers_reference_key": data.get("customers_reference_key", ""),
                 "reference_bankfeed": data.get("reference_bankfeed", ""),
                 "object_status_id": PagosCopan.CREADO.value,
@@ -3316,20 +3322,32 @@ def build_payment_data(context, bank_deposit):
                 "created_by": context.get("email", ""),
                 "created_at": pendulum.now(TZ),
                 "financial_expense_apply": data.get("financial_expense_apply", False),
-                "bank_deposit_id": data.get("bank_deposit_id", ""),
+                "bank_deposit_id": data.get("bank_deposit_id", None),
                 "cat_concept_payment_id": None,
+                "company_id_origin": data.get("company_id_origin", None),
+                "subsidiary_id_origin": data.get("subsidiary_id_origin", None),
+                "bank_deposit_id_origin": data.get("bank_deposit_id_origin", None),
             }
 
-            logger.info(f"new payment: {payment}")
+            logger.info(f" new payment: {json.dumps(payment, indent=4, default=str)}")
 
             result = payment_create_in(payment, context)
+
+            if isinstance(result, Err):
+                logger.error(f"Error al crear pago para el payment_id {payment_id}")
+                result = Err("Problema al crear pago")
+            results.append(result)
+
     except Exception as e:
         msjError = (
             "Error al crear el pago: "
-            + ". Error: "
+            + " Error: "
             + str(e)
         )
         logger.error(msjError)
         return Err(msjError)
 
-    return result
+    if any(isinstance(res, Err) for res in results):
+        return Err("Uno o más pagos no pudieron ser creados correctamente")
+
+    return Ok("Pagos creados correctamente")

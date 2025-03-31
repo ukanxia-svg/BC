@@ -15,6 +15,7 @@ def business_logic(data, context) -> dict:
     event = context.event
 
     data_entity = {}
+    result = {}
     if data:
         data_entity = MessageToDict(data, preserving_proto_field_name=True)
 
