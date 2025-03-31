@@ -29,3 +29,4 @@ class IdentifiedPayments(ModelBase, table=True):
     created_by: str = Field(default=None)
     updated_by: str = Field(default=None)
     tax_percentage: Optional[str] = Field(default=None)
+    payment_id: Optional[uuid.UUID] = Field(default=None)

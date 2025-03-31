@@ -2833,6 +2833,7 @@ def create_identified_payments(data, context):
     try:
         session = SessionManager().session
         session_manager = SessionManager()
+
         with session.begin():
             identified_payments = IdentifiedPaymentsRepository(session)
             customers_repo = CustomerRepository(session_manager)
@@ -2854,19 +2855,52 @@ def create_identified_payments(data, context):
                 payment["created_by"] = created_by
                 payment["updated_by"] = created_by
 
-            data["identified_payments"] = identified_payments_list
+            matched_payments = identified_payments.exist_identified_payment_in_payment_sap(identified_payments_list)
+            matched_dict = {p.get("reference", "").strip().lower(): p.get("payment_id") for p in matched_payments}
+            matched_refs = set(matched_dict.keys())
 
-            identified_payments.add_identified_payment(data)
+            already_related_ids = identified_payments.get_related_payment_ids()
 
-            with session.no_autoflush:
-                payment_match = identified_payments.exist_identified_payment_in_payment_sap(identified_payments_list)
+            for payment in identified_payments_list:
+                reference = (payment.get("reference") or "").strip().lower()
+                payment_id = matched_dict.get(reference)
+                if payment_id and payment_id not in already_related_ids:
+                    payment["payment_id"] = payment_id
 
-            if not payment_match:
-                return Err(ErrorMessage.EXIST_COINCIDENCE_PAYMENT_IN_PAYMENT_SAP.value)
+            to_insert = [
+                p for p in identified_payments_list
+                if not p.get("payment_id") or p.get("payment_id") not in already_related_ids
+            ]
 
-            identified_payments.create_relationship_payment_with_customer(identified_payments_list)
+            already_related = [
+                p for p in identified_payments_list
+                if p.get("payment_id") and p.get("payment_id") in already_related_ids
+            ]
 
-            return Ok({"status": OkMessage.SUCCESSFUL_OPERATION.name})
+            unmatched = [
+                p for p in identified_payments_list
+                if (p.get("reference") or "").strip().lower() not in matched_refs
+            ]
+
+            if to_insert:
+                identified_payments.add_identified_payment({"identified_payments": to_insert})
+
+                related = [p for p in to_insert if p.get("payment_id")]
+                if related:
+                    identified_payments.create_relationship_payment_with_customer(related)
+
+            response = {
+                "status": OkMessage.SUCCESSFUL_OPERATION.name,
+                "inserted_count": len(to_insert),
+                "inserted_references": [p.get("reference") for p in to_insert],
+                "already_related_count": len(already_related),
+                "already_related_references": [p.get("reference") for p in already_related],
+                "unmatched_count": len(unmatched),
+                "unmatched_references": [p.get("reference") for p in unmatched]
+            }
+
+            return Ok(response)
+
     except Exception as e:
         return Err(f"{e}")
     
