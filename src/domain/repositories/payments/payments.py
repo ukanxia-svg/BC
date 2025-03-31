@@ -2286,16 +2286,13 @@ class IdentifiedPaymentsRepository:
 
         reference = payment.description.strip() if payment.description else ""
         bank_account = payment.bank_account.strip() if payment.bank_account else ""
-        
-        one_week_ago = datetime.now() - timedelta(weeks=1)
 
         query = select(IdentifiedPayments).where(
             and_(
                 IdentifiedPayments.payment_amount == payment_amount,
                 func.date(IdentifiedPayments.payment_date) == payment_date,
                 IdentifiedPayments.reference == reference,
-                IdentifiedPayments.bank_account == bank_account,
-                IdentifiedPayments.created_at >= one_week_ago
+                IdentifiedPayments.bank_account == bank_account
             )
         )
 
@@ -2577,3 +2574,10 @@ class IdentifiedPaymentsRepository:
         )
         results = self.session.execute(query).scalars().all()
         return set(str(r) for r in results if r)
+    
+    def assign_payment_id_to_first_identified(self, payment_id, identified_payments_list):
+        for identified in identified_payments_list:
+            if not identified.payment_id:
+                identified.payment_id = payment_id
+                self.session.add(identified)
+                break
