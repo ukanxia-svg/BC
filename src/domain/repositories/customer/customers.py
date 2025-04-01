@@ -956,14 +956,11 @@ class CustomerRepository:
     
     def exist_customer_by_short_name(self, name):
         query = (
-            select(Customers)
-            .where(or_(
-                Customers.short_name == name
-            ))
+            select(Customers.customer_id)
+            .where(Customers.short_name == name)
         )
-
-        customer = self.session_manager.session.execute(query).scalar()
-        return customer
+        result = self.session_manager.session.execute(query).scalar()
+        return result
 
 class CustomerNameRepository:
     def __init__(self, session_manager) -> None:

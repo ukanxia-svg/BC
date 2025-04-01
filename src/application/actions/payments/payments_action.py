@@ -2860,12 +2860,20 @@ def create_identified_payments(data, context):
             matched_refs = set(matched_dict.keys())
 
             already_related_ids = identified_payments.get_related_payment_ids()
+            
+            used_payment_ids = set()
 
             for payment in identified_payments_list:
                 reference = (payment.get("reference") or "").strip().lower()
                 payment_id = matched_dict.get(reference)
-                if payment_id and payment_id not in already_related_ids:
+
+                if (
+                    payment_id
+                    and payment_id not in already_related_ids
+                    and payment_id not in used_payment_ids
+                ):
                     payment["payment_id"] = payment_id
+                    used_payment_ids.add(payment_id) 
 
             to_insert = [
                 p for p in identified_payments_list
