@@ -1446,23 +1446,18 @@ class  InvoiceRepository(BaseRepository):
         self.session_manager.session.execute(query)
         self.session_manager.session.flush()
 
-    def sync_invoice_external_portal(self, invoice_id, data: dict):
-
-        try:
-            query = update(Invoices).where(Invoices.invoice_id == invoice_id).values(**data)
+    def update_external_invoice(self, invoice_id, invoice_data):
+        try:    
+            query = update(Invoices).where(Invoices.invoice_id == invoice_id).values(**invoice_data)
 
             result = self.session_manager.session.execute(query)
             self.session_manager.session.flush()
-
-            if result:
-                return {"message": "Invoice updated successfully"}
             
-            raise Exception("Invoice not updated")
-            
+            return result
+        
         except Exception as e:
-            logger.error(f"\nError updating invoice: {str(e)}\n")
+            logger.error(f"\nError updating invoice from external payments event: {str(e)}\n")
             return {"error": str(e)}
-
 
 class InvoiceFixDataRepository(BaseRepository):
     def __init__(self, model, session) -> None:

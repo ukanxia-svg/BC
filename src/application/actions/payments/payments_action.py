@@ -3357,29 +3357,3 @@ def generate_proposal_by_customer_invoice_payment(data, context):
     except Exception as e:
         logger.error(f"Error en generate_proposal_by_customer_invoice_payment: {e}")
         return Err(f"{e}")
-    
-@register_action("billing-collect.payments-ext-payment-record.update.in")
-def sync_payment_from_external_portal(data, context):
-    logger.info(f"Getting data to sync payment from external payments portal")
-    try:
-        with SessionManager() as session_manager:
-            repository = PaymentRepository(None, session_manager)
-            payment_id = data.get('payment_record_id')
-            data = {
-                'proof_retention': data.get('proof_retention'),
-                'updated_by': data.get('updated_by'),
-                'payment_date': data.get('payment_date'),
-            }
-            
-            result = repository.sync_external_payment(payment_id, data)
-            
-            if not result:
-                return Err("Payment not updated")
-            
-            return Ok("Ok")
-            
-    except Exception as e:
-        logger.error(f"Error en sync_payment_from_external_portal: {e}")
-        return Err(f"{e}")
-    
-    return Ok("Ok")

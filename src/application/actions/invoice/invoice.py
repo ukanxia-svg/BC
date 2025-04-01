@@ -1463,26 +1463,3 @@ def check_postmark_out(data, context):
         }
         response = document_cancellation(json, context)
         return response
-    
-@register_action("billing-collect.payments-ext-invoice.update.in")
-def sync_invoice_external_portal(data, context):
-    print(f"data: {data}")
-    try:
-        with SessionManager() as session_manager:
-            repository = InvoiceRepository(None, session_manager)
-            invoice_id = data.get("invoice_id")
-            update_data = {
-                "object_status_id": data.get("object_status_id"),
-                "updated_by": data.get('updated_by'),
-                "updated_at": pendulum.now(tz=TZ),
-            }
-
-            result = repository.sync_invoice_external_portal(invoice_id, update_data)
-
-            print(f"result: {result}")
-
-            return Ok({})
-        
-    except Exception as e:
-        logger.error(f"\nError at sync_invoices_external_portal action: {str(e)}, data: {data}\n")
-        raise e

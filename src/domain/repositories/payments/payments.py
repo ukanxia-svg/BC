@@ -7,7 +7,7 @@ from typing import List
 from venv import logger
 from result import Ok, Err
 import uuid
-from sqlmodel import extract, or_, select, func, text, asc, desc, and_
+from sqlmodel import extract, or_, select, func, text, asc, desc, and_, update
 from domain.entities.catalogs.cat_formapago_sat import CatFormaPagoSat
 from domain.entities.catalogs.cat_moneda_sat import CatMonedaSat
 from domain.entities.catalogs.cat_status import CatStatus
@@ -994,6 +994,16 @@ class PaymentRepository:
         payment.balance = balance
         self.session.add(payment)
         self.session.flush()
+        
+    def update_external_payment_record(self, payment_id: str, data: dict):
+        try:
+            query = update(Payment).where(Payment.payment_id == payment_id).values(**data)
+            payment = self.session.exec(query).one()
+            self.session.add(payment)
+            self.session.flush()
+        except Exception as e:
+            logger.error(f"Error at update_external_payment_record: {str(e)}")
+            raise e
 
     def sync_external_payment(self, payment_id, data):
         query = update(PaymentInvoice).where(PaymentInvoice.payment_id == payment_id).values(**data)
