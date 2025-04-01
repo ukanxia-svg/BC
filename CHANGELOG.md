@@ -1,3 +1,15 @@
+## 0.152.13 (2025-04-01)
+
+### Fix
+
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se agrega cambio para corregir el error de envio por correo en la notificacion
+
+## 0.152.12 (2025-04-01)
+
+### Fix
+
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se corrige configuracion para el portal de pagos
+
 ## 0.152.11 (2025-03-31)
 
 ### Fix
