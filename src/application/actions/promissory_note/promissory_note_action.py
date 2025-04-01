@@ -1,3 +1,4 @@
+from decimal import Decimal
 import logging
 from result import Err, Ok
 from uuid_extensions import uuid7
@@ -258,7 +259,8 @@ def promisory_note_delete(data, context):
                             ],
                             "relationship": data_domain_invoice_promissory_note,
                         }
-
+                        session_manager.session.rollback()
+                        
                         return Ok(OkMessage.SUCCESSFUL_OPERATION.value)
 
             return Err(ErrorMessage.PROMISSORY_NOTE_LIST.value)
@@ -272,7 +274,6 @@ def promisory_note_delete(data, context):
 def invoice_promissory_note_update(data, context):
     try:
         with SessionManager() as session_manager:
-            print("-----------------------------")
             promissory_note_repository = PromissoryNoteRepository(session_manager)
             existing_promissory_note = (
                 promissory_note_repository.promissory_get_by_invoice_promissory(
@@ -301,14 +302,22 @@ def invoice_promissory_note_update(data, context):
                 "updated_by": context["email"],
                 "updated_at": pendulum.now(tz=TZ),
             }
+
             if "related_amount" in updated_data:
-                existing_promissory_note.related_amount = float(
-                    updated_data["related_amount"]
-                )
+                existing_promissory_note.related_amount = round(Decimal(updated_data["related_amount"]),2)
             if "updated_by" in updated_data:
                 existing_promissory_note.updated_by = updated_data["updated_by"]
             if "updated_at" in updated_data:
                 existing_promissory_note.updated_at = updated_data["updated_at"]
+
+
+            if not update_status_promissory_notes(
+            session_manager,
+            promissory_note_repository,
+            data["promissory_note_id"],
+            ):
+                logger.error(f"{ErrorMessage.UNEXPECTED_ERROR.value}")
+                return Err(ErrorMessage.UNEXPECTED_ERROR.value)     
 
             try:
 
@@ -354,12 +363,12 @@ def update_status_promissory_notes(session_manager, repository, promissory_note_
         if result:
             promissory_note_details, balance = result
             if balance is not None:
-                balance = float(balance)
-                if balance == promissory_note_details.amount:
+                balance = Decimal(balance)
+                if balance == Decimal(promissory_note_details.amount):
                     promissory_note_details.object_status_id = (
                         PromissoryNote.PENDIENTE.value
                     )
-                elif balance < promissory_note_details.amount and balance > 0:
+                elif balance < Decimal(promissory_note_details.amount) and balance > 0:
                     promissory_note_details.object_status_id = (
                         PromissoryNote.PARCIALMENTE.value
                     )
@@ -401,18 +410,16 @@ def validate_amount_to_relate(session_manager, promissory_note_repository, data)
         if new_balance < int(data["related_amount"]):
             return Err(ErrorMessage.AMOUNT_TO_RELATE_EXCEED.value)
 
-        promissory_note_invoice_related = promissory_note_repository.get_balance(
-            data["invoice_id"], "invoice"
-        )
-        invoice_payment, total_invoice = InvoiceBalanceRepository(
+        logger.debug(f"# Se valida el saldo de la Factura")        
+        total_paid_invoice = InvoiceBalanceRepository(
             session_manager.session
-        ).calc_invoice_balance(data["invoice_id"])
-        balance_invoice = invoice_payment - promissory_note_invoice_related
-        new_balance_invoice = balance_invoice + int(
-            old_data_invoice_promissory_note_related_amount
-        )
+        ).get_paid_invoice(data["invoice_id"])
 
-        if new_balance_invoice < int(data["related_amount"]):
+        balance = Decimal(total_paid_invoice) - Decimal(old_data_invoice_promissory_note_related_amount) 
+
+        balance_new = balance - (Decimal(data["related_amount"]) - old_data_invoice_promissory_note_related_amount)
+
+        if balance_new < 0:
             return Err(ErrorMessage.AMOUNT_TO_RELATE_EXCEED.value)
 
         return True, None
