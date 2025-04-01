@@ -1,3 +1,9 @@
+## 0.152.14 (2025-04-01)
+
+### Fix
+
+- **CU-86dwb3pee_INV-PNotes-Integration_SAMP**: Se corrige la función de actualización de Pagare
+
 ## 0.152.13 (2025-04-01)
 
 ### Fix
