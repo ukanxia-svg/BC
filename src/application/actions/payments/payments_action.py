@@ -6,6 +6,7 @@ from result import Ok, Err
 from application.actions.notifications.notificactions import (
     get_struct_config_notification,
     send_notification,
+    get_notification_portal_payments_invoices
 )
 from application.actions.promissory_note.promissory_note_action import (
     invoice_promissory_note_notification,
@@ -3018,9 +3019,7 @@ def generate_notification_portal_payment(data, context):
 
             logger.info(f"Payment-Invoice Data Mapping: {payment_invoice_data}")
             
-            notifications = get_struct_config_notification(
-                context["event"], session
-            )
+            notifications = get_notification_portal_payments_invoices(session)
             
             logger.info(f"Notifications: {notifications}")
 
