@@ -1,3 +1,9 @@
+## 0.152.16 (2025-04-02)
+
+### Fix
+
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se agrewga columna de cliente en la informacion de envio por correo
+
 ## 0.152.15 (2025-04-02)
 
 ### Fix
