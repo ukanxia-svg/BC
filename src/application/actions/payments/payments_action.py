@@ -3099,6 +3099,7 @@ def generate_payment_invoice_table_html(payment_invoice_data):
     <table border="1" style="border-collapse: collapse; width: 100%; font-size: 12px;">
         <thead>
             <tr>
+                <th>Cliente</th>
                 <th>Referencia SAP</th>
                 <th>Moneda</th>
                 <th>Monto</th>
@@ -3148,6 +3149,7 @@ def generate_payment_invoice_table_html(payment_invoice_data):
             if not pagarés:
                 html += f"""
                 <tr>
+                    <td>{customer_short_name}</td>
                     <td>{reference}</td>
                     <td>{moneda_payment}</td>
                     <td>{monto:,.2f}</td>

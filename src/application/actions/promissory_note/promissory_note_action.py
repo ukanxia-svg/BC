@@ -329,7 +329,6 @@ def promisory_note_delete(data, context):
                             ],
                             "relationship": data_domain_invoice_promissory_note,
                         }
-                        session_manager.session.rollback()
                         
                         return Ok(OkMessage.SUCCESSFUL_OPERATION.value)
 
