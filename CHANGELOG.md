@@ -1,3 +1,9 @@
+## 0.152.15 (2025-04-02)
+
+### Fix
+
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se agrega el dominio de evento para el envio de las notificaciones
+
 ## 0.152.14 (2025-04-01)
 
 ### Fix
