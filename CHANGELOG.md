@@ -1,3 +1,10 @@
+## 0.153.1 (2025-04-02)
+
+### Fix
+
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se corrige problema con la sesion en la carga del excel
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se corrige problema de duplicidad en informacion del envio de correo
+
 ## 0.153.0 (2025-04-02)
 
 ### Feat
