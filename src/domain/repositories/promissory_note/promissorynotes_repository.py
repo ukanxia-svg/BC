@@ -396,7 +396,7 @@ class PromissoryNoteRepository:
                 date_end = formattedStartEndDate("", _filterPromissory_note.date_end)
                 query = query.where(ePromissoryNote.record_date <= date_end)
             if _filterPromissory_note.object_status_id:
-                query.where(ePromissoryNote.object_status_id.in_([PromissoryNote.PENDIENTE.value,PromissoryNote.PARCIALMENTE.value]))
+                query = query.where(ePromissoryNote.object_status_id.in_([PromissoryNote.PENDIENTE.value,PromissoryNote.PARCIALMENTE.value]))
 
             query = query.order_by(ePromissoryNote.expiration_date, ePromissoryNote.consecutive)
 

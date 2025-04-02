@@ -1,3 +1,15 @@
+## 0.153.0 (2025-04-02)
+
+### Feat
+
+- Desaplicar pagare a facturas seleccionadas
+
+### Fix
+
+- correccion de merge desde dev
+- actualizacion de ds-protobus v 4.41.0
+- se agregan datos de paginacion a filter de pagares
+
 ## 0.152.17 (2025-04-02)
 
 ### Fix
