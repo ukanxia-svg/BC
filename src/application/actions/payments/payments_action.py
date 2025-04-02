@@ -2,6 +2,7 @@ from collections import defaultdict
 from decimal import Decimal
 import json
 import logging
+import traceback
 from result import Ok, Err
 from application.actions.notifications.notificactions import (
     get_struct_config_notification,
@@ -3068,19 +3069,25 @@ def generate_payment_invoice_notification(payment_invoice_data, structure, sessi
             "payment_invoice": html_table,
         }
 
-        for item in new_structure['content']:
-            key = item['key']
-            item['value'] = data_map.get(key, "---")
-            del item['key']
+        for i, item in enumerate(new_structure.get('content', [])):
+            try:
+                key = item.get('key')
+                item['value'] = data_map.get(key, "---")
+                item.pop('key', None)
+            except Exception as e:
+                logger.error(f"[{i}] Error procesando item de content: {e}")
+                logger.error(traceback.format_exc()) 
 
         new_structure = {'notification_data': replace_to_str(new_structure)}
 
         logger.info(f"Nueva Estructura: {new_structure}")
 
-        send_notification(new_structure, event)
+        result = send_notification(new_structure, event)
+        logger.info(f"Resultado envío notificación: {result}")
 
     except Exception as e:
         logger.error(f"generate_payment_invoice_notification: {e}")
+        logger.error(traceback.format_exc())
 
 def generate_payment_invoice_table_html(payment_invoice_data):
     data = payment_invoice_data.get("data", {})
