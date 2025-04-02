@@ -271,7 +271,7 @@ def selected_promisory_note_delete(data, context, session_manager):
 
             DOMAIN_EVENTS[context["event"]][0]["data"] = {
                 "promissory_notes": [replace_to_str(data_domain_promissory_note)],
-                "relationship": data_domain_invoice_promissory_note,
+                "relationship": data_domain_invoice_promissory_note
             }
 
     except Exception as e:
