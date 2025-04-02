@@ -3130,23 +3130,46 @@ def generate_payment_invoice_table_html(payment_invoice_data):
             promissory_by_folio[folio] = []
         promissory_by_folio[folio].append(promissory)
 
-    for payment in payments:
+    for payment, invoice in zip(payments, invoices):
         reference = payment.get("reference_bankfeed", "---")
         moneda_payment = payment.get("moneda_payment", "---")
         monto = payment.get("total_amount", 0)
         fecha_pago = payment.get("payment_date", "---")
         tipo_cambio = payment.get("exchange_rate", 1)
 
-        for invoice in invoices:
-            folio = invoice.get("folio", "---")
-            contrato = invoice.get("contract_short_name", "---")
-            moneda_factura = invoice.get("moneda_invoice", "---")
-            monto_factura = invoice.get("total_amount", 0)
-            fecha_factura = invoice.get("invoice_date", "---")
+        folio = invoice.get("folio", "---")
+        contrato = invoice.get("contract_short_name", "---")
+        moneda_factura = invoice.get("moneda_invoice", "---")
+        monto_factura = invoice.get("total_amount", 0)
+        fecha_factura = invoice.get("invoice_date", "---")
 
-            pagarés = promissory_by_folio.get(folio, [])
+        pagarés = promissory_by_folio.get(folio, [])
 
-            if not pagarés:
+        if not pagarés:
+            html += f"""
+            <tr>
+                <td>{customer_short_name}</td>
+                <td>{reference}</td>
+                <td>{moneda_payment}</td>
+                <td>{monto:,.2f}</td>
+                <td>{fecha_pago}</td>
+                <td>{folio}</td>
+                <td>{contrato}</td>
+                <td>{moneda_factura}</td>
+                <td>{tipo_cambio}</td>
+                <td>{monto_factura:,.2f}</td>
+                <td>{fecha_pago}</td>
+                <td>{fecha_factura}</td>
+                <td>---</td>
+                <td>---</td>
+                <td>---</td>
+            </tr>
+            """
+        else:
+            for pagare in pagarés:
+                tipo_pagare = pagare.get("promissory_note_type", "---")
+                monto_pagare = pagare.get("related_amount", 0)
+                documento = "DOC-001"
                 html += f"""
                 <tr>
                     <td>{customer_short_name}</td>
@@ -3161,34 +3184,11 @@ def generate_payment_invoice_table_html(payment_invoice_data):
                     <td>{monto_factura:,.2f}</td>
                     <td>{fecha_pago}</td>
                     <td>{fecha_factura}</td>
-                    <td>---</td>
-                    <td>---</td>
-                    <td>---</td>
+                    <td>{tipo_pagare}</td>
+                    <td>{documento}</td>
+                    <td>{monto_pagare:,.2f}</td>
                 </tr>
                 """
-            else:
-                for pagare in pagarés:
-                    tipo_pagare = pagare.get("promissory_note_type", "---")
-                    monto_pagare = pagare.get("related_amount", 0)
-                    documento = "DOC-001" 
-                    html += f"""
-                    <tr>
-                        <td>{reference}</td>
-                        <td>{moneda_payment}</td>
-                        <td>{monto:,.2f}</td>
-                        <td>{fecha_pago}</td>
-                        <td>{folio}</td>
-                        <td>{contrato}</td>
-                        <td>{moneda_factura}</td>
-                        <td>{tipo_cambio}</td>
-                        <td>{monto_factura:,.2f}</td>
-                        <td>{fecha_pago}</td>
-                        <td>{fecha_factura}</td>
-                        <td>{tipo_pagare}</td>
-                        <td>{documento}</td>
-                        <td>{monto_pagare:,.2f}</td>
-                    </tr>
-                    """
 
     html += """
         </tbody>
