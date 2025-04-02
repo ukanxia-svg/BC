@@ -2,10 +2,12 @@ from collections import defaultdict
 from decimal import Decimal
 import json
 import logging
+import traceback
 from result import Ok, Err
 from application.actions.notifications.notificactions import (
     get_struct_config_notification,
     send_notification,
+    get_notification_portal_payments_invoices
 )
 from application.actions.promissory_note.promissory_note_action import (
     invoice_promissory_note_notification,
@@ -3018,9 +3020,7 @@ def generate_notification_portal_payment(data, context):
 
             logger.info(f"Payment-Invoice Data Mapping: {payment_invoice_data}")
             
-            notifications = get_struct_config_notification(
-                context["event"], session
-            )
+            notifications = get_notification_portal_payments_invoices(session)
             
             logger.info(f"Notifications: {notifications}")
 
@@ -3052,34 +3052,42 @@ def generate_notification_portal_payment(data, context):
 def generate_payment_invoice_notification(payment_invoice_data, structure, session, event):
     try:
         new_structure = structure.copy()
-        
+
         html_table = generate_payment_invoice_table_html(payment_invoice_data)
-        
+
         logger.info(f"generate_payment_invoice_notification: {html_table}")
 
         del new_structure['name']
         new_structure['notification_id'] = str(uuid7())
-        
+
         logger.info(f"generate_payment_invoice_notification_uuid: {new_structure}")
 
-        for item in new_structure['content']:
-            key = item['key']
+        data_map = {
+            "customer_name": payment_invoice_data["data"].get("customer_name", "---"),
+            "short_name": payment_invoice_data["data"].get("customer_short_name", "---"),
+            "total_amount": f"{sum(p.get('total_amount', 0) for p in payment_invoice_data['data'].get('payments', [])):,.2f}",
+            "payment_invoice": html_table,
+        }
 
-            if key == "payment_invoice": 
-                item['value'] = html_table
-            else:
-                item['value'] = "---"
-
-            del item['key'] 
+        for i, item in enumerate(new_structure.get('content', [])):
+            try:
+                key = item.get('key')
+                item['value'] = data_map.get(key, "---")
+                item.pop('key', None)
+            except Exception as e:
+                logger.error(f"[{i}] Error procesando item de content: {e}")
+                logger.error(traceback.format_exc()) 
 
         new_structure = {'notification_data': replace_to_str(new_structure)}
-        
+
         logger.info(f"Nueva Estructura: {new_structure}")
 
-        send_notification(new_structure, event)
+        result = send_notification(new_structure, event)
+        logger.info(f"Resultado envío notificación: {result}")
 
     except Exception as e:
         logger.error(f"generate_payment_invoice_notification: {e}")
+        logger.error(traceback.format_exc())
 
 def generate_payment_invoice_table_html(payment_invoice_data):
     data = payment_invoice_data.get("data", {})

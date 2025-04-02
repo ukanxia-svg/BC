@@ -1,3 +1,27 @@
+## 0.152.15 (2025-04-02)
+
+### Fix
+
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se agrega el dominio de evento para el envio de las notificaciones
+
+## 0.152.14 (2025-04-01)
+
+### Fix
+
+- **CU-86dwb3pee_INV-PNotes-Integration_SAMP**: Se corrige la función de actualización de Pagare
+
+## 0.152.13 (2025-04-01)
+
+### Fix
+
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se agrega cambio para corregir el error de envio por correo en la notificacion
+
+## 0.152.12 (2025-04-01)
+
+### Fix
+
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se corrige configuracion para el portal de pagos
+
 ## 0.152.11 (2025-03-31)
 
 ### Fix
