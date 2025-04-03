@@ -415,7 +415,7 @@ def create_data_set_send(
                     traslado_ieps_body = TrasladoCreditNote(
                         tasa_cuota=str(ieps_entity.tax_number),
                         base=f"{Decimal(detail.get('subtotal')):.2f}",
-                        importe=f'{Decimal(detail.get("ieps_amount")):.2f}',
+                        importe=str(round_up_totals(safe_decimal(detail.get("ieps_amount")))),
                         factor="Tasa",
                         impuesto="003",
                         codigo_multiple="TrasladoConcepto"
@@ -540,6 +540,11 @@ def create_data_set_send(
 
         serie_id = credit_note.cat_serie_id
         serie_entity = repository.get_data_by_id(CatSeries, serie_id)
+        rfc = credit_note_fixed_data.get("rfc")
+        company_id = credit_note.company_id
+        subsidiary_id = credit_note.subsidiary_id
+        zip_code_company = company_entity.zip_code
+        cp = credit_note_fixed_data.get("zip_code")
         
         header_data = {
             "total": f"{Decimal(credit_note.total):.2f}",
@@ -556,10 +561,12 @@ def create_data_set_send(
             "serie": serie_entity.short_name,
             "regimen_fiscal_emisor": regimen_fiscal_entity_company.regimenfiscal_sat,
             "domicilio_fiscal_receptor":replace_none(get_zipcode(subsidiary_repository,
-                                                               credit_note_fixed_data.get("rfc"), company_ids,
-                                                               credit_note.company_id,
-                                                               credit_note.subsidiary_id,
-                                                               credit_note_fixed_data.get("zip_code"))),
+                                                                    rfc, 
+                                                                    company_id,
+                                                                    subsidiary_id,
+                                                                    zip_code_company,
+                                                                    cp
+                                                               )),
             "lugar_expedicion": company_entity.zip_code,
             "num_cta_pago": "",
             "ri": company_entity.ri,
