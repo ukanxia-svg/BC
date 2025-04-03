@@ -157,3 +157,49 @@ def send_notification(structure_notification, event):
     except Exception as e:
         logger.error(f"send_notification: {e}")
         return Err(f"{ErrorMessage.UNEXPECTED_ERROR}: {e}")
+    
+    
+def get_notification_portal_payments_invoices(session):
+    try:
+        notifications_struct = []
+
+        if isinstance(session, SessionManager):
+            session = session.session
+
+        notification_event_results = BaseRepository(NotificationEvent, session).search(
+            "billing-collect.notification-identified-payments.create.in", "event"
+        )
+
+        for event in notification_event_results:
+            if event.name != "application_portal_payments_invoices":
+                continue 
+
+            config = BaseRepository(NotificationConfig, session).get_by_id(event.config_id, "config_id")
+            if not config:
+                continue
+
+            template_contents = BaseRepository(TemplateContent, session).search(config.template_id, "template_id")
+
+            content_list = []
+            for template in template_contents:
+                content_list.append({
+                    "notification_content_id": uuid7(),
+                    "template_content_id": template.template_content_id,
+                    "key": template.key
+                })
+
+            notifications_struct.append({
+                "name": event.name,
+                "notification_id": '',
+                "domain_id": config.domain_id,
+                "distribution_list_id": config.distribution_list_id,
+                "account_id": config.account_id,
+                "template_id": config.template_id,
+                "content": content_list
+            })
+
+        return notifications_struct
+
+    except Exception as e:
+        logger.error(f"get_notification_portal_payments_invoices: {e}")
+        return Err(f"get_notification_portal_payments_invoices: {e}")

@@ -1,3 +1,4 @@
+from decimal import Decimal
 import logging
 from result import Err, Ok
 from uuid_extensions import uuid7
@@ -210,11 +211,81 @@ def process_invoice_promissory_note(data, session_manager, context):
         logger.error(f"{ErrorMessage.UNEXPECTED_ERROR.value}: {e}")
         return Err(ErrorMessage.UNEXPECTED_ERROR.value)
 
+def selected_promisory_note_delete(data, context, session_manager):
+    try:
+        invoice_promissory_notes = data["invoice_promissory_notes"]
+        promissory_note_id = invoice_promissory_notes[0]["promissory_note_id"]
+
+        promissory_note_repository = PromissoryNoteRepository(session_manager)
+        invoice_promissory_note_repository = InvoicePromissoryNoteRepository(session_manager)
+
+        data_domain_invoice_promissory_note = []
+
+        total_returned_amount = Decimal(0)
+
+        for invoice in invoice_promissory_notes:
+            invoice_id = invoice["invoice_id"]
+            existing_promissory_note = invoice_promissory_note_repository.get_invoice_promissory_note_once(
+                invoice_id, promissory_note_id
+            )
+
+            if existing_promissory_note:
+                total_returned_amount += existing_promissory_note.related_amount
+
+                promissory_note_repository.promissory_note_delete(existing_promissory_note)
+                data_domain_invoice_promissory_note.append(replace_to_str(existing_promissory_note.model_dump()))
+
+        if not data_domain_invoice_promissory_note:
+            return Err(ErrorMessage.PROMISSORY_NOTE_LIST.value)
+
+        related_amount = promissory_note_repository.get_balance(
+            promissory_note_id, "promissory_note"
+        )
+        if related_amount:
+            promissory_note_details, balance = related_amount
+            if balance is not None:
+                promissory_note_details.updated_by = context["email"]
+                promissory_note_details.updated_at = pendulum.now(tz=TZ)
+
+            if balance is None or promissory_note_details.amount == balance:
+                promissory_note_details.object_status_id = PromissoryNote.PENDIENTE.value
+            elif balance < promissory_note_details.amount and balance > 0:
+                promissory_note_details.object_status_id = PromissoryNote.PARCIALMENTE.value
+            elif balance == 0:
+                promissory_note_details.object_status_id = PromissoryNote.TOTALMENTE.value
+
+            promissory_note_repository.invoice_promissory_note_update(
+                promissory_note_repository.get_promissory_note_by_id(
+                    promissory_note_id
+                ),
+                promissory_note_details)
+
+            data_promissory_note = InvoicePromissoryNoteRepository(session_manager.session).get_promissory_note_id(
+                promissory_note_details.promissory_note_id
+            )
+
+            data_domain_promissory_note = {
+                "promissory_note_id": data_promissory_note.promissory_note_id,
+                "object_status_id": data_promissory_note.object_status_id,
+            }
+
+            DOMAIN_EVENTS[context["event"]][0]["data"] = {
+                "promissory_notes": [replace_to_str(data_domain_promissory_note)],
+                "relationship": data_domain_invoice_promissory_note
+            }
+
+    except Exception as e:
+        logger.error(f"selected_promisory_note_delete: {e}")
+        return Err(ErrorMessage.UNEXPECTED_ERROR.value)
+    return Ok(OkMessage.SUCCESSFUL_OPERATION.value)
 
 @register_action("billing-collect.invoice-promissory-note.delete.in")
 def promisory_note_delete(data, context):
     try:
         with SessionManager() as session_manager:
+            if data.get("invoice_promissory_notes", None):
+                return selected_promisory_note_delete(data, context, session_manager)
+
             promissory_note_id = data["promissory_note_id"]
 
             promissory_note_repository = PromissoryNoteRepository(session_manager)
@@ -258,7 +329,7 @@ def promisory_note_delete(data, context):
                             ],
                             "relationship": data_domain_invoice_promissory_note,
                         }
-
+                        
                         return Ok(OkMessage.SUCCESSFUL_OPERATION.value)
 
             return Err(ErrorMessage.PROMISSORY_NOTE_LIST.value)
@@ -272,7 +343,6 @@ def promisory_note_delete(data, context):
 def invoice_promissory_note_update(data, context):
     try:
         with SessionManager() as session_manager:
-            print("-----------------------------")
             promissory_note_repository = PromissoryNoteRepository(session_manager)
             existing_promissory_note = (
                 promissory_note_repository.promissory_get_by_invoice_promissory(
@@ -301,14 +371,22 @@ def invoice_promissory_note_update(data, context):
                 "updated_by": context["email"],
                 "updated_at": pendulum.now(tz=TZ),
             }
+
             if "related_amount" in updated_data:
-                existing_promissory_note.related_amount = float(
-                    updated_data["related_amount"]
-                )
+                existing_promissory_note.related_amount = round(Decimal(updated_data["related_amount"]),2)
             if "updated_by" in updated_data:
                 existing_promissory_note.updated_by = updated_data["updated_by"]
             if "updated_at" in updated_data:
                 existing_promissory_note.updated_at = updated_data["updated_at"]
+
+
+            if not update_status_promissory_notes(
+            session_manager,
+            promissory_note_repository,
+            data["promissory_note_id"],
+            ):
+                logger.error(f"{ErrorMessage.UNEXPECTED_ERROR.value}")
+                return Err(ErrorMessage.UNEXPECTED_ERROR.value)     
 
             try:
 
@@ -354,12 +432,12 @@ def update_status_promissory_notes(session_manager, repository, promissory_note_
         if result:
             promissory_note_details, balance = result
             if balance is not None:
-                balance = float(balance)
-                if balance == promissory_note_details.amount:
+                balance = Decimal(balance)
+                if balance == Decimal(promissory_note_details.amount):
                     promissory_note_details.object_status_id = (
                         PromissoryNote.PENDIENTE.value
                     )
-                elif balance < promissory_note_details.amount and balance > 0:
+                elif balance < Decimal(promissory_note_details.amount) and balance > 0:
                     promissory_note_details.object_status_id = (
                         PromissoryNote.PARCIALMENTE.value
                     )
@@ -401,18 +479,16 @@ def validate_amount_to_relate(session_manager, promissory_note_repository, data)
         if new_balance < int(data["related_amount"]):
             return Err(ErrorMessage.AMOUNT_TO_RELATE_EXCEED.value)
 
-        promissory_note_invoice_related = promissory_note_repository.get_balance(
-            data["invoice_id"], "invoice"
-        )
-        invoice_payment, total_invoice = InvoiceBalanceRepository(
+        logger.debug(f"# Se valida el saldo de la Factura")        
+        total_paid_invoice = InvoiceBalanceRepository(
             session_manager.session
-        ).calc_invoice_balance(data["invoice_id"])
-        balance_invoice = invoice_payment - promissory_note_invoice_related
-        new_balance_invoice = balance_invoice + int(
-            old_data_invoice_promissory_note_related_amount
-        )
+        ).get_paid_invoice(data["invoice_id"])
 
-        if new_balance_invoice < int(data["related_amount"]):
+        balance = Decimal(total_paid_invoice) - Decimal(old_data_invoice_promissory_note_related_amount) 
+
+        balance_new = balance - (Decimal(data["related_amount"]) - old_data_invoice_promissory_note_related_amount)
+
+        if balance_new < 0:
             return Err(ErrorMessage.AMOUNT_TO_RELATE_EXCEED.value)
 
         return True, None

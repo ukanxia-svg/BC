@@ -2,10 +2,12 @@ from collections import defaultdict
 from decimal import Decimal
 import json
 import logging
+import traceback
 from result import Ok, Err
 from application.actions.notifications.notificactions import (
     get_struct_config_notification,
     send_notification,
+    get_notification_portal_payments_invoices
 )
 from application.actions.promissory_note.promissory_note_action import (
     invoice_promissory_note_notification,
@@ -2831,83 +2833,81 @@ def fill_domain_bank_deposit(data):
 @register_action("billing-collect.identified-payments.create.in")
 def create_identified_payments(data, context):
     try:
-        session = SessionManager().session
-        session_manager = SessionManager()
+        with SessionManager() as session_manager:
+            session = session_manager.session
+            with session.begin():
+                identified_payments = IdentifiedPaymentsRepository(session)
+                customers_repo = CustomerRepository(session_manager)
 
-        with session.begin():
-            identified_payments = IdentifiedPaymentsRepository(session)
-            customers_repo = CustomerRepository(session_manager)
+                identified_payments_list = data.get("identified_payments") or data.get("idenfied_payments", [])
 
-            identified_payments_list = data.get("identified_payments") or data.get("idenfied_payments", [])
+                if not isinstance(identified_payments_list, list):
+                    return Err(ErrorMessage.FORMAT_IDENTIFIED_PAYMENT.value)
 
-            if not isinstance(identified_payments_list, list):
-                return Err(ErrorMessage.FORMAT_IDENTIFIED_PAYMENT.value)
+                created_by = context.get("email")
 
-            created_by = context.get("email")
+                for payment in identified_payments_list:
+                    customer_short_name = payment.get("customer_short_name", "").strip()
+                    customer = customers_repo.exist_customer_by_short_name(customer_short_name)
 
-            for payment in identified_payments_list:
-                customer_short_name = payment.get("customer_short_name", "").strip()
-                customer = customers_repo.exist_customer_by_short_name(customer_short_name)
+                    if not customer:
+                        return Err(f"Cliente con short_name '{customer_short_name}' no se encuentra en la base de datos.")
 
-                if not customer:
-                    return Err(f"Cliente con short_name '{customer_short_name}' no se encuentra en la base de datos.")
+                    payment["created_by"] = created_by
+                    payment["updated_by"] = created_by
 
-                payment["created_by"] = created_by
-                payment["updated_by"] = created_by
+                matched_payments = identified_payments.exist_identified_payment_in_payment_sap(identified_payments_list)
+                matched_dict = {p.get("reference", "").strip().lower(): p.get("payment_id") for p in matched_payments}
+                matched_refs = set(matched_dict.keys())
 
-            matched_payments = identified_payments.exist_identified_payment_in_payment_sap(identified_payments_list)
-            matched_dict = {p.get("reference", "").strip().lower(): p.get("payment_id") for p in matched_payments}
-            matched_refs = set(matched_dict.keys())
+                already_related_ids = identified_payments.get_related_payment_ids()
+                used_payment_ids = set()
 
-            already_related_ids = identified_payments.get_related_payment_ids()
-            
-            used_payment_ids = set()
+                for payment in identified_payments_list:
+                    reference = (payment.get("reference") or "").strip().lower()
+                    payment_id = matched_dict.get(reference)
 
-            for payment in identified_payments_list:
-                reference = (payment.get("reference") or "").strip().lower()
-                payment_id = matched_dict.get(reference)
+                    if (
+                        payment_id
+                        and payment_id not in already_related_ids
+                        and payment_id not in used_payment_ids
+                    ):
+                        payment["payment_id"] = payment_id
+                        used_payment_ids.add(payment_id)
 
-                if (
-                    payment_id
-                    and payment_id not in already_related_ids
-                    and payment_id not in used_payment_ids
-                ):
-                    payment["payment_id"] = payment_id
-                    used_payment_ids.add(payment_id) 
+                to_insert = [
+                    p for p in identified_payments_list
+                    if not p.get("payment_id") or p.get("payment_id") not in already_related_ids
+                ]
 
-            to_insert = [
-                p for p in identified_payments_list
-                if not p.get("payment_id") or p.get("payment_id") not in already_related_ids
-            ]
+                already_related = [
+                    p for p in identified_payments_list
+                    if p.get("payment_id") and p.get("payment_id") in already_related_ids
+                ]
 
-            already_related = [
-                p for p in identified_payments_list
-                if p.get("payment_id") and p.get("payment_id") in already_related_ids
-            ]
+                unmatched = [
+                    p for p in identified_payments_list
+                    if (p.get("reference") or "").strip().lower() not in matched_refs
+                ]
 
-            unmatched = [
-                p for p in identified_payments_list
-                if (p.get("reference") or "").strip().lower() not in matched_refs
-            ]
+                if to_insert:
+                    identified_payments.add_identified_payment({"identified_payments": to_insert})
 
-            if to_insert:
-                identified_payments.add_identified_payment({"identified_payments": to_insert})
+                    related = [p for p in to_insert if p.get("payment_id")]
+                    if related:
+                        identified_payments.create_relationship_payment_with_customer(related)
 
-                related = [p for p in to_insert if p.get("payment_id")]
-                if related:
-                    identified_payments.create_relationship_payment_with_customer(related)
+                response = {
+                    "status": OkMessage.SUCCESSFUL_OPERATION.name,
+                    "inserted_count": len(to_insert),
+                    "inserted_references": [p.get("reference") for p in to_insert],
+                    "already_related_count": len(already_related),
+                    "already_related_references": [p.get("reference") for p in already_related],
+                    "unmatched_count": len(unmatched),
+                    "unmatched_references": [p.get("reference") for p in unmatched]
+                }
 
-            response = {
-                "status": OkMessage.SUCCESSFUL_OPERATION.name,
-                "inserted_count": len(to_insert),
-                "inserted_references": [p.get("reference") for p in to_insert],
-                "already_related_count": len(already_related),
-                "already_related_references": [p.get("reference") for p in already_related],
-                "unmatched_count": len(unmatched),
-                "unmatched_references": [p.get("reference") for p in unmatched]
-            }
-
-            return Ok(response)
+                return Ok(response)
 
     except Exception as e:
         return Err(f"{e}")
@@ -3018,9 +3018,7 @@ def generate_notification_portal_payment(data, context):
 
             logger.info(f"Payment-Invoice Data Mapping: {payment_invoice_data}")
             
-            notifications = get_struct_config_notification(
-                context["event"], session
-            )
+            notifications = get_notification_portal_payments_invoices(session)
             
             logger.info(f"Notifications: {notifications}")
 
@@ -3052,34 +3050,42 @@ def generate_notification_portal_payment(data, context):
 def generate_payment_invoice_notification(payment_invoice_data, structure, session, event):
     try:
         new_structure = structure.copy()
-        
+
         html_table = generate_payment_invoice_table_html(payment_invoice_data)
-        
+
         logger.info(f"generate_payment_invoice_notification: {html_table}")
 
         del new_structure['name']
         new_structure['notification_id'] = str(uuid7())
-        
+
         logger.info(f"generate_payment_invoice_notification_uuid: {new_structure}")
 
-        for item in new_structure['content']:
-            key = item['key']
+        data_map = {
+            "customer_name": payment_invoice_data["data"].get("customer_name", "---"),
+            "short_name": payment_invoice_data["data"].get("customer_short_name", "---"),
+            "total_amount": f"{sum(p.get('total_amount', 0) for p in payment_invoice_data['data'].get('payments', [])):,.2f}",
+            "payment_invoice": html_table,
+        }
 
-            if key == "payment_invoice": 
-                item['value'] = html_table
-            else:
-                item['value'] = "---"
-
-            del item['key'] 
+        for i, item in enumerate(new_structure.get('content', [])):
+            try:
+                key = item.get('key')
+                item['value'] = data_map.get(key, "---")
+                item.pop('key', None)
+            except Exception as e:
+                logger.error(f"[{i}] Error procesando item de content: {e}")
+                logger.error(traceback.format_exc()) 
 
         new_structure = {'notification_data': replace_to_str(new_structure)}
-        
+
         logger.info(f"Nueva Estructura: {new_structure}")
 
-        send_notification(new_structure, event)
+        result = send_notification(new_structure, event)
+        logger.info(f"Resultado envío notificación: {result}")
 
     except Exception as e:
         logger.error(f"generate_payment_invoice_notification: {e}")
+        logger.error(traceback.format_exc())
 
 def generate_payment_invoice_table_html(payment_invoice_data):
     data = payment_invoice_data.get("data", {})
@@ -3091,6 +3097,7 @@ def generate_payment_invoice_table_html(payment_invoice_data):
     <table border="1" style="border-collapse: collapse; width: 100%; font-size: 12px;">
         <thead>
             <tr>
+                <th>Cliente</th>
                 <th>Referencia SAP</th>
                 <th>Moneda</th>
                 <th>Monto</th>
@@ -3121,25 +3128,49 @@ def generate_payment_invoice_table_html(payment_invoice_data):
             promissory_by_folio[folio] = []
         promissory_by_folio[folio].append(promissory)
 
-    for payment in payments:
+    for payment, invoice in zip(payments, invoices):
         reference = payment.get("reference_bankfeed", "---")
         moneda_payment = payment.get("moneda_payment", "---")
         monto = payment.get("total_amount", 0)
         fecha_pago = payment.get("payment_date", "---")
         tipo_cambio = payment.get("exchange_rate", 1)
 
-        for invoice in invoices:
-            folio = invoice.get("folio", "---")
-            contrato = invoice.get("contract_short_name", "---")
-            moneda_factura = invoice.get("moneda_invoice", "---")
-            monto_factura = invoice.get("total_amount", 0)
-            fecha_factura = invoice.get("invoice_date", "---")
+        folio = invoice.get("folio", "---")
+        contrato = invoice.get("contract_short_name", "---")
+        moneda_factura = invoice.get("moneda_invoice", "---")
+        monto_factura = invoice.get("total_amount", 0)
+        fecha_factura = invoice.get("invoice_date", "---")
 
-            pagarés = promissory_by_folio.get(folio, [])
+        pagarés = promissory_by_folio.get(folio, [])
 
-            if not pagarés:
+        if not pagarés:
+            html += f"""
+            <tr>
+                <td>{customer_short_name}</td>
+                <td>{reference}</td>
+                <td>{moneda_payment}</td>
+                <td>{monto:,.2f}</td>
+                <td>{fecha_pago}</td>
+                <td>{folio}</td>
+                <td>{contrato}</td>
+                <td>{moneda_factura}</td>
+                <td>{tipo_cambio}</td>
+                <td>{monto_factura:,.2f}</td>
+                <td>{fecha_pago}</td>
+                <td>{fecha_factura}</td>
+                <td>---</td>
+                <td>---</td>
+                <td>---</td>
+            </tr>
+            """
+        else:
+            for pagare in pagarés:
+                tipo_pagare = pagare.get("promissory_note_type", "---")
+                monto_pagare = pagare.get("related_amount", 0)
+                documento = "DOC-001"
                 html += f"""
                 <tr>
+                    <td>{customer_short_name}</td>
                     <td>{reference}</td>
                     <td>{moneda_payment}</td>
                     <td>{monto:,.2f}</td>
@@ -3151,34 +3182,11 @@ def generate_payment_invoice_table_html(payment_invoice_data):
                     <td>{monto_factura:,.2f}</td>
                     <td>{fecha_pago}</td>
                     <td>{fecha_factura}</td>
-                    <td>---</td>
-                    <td>---</td>
-                    <td>---</td>
+                    <td>{tipo_pagare}</td>
+                    <td>{documento}</td>
+                    <td>{monto_pagare:,.2f}</td>
                 </tr>
                 """
-            else:
-                for pagare in pagarés:
-                    tipo_pagare = pagare.get("promissory_note_type", "---")
-                    monto_pagare = pagare.get("related_amount", 0)
-                    documento = "DOC-001" 
-                    html += f"""
-                    <tr>
-                        <td>{reference}</td>
-                        <td>{moneda_payment}</td>
-                        <td>{monto:,.2f}</td>
-                        <td>{fecha_pago}</td>
-                        <td>{folio}</td>
-                        <td>{contrato}</td>
-                        <td>{moneda_factura}</td>
-                        <td>{tipo_cambio}</td>
-                        <td>{monto_factura:,.2f}</td>
-                        <td>{fecha_pago}</td>
-                        <td>{fecha_factura}</td>
-                        <td>{tipo_pagare}</td>
-                        <td>{documento}</td>
-                        <td>{monto_pagare:,.2f}</td>
-                    </tr>
-                    """
 
     html += """
         </tbody>

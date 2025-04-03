@@ -1,3 +1,58 @@
+## 0.153.1 (2025-04-02)
+
+### Fix
+
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se corrige problema con la sesion en la carga del excel
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se corrige problema de duplicidad en informacion del envio de correo
+
+## 0.153.0 (2025-04-02)
+
+### Feat
+
+- Desaplicar pagare a facturas seleccionadas
+
+### Fix
+
+- correccion de merge desde dev
+- actualizacion de ds-protobus v 4.41.0
+- se agregan datos de paginacion a filter de pagares
+
+## 0.152.17 (2025-04-02)
+
+### Fix
+
+- Actualización de la imagen de python a 3.13. Se actualizan las versiones en requirements.txt
+
+## 0.152.16 (2025-04-02)
+
+### Fix
+
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se agrewga columna de cliente en la informacion de envio por correo
+
+## 0.152.15 (2025-04-02)
+
+### Fix
+
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se agrega el dominio de evento para el envio de las notificaciones
+
+## 0.152.14 (2025-04-01)
+
+### Fix
+
+- **CU-86dwb3pee_INV-PNotes-Integration_SAMP**: Se corrige la función de actualización de Pagare
+
+## 0.152.13 (2025-04-01)
+
+### Fix
+
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se agrega cambio para corregir el error de envio por correo en la notificacion
+
+## 0.152.12 (2025-04-01)
+
+### Fix
+
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se corrige configuracion para el portal de pagos
+
 ## 0.152.11 (2025-03-31)
 
 ### Fix
