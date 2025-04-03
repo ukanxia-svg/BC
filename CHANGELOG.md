@@ -1,3 +1,9 @@
+## 0.153.2 (2025-04-03)
+
+### Fix
+
+- se corrige bug addenda al enviar none como strig
+
 ## 0.153.1 (2025-04-02)
 
 ### Fix
