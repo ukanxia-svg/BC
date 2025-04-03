@@ -1,3 +1,9 @@
+## 0.153.3 (2025-04-03)
+
+### Fix
+
+- **ieps**: importe de body se cambia para que de bien los decimales con IEPS
+
 ## 0.153.2 (2025-04-03)
 
 ### Fix
