@@ -3086,6 +3086,68 @@ def generate_payment_invoice_notification(payment_invoice_data, structure, sessi
     except Exception as e:
         logger.error(f"generate_payment_invoice_notification: {e}")
         logger.error(traceback.format_exc())
+        
+def build_html_row(payment, invoice, promissory_by_folio, customer_short_name):
+    reference = payment.get("reference_bankfeed", "---")
+    moneda_payment = payment.get("moneda_payment", "---")
+    monto = payment.get("total_amount", 0)
+    fecha_pago = payment.get("payment_date", "---")
+    tipo_cambio = payment.get("exchange_rate", 1)
+
+    folio = invoice.get("folio", "---")
+    contrato = invoice.get("contract_short_name", "---")
+    moneda_factura = invoice.get("moneda_invoice", "---")
+    monto_factura = invoice.get("total_amount", 0)
+    fecha_factura = invoice.get("invoice_date", "---")
+
+    pagarés = promissory_by_folio.get(folio, [])
+
+    if not pagarés:
+        return f"""
+        <tr>
+            <td>{customer_short_name}</td>
+            <td>{reference}</td>
+            <td>{moneda_payment}</td>
+            <td>{monto:,.2f}</td>
+            <td>{fecha_pago}</td>
+            <td>{folio}</td>
+            <td>{contrato}</td>
+            <td>{moneda_factura}</td>
+            <td>{tipo_cambio}</td>
+            <td>{monto_factura:,.2f}</td>
+            <td>{fecha_pago}</td>
+            <td>{fecha_factura}</td>
+            <td>---</td>
+            <td>---</td>
+            <td>---</td>
+        </tr>
+        """
+    else:
+        html_rows = ""
+        for pagare in pagarés:
+            tipo_pagare = pagare.get("promissory_note_type", "---")
+            monto_pagare = pagare.get("related_amount", 0)
+            documento = "DOC-001"
+            html_rows += f"""
+            <tr>
+                <td>{customer_short_name}</td>
+                <td>{reference}</td>
+                <td>{moneda_payment}</td>
+                <td>{monto:,.2f}</td>
+                <td>{fecha_pago}</td>
+                <td>{folio}</td>
+                <td>{contrato}</td>
+                <td>{moneda_factura}</td>
+                <td>{tipo_cambio}</td>
+                <td>{monto_factura:,.2f}</td>
+                <td>{fecha_pago}</td>
+                <td>{fecha_factura}</td>
+                <td>{tipo_pagare}</td>
+                <td>{documento}</td>
+                <td>{monto_pagare:,.2f}</td>
+            </tr>
+            """
+        return html_rows
 
 def generate_payment_invoice_table_html(payment_invoice_data):
     data = payment_invoice_data.get("data", {})
@@ -3128,65 +3190,13 @@ def generate_payment_invoice_table_html(payment_invoice_data):
             promissory_by_folio[folio] = []
         promissory_by_folio[folio].append(promissory)
 
-    for payment, invoice in zip(payments, invoices):
-        reference = payment.get("reference_bankfeed", "---")
-        moneda_payment = payment.get("moneda_payment", "---")
-        monto = payment.get("total_amount", 0)
-        fecha_pago = payment.get("payment_date", "---")
-        tipo_cambio = payment.get("exchange_rate", 1)
-
-        folio = invoice.get("folio", "---")
-        contrato = invoice.get("contract_short_name", "---")
-        moneda_factura = invoice.get("moneda_invoice", "---")
-        monto_factura = invoice.get("total_amount", 0)
-        fecha_factura = invoice.get("invoice_date", "---")
-
-        pagarés = promissory_by_folio.get(folio, [])
-
-        if not pagarés:
-            html += f"""
-            <tr>
-                <td>{customer_short_name}</td>
-                <td>{reference}</td>
-                <td>{moneda_payment}</td>
-                <td>{monto:,.2f}</td>
-                <td>{fecha_pago}</td>
-                <td>{folio}</td>
-                <td>{contrato}</td>
-                <td>{moneda_factura}</td>
-                <td>{tipo_cambio}</td>
-                <td>{monto_factura:,.2f}</td>
-                <td>{fecha_pago}</td>
-                <td>{fecha_factura}</td>
-                <td>---</td>
-                <td>---</td>
-                <td>---</td>
-            </tr>
-            """
-        else:
-            for pagare in pagarés:
-                tipo_pagare = pagare.get("promissory_note_type", "---")
-                monto_pagare = pagare.get("related_amount", 0)
-                documento = "DOC-001"
-                html += f"""
-                <tr>
-                    <td>{customer_short_name}</td>
-                    <td>{reference}</td>
-                    <td>{moneda_payment}</td>
-                    <td>{monto:,.2f}</td>
-                    <td>{fecha_pago}</td>
-                    <td>{folio}</td>
-                    <td>{contrato}</td>
-                    <td>{moneda_factura}</td>
-                    <td>{tipo_cambio}</td>
-                    <td>{monto_factura:,.2f}</td>
-                    <td>{fecha_pago}</td>
-                    <td>{fecha_factura}</td>
-                    <td>{tipo_pagare}</td>
-                    <td>{documento}</td>
-                    <td>{monto_pagare:,.2f}</td>
-                </tr>
-                """
+    if len(payments) == 1 and len(invoices) > 1:
+        payment = payments[0]
+        for invoice in invoices:
+            html += build_html_row(payment, invoice, promissory_by_folio, customer_short_name)
+    else:
+        for payment, invoice in zip(payments, invoices):
+            html += build_html_row(payment, invoice, promissory_by_folio, customer_short_name)
 
     html += """
         </tbody>
