@@ -2386,6 +2386,8 @@ class IdentifiedPaymentsRepository:
             proposal_query = proposal_query.where(Payment.customer_id.in_(customers_ids))
         if company_ids:
             proposal_query = proposal_query.where(Payment.company_id.in_(company_ids))
+        if filters.payment_id:
+            proposal_query = proposal_query.where(Payment.payment_id == filters.payment_id)
 
         proposal_query = proposal_query.order_by(Invoice.date_invoice.asc()) \
                                .limit(filters.max_rows) \
