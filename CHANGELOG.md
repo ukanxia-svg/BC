@@ -1,3 +1,9 @@
+## 0.153.4 (2025-04-04)
+
+### Fix
+
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se adapta la notificacion para el caso 1/1 y 1/n en aplicacion de pagos para envio de correo
+
 ## 0.153.3 (2025-04-03)
 
 ### Fix
