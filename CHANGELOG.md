@@ -1,3 +1,9 @@
+## 0.153.6 (2025-04-04)
+
+### Fix
+
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se agrega cambio para actualizar la propuesta de 1/N
+
 ## 0.153.5 (2025-04-04)
 
 ### Fix
