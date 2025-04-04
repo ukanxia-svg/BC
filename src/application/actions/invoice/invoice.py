@@ -708,7 +708,7 @@ def create_data_set_send(
                 for addenda_body in details.get("registers_addendas_details"):
                     addenda_to_body = AddendaValue(
                         key=str(addenda_body.get("pac_name")),
-                        value=str(addenda_body.get("addenda_control_value")),
+                        value=str(addenda_body.get("addenda_control_value", "")),
                     )
                     body.addenda_body.append(addenda_to_body)
 
@@ -792,7 +792,7 @@ def create_data_set_send(
             for addenda_head in data.get("registers_addendas_headers"):
                 addenda_to_head = AddendaValue(
                     key=str(addenda_head.get("pac_name")),
-                    value=str(addenda_head.get("addenda_control_value")),
+                    value=str(addenda_head.get("addenda_control_value", "")),
                 )
                 header_set.addenda_header.append(addenda_to_head)
 
@@ -1349,6 +1349,7 @@ def force_cancel_document(data, context):
         match data.get("interfactura_cancellation_data").get("type_doc_uuid"):
             case DocumentTypes.FACTURA.value:
                 invoice_repository = InvoiceRepository(Invoices, session_manager)
+                invoice_repository2 = InvoiceRepository(Invoices, session_manager.session)
                 invoice_repository.force_cancel_invoice(data, context["email"])
 
                 #Actualizacion saldo contrato
@@ -1365,7 +1366,7 @@ def force_cancel_document(data, context):
                             }
                         )
                     # reestablecer el saldo de la factura
-                    balance_invoice = invoice_repository.get_by_id(data.get("general_cancellation_data").get("document_uuid")).total
+                    balance_invoice = invoice_repository2.get_by_id(data.get("general_cancellation_data").get("document_uuid")).total
                     logger.debug(f"force cancel invoice: balance_invoice: {balance_invoice}")
                     invoice_repository.update_balance_column(data.get("general_cancellation_data").get("document_uuid"), balance_invoice)
                 except Exception as e:
