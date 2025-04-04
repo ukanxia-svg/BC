@@ -3337,32 +3337,35 @@ def generate_proposal_by_customer_invoice_payment(data, context):
                     "invoices": []
                 }
 
-                for invoice in payment["invoices"]:
-                    payment_with_invoices["invoices"].append({
-                        "invoice_id": invoice["invoice_id"],
-                        "folio": invoice["folio"],
-                        "date_invoice": invoice["invoice_date"], 
-                        "invoice_amount": float(invoice["invoice_amount"]),
-                        "invoice_subtotal": float(invoice["invoice_subtotal"]),
-                        "invoice_tax_id": invoice["invoice_tax_id"],
-                        "iva_amount": float(invoice["iva_amount"]),
-                        "contract_short_name": invoice["contract_short_name"],
-                        "contract_id": invoice["contract_id"],
-                        "moneda_invoice": invoice["moneda_invoice"],
-                        "invoice_balance": float(invoice["invoice_balance"])
-                    })
+                available_amount = float(payment["payment_amount"])
+                remaining_invoices = []
+
+                sorted_invoices = payment["invoices"]
 
                 if data["name"] == "Facturas de monto mayor a menor":
-                    payment_with_invoices["invoices"].sort(key=lambda x: float(x.get("invoice_amount", 0)), reverse=True)
+                    sorted_invoices.sort(key=lambda x: float(x.get("invoice_amount", 0)), reverse=True)
                 elif data["name"] == "Facturas de monto menor a mayor":
-                    payment_with_invoices["invoices"].sort(key=lambda x: float(x.get("invoice_amount", 0)))
+                    sorted_invoices.sort(key=lambda x: float(x.get("invoice_amount", 0)))
                 elif data["name"] == "Facturas de más antigua a más reciente":
-                    payment_with_invoices["invoices"].sort(key=lambda x: x.get("date_invoice", "9999-12-31")) 
+                    sorted_invoices.sort(key=lambda x: x.get("date_invoice", "9999-12-31")) 
                 elif data["name"] == "Facturas de más reciente a más antigua":
-                    payment_with_invoices["invoices"].sort(key=lambda x: x.get("date_invoice", "0000-01-01"), reverse=True)
+                    sorted_invoices.sort(key=lambda x: x.get("date_invoice", "0000-01-01"), reverse=True)
 
+                for invoice in sorted_invoices:
+                    invoice_amount = float(invoice.get("invoice_amount", 0))
+
+                    if available_amount >= invoice_amount:
+                        payment_with_invoices["invoices"].append(invoice)
+                        available_amount -= invoice_amount
+                    else:
+                        remaining_invoices.append(invoice)
 
                 payment_invoice["payments"].append(payment_with_invoices)
+
+                if remaining_invoices:
+                    if "unsolved_invoices" not in payment_invoice:
+                        payment_invoice["unsolved_invoices"] = []
+                    payment_invoice["unsolved_invoices"].extend(remaining_invoices)
 
             final_response = {
                 "payment_invoice": payment_invoice

@@ -2389,12 +2389,9 @@ class IdentifiedPaymentsRepository:
         if filters.payment_id:
             proposal_query = proposal_query.where(Payment.payment_id == filters.payment_id)
 
-        proposal_query = proposal_query.order_by(Invoice.date_invoice.asc()) \
-                               .limit(filters.max_rows) \
-                               .offset((filters.page - 1) * filters.max_rows)
+        proposal_query = proposal_query.order_by(Invoice.date_invoice.asc())
 
         return self.session.execute(proposal_query).fetchall()
-
     
     def get_complete_payment_invoice_mapping(self, payments_ids, invoices_folios):
         query_payments = select(
