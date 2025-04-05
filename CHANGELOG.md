@@ -1,3 +1,9 @@
+## 0.153.7 (2025-04-05)
+
+### Fix
+
+- **ieps-y-errores**: se modifican los calculos con IEPS y se mejoran los errores
+
 ## 0.153.6 (2025-04-04)
 
 ### Fix
