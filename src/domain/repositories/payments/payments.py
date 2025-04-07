@@ -2346,7 +2346,7 @@ class IdentifiedPaymentsRepository:
                 Payment.total_amount.label("payment_amount"),
                 Payment.cat_tax_id.label("payment_tax_id"),
                 CatFormaPagoSat.name.label("forma_pago"),
-                CatMonedaSat.name.label("moneda"),
+                CatMonedaSat.short_name.label("moneda"),
                 CatBankingInstitution.name.label("banking_institution"),
                 Invoice.invoice_id,
                 func.coalesce(InvoiceFixData.formatted_folio, None).label("folio"),
