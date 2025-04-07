@@ -1,3 +1,57 @@
+## 0.153.10 (2025-04-07)
+
+### Fix
+
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se agrega el cambio de moneda para pasar el short_name
+
+## 0.153.9 (2025-04-07)
+
+### Fix
+
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se corrigen algunos datos que no se muestran correctamente en la informacion de envio de notificacion
+
+## 0.153.8 (2025-04-07)
+
+### Refactor
+
+- **impuestos**: Se refactorizan los calculos para mejorar el resultado de los impuestos
+
+## 0.153.7 (2025-04-05)
+
+### Fix
+
+- **ieps-y-errores**: se modifican los calculos con IEPS y se mejoran los errores
+
+## 0.153.6 (2025-04-04)
+
+### Fix
+
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se agrega cambio para actualizar la propuesta de 1/N
+
+## 0.153.5 (2025-04-04)
+
+### Fix
+
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se agrego la parte de payment_id en la propuesta de 1/N
+
+## 0.153.4 (2025-04-04)
+
+### Fix
+
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se adapta la notificacion para el caso 1/1 y 1/n en aplicacion de pagos para envio de correo
+
+## 0.153.3 (2025-04-03)
+
+### Fix
+
+- **ieps**: importe de body se cambia para que de bien los decimales con IEPS
+
+## 0.153.2 (2025-04-03)
+
+### Fix
+
+- se corrige bug addenda al enviar none como strig
+
 ## 0.153.1 (2025-04-02)
 
 ### Fix

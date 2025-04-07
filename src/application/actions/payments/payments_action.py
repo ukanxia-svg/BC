@@ -3086,12 +3086,76 @@ def generate_payment_invoice_notification(payment_invoice_data, structure, sessi
     except Exception as e:
         logger.error(f"generate_payment_invoice_notification: {e}")
         logger.error(traceback.format_exc())
+        
+def build_html_row(payment, invoice, promissory_by_folio, customer_short_name):
+    reference = payment.get("reference_bankfeed", "---")
+    moneda_payment = payment.get("moneda_payment", "---")
+    monto = payment.get("total_amount", 0)
+    fecha_pago = payment.get("payment_date", "---")
+    tipo_cambio = payment.get("exchange_rate", 1)
+
+    folio = invoice.get("folio", "---")
+    contrato = invoice.get("contract_short_name") or "---"
+    moneda_factura = invoice.get("moneda_invoice", "---")
+    monto_factura = invoice.get("total_amount", 0)
+    fecha_factura = invoice.get("invoice_date", "---")
+    
+    monto_aplicado = invoice.get("amount_related", 0)
+    fecha_aplicacion = invoice.get("relation_date", "---")
+
+    pagarés = promissory_by_folio.get(folio, [])
+
+    if not pagarés:
+        return f"""
+        <tr>
+            <td>{customer_short_name}</td>
+            <td>{reference}</td>
+            <td>{moneda_payment}</td>
+            <td>{monto:,.2f}</td>
+            <td>{fecha_pago}</td>
+            <td>{folio}</td>
+            <td>{contrato}</td>
+            <td>{moneda_factura}</td>
+            <td>{tipo_cambio}</td>
+            <td>{monto_aplicado:,.2f}</td>
+            <td>{fecha_aplicacion}</td>
+            <td>{fecha_factura}</td>
+            <td>---</td>
+            <td>---</td>
+            <td>---</td>
+        </tr>
+        """
+    else:
+        html_rows = ""
+        for pagare in pagarés:
+            tipo_pagare = pagare.get("promissory_note_type", "---")
+            monto_pagare = pagare.get("related_amount", 0)
+            documento = "DOC-001"
+            html_rows += f"""
+            <tr>
+                <td>{customer_short_name}</td>
+                <td>{reference}</td>
+                <td>{moneda_payment}</td>
+                <td>{monto:,.2f}</td>
+                <td>{fecha_pago}</td>
+                <td>{folio}</td>
+                <td>{contrato}</td>
+                <td>{moneda_factura}</td>
+                <td>{tipo_cambio}</td>
+                <td>{monto_aplicado:,.2f}</td>
+                <td>{fecha_aplicacion}</td>
+                <td>{fecha_factura}</td>
+                <td>{tipo_pagare}</td>
+                <td>{documento}</td>
+                <td>{monto_pagare:,.2f}</td>
+            </tr>
+            """
+        return html_rows
 
 def generate_payment_invoice_table_html(payment_invoice_data):
     data = payment_invoice_data.get("data", {})
 
     customer_short_name = data.get("customer_short_name", "---")
-    customer_name = data.get("customer_name", "---")
 
     html = """
     <table border="1" style="border-collapse: collapse; width: 100%; font-size: 12px;">
@@ -3128,65 +3192,13 @@ def generate_payment_invoice_table_html(payment_invoice_data):
             promissory_by_folio[folio] = []
         promissory_by_folio[folio].append(promissory)
 
-    for payment, invoice in zip(payments, invoices):
-        reference = payment.get("reference_bankfeed", "---")
-        moneda_payment = payment.get("moneda_payment", "---")
-        monto = payment.get("total_amount", 0)
-        fecha_pago = payment.get("payment_date", "---")
-        tipo_cambio = payment.get("exchange_rate", 1)
-
-        folio = invoice.get("folio", "---")
-        contrato = invoice.get("contract_short_name", "---")
-        moneda_factura = invoice.get("moneda_invoice", "---")
-        monto_factura = invoice.get("total_amount", 0)
-        fecha_factura = invoice.get("invoice_date", "---")
-
-        pagarés = promissory_by_folio.get(folio, [])
-
-        if not pagarés:
-            html += f"""
-            <tr>
-                <td>{customer_short_name}</td>
-                <td>{reference}</td>
-                <td>{moneda_payment}</td>
-                <td>{monto:,.2f}</td>
-                <td>{fecha_pago}</td>
-                <td>{folio}</td>
-                <td>{contrato}</td>
-                <td>{moneda_factura}</td>
-                <td>{tipo_cambio}</td>
-                <td>{monto_factura:,.2f}</td>
-                <td>{fecha_pago}</td>
-                <td>{fecha_factura}</td>
-                <td>---</td>
-                <td>---</td>
-                <td>---</td>
-            </tr>
-            """
-        else:
-            for pagare in pagarés:
-                tipo_pagare = pagare.get("promissory_note_type", "---")
-                monto_pagare = pagare.get("related_amount", 0)
-                documento = "DOC-001"
-                html += f"""
-                <tr>
-                    <td>{customer_short_name}</td>
-                    <td>{reference}</td>
-                    <td>{moneda_payment}</td>
-                    <td>{monto:,.2f}</td>
-                    <td>{fecha_pago}</td>
-                    <td>{folio}</td>
-                    <td>{contrato}</td>
-                    <td>{moneda_factura}</td>
-                    <td>{tipo_cambio}</td>
-                    <td>{monto_factura:,.2f}</td>
-                    <td>{fecha_pago}</td>
-                    <td>{fecha_factura}</td>
-                    <td>{tipo_pagare}</td>
-                    <td>{documento}</td>
-                    <td>{monto_pagare:,.2f}</td>
-                </tr>
-                """
+    if len(payments) == 1 and len(invoices) > 1:
+        payment = payments[0]
+        for invoice in invoices:
+            html += build_html_row(payment, invoice, promissory_by_folio, customer_short_name)
+    else:
+        for payment, invoice in zip(payments, invoices):
+            html += build_html_row(payment, invoice, promissory_by_folio, customer_short_name)
 
     html += """
         </tbody>
@@ -3327,32 +3339,35 @@ def generate_proposal_by_customer_invoice_payment(data, context):
                     "invoices": []
                 }
 
-                for invoice in payment["invoices"]:
-                    payment_with_invoices["invoices"].append({
-                        "invoice_id": invoice["invoice_id"],
-                        "folio": invoice["folio"],
-                        "date_invoice": invoice["invoice_date"], 
-                        "invoice_amount": float(invoice["invoice_amount"]),
-                        "invoice_subtotal": float(invoice["invoice_subtotal"]),
-                        "invoice_tax_id": invoice["invoice_tax_id"],
-                        "iva_amount": float(invoice["iva_amount"]),
-                        "contract_short_name": invoice["contract_short_name"],
-                        "contract_id": invoice["contract_id"],
-                        "moneda_invoice": invoice["moneda_invoice"],
-                        "invoice_balance": float(invoice["invoice_balance"])
-                    })
+                available_amount = float(payment["payment_amount"])
+                remaining_invoices = []
+
+                sorted_invoices = payment["invoices"]
 
                 if data["name"] == "Facturas de monto mayor a menor":
-                    payment_with_invoices["invoices"].sort(key=lambda x: float(x.get("invoice_amount", 0)), reverse=True)
+                    sorted_invoices.sort(key=lambda x: float(x.get("invoice_amount", 0)), reverse=True)
                 elif data["name"] == "Facturas de monto menor a mayor":
-                    payment_with_invoices["invoices"].sort(key=lambda x: float(x.get("invoice_amount", 0)))
+                    sorted_invoices.sort(key=lambda x: float(x.get("invoice_amount", 0)))
                 elif data["name"] == "Facturas de más antigua a más reciente":
-                    payment_with_invoices["invoices"].sort(key=lambda x: x.get("date_invoice", "9999-12-31")) 
+                    sorted_invoices.sort(key=lambda x: x.get("date_invoice", "9999-12-31")) 
                 elif data["name"] == "Facturas de más reciente a más antigua":
-                    payment_with_invoices["invoices"].sort(key=lambda x: x.get("date_invoice", "0000-01-01"), reverse=True)
+                    sorted_invoices.sort(key=lambda x: x.get("date_invoice", "0000-01-01"), reverse=True)
 
+                for invoice in sorted_invoices:
+                    invoice_amount = float(invoice.get("invoice_amount", 0))
+
+                    if available_amount >= invoice_amount:
+                        payment_with_invoices["invoices"].append(invoice)
+                        available_amount -= invoice_amount
+                    else:
+                        remaining_invoices.append(invoice)
 
                 payment_invoice["payments"].append(payment_with_invoices)
+
+                if remaining_invoices:
+                    if "unsolved_invoices" not in payment_invoice:
+                        payment_invoice["unsolved_invoices"] = []
+                    payment_invoice["unsolved_invoices"].extend(remaining_invoices)
 
             final_response = {
                 "payment_invoice": payment_invoice
