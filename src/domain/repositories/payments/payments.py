@@ -2402,9 +2402,7 @@ class IdentifiedPaymentsRepository:
             Payment.subtotal_amount,
             Payment.total_amount,
             Payment.cat_moneda_sat_id
-        ).where(
-            Payment.payment_id.in_(payments_ids)
-        )
+        ).where(Payment.payment_id.in_(payments_ids))
         payments = self.session.execute(query_payments).fetchall()
 
         query_invoices = select(
@@ -2417,9 +2415,7 @@ class IdentifiedPaymentsRepository:
             Invoice.cat_moneda_sat_id
         ).join(
             Invoice, Invoice.invoice_id == InvoiceFixData.invoice_id
-        ).where(
-            InvoiceFixData.formatted_folio.in_(invoices_folios)
-        )
+        ).where(InvoiceFixData.formatted_folio.in_(invoices_folios))
         invoices = self.session.execute(query_invoices).fetchall()
 
         payment_customer_id = set(p.customer_id for p in payments)
@@ -2431,13 +2427,10 @@ class IdentifiedPaymentsRepository:
 
         customer_id = common_customers.pop()
 
-        customer_query = select(
-            Customers.name,
-            Customers.short_name
-        ).where(
-            Customers.customer_id == customer_id
-        )
-        customer = self.session.execute(customer_query).fetchone()
+        customer = self.session.execute(
+            select(Customers.name, Customers.short_name)
+            .where(Customers.customer_id == customer_id)
+        ).fetchone()
 
         currency_query = select(
             CatMonedaSat.cat_moneda_sat_id,
@@ -2451,23 +2444,28 @@ class IdentifiedPaymentsRepository:
         currencies = self.session.execute(currency_query).fetchall()
         currency_map = {c.cat_moneda_sat_id: c.short_name for c in currencies}
 
-        exchange_rate_query = select(
+        payment_invoice_query = select(
             PaymentInvoice.payment_id,
             PaymentInvoice.invoice_id,
-            PaymentInvoice.exchange_rate
+            PaymentInvoice.exchange_rate,
+            PaymentInvoice.amount_related,
+            PaymentInvoice.payment_invoice_relation_date
         ).where(
             PaymentInvoice.payment_id.in_(payments_ids),
             PaymentInvoice.invoice_id.in_([i.invoice_id for i in invoices])
         )
-        exchange_rates = self.session.execute(exchange_rate_query).fetchall()
-
-        exchange_rate_map = {(er.payment_id, er.invoice_id): er.exchange_rate for er in exchange_rates}
+        payment_invoice_data = self.session.execute(payment_invoice_query).fetchall()
+        payment_invoice_map = {
+            (p.payment_id, p.invoice_id): {
+                "exchange_rate": float(p.exchange_rate or 1.0),
+                "amount_related": float(p.amount_related or 0),
+                "relation_date": p.payment_invoice_relation_date.strftime("%Y-%m-%d") if p.payment_invoice_relation_date else "---"
+            }
+            for p in payment_invoice_data
+        }
 
         payments_list = []
         for p in payments:
-            related_invoice_id = next((i.invoice_id for i in invoices if i.customer_id == p.customer_id), None)
-            exchange_rate = exchange_rate_map.get((p.payment_id, related_invoice_id), 1.0)
-
             payments_list.append({
                 "payment_id": p.payment_id,
                 "reference_bankfeed": p.reference_bankfeed,
@@ -2475,21 +2473,25 @@ class IdentifiedPaymentsRepository:
                 "subtotal": float(p.subtotal_amount or 0),
                 "total_amount": float(p.total_amount or 0),
                 "payment_date": p.payment_date.strftime("%Y-%m-%d"),
-                "exchange_rate": float(exchange_rate or 1.0)
+                "exchange_rate": 1.0 
             })
 
-        invoices_list = [
-            {
-                "invoice_id": i.invoice_id,
-                "folio": i.formatted_folio,
-                "contract_short_name": None,
-                "moneda_invoice": currency_map.get(i.cat_moneda_sat_id),
-                "subtotal": float(i.subtotal or 0),
-                "total_amount": float(i.total or 0),
-                "invoice_date": i.date_invoice.strftime("%Y-%m-%d")
-            }
-            for i in invoices
-        ]
+        invoices_list = []
+        for i in invoices:
+            for p in payments:
+                key = (p.payment_id, i.invoice_id)
+                info = payment_invoice_map.get(key, {})
+                invoices_list.append({
+                    "invoice_id": i.invoice_id,
+                    "folio": i.formatted_folio,
+                    "contract_short_name": None,
+                    "moneda_invoice": currency_map.get(i.cat_moneda_sat_id),
+                    "subtotal": float(i.subtotal or 0),
+                    "total_amount": float(i.total or 0),
+                    "invoice_date": i.date_invoice.strftime("%Y-%m-%d"),
+                    "amount_related": info.get("amount_related", 0),
+                    "relation_date": info.get("relation_date", "---")
+                })
 
         contract_query = select(
             ContractInvoice.invoice_id,
@@ -2497,7 +2499,7 @@ class IdentifiedPaymentsRepository:
         ).join(
             Contract, Contract.contract_id == ContractInvoice.contract_id
         ).where(
-            ContractInvoice.invoice_id.in_([i['invoice_id'] for i in invoices_list])
+            ContractInvoice.invoice_id.in_([i["invoice_id"] for i in invoices_list])
         )
         contracts = self.session.execute(contract_query).fetchall()
         contract_map = {c.invoice_id: c.contract_short_name for c in contracts}
@@ -2520,16 +2522,13 @@ class IdentifiedPaymentsRepository:
         promissory_notes = self.session.execute(promissory_notes_query).fetchall()
 
         promissory_note_type_ids = {p.promissory_note_type_id for p in promissory_notes}
-        
-        promissory_note_type_query = select(
-            PromissoryNoteType.promissory_note_type_id,
-            PromissoryNoteType.name,
-            PromissoryNoteType.short_name
-        ).where(
-            PromissoryNoteType.promissory_note_type_id.in_(promissory_note_type_ids)
-        )
-        promissory_note_types = self.session.execute(promissory_note_type_query).fetchall()
-        
+        promissory_note_types = self.session.execute(
+            select(
+                PromissoryNoteType.promissory_note_type_id,
+                PromissoryNoteType.name,
+                PromissoryNoteType.short_name
+            ).where(PromissoryNoteType.promissory_note_type_id.in_(promissory_note_type_ids))
+        ).fetchall()
         promissory_note_type_map = {
             p.promissory_note_type_id: {
                 "name": p.name,
@@ -2549,7 +2548,7 @@ class IdentifiedPaymentsRepository:
                 "related_amount": float(p.related_amount)
             })
 
-        response = {
+        return {
             "data": {
                 "customer_id": customer_id,
                 "customer_name": customer.name,
@@ -2559,8 +2558,6 @@ class IdentifiedPaymentsRepository:
                 "promissory_notes": promissory_notes_list
             }
         }
-
-        return response
 
     def get_related_payment_ids(self):
         query = select(IdentifiedPayments.payment_id).where(IdentifiedPayments.payment_id.isnot(None))

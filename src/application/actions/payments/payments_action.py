@@ -3095,10 +3095,13 @@ def build_html_row(payment, invoice, promissory_by_folio, customer_short_name):
     tipo_cambio = payment.get("exchange_rate", 1)
 
     folio = invoice.get("folio", "---")
-    contrato = invoice.get("contract_short_name", "---")
+    contrato = invoice.get("contract_short_name") or "---"
     moneda_factura = invoice.get("moneda_invoice", "---")
     monto_factura = invoice.get("total_amount", 0)
     fecha_factura = invoice.get("invoice_date", "---")
+    
+    monto_aplicado = invoice.get("amount_related", 0)
+    fecha_aplicacion = invoice.get("relation_date", "---")
 
     pagarés = promissory_by_folio.get(folio, [])
 
@@ -3114,8 +3117,8 @@ def build_html_row(payment, invoice, promissory_by_folio, customer_short_name):
             <td>{contrato}</td>
             <td>{moneda_factura}</td>
             <td>{tipo_cambio}</td>
-            <td>{monto_factura:,.2f}</td>
-            <td>{fecha_pago}</td>
+            <td>{monto_aplicado:,.2f}</td>
+            <td>{fecha_aplicacion}</td>
             <td>{fecha_factura}</td>
             <td>---</td>
             <td>---</td>
@@ -3139,8 +3142,8 @@ def build_html_row(payment, invoice, promissory_by_folio, customer_short_name):
                 <td>{contrato}</td>
                 <td>{moneda_factura}</td>
                 <td>{tipo_cambio}</td>
-                <td>{monto_factura:,.2f}</td>
-                <td>{fecha_pago}</td>
+                <td>{monto_aplicado:,.2f}</td>
+                <td>{fecha_aplicacion}</td>
                 <td>{fecha_factura}</td>
                 <td>{tipo_pagare}</td>
                 <td>{documento}</td>
@@ -3153,7 +3156,6 @@ def generate_payment_invoice_table_html(payment_invoice_data):
     data = payment_invoice_data.get("data", {})
 
     customer_short_name = data.get("customer_short_name", "---")
-    customer_name = data.get("customer_name", "---")
 
     html = """
     <table border="1" style="border-collapse: collapse; width: 100%; font-size: 12px;">
