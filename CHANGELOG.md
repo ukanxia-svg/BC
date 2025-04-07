@@ -1,3 +1,9 @@
+## 0.153.10 (2025-04-07)
+
+### Fix
+
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se agrega el cambio de moneda para pasar el short_name
+
 ## 0.153.9 (2025-04-07)
 
 ### Fix
