@@ -1,3 +1,9 @@
+## 0.153.8 (2025-04-07)
+
+### Refactor
+
+- **impuestos**: Se refactorizan los calculos para mejorar el resultado de los impuestos
+
 ## 0.153.7 (2025-04-05)
 
 ### Fix
