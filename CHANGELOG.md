@@ -1,3 +1,9 @@
+## 0.153.9 (2025-04-07)
+
+### Fix
+
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se corrigen algunos datos que no se muestran correctamente en la informacion de envio de notificacion
+
 ## 0.153.8 (2025-04-07)
 
 ### Refactor
