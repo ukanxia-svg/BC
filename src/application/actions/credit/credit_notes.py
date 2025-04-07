@@ -1,7 +1,7 @@
 import logging
 from result import Ok, Err
 from sqlmodel import select
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 from application.events_manager import DOMAIN_EVENTS
 from domain.entities.catalogs.cat_claveunidad_sat import CatClaveunidadSat
 from domain.entities.catalogs.cat_formapago_sat import CatFormaPagoSat
@@ -124,14 +124,17 @@ def create_credit_note(data, context):
                         
                         detail["subtotal"] = round(Decimal(detail.get("subtotal", 0)), 2)
                         data["subtotal"] += round(Decimal(detail["subtotal"]), 2)
+                        subtotal = Decimal(detail["subtotal"])
                         
                         ieps_id = detail.get("ieps_cat_taxes_id", "")
                         ieps_amount = 0
                         if ieps_id:
                             ieps_entity = repository.get_data_by_id(CatTaxes, ieps_id)
-                            ieps_amount = round(Decimal(detail["subtotal"]) * Decimal(ieps_entity.tax_number), 2)
-                            detail["ieps_amount"] = round(ieps_amount, 2)
-                            data["ieps_amount"] += round(Decimal(detail["ieps_amount"]), 2)
+                            rate = Decimal(ieps_entity.tax_number).quantize(Decimal("0.0001"), rounding=ROUND_HALF_UP) 
+                            ieps_amount = subtotal * rate  
+                            ieps_amount = ieps_amount.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+                            detail["ieps_amount"] = ieps_amount
+                            data["ieps_amount"] += ieps_amount
                         
                         iva_id = credit_note.iva_cat_taxes_id
                         iva_entity = repository.get_data_by_id(CatTaxes, iva_id)
@@ -146,18 +149,23 @@ def create_credit_note(data, context):
                         iva_amount_withheld = 0
                         if iva_withheld_id:
                             iva_withheld_entity = repository.get_data_by_id(CatTaxes, iva_withheld_id)
-                            iva_amount_withheld = round(Decimal(detail["subtotal"]) * Decimal(iva_withheld_entity.tax_number), 2)
-                            detail["iva_amount_withheld"] = round(iva_amount_withheld, 2)
-                            data["iva_amount_withheld"] += round(Decimal(detail["iva_amount_withheld"]), 2)
+                            rate = Decimal(iva_withheld_entity.tax_number).quantize(Decimal("0.0001"), rounding=ROUND_HALF_UP) 
+                            iva_amount_withheld = subtotal * rate  
+                            iva_amount_withheld = iva_amount_withheld.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+                            detail["iva_amount_withheld"] = iva_amount_withheld
+                            data["iva_amount_withheld"] += iva_amount_withheld
                         
+
                         detail["total"] = round(
-                                detail["subtotal"]  +
-                                detail["ieps_amount"] +
-                                detail["iva_amount"] -
-                                iva_amount_withheld,
-                                2
-                            )
-                        data["total"] += round(Decimal(detail["total"]), 2)
+                            Decimal(detail["subtotal"] or 0) +
+                            Decimal(detail["ieps_amount"] or 0) +
+                            Decimal(detail["iva_amount"] or 0) -
+                            Decimal(iva_amount_withheld or 0),
+                            2
+                        )
+
+                        data["total"] += Decimal(detail["total"])
+
                         
                         credit_note_detail_repository = CreditNoteDetailRepository(
                             session_manager
@@ -411,7 +419,6 @@ def create_data_set_send(
                 ieps_entity = repository.get_data_by_id(CatTaxes, ieps_id)
                 ieps_amount = Decimal(detail.get("ieps_amount", 0))
                 tasa_cuota_ieps_value = str(ieps_entity.tax_number)
-
                 
                 if ieps_amount > 0:
                     ieps_arr_details.append(ieps_amount)
@@ -419,7 +426,7 @@ def create_data_set_send(
                     traslado_ieps_body = TrasladoCreditNote(
                         tasa_cuota=str(ieps_entity.tax_number),
                         base=f"{Decimal(detail.get('subtotal')):.2f}",
-                        importe=str(round_up_totals(safe_decimal(detail.get("ieps_amount")))),
+                        importe = f"{Decimal(detail.get('ieps_amount')):.2f}",
                         factor="Tasa",
                         impuesto="003",
                         codigo_multiple="TrasladoConcepto"
