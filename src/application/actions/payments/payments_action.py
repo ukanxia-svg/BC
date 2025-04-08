@@ -3199,6 +3199,10 @@ def generate_payment_invoice_table_html(payment_invoice_data):
     elif len(payments) == len(invoices):
         for i in range(len(payments)):
             html += build_html_row(payments[i], invoices[i], promissory_by_folio, customer_short_name)
+    elif len(payments) > 1 and len(invoices) > 1:
+        pair_count = min(len(payments), len(invoices))
+        for i in range(pair_count):
+            html += build_html_row(payments[i], invoices[i], promissory_by_folio, customer_short_name)
     else:
         for payment in payments:
             for invoice in invoices:
