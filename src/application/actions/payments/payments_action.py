@@ -3196,9 +3196,13 @@ def generate_payment_invoice_table_html(payment_invoice_data):
         payment = payments[0]
         for invoice in invoices:
             html += build_html_row(payment, invoice, promissory_by_folio, customer_short_name)
+    elif len(payments) == len(invoices):
+        for i in range(len(payments)):
+            html += build_html_row(payments[i], invoices[i], promissory_by_folio, customer_short_name)
     else:
-        for payment, invoice in zip(payments, invoices):
-            html += build_html_row(payment, invoice, promissory_by_folio, customer_short_name)
+        for payment in payments:
+            for invoice in invoices:
+                html += build_html_row(payment, invoice, promissory_by_folio, customer_short_name)
 
     html += """
         </tbody>
