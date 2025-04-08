@@ -405,9 +405,12 @@ def create_data_set_send(
                 CatProductosServiciosSat, producto_servicio_id
             )
             
+            base = (Decimal(detail.get('subtotal', 0) or 0) + Decimal(detail.get('ieps_amount', 0) or 0)).quantize(
+                Decimal('0.01'), rounding=ROUND_HALF_UP
+            )
             traslado_concepto_body_set.append(TrasladoCreditNote(
                 tasa_cuota="" if is_exento else str(iva_entity.tax_number),
-                base=f"{Decimal(detail.get('subtotal')):.2f}",
+                base = f"{base}",
                 importe="" if is_exento else f'{Decimal(detail.get("iva_amount")):.2f}',
                 factor="Exento" if is_exento else "Tasa",
                 impuesto="002",
@@ -474,9 +477,12 @@ def create_data_set_send(
             renglon += 1
             body_set.append(body)
         
+        base_header = (Decimal(credit_note.subtotal or 0) + Decimal(credit_note.ieps_amount or 0)).quantize(
+            Decimal('0.01'), rounding=ROUND_HALF_UP
+        )
         traslado_header_set = TrasladoCreditNote(
             tasa_cuota=str(iva_entity.tax_number),
-            base =f"{Decimal(credit_note.subtotal):.2f}",
+            base = f"{base_header}",
             importe=str(round_up_totals(safe_decimal(credit_note.iva_amount))),
             factor="Exento" if is_exento else "Tasa",
             impuesto="002",
