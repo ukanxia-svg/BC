@@ -1,3 +1,9 @@
+## 0.153.13 (2025-04-08)
+
+### Fix
+
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se agrega cambio para que la informacion de notificaciones se vea bien
+
 ## 0.153.12 (2025-04-08)
 
 ### Fix
