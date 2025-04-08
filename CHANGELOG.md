@@ -1,3 +1,9 @@
+## 0.153.12 (2025-04-08)
+
+### Fix
+
+- **base**: Se calcula la base del iva cuando hay IEPS
+
 ## 0.153.11 (2025-04-08)
 
 ### Fix
