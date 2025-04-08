@@ -166,7 +166,6 @@ def create_credit_note(data, context):
 
                         data["total"] += Decimal(detail["total"])
 
-                        
                         credit_note_detail_repository = CreditNoteDetailRepository(
                             session_manager
                         )
