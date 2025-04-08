@@ -1,3 +1,10 @@
+## 0.153.14 (2025-04-08)
+
+### Fix
+
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se corrige un cambio para la parte de mostrar monto relacionado y fecha relacionada
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Secorige cambio de duplicidad en notificaciones
+
 ## 0.153.13 (2025-04-08)
 
 ### Fix
