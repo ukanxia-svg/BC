@@ -1,3 +1,9 @@
+## 0.153.11 (2025-04-08)
+
+### Fix
+
+- se corrige calculo de iva, se le agrega el ieps
+
 ## 0.153.10 (2025-04-07)
 
 ### Fix
