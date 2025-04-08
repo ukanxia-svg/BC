@@ -1,3 +1,11 @@
+## 0.153.16 (2025-04-08)
+
+### Fix
+
+- **espacio**: se quita el espacio
+- **print**: se quita el print
+- **fecha-final**: Se mejora el código del filtro para buscar con la fecha final en las facturas que se relacionan con notas de crédito
+
 ## 0.153.15 (2025-04-08)
 
 ### Fix
