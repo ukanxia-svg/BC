@@ -1060,14 +1060,13 @@ class  InvoiceRepository(BaseRepository):
             .distinct() 
         )
         
+        print(filter.date_init, filter.date_end)
         if filter.date_init:
             date_init = datetime.strptime(filter.date_init, "%d/%m/%Y")
             query = query.where(Invoices.date_invoice >= date_init)
 
         if filter.date_end:
-            date_end = datetime.strptime(
-                filter.date_end + " 23:59:59.999999-0600", "%d/%m/%Y %H:%M:%S.%f%z"
-            )
+            date_end = datetime.strptime(filter.date_end, "%d/%m/%Y") 
             query = query.where(Invoices.date_invoice <= date_end)
         if filter.company_id is not None:
             query = query.where(Invoices.company_id == filter.company_id)
