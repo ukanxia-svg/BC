@@ -1,3 +1,9 @@
+## 0.153.15 (2025-04-08)
+
+### Fix
+
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se agregan unas columnas en la informacion de envio por correo
+
 ## 0.153.14 (2025-04-08)
 
 ### Fix
