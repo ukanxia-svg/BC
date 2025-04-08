@@ -1060,7 +1060,6 @@ class  InvoiceRepository(BaseRepository):
             .distinct() 
         )
         
-        print(filter.date_init, filter.date_end)
         if filter.date_init:
             date_init = datetime.strptime(filter.date_init, "%d/%m/%Y")
             query = query.where(Invoices.date_invoice >= date_init)
