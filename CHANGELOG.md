@@ -1,3 +1,9 @@
+## 0.153.17 (2025-04-08)
+
+### Fix
+
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se agrega el formato correcto para los logger y se corige un problema en la sesasociacion con el pago
+
 ## 0.153.16 (2025-04-08)
 
 ### Fix
