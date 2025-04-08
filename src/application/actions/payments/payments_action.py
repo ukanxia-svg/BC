@@ -2461,8 +2461,9 @@ def validate_floats(data):
 @register_action("billing-collect.get-corporate-payments.list.in")
 def get_payment_invoice_list(data, context):
     try:
+        filter = FilterBilling(**data)
         return execute_action(
-            "get_payment_invoice_list", "get_list_corporate_payments", data, context
+            "get_payment_invoice_list", "get_list_corporate_payments", filter, context
         )
     except Exception as e:
         logger.error(

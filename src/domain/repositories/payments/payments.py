@@ -1,13 +1,13 @@
 # from fastapi import Query
 from decimal import Decimal
 from math import ceil
-from sqlmodel import alias
+from sqlmodel import alias, literal
 from sqlalchemy.orm import aliased
 from typing import List
 from venv import logger
 from result import Ok, Err
 import uuid
-from sqlmodel import extract, or_, select, func, text, asc, desc, and_
+from sqlmodel import extract, or_, select, func, text, asc, desc, and_, not_, String, case
 from domain.entities.catalogs.cat_formapago_sat import CatFormaPagoSat
 from domain.entities.catalogs.cat_moneda_sat import CatMonedaSat
 from domain.entities.catalogs.cat_status import CatStatus
@@ -41,7 +41,7 @@ from domain.entities.payments.bank_deposit import BankDeposit
 from domain.entities.catalogs.cat_banking_institutions import CatBankingInstitution
 from domain.entities.payments.payment_bank_deposit import PaymentBankDeposit
 from domain.entities.catalogs.cat_concept_payment import ConceptPayment
-from datetime import datetime, time, timedelta
+from datetime import datetime, time, timezone, timedelta
 from sqlalchemy import MetaData, Table, alias
 from domain.entities.filter import FilterPaymentInvoice
 from domain.utils.data_sanitization_utils import formattedStartEndDate
@@ -49,7 +49,7 @@ from domain.utils.paginate import paginate
 from domain.utils.requests import RequestRPaymentInvoice
 import logging
 from domain.utils.constants import MAX_ROWS, TZ, WITHOUT_FOLIO, WITHOUT_CONTRACT, SOCIETY_DEFAULT
-from sqlalchemy import Boolean
+from sqlalchemy import Boolean, cast
 from domain.utils.responses import PaginationTest
 from domain.utils.status_enums import Facturas, Generico, Pagos, PagosCopan
 from domain.utils.response_message import ErrorMessage
@@ -166,11 +166,11 @@ class BankDepositRepository:
 
         return object_status_ids
 
-    def get_list_corporate_payments(self, args, kwargs):
+    def get_list_corporate_payments(self, filters, kwargs):
         try:
             DEPURADO_object_status_id, NO_ASOCIADO_object_status_id, TOTALMENTE_TRANSFERIDO_object_status_id, PARCIALMENTE_TRANSFERIDO_object_status_id, SIN_APLICAR_object_status_id, *_ = self.get_object_status_ids()
 
-            query = (
+            query = (   
                 select(
                     BankDeposit.bank_deposit_id.label("id"),
                     BankDeposit.bankfeed_payment_id,
@@ -210,10 +210,87 @@ class BankDepositRepository:
                 ).join(
                     Subsidiaries, BankDeposit.subsidiary_id == Subsidiaries.subsidiary_id
                 ).order_by(Subsidiaries.name.asc())
-            ).where(BankDeposit.object_status_id == SIN_APLICAR_object_status_id)
+            ).where( BankDeposit.object_status_id == SIN_APLICAR_object_status_id)
 
-            allPayments = self.session_manager.session.exec(query).all()
-            return allPayments
+            if filters.subsidiary_ids:
+                query = query.where(Subsidiaries.subsidiary_id.in_(filters.subsidiary_ids))
+            if filters.date_init:
+                if filters.date_end:
+                    query = query.where(
+                        func.timezone('UTC', BankDeposit.bank_deposit_date.op('AT TIME ZONE')('America/Mexico_City'))
+                        .between(filters.date_init, filters.date_end)
+                    )
+                else:
+                    query = query.where(func.timezone('UTC', BankDeposit.bank_deposit_date.op('AT TIME ZONE')('America/Mexico_City')) >= filters.date_init)
+            if (filters.amount_init or filters.amount_init == "0") or filters.amount_end:
+                amount_init = Decimal(filters.amount_init) if filters.amount_init else Decimal(0)
+                if filters.amount_end:
+                    amount_end = Decimal(filters.amount_end)
+                    query = query.where(BankDeposit.total_amount.between(amount_init, amount_end))
+                else:
+                    query = query.where(BankDeposit.total_amount >= amount_init)
+            if filters.reference_bankfeed:
+                query = query.filter(cast(BankDeposit.reference_bankfeed, String).like(f'%{filters.reference_bankfeed}%'))
+            if filters.search_account:
+                query = query.filter(cast(BankDeposit.bank_account, String).like(f'%{filters.search_account}%'))
+
+            subquery = query.subquery()
+
+            if filters.name and int(filters.name):
+                query = query.where( Subsidiaries.subsidiary_id == SubsidiariesConstants.NACIONAL.value)
+            else:
+                query = query.where(Subsidiaries.subsidiary_id != SubsidiariesConstants.NACIONAL.value)
+
+            count_query = (
+                select(
+                    case(
+                        (subquery.c.subsidiary_id == SubsidiariesConstants.NACIONAL.value, literal("Nacional")),
+                        else_=literal("Local")
+                    ).label("status"),
+                    func.count().label("count")
+                )
+                .group_by(case(
+                    (subquery.c.subsidiary_id == SubsidiariesConstants.NACIONAL.value, literal("Nacional")),
+                    else_=literal("Local")
+                ))
+            )
+
+            result_subquey = self.session_manager.session.exec(count_query).mappings().all()
+
+            result_dict = {row['status']: row['count'] for row in result_subquey}
+
+            results = [
+                {'status': 'Local', 'count': result_dict.get('Local', 0)},
+                {'status': 'Nacional', 'count': result_dict.get('Nacional', 0)}
+            ]
+
+            count_subquery = count_query.subquery()
+
+            total_count_query = select(func.sum(count_subquery.c.count).label("total_count"))
+            total_count = self.session_manager.session.execute(total_count_query).scalar()
+
+            pagination = PaginationTest(
+                session=self.session_manager.session,
+                query=query,
+                page=int(filters.page),
+                per_page=int(filters.max_rows),
+            )
+
+            payments = [item._asdict() for item in pagination.items]
+
+            return {
+                "total_records": pagination.total_records,
+                "page": pagination.page,
+                "per_page": pagination.per_page,
+                "total_pages": pagination.total_pages,
+                "next_page": pagination.next_page,
+                "prev_page": pagination.prev_page,
+                "has_next": pagination.has_next,
+                "has_prev": pagination.has_prev,
+                "data": payments,
+                "count": results,
+                "all_records": total_count,
+            }
         except Exception as e:
             self.logger.error(f"\nError at get_list_corporate_items: {str(e)}\n")
             return {"error": str(e)}
