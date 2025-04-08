@@ -3097,8 +3097,11 @@ def build_html_row(payment, invoice, promissory_by_folio, customer_short_name):
     folio = invoice.get("folio", "---")
     contrato = invoice.get("contract_short_name", "---")
     moneda_factura = invoice.get("moneda_invoice", "---")
-    monto_factura = invoice.get("amount_related", 0)
-    fecha_factura = invoice.get("amount_related", "---")
+    monto_factura = invoice.get("total_amount", 0)
+    fecha_factura = invoice.get("invoice_date", "---")
+    
+    monto_relacionado = invoice.get("amount_related", 0)
+    fecha_aplicacion = invoice.get("relation_date", "---")
 
     pagarés = promissory_by_folio.get(folio, [])
 
@@ -3115,8 +3118,10 @@ def build_html_row(payment, invoice, promissory_by_folio, customer_short_name):
             <td>{moneda_factura}</td>
             <td>{tipo_cambio}</td>
             <td>{monto_factura:,.2f}</td>
-            <td>{fecha_pago}</td>
             <td>{fecha_factura}</td>
+            <td>{monto_relacionado:,.2f}</td>
+            <td>{fecha_aplicacion}</td>
+            <td>{fecha_pago}</td>
             <td>---</td>
             <td>---</td>
             <td>---</td>
@@ -3140,8 +3145,10 @@ def build_html_row(payment, invoice, promissory_by_folio, customer_short_name):
                 <td>{moneda_factura}</td>
                 <td>{tipo_cambio}</td>
                 <td>{monto_factura:,.2f}</td>
-                <td>{fecha_pago}</td>
                 <td>{fecha_factura}</td>
+                <td>{monto_relacionado:,.2f}</td>
+                <td>{fecha_aplicacion}</td>
+                <td>{fecha_pago}</td>
                 <td>{tipo_pagare}</td>
                 <td>{documento}</td>
                 <td>{monto_pagare:,.2f}</td>
@@ -3168,6 +3175,8 @@ def generate_payment_invoice_table_html(payment_invoice_data):
                 <th>Contrato</th>
                 <th>Moneda Factura</th>
                 <th>Tipo de Cambio</th>
+                <th>Monto Factura</th>
+                <th>Fecha de factura</th>
                 <th>Monto aplicado</th>
                 <th>Fecha de aplicación</th>
                 <th>Fecha de aplicación contable</th>
