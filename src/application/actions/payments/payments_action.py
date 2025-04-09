@@ -2913,6 +2913,38 @@ def create_identified_payments(data, context):
                     if related:
                         logger.debug(f"Pagos relacionados con cliente: {related}")
                         identified_payments.create_relationship_payment_with_customer(related)
+                        
+                        for payment_data in related:
+                            payment = identified_payments.get_payment_by_id(payment_data["payment_id"])
+                            bank_deposit = identified_payments.get_bank_deposit_by_payment_id(payment.payment_id)
+                            customer_id = payment_data.get("customer_id") or payment.customer_id
+
+                            partial_payment_data = {
+                                "payment": [
+                                    {
+                                        "payment_id": str(payment.payment_id),
+                                        "total_amount": str(payment.total_amount),
+                                        "subtotal_amount": str(payment.subtotal_amount),
+                                        "tax_amount": str(payment.tax_amount),
+                                        "financial_expense": str(payment.financial_expense),
+                                        "cat_moneda_sat_id": str(payment.cat_moneda_sat_id),
+                                        "bank_account": str(payment.bank_account),
+                                        "bank_link": str(payment.bank_link),
+                                        "cat_banking_institution_id": str(payment.cat_banking_institution_id),
+                                        "reference_bankfeed": str(payment.reference_bankfeed),
+                                        "serial_number": str(payment.serial_number),
+                                        "payment_date": str(payment.payment_date),
+                                        "description": str(payment.description),
+                                        "bank_deposit_id": str(bank_deposit.bank_deposit_id),
+                                        "cat_tax_id": str(payment.cat_tax_id),
+                                        "customer_id": str(customer_id),
+                                        "cat_formapago_sat_id": str(payment.cat_formapago_sat_id),
+                                    }
+                                ]
+                            }
+
+                            logger.info(f"Ejecutando partial_payment_create_in con: {partial_payment_data}")
+                            DOMAIN_EVENTS[context["event"]][0]["data"] = partial_payment_data
 
                 response = {
                     "status": OkMessage.SUCCESSFUL_OPERATION.name,
