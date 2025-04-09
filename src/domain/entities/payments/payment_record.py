@@ -37,4 +37,3 @@ class PaymentRecord(ModelBase, table=True):
     user_id: uuid.UUID = Field(default=None)
     reason_rejection: str = Field(default=None)
     process_date: datetime.datetime = Field(default=None)
-    payment_id: uuid.UUID = Field(default=None)
