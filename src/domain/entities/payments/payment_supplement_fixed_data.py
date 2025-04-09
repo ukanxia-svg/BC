@@ -22,9 +22,11 @@ class PaymentSupplementFixedData(ModelBase, table=True):
     company_id: uuid.UUID = Field(
         default=None, foreign_key=f"{SCHEMA_BILLING}.companies.company_id"
     )
+    ri: str = Field(max_length=20)
     company_zip_code: str = Field(max_length=20)
     regimen_fiscal_emisor: str = Field(max_length=250)
     rfc_emisor_cuenta_ordenante: str = Field(max_length=250)
+    id_direccion_emision: str = Field(max_length=250)
     pago_fecha_pago: datetime = Field(default=None)
     rfc_receptor: str = Field(max_length=250)
     customer_id: uuid.UUID = Field(
@@ -36,8 +38,6 @@ class PaymentSupplementFixedData(ModelBase, table=True):
     customer_address_id: uuid.UUID = Field(
         default=None, foreign_key=f"{SCHEMA_BILLING}.customers_address.customer_address_id"
     )
-    ri: str = Field(max_length=20)
-    id_direccion_emision: str = Field(max_length=250)
     id_externo_receptor: str = Field(max_length=250)
     receptor_short_name: str = Field(max_length=250)
     receptor_name: str = Field(max_length=250)

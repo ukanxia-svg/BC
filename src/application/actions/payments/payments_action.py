@@ -2741,6 +2741,38 @@ def internal_cancelation_payment_complement(data, context):
         )
         return {"error": str(e)}
 
+@register_action("billing-collect.get-related-invoices-payment-complement.list.in")
+def get_related_invoices_payment_complement(data, context):
+    try:
+        with SessionManager() as session_manager:
+            repository = PaymentComplementRepository(session_manager)
+            paymment_complement_id = data.get("payment_complement_id", None)
+            if paymment_complement_id is None:
+                return Ok({"error": "payment_complement_id not provided"})
+            result = repository.get_related_invoices_payment_complement(paymment_complement_id)
+            return Ok(result)
+    except Exception as e:
+        logger.error(
+            f"\nError at get_related_invoices_payment_complement action: {str(e)}, data: {data}\n"
+        )
+        return {"error": str(e)}
+
+@register_action("billing-collect.cancelation-request-payment-complement.update.in")
+def cancelation_request_payment_complement(data, context):
+    try:
+        with SessionManager() as session_manager:
+            repository = PaymentComplementRepository(session_manager)
+            paymment_complement_id = data.get("payment_complement_id", None)
+            if paymment_complement_id is None:
+                return Ok({"error": "payment_complement_id not provided"})
+            result = repository.get_related_invoices_payment_complement(paymment_complement_id)
+            return Ok(result)
+    except Exception as e:
+        logger.error(
+            f"\nError at get_related_invoices_payment_complement action: {str(e)}, data: {data}\n"
+        )
+        return {"error": str(e)}
+
 def fill_domain_payment(data):
     try:
         logger.debug(f"fill_domain_payment: {data}")

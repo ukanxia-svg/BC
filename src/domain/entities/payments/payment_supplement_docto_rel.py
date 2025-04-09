@@ -18,6 +18,12 @@ class PaymentSupplementDoctoRel(ModelBase, table=True):
     payment_supplement_id: uuid.UUID = Field(
         default=None, foreign_key=f"{SCHEMA_BILLING}.payment_supplement.payment_supplement_id"
     )
+    payment_supplement_complement_id: uuid.UUID = Field(
+        default=None, foreign_key=f"{SCHEMA_BILLING}.payment_supplement_complement.payment_supplement_complement_id"
+    )
+    payment_supplement_tax_id: uuid.UUID = Field(
+        default=None, foreign_key=f"{SCHEMA_BILLING}.payment_supplement_taxes.payment_supplement_tax_id"
+    )
     invoice_id: uuid.UUID = Field(
         default=None, foreign_key=f"{SCHEMA_BILLING}.invoices.invoice_id"
     )

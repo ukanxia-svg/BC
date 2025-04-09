@@ -23,7 +23,7 @@ class PaymentSupplementTaxes(ModelBase, table=True):
     )
     base: float = Field(default=None)
     importe: float = Field(default=None)
-    codigo_multiplo: str = Field(max_length=10)
+    codigo_multiple: str = Field(max_length=10)
     created_by: Optional[str] = Field(default=None)
     created_at: Optional[datetime] = Field(default=None)
     updated_by: Optional[str] = Field(default=None)
