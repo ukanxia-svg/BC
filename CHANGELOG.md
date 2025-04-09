@@ -1,3 +1,9 @@
+## 0.153.18 (2025-04-09)
+
+### Fix
+
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se agrega y corrige el cambio pare el evento de disassosiate
+
 ## 0.153.17 (2025-04-08)
 
 ### Fix
