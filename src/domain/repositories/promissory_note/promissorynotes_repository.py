@@ -35,6 +35,7 @@ from domain.entities.invoice.invoice_fix_data import InvoiceFixData
 
 from domain.entities.promissory_note.promissory_notes_types import PromissoryNoteType
 from domain.utils.data_sanitization_utils import formattedStartEndDate
+from domain.utils.responses import PaginationTest
 from domain.utils.status_enums import Facturas, NotasDeCredito, PromissoryNote
 from domain.utils.response_message import ErrorMessage
 
@@ -400,7 +401,7 @@ class PromissoryNoteRepository:
 
             query = query.order_by(ePromissoryNote.expiration_date, ePromissoryNote.consecutive)
 
-            results = self.session_manager.session.exec(query).all()
+            pagination = PaginationTest(session=self.session_manager.session, query=query, page=_filterPromissory_note.page, per_page=_filterPromissory_note.page_size)
             formatted_results = [
                 {
                     "promissory_note_id": str(result.promissory_note_id),
@@ -431,9 +432,9 @@ class PromissoryNoteRepository:
                     "expiration_date": result.expiration_date,
                     "promissory_note_type": result.promissory_note_type
                 }
-                for result in results 
+                for result in pagination.items 
             ]
-            return formatted_results
+            return {'data': formatted_results, 'page': pagination.page, 'page_size': pagination.per_page, 'total': pagination.total_records}
         except Exception as e:
             logger.error(f"{ErrorMessage.PROMISSORY_NOTE_LIST.value}: {e}")
             return []
