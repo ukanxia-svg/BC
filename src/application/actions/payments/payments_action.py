@@ -3000,13 +3000,7 @@ def generate_payment_invoice_proposal(data, context):
 
             logger.info(f"Filtrando por rango de montos: amount_init={amount_init}, amount_end={amount_end}")
 
-            count = 0
-
             for payment in proposals:
-                if count >= filters.max_rows:
-                    logger.debug("Se alcanzó el límite máximo de resultados paginados.")
-                    break
-
                 if payment.payment_tax_id in invoice_dict:
                     for invoice in invoice_dict[payment.payment_tax_id]:
                         if invoice.invoice_id in invoice_used:
@@ -3040,10 +3034,10 @@ def generate_payment_invoice_proposal(data, context):
                             })
 
                             invoice_used.add(invoice.invoice_id)
-                            count += 1
-                            break
+                            break  
 
-            start_index = (filters.page - 1) * filters.max_rows
+            page = max(filters.page - 1, 0)
+            start_index = page * filters.max_rows
             end_index = start_index + filters.max_rows
             paginated_data = proposal_data[start_index:end_index]
 
