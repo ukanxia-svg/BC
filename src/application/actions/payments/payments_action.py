@@ -3034,9 +3034,10 @@ def generate_payment_invoice_proposal(data, context):
                             })
 
                             invoice_used.add(invoice.invoice_id)
-                            break  
+                            break
 
-            page = max(filters.page - 1, 0)
+            # Se usa directamente filters.page sin restar 1
+            page = filters.page
             start_index = page * filters.max_rows
             end_index = start_index + filters.max_rows
             paginated_data = proposal_data[start_index:end_index]
