@@ -80,6 +80,7 @@ from domain.utils.validations_requests import (
 from domain.repositories.payments.payments import BankDepositRepository
 import pendulum
 from domain.utils.status_enums import Pagos
+from domain.utils.data_sanitization_utils import deep_type_to_string
 
 logger = logging.getLogger(__name__)
 
@@ -2498,7 +2499,7 @@ def get_subsidiaries_names_list(data, context):
         return {"error": str(e)}
 
 
-@register_action("billing-collect.update-payments.update.in")
+@register_action("billing-collect.bank-deposit.update.in")
 def update_payments(data, context):
     try:
         payments_to_update = data.get("modified_payment", [])
@@ -2524,9 +2525,21 @@ def update_payments(data, context):
                     if is_valid_int(payment["exchange_type"])
                     else 0
                 )
-        return execute_action(
+        
+        results = execute_action(
             "update_payments", "update_payments", payments_to_update, context
         )
+        
+        for payment in payments_to_update:
+            payment["exchange_type"] = str(payment.get("exchange_type", ""))
+            payment["operation_number"] = str(payment.get("operation_number", ""))
+            payment["total_amount"] = str(payment.get("total_amount", ""))
+        
+        logger.info(f"request_id: {context['request_id']} - sending response: {deep_type_to_string({'modified_payment': payments_to_update})}")
+
+        DOMAIN_EVENTS[context["event"]][0]["data"] = deep_type_to_string({'modified_payment': payments_to_update})
+    
+        return results
     except Exception as e:
         logger.error(f"\nError at update_payments action: {str(e)}, data: {data}\n")
         return {"error": str(e)}
@@ -2640,21 +2653,19 @@ def edit_payment(data, context):
                     if is_valid_int(payment["exchange_type"])
                     else 0
                 )
-        return execute_action("edit_payment", "edit_payment", payments, context)
+        result = execute_action("edit_payment", "edit_payment", payments, context)
+
+        for payment in payments:
+            payment["exchange_type"] = str(payment.get("exchange_type", ""))
+            payment["operation_number"] = str(payment.get("operation_number", ""))
+            payment["total_amount"] = str(payment.get("total_amount", ""))
+
+        if isinstance(result, Ok) and isinstance(result.value, int):
+            DOMAIN_EVENTS[context["event"]][0]["data"] = deep_type_to_string({'edit_payment_body': payments})
+
+        return result
     except Exception as e:
         logger.error(f"\nError at edit_payment action: {str(e)}, data: {data}\n")
-        return {"error": str(e)}
-
-
-@register_action("billing-collect.debug-payment.update.in")
-def debug_payment(data, context):
-    try:
-        payment_id = data.get("debug_payment_id")
-        if not payment_id:
-            return {"error": "payment_id not provided"}
-        return execute_action("debug_payment", "debug_payment", payment_id, context)
-    except Exception as e:
-        logger.error(f"\nError at debug_payment action: {str(e)}, data: {data}\n")
         return {"error": str(e)}
 
 @register_action("billing-collect.get-associated-payments.list.in")
@@ -2672,50 +2683,21 @@ def get_associated_payments(data, context):
         )
         return {"error": str(e)}
 
-
-@register_action("billing-collect.edit-payment.update.in")
-def edit_payment(data, context):
-    try:
-        payments = data.get("edit_payment_body", [])
-        if not payments:
-            return {"error": "payments not provided"}
-        for payment in payments:
-            if "total_amount" in payment and payment["total_amount"]:
-                try:
-                    payment["total_amount"] = Decimal(payment["total_amount"])
-                except Exception:
-                    return {
-                        "error": f"Invalid total_amount value: {payment['total_amount']}"
-                    }
-            if "operation_number" in payment:
-                payment["operation_number"] = (
-                    int(payment["operation_number"])
-                    if is_valid_int(payment["operation_number"])
-                    else 0
-                )
-            if "exchange_type" in payment and payment["exchange_type"]:
-                payment["exchange_type"] = (
-                    Decimal(payment["exchange_type"])
-                    if is_valid_int(payment["exchange_type"])
-                    else 0
-                )
-        return execute_action("edit_payment", "edit_payment", payments, context)
-    except Exception as e:
-        logger.error(f"\nError at edit_payment action: {str(e)}, data: {data}\n")
-        return {"error": str(e)}
-
-
 @register_action("billing-collect.debug-payment.update.in")
-def debug_payment(data, context):
+def debug_bank_deposit(data, context):
     try:
         payment_id = data.get("debug_payment_id")
         if not payment_id:
             return {"error": "payment_id not provided"}
-        return execute_action("debug_payment", "debug_payment", payment_id, context)
+        result = execute_action("debug_payment", "debug_payment", payment_id, context)
+
+        if isinstance(result, Ok) and isinstance(result.value, int):
+            DOMAIN_EVENTS[context["event"]][0]["data"] = (deep_type_to_string(data))
+
+        return result
     except Exception as e:
         logger.error(f"\nError at debug_payment action: {str(e)}, data: {data}\n")
         return {"error": str(e)}
-
 
 def fill_domain_payment(data):
     try:

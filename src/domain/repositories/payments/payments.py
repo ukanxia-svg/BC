@@ -413,7 +413,8 @@ class BankDepositRepository:
                 if payment_id:
                     foundPayment = self.session_manager.session.query(BankDeposit).filter(BankDeposit.bank_deposit_id == payment_id).one_or_none()
                     if(foundPayment):
-                        setattr(foundPayment, "updated_at", pendulum.now(TZ))
+                        setattr(foundPayment, "updated_at", pendulum.now(TZ)) 
+                        setattr(foundPayment, "updated_by", kwargs.get("email", "")) 
                         setattr(foundPayment, "object_status_id", origin_payment_object_status_id)
                         self.session_manager.session.add(foundPayment)
 
@@ -450,6 +451,7 @@ class BankDepositRepository:
                             rfc_emisor=payment.get("rfc_emisor", None),
                             rfc_ordenante=payment.get("rfc_ordenante", None),
                             rfc_receptor=payment.get("rfc_receptor", None),
+                            created_by=kwargs.get("email", ""),
                             created_at=pendulum.now(TZ),
                             company_id_origin=foundPayment.company_id,
                             subsidiary_id_origin=foundPayment.subsidiary_id,
@@ -490,6 +492,7 @@ class BankDepositRepository:
 
                 original_origin_payment.object_status_id = origin_payment_object_status_id
                 original_origin_payment.updated_at = pendulum.now(TZ)
+                original_origin_payment.updated_by = kwargs.get("email", "")
 
                 origin_total_amount = origin_payment.get("total_amount") or 0
 
@@ -694,6 +697,7 @@ class BankDepositRepository:
                 debugged_payment_object_status_id = DEPURADO_object_status_id
 
                 found_payment.object_status_id = debugged_payment_object_status_id
+                found_payment.updated_by = kwargs.get("email", "")
                 found_payment.updated_at = pendulum.now(TZ)
                 self.session_manager.session.add(found_payment)
 

@@ -71,5 +71,14 @@ DOMAIN_EVENTS = {
     "billing-collect.split-payment.create.in": [
         {"event": "billing-collect.payment.created.out", "data": []}
     ],
+    "billing-collect.bank-deposit.update.in": [
+        {"event": "billing-collect.bank-deposit.update.out", "data": []}
+    ],
+    "billing-collect.debug-payment.update.in": [
+        {"event": "billing-collect.bank-deposit.update.out", "data": []}
+    ],
+    "billing-collect.edit-payment.update.in": [
+        {"event": "billing-collect.bank-deposit.update.out", "data": []}
+    ],
 }
 
