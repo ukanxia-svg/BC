@@ -1,3 +1,9 @@
+## 0.153.19 (2025-04-10)
+
+### Fix
+
+- **CU-86dwfp6qb_Edit-Invoice-Promissory_Note_SAMP**: Ajuste edicion de Invoice_Promissory_notes
+
 ## 0.153.18 (2025-04-09)
 
 ### Fix

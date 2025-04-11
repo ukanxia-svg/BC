@@ -1180,3 +1180,12 @@ class InvoicePromissoryNoteRepository:
         amount_related_invoice = self.session_manager.exec(query).all()
 
         return amount_related_invoice
+
+    def get_invoice_promissory_note_by_ids(self, ids):
+        query = (
+            select(InvoicePromissoryNote)
+            .where(InvoicePromissoryNote.invoice_promissory_note_id.in_(ids))
+        )
+        invoice_promissory_note = self.session_manager.session.exec(query).all()
+
+        return invoice_promissory_note
