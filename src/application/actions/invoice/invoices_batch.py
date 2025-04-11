@@ -674,11 +674,12 @@ def customerData(context, row, new_row, customer_entity):
 
 
 def detailsData(detail, new_detail):
+    discount = str(truncate(Decimal(detail.get("discount")), 6)) if Decimal(detail.get("discount", 0)) > 0 else "0"
     new_detail["invoice_detail_id"] = uuid7()
     new_detail["decimals"] = "4"
     new_detail["quantity"] = str(truncate(Decimal(detail.get("quantity")), 3))
     new_detail["clave_unidad_value"] = detail.get("claveunidad_sat")
-    new_detail["discount"] = detail.get("discount") or "0"
+    new_detail["discount"] = discount
     new_detail["producto_servicio_value"] = detail.get("cat_producto_servicio")
     new_detail["unit_price"] = str(truncate(Decimal(detail.get("unit_price")), 4))
     new_detail["description"] = detail.get("description") 
