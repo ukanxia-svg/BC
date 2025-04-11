@@ -173,9 +173,8 @@ def create_payment_record_invoice_from_external(data, context):
     }
 
     try:
-        session = SessionManager().session
-        with session.begin():
-            payment_record_invoice_repository = PaymentRecordInvoiceRepository(session)
+        with SessionManager() as session_manager:
+            payment_record_invoice_repository = PaymentRecordInvoiceRepository(session_manager)
             payment_record_invoice_repository.create(payload)
             return Ok({
                 "message": "Payment record invoice created successfully"
@@ -188,11 +187,35 @@ def create_payment_record_invoice_from_external(data, context):
 def update_payment_record_invoice_from_external(data, context):
     logger.info("Updating payment record invoice from external payments %s", context["request_id"])
     payment_record_invoice_id = data.get("payment_record_invoice_id")
+    
+    payload = {
+        "payment_record_id": data["payment_record_id"],
+        "invoice_id": data["invoice_id"],
+        "customer_id": data["customer_id"],
+        "company_id": data["company_id"],
+        "subsidiary_id": data["subsidiary_id"],
+        "payment_date": data["payment_date"],
+        "payment_invoice_relation_date": data["payment_invoice_relation_date"],
+        "amount_related": data["amount_related"],
+        "cat_conversion_type_id": data["cat_conversion_type_id"],
+        "exchange_rate": data["exchange_rate"],
+        "tax_id": data["tax_id"],
+        "reference_bankfeed": data["reference_bankfeed"],
+        "cat_moneda_sat_id": data["cat_moneda_sat_id"],
+        "financial_expense": data["financial_expense"],
+        "amount_total": data["amount_total"],
+        "amount_tax": data["amount_tax"],
+        "amount_retention": data["amount_retention"],
+        "created_at": data["created_at"],
+        "created_by": data["created_by"],
+        "updated_by": data["updated_by"],
+        "updated_at": data["updated_at"],
+    }
+    
     try:
-        session = SessionManager().session
-        with session.begin():
-            payment_record_invoice_repository = PaymentRecordInvoiceRepository(session)
-            payment_record_invoice_repository.update(payment_record_invoice_id, data)
+        with SessionManager() as session_manager:
+            payment_record_invoice_repository = PaymentRecordInvoiceRepository(session_manager)
+            payment_record_invoice_repository.update(payment_record_invoice_id, payload)
             return Ok({
                 "message": "Payment record invoice updated successfully"
             })

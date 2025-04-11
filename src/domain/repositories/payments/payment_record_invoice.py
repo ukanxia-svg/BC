@@ -4,18 +4,18 @@ from sqlmodel import update
 from domain.entities.payments.payment_record_invoice import PaymentRecordInvoice
 
 class PaymentRecordInvoiceRepository:
-    def __init__(self, session) -> None:
-        self.session = session
+    def __init__(self, session_manager) -> None:
+        self.session_manager = session_manager
         self.metadata = MetaData()
         
     def create(self, data: dict):
         try:
             payment_record = PaymentRecordInvoice(**data)
-            self.session.add(payment_record)
-            self.session.flush()
+            self.session_manager.session.add(payment_record)
+            self.session_manager.session.flush()
             return payment_record
         except Exception as e:
-            self.session.rollback()
+            self.session_manager.session.rollback()
             raise e
     
     def update(self, payment_record_invoice_id: str, data: dict):
