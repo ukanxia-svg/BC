@@ -1,3 +1,9 @@
+## 0.153.21 (2025-04-12)
+
+### Fix
+
+- se agrega paginacion parala consulta de pagares
+
 ## 0.153.20 (2025-04-11)
 
 ### Fix
