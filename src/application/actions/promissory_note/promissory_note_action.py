@@ -478,7 +478,10 @@ def validate_amount_to_relate(session_manager, promissory_note_repository, data,
             )
 
         if applied_amount_total > Decimal(0):
-            new_balance = Decimal(applied_amount_total)
+            if balance_promissory_note.balance < 0:
+                new_balance = Decimal(applied_amount_total)
+            else:
+                new_balance = balance_promissory_note.balance + Decimal(applied_amount_total)
         else:
             if balance_promissory_note.balance < 0:
                 return False, ErrorMessage.AMOUNT_TO_RELATE_EXCEED.value
@@ -491,12 +494,9 @@ def validate_amount_to_relate(session_manager, promissory_note_repository, data,
             return False, ErrorMessage.AMOUNT_TO_RELATE_EXCEED.value
 
         logger.debug(f"# Se valida el saldo de la Factura")        
-        total_paid_invoice = InvoiceBalanceRepository(
-            session_manager.session
-        ).get_paid_invoice(data["invoice_id"])
 
+        total_paid_invoice = InvoiceBalanceRepository(session_manager.session).get_paid_invoice(data["invoice_id"])
         balance = Decimal(total_paid_invoice) - Decimal(old_data_invoice_promissory_note_related_amount) 
-
         balance_new = balance - (Decimal(data["related_amount"]) - old_data_invoice_promissory_note_related_amount)
 
         if balance_new < 0:
@@ -510,24 +510,20 @@ def validate_amount_to_relate(session_manager, promissory_note_repository, data,
 
 def invoice_promissory_note_notification(data, structure, session, event):
     try:
-        
         invoice_promissory_notes_ids = list(set(data))
         for id in invoice_promissory_notes_ids:
-            new_structure = structure
+            new_structure = structure.copy() 
             data_promissory_notification = InvoicePromissoryNoteRepository(session).get_invoice_promissory_note_notification(id)
-            del new_structure['name']
-            new_structure['notification_id'] = uuid7()
-            for item in new_structure['content']:
-                key = item['key']
-                if key in data_promissory_notification:
-                    item['value'] = data_promissory_notification[key]
-                    del item['key']
-                else:
-                    item['value'] = '---'
-                    del item['key']
             
-            new_structure = { 'notification_data': replace_to_str(new_structure)}
+            new_structure.pop('name', None) 
+            new_structure['notification_id'] = uuid7()
+
+            for item in new_structure.get('content', []): 
+                item['value'] = data_promissory_notification.get(item['key'], '---')
+                del item['key']
+            
+            new_structure = {'notification_data': replace_to_str(new_structure)}
             send_notification(new_structure, event)
 
     except Exception as e:
-        logger.error(f"promissory_note_notification: {e}")
+        logger.error(f"invoice_promissory_note_notification: {e}")

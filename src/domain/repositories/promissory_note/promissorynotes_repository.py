@@ -35,6 +35,7 @@ from domain.entities.invoice.invoice_fix_data import InvoiceFixData
 
 from domain.entities.promissory_note.promissory_notes_types import PromissoryNoteType
 from domain.utils.data_sanitization_utils import formattedStartEndDate
+from domain.utils.responses import PaginationTest
 from domain.utils.status_enums import Facturas, NotasDeCredito, PromissoryNote
 from domain.utils.response_message import ErrorMessage
 
@@ -400,7 +401,7 @@ class PromissoryNoteRepository:
 
             query = query.order_by(ePromissoryNote.expiration_date, ePromissoryNote.consecutive)
 
-            results = self.session_manager.session.exec(query).all()
+            pagination = PaginationTest(session=self.session_manager.session, query=query, page=_filterPromissory_note.page, per_page=_filterPromissory_note.page_size)
             formatted_results = [
                 {
                     "promissory_note_id": str(result.promissory_note_id),
@@ -431,9 +432,9 @@ class PromissoryNoteRepository:
                     "expiration_date": result.expiration_date,
                     "promissory_note_type": result.promissory_note_type
                 }
-                for result in results 
+                for result in pagination.items 
             ]
-            return formatted_results
+            return {'data': formatted_results, 'page': pagination.page, 'page_size': pagination.per_page, 'total': pagination.total_records}
         except Exception as e:
             logger.error(f"{ErrorMessage.PROMISSORY_NOTE_LIST.value}: {e}")
             return []
@@ -700,20 +701,14 @@ class PromissoryNoteRepository:
                     Contract.company_id == _filterPromissory_note.company_id
                 )
             
-            if _filterPromissory_note.customer_integration_id:
-                query = query.where(
-                    Contract.customer_integration_id == _filterPromissory_note.customer_integration_id
-                )
-
             elif _filterPromissory_note.customer_id:
-                query = query.where(
-                    and_(Contract.customer_id == _filterPromissory_note.customer_id,
-                         Contract.customer_integration_id.is_(None))
-                )
+                query = query.where( Contract.customer_id == _filterPromissory_note.customer_id )
+                
             if _filterPromissory_note.contract_id:
                 query = query.where(
                     Contract.contract_id == _filterPromissory_note.contract_id
                 )
+                
             if _filterPromissory_note.date_init and _filterPromissory_note.date_end:
                 date_init = datetime.strptime(
                     _filterPromissory_note.date_init + " 00:00:00", "%Y-%m-%d %H:%M:%S"
@@ -721,7 +716,7 @@ class PromissoryNoteRepository:
                 date_end = datetime.strptime(
                     _filterPromissory_note.date_end + " 23:59:59", "%Y-%m-%d %H:%M:%S"
                 )
-                query = query.where(Invoices.date_create.between(date_init, date_end))
+                query = query.where(Invoices.date_invoice.between(date_init, date_end))
 
             ObjectValidate = [Facturas.PAGADA.value, Facturas.PAGADA_PARCIALMENTE.value]
             query = query.where(Invoices.object_status_id.in_(ObjectValidate))

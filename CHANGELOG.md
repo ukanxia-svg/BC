@@ -1,3 +1,16 @@
+## 0.153.21 (2025-04-12)
+
+### Fix
+
+- se agrega paginacion parala consulta de pagares
+
+## 0.153.20 (2025-04-11)
+
+### Fix
+
+- **CU-86dwfp6qb_Edit-Invoice-Promissory_Note_SAMP**: cambio de fecha consulta aplicacion pagares
+- **CU-86dwfp6qb_Edit-Invoice-Promissory_Note_SAMP**: Ajuste envio notificaciones / calculo saldo pagare
+
 ## 0.153.19 (2025-04-10)
 
 ### Fix
