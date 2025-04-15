@@ -1,3 +1,9 @@
+## 0.154.2 (2025-04-15)
+
+### Fix
+
+- se regresa el name del cliente para el datagrid
+
 ## 0.154.1 (2025-04-15)
 
 ### Fix
