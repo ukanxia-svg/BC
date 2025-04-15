@@ -2611,22 +2611,6 @@ def split_payment(data, context):
         logger.error(f"\nError at split_payment action: {str(e)}, data: {data}\n")
         return Err("Problema al dividir pago")
 
-@register_action("billing-collect.get-associated-payments.list.in")
-def get_associated_payments(data, context):
-    try:
-        id = data.get("payment_id")
-        if not id:
-            return {"error": "payment_id not provided"}
-        return execute_action(
-            "get_associated_payments", "get_associated_payments", id, context
-        )
-    except Exception as e:
-        logger.error(
-            f"\nError at get_associated_payments action: {str(e)}, data: {data}\n"
-        )
-        return {"error": str(e)}
-
-
 @register_action("billing-collect.edit-payment.update.in")
 def edit_payment(data, context):
     try:

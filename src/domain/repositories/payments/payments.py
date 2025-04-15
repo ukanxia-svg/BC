@@ -170,6 +170,11 @@ class BankDepositRepository:
         try:
             DEPURADO_object_status_id, NO_ASOCIADO_object_status_id, TOTALMENTE_TRANSFERIDO_object_status_id, PARCIALMENTE_TRANSFERIDO_object_status_id, SIN_APLICAR_object_status_id, *_ = self.get_object_status_ids()
 
+            if filters.object_status_ids:
+                object_status_ids = filters.object_status_ids
+            else:
+                object_status_ids = [SIN_APLICAR_object_status_id]
+
             query = (   
                 select(
                     BankDeposit.bank_deposit_id.label("id"),
@@ -200,7 +205,8 @@ class BankDepositRepository:
                     Company.society.label("company_name"),
                     CatBankingInstitution.short_name.label("cat_banking_institution_name"),
                     Subsidiaries.name.label("sucursal"),
-                    Subsidiaries.subsidiary_id
+                    Subsidiaries.subsidiary_id,
+                    CatStatus.name.label("bank_deposit_status")
                 ).join(
                     Company, BankDeposit.company_id == Company.company_id
                 ).join(
@@ -209,8 +215,12 @@ class BankDepositRepository:
                     CatBankingInstitution, BankDeposit.cat_banking_institution_id == CatBankingInstitution.cat_banking_institution_id
                 ).join(
                     Subsidiaries, BankDeposit.subsidiary_id == Subsidiaries.subsidiary_id
+                ).join(
+                    ObjectStatus, BankDeposit.object_status_id == ObjectStatus.object_status_id
+                ).join(
+                    CatStatus, ObjectStatus.cat_status_id == CatStatus.cat_status_id
                 ).order_by(Subsidiaries.name.asc())
-            ).where( BankDeposit.object_status_id == SIN_APLICAR_object_status_id)
+            ).where( BankDeposit.object_status_id.in_(object_status_ids))
 
             if filters.subsidiary_ids:
                 query = query.where(Subsidiaries.subsidiary_id.in_(filters.subsidiary_ids))
@@ -640,7 +650,7 @@ class BankDepositRepository:
             new_origin_payment["total_amount"] = new_origin_payment.get("total_amount", 0)
 
             original_origin_payment = self.session_manager.session.query(BankDeposit).filter(
-                BankDeposit.bank_deposit_id == new_origin_payment["id"]
+                BankDeposit.bank_deposit_id == new_origin_payment.get("id")
             ).first()
 
             if original_origin_payment is None:
