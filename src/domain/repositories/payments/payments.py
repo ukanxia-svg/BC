@@ -2449,7 +2449,7 @@ class IdentifiedPaymentsRepository:
                 Company.name.label("company_name"),
                 Payment.total_amount.label("payment_amount"),
                 Payment.cat_tax_id.label("payment_tax_id"),
-                CatFormaPagoSat.name.label("forma_pago"),
+                CatFormaPagoSat.short_name.label("forma_pago"),
                 CatMonedaSat.name.label("moneda"),
                 CatBankingInstitution.name.label("banking_institution"),
                 Invoice.invoice_id,
@@ -2490,13 +2490,12 @@ class IdentifiedPaymentsRepository:
             proposal_query = proposal_query.where(Payment.customer_id.in_(customers_ids))
         if company_ids:
             proposal_query = proposal_query.where(Payment.company_id.in_(company_ids))
+        if filters.payment_id:
+            proposal_query = proposal_query.where(Payment.payment_id == filters.payment_id)
 
-        proposal_query = proposal_query.order_by(Invoice.date_invoice.asc()) \
-                               .limit(filters.max_rows) \
-                               .offset((filters.page - 1) * filters.max_rows)
+        proposal_query = proposal_query.order_by(Invoice.date_invoice.asc())
 
         return self.session.execute(proposal_query).fetchall()
-
     
     def get_complete_payment_invoice_mapping(self, payments_ids, invoices_folios):
         query_payments = select(
@@ -2568,6 +2567,24 @@ class IdentifiedPaymentsRepository:
 
         exchange_rate_map = {(er.payment_id, er.invoice_id): er.exchange_rate for er in exchange_rates}
 
+        relation_query = select(
+            PaymentInvoice.payment_id,
+            PaymentInvoice.invoice_id,
+            PaymentInvoice.amount_related,
+            PaymentInvoice.payment_invoice_relation_date
+        ).where(
+            PaymentInvoice.payment_id.in_(payments_ids),
+            PaymentInvoice.invoice_id.in_([i.invoice_id for i in invoices])
+        )
+        relations = self.session.execute(relation_query).fetchall()
+        relation_map = {
+            (r.payment_id, r.invoice_id): {
+                "amount_related": float(r.amount_related or 0),
+                "relation_date": r.payment_invoice_relation_date.strftime("%Y-%m-%d") if r.payment_invoice_relation_date else "---"
+            }
+            for r in relations
+        }
+
         payments_list = []
         for p in payments:
             related_invoice_id = next((i.invoice_id for i in invoices if i.customer_id == p.customer_id), None)
@@ -2583,18 +2600,23 @@ class IdentifiedPaymentsRepository:
                 "exchange_rate": float(exchange_rate or 1.0)
             })
 
-        invoices_list = [
-            {
+        invoices_list = []
+        for i in invoices:
+            key = next((k for k in relation_map if k[1] == i.invoice_id), None)
+            amount_related = relation_map.get(key, {}).get("amount_related", 0)
+            relation_date = relation_map.get(key, {}).get("relation_date", "---")
+
+            invoices_list.append({
                 "invoice_id": i.invoice_id,
                 "folio": i.formatted_folio,
                 "contract_short_name": None,
                 "moneda_invoice": currency_map.get(i.cat_moneda_sat_id),
                 "subtotal": float(i.subtotal or 0),
                 "total_amount": float(i.total or 0),
-                "invoice_date": i.date_invoice.strftime("%Y-%m-%d")
-            }
-            for i in invoices
-        ]
+                "invoice_date": i.date_invoice.strftime("%Y-%m-%d"),
+                "amount_related": amount_related,
+                "relation_date": relation_date
+            })
 
         contract_query = select(
             ContractInvoice.invoice_id,

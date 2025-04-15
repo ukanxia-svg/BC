@@ -219,6 +219,8 @@ class FilterPromissoryNote(BaseModel):
     promissory_note_id: Optional[uuid.UUID] = Field(default=None)
     customer_integration_id: Optional[uuid.UUID] = Field(default=None)
     object_status_id: Optional[str] = Field(default=None)
+    page: Optional[int] = Field(default=1)
+    page_size: Optional[int] = Field(default=25)
 
 class FilterBusinessAreas(BaseModel):
     company_id: Optional[uuid.UUID] = Field(default=None)

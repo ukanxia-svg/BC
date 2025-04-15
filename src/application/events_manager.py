@@ -68,6 +68,10 @@ DOMAIN_EVENTS = {
     "accounting.bankfeed-payment.created.out":[
         {"event": "billing-collect.partial-payment.created.out", "data": []}
     ],
+    "billing-collect.notification-identified-payments.create.in":[],
+    "billing-collect.identified-payments.create.in": [
+        {"event": "billing-collect-partial-payment.created.out", "data": []}
+    ],
     "billing-collect.split-payment.create.in": [
         {"event": "billing-collect.payment.created.out", "data": []}
     ],

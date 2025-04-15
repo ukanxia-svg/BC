@@ -1065,9 +1065,7 @@ class  InvoiceRepository(BaseRepository):
             query = query.where(Invoices.date_invoice >= date_init)
 
         if filter.date_end:
-            date_end = datetime.strptime(
-                filter.date_end + " 23:59:59.999999-0600", "%d/%m/%Y %H:%M:%S.%f%z"
-            )
+            date_end = datetime.strptime(filter.date_end, "%d/%m/%Y") 
             query = query.where(Invoices.date_invoice <= date_end)
         if filter.company_id is not None:
             query = query.where(Invoices.company_id == filter.company_id)
@@ -1677,6 +1675,39 @@ class InvoiceBalanceRepository:
         }
 
         return data_format
+
+    def get_paid_invoice(self, invoice_id):
+
+        credit_note_related = select(
+                func.coalesce(func.sum(CreditNoteInvoice.subtotal_related), 0).label("credit_note_related_amount")
+            ).join(
+                CreditNote, CreditNote.credit_note_id == CreditNoteInvoice.credit_note_id
+            ).where(
+                (CreditNoteInvoice.invoice_id == invoice_id) &
+                (CreditNote.object_status_id != NotasDeCredito.CANCELADO.value) 
+            )
+
+        credit_note_related = self.session_manager.exec(credit_note_related).all()
+
+        credit_note_related = credit_note_related if credit_note_related else [0]
+
+        paid_invoice = (
+            select(
+                func.coalesce(func.sum(PaymentInvoice.amount_related), 0).label("payment_related_amount")
+            )
+            .where(PaymentInvoice.invoice_id == invoice_id)
+        )        
+        
+        paid_amount_invoice = self.session_manager.exec(paid_invoice).all()
+
+        paid_amount_invoice = paid_amount_invoice if paid_amount_invoice else [0]
+        
+        paid_amount = round(Decimal(paid_amount_invoice[0]), 2) +  round(Decimal(credit_note_related[0]), 2)
+
+        return paid_amount
+
+
+
 
 
 class FilteredInvoiceRepository(BaseRepository):

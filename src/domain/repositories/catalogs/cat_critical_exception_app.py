@@ -17,3 +17,13 @@ class CatCriticalExceptionAppRepository:
         results = self.session_manager.session.exec(query).all()
 
         return [result.model_dump() for result in results]
+    
+    def get_cat_critical_exception_app_by_name(self, cat_critical_exception_app_id: Optional[str] = None):
+        query = select(CatCriticalExceptionApp)
+
+        if cat_critical_exception_app_id:
+            query = query.where(CatCriticalExceptionApp.id == cat_critical_exception_app_id)
+
+        results = self.session_manager.session.exec(query).all()
+
+        return [result.model_dump() for result in results]

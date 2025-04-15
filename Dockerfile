@@ -1,4 +1,4 @@
-FROM 606212394872.dkr.ecr.us-east-1.amazonaws.com/ds-python:3.11-slim AS base
+FROM 606212394872.dkr.ecr.us-east-1.amazonaws.com/ds-python:3.13-slim AS base
 
 WORKDIR /app
 
@@ -15,6 +15,14 @@ RUN apt-get update && \
     unzip \
     curl \
     && rm -rf /var/lib/apt/lists/*
+
+# Instalar CARGO para integrar ds-message handler con python 3.13
+RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- --default-toolchain stable -y
+
+# Configurar el entorno de Rust para el usuario actual
+ENV PATH="/root/.cargo/bin:${PATH}"
+
+RUN cargo --version
 
 # Instalar AWS CLI
 RUN curl "https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip" -o "awscliv2.zip" && \
@@ -37,7 +45,7 @@ RUN pip install --upgrade pip
 
 RUN pip install --no-cache-dir -r requirements.txt
 
-FROM 606212394872.dkr.ecr.us-east-1.amazonaws.com/ds-python:3.11-slim  AS final
+FROM 606212394872.dkr.ecr.us-east-1.amazonaws.com/ds-python:3.13-slim  AS final
 
 ENV PROTOCOL_BUFFERS_PYTHON_IMPLEMENTATION=python
 
@@ -45,7 +53,7 @@ RUN useradd -m nonrootuser
 
 WORKDIR /app
 
-COPY --from=base /usr/local/lib/python3.11/site-packages/ /usr/local/lib/python3.11/site-packages/
+COPY --from=base /usr/local/lib/python3.13/site-packages/ /usr/local/lib/python3.13/site-packages/
 
 COPY ./src /app
 
