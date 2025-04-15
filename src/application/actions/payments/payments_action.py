@@ -3469,3 +3469,4 @@ def generate_proposal_by_customer_invoice_payment(data, context):
     except Exception as e:
         logger.critical(f"Error crítico en generate_proposal_by_customer_invoice_payment: {e}")
         return Err(f"{e}")
+    
