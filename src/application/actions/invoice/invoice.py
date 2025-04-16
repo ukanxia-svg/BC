@@ -40,6 +40,7 @@ from domain.repositories.invoice.cat_invoices_outer_id import CatInvoicesOuterId
 from domain.repositories.cfdis.cfdis import CFDIRepository
 from domain.repositories.not_air_sales.not_air_sales import NotAirSalesRepository
 from domain.repositories.Contract.contract import ContractRepository
+from domain.repositories.payments.payment_record_external_repository import InvoiceExternalRepository
 from domain.utils.constants import ErrorCode, Subsidiaries, CatTipoRelacionSat
 from result import Ok, Err
 from domain.utils.constants import TZ
@@ -268,6 +269,7 @@ def process_invoice_data(data, context):
                         data_invoice.discount = '0' 
 
                     repository.insert(data_invoice)
+                    # insert invoice into dynamodb using InvoiceExternalRepository
 
                     if global_invoice.get("contracts"):
 

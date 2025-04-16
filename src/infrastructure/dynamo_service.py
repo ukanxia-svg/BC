@@ -22,6 +22,22 @@ class DynamoService():
         
         return DynamoItem.to_dict(item) if item else None
     
+    async def create(self, table_name, item):
+        try:
+            response = self.client.put_item(
+                TableName=table_name,
+                Item=DynamoItem.from_dict(item),
+            )
+
+            if response['ResponseMetadata']['HTTPStatusCode'] != 200:
+                raise Exception('Error creating item in DynamoDB')
+            
+            return DynamoItem.to_dict(item)
+        
+        except Exception as e:
+            raise e
+                
+    
     async def update_item(self, table_name, key, attributes):
         try:
             serialized_expression = DynamoUpdateExpression(attributes).get_serialized_expression()
