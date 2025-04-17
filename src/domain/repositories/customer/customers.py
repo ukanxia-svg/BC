@@ -715,6 +715,9 @@ class CustomerRepository:
             .where(func.replace(final_query.c.rfc, '-', '') == filter.rfc.replace("-", ""))
         )
 
+        if filter.cp is not None and filter.cp.strip():
+            filtered_query = filtered_query.where(final_query.c.zip_code == filter.cp.strip())
+
         final_result = self.session_manager.session.execute(filtered_query).fetchall()
         
         if not final_result:
@@ -821,7 +824,6 @@ class CustomerRepository:
             .join(CatZips, CustomerAddress.cat_zip_id == CatZips.cat_zip_id, isouter=True)
             .join(CatNeighborhoods, CustomerAddress.cat_neighborhood_id == CatNeighborhoods.cat_neighborhood_id, isouter=True)
             .join(CustomerAccounts, Customers.customer_id == CustomerAccounts.customer_id, isouter=True)
-            .distinct(Customers.customer_id)
             .where(SharedCustomers.subsidiary_id == Subsidiaries.NACIONAL.value, 
                 or_(
                     SharedCustomers.object_status_id == StatusClient.ACTIVO.value, 

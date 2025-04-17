@@ -938,7 +938,8 @@ def customerCompany(context, row, new_row):
             if row.get("customers_short_name"):
                 filter_customer = FilterInvoicesBatch(
                     short_name=row["customers_short_name"],
-                    rfc=row["rfc"]
+                    rfc=row["rfc"],
+                    cp=row.get("cp", "")
                 )
                 customer_data = customer_repository.get_customers_data_by_short_name(
                     filter_customer
@@ -955,7 +956,7 @@ def customerCompany(context, row, new_row):
                         )
                         error = (f"{error}{msjError}")
                 else:
-                    error = (f"{error} No se encontró cliente(Revisa ID y RFC (columna A y B)), ")
+                    error = (f"{error} No se encontró cliente(Revisa ID, RFC o CP (columna A, B y W)), ")
                     logger.info(f"request_id: {context.get('request_id')} - response: No se encontró cliente")
     except Exception as e:
         logger.error(e, exc_info=True, stack_info=True)
