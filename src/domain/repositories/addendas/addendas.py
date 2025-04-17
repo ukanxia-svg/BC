@@ -116,6 +116,7 @@ class ControlsForAddendaRepository:
             ControlsForAddenda.max_length,
             AddendaControl.addenda_control_id,
             AddendaControl.addenda_control_type.label("addenda_control"),
+            ControlsForAddenda.object_status_id,
             CatStatus.name
         ).join(
             Addenda, Addenda.addenda_id == ControlsForAddenda.addenda_id
