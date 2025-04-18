@@ -1005,10 +1005,6 @@ def invoice_cuenta_terceros(data, invoice_id, invoice_detail_id, repository):
     except Exception as e:
         return Err(f"Unexpected error: {str(e)}")
 
-def calculate_local_tax(data, invoice_id, repository):
-    print("calculate_local_tax")
-	
-
 
 @register_action("billing-collect.invoice.list.in")
 def invoices_list(data, context):
