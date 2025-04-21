@@ -732,7 +732,7 @@ class  InvoiceRepository(BaseRepository):
                 Invoices.date_cancel,
                 Invoices.amount_retained,
                 Invoices.receivable_class_id,
-                InvoiceFixData.name.label("customer"),
+                Customers.name.label("customer"),
                 func.string_agg(Contract.short_name, ", ").label(
                     "contracts"
                 ),  # Concatenar contratos separados por coma
@@ -828,6 +828,7 @@ class  InvoiceRepository(BaseRepository):
                 ObjectStatus, Invoices.object_status_id == ObjectStatus.object_status_id
             )
             .join(CatStatus, ObjectStatus.cat_status_id == CatStatus.cat_status_id)
+            .join(Customers, InvoiceFixData.customer_id == Customers.customer_id)
             .join(
                 CustomerNames,
                 InvoiceFixData.customer_name_id == CustomerNames.customer_name_id,
@@ -893,6 +894,7 @@ class  InvoiceRepository(BaseRepository):
                 Invoices.invoice_id,
                 InvoiceFixData.invoice_fixed_data_id,
                 CustomerNames.customer_name,
+                Customers.customer_id,
                 CatStatus.name,
                 CatMonedaSat.name,
                 CatMonedaSat.short_name,

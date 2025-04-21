@@ -1,3 +1,15 @@
+## 0.154.2 (2025-04-15)
+
+### Fix
+
+- se regresa el name del cliente para el datagrid
+
+## 0.154.1 (2025-04-15)
+
+### Fix
+
+- revert de los cambios del log c8548067a16396948cba7c45e6c0774b1f46fed8
+
 ## 0.154.0 (2025-04-12)
 
 ### Feat
