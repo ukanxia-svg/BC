@@ -1,5 +1,5 @@
 from sqlalchemy import MetaData
-from sqlmodel import update
+from sqlmodel import update, delete
 
 from domain.entities.payments.payment_record import PaymentRecord
 
@@ -15,7 +15,6 @@ class PaymentRecordRepository:
             self.session_manager.session.flush()
             return payment_record
         except Exception as e:
-            print(e)
             self.session_manager.session.rollback()
             raise e
     
@@ -26,6 +25,17 @@ class PaymentRecordRepository:
             self.session_manager.session.flush()
                 
             return result
+        except Exception as e:
+            self.session_manager.session.rollback()
+            raise e
+
+
+    def delete(self, payment_record_id: str):
+        try:
+            query = delete(PaymentRecord).where(PaymentRecord.payment_record_id == payment_record_id)
+            payment_record = self.session_manager.session.exec(query)
+            self.session_manager.session.commit()
+            return payment_record
         except Exception as e:
             self.session_manager.session.rollback()
             raise e

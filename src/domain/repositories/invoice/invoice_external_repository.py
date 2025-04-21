@@ -4,9 +4,7 @@ from infrastructure.dynamo_service import DynamoService
 class InvoiceExternalRepository:
     def __init__(self):
         self.table_name = "invoices"
-        self.dynamo_service = DynamoService({
-            "region_name": "us-east-1",
-        })
+        self.dynamo_service = DynamoService()
 
     def insert(self, invoice):
         try:

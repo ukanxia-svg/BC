@@ -3,13 +3,12 @@ from infrastructure.dynamo_service import DynamoService
 class PaymentRecordExternalRepository:
     def __init__(self):
         self.table_name = "payment_records"
-        self.dynamo_service = DynamoService({
-            "region_name": "us-east-1",
-        })
+        self.dynamo_service = DynamoService()
     
     def insert(self, attributes):
         try:
             response = self.dynamo_service.create(self.table_name, {
+                "date_paymentid": attributes.get("date_paymentid"),
                 "payment_record_id": attributes.get("payment_record_id"),
                 "date_payment_record": attributes.get("date_payment_record"),
                 "customer_id": attributes.get("customer_id"),
@@ -51,7 +50,7 @@ class PaymentRecordExternalRepository:
                 "created_at": attributes.get("created_at"),
                 "updated_at": attributes.get("updated_at"),
             })
-
+            
             return response
         except Exception as e:
             raise e

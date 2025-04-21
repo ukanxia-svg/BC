@@ -6,10 +6,10 @@ from infrastructure.utils.dynamo import DynamoItem, DynamoUpdateExpression
 
 class DynamoService():
     
-    def __init__(self, credentials: dict):
-        self.client = boto3.client('dynamodb', **credentials.to_dict())
+    def __init__(self):
+        self.client = boto3.client('dynamodb')
 
-    async def get_item(self, table_name, key):
+    def get_item(self, table_name, key):
         if not key:
             raise ValueError('Key is required')
                 
@@ -22,7 +22,7 @@ class DynamoService():
         
         return DynamoItem.to_dict(item) if item else None
     
-    async def create(self, table_name, item):
+    def create(self, table_name, item):        
         try:
             response = self.client.put_item(
                 TableName=table_name,
@@ -32,13 +32,12 @@ class DynamoService():
             if response['ResponseMetadata']['HTTPStatusCode'] != 200:
                 raise Exception('Error creating item in DynamoDB')
             
-            return DynamoItem.to_dict(item)
+            return response
         
         except Exception as e:
             raise e
                 
-    
-    async def update_item(self, table_name, key, attributes):
+    def update_item(self, table_name, key, attributes):
         try:
             serialized_expression = DynamoUpdateExpression(attributes).get_serialized_expression()
             response = self.client.update_item(

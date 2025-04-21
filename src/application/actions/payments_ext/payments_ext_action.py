@@ -132,7 +132,6 @@ def update_payment_record_from_external(data, context):
         payload["proof_extra_archive"] = None
         payload["proof_extra_date"] = None
 
-    print(payload)
     try:
         with SessionManager() as session_manager:
             payment_record_repository = PaymentRecordRepository(session_manager)

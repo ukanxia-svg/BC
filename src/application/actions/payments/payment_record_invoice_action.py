@@ -72,6 +72,7 @@ def create_payment_record_action(data, context):
 @register_action("billing-collect.payment-records.update.in")
 def update_payment_record_action(data, context):
     logger.info("Updating payment record invoice %s", context["request_id"])
+    payment_record_invoice_id = data.get("payment_record_invoice_id")
     payload = {
         "event": "billing-collect.payment-records.update.in",
         "payment_record_id": data.get("payment_record_id"),
@@ -100,7 +101,7 @@ def update_payment_record_action(data, context):
     try:
         with SessionManager() as session_manager:
             payment_repository = PaymentRecordInvoiceRepository(session_manager)
-            payment_repository.update(data.get("payment_record_invoice_id"), payload)
+            payment_repository.update(payment_record_invoice_id, payload)
 
     except Exception as e:
         logger.error(f"Error updating payment_record : {e}")
@@ -108,7 +109,7 @@ def update_payment_record_action(data, context):
     
     try:
         payment_record_ext_repository = PaymentRecordInvoiceExternalRepository()
-        payment_record_ext_repository.update(data.get("payment_record_invoice_id"), payload)
+        payment_record_ext_repository.update(payment_record_invoice_id, payload)
     
     except Exception as e:
         logger.error(f"Error updating payment_record in external db: {e}")
@@ -117,7 +118,7 @@ def update_payment_record_action(data, context):
             with SessionManager() as session_manager:
                 payment_repository = PaymentRecordInvoiceRepository(session_manager)
                 payment_repository.delete(data.get("payment_record_invoice_id"))
-                logger.info(f"Rolled back payment_record with ID {data.get("payment_record_invoice_id")} from main repository")
+                logger.info(f"Rolled back payment_record with ID {payment_record_invoice_id} from main repository")
                 
                 raise Err(f"Error during rollback: {rollback_error}")
         except Exception as rollback_error:

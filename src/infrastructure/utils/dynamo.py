@@ -3,11 +3,15 @@ from boto3.dynamodb.types import TypeDeserializer, TypeSerializer
 class DynamoItem:
     @staticmethod
     def to_dict(item: dict) -> dict:
+        if not isinstance(item, dict):
+            raise ValueError(f"Expected a dictionary, but got {type(item)}: {item}")
         deserializer = TypeDeserializer()
         return {key: deserializer.deserialize(value) for key, value in item.items()}
 
     @staticmethod
     def from_dict(data: dict) -> dict:
+        if not isinstance(data, dict):
+            raise ValueError(f"Expected a dictionary, but got {type(data)}: {data}")
         serializer = TypeSerializer()
         return {key: serializer.serialize(value) for key, value in data.items()}
 
