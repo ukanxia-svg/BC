@@ -1,3 +1,10 @@
+## 0.154.3 (2025-04-21)
+
+### Fix
+
+- buscar cliente con CP
+- truncar descuento en detalles
+
 ## 0.154.2 (2025-04-15)
 
 ### Fix
