@@ -1,3 +1,4 @@
+from decimal import Decimal
 import logging
 import traceback
 
@@ -144,9 +145,7 @@ class PromissoryNoteRepository:
         try:
             if existing_promissory_note:
                 if "related_amount" in updated_data:
-                    existing_promissory_note.related_amount += float(
-                        updated_data["related_amount"]
-                    )
+                    existing_promissory_note.related_amount += Decimal(updated_data["related_amount"])
                 if "updated_by" in updated_data:
                     existing_promissory_note.updated_by = updated_data["updated_by"]
                 if "updated_at" in updated_data:
