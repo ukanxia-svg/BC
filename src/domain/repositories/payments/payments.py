@@ -2304,6 +2304,7 @@ class IdentifiedPaymentsRepository:
         PAYMENT_STATUSES = [
             PagosCopan.CREADO.value,
             PagosCopan.SIN_APLICAR.value,
+            PagosCopan.PARCIALMENTE_APLICADO.value,
         ]
         INVOICE_STATUS = Facturas.PENDIENTE_DE_PAGO.value
         SUBSIDIARY_NACIONAL = SubsidiariesConstants.NACIONAL.value
