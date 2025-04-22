@@ -16,7 +16,6 @@ from application.events_manager import DOMAIN_EVENTS
 from domain.entities.invoice.invoices import Invoices
 from domain.repositories.Contract.contract import ContractRepository
 from domain.repositories.base_repository import BaseRepository
-from domain.repositories.catalogs.cat_critical_exception_app import CatCriticalExceptionAppRepository
 from domain.repositories.customer.customer_integration import (
     CustomerIntegrationRepository,
 )
@@ -3297,7 +3296,6 @@ def generate_proposal_by_customer_invoice_payment(data, context):
         session = SessionManager().session
         with session.begin():
             proposal_repo = IdentifiedPaymentsRepository(session)
-            critical_exception_repo = CatCriticalExceptionAppRepository(session)
             filters = FilterBilling(**data)
 
             logger.debug(f"Filtros recibidos: {filters}")
@@ -3433,16 +3431,14 @@ def generate_proposal_by_customer_invoice_payment(data, context):
 
                 sorted_invoices = payment["invoices"]
 
-                name_critical_exception = critical_exception_repo.get_cat_critical_exception_app_by_name(data.get("name"))
-
                 logger.debug(f"Ordenando facturas para el pago {payment['payment_id']} según criterio: {data.get('name')}")
-                if name_critical_exception["name"] == "Facturas de monto mayor a menor":
+                if data["name"] == "Facturas de monto mayor a menor":
                     sorted_invoices.sort(key=lambda x: float(x.get("invoice_amount", 0)), reverse=True)
-                elif name_critical_exception["name"] == "Facturas de monto menor a mayor":
+                elif data["name"] == "Facturas de monto menor a mayor":
                     sorted_invoices.sort(key=lambda x: float(x.get("invoice_amount", 0)))
-                elif name_critical_exception["name"] == "Facturas de más antigua a más reciente":
+                elif data["name"] == "Facturas de más antigua a más reciente":
                     sorted_invoices.sort(key=lambda x: x.get("date_invoice", "9999-12-31")) 
-                elif name_critical_exception["name"] == "Facturas de más reciente a más antigua":
+                elif data["name"] == "Facturas de más reciente a más antigua":
                     sorted_invoices.sort(key=lambda x: x.get("date_invoice", "0000-01-01"), reverse=True)
 
                 for invoice in sorted_invoices:

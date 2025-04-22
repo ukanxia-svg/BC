@@ -1,3 +1,17 @@
+## 0.154.0 (2025-04-12)
+
+### Feat
+
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se agrega un nuevo evento y unos cambios para la comuncacion con la parte de integracion
+
+### Fix
+
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se sube cambio en la parte de la propuesta para validar por UUID en el criterio de aplicacion
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se resuelven conflictos con el merge de dev
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se corrige cambio en la peticion del worker
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se corrige problema con la paginacion
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se agrega nuevo evento, se agrega evento de salida en ewl evento de insercion del excel
+
 ## 0.153.21 (2025-04-12)
 
 ### Fix
