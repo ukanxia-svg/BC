@@ -1,3 +1,9 @@
+## 0.154.4 (2025-04-22)
+
+### Fix
+
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se agrega a la propuesta de pagos los pagos parcial menta aplicados
+
 ## 0.154.3 (2025-04-21)
 
 ### Fix
