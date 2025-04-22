@@ -1,3 +1,9 @@
+## 0.154.5 (2025-04-22)
+
+### Fix
+
+- **CU-86dwfp6qb_Edit-Promisory_note@SAMP**: Fix sobregiro edicion pagares
+
 ## 0.154.4 (2025-04-22)
 
 ### Fix
