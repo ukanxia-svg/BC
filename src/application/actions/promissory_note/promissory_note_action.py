@@ -473,31 +473,26 @@ def validate_amount_to_relate(session_manager, promissory_note_repository, data,
 
         old_data_invoice_promissory_note_related_amount = 0
         if old_data_invoice_promissory_note:
-            old_data_invoice_promissory_note_related_amount = (
-                old_data_invoice_promissory_note.related_amount
-            )
+            old_data_invoice_promissory_note_related_amount =  old_data_invoice_promissory_note.related_amount 
 
         if applied_amount_total > Decimal(0):
-            if balance_promissory_note.balance < 0:
+            if balance_promissory_note.balance <= 0:
                 new_balance = Decimal(applied_amount_total)
             else:
-                new_balance = balance_promissory_note.balance + Decimal(applied_amount_total)
+                new_balance = balance_promissory_note.balance + Decimal(old_data_invoice_promissory_note_related_amount)
         else:
             if balance_promissory_note.balance < 0:
-                return False, ErrorMessage.AMOUNT_TO_RELATE_EXCEED.value
+                return False, ErrorMessage.AMOUNT_TO_RELATE_EXCEED_PROMISSORY_NOTE.value
     
-            new_balance = balance_promissory_note.balance + Decimal(
-                old_data_invoice_promissory_note_related_amount
-            )
+            new_balance = balance_promissory_note.balance + Decimal(old_data_invoice_promissory_note_related_amount)
 
         if Decimal(new_balance) < Decimal(data["related_amount"]):
-            return False, ErrorMessage.AMOUNT_TO_RELATE_EXCEED.value
+            return False, ErrorMessage.AMOUNT_TO_RELATE_EXCEED_PROMISSORY_NOTE.value
 
         logger.debug(f"# Se valida el saldo de la Factura")        
 
         total_paid_invoice = InvoiceBalanceRepository(session_manager.session).get_paid_invoice(data["invoice_id"])
-        balance = Decimal(total_paid_invoice) - Decimal(old_data_invoice_promissory_note_related_amount) 
-        balance_new = balance - (Decimal(data["related_amount"]) - old_data_invoice_promissory_note_related_amount)
+        balance_new = Decimal(total_paid_invoice) - (Decimal(old_data_invoice_promissory_note_related_amount) + Decimal(data["related_amount"]))
 
         if balance_new < 0:
             return False, ErrorMessage.INCOM_AMOUNT_EXCEED_INVOICE.value
