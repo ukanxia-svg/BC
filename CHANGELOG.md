@@ -1,3 +1,10 @@
+## 0.154.7 (2025-04-23)
+
+### Fix
+
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se ordena la propuesta para los pagos mas antiguos a los mas recientes
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se agrega cambio para mostrar shortname de la moneda
+
 ## 0.154.6 (2025-04-22)
 
 ### Fix
