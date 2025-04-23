@@ -2387,7 +2387,13 @@ class IdentifiedPaymentsRepository:
         if customers_ids:
             proposal_query = proposal_query.where(Payment.customer_id.in_(customers_ids))
         if company_ids:
-            proposal_query = proposal_query.where(Payment.company_id.in_(company_ids))
+            proposal_query = proposal_query.where(
+                and_(
+                    Payment.company_id.in_(company_ids),
+                    Invoice.company_id.in_(company_ids),
+                    Payment.customer_id == Invoice.customer_id
+                )
+            )
         if filters.payment_id:
             proposal_query = proposal_query.where(Payment.payment_id == filters.payment_id)
 
