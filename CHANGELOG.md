@@ -1,3 +1,9 @@
+## 0.154.8 (2025-04-23)
+
+### Fix
+
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se agrega cambio para 1/1 filtrar por compañia con el mismo cliente tanto en la factura como en el pago
+
 ## 0.154.7 (2025-04-23)
 
 ### Fix
