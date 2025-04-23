@@ -38,6 +38,7 @@ class DynamoService():
             raise e
                 
     def update_item(self, table_name, key, attributes):
+        print("update_item", table_name, key, attributes)
         try:
             serialized_expression = DynamoUpdateExpression(attributes).get_serialized_expression()
             response = self.client.update_item(

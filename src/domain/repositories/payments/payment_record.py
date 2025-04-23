@@ -1,5 +1,5 @@
 from sqlalchemy import MetaData
-from sqlmodel import update, delete
+from sqlmodel import select, update, delete
 
 from domain.entities.payments.payment_record import PaymentRecord
 
@@ -7,6 +7,15 @@ class PaymentRecordRepository:
     def __init__(self, session_manager) -> None:
         self.session_manager = session_manager
         self.metadata = MetaData()
+
+    def find(self, payment_record_id: str):
+        try:
+            query = select(PaymentRecord).where(PaymentRecord.payment_record_id == payment_record_id)
+            result = self.session_manager.session.execute(query).scalars().first()
+            return result
+        except Exception as e:
+            self.session_manager.session.rollback()
+            raise e
         
     def create(self, data: dict):
         try:

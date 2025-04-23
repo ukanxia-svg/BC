@@ -1,4 +1,5 @@
 from boto3.dynamodb.types import TypeDeserializer, TypeSerializer
+from datetime import datetime
 
 class DynamoItem:
     @staticmethod
@@ -13,7 +14,16 @@ class DynamoItem:
         if not isinstance(data, dict):
             raise ValueError(f"Expected a dictionary, but got {type(data)}: {data}")
         serializer = TypeSerializer()
-        return {key: serializer.serialize(value) for key, value in data.items()}
+        result = {}
+        for key, value in data.items():
+            if isinstance(value, datetime):
+                result[key] = serializer.serialize(value.isoformat())
+            else:
+                try:
+                    result[key] = serializer.serialize(value)
+                except Exception:
+                    result[key] = serializer.serialize(str(value))
+        return result
 
 class DynamoUpdateExpression:
     def __init__(self, data: dict):
@@ -29,7 +39,8 @@ class DynamoUpdateExpression:
             attribute_value = f":{key}"
 
             self.expression_attribute_names[attribute_name] = key
-            self.expression_attribute_values[attribute_value] = TypeSerializer().serialize(value)
+            try: self.expression_attribute_values[attribute_value] = TypeSerializer().serialize(value)
+            except Exception: self.expression_attribute_values[attribute_value] = TypeSerializer().serialize(str(value))
 
             self.update_expression += f"{attribute_name} = {attribute_value}, "
 

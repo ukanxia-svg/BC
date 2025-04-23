@@ -1,7 +1,8 @@
-from datetime import datetime
-import decimal
+import json
 import logging
 
+from decimal import Decimal
+from datetime import datetime
 from result import Err, Ok
 
 from application.actions.custom_action import register_action
@@ -9,43 +10,19 @@ from domain.repositories.payments.payment_record import PaymentRecordRepository
 from domain.repositories.payments.payment_record_external_repository import PaymentRecordExternalRepository
 from domain.utils.constants import TZ
 from infrastructure.session_manager import SessionManager
+from utils.json import json_serialize
 
 logger = logging.getLogger(__name__)
 
 @register_action("billing-collect.payment-record.create.in")
 def create_payment_record_action(data, context):
     logger.info("Creating payment record %s", context["request_id"])
-    payment_record_id = data["payment_record_id"]
-    date_payment = data["date_payment_record"]
-    payload = {
+    # build base payload
+    payload = _build_payload(data, parse_date=False)
+    payload.update({
         "event": "billing-collect.payment-record.create.in",
-        "payment_record_id": payment_record_id,
-        "date_payment_record": date_payment,
-        "customer_id": data["customer_id"],
-        "company_id": data["company_id"],
-        "subsidiary_id": data["subsidiary_id"],
-        "cat_moneda_sat_id": data["cat_moneda_sat_id"],
-        "total_amount": decimal.Decimal(data["total_amount"]),
-        "subtotal_amount": decimal.Decimal(data["subtotal_amount"]),
-        "cat_tax_id": data["cat_tax_id"],
-        "tax_amount": decimal.Decimal(data["tax_amount"]),
-        "financial_expense": decimal.Decimal(data["financial_expense"]),
-        "retention": decimal.Decimal(data["retention"]),
-        "reference_bankfeed": data["reference_bankfeed"],
-        "bank_account": data["bank_account"],
-        "proof_retention": data.get("proof_retention", False),
-        "proof_payment": data.get("proof_payment", False),
-        "proof_extra": data.get("proof_extra", False),
-        "object_status_id": data["object_status_id"],
-        "cat_formapago_sat_id": data["cat_formapago_sat_id"],
-        "user_id": data["user_id"],
-        "reason_rejection": data["reason_rejection"],
-        "process_date": data["process_date"],
-        "created_at": data["created_at"],
-        "created_by": data["created_by"],
-        "updated_by": data["updated_by"],
-        "updated_at": data["updated_at"],
-    }
+        "payment_record_id": data["payment_record_id"],
+    })
 
     try:
         with SessionManager() as session_manager:
@@ -60,24 +37,14 @@ def create_payment_record_action(data, context):
         payment_record_ext_repository = PaymentRecordExternalRepository()
         date_payment_prefix = data["date_payment_record"].split("T")[0]
         
-        payload["date_paymentid"] = f"{date_payment_prefix}-{payment_record_id}"
-        
+        payload["date_paymentid"] = f"{date_payment_prefix}-{data['payment_record_id']}"
         
         payment_record_ext_repository.insert(payload)
     
     except Exception as e:
         logger.error(f"Error creating payment_record in external db: {e}")
-        
-        try:
-            with SessionManager() as session_manager:
-                payment_repository = PaymentRecordRepository(session_manager)
-                payment_repository.delete(data["payment_record_id"])
-                logger.info(f"Rolled back payment_record with ID {payload['payment_record_id']} from main repository")
-        except Exception as rollback_error:
-            logger.error(f"Error during rollback: {rollback_error}")
-            raise Exception(f"Error during rollback: {rollback_error}")
-        
-        raise Exception(f"{e}")
+        # no rollback on external failure
+        raise
     
     return Ok({
         "message": "Payment created successfully"
@@ -86,35 +53,8 @@ def create_payment_record_action(data, context):
 @register_action("billing-collect.payment-record.update.in")
 def update_payment_record_action(data, context):
     logger.info("Updating payment record %s", context["request_id"])
-    payload = {
-        "event": "billing-collect.payment-record.update.in",
-        "date_payment_record": datetime.strptime(data["date_payment_record"], "%Y-%m-%dT%H:%M:%S.%fZ"),
-        "customer_id": data["customer_id"],
-        "company_id": data["company_id"],
-        "subsidiary_id": data["subsidiary_id"],
-        "cat_moneda_sat_id": data["cat_moneda_sat_id"],
-        "total_amount": data["total_amount"],
-        "subtotal_amount": data["subtotal_amount"],
-        "cat_tax_id": data["cat_tax_id"],
-        "tax_amount": data["tax_amount"],
-        "financial_expense": data["financial_expense"],
-        "retention": data["retention"],
-        "reference_bankfeed": data["reference_bankfeed"],
-        "bank_account": data["bank_account"],
-        "proof_retention": data.get("proof_retention", False),
-        "proof_payment": data.get("proof_payment", False),
-        "proof_extra": data.get("proof_extra", False),
-        "object_status_id": data["object_status_id"],
-        "cat_formapago_sat_id": data["cat_formapago_sat_id"],
-        "user_id": data["user_id"],
-        "reason_rejection": data["reason_rejection"],
-        "process_date": data["process_date"],
-        "created_at": data["created_at"],
-        "created_by": data["created_by"],
-        "updated_by": data["updated_by"],
-        "updated_at": data["updated_at"]
-    }
-
+    payload = _build_payload(data, parse_date=True)
+    
     try:
         with SessionManager() as session_manager:
             payment_repository = PaymentRecordRepository(session_manager)
@@ -125,24 +65,54 @@ def update_payment_record_action(data, context):
         raise Exception(f"{e}")
     
     try:
+        payload["event"] = "billing-collect.payment-record.update.in"
+        date_payment_prefix = data["date_payment_record"].split("T")[0]    
+        data["date_paymentid"] = f"{date_payment_prefix}-{data['payment_record_id']}"
         payment_record_ext_repository = PaymentRecordExternalRepository()
-        payment_record_ext_repository.update(data["payment_record_id"], payload)
+        key = {
+            "customer_id": data["customer_id"],
+            "date_paymentid": data["date_paymentid"],
+        }
+        payment_record_ext_repository.update(key, payload)
     
     except Exception as e:
         logger.error(f"Error updating payment_record in external db: {e}")
-        
-        try:
-            with SessionManager() as session_manager:
-                payment_repository = PaymentRecordRepository(session_manager)
-                payment_repository.delete(data["payment_record_id"])
-                logger.info(f"Rolled back payment_record with ID {payload['payment_record_id']} from main repository")
-                
-                raise Err(f"Error during rollback: {rollback_error}")
-        except Exception as rollback_error:
-            logger.error(f"Error during rollback: {rollback_error}")
-            raise Exception(f"Error during rollback: {rollback_error}")
-        raise Exception(f"{e}")
+        raise e
     
     return Ok({
         "message": "Payment updated successfully"
     })
+
+def _build_payload(data: dict, parse_date: bool = False) -> dict:
+    payload = {}
+    if parse_date:
+        payload["date_payment_record"] = datetime.strptime(
+            data["date_payment_record"], "%Y-%m-%dT%H:%M:%S.%fZ"
+        )
+    else:
+        payload["date_payment_record"] = data["date_payment_record"]
+    for key in (
+        "customer_id", "company_id", "subsidiary_id", "cat_moneda_sat_id",
+        "cat_tax_id", "reference_bankfeed", "bank_account",
+        "object_status_id", "cat_formapago_sat_id",
+        "user_id", "reason_rejection",
+        "process_date", "created_at", "created_by",
+        "updated_by", "updated_at"
+    ):
+        payload[key] = data[key]
+    for key in ("total_amount", "subtotal_amount", "tax_amount", "financial_expense", "retention"):
+        payload[key] = Decimal(data[key])
+    for key in ("proof_retention", "proof_payment", "proof_extra"):
+        payload[key] = data.get(key, False)
+
+    if payload["proof_payment"]:
+        payload["proof_payment_archive"] = data.get("proof_payment_archive")
+        payload["proof_payment_date"]    = data.get("proof_payment_date")
+    if payload["proof_retention"]:
+        payload["proof_retention_archive"] = data.get("proof_retention_archive")
+        payload["proof_retention_date"]    = data.get("proof_retention_date")
+    if payload["proof_extra"]:
+        payload["proof_extra_archive"] = data.get("proof_extra_archive")
+        payload["proof_extra_date"]    = data.get("proof_extra_date")
+
+    return payload
