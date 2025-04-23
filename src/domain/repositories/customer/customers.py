@@ -699,8 +699,9 @@ class CustomerRepository:
 
 
     def get_customers_data_by_short_name(self, filter):
+        use_outer_join = bool(filter.cp is not None and filter.cp.strip())
 
-        subquery_customers = self.get_customers_for_batch()
+        subquery_customers = self.get_customers_for_batch(use_outer_join)
         subquery_customers_integration = self.get_customer_integration_for_batch()
 
         final_query = (
@@ -715,7 +716,7 @@ class CustomerRepository:
             .where(func.replace(final_query.c.rfc, '-', '') == filter.rfc.replace("-", ""))
         )
 
-        if filter.cp is not None and filter.cp.strip():
+        if use_outer_join:
             filtered_query = filtered_query.where(final_query.c.zip_code == filter.cp.strip())
 
         final_result = self.session_manager.session.execute(filtered_query).fetchall()
@@ -755,7 +756,7 @@ class CustomerRepository:
 
         return final_result[0]
 
-    def get_customers_for_batch(self):
+    def get_customers_for_batch(self, use_address_preference):
         query_customers = (
             select(
                 Customers.short_name.label("clave_corta"),
@@ -801,13 +802,13 @@ class CustomerRepository:
                 and_(
                     CustomerAddress.customer_name_id == CustomerNames.customer_name_id,
                     CustomerAddress.object_status_id == CustomerAddressStatus.ACTIVO.value
-                ), 
+                ), isouter=True
             )
             .join(CustomerAddressPreference, 
                 and_(
                     CustomerAddressPreference.customer_address_id == CustomerAddress.customer_address_id,
                     CustomerAddressPreference.subsidiary_id == SharedCustomers.subsidiary_id
-                ), isouter=True
+                ), isouter=use_address_preference
             )
             .join(CustomerNameRegimenFiscal, 
                 and_(
