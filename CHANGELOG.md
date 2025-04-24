@@ -1,3 +1,9 @@
+## 0.154.9 (2025-04-23)
+
+### Fix
+
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se regresa el filtrado por comañia a un a version estable
+
 ## 0.154.8 (2025-04-23)
 
 ### Fix
