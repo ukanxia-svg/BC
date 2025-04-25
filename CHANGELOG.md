@@ -1,3 +1,9 @@
+## 0.154.10 (2025-04-25)
+
+### Fix
+
+- **CU-86dwfp6qb_Edit-Promisory_note@SAMP**: Fix Edicion de pagares, refactorizacion de función
+
 ## 0.154.9 (2025-04-23)
 
 ### Fix
