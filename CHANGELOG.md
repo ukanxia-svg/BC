@@ -1,3 +1,28 @@
+## 0.154.9 (2025-04-23)
+
+### Fix
+
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se regresa el filtrado por comañia a un a version estable
+
+## 0.154.8 (2025-04-23)
+
+### Fix
+
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se agrega cambio para 1/1 filtrar por compañia con el mismo cliente tanto en la factura como en el pago
+
+## 0.154.7 (2025-04-23)
+
+### Fix
+
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se ordena la propuesta para los pagos mas antiguos a los mas recientes
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se agrega cambio para mostrar shortname de la moneda
+
+## 0.154.6 (2025-04-22)
+
+### Fix
+
+- **CU-86dwfp6qb_Edit-Promisory_note@SAMP**: Fix invoice_promissory_note actualizacion de info cambio a Decimal
+
 ## 0.154.5 (2025-04-22)
 
 ### Fix
