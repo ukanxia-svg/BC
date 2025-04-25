@@ -507,7 +507,7 @@ def validate_amount_to_relate(session_manager, promissory_note_repository, data)
             # Monto anterior que vamos a reemplazar
             monto_anterior = sum(
                 Decimal(item.related_amount) for item in invoice_promissory_note_data
-                if item.promissory_note_id == item_new_promissory_note_id and item.invoice_id == item_new_invoice_id
+                if str(item.promissory_note_id) == item_new_promissory_note_id and str(item.invoice_id) == item_new_invoice_id
             )
 
             # Actualizamos los montos netos
