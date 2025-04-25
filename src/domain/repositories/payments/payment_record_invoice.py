@@ -10,10 +10,10 @@ class PaymentRecordInvoiceRepository:
         
     def create(self, data: dict):
         try:
-            payment_record = PaymentRecordInvoice(**data)
-            self.session_manager.session.add(payment_record)
+            payment_record_invoice = PaymentRecordInvoice(**data)
+            self.session_manager.session.add(payment_record_invoice)
             self.session_manager.session.flush()
-            return payment_record
+            return payment_record_invoice
         except Exception as e:
             self.session_manager.session.rollback()
             raise e

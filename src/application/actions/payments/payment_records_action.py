@@ -1,4 +1,3 @@
-import json
 import logging
 
 from decimal import Decimal
@@ -10,14 +9,12 @@ from domain.repositories.payments.payment_record import PaymentRecordRepository
 from domain.repositories.payments.payment_record_external_repository import PaymentRecordExternalRepository
 from domain.utils.constants import TZ
 from infrastructure.session_manager import SessionManager
-from utils.json import json_serialize
 
 logger = logging.getLogger(__name__)
 
 @register_action("billing-collect.payment-record.create.in")
 def create_payment_record_action(data, context):
     logger.info("Creating payment record %s", context["request_id"])
-    # build base payload
     payload = _build_payload(data, parse_date=False)
     payload.update({
         "event": "billing-collect.payment-record.create.in",
@@ -31,7 +28,7 @@ def create_payment_record_action(data, context):
 
     except Exception as e:
         logger.error(f"Error creating payment_record : {e}")
-        raise Exception(f"{e}")
+        return Err(f"Error updating payment_record in external db: {str(e)}")
     
     try:
         payment_record_ext_repository = PaymentRecordExternalRepository()
@@ -43,8 +40,7 @@ def create_payment_record_action(data, context):
     
     except Exception as e:
         logger.error(f"Error creating payment_record in external db: {e}")
-        # no rollback on external failure
-        raise
+        return Err(f"Error creating payment_record in external db: {str(e)}")
     
     return Ok({
         "message": "Payment created successfully"
@@ -58,6 +54,11 @@ def update_payment_record_action(data, context):
     try:
         with SessionManager() as session_manager:
             payment_repository = PaymentRecordRepository(session_manager)
+            payment_record = payment_repository.find(data["payment_record_id"])
+            
+            if not payment_record:
+                return Err(f"Payment record with id {data['payment_record_id']} not found")
+            
             payment_repository.update(data["payment_record_id"], payload)
 
     except Exception as e:
@@ -77,7 +78,7 @@ def update_payment_record_action(data, context):
     
     except Exception as e:
         logger.error(f"Error updating payment_record in external db: {e}")
-        raise e
+        return Err(f"Error updating payment_record in external db: {str(e)}")
     
     return Ok({
         "message": "Payment updated successfully"

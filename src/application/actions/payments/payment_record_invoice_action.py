@@ -13,7 +13,6 @@ logger = logging.getLogger(__name__)
 def create_payment_record_action(data, context):
     logger.info("Creating payment record invoice %s", context["request_id"])
     payload = {
-        "event": "billing-collect.payment-record-invoice.create.in",
         "payment_record_invoice_id": data.get("payment_record_invoice_id"),
         "payment_record_id": data.get("payment_record_id"),
         "invoice_id": data.get("invoice_id"),
@@ -44,39 +43,28 @@ def create_payment_record_action(data, context):
             payment_repository.create(payload)
 
     except Exception as e:
-        logger.error(f"Error creating payment_record : {e}")
-        raise Err(f"{e}")
+        logger.error(f"Error creating payment_record_invoice : {e}")
+        return Err(f"Error creating payment_record_invoice {e}")
     
     try:
         payment_record_ext_repository = PaymentRecordInvoiceExternalRepository()
-        payment_record_ext_repository.insert(payload)
+        payload["event"] = "billing-collect.payment-record-invoice.create.in"
+        result = payment_record_ext_repository.insert(payload)
+        print('dynamo_result', result)
     
     except Exception as e:
-        logger.error(f"Error creating payment_record in external db: {e}")
-        
-        try:
-            with SessionManager() as session_manager:
-                payment_repository = PaymentRecordInvoiceRepository(session_manager)
-                payment_repository.delete(payload["payment_record_id"])
-                logger.info(f"Rolled back payment_record with ID {payload['payment_record_id']} from main repository")
-        except Exception as rollback_error:
-            logger.error(f"Error during rollback: {rollback_error}")
-            raise Err(f"Error during rollback: {rollback_error}")
-        
-        raise Err(f"{e}")
+        logger.error(f"Error creating payment_record_invoice in external db: {e}")        
+        return Err(f"Error creating payment_record_invoice in external db: {str(e)}")
     
     return Ok({
-        "message": "Payment created successfully"
+        "message": "Payment record invoice created successfully"
     })
 
-@register_action("billing-collect.payment-records.update.in")
+@register_action("billing-collect.payment-record-invoice.update.in")
 def update_payment_record_action(data, context):
     logger.info("Updating payment record invoice %s", context["request_id"])
     payment_record_invoice_id = data.get("payment_record_invoice_id")
     payload = {
-        "event": "billing-collect.payment-records.update.in",
-        "payment_record_id": data.get("payment_record_id"),
-        "invoice_id": data.get("invoice_id"),
         "customer_id": data.get("customer_id"),
         "company_id": data.get("company_id"),
         "subsidiary_id": data.get("subsidiary_id"),
@@ -101,31 +89,31 @@ def update_payment_record_action(data, context):
     try:
         with SessionManager() as session_manager:
             payment_repository = PaymentRecordInvoiceRepository(session_manager)
-            payment_repository.update(payment_record_invoice_id, payload)
+            payment_repository.update(payment_record_invoice_id, {
+                **payload,
+                "payment_record_id": data["payment_record_id"],
+                "invoice_id": data["invoice_id"],
+            })
 
     except Exception as e:
-        logger.error(f"Error updating payment_record : {e}")
-        raise Err(f"{e}")
+        logger.error(f"Error updating payment_record_invoice : {e}")
+        return Err(f"Error updating payment_record_invoice: {e}")
     
     try:
         payment_record_ext_repository = PaymentRecordInvoiceExternalRepository()
-        payment_record_ext_repository.update(payment_record_invoice_id, payload)
+        key = {
+            "payment_record_id": data["payment_record_id"],
+            "invoice_id": data["invoice_id"],
+        }
+        payment_record_ext_repository.update(key, {
+            "event": "billing-collect.payment-record-invoice.update.in",
+            **payload
+        })
     
     except Exception as e:
-        logger.error(f"Error updating payment_record in external db: {e}")
-        
-        try:
-            with SessionManager() as session_manager:
-                payment_repository = PaymentRecordInvoiceRepository(session_manager)
-                payment_repository.delete(data.get("payment_record_invoice_id"))
-                logger.info(f"Rolled back payment_record with ID {payment_record_invoice_id} from main repository")
-                
-                raise Err(f"Error during rollback: {rollback_error}")
-        except Exception as rollback_error:
-            logger.error(f"Error during rollback: {rollback_error}")
-            raise Err(f"Error during rollback: {rollback_error}")
-        raise Err(f"{e}")
+        logger.error(f"Error updating payment_record_invoice in external db: {e}")
+        return Err(f"Error updating payment_record_invoice in external db: {str(e)}")        
     
     return Ok({
-        "message": "Payment updated successfully"
+        "message": "Payment record invoice updated successfully"
     })

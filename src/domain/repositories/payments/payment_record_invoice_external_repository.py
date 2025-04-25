@@ -8,6 +8,7 @@ class PaymentRecordInvoiceExternalRepository:
     def insert(self, attributes):
         try:
             response = self.dynamo_service.create(self.table_name, {
+                "event": attributes.get("event"),
                 "payment_record_invoice_id": attributes.get("payment_record_invoice_id"),
                 "payment_record_id": attributes.get("payment_record_id"),
                 "invoice_id": attributes.get("invoice_id"),
@@ -36,12 +37,9 @@ class PaymentRecordInvoiceExternalRepository:
         except Exception as e:
             raise e
         
-    def update(self, payment_record_id, payment_record_invoice):
+    def update(self, key, payment_record_invoice):
         try:
-            key = { "payment_record_id": payment_record_id }
-            response = self.dynamo_service.update_item(self.table_name, key, payment_record_invoice)
-
-            return response
+            return self.dynamo_service.update_item(self.table_name, key, payment_record_invoice)
         
         except Exception as e:
             raise e

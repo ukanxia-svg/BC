@@ -8,6 +8,7 @@ class PaymentRecordExternalRepository:
     def insert(self, attributes):
         try:
             response = self.dynamo_service.create(self.table_name, {
+                "event": attributes.get("event"),
                 "date_paymentid": attributes.get("date_paymentid"),
                 "payment_record_id": attributes.get("payment_record_id"),
                 "date_payment_record": attributes.get("date_payment_record"),
