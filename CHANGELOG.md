@@ -1,3 +1,9 @@
+## 0.154.11 (2025-04-25)
+
+### Fix
+
+- **CU-86dwfp6qb_Edit-Promisory_note@SAMP**: cambio de UUIDS a str en validacion del monto anterior
+
 ## 0.154.10 (2025-04-25)
 
 ### Fix
