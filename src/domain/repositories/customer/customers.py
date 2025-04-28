@@ -24,7 +24,7 @@ from domain.entities.filter import FilterBilling, UpdateCustomer
 from domain.entities.catalogs.cat_regimenfiscal_sat import CatRegimenfiscalSat
 from domain.entities.customers.customer_address_preference import CustomerAddressPreference
 from domain.entities.customers.customer_names_preference import CustomerNamesPreferences
-from sqlmodel import func, or_, select, and_, text, column, cast, String
+from sqlmodel import func, or_, select, and_, text, column, cast, String, case
 from typing import List, Optional
 from sqlalchemy.orm import selectinload
 from sqlalchemy.orm.exc import NoResultFound
@@ -701,7 +701,7 @@ class CustomerRepository:
     def get_customers_data_by_short_name(self, filter):
         use_outer_join = bool(filter.cp is not None and filter.cp.strip())
 
-        subquery_customers = self.get_customers_for_batch(use_outer_join)
+        subquery_customers = self.get_customers_for_batch()
         subquery_customers_integration = self.get_customer_integration_for_batch()
 
         final_query = (
@@ -719,6 +719,7 @@ class CustomerRepository:
         if use_outer_join:
             filtered_query = filtered_query.where(final_query.c.zip_code == filter.cp.strip())
 
+        filtered_query = filtered_query.limit(1)
         final_result = self.session_manager.session.execute(filtered_query).fetchall()
         
         if not final_result:
@@ -756,7 +757,46 @@ class CustomerRepository:
 
         return final_result[0]
 
-    def get_customers_for_batch(self, use_address_preference):
+    def get_customers_for_batch(self):
+
+        row_number = func.row_number().over(
+            partition_by=CustomerAddress.customer_name_id,
+            order_by=case(
+                (CustomerAddressPreference.customer_address_id.isnot(None), 0),
+                else_=1
+            )
+        ).label("rn")
+
+        cte_query = (select(
+            CustomerAddress.customer_address_id,
+            CustomerAddress.customer_name_id,
+            CustomerAddress.street,
+            CustomerAddress.indoor_number,
+            CustomerAddress.outdoor_number,
+            CustomerAddress.locality,
+            CustomerAddress.borough,
+            CustomerAddress.cat_country_id,
+            CustomerAddress.cat_state_id,
+            CustomerAddress.cat_city_id,
+            CustomerAddress.cat_municipality_id,
+            CustomerAddress.cat_zip_id,
+            CustomerAddress.cat_neighborhood_id,
+            CustomerAddressPreference.customer_address_id.label("es_preferente"),
+            row_number
+        ).select_from(CustomerAddress)
+        .outerjoin(
+                CustomerAddressPreference,
+                and_(
+                    CustomerAddressPreference.customer_address_id == CustomerAddress.customer_address_id,
+                CustomerAddressPreference.subsidiary_id == CustomerAddress.subsidiary_id
+                )
+        )
+        .where(
+            CustomerAddress.object_status_id == CustomerAddressStatus.ACTIVO.value
+        ))
+
+        direcciones_con_prioridad = cte_query.cte("direcciones_con_prioridad")
+
         query_customers = (
             select(
                 Customers.short_name.label("clave_corta"),
@@ -766,10 +806,10 @@ class CustomerRepository:
                 CustomerNames.customer_name_id,
                 CustomerNames.customer_name,
                 CustomerNames.rfc,
-                CustomerAddress.customer_address_id,
-                CustomerAddress.street,
-                CustomerAddress.indoor_number,
-                CustomerAddress.outdoor_number,
+                direcciones_con_prioridad.c.customer_address_id,
+                direcciones_con_prioridad.c.street,
+                direcciones_con_prioridad.c.indoor_number,
+                direcciones_con_prioridad.c.outdoor_number,
                 CatCountries.short_name.label("country"),
                 CatCountries.sat_key,
                 CatStates.name.label("state"),
@@ -780,9 +820,9 @@ class CustomerRepository:
                 CatRegimenfiscalSat.name.label("regimen_fiscal"),
                 CatRegimenfiscalSat.cat_regimenfiscal_sat_id,
                 CatRegimenfiscalSat.regimenfiscal_sat,
-                CustomerAddress.locality,
+                direcciones_con_prioridad.c.locality,
                 Customers.cie_sap,
-                CustomerAddress.borough
+                direcciones_con_prioridad.c.borough
             )
             .join(SharedCustomers, SharedCustomers.customer_id == Customers.customer_id)
             .join(CustomerNames, 
@@ -796,19 +836,10 @@ class CustomerRepository:
                 and_(
                     CustomerNamesPreferences.customer_name_id == CustomerNames.customer_name_id,
                     CustomerNamesPreferences.subsidiary_id == SharedCustomers.subsidiary_id
-                ), isouter=True
+                ),
             )
-            .join(CustomerAddress, 
-                and_(
-                    CustomerAddress.customer_name_id == CustomerNames.customer_name_id,
-                    CustomerAddress.object_status_id == CustomerAddressStatus.ACTIVO.value
-                ), isouter=True
-            )
-            .join(CustomerAddressPreference, 
-                and_(
-                    CustomerAddressPreference.customer_address_id == CustomerAddress.customer_address_id,
-                    CustomerAddressPreference.subsidiary_id == SharedCustomers.subsidiary_id
-                ), isouter=use_address_preference
+            .join(direcciones_con_prioridad, 
+                direcciones_con_prioridad.c.customer_name_id == CustomerNames.customer_name_id, isouter=True
             )
             .join(CustomerNameRegimenFiscal, 
                 and_(
@@ -818,12 +849,12 @@ class CustomerRepository:
                 ), isouter=True
             )
             .join(CatRegimenfiscalSat, CustomerNameRegimenFiscal.cat_regimenfiscal_sat_id == CatRegimenfiscalSat.cat_regimenfiscal_sat_id, isouter=True)
-            .join(CatCountries, CustomerAddress.cat_country_id == CatCountries.cat_country_id, isouter=True)
-            .join(CatStates, CustomerAddress.cat_state_id == CatStates.cat_state_id, isouter=True)
-            .join(CatCities, CustomerAddress.cat_city_id == CatCities.cat_city_id, isouter=True)
-            .join(CatMunicipalities, CustomerAddress.cat_municipality_id == CatMunicipalities.cat_municipality_id, isouter=True)
-            .join(CatZips, CustomerAddress.cat_zip_id == CatZips.cat_zip_id, isouter=True)
-            .join(CatNeighborhoods, CustomerAddress.cat_neighborhood_id == CatNeighborhoods.cat_neighborhood_id, isouter=True)
+            .join(CatCountries, direcciones_con_prioridad.c.cat_country_id == CatCountries.cat_country_id, isouter=True)
+            .join(CatStates, direcciones_con_prioridad.c.cat_state_id == CatStates.cat_state_id, isouter=True)
+            .join(CatCities, direcciones_con_prioridad.c.cat_city_id == CatCities.cat_city_id, isouter=True)
+            .join(CatMunicipalities, direcciones_con_prioridad.c.cat_municipality_id == CatMunicipalities.cat_municipality_id, isouter=True)
+            .join(CatZips, direcciones_con_prioridad.c.cat_zip_id == CatZips.cat_zip_id, isouter=True)
+            .join(CatNeighborhoods, direcciones_con_prioridad.c.cat_neighborhood_id == CatNeighborhoods.cat_neighborhood_id, isouter=True)
             .join(CustomerAccounts, Customers.customer_id == CustomerAccounts.customer_id, isouter=True)
             .where(SharedCustomers.subsidiary_id == Subsidiaries.NACIONAL.value, 
                 or_(
