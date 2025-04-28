@@ -1,3 +1,4 @@
+from decimal import Decimal
 import logging
 import traceback
 
@@ -144,9 +145,7 @@ class PromissoryNoteRepository:
         try:
             if existing_promissory_note:
                 if "related_amount" in updated_data:
-                    existing_promissory_note.related_amount += float(
-                        updated_data["related_amount"]
-                    )
+                    existing_promissory_note.related_amount += Decimal(updated_data["related_amount"])
                 if "updated_by" in updated_data:
                     existing_promissory_note.updated_by = updated_data["updated_by"]
                 if "updated_at" in updated_data:
@@ -1171,7 +1170,7 @@ class InvoicePromissoryNoteRepository:
                 .label("related_amount_invoice")
         ).where(InvoicePromissoryNote.invoice_id == invoice_id)
 
-        amount_related_invoice = self.session_manager.exec(query).all()
+        amount_related_invoice = self.session_manager.session.exec(query).all()
 
         return amount_related_invoice
 
@@ -1179,6 +1178,15 @@ class InvoicePromissoryNoteRepository:
         query = (
             select(InvoicePromissoryNote)
             .where(InvoicePromissoryNote.invoice_promissory_note_id.in_(ids))
+        )
+        invoice_promissory_note = self.session_manager.session.exec(query).all()
+
+        return invoice_promissory_note
+    
+    def get_invoice_promissory_note_by_promissory_note(self, id):
+        query = (
+            select(InvoicePromissoryNote)
+            .where(InvoicePromissoryNote.promissory_note_id == id)
         )
         invoice_promissory_note = self.session_manager.session.exec(query).all()
 

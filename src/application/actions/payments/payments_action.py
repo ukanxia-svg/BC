@@ -2961,6 +2961,7 @@ def generate_payment_invoice_proposal(data, context):
                                 "payment_tax_id": str(payment.payment_tax_id),
                                 "forma_pago": payment.forma_pago,
                                 "moneda": payment.moneda,
+                                "moneda_short_name": payment.moneda_short_name,
                                 "banking_institution": payment.banking_institution,
                                 "invoice_id": str(invoice.invoice_id),
                                 "folio": invoice.folio,
@@ -2974,7 +2975,6 @@ def generate_payment_invoice_proposal(data, context):
                             invoice_used.add(invoice.invoice_id)
                             break
 
-            # Se usa directamente filters.page sin restar 1
             page = filters.page
             start_index = page * filters.max_rows
             end_index = start_index + filters.max_rows

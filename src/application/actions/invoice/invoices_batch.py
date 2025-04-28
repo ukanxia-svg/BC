@@ -674,11 +674,12 @@ def customerData(context, row, new_row, customer_entity):
 
 
 def detailsData(detail, new_detail):
+    discount = str(truncate(Decimal(detail.get("discount")), 6)) if Decimal(detail.get("discount", 0)) > 0 else "0"
     new_detail["invoice_detail_id"] = uuid7()
     new_detail["decimals"] = "4"
     new_detail["quantity"] = str(truncate(Decimal(detail.get("quantity")), 3))
     new_detail["clave_unidad_value"] = detail.get("claveunidad_sat")
-    new_detail["discount"] = detail.get("discount") or "0"
+    new_detail["discount"] = discount
     new_detail["producto_servicio_value"] = detail.get("cat_producto_servicio")
     new_detail["unit_price"] = str(truncate(Decimal(detail.get("unit_price")), 4))
     new_detail["description"] = detail.get("description") 
@@ -937,7 +938,8 @@ def customerCompany(context, row, new_row):
             if row.get("customers_short_name"):
                 filter_customer = FilterInvoicesBatch(
                     short_name=row["customers_short_name"],
-                    rfc=row["rfc"]
+                    rfc=row["rfc"],
+                    cp=row.get("cp", "")
                 )
                 customer_data = customer_repository.get_customers_data_by_short_name(
                     filter_customer
@@ -954,7 +956,7 @@ def customerCompany(context, row, new_row):
                         )
                         error = (f"{error}{msjError}")
                 else:
-                    error = (f"{error} No se encontró cliente(Revisa ID y RFC (columna A y B)), ")
+                    error = (f"{error} No se encontró cliente(Revisa ID, RFC o CP (columna A, B y W)), ")
                     logger.info(f"request_id: {context.get('request_id')} - response: No se encontró cliente")
     except Exception as e:
         logger.error(e, exc_info=True, stack_info=True)

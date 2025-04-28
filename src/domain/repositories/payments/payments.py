@@ -2408,6 +2408,7 @@ class IdentifiedPaymentsRepository:
         PAYMENT_STATUSES = [
             PagosCopan.CREADO.value,
             PagosCopan.SIN_APLICAR.value,
+            PagosCopan.PARCIALMENTE_APLICADO.value,
         ]
         INVOICE_STATUS = Facturas.PENDIENTE_DE_PAGO.value
         SUBSIDIARY_NACIONAL = SubsidiariesConstants.NACIONAL.value
@@ -2451,6 +2452,7 @@ class IdentifiedPaymentsRepository:
                 Payment.cat_tax_id.label("payment_tax_id"),
                 CatFormaPagoSat.short_name.label("forma_pago"),
                 CatMonedaSat.name.label("moneda"),
+                CatMonedaSat.short_name.label("moneda_short_name"),
                 CatBankingInstitution.name.label("banking_institution"),
                 Invoice.invoice_id,
                 func.coalesce(InvoiceFixData.formatted_folio, None).label("folio"),
@@ -2493,7 +2495,7 @@ class IdentifiedPaymentsRepository:
         if filters.payment_id:
             proposal_query = proposal_query.where(Payment.payment_id == filters.payment_id)
 
-        proposal_query = proposal_query.order_by(Invoice.date_invoice.asc())
+        proposal_query = proposal_query.order_by(Payment.payment_date.asc(), Invoice.date_invoice.asc())
 
         return self.session.execute(proposal_query).fetchall()
     
