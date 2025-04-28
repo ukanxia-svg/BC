@@ -1,3 +1,10 @@
+## 0.154.12 (2025-04-28)
+
+### Fix
+
+- seleccionar razon social y direccion preferentes del cliente
+- Elegir direccion preferente de cliente
+
 ## 0.154.11 (2025-04-25)
 
 ### Fix
