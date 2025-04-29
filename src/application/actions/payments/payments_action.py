@@ -3480,13 +3480,11 @@ def update_cat_formapago_and_concept_payment_in_payments(data, context):
     try:
         logger.info("Inicio de ejecución de update_cat_formapago_and_concept_payment_in_payments")
 
-        print(f'context: {context}')
-
         with SessionManager() as session_manager:
             session = session_manager.session
             with session.begin():
                 identified_payments_repo = IdentifiedPaymentsRepository(session)
-                
+
                 identified_payments_list = data.get("identified_payments", [])
                 logger.debug(f"Lista de datos recibida para actualizar: {identified_payments_list}")
 
@@ -3494,7 +3492,40 @@ def update_cat_formapago_and_concept_payment_in_payments(data, context):
                     logger.warning("El formato de identified_payments no es una lista.")
                     return Err(ErrorMessage.FORMAT_IDENTIFIED_PAYMENT.value)
 
-                identified_payments_repo.update_formapago_concept_payment(identified_payments_list, updated_by=context.get("email"))
+                updated_payments = identified_payments_repo.update_formapago_concept_payment(
+                    identified_payments_list, updated_by=context.get("email")
+                )
+
+                for payment in updated_payments:
+                    customer_id = payment.customer_id
+
+                    partial_payment_data = {
+                        "payment": [
+                            {
+                                "payment_id": str(payment.payment_id),
+                                "total_amount": str(payment.total_amount),
+                                "subtotal_amount": str(payment.subtotal_amount),
+                                "tax_amount": str(payment.tax_amount),
+                                "financial_expense": str(payment.financial_expense),
+                                "cat_moneda_sat_id": str(payment.cat_moneda_sat_id),
+                                "bank_account": str(payment.bank_account),
+                                "bank_link": str(payment.bank_link),
+                                "cat_banking_institution_id": str(payment.cat_banking_institution_id),
+                                "reference_bankfeed": str(payment.reference_bankfeed),
+                                "serial_number": str(payment.serial_number),
+                                "payment_date": str(payment.payment_date),
+                                "description": str(payment.description),
+                                "bank_deposit_id": str(payment.bank_deposit_id),
+                                "cat_tax_id": str(payment.cat_tax_id),
+                                "customer_id": str(customer_id),
+                                "cat_formapago_sat_id": str(payment.cat_formapago_sat_id),
+                                "cat_concept_payment_id": str(payment.cat_concept_payment_id),
+                            }
+                        ]
+                    }
+
+                    logger.info(f"Ejecutando partial_payment_create_in con: {partial_payment_data}")
+                    DOMAIN_EVENTS[context["event"]][0]["data"] = partial_payment_data
 
         logger.info("Actualización completada exitosamente.")
         return Ok(OkMessage.SUCCESSFUL_OPERATION.name)
