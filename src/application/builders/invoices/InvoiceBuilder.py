@@ -1,4 +1,5 @@
 from decimal import Decimal
+from application.factories.TaxPipelineFactory import build_pipeline
 from domain.aggregates import InvoiceAggregate
 from domain.entities2.Invoices.InvoiceClassificationEntity import InvoiceClassification
 from domain.entities2.Invoices.InvoiceDetailsEntity import InvoiceDetails
@@ -7,13 +8,13 @@ from domain.entities2.Invoices.InvoiceFixedDataEntity import InvoiceFixData
 from domain.factory.TaxStrategyFactory import TaxStrategyFactory
 
 
-class NationalInvoiceBuilder(InvoiceBaseBuilder):
-    def __init__(self, data: dict, email: str, repositories: dict, config):
+class InvoiceBuilder:
+    def __init__(self, data: dict, repositories: dict):
         self.data = data
-        self.email = email
+        self.email = data.get("email")
         self.repos = repositories
         self.aggregate = InvoiceAggregate(
-            invoice=Invoices(invoice_id=None, created_by=email, updated_by=email),
+            invoice=Invoices(invoice_id=None, created_by=data.get("email"), updated_by=data.get("email")),
             fixed_data=None,
             details=[],
             totals={}
@@ -35,8 +36,8 @@ class NationalInvoiceBuilder(InvoiceBaseBuilder):
 
             gross_subtotal = quantity * unit_price
             net_subtotal = gross_subtotal - discount
-
             tax_strategies = TaxStrategyFactory.get_strategies(item, base_amount=net_subtotal)
+            build_pipeline(subsidiary_id=self.data.get("subsidiary_id", 1))
 
             iva_amount = Decimal("0.00")
             ieps_amount = Decimal("0.00")

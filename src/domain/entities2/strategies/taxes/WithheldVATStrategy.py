@@ -1,18 +1,19 @@
 
-from decimal import Decimal
-from domain.entities2.strategies.taxes import ITaxStrategy
+from decimal import Decimal, ROUND_HALF_UP
+from domain.entities2.Invoices.InvoiceDetailsEntity import InvoiceDetails
+from domain.entities2.strategies.interfaces.ITaxStrategy import ITaxStrategy
 
 class WithheldVATStrategy(ITaxStrategy):
 	"""
-	Define los pasos que todo builder de facturas debe implementar.
+	Estrategia para calcular el IVA Retenido.
 	"""
 
-	def calculate_tax(self, amount: Decimal, iva_rate: Decimal) -> Decimal:
+	def calculate_tax(self, context: InvoiceDetails) -> Decimal:
 		"""
 		Calcula el IVA RETENIDO a partir del subtotal y la tasa de IVA.
 
 		:param subtotal: El subtotal de la factura.
-		:param iva_rate: La tasa de IVA a aplicar.
+		:param iva_rate: La tasa de IVA a aplicar (ej. 6.0).
 		:return: El monto de IVA RETENIDO calculado.
 		"""
-		return amount * (iva_rate / 100)
+		context.total_iva_withheld = (Decimal(context.subtotal) * Decimal(context.iva_amount_withheld)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)

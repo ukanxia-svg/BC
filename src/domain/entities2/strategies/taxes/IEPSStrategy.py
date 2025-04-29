@@ -1,18 +1,20 @@
-
-from decimal import Decimal
-from domain.entities2.strategies.taxes import ITaxStrategy
+from decimal import Decimal, ROUND_HALF_UP
+from domain.entities2.Invoices.InvoiceDetailsEntity import InvoiceDetails
+from domain.entities2.strategies.interfaces.ITaxStrategy import ITaxStrategy
 
 class IEPSStrategy(ITaxStrategy):
-	"""
-	Define los pasos que todo builder de facturas debe implementar.
-	"""
+    """
+    Estrategia para calcular el IEPS considerando posibles descuentos.
+    """
 
-	def calculate_tax(self, amount: Decimal, ieps_rate: Decimal) -> Decimal:
-		"""
-		Calcula el IEPS a partir del subtotal y la tasa de IEPS.
+    def calculate_tax(self, context: InvoiceDetails ) -> Decimal:
+        """
+        Calcula el IEPS basado en el importe y tasa, restando el descuento si aplica.
 
-		:param subtotal: El subtotal de la factura.
-		:param ieps_rate: La tasa de IEPS a aplicar.
-		:return: El monto de IEPS calculado.
-		"""
-		return amount * (ieps_rate / 100)
+        :param amount: Importe base del producto.
+        :param ieps_rate: Tasa de IEPS a aplicar (ej. 8.0).
+        :param discount: Descuento aplicado (opcional).
+        :return: Monto del IEPS calculado, redondeado a 2 decimales.
+        """
+        ieps = Decimal(context.taxable_base) * Decimal(context.ieps_amount)
+        context.total_ieps = ieps.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)

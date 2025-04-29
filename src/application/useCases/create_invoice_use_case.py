@@ -1,7 +1,9 @@
-from application.builders.InvoiceBuilderFactory import InvoiceBuilderFactory
+from application.builders.invoices.InvoiceBuilder import InvoiceBuilder
 from application.factories.repositoryFactory import create_repository_bundle
 from application.persisters.invoice_persister import InvoicePersister
+from application.services.orchestrators.invoice_director import InvoiceDirector
 from domain.utils.constants import Subsidiaries
+from infrastructure.mock.config import BUILD_FLOW_CONFIG
 
 
 class CreateInvoiceUseCase:
@@ -10,26 +12,27 @@ class CreateInvoiceUseCase:
 
     def execute(self, data: dict, context: dict):
         email = context["email"]
-        subidiary_id = data.get("subsidiary_id", Subsidiaries.NACIONAL)
+        subsidiary_id = data.get("subsidiary_id", Subsidiaries.NACIONAL)
         results = []
 
         for factura_data in data.get("invoice", []):
             try:
-                builder = InvoiceBuilderFactory.create(
-                    subidiary_id, factura_data, email, self.repositories
-                )
+                
+				# 1. Crear el builder
+                builder = InvoiceBuilder(factura_data, self.repositories)
 
-				# Nacional invoices
-                aggregate = (
-                    builder
-                    .with_fixed_data()
-                    .with_details()
-                    .with_classification()
-                )
+                # 2. Obtener flujo de pasos según la subsidiaria
+                sections = BUILD_FLOW_CONFIG.get(subsidiary_id, [])
 
+                # 3. Ejecutar pasos con el director
+                director = InvoiceDirector(builder)
+                aggregate = director.dynamicBuild(sections)
+
+                # 4. Persistir
                 InvoicePersister(self.repositories).save(aggregate)
                 
-				# Mandar data a los eventos de dominios
+				# 5. Envio de data a domain events
+
                 results.append(f"Factura creada: {aggregate.invoice.invoice_id}")
 
             except Exception as e:

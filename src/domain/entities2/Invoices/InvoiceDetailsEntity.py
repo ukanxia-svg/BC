@@ -1,5 +1,6 @@
 from dataclasses import dataclass, field
-from typing import Optional, List
+from decimal import Decimal
+from typing import Optional
 import uuid
 
 @dataclass
@@ -9,6 +10,7 @@ class InvoiceDetails:
     quantity: str = '0'
     unit_price: str = '0.00'
     subtotal: str = '0.00'
+    taxable_base: Decimal = Decimal('0.00')
     total: str = '0.00'
     description: Optional[str] = None
     iva_amount: str = '0.00'
@@ -27,3 +29,6 @@ class InvoiceDetails:
     local_tax_fee: Optional[str] = None
     local_tax_withheld: Optional[str] = None
     local_tax_transferred: Optional[str] = None
+    total_ieps: Decimal = Decimal('0.00')
+    total_iva_withheld: Decimal = Decimal('0.00')
+    iva_tax_number: Optional[str] = None
