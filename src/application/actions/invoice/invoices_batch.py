@@ -579,12 +579,6 @@ def customerData(context, row, new_row, customer_entity):
         logger.info(f"request_id: {context.get('request_id')} - Datos cliente {customer_entity}")
 
         row["customer_id"] = customer_entity.customer_id
-        # if (
-        #     str(customer_entity.customer_integration_id)
-        #     != "00000000-0000-0000-0000-000000000000"
-        # ):
-        #     row["customer_integration_id"] = customer_entity.customer_integration_id
-        #     new_row["invoice_fixed_data"]["customer_integration_id"] = customer_entity.customer_integration_id
         row["customer_name_id"] = customer_entity.customer_name_id
         row["customer_address_id"] = customer_entity.customer_address_id
         row["cat_regimenfiscal_sat_id"] = customer_entity.cat_regimenfiscal_sat_id
@@ -1061,6 +1055,6 @@ def getRelatedInvoice(context, row, new_row):
 def truncate(value, n):
     '''Truncates/pads a Decimal value to n decimal places without rounding'''
     if not isinstance(value, Decimal):
-        value = Decimal(str(value))  # Convertir a Decimal si no lo es
-    quantize_str = '1.' + '0' * n  # Crear el formato para los decimales
+        value = Decimal(str(value)) 
+    quantize_str = '1.' + '0' * n 
     return value.quantize(Decimal(quantize_str), rounding=ROUND_DOWN)
