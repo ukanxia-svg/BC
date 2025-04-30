@@ -1,3 +1,17 @@
+## 0.155.1 (2025-04-30)
+
+## 0.155.0 (2025-04-29)
+
+### Feat
+
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se agrega nuevo evento y se agregan columnas para la insercion de informacion del archivo de excel
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se agrega nuevo evento y se agrega la parte de forma de pago y concepto de pago en la carga del excel
+
+### Fix
+
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se agrega nueva version de protobus
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se agrega short_name de la moneda den la propuesta de 1/N
+
 ## 0.154.12 (2025-04-28)
 
 ### Fix
