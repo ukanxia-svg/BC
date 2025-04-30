@@ -1,3 +1,11 @@
+## 0.155.2 (2025-04-30)
+
+### Fix
+
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se agrega validacion en la carga del archivo de excel para forma de pago y concepto de pago
+
+## 0.155.1 (2025-04-30)
+
 ## 0.155.0 (2025-04-29)
 
 ### Feat
