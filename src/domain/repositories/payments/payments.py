@@ -2240,33 +2240,50 @@ class IdentifiedPaymentsRepository:
         self.logger = logging.getLogger(__name__)
         
     def add_identified_payment(self, identified_payments_data):
-
         identified_payments_list = identified_payments_data.get("identified_payments") or identified_payments_data.get("idenfied_payments", [])
 
         for payment_data in identified_payments_list:
+            cat_forma_pago_uuid = None
+            if payment_data.get("cat_formapago_sat"):
+                result = self.session.exec(
+                    select(CatFormaPagoSat.cat_formapago_sat_id)
+                    .where(CatFormaPagoSat.short_name == payment_data["cat_formapago_sat"])
+                ).first()
+                cat_forma_pago_uuid = result if result else None
+
+            concept_payment_uuid = None
+            if payment_data.get("cat_concept_payment"):
+                result = self.session.exec(
+                    select(ConceptPayment.cat_concept_payment_id)
+                    .where(ConceptPayment.description == payment_data["cat_concept_payment"])
+                ).first()
+                concept_payment_uuid = result if result else None
+
             processed_data = {
-            "identified_payment_id": payment_data.get("identified_payment_id", ""),
-            "week": int(payment_data.get("week", 0)),
-            "payment_date": payment_data.get("payment_date", ""),
-            "customer_short_name": payment_data.get("customer_short_name", ""),
-            "customer_name": payment_data.get("customer_name", ""),
-            "exchange_rate": float(payment_data.get("exchange_rate", "0.00")), 
-            "payment_amount": float(payment_data.get("payment_amount", "0").replace(",", "")),
-            "payment_amount_mxn": float(payment_data.get("payment_amount_mxn", "0").replace(",", "")), 
-            "bussines_area": payment_data.get("bussines_area", ""),
-            "banking_institution": payment_data.get("banking_institution", ""),
-            "bank_account": payment_data.get("bank_account", ""),
-            "reference": payment_data.get("reference", ""),
-            "company_name": payment_data.get("company_name", ""),
-            "business_area_id": int(payment_data.get("business_area_id", 0)),
-            "target_account": payment_data.get("target_account", ""),
-            "wsi_folio": payment_data.get("wsi_folio", ""),
-            "payment_method": payment_data.get("payment_method", ""),
-            "tax_percentage": float(payment_data.get("tax_percentage", "0.00")),
-            "created_by": payment_data.get("created_by"),
-            "updated_by": payment_data.get("updated_by"),
-            "payment_id": payment_data.get("payment_id"),
-        }
+                "identified_payment_id": payment_data.get("identified_payment_id", ""),
+                "week": int(payment_data.get("week", 0)),
+                "payment_date": payment_data.get("payment_date", ""),
+                "customer_short_name": payment_data.get("customer_short_name", ""),
+                "customer_name": payment_data.get("customer_name", ""),
+                "exchange_rate": float(payment_data.get("exchange_rate", "0.00")), 
+                "payment_amount": float(payment_data.get("payment_amount", "0").replace(",", "")),
+                "payment_amount_mxn": float(payment_data.get("payment_amount_mxn", "0").replace(",", "")), 
+                "bussines_area": payment_data.get("bussines_area", ""),
+                "banking_institution": payment_data.get("banking_institution", ""),
+                "bank_account": payment_data.get("bank_account", ""),
+                "reference": payment_data.get("reference", ""),
+                "company_name": payment_data.get("company_name", ""),
+                "business_area_id": int(payment_data.get("business_area_id", 0)),
+                "target_account": payment_data.get("target_account", ""),
+                "wsi_folio": payment_data.get("wsi_folio", ""),
+                "payment_method": payment_data.get("payment_method", ""),
+                "tax_percentage": float(payment_data.get("tax_percentage", "0.00")),
+                "created_by": payment_data.get("created_by"),
+                "updated_by": payment_data.get("updated_by"),
+                "payment_id": payment_data.get("payment_id"),
+                "cat_formapago_sat_id": cat_forma_pago_uuid,
+                "cat_concept_payment_id": concept_payment_uuid,
+            }
 
             identified_payment = IdentifiedPayments(**processed_data)
             self.session.add(identified_payment)
@@ -2343,6 +2360,22 @@ class IdentifiedPaymentsRepository:
             tax_rows = self.session.execute(taxes_query).all()
             taxes_map = {float(tax_percentage): cat_tax_id for cat_tax_id, tax_percentage in tax_rows}
 
+            formapago_short_names = {p["cat_formapago_sat"] for p in identified_payments_list if p.get("cat_formapago_sat")}
+            concept_payment_descriptions = {p["cat_concept_payment"] for p in identified_payments_list if p.get("cat_concept_payment")}
+
+            formapago_query = select(CatFormaPagoSat.short_name, CatFormaPagoSat.cat_formapago_sat_id).where(
+                CatFormaPagoSat.short_name.in_(formapago_short_names)
+            )
+            formapago_rows = self.session.execute(formapago_query).all()
+            formapago_map = {short_name: cat_formapago_sat_id for short_name, cat_formapago_sat_id in formapago_rows}
+
+            concept_payment_query = select(ConceptPayment.description, ConceptPayment.cat_concept_payment_id).where(
+                ConceptPayment.description.in_(concept_payment_descriptions)
+            )
+            concept_payment_rows = self.session.execute(concept_payment_query).all()
+            concept_payment_map = {description: cat_concept_payment_id for description, cat_concept_payment_id in concept_payment_rows}
+
+
             for identified_payment in identified_payments_list:
                 payment_id = identified_payment.get("payment_id")
                 customer_short_name = identified_payment.get("customer_short_name", "").strip()
@@ -2366,8 +2399,20 @@ class IdentifiedPaymentsRepository:
                     payment.customer_id = customer_id
                     payment.tax_amount = tax_amount
                     payment.subtotal_amount = subtotal_amount
+
+                    payment.updated_by = identified_payment.get("updated_by")
+                    payment.updated_at = datetime.now()
+
                     if cat_tax_id:
                         payment.cat_tax_id = cat_tax_id
+
+                    cat_formapago_sat = identified_payment.get("cat_formapago_sat")
+                    if cat_formapago_sat:
+                        payment.cat_formapago_sat_id = formapago_map.get(cat_formapago_sat)
+
+                    cat_concept_payment = identified_payment.get("cat_concept_payment")
+                    if cat_concept_payment:
+                        payment.cat_concept_payment_id = concept_payment_map.get(cat_concept_payment)
 
                     self.session.add(payment)
                     
@@ -2451,6 +2496,7 @@ class IdentifiedPaymentsRepository:
                 Payment.total_amount.label("payment_amount"),
                 Payment.cat_tax_id.label("payment_tax_id"),
                 CatFormaPagoSat.short_name.label("forma_pago"),
+                ConceptPayment.description.label("concept_payment"),
                 CatMonedaSat.name.label("moneda"),
                 CatMonedaSat.short_name.label("moneda_short_name"),
                 CatBankingInstitution.name.label("banking_institution"),
@@ -2468,6 +2514,7 @@ class IdentifiedPaymentsRepository:
             )
             .join(Company, Payment.company_id == Company.company_id, isouter=True) 
             .join(CatFormaPagoSat, Payment.cat_formapago_sat_id == CatFormaPagoSat.cat_formapago_sat_id, isouter=True)
+            .join(ConceptPayment, Payment.cat_concept_payment_id == ConceptPayment.cat_concept_payment_id, isouter=True)
             .join(CatMonedaSat, Payment.cat_moneda_sat_id == CatMonedaSat.cat_moneda_sat_id, isouter=True)
             .join(Customers, Payment.customer_id == Customers.customer_id, isouter=True)
             .join(CatBankingInstitution, Payment.cat_banking_institution_id == CatBankingInstitution.cat_banking_institution_id, isouter=True)
@@ -2709,3 +2756,73 @@ class IdentifiedPaymentsRepository:
                 identified.payment_id = payment_id
                 self.session.add(identified)
                 break
+
+    def update_formapago_concept_payment(self, identified_payments_list, updated_by):
+        if not identified_payments_list:
+            return []
+
+        payment_ids = [p.get("identified_payment_id") for p in identified_payments_list if p.get("identified_payment_id")]
+
+        formapago_short_names = {p["cat_formapago_sat"] for p in identified_payments_list if p.get("cat_formapago_sat")}
+        concept_payment_descriptions = {p["cat_concept_payment"] for p in identified_payments_list if p.get("cat_concept_payment")}
+
+        formapago_map = {
+            short_name: cat_formapago_sat_id
+            for short_name, cat_formapago_sat_id in self.session.execute(
+                select(CatFormaPagoSat.short_name, CatFormaPagoSat.cat_formapago_sat_id)
+                .where(CatFormaPagoSat.short_name.in_(formapago_short_names))
+            ).all()
+        }
+
+        concept_payment_map = {
+            description: cat_concept_payment_id
+            for description, cat_concept_payment_id in self.session.execute(
+                select(ConceptPayment.description, ConceptPayment.cat_concept_payment_id)
+                .where(ConceptPayment.description.in_(concept_payment_descriptions))
+            ).all()
+        }
+
+        payments = self.session.execute(
+            select(Payment).where(Payment.payment_id.in_(payment_ids))
+        ).scalars().all()
+        payments_map = {str(p.payment_id): p for p in payments}
+
+        identified_payments = self.session.execute(
+            select(IdentifiedPayments).where(IdentifiedPayments.payment_id.in_(payment_ids))
+        ).scalars().all()
+        identified_payments_map = {str(p.payment_id): p for p in identified_payments}
+
+        current_time = datetime.now()
+        updated_payments = []
+
+        for item in identified_payments_list:
+            payment_id = item.get("identified_payment_id")
+            cat_formapago_sat = item.get("cat_formapago_sat")
+            cat_concepto_pago = item.get("cat_concept_payment")
+
+            formapago_id = formapago_map.get(cat_formapago_sat)
+            concept_payment_id = concept_payment_map.get(cat_concepto_pago)
+
+            payment = payments_map.get(payment_id)
+            identified_payment = identified_payments_map.get(payment_id)
+
+            if payment:
+                if formapago_id:
+                    payment.cat_formapago_sat_id = formapago_id
+                if concept_payment_id:
+                    payment.cat_concept_payment_id = concept_payment_id
+                payment.updated_by = updated_by
+                payment.updated_at = current_time
+                self.session.add(payment)
+                updated_payments.append(payment)
+
+            if identified_payment:
+                if formapago_id:
+                    identified_payment.cat_formapago_sat_id = formapago_id
+                if concept_payment_id:
+                    identified_payment.cat_concept_payment_id = concept_payment_id
+                identified_payment.updated_by = updated_by
+                identified_payment.updated_at = current_time
+                self.session.add(identified_payment)
+
+        return updated_payments
