@@ -730,8 +730,6 @@ class CustomerRepository:
                     "clave_corta": column[0],
                     "customer_principal": str(column[1]),
                     "customer_id": str(column[2]),
-                    "customer_integration_id": str(column[3]),
-                    "customer_name_integration_id": str(column[4]),
                     "customer_name": column[5],
                     "rfc": column[6],
                     "customer_address_id": str(column[7]),

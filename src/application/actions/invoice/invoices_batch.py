@@ -579,12 +579,12 @@ def customerData(context, row, new_row, customer_entity):
         logger.info(f"request_id: {context.get('request_id')} - Datos cliente {customer_entity}")
 
         row["customer_id"] = customer_entity.customer_id
-        if (
-            str(customer_entity.customer_integration_id)
-            != "00000000-0000-0000-0000-000000000000"
-        ):
-            row["customer_integration_id"] = customer_entity.customer_integration_id
-            new_row["invoice_fixed_data"]["customer_integration_id"] = customer_entity.customer_integration_id
+        # if (
+        #     str(customer_entity.customer_integration_id)
+        #     != "00000000-0000-0000-0000-000000000000"
+        # ):
+        #     row["customer_integration_id"] = customer_entity.customer_integration_id
+        #     new_row["invoice_fixed_data"]["customer_integration_id"] = customer_entity.customer_integration_id
         row["customer_name_id"] = customer_entity.customer_name_id
         row["customer_address_id"] = customer_entity.customer_address_id
         row["cat_regimenfiscal_sat_id"] = customer_entity.cat_regimenfiscal_sat_id
@@ -987,7 +987,7 @@ def getContracts(context, row, new_row):
     with SessionManager() as session_manager:
         contract_repository = ContractRepository(session_manager=session_manager)
         amount_to_bill = new_row.get("subTotal")
-        if (row.get("customer_integration_id")):
+        if (row.get("customer_integration_id", "")):
             filter_contract = FilterContract(customer_integration_id=row.get("customer_integration_id"),short_name=row.get("contract_short_name"))
         else:
             filter_contract = FilterContract(customer_id=row.get("customer_id"),short_name=row.get("contract_short_name"))
