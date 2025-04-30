@@ -481,3 +481,8 @@ class CompanyRepository(BaseRepository):
         }
 
         return formatted_companies
+
+    def find_by_id(self, company_id: str):
+        query = select(Company).where(Company.company_id == company_id)
+        result = self.session_manager.session.exec(query).first()
+        return result

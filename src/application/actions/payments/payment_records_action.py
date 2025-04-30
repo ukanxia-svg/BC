@@ -5,6 +5,16 @@ from datetime import datetime
 from result import Err, Ok
 
 from application.actions.custom_action import register_action
+from domain.entities.catalogs.cat_formapago_sat import CatFormaPagoSat
+from domain.entities.catalogs.cat_moneda_sat import CatMonedaSat
+from domain.entities.catalogs.cat_taxes import CatTaxes
+from domain.entities.companies.company import Company
+from domain.entities.companies.subsidiary import Subsidiaries
+from domain.repositories.base_repository import BaseRepository
+from domain.repositories.catalogs.cat_tax_repository import CatTaxesRepository
+from domain.repositories.companies.company import CompanyRepository
+from domain.repositories.companies.subsidiary import SubsidiariesRepository
+from domain.repositories.customer.customers import CustomerRepository
 from domain.repositories.payments.payment_record import PaymentRecordRepository
 from domain.repositories.payments.payment_record_external_repository import PaymentRecordExternalRepository
 from domain.utils.constants import TZ
@@ -20,21 +30,77 @@ def create_payment_record_action(data, context):
         "event": "billing-collect.payment-record.create.in",
         "payment_record_id": data["payment_record_id"],
     })
+    
+    company_name = None
+    customer_name = None
+    customer_short_name = None
+    subsidiary_name = None
+    moneda_name = None
+    forma_pago_sat_name = None
+    tax_percentage = None
 
     try:
         with SessionManager() as session_manager:
+    
+            company_repository = CompanyRepository(Company, session_manager)
+            company = company_repository.find_by_id(data["company_id"])
+            
+            if company:
+                company_name = company.name
+            
+            customer_repository = CustomerRepository(session_manager)
+            customer = customer_repository.get_customer_by_id(data["customer_id"])
+            
+            if customer:
+                customer_name = customer.name
+                customer_short_name = customer.short_name
+                        
+            subsidiary_repository = SubsidiariesRepository(Subsidiaries, session_manager)
+            subsidiary = subsidiary_repository.find_by_id(data["subsidiary_id"])
+            
+            if subsidiary:
+                subsidiary_name = subsidiary.name
+            
+            moneda_repository = BaseRepository(CatMonedaSat, session_manager.session)
+            moneda = moneda_repository.get_by_id(data["cat_moneda_sat_id"], "cat_moneda_sat_id")
+            
+            if moneda:
+                moneda_name = moneda.short_name
+            
+            formapago_repository = BaseRepository(CatFormaPagoSat, session_manager.session)
+            forma_pago_sat = formapago_repository.get_by_id(data["cat_formapago_sat_id"], "cat_formapago_sat_id")
+            
+            if forma_pago_sat:
+                forma_pago_sat_name = forma_pago_sat.name
+                
+            tax_repository = CatTaxesRepository(CatTaxes, session_manager)
+            tax = tax_repository.get_tax_number(data["cat_tax_id"])
+            
+            if tax:
+                tax_percentage = tax.tax_percentage
+            
             payment_repository = PaymentRecordRepository(session_manager)
             payment_repository.create(payload)
 
     except Exception as e:
         logger.error(f"Error creating payment_record : {e}")
-        return Err(f"Error updating payment_record in external db: {str(e)}")
+        return Err(f"Error creating payment_record in external db: {str(e)}")
     
     try:
         payment_record_ext_repository = PaymentRecordExternalRepository()
         date_payment_prefix = data["date_payment_record"].split("T")[0]
         
+        payload["event"] = "billing-collect.payment-record.create.in"
         payload["date_paymentid"] = f"{date_payment_prefix}-{data['payment_record_id']}"
+        payload["company_name"] = company_name
+        payload["customer_short_name"] = customer_short_name
+        payload["name"] = customer_name
+        payload["subsidiary_name"] = subsidiary_name
+        payload["moneda"] = moneda_name
+        payload["formapago_sat"] = forma_pago_sat_name
+        payload["iva_tax_percentage"] = tax_percentage
+        
+        print('__payload__', payload)
         
         payment_record_ext_repository.insert(payload)
     

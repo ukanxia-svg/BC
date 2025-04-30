@@ -20,6 +20,8 @@ if TYPE_CHECKING:
     from domain.entities.catalogs.cat_formapago_sat import CatFormaPagoSat
     from domain.entities.catalogs.object_status import ObjectStatus
     from domain.entities.addendas.addendas import RegistersAddendasHeaders, RegistersAddendasDetails
+    from domain.entities.companies.subsidiary import Subsidiaries
+    from domain.entities.contracts.contracts_invoice import ContractsInvoice
 
 class Invoices(ModelBase, table=True):
     __tablename__ = "invoices"
@@ -35,7 +37,11 @@ class Invoices(ModelBase, table=True):
     company_id: uuid.UUID = Field(
         default=None, foreign_key=f"{SCHEMA_BILLING}.companies.company_id",  index=True
     )
-    subsidiary_id: uuid.UUID = Field(default=None)
+    subsidiary_id: uuid.UUID = Field(
+        default=None,
+        foreign_key=f"{SCHEMA_BILLING}.subsidiaries.subsidiary_id",
+        index=True
+    )
     product_id: uuid.UUID = Field(default=None)
     date_invoice: str = Field(default=None, index=True)
     date_create: str = Field(default=None)
@@ -114,6 +120,7 @@ class Invoices(ModelBase, table=True):
     )
     cat_moneda_sat: "CatMonedaSat" = Relationship(back_populates="link_moneda_sat")
     company: "Company" = Relationship(back_populates="linkCompany")
+    subsidiary: "Subsidiaries" = Relationship(back_populates="link_subsidiary")
     link_invoices_clasification: list["InvoiceClassification"] = Relationship(
         back_populates="invoice_classification"
     )
@@ -125,3 +132,6 @@ class Invoices(ModelBase, table=True):
     )
     link_addenda_header_invoice: list["RegistersAddendasHeaders"] = Relationship( back_populates="addenda_header_invoice" )
     link_addenda_header_invoice_details: list["RegistersAddendasDetails"] = Relationship( back_populates="addenda_header_invoice_details" )
+    link_contract_invoice: list["ContractsInvoice"] = Relationship(
+        back_populates="link_invoice"
+    )

@@ -9,6 +9,8 @@ class InvoiceExternalRepository:
     def insert(self, invoice):
         try:
             response = self.dynamo_service.create(self.table_name, {
+                "customer_id": invoice.get("customer_id"),
+                "date_invoiceid": invoice.get("date_invoiceid"),
                 "invoice_id": invoice.get("invoice_id"),
                 "folio": invoice.get("folio"),
                 "formatted_folio": invoice.get("formatted_folio"),
@@ -16,7 +18,6 @@ class InvoiceExternalRepository:
                 "month": invoice.get("month"),
                 "object_status_id": invoice.get("object_status_id"),
                 "invoice_status": invoice.get("invoice_status"),
-                "customer_id": invoice.get("customer_id"),
                 "customer_short_name": invoice.get("customer_short_name"),
                 "name": invoice.get("name"),
                 "customer_name": invoice.get("customer_name"),

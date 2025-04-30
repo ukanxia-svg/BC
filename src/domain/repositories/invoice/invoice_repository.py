@@ -1,11 +1,14 @@
 from decimal import Decimal
 import logging
+import uuid
 import pendulum
 from result import Err, Ok
 from datetime import datetime
 from sqlalchemy import update
 from sqlmodel import and_, select, func, String, literal, extract, case, MetaData
 from sqlalchemy.orm import aliased
+from domain.entities.catalogs.cat_countries import CatCountries
+from domain.entities.catalogs.cat_regions import CatRegions
 from domain.entities.customers.shared_customers import SharedCustomers
 from domain.entities.catalogs.business_areas import BusinessAreas
 from domain.entities.catalogs.cat_formapago_sat import CatFormaPagoSat
@@ -30,7 +33,7 @@ from domain.entities.filter import FilterBilling, FilterBillingCreditNotes
 from domain.entities.models import PaymentInvoice
 from domain.entities.credit.credit import CreditNote
 from domain.entities.companies.company import Company
-from domain.utils.constants import TZ
+from domain.utils.constants import TZ, Subsidiaries
 from domain.entities.invoice.invoices import Invoices
 from domain.utils.response_message import ErrorMessage
 from domain.entities.catalogs.cat_taxes import CatTaxes
@@ -80,6 +83,7 @@ from domain.entities.catalogs.cat_invoice_operation_class import CatInvoiceOpera
 from domain.entities.catalogs.cat_payment_invoice import CatPaymentInvoice
 from domain.entities.invoice.invoices import Invoices
 import re
+from domain.entities.companies.subsidiary import Subsidiaries as SubsidiariesEntity
 
 logger = logging.getLogger(__name__)
 
@@ -1458,6 +1462,48 @@ class  InvoiceRepository(BaseRepository):
         except Exception as e:
             logger.error(f"\nError updating invoice from external payments event: {str(e)}\n")
             return {"error": str(e)}
+        
+    def get_invoice_for_sync(self, invoice_id):
+        # if isinstance(invoice_id, str):
+        #     invoice_id = uuid.UUID(invoice_id)
+        query = (
+            select(
+                Invoices,
+                InvoiceFixData,
+                ObjectStatus,
+                Customers,
+                CustomerNames,
+                Company,
+                SubsidiariesEntity,
+                CatMonedaSat,
+                CatTaxes,
+                ContractsInvoice,
+                Contract
+            )
+            .select_from(Invoices)
+            .outerjoin(InvoiceFixData, Invoices.invoice_id == InvoiceFixData.invoice_id)
+            .outerjoin(ObjectStatus, Invoices.object_status_id == ObjectStatus.object_status_id)
+            .outerjoin(CatStatus, ObjectStatus.cat_status_id == CatStatus.cat_status_id)
+            .outerjoin(Customers, Customers.customer_id == Invoices.customer_id)
+            .outerjoin(CustomerNames, InvoiceFixData.customer_name_id == CustomerNames.customer_name_id)
+            .outerjoin(Company, Invoices.company_id == Company.company_id)
+            .outerjoin(SubsidiariesEntity, Invoices.subsidiary_id == SubsidiariesEntity.subsidiary_id)
+            .outerjoin(CatMonedaSat, Invoices.cat_moneda_sat_id == CatMonedaSat.cat_moneda_sat_id)
+            .outerjoin(CatTaxes, Invoices.iva_cat_taxes_id == CatTaxes.cat_tax_id)
+            .outerjoin(ContractsInvoice, Invoices.invoice_id == ContractsInvoice.invoice_id)
+            .outerjoin(Contract, Contract.contract_id == ContractsInvoice.contract_id)
+            .where(Invoices.invoice_id == invoice_id)
+        )
+        
+        # Obtener el primer resultado, si existe
+        result = self.session_manager.session.exec(query)
+        
+        item = result.scalars().first()
+        
+        if not item:
+            return None
+        
+        return item
 
 class InvoiceFixDataRepository(BaseRepository):
     def __init__(self, model, session) -> None:
