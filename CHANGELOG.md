@@ -1,3 +1,10 @@
+## 0.155.3 (2025-04-30)
+
+### Fix
+
+- Quitar campos de customer_integration
+- Quitar campos de customer_integration
+
 ## 0.155.2 (2025-04-30)
 
 ### Fix
