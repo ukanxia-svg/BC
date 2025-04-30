@@ -275,7 +275,7 @@ def selected_promisory_note_delete(data, context, session_manager):
             }
 
     except Exception as e:
-        logger.error(f"selected_promisory_note_delete: {e}")
+        logger.error(f"selected_promissory_note_delete: {e}")
         return Err(ErrorMessage.UNEXPECTED_ERROR.value)
     return Ok(OkMessage.SUCCESSFUL_OPERATION.value)
 
