@@ -221,7 +221,7 @@ def create_credit_note(data, context):
                                         total = to_decimal_with_two_places(total)
                                         total_related = to_decimal_with_two_places(invoice_data.get("total_related", "0"))
                                         subtotal_related = to_decimal_with_two_places(invoice_data.get("subtotal_related", "0"))
-
+                                        
                                         invoice_balance = Decimal(selected_invoice.balance or 0.00)
                                         invoice_balance_column = invoice_balance - Decimal(total_related)
                                         selected_invoice.balance = invoice_balance_column
