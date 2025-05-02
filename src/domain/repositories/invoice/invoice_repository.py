@@ -8,6 +8,7 @@ from sqlalchemy import update
 from sqlmodel import and_, select, func, String, literal, extract, case, MetaData
 from sqlalchemy.orm import aliased
 from domain.entities.catalogs.cat_countries import CatCountries
+from domain.entities.catalogs.cat_object import CatObjects
 from domain.entities.catalogs.cat_regions import CatRegions
 from domain.entities.customers.shared_customers import SharedCustomers
 from domain.entities.catalogs.business_areas import BusinessAreas
@@ -1464,13 +1465,18 @@ class  InvoiceRepository(BaseRepository):
             return {"error": str(e)}
         
     def get_invoice_for_sync(self, invoice_id):
-        # if isinstance(invoice_id, str):
-        #     invoice_id = uuid.UUID(invoice_id)
+        InvStatus     = aliased(ObjectStatus, name="inv_status")
+        InvCatStatus  = aliased(CatStatus,    name="inv_cat_status")
+        InvCatObjects = aliased(CatObjects,   name="inv_cat_objects")
+
+        
         query = (
             select(
                 Invoices,
                 InvoiceFixData,
                 ObjectStatus,
+                CatObjects,
+                CatStatus,
                 Customers,
                 CustomerNames,
                 Company,
@@ -1484,6 +1490,10 @@ class  InvoiceRepository(BaseRepository):
             .outerjoin(InvoiceFixData, Invoices.invoice_id == InvoiceFixData.invoice_id)
             .outerjoin(ObjectStatus, Invoices.object_status_id == ObjectStatus.object_status_id)
             .outerjoin(CatStatus, ObjectStatus.cat_status_id == CatStatus.cat_status_id)
+            .outerjoin(CatObjects, CatObjects.cat_object_id == ObjectStatus.cat_object_id)
+            # .outerjoin(InvStatus, Invoices.inv_object_status_id == InvStatus.object_status_id)
+            # .outerjoin(InvCatStatus, InvStatus.cat_status_id == InvCatStatus.cat_status_id)
+            # .outerjoin(InvCatObjects, InvStatus.cat_object_id == InvCatObjects.cat_object_id)
             .outerjoin(Customers, Customers.customer_id == Invoices.customer_id)
             .outerjoin(CustomerNames, InvoiceFixData.customer_name_id == CustomerNames.customer_name_id)
             .outerjoin(Company, Invoices.company_id == Company.company_id)

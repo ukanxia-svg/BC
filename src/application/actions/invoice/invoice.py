@@ -266,7 +266,9 @@ def process_invoice_data(data, context):
                     if data_invoice.cost_center == 'undefined':
                         data_invoice.cost_center = None
                     if data_invoice.discount == 'undefined':
-                        data_invoice.discount = '0' 
+                        data_invoice.discount = '0'
+                        
+                    # data_invoice.inv_object_status_id = '01905186-a604-7d83-a83e-57d97a90d9bb'
 
                     repository.insert(data_invoice)
                     # insert invoice into dynamodb using InvoiceExternalRepository
@@ -1468,157 +1470,155 @@ def check_postmark_out(data, context):
 
 @register_action("billing-collect.invoice.created")
 def invoice_created(data, context):
-    print("billing-collect.invoice.created.data", data)
-    
-    with SessionManager() as session_manager:    
-        invoices = data.get("invoice", [])
-        invoice_repository = InvoiceRepository(Invoices, session_manager)
-                
-        invoice = invoice_repository.get_invoice_for_sync(invoices[0].get("invoice_id"))
+    try:    
+        with SessionManager() as session_manager:    
+            invoices = data.get("invoice", [])
+            invoice_repository = InvoiceRepository(Invoices, session_manager)
+                    
+            invoice = invoice_repository.get_invoice_for_sync(invoices[0].get("invoice_id"))
 
-        # session_manager.session.refresh(
-        #     invoice.customer,
-        #     attribute_names=["link_customer_name"]
-        # )
+            invoice_dict = invoice.model_dump(
+                exclude_none=True,
+                include={
+                    "invoice_id",
+                    "folio",
+                    "date_invoice",
+                    "object_status_id",
+                    "customer_id",
+                    "company_id",
+                    "subsidiary_id",
+                    "cat_moneda_sat_id",
+                    "total",
+                    "subtotal",
+                    "iva_amount",
+                    "iva_cat_taxes_id",
+                    "balance",
+                    "observations",
+                    "created_at",
+                    "created_by",
+                    "updated_at",
+                    "updated_by",
+                    "link_invoices_detail",
+                    "link_invoices_fix_data",
+                }
+            )
 
-        invoice_dict = invoice.model_dump(
-            exclude_none=True,
-            include={
-                "invoice_id",
-                "folio",
-                "date_invoice",
-                "object_status_id",
-                "customer_id",
-                "company_id",
-                "subsidiary_id",
-                "cat_moneda_sat_id",
-                "total",
-                "subtotal",
-                "iva_amount",
-                "iva_cat_taxes_id",
-                "balance",
-                "observations",
-                "created_at",
-                "created_by",
-                "updated_at",
-                "updated_by",
-                "link_invoices_detail",
-                "link_invoices_fix_data",
-            }
-        )
-
-        invoice_dict['invoice_details'] = [
-            detail.model_dump(exclude_none=True)
-            for detail in (invoice.link_invoices_detail or [])
-        ]
-
-        if invoice.link_invoices_fix_data:
-            invoice_dict['invoice_fixed_data'] = invoice.link_invoices_fix_data.model_dump(exclude_none=True)
-        else:
-            invoice_dict['invoice_fixed_data'] = {}
-
-
-        invoice_dict['customer'] = (
-            invoice.customer.model_dump(exclude_none=True)
-            if invoice.customer else {}
-        )
-        
-        # print("invoice.customer.link_customer_name", invoice.customer.link_customer_name)
-        print("invoice.link_contract_invoice", invoice.link_contract_invoice)
-        
-        # Obtener contratos asociados mediante repositorio para evitar mapeo duplicado
-        contract_repo = ContractRepository(session_manager)
-        contracts_ids = contract_repo.get_contracts_invoice_id(invoice.invoice_id)
-        invoice_dict['contract_invoice'] = [
-            {"contract_id": str(cid)} for cid in (contracts_ids or [])
-        ]
-
-        # Serialize customer_names as a list of dumps
-        if invoice.customer.link_customer_name:
-            invoice_dict['customer_names'] = [
-                cn.model_dump(exclude_none=True)
-                for cn in invoice.customer.link_customer_name
+            invoice_dict['invoice_details'] = [
+                detail.model_dump(exclude_none=True)
+                for detail in (invoice.link_invoices_detail or [])
             ]
-        else:
-            invoice_dict['customer_names'] = []
 
-        invoice_dict['company'] = (
-            invoice.company.model_dump(exclude_none=True)
-            if invoice.company else {}
-        )
+            if invoice.link_invoices_fix_data:
+                invoice_dict['invoice_fixed_data'] = invoice.link_invoices_fix_data.model_dump(exclude_none=True)
+            else:
+                invoice_dict['invoice_fixed_data'] = {}
 
-        invoice_dict['status'] = (
-            invoice.status.model_dump(exclude_none=True)
-            if invoice.status else {}
-        )
-        
-        invoice_dict['moneda'] = (
-            invoice.cat_moneda_sat.model_dump(exclude_none=True)
-            if invoice.cat_moneda_sat else {}
-        )
-        
-        # Serializar manual de subsidiaria (evitar model_dump de relaciones)
-        if invoice.subsidiary:
-            subs = invoice.subsidiary
-            invoice_dict['subsidiary'] = {
-                "subsidiary_id": str(subs.subsidiary_id),
-                "name": subs.name,
-                "short_name": subs.short_name,
-                "long_name": subs.long_name
+
+            invoice_dict['customer'] = (
+                invoice.customer.model_dump(exclude_none=True)
+                if invoice.customer else {}
+            )
+            
+            print("invoice.link_contract_invoice", invoice.link_contract_invoice)
+            
+            contract_repo = ContractRepository(session_manager)
+            contracts_ids = contract_repo.get_contracts_invoice_id(invoice.invoice_id)
+            invoice_dict['contract_invoice'] = [
+                {"contract_id": str(cid)} for cid in (contracts_ids or [])
+            ]
+
+            if invoice.customer.link_customer_name:
+                invoice_dict['customer_names'] = [
+                    cn.model_dump(exclude_none=True)
+                    for cn in invoice.customer.link_customer_name
+                ]
+            else:
+                invoice_dict['customer_names'] = []
+
+            invoice_dict['company'] = (
+                invoice.company.model_dump(exclude_none=True)
+                if invoice.company else {}
+            )
+
+            invoice_dict['status'] = (
+                invoice.status.model_dump(exclude_none=True)
+                if invoice.status else {}
+            )
+
+            if invoice.status:
+                invoice_dict['cat_status'] = invoice.status.cat_status.model_dump(exclude_none=True)
+            else:
+                invoice_dict['cat_status'] = {}
+            
+            invoice_dict['moneda'] = (
+                invoice.cat_moneda_sat.model_dump(exclude_none=True)
+                if invoice.cat_moneda_sat else {}
+            )
+            
+            if invoice.subsidiary:
+                subs = invoice.subsidiary
+                invoice_dict['subsidiary'] = {
+                    "subsidiary_id": str(subs.subsidiary_id),
+                    "name": subs.name,
+                    "short_name": subs.short_name,
+                    "long_name": subs.long_name
+                }
+            else:
+                invoice_dict['subsidiary'] = {}
+            
+            invoice_external_repository = InvoiceExternalRepository()
+            
+            print("invoice_dict", invoice_dict)
+            
+            invoice_sync = {
+                "event": "billing-collect.invoice.created",
+                "invoice_id": invoice_dict.get("invoice_id"),
+                "customer_id": invoice_dict.get("customer_id"),
+                "date_invoiceid": f"{invoice_dict.get('date_invoice')}-{invoice_dict.get('invoice_id')}",
+                "balance": invoice_dict.get("balance"),
+                # "cat_country_id": cat_country_id,
+                "cat_moneda_sat_id": invoice_dict.get("cat_moneda_sat_id"),
+                "company_id": invoice_dict.get("company_id"),
+                "company_name": invoice_dict.get("company").get("name"),
+                # "contract_id": None, # De contract_invoice.contract_id
+                # "contract_short_name": contract_short_name, # De contract_invoice.short_name
+                "name": invoice_dict.get("customer").get("name"),
+                "customer_short_name": invoice_dict.get("customer").get("short_name"),
+                # "customer_name": customer_name, # de name de customer_names
+                "date_invoice": invoice_dict.get("date_invoice"),
+                "folio": invoice_dict.get("folio"),
+                "formated_folio": invoice_dict.get("invoice_fixed_data").get("formatted_folio", None),
+                "invoice_status": invoice_dict.get("cat_status").get('name'),
+                # "inv_object_status": invoice.get("inv_object_status"),
+                # "inv_object_status_id": inv_object_status_id,
+                "iva_cat_taxes_id": invoice_dict.get("iva_cat_taxes_id"),
+                # "iva_tax_percentage": iva_tax_percentage,
+                "moneda": invoice_dict.get("moneda").get("short_name"),
+                "month": int(invoice_dict.get('date_invoice').strftime("%m")),
+                "object_status_id": invoice_dict.get("object_status_id"),
+                "observations": invoice_dict.get("observations"),
+                # "pais": invoice_fixed_data_country,
+                "payment_record_id": None,
+                "pdfUrl": None,
+                # "region": invoice_fixed_data_region_name,
+                # "region_id": invoice_fixed_data_region_id,
+                "subsidiary_id": invoice_dict.get("subsidiary_id"),
+                "subsidiary_name": invoice_dict.get("subsidiary").get("name"),
+                "subtotal": invoice_dict.get("subtotal"),
+                "total": invoice_dict.get("total"),
+                "created_at": invoice_dict.get("created_at", None),
+                "created_by": invoice_dict.get("created_by", None),
+                "updated_at": invoice_dict.get("updated_at", None),
+                "updated_by": invoice_dict.get("updated_by", None),
             }
-        else:
-            invoice_dict['subsidiary'] = {}
-
-        print("billing-collect.invoice.created.base", json.dumps(invoice_dict, indent=2, default=str))
-        
-        invoice_external_repository = InvoiceExternalRepository()
-        
-        invoice_sync = {
-            "event": "billing-collect.invoice.created",
-            "invoice_id": invoice_dict.get("invoice_id"),
-            "customer_id": invoice_dict.get("customer_id"),
-            "date_invoiceid": f"{invoice_dict.get('date_invoice')}-{invoice_dict.get('invoice_id')}",
-            "balance": invoice_dict.get("balance"),
-            # "cat_country_id": cat_country_id,
-            "cat_moneda_sat_id": invoice_dict.get("cat_moneda_sat_id"),
-            "company_id": invoice_dict.get("company_id"),
-            "company_name": invoice_dict.get("company").get("name"),
-            # "contract_id": None, # De contract_invoice.contract_id
-            # "contract_short_name": contract_short_name, # De contract_invoice.short_name
-            "name": invoice_dict.get("customer").get("name"),
-            "customer_short_name": invoice_dict.get("customer").get("short_name"),
-            # "customer_name": customer_name, # de name de customer_names
-            "date_invoice": invoice_dict.get("date_invoice"),
-            "folio": invoice_dict.get("folio"),
-            "formated_folio": invoice_dict.get("invoice_fixed_data").get("formatted_folio", None),
-            # "invoice_status": invoice.get("invoice_status"),
-            # "inv_object_status": invoice.get("inv_object_status"),
-            # "inv_object_status_id": inv_object_status_id,
-            # "iva_cat_taxes_id": invoice.get("iva_cat_taxes_id"),
-            # "iva_tax_percentage": iva_tax_percentage,
-            "moneda": invoice_dict.get("moneda").get("short_name"),
-            "month": int(invoice_dict.get('date_invoice').strftime("%m")),
-            "object_status_id": invoice_dict.get("object_status_id"),
-            "observations": invoice_dict.get("observations"),
-            # "pais": invoice_fixed_data_country,
-            "payment_record_id": None,
-            "pdfUrl": None,
-            # "region": invoice_fixed_data_region_name,
-            # "region_id": invoice_fixed_data_region_id,
-            "subsidiary_id": invoice_dict.get("subsidiary_id"),
-            "subsidiary_name": invoice_dict.get("subsidiary").get("name"),
-            "subtotal": invoice_dict.get("subtotal"),
-            "total": invoice_dict.get("total"),
-            "created_at": invoice_dict.get("created_at", None),
-            "created_by": invoice_dict.get("created_by", None),
-            "updated_at": invoice_dict.get("updated_at", None),
-            "updated_by": invoice_dict.get("updated_by", None),
-        }
-        
-        print("billing-collect.invoice.created.invoice_sync", invoice_sync)
-        
-        response = invoice_external_repository.insert(invoice_sync)
-        
-        logger.info(f"Invoice created in external repository", response)
-        
-        return Ok('Invoice created successfully')
+            
+            print("billing-collect.invoice.created.invoice_sync", invoice_sync)
+            
+            response = invoice_external_repository.insert(invoice_sync)
+            
+            logger.info(f"Invoice created in external repository", response)
+            
+            return Ok('Invoice created successfully')
+    except Exception as e:
+        logger.error(f"Unexpected error: {str(e)}")
+        return Err(f"Unexpected error: {str(e)}")
