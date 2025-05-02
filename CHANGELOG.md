@@ -1,3 +1,9 @@
+## 0.155.4 (2025-05-02)
+
+### Fix
+
+- **CU-86dwgrm5p_Paymet-batch-validations@SAMP**: Nuevo metodo para validaciones generales pagos batch
+
 ## 0.155.3 (2025-04-30)
 
 ### Fix
