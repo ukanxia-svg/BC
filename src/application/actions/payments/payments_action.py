@@ -2848,6 +2848,7 @@ def create_identified_payments(data, context):
             session = session_manager.session
             with session.begin():
                 identified_payments = IdentifiedPaymentsRepository(session)
+                payments_repo = PaymentRepository(session)
                 customers_repo = CustomerRepository(session_manager)
 
                 identified_payments_list = data.get("identified_payments") or data.get("idenfied_payments", [])
@@ -2867,6 +2868,14 @@ def create_identified_payments(data, context):
                     if not customer:
                         logger.warning(f"Cliente no encontrado para short_name: {customer_short_name}")
                         return Err(f"Cliente con short_name '{customer_short_name}' no se encuentra en la base de datos.")
+                    
+                    if not payment.get("cat_formapago_sat"):
+                        logger.warning("Falta el campo obligatorio 'cat_formapago_sat'.")
+                        return Err("El campo 'cat_formapago_sat' es obligatorio.")
+
+                    if not payment.get("cat_concept_payment"):
+                        logger.warning("Falta el campo obligatorio 'cat_concept_payment'.")
+                        return Err("El campo 'cat_concept_payment' es obligatorio.")
 
                     payment["created_by"] = created_by
                     payment["updated_by"] = created_by
@@ -2915,8 +2924,7 @@ def create_identified_payments(data, context):
                         identified_payments.create_relationship_payment_with_customer(related)
                         
                         for payment_data in related:
-                            payment = identified_payments.get_payment_by_id(payment_data["payment_id"])
-                            bank_deposit = identified_payments.get_bank_deposit_by_payment_id(payment.payment_id)
+                            payment = payments_repo.get_payment_id(payment_data["payment_id"])
                             customer_id = payment_data.get("customer_id") or payment.customer_id
 
                             partial_payment_data = {
@@ -2935,10 +2943,11 @@ def create_identified_payments(data, context):
                                         "serial_number": str(payment.serial_number),
                                         "payment_date": str(payment.payment_date),
                                         "description": str(payment.description),
-                                        "bank_deposit_id": str(bank_deposit.bank_deposit_id),
+                                        "bank_deposit_id": str(payment.bank_deposit_id),
                                         "cat_tax_id": str(payment.cat_tax_id),
                                         "customer_id": str(customer_id),
                                         "cat_formapago_sat_id": str(payment.cat_formapago_sat_id),
+                                        "cat_concept_payment_id": str(payment.cat_concept_payment_id),
                                     }
                                 ]
                             }
@@ -3022,6 +3031,7 @@ def generate_payment_invoice_proposal(data, context):
                                 "payment_balance": float(payment.payment_balance or Decimal(0)),
                                 "payment_tax_id": str(payment.payment_tax_id),
                                 "forma_pago": payment.forma_pago,
+                                "concept_payment": payment.concept_payment,
                                 "moneda": payment.moneda,
                                 "moneda_short_name": payment.moneda_short_name,
                                 "banking_institution": payment.banking_institution,
@@ -3343,7 +3353,9 @@ def generate_proposal_by_customer_invoice_payment(data, context):
                         "financial_expense": float(proposal.financial_expense or 0),
                         "description": proposal.forma_pago,
                         "moneda": proposal.moneda,
+                        "moneda_short_name": proposal.moneda_short_name,
                         "forma_pago": proposal.forma_pago,
+                        "concept_payment": proposal.concept_payment,
                         "banking_institution": proposal.banking_institution,
                         "company_id": company_id,
                         "company_name": proposal.company_name,
@@ -3419,6 +3431,7 @@ def generate_proposal_by_customer_invoice_payment(data, context):
                     "payment_id": payment["payment_id"],
                     "reference_bankfeed": payment["reference_bankfeed"],
                     "moneda_payment": payment["moneda"],
+                    "moneda_short_name": payment["moneda_short_name"], 
                     "subtotal": float(payment["payment_amount"]),
                     "total_amount": float(payment["payment_amount"]),
                     "payment_date": payment["payment_date"],
@@ -3469,3 +3482,62 @@ def generate_proposal_by_customer_invoice_payment(data, context):
     except Exception as e:
         logger.critical(f"Error crítico en generate_proposal_by_customer_invoice_payment: {e}")
         return Err(f"{e}")
+
+@register_action("billing-collect.identified-payments.update.in")
+def update_cat_formapago_and_concept_payment_in_payments(data, context):
+    try:
+        logger.info("Inicio de ejecución de update_cat_formapago_and_concept_payment_in_payments")
+
+        with SessionManager() as session_manager:
+            session = session_manager.session
+            with session.begin():
+                identified_payments_repo = IdentifiedPaymentsRepository(session)
+
+                identified_payments_list = data.get("identified_payments", [])
+                logger.debug(f"Lista de datos recibida para actualizar: {identified_payments_list}")
+
+                if not isinstance(identified_payments_list, list):
+                    logger.warning("El formato de identified_payments no es una lista.")
+                    return Err(ErrorMessage.FORMAT_IDENTIFIED_PAYMENT.value)
+
+                updated_payments = identified_payments_repo.update_formapago_concept_payment(
+                    identified_payments_list, updated_by=context.get("email")
+                )
+
+                for payment in updated_payments:
+                    customer_id = payment.customer_id
+
+                    partial_payment_data = {
+                        "payment": [
+                            {
+                                "payment_id": str(payment.payment_id),
+                                "total_amount": str(payment.total_amount),
+                                "subtotal_amount": str(payment.subtotal_amount),
+                                "tax_amount": str(payment.tax_amount),
+                                "financial_expense": str(payment.financial_expense),
+                                "cat_moneda_sat_id": str(payment.cat_moneda_sat_id),
+                                "bank_account": str(payment.bank_account),
+                                "bank_link": str(payment.bank_link),
+                                "cat_banking_institution_id": str(payment.cat_banking_institution_id),
+                                "reference_bankfeed": str(payment.reference_bankfeed),
+                                "serial_number": str(payment.serial_number),
+                                "payment_date": str(payment.payment_date),
+                                "description": str(payment.description),
+                                "bank_deposit_id": str(payment.bank_deposit_id),
+                                "cat_tax_id": str(payment.cat_tax_id),
+                                "customer_id": str(customer_id),
+                                "cat_formapago_sat_id": str(payment.cat_formapago_sat_id),
+                                "cat_concept_payment_id": str(payment.cat_concept_payment_id),
+                            }
+                        ]
+                    }
+
+                    logger.info(f"Ejecutando partial_payment_create_in con: {partial_payment_data}")
+                    DOMAIN_EVENTS[context["event"]][0]["data"] = partial_payment_data
+
+        logger.info("Actualización completada exitosamente.")
+        return Ok(OkMessage.SUCCESSFUL_OPERATION.name)
+
+    except Exception as e:
+        logger.critical(f"Error crítico en update_cat_formapago_and_concept_payment_in_payments: {e}")
+        return Err(str(e))

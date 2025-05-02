@@ -1,3 +1,55 @@
+## 0.155.4 (2025-05-02)
+
+### Fix
+
+- **CU-86dwgrm5p_Paymet-batch-validations@SAMP**: Nuevo metodo para validaciones generales pagos batch
+
+## 0.155.3 (2025-04-30)
+
+### Fix
+
+- Quitar campos de customer_integration
+- Quitar campos de customer_integration
+
+## 0.155.2 (2025-04-30)
+
+### Fix
+
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se agrega validacion en la carga del archivo de excel para forma de pago y concepto de pago
+
+## 0.155.1 (2025-04-30)
+
+## 0.155.0 (2025-04-29)
+
+### Feat
+
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se agrega nuevo evento y se agregan columnas para la insercion de informacion del archivo de excel
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se agrega nuevo evento y se agrega la parte de forma de pago y concepto de pago en la carga del excel
+
+### Fix
+
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se agrega nueva version de protobus
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se agrega short_name de la moneda den la propuesta de 1/N
+
+## 0.154.12 (2025-04-28)
+
+### Fix
+
+- seleccionar razon social y direccion preferentes del cliente
+- Elegir direccion preferente de cliente
+
+## 0.154.11 (2025-04-25)
+
+### Fix
+
+- **CU-86dwfp6qb_Edit-Promisory_note@SAMP**: cambio de UUIDS a str en validacion del monto anterior
+
+## 0.154.10 (2025-04-25)
+
+### Fix
+
+- **CU-86dwfp6qb_Edit-Promisory_note@SAMP**: Fix Edicion de pagares, refactorizacion de función
+
 ## 0.154.9 (2025-04-23)
 
 ### Fix

@@ -70,7 +70,10 @@ DOMAIN_EVENTS = {
     ],
     "billing-collect.notification-identified-payments.create.in":[],
     "billing-collect.identified-payments.create.in": [
-        {"event": "billing-collect-partial-payment.created.out", "data": []}
+        {"event": "billing-collect.partial-payment.created.out", "data": []}
+    ],
+    "billing-collect.identified-payments.update.in": [
+        {"event": "billing-collect.partial-payment.created.out", "data": []}
     ]
 }
 

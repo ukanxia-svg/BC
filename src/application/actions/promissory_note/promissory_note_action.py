@@ -275,7 +275,7 @@ def selected_promisory_note_delete(data, context, session_manager):
             }
 
     except Exception as e:
-        logger.error(f"selected_promisory_note_delete: {e}")
+        logger.error(f"selected_promissory_note_delete: {e}")
         return Err(ErrorMessage.UNEXPECTED_ERROR.value)
     return Ok(OkMessage.SUCCESSFUL_OPERATION.value)
 
@@ -347,9 +347,13 @@ def invoice_promissory_note_update(data, context):
             promissory_note_repository = PromissoryNoteRepository(session_manager)
 
             data["invoice_promissory_notes"].sort(key=lambda x: int(x["related_amount"]), reverse=False)
-            total_amount = sum(Decimal(item["related_amount"]) for item in data["invoice_promissory_notes"])
 
-
+            valid, error_message = validate_amount_to_relate(
+                    session_manager, promissory_note_repository, data
+                )
+            if not valid:
+                return Err(error_message)
+            
             for item_invoice_promissory_note in data.get('invoice_promissory_notes'):
                 existing_promissory_note = (
                     promissory_note_repository.promissory_get_by_invoice_promissory(
@@ -362,14 +366,7 @@ def invoice_promissory_note_update(data, context):
                 
                 invoice_promissory_notes_ids.append(existing_promissory_note.invoice_promissory_note_id)
 
-                cat_tax_repository = CatTaxesRepository(None, session_manager)
-
-                valid, error_message = validate_amount_to_relate(
-                    session_manager, promissory_note_repository, item_invoice_promissory_note, total_amount
-                )
-                total_amount = total_amount - Decimal(item_invoice_promissory_note["related_amount"])
-                if not valid:
-                    return Err(error_message)
+                cat_tax_repository = CatTaxesRepository(None, session_manager)                
 
                 data_tax_number = cat_tax_repository.get_tax_number(item_invoice_promissory_note["cat_tax_id"])
                 related_tax_amount = (
@@ -459,43 +456,89 @@ def update_status_promissory_notes(session_manager, repository, promissory_note_
         return False
 
 
-def validate_amount_to_relate(session_manager, promissory_note_repository, data,  applied_amount_total: Decimal = 0):
+def validate_amount_to_relate(session_manager, promissory_note_repository, data):
+    '''
+    Valida el saldo en los objetos de Facturas y Pagares
+    '''
     try:
-        balance_promissory_note = promissory_note_repository.get_balance(
-            data["promissory_note_id"], "promissory_note"
-        )
-       
-        old_data_invoice_promissory_note = InvoicePromissoryNoteRepository(
-            session_manager
-        ).get_invoice_promissory_note_once(
-            data["invoice_id"], data["promissory_note_id"]
-        )            
+        invoice_promissory_note_repository = InvoicePromissoryNoteRepository(session_manager)
+        invoice_balance_repository =  InvoiceBalanceRepository(session_manager.session)
+        invoice_ids = list(set([item['invoice_id'] for item in data['invoice_promissory_notes']]))
+        promissory_note_ids = set([item['promissory_note_id'] for item in data['invoice_promissory_notes']])
 
-        old_data_invoice_promissory_note_related_amount = 0
-        if old_data_invoice_promissory_note:
-            old_data_invoice_promissory_note_related_amount =  old_data_invoice_promissory_note.related_amount 
+        logger.debug("# Invoice IDs:", invoice_ids)
+        logger.debug("# Promissory Note IDs:", promissory_note_ids)
+        promissory_note_id = next(iter(promissory_note_ids), None)
+        promissory_note_data = promissory_note_repository.get_promissory_note_by_id(promissory_note_id)
 
-        if applied_amount_total > Decimal(0):
-            if balance_promissory_note.balance <= 0:
-                new_balance = Decimal(applied_amount_total)
-            else:
-                new_balance = balance_promissory_note.balance + Decimal(old_data_invoice_promissory_note_related_amount)
-        else:
-            if balance_promissory_note.balance < 0:
-                return False, ErrorMessage.AMOUNT_TO_RELATE_EXCEED_PROMISSORY_NOTE.value
-    
-            new_balance = balance_promissory_note.balance + Decimal(old_data_invoice_promissory_note_related_amount)
+        # Se obtiene la información de Pagare 
+        if not promissory_note_data:
+            logger.error(f'# Promissory_Note not Fount UUID: {promissory_note_id}')
+            return False, ErrorMessage.PROMISSORY_NOTE_LIST.value
+        
+        amount_promissory_note = round(Decimal(promissory_note_data.amount),2)
 
-        if Decimal(new_balance) < Decimal(data["related_amount"]):
+        # Se obtiene el total de relaciones existentes por pagare y factura
+        relationship_by_promissory_note = {}
+        relationship_by_invoice = {}
+
+        # Se obtienen los registros Aplicados al Pagare
+        invoice_promissory_note_data = invoice_promissory_note_repository.get_invoice_promissory_note_by_promissory_note(promissory_note_id)
+
+        for item_invoice_promissory in invoice_promissory_note_data:
+            item_promissory_note_id = str(item_invoice_promissory.promissory_note_id)
+            item_amount = Decimal(item_invoice_promissory.related_amount)
+            
+            relationship_by_promissory_note[item_promissory_note_id] = relationship_by_promissory_note.get(item_promissory_note_id, 0) + item_amount
+            
+        for invoice_id in invoice_ids:
+            relationship_by_invoice[invoice_id] = invoice_promissory_note_repository.get_amount_related_invoice(invoice_id)
+
+
+        # Agrupamos la nueva data por factura y por pagare
+        new_amount_promissory_note = 0
+        new_amount_invoice = {}
+
+        for item_new in data.get('invoice_promissory_notes'):
+            item_new_promissory_note_id = item_new['promissory_note_id']
+            item_new_invoice_id = item_new['invoice_id']
+            item_new_amount = Decimal(item_new['related_amount'])
+
+            # Monto anterior que vamos a reemplazar
+            monto_anterior = sum(
+                Decimal(item.related_amount) for item in invoice_promissory_note_data
+                if str(item.promissory_note_id) == item_new_promissory_note_id and str(item.invoice_id) == item_new_invoice_id
+            )
+
+            # Actualizamos los montos netos
+            neto_amount_promissory_note = item_new_amount - monto_anterior
+            new_amount_promissory_note += neto_amount_promissory_note
+            new_amount_invoice[item_new_invoice_id] = new_amount_invoice.get(item_new_invoice_id, 0) + neto_amount_promissory_note
+
+        # Verificamos el Saldo del Pagaré
+        balance_promissory_note = amount_promissory_note - relationship_by_promissory_note.get(str(promissory_note_data.promissory_note_id), 0)
+        if new_amount_promissory_note > balance_promissory_note:
+            logger.error(f"# Saldo del Pagare excedido --> Saldo:{ balance_promissory_note} --- Por Aplicar: {new_amount_promissory_note}")
             return False, ErrorMessage.AMOUNT_TO_RELATE_EXCEED_PROMISSORY_NOTE.value
 
-        logger.debug(f"# Se valida el saldo de la Factura")        
+        # Verificamos saldos por cada Factura involucrada
 
-        total_paid_invoice = InvoiceBalanceRepository(session_manager.session).get_paid_invoice(data["invoice_id"])
-        balance_new = Decimal(total_paid_invoice) - (Decimal(old_data_invoice_promissory_note_related_amount) + Decimal(data["related_amount"]))
+        # Obtenemos el Monto Aplicado de la Factura       
+        invoices_data = [{"invoice_id": id, "amount_applied": [invoice_balance_repository.calc_invoice_balance(id)]} for id in invoice_ids]
 
-        if balance_new < 0:
-            return False, ErrorMessage.INCOM_AMOUNT_EXCEED_INVOICE.value
+        # La función calc_invoice_balance devuelve el Saldo y el Subtotal de la factura
+        #Para obtener el monto pagado debemos realizar la resta de estos Subtotal - Saldo
+        for item_invoice in invoices_data:
+            amount_tuple = item_invoice["amount_applied"][0]
+            item_invoice["amount_applied"] = round(Decimal(amount_tuple[1]),2) - round(Decimal(amount_tuple[0]),2)
+
+        for id_factura, neto in new_amount_invoice.items():
+            monto_factura_total = int(next(item_invoice['amount_applied'] for item_invoice in invoices_data if item_invoice.get('invoice_id') == id_factura))
+            balance_invoice = monto_factura_total - relationship_by_invoice.get(id_factura, 0)[0]
+
+            if neto > balance_invoice:
+                logger.error(f"# Saldo del la Factura excedido --> Saldo:{balance_invoice} --- Por Aplicar: {new_amount_promissory_note}")
+                return False, ErrorMessage.INCOM_AMOUNT_EXCEED_INVOICE.value
 
         return True, None
     except Exception as e:

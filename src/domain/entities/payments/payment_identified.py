@@ -30,3 +30,5 @@ class IdentifiedPayments(ModelBase, table=True):
     updated_by: str = Field(default=None)
     tax_percentage: Optional[str] = Field(default=None)
     payment_id: Optional[uuid.UUID] = Field(default=None)
+    cat_formapago_sat_id: Optional[str] = Field(default=None)
+    cat_concept_payment_id: Optional[str] = Field(default=None)
