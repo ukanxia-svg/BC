@@ -2868,6 +2868,14 @@ def create_identified_payments(data, context):
                     if not customer:
                         logger.warning(f"Cliente no encontrado para short_name: {customer_short_name}")
                         return Err(f"Cliente con short_name '{customer_short_name}' no se encuentra en la base de datos.")
+                    
+                    if not payment.get("cat_formapago_sat"):
+                        logger.warning("Falta el campo obligatorio 'cat_formapago_sat'.")
+                        return Err("El campo 'cat_formapago_sat' es obligatorio.")
+
+                    if not payment.get("cat_concept_payment"):
+                        logger.warning("Falta el campo obligatorio 'cat_concept_payment'.")
+                        return Err("El campo 'cat_concept_payment' es obligatorio.")
 
                     payment["created_by"] = created_by
                     payment["updated_by"] = created_by
