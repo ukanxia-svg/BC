@@ -22,6 +22,7 @@ if TYPE_CHECKING:
     from domain.entities.addendas.addendas import RegistersAddendasHeaders, RegistersAddendasDetails
     from domain.entities.companies.subsidiary import Subsidiaries
     from domain.entities.contracts.contracts_invoice import ContractsInvoice
+    from domain.entities.catalogs.cat_taxes import CatTaxes
 
 class Invoices(ModelBase, table=True):
     __tablename__ = "invoices"
@@ -135,3 +136,4 @@ class Invoices(ModelBase, table=True):
     link_contract_invoice: list["ContractsInvoice"] = Relationship(
         back_populates="link_invoice"
     )
+    link_cat_taxes: "CatTaxes" = Relationship(back_populates="link_cat_taxes")

@@ -1,3 +1,4 @@
+from decimal import Decimal
 import logging
 import traceback
 
@@ -35,6 +36,7 @@ from domain.entities.invoice.invoice_fix_data import InvoiceFixData
 
 from domain.entities.promissory_note.promissory_notes_types import PromissoryNoteType
 from domain.utils.data_sanitization_utils import formattedStartEndDate
+from domain.utils.responses import PaginationTest
 from domain.utils.status_enums import Facturas, NotasDeCredito, PromissoryNote
 from domain.utils.response_message import ErrorMessage
 
@@ -143,9 +145,7 @@ class PromissoryNoteRepository:
         try:
             if existing_promissory_note:
                 if "related_amount" in updated_data:
-                    existing_promissory_note.related_amount += float(
-                        updated_data["related_amount"]
-                    )
+                    existing_promissory_note.related_amount += Decimal(updated_data["related_amount"])
                 if "updated_by" in updated_data:
                     existing_promissory_note.updated_by = updated_data["updated_by"]
                 if "updated_at" in updated_data:
@@ -396,11 +396,11 @@ class PromissoryNoteRepository:
                 date_end = formattedStartEndDate("", _filterPromissory_note.date_end)
                 query = query.where(ePromissoryNote.record_date <= date_end)
             if _filterPromissory_note.object_status_id:
-                query.where(ePromissoryNote.object_status_id.in_([PromissoryNote.PENDIENTE.value,PromissoryNote.PARCIALMENTE.value]))
+                query = query.where(ePromissoryNote.object_status_id.in_([PromissoryNote.PENDIENTE.value,PromissoryNote.PARCIALMENTE.value]))
 
             query = query.order_by(ePromissoryNote.expiration_date, ePromissoryNote.consecutive)
 
-            results = self.session_manager.session.exec(query).all()
+            pagination = PaginationTest(session=self.session_manager.session, query=query, page=_filterPromissory_note.page, per_page=_filterPromissory_note.page_size)
             formatted_results = [
                 {
                     "promissory_note_id": str(result.promissory_note_id),
@@ -431,9 +431,9 @@ class PromissoryNoteRepository:
                     "expiration_date": result.expiration_date,
                     "promissory_note_type": result.promissory_note_type
                 }
-                for result in results 
+                for result in pagination.items 
             ]
-            return formatted_results
+            return {'data': formatted_results, 'page': pagination.page, 'page_size': pagination.per_page, 'total': pagination.total_records}
         except Exception as e:
             logger.error(f"{ErrorMessage.PROMISSORY_NOTE_LIST.value}: {e}")
             return []
@@ -700,20 +700,14 @@ class PromissoryNoteRepository:
                     Contract.company_id == _filterPromissory_note.company_id
                 )
             
-            if _filterPromissory_note.customer_integration_id:
-                query = query.where(
-                    Contract.customer_integration_id == _filterPromissory_note.customer_integration_id
-                )
-
             elif _filterPromissory_note.customer_id:
-                query = query.where(
-                    and_(Contract.customer_id == _filterPromissory_note.customer_id,
-                         Contract.customer_integration_id.is_(None))
-                )
+                query = query.where( Contract.customer_id == _filterPromissory_note.customer_id )
+                
             if _filterPromissory_note.contract_id:
                 query = query.where(
                     Contract.contract_id == _filterPromissory_note.contract_id
                 )
+                
             if _filterPromissory_note.date_init and _filterPromissory_note.date_end:
                 date_init = datetime.strptime(
                     _filterPromissory_note.date_init + " 00:00:00", "%Y-%m-%d %H:%M:%S"
@@ -721,7 +715,7 @@ class PromissoryNoteRepository:
                 date_end = datetime.strptime(
                     _filterPromissory_note.date_end + " 23:59:59", "%Y-%m-%d %H:%M:%S"
                 )
-                query = query.where(Invoices.date_create.between(date_init, date_end))
+                query = query.where(Invoices.date_invoice.between(date_init, date_end))
 
             ObjectValidate = [Facturas.PAGADA.value, Facturas.PAGADA_PARCIALMENTE.value]
             query = query.where(Invoices.object_status_id.in_(ObjectValidate))
@@ -895,12 +889,12 @@ class InvoicePromissoryNoteRepository:
                 .join(CatStatus, CatStatus.cat_status_id == ObjectStatus.cat_status_id)
                 .order_by(ePromissoryNote.expiration_date.asc())
             )
-            
+
             query = query.where(ePromissoryNote.object_status_id.in_([
                 PromissoryNote.PENDIENTE.value,
                 PromissoryNote.PARCIALMENTE.value
                 ]))
-            
+
             if company_id:
                 query = query.where(Contract.company_id == company_id)
             if customer_id:
@@ -1040,21 +1034,21 @@ class InvoicePromissoryNoteRepository:
             .where(
             InvoicePromissoryNote.invoice_promissory_note_id == invoice_promissory_note_id
         ))
-                
+
         result_data_promissory_note_invoice = self.session_manager.exec(query).one_or_none()  
-        
+
         return result_data_promissory_note_invoice
-    
+
     def get_balance_promissory_note_by_date(self, promissory_note_id, created_at):
         print("promissory_note_id", promissory_note_id)
-               
+
         promissory_note_invoice_related = (select(func.coalesce(func.sum(InvoicePromissoryNote.related_amount), 0).label(
                     "related_amount"
                 ),).where(
                 InvoicePromissoryNote.promissory_note_id == promissory_note_id,
                 InvoicePromissoryNote.created_at <= created_at
             ))
-        
+
         promissory_note_invoice_related = self.session_manager.exec(promissory_note_invoice_related).all()
 
         query = (
@@ -1066,14 +1060,14 @@ class InvoicePromissoryNoteRepository:
         ).where(ePromissoryNote.promissory_note_id == promissory_note_id)
 
         result = self.session_manager.exec(query).first()
-        
+
         fotmates_result = {
             "promissory_note_invoice_related": promissory_note_invoice_related,
             "total_balance": result
         }
 
         return fotmates_result
-    
+
     def get_balance_invoice_promissory_notes(self, invoice_data):
         if hasattr(invoice_data, 'invoice_id'):
             invoice_id = invoice_data.invoice_id
@@ -1113,17 +1107,17 @@ class InvoicePromissoryNoteRepository:
         return balance
 
     def exist_promissory_note_invoice(self, contract_id, invoice_id, promissory_note):
-        
+
         query = select(InvoicePromissoryNote).where(
             and_(
                 InvoicePromissoryNote.contract_id == contract_id,
                 InvoicePromissoryNote.invoice_id == invoice_id,
                 InvoicePromissoryNote.promissory_note_id == promissory_note)
         )
-        
+
         exist_promissory_note_invoice = self.session_manager.exec(query).first()        
         return exist_promissory_note_invoice
-        
+
     def get_invoice_promissory_note_notification(self, invoice_promissory_note_id):
         query =  (
             select(
@@ -1166,5 +1160,34 @@ class InvoicePromissoryNoteRepository:
                 'invoice_promissory_note_date':promissory_note_config.invoice_promissory_note_date.strftime('%d/%m/%Y'),
                 'user': promissory_note_config.user
             }
-        
+
         return promissory_note_config
+
+    def get_amount_related_invoice(self, invoice_id):
+        query = select(
+            func.coalesce(
+                func.sum(InvoicePromissoryNote.related_amount), 0)
+                .label("related_amount_invoice")
+        ).where(InvoicePromissoryNote.invoice_id == invoice_id)
+
+        amount_related_invoice = self.session_manager.session.exec(query).all()
+
+        return amount_related_invoice
+
+    def get_invoice_promissory_note_by_ids(self, ids):
+        query = (
+            select(InvoicePromissoryNote)
+            .where(InvoicePromissoryNote.invoice_promissory_note_id.in_(ids))
+        )
+        invoice_promissory_note = self.session_manager.session.exec(query).all()
+
+        return invoice_promissory_note
+    
+    def get_invoice_promissory_note_by_promissory_note(self, id):
+        query = (
+            select(InvoicePromissoryNote)
+            .where(InvoicePromissoryNote.promissory_note_id == id)
+        )
+        invoice_promissory_note = self.session_manager.session.exec(query).all()
+
+        return invoice_promissory_note

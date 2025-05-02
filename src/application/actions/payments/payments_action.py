@@ -2,6 +2,7 @@ from collections import defaultdict
 from decimal import Decimal
 import json
 import logging
+import traceback
 from result import Ok, Err
 from application.actions.notifications.notificactions import (
     get_struct_config_notification,
@@ -484,7 +485,7 @@ def debug_payment(payment_info, context):
 
 @register_action("billing-collect.payment.disassociate.in")
 def disassociate_payment(payment_info, context):
-    logger.debug(f"disassociate_payment: {payment_info}")
+    logger.debug(f"Mensaje de Debug: Iniciando disassociate_payment con data: {payment_info}")
 
     with SessionManager() as session_manager:
         session = session_manager.session
@@ -502,52 +503,62 @@ def disassociate_payment(payment_info, context):
             }
         )
 
-        payment_result = payment_repository.get_payment_id(
-            payment_dict.get("payment_id")
-        )
-
-        bank_deposit = bank_deposit_repository.get_payment_id(
-            payment_result.bank_deposit_id
-        )
+        payment_result = payment_repository.get_payment_id(payment_dict.get("payment_id"))
 
         if not payment_result:
+            logger.warning("Mensaje de Advertencia: No se encontró el payment_id proporcionado.")
             return Err(ErrorMessage.PAYMENT_NO_FOUND.value)
 
         for field, value in payment_dict.items():
             setattr(payment_result, field, value)
         payment_result.updated_at = pendulum.now(TZ)
 
-        logger.debug("Updating payment...")
+        logger.debug("Mensaje de Debug: Actualizando datos del payment.")
         payment_repository.update_payment(payment_result)
-        logger.debug("Payment updated!")
+        logger.info("Mensaje Informativo: Payment actualizado correctamente.")
+
+        bank_deposit = bank_deposit_repository.get_payment_id(payment_result.bank_deposit_id)
 
         if bank_deposit:
             bank_deposit.customer_id = None
             bank_deposit.customer_integration_id = None
             bank_deposit.object_status_id = PagosCopan.NO_ASOCIADO.value
 
-            logger.debug("bank_deposit add")
+            logger.debug("Mensaje de Debug: Actualizando bank_deposit.")
             bank_deposit_repository.deposit_add(bank_deposit)
+            logger.info("Mensaje Informativo: Bank deposit actualizado correctamente.")
         else:
-            logger.error("Bank deposit not found")
+            logger.warning("Mensaje de Advertencia: No se encontró bank_deposit relacionado.")
 
         try:
+            def normalize_payment_numeric_fields(payment):
+                numeric_fields = ["subtotal_amount", "tax_amount"]
+                for field in numeric_fields:
+                    value = getattr(payment, field, None)
+                    if isinstance(value, str):
+                        try:
+                            setattr(payment, field, float(value))
+                        except ValueError:
+                            logger.error(f"Mensaje de Error: El campo '{field}' no es convertible a float.")
+                            raise ValueError(f"{field} inválido.")
 
+            normalize_payment_numeric_fields(payment_result)
+
+            logger.debug("Mensaje de Debug: Transformando datos de payment y bank_deposit a dominio.")
             payment_result = fill_domain_payment(payment_result)
-            bank_deposit =  fill_domain_bank_deposit(bank_deposit)
+            bank_deposit = fill_domain_bank_deposit(bank_deposit)
 
             DOMAIN_EVENTS[context["event"]][0]["data"] = {
                 "payment": [payment_result],
                 "bank_deposit": bank_deposit,
             }
-            logger.debug(f"DOMAIN_EVENTS: {DOMAIN_EVENTS[context['event']]}")
 
+            logger.info("Mensaje Informativo: Evento DOMAIN_EVENTS registrado correctamente.")
             return Ok("Debug created")
 
         except Exception as e:
-            logger.error(f"disassociate_payment: {e}")
+            logger.critical(f"Mensaje Crítico: Fallo grave en disassociate_payment: {e}")
             return Err(ErrorMessage.PAYMENT_NO_FOUND.value)
-
 
 @register_action("billing-collect.relate-invoices.list.in")
 def get_invoices_to_relate(_filterspaymentinvoice, context):
@@ -1643,7 +1654,6 @@ def create_relationship_payment_invoice(payload_data, context):
         except Exception as e:
             relationship_payment_invoice.apply_rollback()
             return Err(f"{e}")
-
 
 def process_promissory_notes_for_contracts(
     contracts, amount_related, invoice, data, relationship_payment_invoice
@@ -2831,100 +2841,152 @@ def fill_domain_bank_deposit(data):
 @register_action("billing-collect.identified-payments.create.in")
 def create_identified_payments(data, context):
     try:
-        session = SessionManager().session
-        session_manager = SessionManager()
+        logger.info("Inicio del proceso para crear pagos identificados.")
 
-        with session.begin():
-            identified_payments = IdentifiedPaymentsRepository(session)
-            customers_repo = CustomerRepository(session_manager)
+        with SessionManager() as session_manager:
+            session = session_manager.session
+            with session.begin():
+                identified_payments = IdentifiedPaymentsRepository(session)
+                payments_repo = PaymentRepository(session)
+                customers_repo = CustomerRepository(session_manager)
 
-            identified_payments_list = data.get("identified_payments") or data.get("idenfied_payments", [])
+                identified_payments_list = data.get("identified_payments") or data.get("idenfied_payments", [])
+                logger.debug(f"Lista de pagos identificados recibida: {identified_payments_list}")
 
-            if not isinstance(identified_payments_list, list):
-                return Err(ErrorMessage.FORMAT_IDENTIFIED_PAYMENT.value)
+                if not isinstance(identified_payments_list, list):
+                    logger.warning("El formato de identified_payments no es una lista.")
+                    return Err(ErrorMessage.FORMAT_IDENTIFIED_PAYMENT.value)
 
-            created_by = context.get("email")
+                created_by = context.get("email")
+                logger.debug(f"Usuario que realiza la operación: {created_by}")
 
-            for payment in identified_payments_list:
-                customer_short_name = payment.get("customer_short_name", "").strip()
-                customer = customers_repo.exist_customer_by_short_name(customer_short_name)
+                for payment in identified_payments_list:
+                    customer_short_name = payment.get("customer_short_name", "").strip()
+                    customer = customers_repo.exist_customer_by_short_name(customer_short_name)
 
-                if not customer:
-                    return Err(f"Cliente con short_name '{customer_short_name}' no se encuentra en la base de datos.")
+                    if not customer:
+                        logger.warning(f"Cliente no encontrado para short_name: {customer_short_name}")
+                        return Err(f"Cliente con short_name '{customer_short_name}' no se encuentra en la base de datos.")
+                    
+                    if not payment.get("cat_formapago_sat"):
+                        logger.warning("Falta el campo obligatorio 'cat_formapago_sat'.")
+                        return Err("El campo 'cat_formapago_sat' es obligatorio.")
 
-                payment["created_by"] = created_by
-                payment["updated_by"] = created_by
+                    if not payment.get("cat_concept_payment"):
+                        logger.warning("Falta el campo obligatorio 'cat_concept_payment'.")
+                        return Err("El campo 'cat_concept_payment' es obligatorio.")
 
-            matched_payments = identified_payments.exist_identified_payment_in_payment_sap(identified_payments_list)
-            matched_dict = {p.get("reference", "").strip().lower(): p.get("payment_id") for p in matched_payments}
-            matched_refs = set(matched_dict.keys())
+                    payment["created_by"] = created_by
+                    payment["updated_by"] = created_by
 
-            already_related_ids = identified_payments.get_related_payment_ids()
-            
-            used_payment_ids = set()
+                matched_payments = identified_payments.exist_identified_payment_in_payment_sap(identified_payments_list)
+                matched_dict = {p.get("reference", "").strip().lower(): p.get("payment_id") for p in matched_payments}
+                matched_refs = set(matched_dict.keys())
 
-            for payment in identified_payments_list:
-                reference = (payment.get("reference") or "").strip().lower()
-                payment_id = matched_dict.get(reference)
+                already_related_ids = identified_payments.get_related_payment_ids()
+                used_payment_ids = set()
 
-                if (
-                    payment_id
-                    and payment_id not in already_related_ids
-                    and payment_id not in used_payment_ids
-                ):
-                    payment["payment_id"] = payment_id
-                    used_payment_ids.add(payment_id) 
+                for payment in identified_payments_list:
+                    reference = (payment.get("reference") or "").strip().lower()
+                    payment_id = matched_dict.get(reference)
 
-            to_insert = [
-                p for p in identified_payments_list
-                if not p.get("payment_id") or p.get("payment_id") not in already_related_ids
-            ]
+                    if (
+                        payment_id
+                        and payment_id not in already_related_ids
+                        and payment_id not in used_payment_ids
+                    ):
+                        payment["payment_id"] = payment_id
+                        used_payment_ids.add(payment_id)
 
-            already_related = [
-                p for p in identified_payments_list
-                if p.get("payment_id") and p.get("payment_id") in already_related_ids
-            ]
+                to_insert = [
+                    p for p in identified_payments_list
+                    if not p.get("payment_id") or p.get("payment_id") not in already_related_ids
+                ]
 
-            unmatched = [
-                p for p in identified_payments_list
-                if (p.get("reference") or "").strip().lower() not in matched_refs
-            ]
+                already_related = [
+                    p for p in identified_payments_list
+                    if p.get("payment_id") and p.get("payment_id") in already_related_ids
+                ]
 
-            if to_insert:
-                identified_payments.add_identified_payment({"identified_payments": to_insert})
+                unmatched = [
+                    p for p in identified_payments_list
+                    if (p.get("reference") or "").strip().lower() not in matched_refs
+                ]
 
-                related = [p for p in to_insert if p.get("payment_id")]
-                if related:
-                    identified_payments.create_relationship_payment_with_customer(related)
+                if to_insert:
+                    logger.info(f"Se insertarán {len(to_insert)} pagos identificados nuevos.")
+                    identified_payments.add_identified_payment({"identified_payments": to_insert})
 
-            response = {
-                "status": OkMessage.SUCCESSFUL_OPERATION.name,
-                "inserted_count": len(to_insert),
-                "inserted_references": [p.get("reference") for p in to_insert],
-                "already_related_count": len(already_related),
-                "already_related_references": [p.get("reference") for p in already_related],
-                "unmatched_count": len(unmatched),
-                "unmatched_references": [p.get("reference") for p in unmatched]
-            }
+                    related = [p for p in to_insert if p.get("payment_id")]
+                    if related:
+                        logger.debug(f"Pagos relacionados con cliente: {related}")
+                        identified_payments.create_relationship_payment_with_customer(related)
+                        
+                        for payment_data in related:
+                            payment = payments_repo.get_payment_id(payment_data["payment_id"])
+                            customer_id = payment_data.get("customer_id") or payment.customer_id
 
-            return Ok(response)
+                            partial_payment_data = {
+                                "payment": [
+                                    {
+                                        "payment_id": str(payment.payment_id),
+                                        "total_amount": str(payment.total_amount),
+                                        "subtotal_amount": str(payment.subtotal_amount),
+                                        "tax_amount": str(payment.tax_amount),
+                                        "financial_expense": str(payment.financial_expense),
+                                        "cat_moneda_sat_id": str(payment.cat_moneda_sat_id),
+                                        "bank_account": str(payment.bank_account),
+                                        "bank_link": str(payment.bank_link),
+                                        "cat_banking_institution_id": str(payment.cat_banking_institution_id),
+                                        "reference_bankfeed": str(payment.reference_bankfeed),
+                                        "serial_number": str(payment.serial_number),
+                                        "payment_date": str(payment.payment_date),
+                                        "description": str(payment.description),
+                                        "bank_deposit_id": str(payment.bank_deposit_id),
+                                        "cat_tax_id": str(payment.cat_tax_id),
+                                        "customer_id": str(customer_id),
+                                        "cat_formapago_sat_id": str(payment.cat_formapago_sat_id),
+                                        "cat_concept_payment_id": str(payment.cat_concept_payment_id),
+                                    }
+                                ]
+                            }
+
+                            logger.info(f"Ejecutando partial_payment_create_in con: {partial_payment_data}")
+                            DOMAIN_EVENTS[context["event"]][0]["data"] = partial_payment_data
+
+                response = {
+                    "status": OkMessage.SUCCESSFUL_OPERATION.name,
+                    "inserted_count": len(to_insert),
+                    "inserted_references": [p.get("reference") for p in to_insert],
+                    "already_related_count": len(already_related),
+                    "already_related_references": [p.get("reference") for p in already_related],
+                    "unmatched_count": len(unmatched),
+                    "unmatched_references": [p.get("reference") for p in unmatched]
+                }
+
+                logger.info(f"Proceso completado. Resumen: {response}")
+                return Ok(response)
 
     except Exception as e:
+        logger.critical(f"Error crítico en create_identified_payments: {e}")
         return Err(f"{e}")
     
 @register_action("billing-collect.identified-payments.list.in")
 def generate_payment_invoice_proposal(data, context):
     try:
+        logger.info("Inicio de ejecución de generate_payment_invoice_proposal")
+
         session = SessionManager().session
         with session.begin():
             identified_payments = IdentifiedPaymentsRepository(session)
             filters = FilterBilling(**data)
 
-            logger.info(f"Recibiendo filtros: {filters}")
+            logger.debug(f"Filtros construidos: {filters}")
 
             proposals = identified_payments.get_proposal_by_customer_invoice_payment(filters)
 
             if not proposals:
+                logger.warning("No se encontraron propuestas de pago.")
                 return Ok({
                     "total_results": 0,
                     "page": filters.page,
@@ -2936,26 +2998,25 @@ def generate_payment_invoice_proposal(data, context):
             for invoice in proposals:
                 invoice_dict[invoice.invoice_tax_id].append(invoice)
 
+            logger.debug(f"Cantidad de facturas agrupadas por tax_id: {len(invoice_dict)}")
+
             proposal_data = []
             invoice_used = set()
 
             amount_init = Decimal(data.get("amount_init") or 0)
             amount_end = Decimal(data.get("amount_end") or 0)
 
-            logger.info(f"Filtrando rangos amount_init={amount_init} y amount_end={amount_end}")
-
-            count = 0 
+            logger.info(f"Filtrando por rango de montos: amount_init={amount_init}, amount_end={amount_end}")
 
             for payment in proposals:
-                if count >= filters.max_rows:
-                    break  
-
                 if payment.payment_tax_id in invoice_dict:
                     for invoice in invoice_dict[payment.payment_tax_id]:
                         if invoice.invoice_id in invoice_used:
-                            continue  
+                            logger.debug(f"Factura ya utilizada: {invoice.invoice_id}")
+                            continue
 
                         if is_within_amount_range(payment.payment_amount, invoice.invoice_amount, amount_init, amount_end):
+                            logger.debug(f"Propuesta válida encontrada: Payment {payment.payment_id} con Invoice {invoice.invoice_id}")
                             proposal_data.append({
                                 "payment_id": str(payment.payment_id),
                                 "payment_date": payment.payment_date.strftime("%Y-%m-%d"),
@@ -2969,7 +3030,9 @@ def generate_payment_invoice_proposal(data, context):
                                 "payment_balance": float(payment.payment_balance or Decimal(0)),
                                 "payment_tax_id": str(payment.payment_tax_id),
                                 "forma_pago": payment.forma_pago,
+                                "concept_payment": payment.concept_payment,
                                 "moneda": payment.moneda,
+                                "moneda_short_name": payment.moneda_short_name,
                                 "banking_institution": payment.banking_institution,
                                 "invoice_id": str(invoice.invoice_id),
                                 "folio": invoice.folio,
@@ -2981,14 +3044,14 @@ def generate_payment_invoice_proposal(data, context):
                             })
 
                             invoice_used.add(invoice.invoice_id)
-                            count += 1  
-                            break  
+                            break
 
-            start_index = (filters.page - 1) * filters.max_rows
+            page = filters.page
+            start_index = page * filters.max_rows
             end_index = start_index + filters.max_rows
             paginated_data = proposal_data[start_index:end_index]
 
-            logger.info(f"Retornando {len(paginated_data)} resultados paginados de {len(proposal_data)} totales.")
+            logger.info(f"Se retornan {len(paginated_data)} resultados paginados de un total de {len(proposal_data)}.")
 
             return Ok({
                 "total_results": len(proposal_data),
@@ -2998,29 +3061,35 @@ def generate_payment_invoice_proposal(data, context):
             })
 
     except Exception as e:
-        logger.error(f"Error en generate_payment_invoice_proposal: {e}")
+        logger.critical(f"Error crítico en generate_payment_invoice_proposal: {e}")
         return Err(f"{e}")
 
 @register_action("billing-collect.notification-identified-payments.create.in")
 def generate_notification_portal_payment(data, context):
     try:
+        logger.info("Inicio de ejecución de generate_notification_portal_payment")
+
         session = SessionManager().session
         with session.begin():
             payment_repo = IdentifiedPaymentsRepository(session)
             
             payments_ids = data.get("payments_ids", [])
             invoices_folios = data.get("invoices_formatted_folio", [])
+
+            logger.debug(f"IDs de pagos recibidos: {payments_ids}")
+            logger.debug(f"Folios de facturas recibidos: {invoices_folios}")
             
             if not payments_ids or not invoices_folios:
+                logger.warning("Faltan datos requeridos: payments_ids o invoices_formatted_folio")
                 return Err("Faltan datos: payments_ids o invoices_formatted_folio")
             
             payment_invoice_data = payment_repo.get_complete_payment_invoice_mapping(payments_ids, invoices_folios)
-
-            logger.info(f"Payment-Invoice Data Mapping: {payment_invoice_data}")
+            logger.info("Se obtuvo correctamente el mapeo de pagos y facturas.")
+            logger.debug(f"Payment-Invoice Data Mapping: {payment_invoice_data}")
             
             notifications = get_notification_portal_payments_invoices(session)
-            
-            logger.info(f"Notifications: {notifications}")
+            logger.info("Se obtuvieron las notificaciones configuradas.")
+            logger.debug(f"Notifications: {notifications}")
 
             if not notifications:
                 logger.warning("No se encontraron notificaciones configuradas.")
@@ -3030,6 +3099,7 @@ def generate_notification_portal_payment(data, context):
 
             for item_notification in notifications:
                 if item_notification.get("name") == "application_portal_payments_invoices":
+                    logger.info("Se encontró la notificación esperada: application_portal_payments_invoices")
                     generate_payment_invoice_notification(
                         payment_invoice_data,
                         item_notification,
@@ -3039,26 +3109,29 @@ def generate_notification_portal_payment(data, context):
                     notificacion_enviada = True
 
             if not notificacion_enviada:
+                logger.warning("No se encontró una notificación con name = 'application_portal_payments_invoices'")
                 return Err("No se encontró una notificación con name = 'application_portal_payments_invoices'.")
 
+            logger.info("Notificación generada correctamente.")
             return Ok("Notificación generada correctamente.")
 
     except Exception as e:
-        logger.error(f"Error en generate_notification_portal_payment: {e}")
+        logger.critical(f"Error crítico en generate_notification_portal_payment: {e}")
         return Err(f"{e}")
     
 def generate_payment_invoice_notification(payment_invoice_data, structure, session, event):
     try:
+        logger.info("Iniciando generación de notificación para portal de pagos")
+
         new_structure = structure.copy()
 
+        logger.debug("Generando HTML para la tabla de pagos-facturas...")
         html_table = generate_payment_invoice_table_html(payment_invoice_data)
-
-        logger.info(f"generate_payment_invoice_notification: {html_table}")
+        logger.debug("HTML generado correctamente.")
 
         del new_structure['name']
         new_structure['notification_id'] = str(uuid7())
-
-        logger.info(f"generate_payment_invoice_notification_uuid: {new_structure}")
+        logger.debug(f"UUID de notificación generado: {new_structure['notification_id']}")
 
         data_map = {
             "customer_name": payment_invoice_data["data"].get("customer_name", "---"),
@@ -3067,23 +3140,101 @@ def generate_payment_invoice_notification(payment_invoice_data, structure, sessi
             "payment_invoice": html_table,
         }
 
-        for item in new_structure['content']:
-            key = item['key']
-            item['value'] = data_map.get(key, "---")
-            del item['key']
+        logger.debug("Comenzando reemplazo de claves en la estructura de contenido.")
+        for i, item in enumerate(new_structure.get('content', [])):
+            try:
+                key = item.get('key')
+                item['value'] = data_map.get(key, "---")
+                item.pop('key', None)
+            except Exception as e:
+                logger.error(f"[{i}] Error procesando item de content: {e}")
+                logger.error(traceback.format_exc()) 
 
         new_structure = {'notification_data': replace_to_str(new_structure)}
+        logger.debug("Estructura final de notificación preparada correctamente.")
 
-        logger.info(f"Nueva Estructura: {new_structure}")
-
-        send_notification(new_structure, event)
+        result = send_notification(new_structure, event)
+        logger.info(f"Resultado del envío de notificación: {result}")
 
     except Exception as e:
-        logger.error(f"generate_payment_invoice_notification: {e}")
+        logger.critical(f"Error crítico en generate_payment_invoice_notification: {e}")
+        logger.error(traceback.format_exc())
+        
+def build_html_row(payment, invoice, promissory_by_folio, customer_short_name):
+    reference = payment.get("reference_bankfeed", "---")
+    moneda_payment = payment.get("moneda_payment", "---")
+    monto = payment.get("total_amount", 0)
+    fecha_pago = payment.get("payment_date", "---")
+    tipo_cambio = payment.get("exchange_rate", 1)
+
+    folio = invoice.get("folio", "---")
+    contrato = invoice.get("contract_short_name", "---")
+    moneda_factura = invoice.get("moneda_invoice", "---")
+    monto_factura = invoice.get("total_amount", 0)
+    fecha_factura = invoice.get("invoice_date", "---")
+    
+    monto_relacionado = invoice.get("amount_related", 0)
+    fecha_aplicacion = invoice.get("relation_date", "---")
+
+    pagarés = promissory_by_folio.get(folio, [])
+
+    if not pagarés:
+        logger.debug(f"Generando fila para factura sin pagarés: {folio}")
+        return f"""
+        <tr>
+            <td>{customer_short_name}</td>
+            <td>{reference}</td>
+            <td>{moneda_payment}</td>
+            <td>{monto:,.2f}</td>
+            <td>{fecha_pago}</td>
+            <td>{folio}</td>
+            <td>{contrato}</td>
+            <td>{moneda_factura}</td>
+            <td>{tipo_cambio}</td>
+            <td>{monto_factura:,.2f}</td>
+            <td>{fecha_factura}</td>
+            <td>{monto_relacionado:,.2f}</td>
+            <td>{fecha_aplicacion}</td>
+            <td>{fecha_pago}</td>
+            <td>---</td>
+            <td>---</td>
+            <td>---</td>
+        </tr>
+        """
+    else:
+        html_rows = ""
+        logger.debug(f"Generando filas para factura con pagarés: {folio}")
+        for pagare in pagarés:
+            tipo_pagare = pagare.get("promissory_note_type", "---")
+            monto_pagare = pagare.get("related_amount", 0)
+            documento = "DOC-001"
+            html_rows += f"""
+            <tr>
+                <td>{customer_short_name}</td>
+                <td>{reference}</td>
+                <td>{moneda_payment}</td>
+                <td>{monto:,.2f}</td>
+                <td>{fecha_pago}</td>
+                <td>{folio}</td>
+                <td>{contrato}</td>
+                <td>{moneda_factura}</td>
+                <td>{tipo_cambio}</td>
+                <td>{monto_factura:,.2f}</td>
+                <td>{fecha_factura}</td>
+                <td>{monto_relacionado:,.2f}</td>
+                <td>{fecha_aplicacion}</td>
+                <td>{fecha_pago}</td>
+                <td>{tipo_pagare}</td>
+                <td>{documento}</td>
+                <td>{monto_pagare:,.2f}</td>
+            </tr>
+            """
+        return html_rows
 
 def generate_payment_invoice_table_html(payment_invoice_data):
-    data = payment_invoice_data.get("data", {})
+    logger.info("Generando tabla HTML para notificación de pagos identificados.")
 
+    data = payment_invoice_data.get("data", {})
     customer_short_name = data.get("customer_short_name", "---")
     customer_name = data.get("customer_name", "---")
 
@@ -3091,6 +3242,7 @@ def generate_payment_invoice_table_html(payment_invoice_data):
     <table border="1" style="border-collapse: collapse; width: 100%; font-size: 12px;">
         <thead>
             <tr>
+                <th>Cliente</th>
                 <th>Referencia SAP</th>
                 <th>Moneda</th>
                 <th>Monto</th>
@@ -3099,6 +3251,8 @@ def generate_payment_invoice_table_html(payment_invoice_data):
                 <th>Contrato</th>
                 <th>Moneda Factura</th>
                 <th>Tipo de Cambio</th>
+                <th>Monto Factura</th>
+                <th>Fecha de factura</th>
                 <th>Monto aplicado</th>
                 <th>Fecha de aplicación</th>
                 <th>Fecha de aplicación contable</th>
@@ -3114,6 +3268,10 @@ def generate_payment_invoice_table_html(payment_invoice_data):
     invoices = data.get("invoices", [])
     promissory_notes = data.get("promissory_notes", [])
 
+    logger.debug(f"Cantidad de pagos: {len(payments)}")
+    logger.debug(f"Cantidad de facturas: {len(invoices)}")
+    logger.debug(f"Cantidad de pagarés: {len(promissory_notes)}")
+
     promissory_by_folio = {}
     for promissory in promissory_notes:
         folio = promissory.get("formatted_folio")
@@ -3121,70 +3279,22 @@ def generate_payment_invoice_table_html(payment_invoice_data):
             promissory_by_folio[folio] = []
         promissory_by_folio[folio].append(promissory)
 
-    for payment in payments:
-        reference = payment.get("reference_bankfeed", "---")
-        moneda_payment = payment.get("moneda_payment", "---")
-        monto = payment.get("total_amount", 0)
-        fecha_pago = payment.get("payment_date", "---")
-        tipo_cambio = payment.get("exchange_rate", 1)
-
+    if len(payments) == 1 and len(invoices) > 1:
+        logger.debug("Caso: Un solo pago, múltiples facturas")
+        payment = payments[0]
         for invoice in invoices:
-            folio = invoice.get("folio", "---")
-            contrato = invoice.get("contract_short_name", "---")
-            moneda_factura = invoice.get("moneda_invoice", "---")
-            monto_factura = invoice.get("total_amount", 0)
-            fecha_factura = invoice.get("invoice_date", "---")
-
-            pagarés = promissory_by_folio.get(folio, [])
-
-            if not pagarés:
-                html += f"""
-                <tr>
-                    <td>{reference}</td>
-                    <td>{moneda_payment}</td>
-                    <td>{monto:,.2f}</td>
-                    <td>{fecha_pago}</td>
-                    <td>{folio}</td>
-                    <td>{contrato}</td>
-                    <td>{moneda_factura}</td>
-                    <td>{tipo_cambio}</td>
-                    <td>{monto_factura:,.2f}</td>
-                    <td>{fecha_pago}</td>
-                    <td>{fecha_factura}</td>
-                    <td>---</td>
-                    <td>---</td>
-                    <td>---</td>
-                </tr>
-                """
-            else:
-                for pagare in pagarés:
-                    tipo_pagare = pagare.get("promissory_note_type", "---")
-                    monto_pagare = pagare.get("related_amount", 0)
-                    documento = "DOC-001" 
-                    html += f"""
-                    <tr>
-                        <td>{reference}</td>
-                        <td>{moneda_payment}</td>
-                        <td>{monto:,.2f}</td>
-                        <td>{fecha_pago}</td>
-                        <td>{folio}</td>
-                        <td>{contrato}</td>
-                        <td>{moneda_factura}</td>
-                        <td>{tipo_cambio}</td>
-                        <td>{monto_factura:,.2f}</td>
-                        <td>{fecha_pago}</td>
-                        <td>{fecha_factura}</td>
-                        <td>{tipo_pagare}</td>
-                        <td>{documento}</td>
-                        <td>{monto_pagare:,.2f}</td>
-                    </tr>
-                    """
+            html += build_html_row(payment, invoice, promissory_by_folio, customer_short_name)
+    else:
+        logger.debug("Caso: múltiples pagos y facturas (emparejamiento por zip)")
+        for payment, invoice in zip(payments, invoices):
+            html += build_html_row(payment, invoice, promissory_by_folio, customer_short_name)
 
     html += """
         </tbody>
     </table>
     """
 
+    logger.info("Tabla HTML generada correctamente.")
     return html
 
 @register_action("billing-collect.propost-payments-invoices.list.in")
@@ -3197,7 +3307,7 @@ def generate_proposal_by_customer_invoice_payment(data, context):
             proposal_repo = IdentifiedPaymentsRepository(session)
             filters = FilterBilling(**data)
 
-            logger.info(f"Filtros recibidos: {filters}")
+            logger.debug(f"Filtros recibidos: {filters}")
 
             proposals = proposal_repo.get_proposal_by_customer_invoice_payment(filters)
             logger.info(f"Total de propuestas obtenidas: {len(proposals)}")
@@ -3207,13 +3317,17 @@ def generate_proposal_by_customer_invoice_payment(data, context):
             
             if payment_id_filter:
                 proposals = [p for p in proposals if str(p.payment_id) == payment_id_filter]
+                logger.debug(f"Filtrando por payment_id específico: {payment_id_filter}")
                 if not proposals:
+                    logger.warning(f"No se encontró el pago con payment_id: {payment_id_filter}")
                     return Err(f"No se encontró el pago con payment_id: {payment_id_filter}")
 
             grouped_data = {}
 
+            logger.debug("Agrupando propuestas por cliente y pago.")
             for proposal in proposals:
                 if proposal.folio is None:
+                    logger.warning(f"Propuesta sin folio ignorada: {proposal}")
                     continue
 
                 customer_id = str(proposal.customer_id)
@@ -3238,7 +3352,9 @@ def generate_proposal_by_customer_invoice_payment(data, context):
                         "financial_expense": float(proposal.financial_expense or 0),
                         "description": proposal.forma_pago,
                         "moneda": proposal.moneda,
+                        "moneda_short_name": proposal.moneda_short_name,
                         "forma_pago": proposal.forma_pago,
+                        "concept_payment": proposal.concept_payment,
                         "banking_institution": proposal.banking_institution,
                         "company_id": company_id,
                         "company_name": proposal.company_name,
@@ -3273,14 +3389,14 @@ def generate_proposal_by_customer_invoice_payment(data, context):
                         grouped_data[customer_id]["invoices"].append(invoice_entry)
 
             max_rows = int(data.get("max_rows", 10))  
-
+            logger.debug(f"Aplicando paginación. Máximo de clientes a retornar: {max_rows}")
             paginated_customers = list(grouped_data.values())[:max_rows]
 
             if not has_name:
                 final_response = {
                     "total_results": len(proposals),
                     "page": filters.page,
-                    "max_rows": max_rows,  
+                    "max_rows": max_rows,
                     "customers": [
                         {
                             "customer_id": customer["customer_id"],
@@ -3292,11 +3408,13 @@ def generate_proposal_by_customer_invoice_payment(data, context):
                         for customer in paginated_customers
                     ]
                 }
-                logger.info(f"Respuesta final (max_rows aplicado solo a customers): {json.dumps(final_response, indent=2)}")
+                logger.info("Respuesta generada para vista sin nombre (estructura general de clientes).")
+                logger.debug(f"Respuesta: {json.dumps(final_response, indent=2)}")
                 return Ok(final_response)
 
             customer_data = next(iter(paginated_customers), None)
             if not customer_data:
+                logger.warning("No se encontraron datos para el cliente en la paginación.")
                 return Err("No se encontraron datos para el cliente.")
 
             payment_invoice = {
@@ -3312,6 +3430,7 @@ def generate_proposal_by_customer_invoice_payment(data, context):
                     "payment_id": payment["payment_id"],
                     "reference_bankfeed": payment["reference_bankfeed"],
                     "moneda_payment": payment["moneda"],
+                    "moneda_short_name": payment["moneda_short_name"], 
                     "subtotal": float(payment["payment_amount"]),
                     "total_amount": float(payment["payment_amount"]),
                     "payment_date": payment["payment_date"],
@@ -3319,41 +3438,105 @@ def generate_proposal_by_customer_invoice_payment(data, context):
                     "invoices": []
                 }
 
-                for invoice in payment["invoices"]:
-                    payment_with_invoices["invoices"].append({
-                        "invoice_id": invoice["invoice_id"],
-                        "folio": invoice["folio"],
-                        "date_invoice": invoice["invoice_date"], 
-                        "invoice_amount": float(invoice["invoice_amount"]),
-                        "invoice_subtotal": float(invoice["invoice_subtotal"]),
-                        "invoice_tax_id": invoice["invoice_tax_id"],
-                        "iva_amount": float(invoice["iva_amount"]),
-                        "contract_short_name": invoice["contract_short_name"],
-                        "contract_id": invoice["contract_id"],
-                        "moneda_invoice": invoice["moneda_invoice"],
-                        "invoice_balance": float(invoice["invoice_balance"])
-                    })
+                available_amount = float(payment["payment_amount"])
+                remaining_invoices = []
 
+                sorted_invoices = payment["invoices"]
+
+                logger.debug(f"Ordenando facturas para el pago {payment['payment_id']} según criterio: {data.get('name')}")
                 if data["name"] == "Facturas de monto mayor a menor":
-                    payment_with_invoices["invoices"].sort(key=lambda x: float(x.get("invoice_amount", 0)), reverse=True)
+                    sorted_invoices.sort(key=lambda x: float(x.get("invoice_amount", 0)), reverse=True)
                 elif data["name"] == "Facturas de monto menor a mayor":
-                    payment_with_invoices["invoices"].sort(key=lambda x: float(x.get("invoice_amount", 0)))
+                    sorted_invoices.sort(key=lambda x: float(x.get("invoice_amount", 0)))
                 elif data["name"] == "Facturas de más antigua a más reciente":
-                    payment_with_invoices["invoices"].sort(key=lambda x: x.get("date_invoice", "9999-12-31")) 
+                    sorted_invoices.sort(key=lambda x: x.get("date_invoice", "9999-12-31")) 
                 elif data["name"] == "Facturas de más reciente a más antigua":
-                    payment_with_invoices["invoices"].sort(key=lambda x: x.get("date_invoice", "0000-01-01"), reverse=True)
+                    sorted_invoices.sort(key=lambda x: x.get("date_invoice", "0000-01-01"), reverse=True)
 
+                for invoice in sorted_invoices:
+                    invoice_amount = float(invoice.get("invoice_amount", 0))
+
+                    if available_amount >= invoice_amount:
+                        payment_with_invoices["invoices"].append(invoice)
+                        available_amount -= invoice_amount
+                    else:
+                        remaining_invoices.append(invoice)
 
                 payment_invoice["payments"].append(payment_with_invoices)
+
+                if remaining_invoices:
+                    if "unsolved_invoices" not in payment_invoice:
+                        payment_invoice["unsolved_invoices"] = []
+                    payment_invoice["unsolved_invoices"].extend(remaining_invoices)
 
             final_response = {
                 "payment_invoice": payment_invoice
             }
 
-            logger.info(f"Respuesta final (max_rows aplicado a customers): {json.dumps(final_response, indent=2)}")
+            logger.info("Respuesta generada correctamente para vista con nombre (estructura de pago/factura).")
+            logger.debug(f"Respuesta: {json.dumps(final_response, indent=2)}")
 
             return Ok(final_response)
 
     except Exception as e:
-        logger.error(f"Error en generate_proposal_by_customer_invoice_payment: {e}")
+        logger.critical(f"Error crítico en generate_proposal_by_customer_invoice_payment: {e}")
         return Err(f"{e}")
+
+@register_action("billing-collect.identified-payments.update.in")
+def update_cat_formapago_and_concept_payment_in_payments(data, context):
+    try:
+        logger.info("Inicio de ejecución de update_cat_formapago_and_concept_payment_in_payments")
+
+        with SessionManager() as session_manager:
+            session = session_manager.session
+            with session.begin():
+                identified_payments_repo = IdentifiedPaymentsRepository(session)
+
+                identified_payments_list = data.get("identified_payments", [])
+                logger.debug(f"Lista de datos recibida para actualizar: {identified_payments_list}")
+
+                if not isinstance(identified_payments_list, list):
+                    logger.warning("El formato de identified_payments no es una lista.")
+                    return Err(ErrorMessage.FORMAT_IDENTIFIED_PAYMENT.value)
+
+                updated_payments = identified_payments_repo.update_formapago_concept_payment(
+                    identified_payments_list, updated_by=context.get("email")
+                )
+
+                for payment in updated_payments:
+                    customer_id = payment.customer_id
+
+                    partial_payment_data = {
+                        "payment": [
+                            {
+                                "payment_id": str(payment.payment_id),
+                                "total_amount": str(payment.total_amount),
+                                "subtotal_amount": str(payment.subtotal_amount),
+                                "tax_amount": str(payment.tax_amount),
+                                "financial_expense": str(payment.financial_expense),
+                                "cat_moneda_sat_id": str(payment.cat_moneda_sat_id),
+                                "bank_account": str(payment.bank_account),
+                                "bank_link": str(payment.bank_link),
+                                "cat_banking_institution_id": str(payment.cat_banking_institution_id),
+                                "reference_bankfeed": str(payment.reference_bankfeed),
+                                "serial_number": str(payment.serial_number),
+                                "payment_date": str(payment.payment_date),
+                                "description": str(payment.description),
+                                "bank_deposit_id": str(payment.bank_deposit_id),
+                                "cat_tax_id": str(payment.cat_tax_id),
+                                "customer_id": str(customer_id),
+                                "cat_formapago_sat_id": str(payment.cat_formapago_sat_id),
+                                "cat_concept_payment_id": str(payment.cat_concept_payment_id),
+                            }
+                        ]
+                    }
+
+                    logger.info(f"Ejecutando partial_payment_create_in con: {partial_payment_data}")
+                    DOMAIN_EVENTS[context["event"]][0]["data"] = partial_payment_data
+
+        logger.info("Actualización completada exitosamente.")
+        return Ok(OkMessage.SUCCESSFUL_OPERATION.name)
+
+    except Exception as e:
+        logger.critical(f"Error crítico en update_cat_formapago_and_concept_payment_in_payments: {e}")
+        return Err(str(e))

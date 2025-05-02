@@ -579,12 +579,6 @@ def customerData(context, row, new_row, customer_entity):
         logger.info(f"request_id: {context.get('request_id')} - Datos cliente {customer_entity}")
 
         row["customer_id"] = customer_entity.customer_id
-        if (
-            str(customer_entity.customer_integration_id)
-            != "00000000-0000-0000-0000-000000000000"
-        ):
-            row["customer_integration_id"] = customer_entity.customer_integration_id
-            new_row["invoice_fixed_data"]["customer_integration_id"] = customer_entity.customer_integration_id
         row["customer_name_id"] = customer_entity.customer_name_id
         row["customer_address_id"] = customer_entity.customer_address_id
         row["cat_regimenfiscal_sat_id"] = customer_entity.cat_regimenfiscal_sat_id
@@ -674,11 +668,12 @@ def customerData(context, row, new_row, customer_entity):
 
 
 def detailsData(detail, new_detail):
+    discount = str(truncate(Decimal(detail.get("discount")), 6)) if Decimal(detail.get("discount", 0)) > 0 else "0"
     new_detail["invoice_detail_id"] = uuid7()
     new_detail["decimals"] = "4"
     new_detail["quantity"] = str(truncate(Decimal(detail.get("quantity")), 3))
     new_detail["clave_unidad_value"] = detail.get("claveunidad_sat")
-    new_detail["discount"] = detail.get("discount") or "0"
+    new_detail["discount"] = discount
     new_detail["producto_servicio_value"] = detail.get("cat_producto_servicio")
     new_detail["unit_price"] = str(truncate(Decimal(detail.get("unit_price")), 4))
     new_detail["description"] = detail.get("description") 
@@ -937,7 +932,8 @@ def customerCompany(context, row, new_row):
             if row.get("customers_short_name"):
                 filter_customer = FilterInvoicesBatch(
                     short_name=row["customers_short_name"],
-                    rfc=row["rfc"]
+                    rfc=row["rfc"],
+                    cp=row.get("cp", "")
                 )
                 customer_data = customer_repository.get_customers_data_by_short_name(
                     filter_customer
@@ -954,7 +950,7 @@ def customerCompany(context, row, new_row):
                         )
                         error = (f"{error}{msjError}")
                 else:
-                    error = (f"{error} No se encontró cliente(Revisa ID y RFC (columna A y B)), ")
+                    error = (f"{error} No se encontró cliente(Revisa ID, RFC o CP (columna A, B y W)), ")
                     logger.info(f"request_id: {context.get('request_id')} - response: No se encontró cliente")
     except Exception as e:
         logger.error(e, exc_info=True, stack_info=True)
@@ -985,7 +981,7 @@ def getContracts(context, row, new_row):
     with SessionManager() as session_manager:
         contract_repository = ContractRepository(session_manager=session_manager)
         amount_to_bill = new_row.get("subTotal")
-        if (row.get("customer_integration_id")):
+        if (row.get("customer_integration_id", "")):
             filter_contract = FilterContract(customer_integration_id=row.get("customer_integration_id"),short_name=row.get("contract_short_name"))
         else:
             filter_contract = FilterContract(customer_id=row.get("customer_id"),short_name=row.get("contract_short_name"))
@@ -1059,6 +1055,6 @@ def getRelatedInvoice(context, row, new_row):
 def truncate(value, n):
     '''Truncates/pads a Decimal value to n decimal places without rounding'''
     if not isinstance(value, Decimal):
-        value = Decimal(str(value))  # Convertir a Decimal si no lo es
-    quantize_str = '1.' + '0' * n  # Crear el formato para los decimales
+        value = Decimal(str(value)) 
+    quantize_str = '1.' + '0' * n 
     return value.quantize(Decimal(quantize_str), rounding=ROUND_DOWN)

@@ -1,8 +1,13 @@
 from typing import TYPE_CHECKING, List, Optional
 import uuid
 from sqlmodel import Field, Relationship
+
 from ..base_entity import ModelBase
 from domain.utils.constants import SCHEMA_BILLING
+
+if TYPE_CHECKING:
+    from domain.entities.invoice.invoices import Invoices
+    
 
 class CatTaxes(ModelBase, table=True):
     __tablename__ = "cat_taxes"
@@ -18,3 +23,6 @@ class CatTaxes(ModelBase, table=True):
     long_name: Optional[str] = Field(default=None, max_length=252)
     objeto_impuesto: Optional[str] = Field(default=None)
     object_status_id: Optional[uuid.UUID]
+    invoice: "Invoices" = Relationship(
+        back_populates="iva_cat_taxes_id",
+    )

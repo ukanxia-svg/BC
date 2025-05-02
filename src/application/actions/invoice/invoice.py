@@ -710,7 +710,7 @@ def create_data_set_send(
                 for addenda_body in details.get("registers_addendas_details"):
                     addenda_to_body = AddendaValue(
                         key=str(addenda_body.get("pac_name")),
-                        value=str(addenda_body.get("addenda_control_value")),
+                        value=str(addenda_body.get("addenda_control_value") or ""),
                     )
                     body.addenda_body.append(addenda_to_body)
 
@@ -794,7 +794,7 @@ def create_data_set_send(
             for addenda_head in data.get("registers_addendas_headers"):
                 addenda_to_head = AddendaValue(
                     key=str(addenda_head.get("pac_name")),
-                    value=str(addenda_head.get("addenda_control_value")),
+                    value=str(addenda_head.get("addenda_control_value") or ""),
                 )
                 header_set.addenda_header.append(addenda_to_head)
 
@@ -902,12 +902,12 @@ def invoices_details_insert(
             unit_price = details.get("unit_price")
             discount = float(round_up(details.get("discount","0"),4))
             # subtotal = round_up_total_sat((float(quantity) * float(unit_price)))
+            tasa_iva_ieps = details.get("ieps_amount", 0)
             subtotal =  Decimal(round_up(quantity,4)) * Decimal(round_up(unit_price,4))        
             subtotal = float(subtotal)
-            iva = round_up_total_sat(float(subtotal) * float(tasa_iva))
-            tasa_iva_witheld = details.get("iva_amount_withheld", 0)
-            tasa_iva_ieps = details.get("ieps_amount", 0)
             iva_ieps = float(subtotal) * float(tasa_iva_ieps)
+            iva = round_up_total_sat(float(subtotal + iva_ieps) * float(tasa_iva))
+            tasa_iva_witheld = details.get("iva_amount_withheld", 0)
             iva_witheld = float(tasa_iva_witheld) * float(subtotal)
             local_tax_withheld = (Decimal(str(subtotal)) * (Decimal(details.get("local_tax_fee", "0")) / 100))
             total = round_up_total_sat(((((float(subtotal) + float(iva)) - discount) - iva_witheld) + iva_ieps) - float(local_tax_withheld))
@@ -1351,6 +1351,7 @@ def force_cancel_document(data, context):
         match data.get("interfactura_cancellation_data").get("type_doc_uuid"):
             case DocumentTypes.FACTURA.value:
                 invoice_repository = InvoiceRepository(Invoices, session_manager)
+                invoice_repository2 = InvoiceRepository(Invoices, session_manager.session)
                 invoice_repository.force_cancel_invoice(data, context["email"])
 
                 #Actualizacion saldo contrato
@@ -1367,7 +1368,7 @@ def force_cancel_document(data, context):
                             }
                         )
                     # reestablecer el saldo de la factura
-                    balance_invoice = invoice_repository.get_by_id(data.get("general_cancellation_data").get("document_uuid")).total
+                    balance_invoice = invoice_repository2.get_by_id(data.get("general_cancellation_data").get("document_uuid")).total
                     logger.debug(f"force cancel invoice: balance_invoice: {balance_invoice}")
                     invoice_repository.update_balance_column(data.get("general_cancellation_data").get("document_uuid"), balance_invoice)
                 except Exception as e:
@@ -1523,6 +1524,12 @@ def invoice_created(data, context):
             if invoice.customer else {}
         )
         
+        if invoice.link_cat_taxes:
+            invoice_dict['iva_cat_taxes'] = (
+                invoice.link_cat_taxes.model_dump(exclude_none=True)
+                if invoice.link_cat_taxes else {}
+            )
+        
         # print("invoice.customer.link_customer_name", invoice.customer.link_customer_name)
         print("invoice.link_contract_invoice", invoice.link_contract_invoice)
         
@@ -1594,13 +1601,13 @@ def invoice_created(data, context):
             # "invoice_status": invoice.get("invoice_status"),
             # "inv_object_status": invoice.get("inv_object_status"),
             # "inv_object_status_id": inv_object_status_id,
-            # "iva_cat_taxes_id": invoice.get("iva_cat_taxes_id"),
-            # "iva_tax_percentage": iva_tax_percentage,
+            "iva_cat_taxes_id": invoice_dict.get("iva_cat_taxes_id"),
+            "iva_tax_percentage": invoice_dict.get("iva_cat_taxes_id").get("tax_percentage"),
             "moneda": invoice_dict.get("moneda").get("short_name"),
             "month": int(invoice_dict.get('date_invoice').strftime("%m")),
             "object_status_id": invoice_dict.get("object_status_id"),
             "observations": invoice_dict.get("observations"),
-            # "pais": invoice_fixed_data_country,
+            "pais": invoice_dict.get("invoice_fixed_data").get("country", None),
             "payment_record_id": None,
             "pdfUrl": None,
             # "region": invoice_fixed_data_region_name,
