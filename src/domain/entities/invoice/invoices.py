@@ -35,6 +35,9 @@ class Invoices(ModelBase, table=True):
     object_status_id: uuid.UUID = Field(
         default=None, foreign_key=f"{SCHEMA_BILLING}.object_status.object_status_id",  index=True
     )
+    inv_object_status_id: uuid.UUID = Field(
+        default=None, foreign_key=f"{SCHEMA_BILLING}.object_status.object_status_id",  index=True
+    )
     company_id: uuid.UUID = Field(
         default=None, foreign_key=f"{SCHEMA_BILLING}.companies.company_id",  index=True
     )
@@ -114,7 +117,19 @@ class Invoices(ModelBase, table=True):
         back_populates="invoice_fix_data"
     )
     customer: "Customers" = Relationship(back_populates="link_customers")
-    status: "ObjectStatus" = Relationship(back_populates="link_object_status")
+    status: "ObjectStatus" = Relationship(
+        back_populates="link_object_status",
+        sa_relationship_kwargs={
+            "foreign_keys": "[Invoices.object_status_id]"  # string literal para referencia diferida
+        }
+    )
+
+    inv_status: "ObjectStatus" = Relationship(
+        back_populates="invoices_invoice_status",
+        sa_relationship_kwargs={
+            "foreign_keys": "[Invoices.inv_object_status_id]"  # referencia diferida también como cadena literal
+        }
+    )
     forma_pago: "CatFormaPagoSat" = Relationship(back_populates="link_forma_de_pagos")
     metodo_pago: "CatMetodoPagoSat" = Relationship(
         back_populates="link_metodo_de_pagos"
@@ -136,4 +151,6 @@ class Invoices(ModelBase, table=True):
     link_contract_invoice: list["ContractsInvoice"] = Relationship(
         back_populates="link_invoice"
     )
-    link_cat_taxes: "CatTaxes" = Relationship(back_populates="link_cat_taxes")
+    cat_tax: "CatTaxes" = Relationship(
+        back_populates="invoices"
+    )

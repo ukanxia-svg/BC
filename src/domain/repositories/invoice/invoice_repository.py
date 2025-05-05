@@ -8,6 +8,7 @@ from sqlalchemy import update
 from sqlmodel import and_, select, func, String, literal, extract, case, MetaData
 from sqlalchemy.orm import aliased
 from domain.entities.catalogs.cat_countries import CatCountries
+from domain.entities.catalogs.cat_object import CatObjects
 from domain.entities.catalogs.cat_regions import CatRegions
 from domain.entities.customers.shared_customers import SharedCustomers
 from domain.entities.catalogs.business_areas import BusinessAreas
@@ -1464,36 +1465,61 @@ class  InvoiceRepository(BaseRepository):
             return {"error": str(e)}
         
     def get_invoice_for_sync(self, invoice_id):
+        MainObjectStatus = aliased(ObjectStatus, name="main_status")
+        MainCatStatus = aliased(CatStatus, name="main_cat_status")
+        MainCatObjects = aliased(CatObjects, name="main_cat_objects")
+        InvObjectStatus = aliased(ObjectStatus, name="inv_status")
+        InvCatStatus = aliased(CatStatus, name="inv_cat_status")
+        InvCatObjects = aliased(CatObjects, name="inv_cat_objects")
+
         query = (
             select(
-                Invoices,
-                InvoiceFixData,
-                ObjectStatus,
-                Customers,
-                CustomerNames,
-                Company,
-                SubsidiariesEntity,
-                CatMonedaSat,
-                CatTaxes,
-                ContractsInvoice,
-                Contract,
+                Invoices.invoice_id,
+                Invoices.customer_id,
+                Invoices.date_invoice,
+                Invoices.balance,
+                Invoices.cat_moneda_sat_id,
+                Invoices.company_id,
+                Company.name.label("company_name"),
+                InvoiceFixData.formatted_folio.label("formated_folio"),
+                Customers.name.label("customer_name"),
+                Customers.short_name.label("customer_short_name"),
+                Invoices.folio,
+                CatStatus.name.label("invoice_status"),
+                InvCatStatus.name.label("inv_object_status"),
+                Invoices.inv_object_status_id,
+                Invoices.iva_cat_taxes_id,
+                CatTaxes.tax_percentage.label("iva_tax_percentage"),
+                Invoices.iva_amount,
+                CatMonedaSat.short_name.label("moneda"),
+                Invoices.object_status_id,
+                Invoices.observations,
+                Invoices.subsidiary_id,
+                SubsidiariesEntity.name.label("subsidiary_name"),
+                Invoices.subtotal,
+                Invoices.total,
+                Invoices.created_at,
+                Invoices.created_by,
+                Invoices.updated_at,
+                Invoices.updated_by,
             )
             .select_from(Invoices)
             .outerjoin(InvoiceFixData, Invoices.invoice_id == InvoiceFixData.invoice_id)
-            .outerjoin(ObjectStatus, Invoices.object_status_id == ObjectStatus.object_status_id)
-            .outerjoin(CatStatus, ObjectStatus.cat_status_id == CatStatus.cat_status_id)
+            .outerjoin(MainObjectStatus, Invoices.object_status_id == MainObjectStatus.object_status_id)
+            .outerjoin(MainCatStatus, MainObjectStatus.cat_status_id == MainCatStatus.cat_status_id)
+            .outerjoin(MainCatObjects, MainObjectStatus.cat_object_id == MainCatObjects.cat_object_id)
+            .outerjoin(InvObjectStatus, Invoices.object_status_id == InvObjectStatus.object_status_id)
+            .outerjoin(InvCatStatus, InvObjectStatus.cat_status_id == InvCatStatus.cat_status_id)
+            .outerjoin(InvCatObjects, InvObjectStatus.cat_object_id == InvCatObjects.cat_object_id)
             .outerjoin(Customers, Customers.customer_id == Invoices.customer_id)
             .outerjoin(CustomerNames, InvoiceFixData.customer_name_id == CustomerNames.customer_name_id)
             .outerjoin(Company, Invoices.company_id == Company.company_id)
             .outerjoin(SubsidiariesEntity, Invoices.subsidiary_id == SubsidiariesEntity.subsidiary_id)
             .outerjoin(CatMonedaSat, Invoices.cat_moneda_sat_id == CatMonedaSat.cat_moneda_sat_id)
             .outerjoin(CatTaxes, Invoices.iva_cat_taxes_id == CatTaxes.cat_tax_id)
-            .outerjoin(ContractsInvoice, Invoices.invoice_id == ContractsInvoice.invoice_id)
-            .outerjoin(Contract, Contract.contract_id == ContractsInvoice.contract_id)
             .where(Invoices.invoice_id == invoice_id)
         )
         
-        # Obtener el primer resultado, si existe
         result = self.session_manager.session.exec(query)
         
         item = result.scalars().first()

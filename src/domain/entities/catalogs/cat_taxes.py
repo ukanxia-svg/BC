@@ -23,6 +23,6 @@ class CatTaxes(ModelBase, table=True):
     long_name: Optional[str] = Field(default=None, max_length=252)
     objeto_impuesto: Optional[str] = Field(default=None)
     object_status_id: Optional[uuid.UUID]
-    invoice: "Invoices" = Relationship(
-        back_populates="iva_cat_taxes_id",
+    invoices: List["Invoices"] = Relationship(
+        back_populates="cat_tax"
     )
