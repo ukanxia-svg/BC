@@ -1465,12 +1465,12 @@ class  InvoiceRepository(BaseRepository):
             return {"error": str(e)}
         
     def get_invoice_for_sync(self, invoice_id):
-        MainObjectStatus     = aliased(ObjectStatus, name="main_status")
-        MainCatStatus  = aliased(CatStatus,    name="main_cat_status")
-        MainCatObjects = aliased(CatObjects,   name="main_cat_objects")
-        InvObjectStatus     = aliased(ObjectStatus, name="inv_status")
-        InvCatStatus  = aliased(CatStatus,    name="inv_cat_status")
-        InvCatObjects = aliased(CatObjects,   name="inv_cat_objects")
+        MainObjectStatus = aliased(ObjectStatus, name="main_status")
+        MainCatStatus = aliased(CatStatus, name="main_cat_status")
+        MainCatObjects = aliased(CatObjects, name="main_cat_objects")
+        InvObjectStatus = aliased(ObjectStatus, name="inv_status")
+        InvCatStatus = aliased(CatStatus, name="inv_cat_status")
+        InvCatObjects = aliased(CatObjects, name="inv_cat_objects")
 
         query = (
             select(
