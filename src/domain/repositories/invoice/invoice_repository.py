@@ -10,6 +10,7 @@ from sqlalchemy.orm import aliased
 from domain.entities.catalogs.cat_countries import CatCountries
 from domain.entities.catalogs.cat_object import CatObjects
 from domain.entities.catalogs.cat_regions import CatRegions
+from domain.entities.customers.customer_address import CustomerAddress
 from domain.entities.customers.shared_customers import SharedCustomers
 from domain.entities.catalogs.business_areas import BusinessAreas
 from domain.entities.catalogs.cat_formapago_sat import CatFormaPagoSat
@@ -1463,71 +1464,48 @@ class  InvoiceRepository(BaseRepository):
         except Exception as e:
             logger.error(f"\nError updating invoice from external payments event: {str(e)}\n")
             return {"error": str(e)}
-        
-    def get_invoice_for_sync(self, invoice_id):
-        MainObjectStatus = aliased(ObjectStatus, name="main_status")
-        MainCatStatus = aliased(CatStatus, name="main_cat_status")
-        MainCatObjects = aliased(CatObjects, name="main_cat_objects")
-        InvObjectStatus = aliased(ObjectStatus, name="inv_status")
-        InvCatStatus = aliased(CatStatus, name="inv_cat_status")
-        InvCatObjects = aliased(CatObjects, name="inv_cat_objects")
 
-        query = (
-            select(
-                Invoices.invoice_id,
-                Invoices.customer_id,
-                Invoices.date_invoice,
-                Invoices.balance,
-                Invoices.cat_moneda_sat_id,
-                Invoices.company_id,
-                Company.name.label("company_name"),
-                InvoiceFixData.formatted_folio.label("formated_folio"),
-                Customers.name.label("customer_name"),
-                Customers.short_name.label("customer_short_name"),
-                Invoices.folio,
-                CatStatus.name.label("invoice_status"),
-                InvCatStatus.name.label("inv_object_status"),
-                Invoices.inv_object_status_id,
-                Invoices.iva_cat_taxes_id,
-                CatTaxes.tax_percentage.label("iva_tax_percentage"),
-                Invoices.iva_amount,
-                CatMonedaSat.short_name.label("moneda"),
-                Invoices.object_status_id,
-                Invoices.observations,
-                Invoices.subsidiary_id,
-                SubsidiariesEntity.name.label("subsidiary_name"),
-                Invoices.subtotal,
-                Invoices.total,
-                Invoices.created_at,
-                Invoices.created_by,
-                Invoices.updated_at,
-                Invoices.updated_by,
-            )
-            .select_from(Invoices)
-            .outerjoin(InvoiceFixData, Invoices.invoice_id == InvoiceFixData.invoice_id)
-            .outerjoin(MainObjectStatus, Invoices.object_status_id == MainObjectStatus.object_status_id)
-            .outerjoin(MainCatStatus, MainObjectStatus.cat_status_id == MainCatStatus.cat_status_id)
-            .outerjoin(MainCatObjects, MainObjectStatus.cat_object_id == MainCatObjects.cat_object_id)
-            .outerjoin(InvObjectStatus, Invoices.object_status_id == InvObjectStatus.object_status_id)
-            .outerjoin(InvCatStatus, InvObjectStatus.cat_status_id == InvCatStatus.cat_status_id)
-            .outerjoin(InvCatObjects, InvObjectStatus.cat_object_id == InvCatObjects.cat_object_id)
-            .outerjoin(Customers, Customers.customer_id == Invoices.customer_id)
-            .outerjoin(CustomerNames, InvoiceFixData.customer_name_id == CustomerNames.customer_name_id)
-            .outerjoin(Company, Invoices.company_id == Company.company_id)
-            .outerjoin(SubsidiariesEntity, Invoices.subsidiary_id == SubsidiariesEntity.subsidiary_id)
-            .outerjoin(CatMonedaSat, Invoices.cat_moneda_sat_id == CatMonedaSat.cat_moneda_sat_id)
-            .outerjoin(CatTaxes, Invoices.iva_cat_taxes_id == CatTaxes.cat_tax_id)
-            .where(Invoices.invoice_id == invoice_id)
-        )
-        
-        result = self.session_manager.session.exec(query)
-        
-        item = result.scalars().first()
-        
-        if not item:
+    def get_invoice_sync_data(self, invoice_id) -> dict:
+        invoice = self.session_manager.session.get(Invoices, invoice_id)
+        if invoice is None:
             return None
-        
-        return item
+
+        data = invoice.model_dump()
+
+        data['invoice_details'] = [d.model_dump() for d in invoice.link_invoices_detail or []]
+        data['invoice_fixed_data'] = invoice.link_invoices_fix_data.model_dump() if invoice.link_invoices_fix_data else {}
+        data['customer'] = invoice.customer.model_dump() if invoice.customer else {}
+        data['customer_names'] = [cn.model_dump() for cn in (invoice.customer.link_customer_name or [])]
+        data['company'] = invoice.company.model_dump() if invoice.company else {}
+        data['status'] = invoice.status.model_dump() if invoice.status else {}
+        data['cat_status'] = invoice.status.cat_status.model_dump() if invoice.status and invoice.status.cat_status else {}
+        data['inv_cat_status'] = invoice.inv_status.cat_status.model_dump() if invoice.inv_status and invoice.inv_status.cat_status else {}
+        data['moneda'] = invoice.cat_moneda_sat.model_dump() if invoice.cat_moneda_sat else {}
+        data['subsidiary'] = {
+            'subsidiary_id': str(invoice.subsidiary_id),
+            'name': invoice.subsidiary.name,
+            'short_name': invoice.subsidiary.short_name,
+            'long_name': invoice.subsidiary.long_name,
+        } if invoice.subsidiary else {}
+
+        data['iva_cat_taxes'] = invoice.cat_tax.model_dump() if invoice.cat_tax else {}
+
+        if invoice.link_invoices_fix_data and invoice.link_invoices_fix_data.customer_address:
+            addr = invoice.link_invoices_fix_data.customer_address
+            data['customer_address'] = addr.model_dump()
+
+            region = addr.link_region
+            data['region'] = region.model_dump() if region else {}
+
+            country = addr.link_country
+            data['country'] = country.model_dump() if country else {}
+        else:
+            data['customer_address'] = {}
+            data['region'] = {}
+            data['country'] = {}
+
+        return data
+
 
 class InvoiceFixDataRepository(BaseRepository):
     def __init__(self, model, session) -> None:

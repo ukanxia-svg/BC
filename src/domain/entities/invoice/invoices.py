@@ -120,14 +120,13 @@ class Invoices(ModelBase, table=True):
     status: "ObjectStatus" = Relationship(
         back_populates="link_object_status",
         sa_relationship_kwargs={
-            "foreign_keys": "[Invoices.object_status_id]"  # string literal para referencia diferida
+            "foreign_keys": "[Invoices.object_status_id]"
         }
     )
-
     inv_status: "ObjectStatus" = Relationship(
         back_populates="invoices_invoice_status",
         sa_relationship_kwargs={
-            "foreign_keys": "[Invoices.inv_object_status_id]"  # referencia diferida también como cadena literal
+            "foreign_keys": "[Invoices.inv_object_status_id]"
         }
     )
     forma_pago: "CatFormaPagoSat" = Relationship(back_populates="link_forma_de_pagos")

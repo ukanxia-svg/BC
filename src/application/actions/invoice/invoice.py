@@ -268,10 +268,7 @@ def process_invoice_data(data, context):
                     if data_invoice.discount == 'undefined':
                         data_invoice.discount = '0'
                         
-                    data_invoice.inv_object_status_id = '01905186-a604-7d83-a83e-57d97a90d9bb'
-
                     repository.insert(data_invoice)
-                    # insert invoice into dynamodb using InvoiceExternalRepository
 
                     if global_invoice.get("contracts"):
 
@@ -1414,7 +1411,7 @@ def force_cancel_document(data, context):
         DOMAIN_EVENTS[event][0]["data"] = deep_type_to_string(data)       
         return Ok("Document cancelled")
 
-@register_action("billing-collect.cfdi.is.used.get.in")
+@register_action("billing-collect.cfdi.is-used.get.in")
 def check_payment_usage(data, context):
     with SessionManager() as session_manager:
         invoice_repository = InvoiceRepository(Invoices, session_manager)
@@ -1476,76 +1473,7 @@ def invoice_created(data, context):
             invoices = data.get("invoice", [])
             invoice_repository = InvoiceRepository(Invoices, session_manager)
                     
-            invoice = invoice_repository.get_invoice_for_sync(invoices[0].get("invoice_id"))
-
-            invoice_dict = invoice.as_dict()
-
-            invoice_dict['invoice_details'] = [
-                detail.as_dict()
-                for detail in (invoice.link_invoices_detail or [])
-            ]
-
-            if invoice.link_invoices_fix_data:
-                invoice_dict['invoice_fixed_data'] = invoice.link_invoices_fix_data.as_dict()
-            else:
-                invoice_dict['invoice_fixed_data'] = {}
-
-
-            invoice_dict['customer'] = (
-                invoice.customer.as_dict()
-                if invoice.customer else {}
-            )
-                        
-            if invoice.customer.link_customer_name:
-                invoice_dict['customer_names'] = [
-                    cn.as_dict()
-                    for cn in invoice.customer.link_customer_name
-                ]
-            else:
-                invoice_dict['customer_names'] = []
-
-            invoice_dict['company'] = (
-                invoice.company.as_dict()
-                if invoice.company else {}
-            )
-
-            invoice_dict['status'] = (
-                invoice.status.as_dict()
-                if invoice.status else {}
-            )
-
-            if invoice.status:
-                invoice_dict['cat_status'] = invoice.status.cat_status.as_dict()
-            else:
-                invoice_dict['cat_status'] = {}
-                
-            if invoice.inv_status:
-                invoice_dict['inv_cat_status'] = invoice.inv_status.cat_status.as_dict()
-            else:
-                invoice_dict['inv_cat_status'] = {}
-                            
-            invoice_dict['moneda'] = (
-                invoice.cat_moneda_sat.as_dict()
-                if invoice.cat_moneda_sat else {}
-            )
-            
-            if invoice.subsidiary:
-                subs = invoice.subsidiary
-                invoice_dict['subsidiary'] = {
-                    "subsidiary_id": str(subs.subsidiary_id),
-                    "name": subs.name,
-                    "short_name": subs.short_name,
-                    "long_name": subs.long_name
-                }
-            else:
-                invoice_dict['subsidiary'] = {}
-                
-            invoice_dict['iva_cat_taxes'] = (
-                invoice.cat_tax.as_dict()
-                if invoice.cat_tax else {}
-            )
-            
-            print("invoice_dict", invoice_dict)
+            invoice_dict = invoice_repository.get_invoice_sync_data(invoices[0].get("invoice_id"))
             
             invoice_external_repository = InvoiceExternalRepository()
                         
@@ -1555,7 +1483,7 @@ def invoice_created(data, context):
                 "customer_id": invoice_dict.get("customer_id"),
                 "date_invoiceid": f"{invoice_dict.get('date_invoice')}-{invoice_dict.get('invoice_id')}",
                 "balance": invoice_dict.get("balance"),
-                # "cat_country_id": cat_country_id,
+                "cat_country_id": invoice_dict.get('customer_address').get("cat_country_id"),
                 "cat_moneda_sat_id": invoice_dict.get("cat_moneda_sat_id"),
                 "company_id": invoice_dict.get("company_id"),
                 "company_name": invoice_dict.get("company").get("name"),
@@ -1574,14 +1502,14 @@ def invoice_created(data, context):
                 "iva_tax_percentage": invoice_dict.get("iva_cat_taxes").get("tax_percentage"),
                 "iva_amount": invoice_dict.get("iva_amount"),
                 "moneda": invoice_dict.get("moneda").get("short_name"),
-                "month": int(invoice_dict.get('date_invoice').split("-")[1]),
+                "month": int(invoice_dict.get('date_invoice').strftime("%m")),
                 "object_status_id": invoice_dict.get("object_status_id"),
                 "observations": invoice_dict.get("observations"),
-                # "pais": invoice_fixed_data_country,
+                "pais": invoice_dict.get('country').get("name"),
                 "payment_record_id": None,
                 "pdfUrl": None,
-                # "region": invoice_fixed_data_region_name,
-                # "region_id": invoice_fixed_data_region_id,
+                "region": invoice_dict.get('region').get("name"),
+                "region_id": invoice_dict.get('region').get("cat_region_id"),
                 "subsidiary_id": invoice_dict.get("subsidiary_id"),
                 "subsidiary_name": invoice_dict.get("subsidiary").get("name"),
                 "subtotal": invoice_dict.get("subtotal"),
@@ -1591,10 +1519,6 @@ def invoice_created(data, context):
                 "updated_at": invoice_dict.get("updated_at", None),
                 "updated_by": invoice_dict.get("updated_by", None),
             }
-
-        print("billing-collect.invoice.created.base", json.dumps(invoice_dict, indent=2, default=str))
-        
-        print("billing-collect.invoice.created.external", json.dumps(invoice_sync, indent=2, default=str))
                 
         response = invoice_external_repository.insert(invoice_sync)
         
