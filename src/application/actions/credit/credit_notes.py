@@ -163,7 +163,6 @@ def create_credit_note(data, context):
                             Decimal(iva_amount_withheld or 0),
                             2
                         )
-
                         data["total"] += Decimal(detail["total"])
 
                         credit_note_detail_repository = CreditNoteDetailRepository(
