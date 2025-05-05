@@ -49,6 +49,7 @@ from domain.entities.promissory_note.promissory_notes import (
 from domain.utils.constants import DecimalsLimits
 from domain.utils.data_sanitization_utils import float_to_amount_string
 from domain.utils.rounder import round_up_totals
+from domain.utils.serialization import make_serializable
 from domain.utils.status_enums import (
     Facturas,
     FormaPago,
@@ -2849,6 +2850,7 @@ def create_identified_payments(data, context):
                 identified_payments = IdentifiedPaymentsRepository(session)
                 payments_repo = PaymentRepository(session)
                 customers_repo = CustomerRepository(session_manager)
+                banc_deposits_repo = BankDepositRepository(session_manager)
 
                 identified_payments_list = data.get("identified_payments") or data.get("idenfied_payments", [])
                 logger.debug(f"Lista de pagos identificados recibida: {identified_payments_list}")
@@ -2925,30 +2927,32 @@ def create_identified_payments(data, context):
                         for payment_data in related:
                             payment = payments_repo.get_payment_id(payment_data["payment_id"])
                             customer_id = payment_data.get("customer_id") or payment.customer_id
+                            bank_deposit_obj = banc_deposits_repo.get_payment_id(payment.bank_deposit_id)
+
+                            payment_dict = {
+                                "payment_id": str(payment.payment_id),
+                                "total_amount": str(payment.total_amount),
+                                "subtotal_amount": str(payment.subtotal_amount),
+                                "tax_amount": str(payment.tax_amount),
+                                "financial_expense": str(payment.financial_expense),
+                                "cat_moneda_sat_id": str(payment.cat_moneda_sat_id),
+                                "bank_account": str(payment.bank_account),
+                                "bank_link": str(payment.bank_link),
+                                "cat_banking_institution_id": str(payment.cat_banking_institution_id),
+                                "reference_bankfeed": str(payment.reference_bankfeed),
+                                "serial_number": str(payment.serial_number),
+                                "payment_date": str(payment.payment_date),
+                                "description": str(payment.description),
+                                "bank_deposit_id": str(payment.bank_deposit_id),
+                                "cat_tax_id": str(payment.cat_tax_id),
+                                "customer_id": str(customer_id),
+                                "cat_formapago_sat_id": str(payment.cat_formapago_sat_id),
+                                "cat_concept_payment_id": str(payment.cat_concept_payment_id),
+                            }
 
                             partial_payment_data = {
-                                "payment": [
-                                    {
-                                        "payment_id": str(payment.payment_id),
-                                        "total_amount": str(payment.total_amount),
-                                        "subtotal_amount": str(payment.subtotal_amount),
-                                        "tax_amount": str(payment.tax_amount),
-                                        "financial_expense": str(payment.financial_expense),
-                                        "cat_moneda_sat_id": str(payment.cat_moneda_sat_id),
-                                        "bank_account": str(payment.bank_account),
-                                        "bank_link": str(payment.bank_link),
-                                        "cat_banking_institution_id": str(payment.cat_banking_institution_id),
-                                        "reference_bankfeed": str(payment.reference_bankfeed),
-                                        "serial_number": str(payment.serial_number),
-                                        "payment_date": str(payment.payment_date),
-                                        "description": str(payment.description),
-                                        "bank_deposit_id": str(payment.bank_deposit_id),
-                                        "cat_tax_id": str(payment.cat_tax_id),
-                                        "customer_id": str(customer_id),
-                                        "cat_formapago_sat_id": str(payment.cat_formapago_sat_id),
-                                        "cat_concept_payment_id": str(payment.cat_concept_payment_id),
-                                    }
-                                ]
+                                "payment": [payment_dict],
+                                "bank_deposit": filter_bank_deposit_fields(bank_deposit_obj.model_dump(mode="json")) if bank_deposit_obj else None
                             }
 
                             logger.info(f"Ejecutando partial_payment_create_in con: {partial_payment_data}")
@@ -3491,6 +3495,7 @@ def update_cat_formapago_and_concept_payment_in_payments(data, context):
             session = session_manager.session
             with session.begin():
                 identified_payments_repo = IdentifiedPaymentsRepository(session)
+                banc_deposits_repo = BankDepositRepository(session_manager)
 
                 identified_payments_list = data.get("identified_payments", [])
                 logger.debug(f"Lista de datos recibida para actualizar: {identified_payments_list}")
@@ -3505,30 +3510,31 @@ def update_cat_formapago_and_concept_payment_in_payments(data, context):
 
                 for payment in updated_payments:
                     customer_id = payment.customer_id
+                    bank_deposit_obj = banc_deposits_repo.get_payment_id(payment.bank_deposit_id)
+
+                    payment_dict = {
+                        "payment_id": str(payment.payment_id),
+                        "total_amount": str(payment.total_amount),
+                        "subtotal_amount": str(payment.subtotal_amount),
+                        "tax_amount": str(payment.tax_amount),
+                        "financial_expense": str(payment.financial_expense),
+                        "cat_moneda_sat_id": str(payment.cat_moneda_sat_id),
+                        "bank_account": str(payment.bank_account),
+                        "bank_link": str(payment.bank_link),
+                        "cat_banking_institution_id": str(payment.cat_banking_institution_id),
+                        "reference_bankfeed": str(payment.reference_bankfeed),
+                        "serial_number": str(payment.serial_number),
+                        "payment_date": str(payment.payment_date),
+                        "description": str(payment.description),
+                        "cat_tax_id": str(payment.cat_tax_id),
+                        "customer_id": str(customer_id),
+                        "cat_formapago_sat_id": str(payment.cat_formapago_sat_id),
+                        "cat_concept_payment_id": str(payment.cat_concept_payment_id),
+                    }
 
                     partial_payment_data = {
-                        "payment": [
-                            {
-                                "payment_id": str(payment.payment_id),
-                                "total_amount": str(payment.total_amount),
-                                "subtotal_amount": str(payment.subtotal_amount),
-                                "tax_amount": str(payment.tax_amount),
-                                "financial_expense": str(payment.financial_expense),
-                                "cat_moneda_sat_id": str(payment.cat_moneda_sat_id),
-                                "bank_account": str(payment.bank_account),
-                                "bank_link": str(payment.bank_link),
-                                "cat_banking_institution_id": str(payment.cat_banking_institution_id),
-                                "reference_bankfeed": str(payment.reference_bankfeed),
-                                "serial_number": str(payment.serial_number),
-                                "payment_date": str(payment.payment_date),
-                                "description": str(payment.description),
-                                "bank_deposit_id": str(payment.bank_deposit_id),
-                                "cat_tax_id": str(payment.cat_tax_id),
-                                "customer_id": str(customer_id),
-                                "cat_formapago_sat_id": str(payment.cat_formapago_sat_id),
-                                "cat_concept_payment_id": str(payment.cat_concept_payment_id),
-                            }
-                        ]
+                        "payment": [payment_dict],
+                        "bank_deposit": filter_bank_deposit_fields(bank_deposit_obj.model_dump(mode="json")) if bank_deposit_obj else None
                     }
 
                     logger.info(f"Ejecutando partial_payment_create_in con: {partial_payment_data}")
@@ -3540,3 +3546,17 @@ def update_cat_formapago_and_concept_payment_in_payments(data, context):
     except Exception as e:
         logger.critical(f"Error crítico en update_cat_formapago_and_concept_payment_in_payments: {e}")
         return Err(str(e))
+
+
+def filter_bank_deposit_fields(bank_deposit_dict):
+    valid_fields = {
+        "bank_deposit_id", "bankfeed_payment_id", "cat_banking_institution_id",
+        "customer_id", "subsidiary_id", "company_id", "concept", "bank_account",
+        "bank_link", "bank_deposit_date", "serial_number", "cat_formapago_sat_id",
+        "total_amount", "cat_moneda_sat_id", "reference_bankfeed", "exchange_type",
+        "customers_reference_key", "object_status_id", "created_by", "created_at",
+        "updated_by", "updated_at", "payment_id", "operation_number", "banco_emisor",
+        "rfc_emisor", "banco_ordenante", "rfc_ordenante", "banco_receptor",
+        "rfc_receptor", "customer_integration_id"
+    }
+    return {k: str(v) if v is not None else "" for k, v in bank_deposit_dict.items() if k in valid_fields}
