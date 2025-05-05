@@ -16,6 +16,8 @@ from application.events_manager import DOMAIN_EVENTS
 from domain.entities.invoice.invoices import Invoices
 from domain.repositories.Contract.contract import ContractRepository
 from domain.repositories.base_repository import BaseRepository
+from domain.repositories.catalogs.cat_concept_payment_repository import ConceptPaymentRepository
+from domain.repositories.catalogs.cat_formapago_sat_repository import CatFormaPagoRepository
 from domain.repositories.customer.customer_integration import (
     CustomerIntegrationRepository,
 )
@@ -2851,6 +2853,8 @@ def create_identified_payments(data, context):
                 payments_repo = PaymentRepository(session)
                 customers_repo = CustomerRepository(session_manager)
                 banc_deposits_repo = BankDepositRepository(session_manager)
+                formapago_repo = CatFormaPagoRepository(session_manager)
+                concept_repo = ConceptPaymentRepository(session_manager)
 
                 identified_payments_list = data.get("identified_payments") or data.get("idenfied_payments", [])
                 logger.debug(f"Lista de pagos identificados recibida: {identified_payments_list}")
@@ -2877,6 +2881,17 @@ def create_identified_payments(data, context):
                     if not payment.get("cat_concept_payment"):
                         logger.warning("Falta el campo obligatorio 'cat_concept_payment'.")
                         return Err("El campo 'cat_concept_payment' es obligatorio.")
+
+                    cat_formapago_id = formapago_repo.get_id_by_short_name(payment.get("cat_formapago_sat"))
+                    if not cat_formapago_id:
+                        return Err(f"Forma de pago '{payment.get('cat_formapago_sat')}' no encontrada.")
+
+                    cat_concept_payment_id = concept_repo.get_id_by_short_name(payment.get("cat_concept_payment"))
+                    if not cat_concept_payment_id:
+                        return Err(f"Concepto de pago '{payment.get('cat_concept_payment')}' no encontrado.")
+
+                    payment["cat_formapago_sat_id"] = cat_formapago_id
+                    payment["cat_concept_payment_id"] = cat_concept_payment_id
 
                     payment["created_by"] = created_by
                     payment["updated_by"] = created_by

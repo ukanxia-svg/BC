@@ -2672,26 +2672,10 @@ class IdentifiedPaymentsRepository:
         if not identified_payments_list:
             return []
 
-        payment_ids = [p.get("identified_payment_id") for p in identified_payments_list if p.get("identified_payment_id")]
-
-        formapago_short_names = {p["cat_formapago_sat"] for p in identified_payments_list if p.get("cat_formapago_sat")}
-        concept_payment_descriptions = {p["cat_concept_payment"] for p in identified_payments_list if p.get("cat_concept_payment")}
-
-        formapago_map = {
-            short_name: cat_formapago_sat_id
-            for short_name, cat_formapago_sat_id in self.session.execute(
-                select(CatFormaPagoSat.short_name, CatFormaPagoSat.cat_formapago_sat_id)
-                .where(CatFormaPagoSat.short_name.in_(formapago_short_names))
-            ).all()
-        }
-
-        concept_payment_map = {
-            description: cat_concept_payment_id
-            for description, cat_concept_payment_id in self.session.execute(
-                select(ConceptPayment.description, ConceptPayment.cat_concept_payment_id)
-                .where(ConceptPayment.description.in_(concept_payment_descriptions))
-            ).all()
-        }
+        payment_ids = [
+            p.get("identified_payment_id") for p in identified_payments_list
+            if p.get("identified_payment_id")
+        ]
 
         payments = self.session.execute(
             select(Payment).where(Payment.payment_id.in_(payment_ids))
@@ -2708,11 +2692,8 @@ class IdentifiedPaymentsRepository:
 
         for item in identified_payments_list:
             payment_id = item.get("identified_payment_id")
-            cat_formapago_sat = item.get("cat_formapago_sat")
-            cat_concepto_pago = item.get("cat_concept_payment")
-
-            formapago_id = formapago_map.get(cat_formapago_sat)
-            concept_payment_id = concept_payment_map.get(cat_concepto_pago)
+            formapago_id = item.get("cat_formapago_sat_id")
+            concept_payment_id = item.get("cat_concept_payment_id")
 
             payment = payments_map.get(payment_id)
             identified_payment = identified_payments_map.get(payment_id)
