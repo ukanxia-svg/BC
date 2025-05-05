@@ -1,3 +1,22 @@
+## 0.155.4 (2025-05-02)
+
+### Fix
+
+- **CU-86dwgrm5p_Paymet-batch-validations@SAMP**: Nuevo metodo para validaciones generales pagos batch
+
+## 0.155.3 (2025-04-30)
+
+### Fix
+
+- Quitar campos de customer_integration
+- Quitar campos de customer_integration
+
+## 0.155.2 (2025-04-30)
+
+### Fix
+
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se agrega validacion en la carga del archivo de excel para forma de pago y concepto de pago
+
 ## 0.155.1 (2025-04-30)
 
 ## 0.155.0 (2025-04-29)
