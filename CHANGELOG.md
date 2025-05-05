@@ -1,3 +1,9 @@
+## 0.156.1 (2025-05-05)
+
+### Fix
+
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se corrige la parte del mensaje de dominio de eventos de acountin
+
 ## 0.156.0 (2025-05-05)
 
 ### Feat
