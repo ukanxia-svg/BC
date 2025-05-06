@@ -1,3 +1,51 @@
+## 0.156.3 (2025-05-06)
+
+### Fix
+
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se corrige la parte de la propuesta para la diferencia de montos
+
+## 0.156.2 (2025-05-06)
+
+### Fix
+
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se cambia el dato de short_name del concepto de pago para la actualizacion
+
+## 0.156.1 (2025-05-05)
+
+### Fix
+
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se corrige la parte del mensaje de dominio de eventos de acountin
+
+## 0.156.0 (2025-05-05)
+
+### Feat
+
+- espacio
+
+### Fix
+
+- invoice_balance
+- decimal
+
+## 0.155.5 (2025-05-05)
+
+### Fix
+
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se agrega cambio para los mensajes de dominio de eventos
+
+## 0.155.4 (2025-05-02)
+
+### Fix
+
+- **CU-86dwgrm5p_Paymet-batch-validations@SAMP**: Nuevo metodo para validaciones generales pagos batch
+
+## 0.155.3 (2025-04-30)
+
+### Fix
+
+- Quitar campos de customer_integration
+- Quitar campos de customer_integration
+
 ## 0.155.2 (2025-04-30)
 
 ### Fix
