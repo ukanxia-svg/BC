@@ -13,6 +13,4 @@ class InvoiceDirector:
                     method()
                 except Exception as e:
                     print(f"[ERROR] Fallo el paso {step}: {str(e)}")
-            else:
-                print(f"[WARN] El paso {step} no existe en el builder.")
         return self.builder.build()

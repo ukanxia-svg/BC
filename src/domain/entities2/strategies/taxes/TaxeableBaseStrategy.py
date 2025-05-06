@@ -7,5 +7,6 @@ class TaxableBaseStrategy(ITaxeableBaseStrategy):
     Estrategia para calcular la base gravable de impuestos (subtotal - descuento).
     """
 
-    def calculate_taxeable_base(self, context: InvoiceDetails) -> Decimal:
-        context.taxable_base = Decimal(context.subtotal) - Decimal(context.discount or 0)
+    def calculate_tax(self, context: InvoiceDetails) -> Decimal:
+        net_subtotal = Decimal(context.subtotal) - Decimal(context.discount or 0)
+        context.taxable_base = net_subtotal.quantize(Decimal("0.01"))

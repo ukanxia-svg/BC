@@ -2,9 +2,11 @@ from dataclasses import dataclass, field
 from typing import Optional
 import uuid
 
+from domain.entities2.base_class.base_class import BaseClass
+
 @dataclass
-class InvoicesBatchDetail:
-    invoice_batch_detail_id: Optional[uuid.UUID] = field(default_factory=uuid.uuid4, init=False)
+class InvoicesBatchDetail(BaseClass):
+    invoice_batch_detail_id: Optional[uuid.UUID] = field(default_factory=uuid.uuid4)
     invoice_batch_id: Optional[uuid.UUID] = None
     process_type: Optional[int] = None
     quantity: Optional[float] = None
@@ -28,10 +30,6 @@ class InvoicesBatchDetail:
     cat_producto_servicio_id: Optional[uuid.UUID] = None
     ieps_cat_taxes_id: Optional[uuid.UUID] = None
     withheld_iva_cat_taxes_id: Optional[uuid.UUID] = None
-    created_by: Optional[str] = None
-    updated_by: Optional[str] = None
-    created_at: Optional[str] = None
-    updated_at: Optional[str] = None
     local_tax_factor: Optional[str] = None
     local_tax_fee: Optional[str] = None
     local_tax_type: Optional[str] = None

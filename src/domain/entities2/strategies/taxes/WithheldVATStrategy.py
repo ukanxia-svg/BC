@@ -16,4 +16,4 @@ class WithheldVATStrategy(ITaxStrategy):
 		:param iva_rate: La tasa de IVA a aplicar (ej. 6.0).
 		:return: El monto de IVA RETENIDO calculado.
 		"""
-		context.total_iva_withheld = (Decimal(context.subtotal) * Decimal(context.iva_amount_withheld)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+		context.iva_amount_withheld = (Decimal(context.subtotal) * Decimal(context.iva_amount_withheld)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)

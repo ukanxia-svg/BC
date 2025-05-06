@@ -3,9 +3,11 @@ from decimal import Decimal
 from typing import Optional
 import uuid
 
+from domain.entities2.base_class.base_class import BaseClass
+
 @dataclass
-class InvoiceDetails:
-    invoice_detail_id: Optional[uuid.UUID] = field(default_factory=uuid.uuid4, init=False)
+class InvoiceDetails(BaseClass):
+    invoice_detail_id: Optional[uuid.UUID] = field(default_factory=uuid.uuid4)
     invoice_id: Optional[uuid.UUID] = None
     quantity: str = '0'
     unit_price: str = '0.00'
@@ -29,6 +31,5 @@ class InvoiceDetails:
     local_tax_fee: Optional[str] = None
     local_tax_withheld: Optional[str] = None
     local_tax_transferred: Optional[str] = None
-    total_ieps: Decimal = Decimal('0.00')
-    total_iva_withheld: Decimal = Decimal('0.00')
     iva_tax_number: Optional[str] = None
+    decimals: str = '4'

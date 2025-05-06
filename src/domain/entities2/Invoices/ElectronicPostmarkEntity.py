@@ -2,9 +2,11 @@ from dataclasses import dataclass, field
 from typing import Optional
 import uuid
 
+from domain.entities2.base_class.base_class import BaseClass
+
 @dataclass
-class ElectronicPostmark:
-    electronic_postmark_id: Optional[uuid.UUID] = field(default_factory=uuid.uuid4, init=False)
+class ElectronicPostmark(BaseClass):
+    electronic_postmark_id: Optional[uuid.UUID] = field(default_factory=uuid.uuid4)
     document_name: Optional[str] = None
     send_date: Optional[str] = None
     last_answer_date: Optional[str] = None

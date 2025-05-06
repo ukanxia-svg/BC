@@ -2,11 +2,12 @@ from domain.utils.constants import Subsidiaries
 
 
 BUILD_FLOW_CONFIG = {
-    Subsidiaries.NACIONAL: [
+    Subsidiaries.NACIONAL.value: [
         "with_fixed_data",
         "with_details",
         "with_classification",
-        "with_addendas"
+        "with_addendas",
+		"with_xml",
     ],
 	"DEFAULT": [
 		"with_fixed_data",

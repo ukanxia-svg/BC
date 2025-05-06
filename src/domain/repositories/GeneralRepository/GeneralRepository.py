@@ -8,10 +8,14 @@ class GeneralRepository(Generic[T]):
         self.model = model
         self.session = session
 
+    def setSession(self, session: Session):
+        self.session = session
+
+    def setModel(self, model: Type[T]):
+        self.model = model
+
     def create(self, obj_in: T) -> T:
         self.session.add(obj_in)
-        self.session.commit()
-        self.session.refresh(obj_in)
         return obj_in
 
     def get(self, id: int) -> Optional[T]:
@@ -19,8 +23,7 @@ class GeneralRepository(Generic[T]):
 
     def list(self) -> List[T]:
         statement = select(self.model)
-        results = self.session.exec(statement).all()
-        return results
+        return self.session.exec(statement).all()
 
     def delete(self, id: int) -> None:
         obj = self.get(id)

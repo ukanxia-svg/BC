@@ -1,118 +1,106 @@
+from dataclasses import fields
 from decimal import Decimal
+from application.Mappers.DetailsMapper import map_to_detail
+from application.Mappers.FixedDataMapper import map_to_fixed_data_xml
+from application.Mappers.GeneralPublicMapper import map_to_general_public_xml
+from application.Mappers.HeaderMapper import map_to_header_xml
 from application.factories.TaxPipelineFactory import build_pipeline
-from domain.aggregates import InvoiceAggregate
+from domain.aggregates.InvoiceAggregate import InvoiceAggregate
+from domain.entities2.Invoices.GeneralPublicEntity import GeneralPublic
 from domain.entities2.Invoices.InvoiceClassificationEntity import InvoiceClassification
-from domain.entities2.Invoices.InvoiceDetailsEntity import InvoiceDetails
 from domain.entities2.Invoices.InvoiceEntity import Invoices
 from domain.entities2.Invoices.InvoiceFixedDataEntity import InvoiceFixData
-from domain.factory.TaxStrategyFactory import TaxStrategyFactory
+from domain.entities2.Invoices.XmlEntity import XmlEntity
+from domain.utils.business_constants import Business_constants
+from domain.utils.constants import CatDocumentTypes
+
 
 
 class InvoiceBuilder:
-    def __init__(self, data: dict, repositories: dict):
-        self.data = data
-        self.email = data.get("email")
-        self.repos = repositories
+    def __init__(self, data: dict):
+        self.email = data.get("email", "")
+        data["created_by"] = data.get("email", "developer@kodevox.com")
+        self.invoice_id = data.get("invoice_id", None)
+        self.iva_tax_number = data.get("iva_tax_number", "0.16")
+        
         self.aggregate = InvoiceAggregate(
-            invoice=Invoices(invoice_id=None, created_by=data.get("email"), updated_by=data.get("email")),
+            invoice=Invoices.from_dict(data),
             fixed_data=None,
+            classification=None,
             details=[],
-            totals={}
+            data=data,
         )
 
     def with_fixed_data(self):
-        payload = self.data.get("invoice_fixed_data")
+        payload = self.aggregate.data.get("invoice_fixed_data")
         self.aggregate.fixed_data = InvoiceFixData(**payload)
         self.aggregate.invoice.customer_id = payload["customer_id"]
         return self
 
     def with_details(self):
-        detail_payloads = self.data.get("invoice_details", [])
+        detail_payloads = self.aggregate.data.get("invoice_details", [])
 
         for item in detail_payloads:
-            quantity = Decimal(item.get("quantity", "0"))
-            unit_price = Decimal(item.get("unit_price", "0"))
-            discount = Decimal(item.get("discount", "0"))
-
-            gross_subtotal = quantity * unit_price
-            net_subtotal = gross_subtotal - discount
-            tax_strategies = TaxStrategyFactory.get_strategies(item, base_amount=net_subtotal)
-            build_pipeline(subsidiary_id=self.data.get("subsidiary_id", 1))
-
-            iva_amount = Decimal("0.00")
-            ieps_amount = Decimal("0.00")
-            iva_amount_withheld = Decimal("0.00")
-
-            for tax in tax_strategies:
-                if tax["type"] == "iva":
-                    iva_amount = tax["amount"]
-                elif tax["type"] == "ieps":
-                    ieps_amount = tax["amount"]
-                elif tax["type"] == "iva_withheld":
-                    iva_amount_withheld = tax["amount"]
-
-            detail = InvoiceDetails(
-                quantity=str(quantity),
-                unit_price=str(unit_price),
-                discount=str(discount),
-                subtotal=str(gross_subtotal),
-                total=str(net_subtotal),
-                iva_amount=str(round(iva_amount, 2)),
-                ieps_amount=str(round(ieps_amount, 2)),
-                iva_amount_withheld=str(round(iva_amount_withheld, 2)),
-                description=item.get("description"),
-                cat_claveunidad_sat_id=item.get("cat_claveunidad_sat_id"),
-                cat_producto_servicio_id=item.get("cat_producto_servicio_id"),
-                cuenta_predial_numero=item.get("cuenta_predial_numero", ""),
-                objeto_impuesto=item.get("objeto_impuesto"),
-                numero_identificacion=item.get("numero_identificacion", "0"),
-                cost_center=item.get("cost_center"),
-                local_tax_factor=item.get("local_tax_factor"),
-                local_tax_fee=item.get("local_tax_fee"),
-            )
-
+            item.update({
+                "invoice_id": self.invoice_id,
+                "iva_tax_number": self.iva_tax_number,
+			})
+            detail = map_to_detail(item)
+            tax_strategy = build_pipeline(subsidiary_id=self.aggregate.data.get("subsidiary_id"))
+            tax_strategy.execute(context=detail)
             self.aggregate.details.append(detail)
-
+            
+        self.aggregate.calculate_invoice_total()
+        self.aggregate.calculate_invoice_subtotal()
+        self.aggregate.calculate_invoice_iva()
         return self
-
-    #def with_totals(self):
-    #    subtotal = sum(Decimal(d.subtotal) for d in self.aggregate.details)
-    #    discount = sum(Decimal(d.discount) for d in self.aggregate.details)
-    #    iva = sum(Decimal(d.iva_amount) for d in self.aggregate.details)
-    #    ieps = sum(Decimal(d.ieps_amount) for d in self.aggregate.details)
-    #    retenido = sum(Decimal(d.iva_amount_withheld) for d in self.aggregate.details)
-
-    #    base = subtotal - discount
-    #    total = base + iva + ieps - retenido
-
-    #    self.aggregate.totals = {
-    #        "subtotal": str(round(subtotal, 2)),
-    #        "discount": str(round(discount, 2)),
-    #        "iva": str(round(iva, 2)),
-    #        "ieps": str(round(ieps, 2)),
-    #        "retenciones": str(round(retenido, 2)),
-    #        "total": str(round(total, 2))
-    #    }
-
-    #    self.aggregate.invoice.subtotal = self.aggregate.totals["subtotal"]
-    #    self.aggregate.invoice.total = self.aggregate.totals["total"]
-    #    self.aggregate.invoice.iva_amount = self.aggregate.totals["iva"]
-    #    self.aggregate.invoice.ieps_amount = self.aggregate.totals["ieps"]
-    #    self.aggregate.invoice.amount_retained = self.aggregate.totals["retenciones"]
-    #    self.aggregate.invoice.discount = self.aggregate.totals["discount"]
-    #    return self
 
     def with_classification(self):
-        payload = self.data.get("invoice_classification")
+        payload = self.aggregate.data.get("invoice_classification")
         self.aggregate.classification = InvoiceClassification(**payload)
-        self.aggregate.invoice.classification_id = payload["invoice_classification_id"]
+        # self.aggregate.invoice.classification_id = payload["invoice_classification_id"]
         return self
     
+    def with_general_public(self):
+        payload = self.aggregate.data.get("general_public")
+        if payload and self.aggregate.fixed_data.rfc == Business_constants.RFC_GENERAL_PUBLIC:
+            self.aggregate.general_public = GeneralPublic(
+                **payload, document_id=self.aggregate.invoice.invoice_id, cat_document_type_id=CatDocumentTypes.FACTURA.value, created_by=self.email
+                )
+            
+        return self
+    
+    #def with_cuenta_tercero(self):
+    #    payload = self.aggregate.data.get("invoice_cuenta_terceros")
+    #    if payload:
+	#		self.aggregate.cuenta_tercero = InvoiceClassification(**payload)
+	#		# self.aggregate.invoice.classification_id = payload["invoice_classification_id"]
+        
+    #    return self
+		
+    
     def with_addendas(self):
-        payload = self.data.get("invoice_addendas")
+        payload = self.aggregate.data.get("invoice_addendas")
         # Addenda logic can be implemented here
         return self
-		
+
+    def with_xml(self):
+        #contruccion de fixData
+        fixed_data = map_to_fixed_data_xml(self.aggregate.fixed_data)
+        
+		#contruccion de header
+        header = map_to_header_xml(self.aggregate)
+        
+		#contruccion de GeneralPublic
+        general_public = None
+        if self.aggregate.general_public:
+             general_public = map_to_general_public_xml(self.aggregate.data.get("general_public", {}))
+        
+		# complementar el header
+        header.data_general_data = general_public
+        header.fixed_data = fixed_data
+        xml = XmlEntity(header=header)
+        return self
 
     def build(self) -> InvoiceAggregate:
         return self.aggregate

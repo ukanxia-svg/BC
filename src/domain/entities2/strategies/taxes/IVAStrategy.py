@@ -9,7 +9,7 @@ class IVAStrategy(ITaxStrategy):
 
     def calculate_tax(self, context: InvoiceDetails ) -> Decimal:
         """
-        Calcula el IVA basado en la cantidad dada, aplicando descuento e IEPS si existen.
+        Calcula el IVA basado en la cantidad dada, IEPS si existen.
 
         :param amount: Monto base antes de descuento (importe del concepto).
         :param tax_rate: Tasa de IVA a aplicar (ej. 16.0).
@@ -18,6 +18,6 @@ class IVAStrategy(ITaxStrategy):
         :return: Monto del IVA calculado.
         """
         # Base conforme al Anexo 20: (Importe - Descuento) + IEPS trasladado
-        base = (Decimal(context.taxable_base) + context.total_ieps).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+        base = (Decimal(context.taxable_base) + Decimal(context.ieps_amount)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
         iva = base * Decimal(context.iva_tax_number)
         context.iva_amount = iva.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)

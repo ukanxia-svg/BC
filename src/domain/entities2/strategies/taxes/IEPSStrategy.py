@@ -17,4 +17,4 @@ class IEPSStrategy(ITaxStrategy):
         :return: Monto del IEPS calculado, redondeado a 2 decimales.
         """
         ieps = Decimal(context.taxable_base) * Decimal(context.ieps_amount)
-        context.total_ieps = ieps.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+        context.ieps_amount = ieps.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)

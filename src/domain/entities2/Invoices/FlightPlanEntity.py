@@ -1,11 +1,13 @@
 from dataclasses import dataclass, field
 from datetime import datetime
-from typing import Optional, List
+from typing import Optional
 import uuid
 
+from domain.entities2.base_class.base_class import BaseClass
+
 @dataclass
-class FlightPlan:
-    flight_plan_id: Optional[uuid.UUID] = field(default_factory=uuid.uuid4, init=False)
+class FlightPlan(BaseClass):
+    flight_plan_id: Optional[uuid.UUID] = field(default_factory=uuid.uuid4)
     invoice_id: Optional[uuid.UUID] = None
     invoice_detail_id: Optional[uuid.UUID] = None
     cat_sansa_passenger_id: Optional[uuid.UUID] = None

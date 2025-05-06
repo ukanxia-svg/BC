@@ -1,0 +1,45 @@
+from dataclasses import asdict
+from decimal import Decimal
+
+from domain.aggregates.InvoiceAggregate import InvoiceAggregate
+from domain.entities2.Invoices.XmlEntity import Header, GeneralPublicData
+from domain.utils.get_zip_code import get_zipcode
+from domain.utils.replace_to_str import replace_none
+from domain.utils.status_enums import Taxes
+
+
+def map_to_header_xml(aggregate: InvoiceAggregate) -> Header:
+    is_exento = aggregate.invoice.iva_cat_taxes_id == Taxes.EXENTO.value
+    header = Header(
+        iva= "" if is_exento else aggregate.invoice.iva_amount,
+        subtotal=aggregate.invoice.subtotal,
+        total=aggregate.invoice.total,
+        tipo_cambio="1" if aggregate.data.get("moneda_value", "") == "MXN" else aggregate.invoice.exchange_rate,
+        moneda=aggregate.data.get("moneda_value"),
+        observaciones=aggregate.invoice.observations,
+        sociedad="",
+        ivapct="" if is_exento else aggregate.data.get("tax_value"),
+        descuento=aggregate.invoice.discount,
+        forma_pago=aggregate.data.get("forma_pago_value", "99"),
+        metodo_pago=aggregate.data.get("metodo_pago_value", ""),
+        id_direccion_emision=aggregate.data.get("sender_address_id", ""),
+        regimen_fiscal_emisor=aggregate.data.get("regimen_fiscal_emisor_value", ""),
+        # domicilio_fiscal_receptor= hace peticion a la bd para sacarlo
+        lugar_expedicion=aggregate.data.get("zip_code_company", ""),
+        num_cta_pago="",
+        ri=aggregate.data.get("ri", ""),
+        residencia_fiscal=replace_none(aggregate.fixed_data.country_sat_key, aggregate.fixed_data.country),
+        #id_externo=  hace peticion a la bd para sacarlo
+        total_retenidos=aggregate.invoice.iva_amount_withheld,
+        # total_traslados= hacer strategia para calcular
+        incluir_domicilio_pdf="1" if aggregate.data.get("show_address_pdf") else "0",
+        fixed_data={},
+        retencion=[],
+        traslado=[],
+        related_cfdi=[],
+        data_general_data={},
+        num_reg_id_trib=aggregate.invoice.identificacion_trib,
+        manual_send=aggregate.data.get("manual_send", False),
+        condicion_pago=aggregate.invoice.payment_condition,
+    )
+    return header
