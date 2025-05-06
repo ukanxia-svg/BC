@@ -1,3 +1,9 @@
+## 0.156.4 (2025-05-06)
+
+### Fix
+
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se corrige en back el nombre de los filtros mal nombrados
+
 ## 0.156.3 (2025-05-06)
 
 ### Fix
