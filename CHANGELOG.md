@@ -1,3 +1,9 @@
+## 0.156.2 (2025-05-06)
+
+### Fix
+
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se cambia el dato de short_name del concepto de pago para la actualizacion
+
 ## 0.156.1 (2025-05-05)
 
 ### Fix
