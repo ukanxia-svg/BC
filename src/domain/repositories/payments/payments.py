@@ -2692,8 +2692,8 @@ class IdentifiedPaymentsRepository:
 
         for item in identified_payments_list:
             payment_id = item.get("identified_payment_id")
-            formapago_id = item.get("cat_formapago_sat_id")
-            concept_payment_id = item.get("cat_concept_payment_id")
+            formapago_id = item.get("cat_formapago_sat")
+            concept_payment_id = item.get("cat_concept_payment")
 
             payment = payments_map.get(payment_id)
             identified_payment = identified_payments_map.get(payment_id)
