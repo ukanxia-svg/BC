@@ -2,7 +2,7 @@ import boto3
 import botocore
 
 from domain.exceptions.invalid_parameter import InvalidParameterException
-from infrastructure.utils.dynamo import DynamoItem, DynamoUpdateExpression
+from infrastructure.utils.dynamo import DynamoItem, DynamoScanExpression, DynamoUpdateExpression
 
 class DynamoService():
     
@@ -59,3 +59,26 @@ class DynamoService():
                     raise InvalidParameterException('Conditional check failed')
                 case _:
                     raise e
+    
+    def scan(self, table_name, scan_expression: DynamoScanExpression, limit=10, exclusive_start_key=None):
+        serialized = scan_expression.get_serialized_expression()
+        
+        kwargs = {
+            "TableName": table_name,
+            "Limit": limit,
+            **serialized
+        }
+
+        if exclusive_start_key:
+            kwargs["ExclusiveStartKey"] = exclusive_start_key
+            
+        response = self.client.scan(**kwargs)
+        
+        result = {
+            "items": [DynamoItem.to_dict(item) for item in response.get("Items", [])],
+        }
+        
+        if "LastEvaluatedKey" in response:
+            result["cursor"] = DynamoItem.to_dict(response["LastEvaluatedKey"])
+        
+        return result
