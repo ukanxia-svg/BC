@@ -497,8 +497,12 @@ class BankDepositRepository:
                     BankDeposit.bank_deposit_id == origin_payment["id"]
                 ).first()
 
+                original_payment = self.session_manager.session.query(Payment).filter(
+                    Payment.bank_deposit_id == origin_payment["id"]
+                ).first()
+
                 if original_origin_payment is None:
-                    return {"error": "BankDeposit not found"}
+                    return {"error": "Payment data not found"}
 
                 original_origin_payment.object_status_id = origin_payment_object_status_id
                 original_origin_payment.updated_at = pendulum.now(TZ)
@@ -507,6 +511,42 @@ class BankDepositRepository:
                 origin_total_amount = origin_payment.get("total_amount") or 0
 
                 payment_data = []
+
+                if(round(origin_total_amount, 2) > 0):
+                    new_origin_payment = {
+                        "bank_deposit_id": uuid7(),
+                        "bank_account": origin_payment.get("bank_account", None),
+                        "bank_deposit_date": origin_payment.get("bank_deposit_date", None),
+                        "bank_link": origin_payment.get("bank_link", None),
+                        "cat_banking_institution_id": origin_payment.get("cat_banking_institution_id", None),
+                        "cat_banking_institution_name": origin_payment.get("cat_banking_institution_name", None),
+                        "cat_formapago_sat_id": origin_payment.get("cat_formapago_sat_id", None),
+                        "cat_moneda_sat_id": origin_payment.get("cat_moneda_sat_id", None),
+                        "cat_moneda_sat_name": origin_payment.get("cat_moneda_sat_name", None),
+                        "company_id": origin_payment.get("company_id", None),
+                        "concept": origin_payment.get("concept", None),
+                        "customer_id": origin_payment.get("customer_id", None),
+                        "customers_reference_key": origin_payment.get("customers_reference_key", None),
+                        "exchange_type": origin_payment.get("exchange_type", 0),
+                        "object_status_id": new_payment_object_status_id,
+                        "reference_bankfeed": origin_payment.get("reference_bankfeed", None),
+                        "serial_number": origin_payment.get("serial_number", None),
+                        "subsidiary_id": origin_payment.get("subsidiary_id", None),
+                        "sucursal": origin_payment.get("sucursal", None),
+                        "created_at": pendulum.now(TZ),
+                        "created_by": kwargs.get("email", ""),
+                        "updated_at": pendulum.now(TZ),
+                        "updated_by": kwargs.get("email", ""),
+                        "total_amount": origin_total_amount,
+                        "date_association": pendulum.now(TZ),
+                        "company_id_origin": original_origin_payment.company_id,
+                        "subsidiary_id_origin": original_origin_payment.subsidiary_id,
+                        "bank_deposit_id_origin": original_origin_payment.bank_deposit_id,
+                    }
+
+                    # self.session_manager.session.add(new_origin_payment)
+
+                    payment_data.append(new_origin_payment)
 
                 for payment in new_payments:
                     if(self.is_valid_bank_deposit(payment) != True):
@@ -551,41 +591,15 @@ class BankDepositRepository:
                     payment_data.append(new_payment)
 
                 self.session_manager.session.add(original_origin_payment)
+                
+                if original_payment is not None:
+                    original_payment.object_status_id = PagosCopan.TOTALMENTE_TRANSFERIDO.value
+                    original_payment.updated_at = pendulum.now(TZ)
+                    original_payment.updated_by = kwargs.get("email", "")
 
-                if(origin_total_amount > 0):
-                    new_origin_payment = BankDeposit(
-                        bank_deposit_id=uuid7(),
-                        bank_account=origin_payment.get("bank_account", None),
-                        bank_deposit_date=origin_payment.get("bank_deposit_date", None),
-                        bank_link=origin_payment.get("bank_link", None),
-                        cat_banking_institution_id=origin_payment.get("cat_banking_institution_id", None),
-                        cat_banking_institution_name=origin_payment.get("cat_banking_institution_name", None),
-                        cat_formapago_sat_id=origin_payment.get("cat_formapago_sat_id", None),
-                        cat_moneda_sat_id=origin_payment.get("cat_moneda_sat_id", None),
-                        cat_moneda_sat_name=origin_payment.get("cat_moneda_sat_name", None),
-                        company_id=origin_payment.get("company_id", None),
-                        concept=origin_payment.get("concept", None),
-                        customer_id=origin_payment.get("customer_id", None),
-                        customers_reference_key=origin_payment.get("customers_reference_key", None),
-                        exchange_type=origin_payment.get("exchange_type", 0),
-                        object_status_id=new_payment_object_status_id,
-                        reference_bankfeed=origin_payment.get("reference_bankfeed", None),
-                        serial_number=origin_payment.get("serial_number", None),
-                        subsidiary_id=origin_payment.get("subsidiary_id", None),
-                        sucursal=origin_payment.get("sucursal", None),
-                        created_at=pendulum.now(TZ),
-                        created_by=kwargs.get("email", ""),
-                        updated_at=pendulum.now(TZ),
-                        updated_by=kwargs.get("email", ""),
-                        total_amount=origin_total_amount,
-                        company_id_origin=original_origin_payment.company_id,
-                        subsidiary_id_origin=original_origin_payment.subsidiary_id,
-                        bank_deposit_id_origin=original_origin_payment.bank_deposit_id,
-                    )
+                    self.session_manager.session.add(original_payment)
 
-                    self.session_manager.session.add(new_origin_payment)
-
-                    logger.info("Bank_deposit updated correctly and set array payment")
+                logger.info("Bank_deposit updated correctly and set array payment")
 
             return payment_data
 

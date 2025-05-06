@@ -169,25 +169,29 @@ def payment_create_in(information, context):
 
         usuario = context["email"]
 
-        _total_amount = Decimal(data_payment.subtotal_amount) + Decimal(
+        subtotal_amount = Decimal(data_payment.subtotal_amount)
+        _total_amount = subtotal_amount + Decimal(
             data_payment.tax_amount
         )
 
-        tax = CatTaxesRepository(session_manager).get_cat_taxes(data_payment.cat_tax_id)
-        _subtotal_amount = _total_amount / (1 + Decimal(tax.tax_number))
-        subtotal_amount = round(_subtotal_amount, 2)
+        tax_amount = 0
+        if getattr(data_payment, "cat_tax_id", ""):
+            tax = CatTaxesRepository(session_manager).get_cat_taxes(data_payment.cat_tax_id)
+            _subtotal_amount = _total_amount / (1 + Decimal(tax.tax_number))
+            subtotal_amount = round(_subtotal_amount, 2)
 
-        _tax_amount = _total_amount - Decimal(data_payment.subtotal_amount)
-        tax_amount = round(_tax_amount, 2)
+            _tax_amount = _total_amount - Decimal(data_payment.subtotal_amount)
+            tax_amount = round(_tax_amount, 2)
 
         data_payment.total_amount = round(_total_amount, 2)
-        data_payment.subtotal_amount = subtotal_amount
+        data_payment.subtotal_amount = round(subtotal_amount, 2)
         data_payment.tax_amount = tax_amount
         data_payment.balance = data_payment.total_amount
 
         data_payment.object_status_id = Pagos.CREADO_COPAN.value
-        data_payment.subsidiary_id = (
-            context["subsidiary"] or Subsidiaries.NACIONAL.value
+        subsidiary_id = context["subsidiary"] or Subsidiaries.NACIONAL.value
+        data_payment.subsidiary_id = ( 
+            getattr(data_payment, "subsidiary_id", None) or subsidiary_id
         )
         data_payment.created_by = usuario
         data_payment.updated_by = usuario
@@ -3490,7 +3494,7 @@ def build_payment_data(context, bank_deposit):
             payment = {}
             payment_id = str(uuid7())
             date_association = data.get("date_association", None)
-            payment_date = date_association.strftime("%Y-%m-%dT%H:%M:%S.%f%z")
+            payment_date = date_association.strftime("%Y-%m-%dT%H:%M:%S.%f%z") if date_association else None
             payment = {
                 "payment_id": payment_id,
                 "customer_id": data.get("customer_id", None),
@@ -3498,7 +3502,7 @@ def build_payment_data(context, bank_deposit):
                 "company_id": data.get("company_id", None),
                 "total_amount": data.get("total_amount", "0"),
                 "subtotal_amount": data.get("total_amount", "0"),
-                "cat_tax_id": Taxes.SIN_IVA.value,
+                "cat_tax_id": None,
                 "tax_amount": "0",
                 "financial_expense": "0",
                 "retention": "0",
