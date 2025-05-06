@@ -1,3 +1,9 @@
+## 0.156.3 (2025-05-06)
+
+### Fix
+
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se corrige la parte de la propuesta para la diferencia de montos
+
 ## 0.156.2 (2025-05-06)
 
 ### Fix
