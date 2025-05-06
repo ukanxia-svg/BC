@@ -69,14 +69,6 @@ class InvoiceBuilder:
                 )
             
         return self
-    
-    #def with_cuenta_tercero(self):
-    #    payload = self.aggregate.data.get("invoice_cuenta_terceros")
-    #    if payload:
-	#		self.aggregate.cuenta_tercero = InvoiceClassification(**payload)
-	#		# self.aggregate.invoice.classification_id = payload["invoice_classification_id"]
-        
-    #    return self
 		
     
     def with_addendas(self):
