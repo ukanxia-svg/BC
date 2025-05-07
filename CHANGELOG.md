@@ -1,3 +1,9 @@
+## 0.156.5 (2025-05-07)
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se corrige problema al cargar archivo de excel
+
 ## 0.156.4 (2025-05-06)
 
 ### Fix
