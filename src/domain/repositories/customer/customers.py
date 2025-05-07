@@ -1011,6 +1011,21 @@ class CustomerRepository:
         )
         result = self.session_manager.session.execute(query).scalar()
         return result
+    
+    def get_customers_for_external_payments(self, filter, limit = 10):
+        query = select(Customers)
+        
+        for key, value in filter.items():
+            column = getattr(Customers, key, None)
+            if not column:
+                continue
+            if isinstance(value, str):
+                query = query.where(column == value)
+                
+        query = query.limit(limit)
+        
+        return self.session_manager.session.execute(query).all()
+
 
 class CustomerNameRepository:
     def __init__(self, session_manager) -> None:
