@@ -31,11 +31,12 @@ class ConceptPaymentRepository(BaseRepository):
         return data
     
     def get_id_by_short_name(self, short_name: str):
-        result = self.session.execute(
-            select(ConceptPayment).where(ConceptPayment.short_name == short_name.strip().upper())
+        session = self.session_manager.session
+        return session.execute(
+            select(ConceptPayment.cat_concept_payment_id)
+            .where(ConceptPayment.short_name == short_name.strip().upper())
+            .limit(1)
         ).scalar_one_or_none()
-
-        return result.cat_concept_payment_id if result else None
 
 class BankLinkRepository(BaseRepository):
     def __init__(self, session_manager) -> None:
