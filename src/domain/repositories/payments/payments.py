@@ -2421,7 +2421,7 @@ class IdentifiedPaymentsRepository:
             .join(InvoiceFixData, Invoice.invoice_id == InvoiceFixData.invoice_id, isouter=True)
             .join(ObjectStatus, Payment.object_status_id == ObjectStatus.object_status_id)
             .join(CatStatus, ObjectStatus.cat_status_id == CatStatus.cat_status_id)         
-            .where(ObjectStatus.cat_object_id == CatObjects.PAYMENT.value) 
+            .where(ObjectStatus.cat_object_id == CatObjects.cat_object_id) 
             .where(Payment.object_status_id.in_(PAYMENT_STATUSES))
             .where(Payment.subsidiary_id == SUBSIDIARY_NACIONAL)
             .where(Invoice.subsidiary_id == SUBSIDIARY_NACIONAL)
