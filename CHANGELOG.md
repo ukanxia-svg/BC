@@ -1,3 +1,11 @@
+## 0.156.7 (2025-05-08)
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se quitan algunos comentarios
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se corrige la propusta de portal de pagos
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se corrige la insercion de forma de pago y concepto de pago
+
 ## 0.156.6 (2025-05-08)
 
 ### Fix
