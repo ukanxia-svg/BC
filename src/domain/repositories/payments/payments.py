@@ -2139,16 +2139,16 @@ class IdentifiedPaymentsRepository:
         identified_payments_list = identified_payments_data.get("identified_payments") or identified_payments_data.get("idenfied_payments", [])
 
         for payment_data in identified_payments_list:
-            cat_forma_pago_uuid = None
-            if payment_data.get("cat_formapago_sat"):
+            cat_forma_pago_uuid = payment_data.get("cat_formapago_sat_id")
+            if not cat_forma_pago_uuid and payment_data.get("cat_formapago_sat"):
                 result = self.session.exec(
                     select(CatFormaPagoSat.cat_formapago_sat_id)
                     .where(CatFormaPagoSat.short_name == payment_data["cat_formapago_sat"])
                 ).first()
                 cat_forma_pago_uuid = result if result else None
 
-            concept_payment_uuid = None
-            if payment_data.get("cat_concept_payment"):
+            concept_payment_uuid = payment_data.get("cat_concept_payment_id")
+            if not concept_payment_uuid and payment_data.get("cat_concept_payment"):
                 result = self.session.exec(
                     select(ConceptPayment.cat_concept_payment_id)
                     .where(ConceptPayment.description == payment_data["cat_concept_payment"])
@@ -2391,6 +2391,7 @@ class IdentifiedPaymentsRepository:
                 Company.name.label("company_name"),
                 Payment.total_amount.label("payment_amount"),
                 Payment.cat_tax_id.label("payment_tax_id"),
+                CatStatus.name.label("payment_status_name"),
                 CatFormaPagoSat.short_name.label("forma_pago"),
                 ConceptPayment.description.label("concept_payment"),
                 CatMonedaSat.name.label("moneda"),
@@ -2408,7 +2409,7 @@ class IdentifiedPaymentsRepository:
                 Contract.short_name.label("contract_short_name"),
                 func.coalesce(subquery.as_scalar(), "N/A").label("moneda_invoice"),
             )
-            .join(Company, Payment.company_id == Company.company_id, isouter=True) 
+            .join(Company, Payment.company_id == Company.company_id, isouter=True)
             .join(CatFormaPagoSat, Payment.cat_formapago_sat_id == CatFormaPagoSat.cat_formapago_sat_id, isouter=True)
             .join(ConceptPayment, Payment.cat_concept_payment_id == ConceptPayment.cat_concept_payment_id, isouter=True)
             .join(CatMonedaSat, Payment.cat_moneda_sat_id == CatMonedaSat.cat_moneda_sat_id, isouter=True)
@@ -2418,6 +2419,9 @@ class IdentifiedPaymentsRepository:
             .join(ContractInvoice, ContractInvoice.invoice_id == Invoice.invoice_id, isouter=True)
             .join(Contract, Contract.contract_id == ContractInvoice.contract_id, isouter=True)
             .join(InvoiceFixData, Invoice.invoice_id == InvoiceFixData.invoice_id, isouter=True)
+            .join(ObjectStatus, Payment.object_status_id == ObjectStatus.object_status_id)  # 👈 relación
+            .join(CatStatus, ObjectStatus.cat_status_id == CatStatus.cat_status_id)         # 👈 trae el nombre
+            .where(ObjectStatus.cat_object_id == CatObjects.PAYMENT.value)  # 👈 asegúrate de que sea de tipo "Payment"
             .where(Payment.object_status_id.in_(PAYMENT_STATUSES))
             .where(Payment.subsidiary_id == SUBSIDIARY_NACIONAL)
             .where(Invoice.subsidiary_id == SUBSIDIARY_NACIONAL)

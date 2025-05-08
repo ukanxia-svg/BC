@@ -3061,6 +3061,7 @@ def generate_payment_invoice_proposal(data, context):
                                 "invoice_subtotal": float(invoice.invoice_subtotal or Decimal(0)),
                                 "invoice_tax_id": str(invoice.invoice_tax_id),
                                 "invoice_balance": float(invoice.invoice_balance or Decimal(0)),
+                                "payment_status_name": payment.payment_status_name,
                             })
 
                             invoice_used.add(invoice.invoice_id)
@@ -3381,6 +3382,7 @@ def generate_proposal_by_customer_invoice_payment(data, context):
                         "payment_amount": float(proposal.payment_amount or Decimal(0)),
                         "payment_tax_id": str(proposal.payment_tax_id),
                         "payment_balance": float(proposal.payment_balance or Decimal(0)),
+                        "payment_status_name": proposal.payment_status_name,
                         "invoices": [] if has_name else None
                     }
 
@@ -3455,6 +3457,7 @@ def generate_proposal_by_customer_invoice_payment(data, context):
                     "total_amount": float(payment["payment_amount"]),
                     "payment_date": payment["payment_date"],
                     "exchange_rate": 1.0,
+                    "payment_status_name": payment["payment_status_name"],
                     "invoices": []
                 }
 
