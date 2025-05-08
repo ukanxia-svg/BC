@@ -1,3 +1,9 @@
+## 0.156.8 (2025-05-08)
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se corrige problema para listar las propuestas en los pagos
+
 ## 0.156.7 (2025-05-08)
 
 ### Fix
