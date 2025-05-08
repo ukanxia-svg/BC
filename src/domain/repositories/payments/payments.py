@@ -2419,9 +2419,9 @@ class IdentifiedPaymentsRepository:
             .join(ContractInvoice, ContractInvoice.invoice_id == Invoice.invoice_id, isouter=True)
             .join(Contract, Contract.contract_id == ContractInvoice.contract_id, isouter=True)
             .join(InvoiceFixData, Invoice.invoice_id == InvoiceFixData.invoice_id, isouter=True)
-            .join(ObjectStatus, Payment.object_status_id == ObjectStatus.object_status_id)  # 👈 relación
-            .join(CatStatus, ObjectStatus.cat_status_id == CatStatus.cat_status_id)         # 👈 trae el nombre
-            .where(ObjectStatus.cat_object_id == CatObjects.PAYMENT.value)  # 👈 asegúrate de que sea de tipo "Payment"
+            .join(ObjectStatus, Payment.object_status_id == ObjectStatus.object_status_id)
+            .join(CatStatus, ObjectStatus.cat_status_id == CatStatus.cat_status_id)         
+            .where(ObjectStatus.cat_object_id == CatObjects.PAYMENT.value) 
             .where(Payment.object_status_id.in_(PAYMENT_STATUSES))
             .where(Payment.subsidiary_id == SUBSIDIARY_NACIONAL)
             .where(Invoice.subsidiary_id == SUBSIDIARY_NACIONAL)
