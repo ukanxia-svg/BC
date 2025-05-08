@@ -3,6 +3,7 @@ from decimal import Decimal
 import logging
 from result import Err, Ok
 from application.actions.custom_action import register_action
+from application.actions.payments.payments_action import filter_bank_deposit_fields
 from application.events_manager import DOMAIN_EVENTS
 from domain.repositories.customer.customers import CustomerRepository
 from domain.entities.payments.bank_deposit import BankDeposit
@@ -68,6 +69,9 @@ def create_bank_deposit_payment(data, context):
             partial_payment_data = {}
             
             if customer_id:
+
+                bank_deposit_dict = filter_bank_deposit_fields(bank_deposit.model_dump(mode="json"))
+
                 partial_payment_data = {
                     "payment": [
                         {
@@ -89,7 +93,8 @@ def create_bank_deposit_payment(data, context):
                             "customer_id": str(customer_id),
                             "cat_formapago_sat_id": str(payment.cat_formapago_sat_id),
                         }
-                    ]
+                    ],
+                    "bank_deposit": bank_deposit_dict
                 }
 
                 logger.info(f"Ejecutando partial_payment_create_in con: {partial_payment_data}")

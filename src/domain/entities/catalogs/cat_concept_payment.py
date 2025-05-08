@@ -16,3 +16,4 @@ class ConceptPayment(ModelBase, table=True):
     concept_key: Optional[float] = Field(default=None)
     object_status_id: Optional[uuid.UUID] = Field(default=None)
     with_tax: Optional[Decimal] = Field(default=None)
+    short_name: Optional[str] = Field(default=None)
