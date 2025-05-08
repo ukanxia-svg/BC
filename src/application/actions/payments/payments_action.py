@@ -70,6 +70,7 @@ from domain.repositories.payments.payments import (
     RelationshipPaymentInvoiceRepository,
 )
 from datetime import datetime
+from zoneinfo import ZoneInfo
 from domain.entities.payments.bank_deposit import BankDeposit
 from domain.entities.filter import FilterBilling, UpdateCustomer
 from domain.utils.replace_to_str import replace_to_str
@@ -2544,20 +2545,28 @@ def update_payments(data, context):
                     else 0
                 )
         
-        results = execute_action(
+        payments = execute_action(
             "update_payments", "update_payments", payments_to_update, context
         )
+
+        result = ""
+        if isinstance(payments, Ok) and not (isinstance(payments.value, dict) and bool(payments.value.get("error", ""))):
+            result = build_payment_data(context, payments.value)
+        else:
+            logger.error(f"\nError at create Bank_repository: {payments.value.get('error', '')}\n")
+            return Err(f"Problema con datos del pago: {payments.value.get('error', '')}")
+
         
         for payment in payments_to_update:
             payment["exchange_type"] = str(payment.get("exchange_type", ""))
             payment["operation_number"] = str(payment.get("operation_number", ""))
             payment["total_amount"] = str(payment.get("total_amount", ""))
         
-        logger.info(f"request_id: {context['request_id']} - sending response: {deep_type_to_string({'modified_payment': payments_to_update})}")
-
-        DOMAIN_EVENTS[context["event"]][0]["data"] = deep_type_to_string({'modified_payment': payments_to_update})
+        # logger.info(f"request_id: {context['request_id']} - sending response: {deep_type_to_string({'modified_payment': payments_to_update})}")
+        # DOMAIN_EVENTS[context["event"]][0]["data"] = deep_type_to_string({'modified_payment': payments_to_update})
     
-        return results
+        logger.info(f"\nrespuesta: {result}\n")
+        return result
     except Exception as e:
         logger.error(f"\nError at update_payments action: {str(e)}, data: {data}\n")
         return {"error": str(e)}
@@ -3518,3 +3527,88 @@ def filter_bank_deposit_fields(bank_deposit_dict):
         "rfc_receptor", "customer_integration_id"
     }
     return {k: str(v) if v is not None else "" for k, v in bank_deposit_dict.items() if k in valid_fields}
+
+def build_payment_data(context, bank_deposit):
+    results = []
+    logger.info("Sending data to event 'create-paymnet.in'")
+    
+    try:
+        for data in bank_deposit:
+            payment = {}
+            payment_id = str(uuid7())
+
+            bank_deposit_date = data.get("bank_deposit_date", None)
+            payment_date = None
+            if bank_deposit_date:
+                utc_time = datetime.fromisoformat(bank_deposit_date) 
+                local_time = utc_time.astimezone(ZoneInfo("America/Mexico_City"))
+                payment_date = local_time.strftime("%Y-%m-%dT%H:%M:%S.%f%z")[:-2]
+
+            total = Decimal(data.get("total_amount"))
+            subtotal_amount = total
+            tax_amount = 0
+            if data.get("cat_tax_id"):
+                with SessionManager() as session_manager:
+                    tax_repository = CatTaxesRepository(session_manager)
+                    tax = tax_repository.get_cat_taxes(data.get("cat_tax_id"))
+                    _subtotal_amount = total / (
+                        1 + Decimal(tax.tax_number)
+                    )
+                    subtotal_amount = round(_subtotal_amount, 2)
+                    _tax_amount = total - subtotal_amount
+                    tax_amount = round(_tax_amount, 2)
+
+            payment = {
+                "payment_id": payment_id,
+                "customer_id": data.get("customer_id", None),
+                "subsidiary_id": data.get("subsidiary_id", None),
+                "company_id": data.get("company_id", None),
+                "total_amount": data.get("total_amount", "0"),
+                "subtotal_amount": subtotal_amount,
+                "cat_tax_id": data.get("cat_tax_id", None),
+                "tax_amount": tax_amount,
+                "financial_expense": "0",
+                "retention": "0",
+                "bank_account": data.get("bank_account", ""),
+                "bank_link": data.get("bank_link", ""),
+                "serial_number": data.get("serial_number", ""),
+                "description": data.get("concept", ""),
+                "cat_formapago_sat_id": data.get("cat_formapago_sat_id", None),
+                "cat_banking_institution_id": data.get("cat_banking_institution_id", None),
+                "cat_moneda_sat_id": data.get("cat_moneda_sat_id", None),
+                "customers_reference_key": data.get("customers_reference_key", ""),
+                "reference_bankfeed": data.get("reference_bankfeed", ""),
+                "object_status_id": PagosCopan.CREADO.value,
+                "payment_date": payment_date,
+                "created_by": context.get("email", ""),
+                "created_at": pendulum.now(TZ),
+                "financial_expense_apply": data.get("financial_expense_apply", False),
+                "bank_deposit_id": data.get("bank_deposit_id", None),
+                "cat_concept_payment_id": data.get("cat_concept_payment_id", None),
+                "company_id_origin": data.get("company_id_origin", None),
+                "subsidiary_id_origin": data.get("subsidiary_id_origin", None),
+                "bank_deposit_id_origin": data.get("bank_deposit_id_origin", None),
+            }
+
+            logger.info(f" new payment: {json.dumps(payment, indent=4, default=str)}")
+
+            result = payment_create_in(payment, context)
+
+            if isinstance(result, Err):
+                logger.error(f"Error al crear pago para el payment_id {payment_id}")
+                result = Err("Problema al crear pago")
+            results.append(result)
+
+    except Exception as e:
+        msjError = (
+            "Error al crear el pago: "
+            + " Error: "
+            + str(e)
+        )
+        logger.error(msjError)
+        return Err(msjError)
+
+    if any(isinstance(res, Err) for res in results):
+        return Err("Uno o más pagos no pudieron ser creados correctamente")
+
+    return Ok("Pagos creados correctamente")
