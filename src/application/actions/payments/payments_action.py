@@ -3468,9 +3468,9 @@ def generate_proposal_by_customer_invoice_payment(data, context):
 
                 logger.debug(f"Ordenando facturas para el pago {payment['payment_id']} según criterio: {data.get('name')}")
                 if data["name"] == "Facturas de monto mayor a menor":
-                    sorted_invoices.sort(key=lambda x: float(x.get("invoice_amount", 0)), reverse=True)
+                    sorted_invoices.sort(key=lambda x: round(float(x.get("invoice_amount", 0)), 2), reverse=True)
                 elif data["name"] == "Facturas de monto menor a mayor":
-                    sorted_invoices.sort(key=lambda x: float(x.get("invoice_amount", 0)))
+                    sorted_invoices.sort(key=lambda x: round(float(x.get("invoice_amount", 0)), 2))
                 elif data["name"] == "Facturas de más antigua a más reciente":
                     sorted_invoices.sort(key=lambda x: x.get("date_invoice", "9999-12-31")) 
                 elif data["name"] == "Facturas de más reciente a más antigua":
