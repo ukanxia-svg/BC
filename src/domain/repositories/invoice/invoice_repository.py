@@ -24,6 +24,7 @@ from domain.entities.customers.customer_names import CustomerNames
 from domain.entities.invoice.flight_plan import FlightPlan
 from domain.utils.responses import PaginationTest
 from domain.utils.rounder import to_decimal_with_two_places
+from infrastructure.session_manager import SessionManager
 
 from ..base_repository import BaseRepository
 from domain.entities.filter import FilterBilling, FilterBillingCreditNotes
@@ -1708,7 +1709,32 @@ class InvoiceBalanceRepository:
 
         return paid_amount
 
+    def get_invoice_by_folio_customer(self, filters):
+        
+        if isinstance(self.session_manager, SessionManager):
+            session_manager = self.session_manager.session
+        else:
+            session_manager = self.session_manager
 
+        query =  (select(Invoices.invoice_id, 
+                         InvoiceFixData.formatted_folio,
+                         Invoices.total, 
+                         Invoices.date_invoice, 
+                         func.coalesce(Contract.short_name, 'S/C').label("contract_name"),
+                         func.coalesce(Invoices.balance, 0).label("balance"),
+                         Company.name.label("company_name"))
+            .join(InvoiceFixData, InvoiceFixData.invoice_id == Invoices.invoice_id)
+            .join(Company, Company.company_id == Invoices.company_id)
+            .join(ContractsInvoice, ContractsInvoice.invoice_id == Invoices.invoice_id, isouter=True)
+            .join(Contract, Contract.contract_id == ContractsInvoice.contract_id, isouter=True)
+            .where(and_(InvoiceFixData.formatted_folio == filters.get("folio"), 
+                        Invoices.customer_id == filters.get("customer_id")))
+            )
+                
+        data_invoice = session_manager.exec(query).all()
+
+        return data_invoice
+        
 
 
 

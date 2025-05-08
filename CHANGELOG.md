@@ -1,3 +1,30 @@
+## 0.156.7 (2025-05-08)
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se quitan algunos comentarios
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se corrige la propusta de portal de pagos
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se corrige la insercion de forma de pago y concepto de pago
+
+## 0.156.6 (2025-05-08)
+
+### Fix
+
+- **CU-86dwgrm5p_Paymet-batch-validations@SAMP**: Cambio version de protobus
+- **CU-86dwgrm5p_Paymet-batch-validations@SAMP**: Actualizacion validacion basica / regreso de info Pago, Factura
+
+## 0.156.5 (2025-05-07)
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se corrige problema al cargar archivo de excel
+
+## 0.156.4 (2025-05-06)
+
+### Fix
+
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se corrige en back el nombre de los filtros mal nombrados
+
 ## 0.156.3 (2025-05-06)
 
 ### Fix

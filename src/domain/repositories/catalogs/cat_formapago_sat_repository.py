@@ -6,8 +6,8 @@ class CatFormaPagoRepository:
         self.session = session_manager.session
 
     def get_id_by_short_name(self, short_name: str):
-        result = self.session.execute(
-            select(CatFormaPagoSat).where(CatFormaPagoSat.short_name == short_name.strip().upper())
+        return self.session.execute(
+            select(CatFormaPagoSat.cat_formapago_sat_id)
+            .where(CatFormaPagoSat.short_name == short_name.strip().upper())
+            .limit(1)
         ).scalar_one_or_none()
-
-        return result.cat_formapago_sat_id if result else None
