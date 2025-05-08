@@ -1,3 +1,10 @@
+## 0.156.6 (2025-05-08)
+
+### Fix
+
+- **CU-86dwgrm5p_Paymet-batch-validations@SAMP**: Cambio version de protobus
+- **CU-86dwgrm5p_Paymet-batch-validations@SAMP**: Actualizacion validacion basica / regreso de info Pago, Factura
+
 ## 0.156.5 (2025-05-07)
 
 ### Fix
