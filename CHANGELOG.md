@@ -1,3 +1,9 @@
+## 0.156.9 (2025-05-09)
+
+### Fix
+
+- correccion de redonde en balance de factura
+
 ## 0.156.8 (2025-05-08)
 
 ### Fix
