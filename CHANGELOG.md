@@ -1,3 +1,9 @@
+## 0.156.11 (2025-05-12)
+
+### Fix
+
+- se cambian los datos a string en la slida del worker para evitar problemas de precision
+
 ## 0.156.10 (2025-05-12)
 
 ### Fix
