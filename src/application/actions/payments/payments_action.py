@@ -2998,14 +2998,13 @@ def generate_payment_invoice_proposal(data, context):
 
         session = SessionManager().session
         with session.begin():
-            identified_payments = IdentifiedPaymentsRepository(session)
             filters = FilterBilling(**data)
-
             logger.debug(f"Filtros construidos: {filters}")
 
-            proposals = identified_payments.get_proposal_by_customer_invoice_payment(filters)
+            identified_payments = IdentifiedPaymentsRepository(session)
+            results = identified_payments.get_proposal_by_customer_invoice_payment(filters)
 
-            if not proposals:
+            if not results:
                 logger.warning("No se encontraron propuestas de pago.")
                 return Ok({
                     "total_results": 0,
@@ -3014,66 +3013,41 @@ def generate_payment_invoice_proposal(data, context):
                     "data": []
                 })
 
-            invoice_dict = defaultdict(list)
-            for invoice in proposals:
-                invoice_dict[invoice.invoice_tax_id].append(invoice)
-
-            logger.debug(f"Cantidad de facturas agrupadas por tax_id: {len(invoice_dict)}")
-
             proposal_data = []
-            invoice_used = set()
+            for row in results:
+                proposal_data.append({
+                    "payment_id": str(row.payment_id),
+                    "payment_date": row.payment_date.strftime("%Y-%m-%d"),
+                    "reference_bankfeed": row.reference_bankfeed,
+                    "financial_expense": float(row.financial_expense or 0),
+                    "customer_id": str(row.customer_id),
+                    "customer_short_name": row.customer_short_name,
+                    "customer_name": row.customer_name,
+                    "company_id": str(row.company_id),
+                    "payment_amount": float(row.payment_amount or 0),
+                    "payment_balance": float(row.payment_balance or 0),
+                    "payment_tax_id": str(row.payment_tax_id),
+                    "forma_pago": row.forma_pago,
+                    "concept_payment": row.concept_payment,
+                    "moneda": row.moneda,
+                    "moneda_short_name": row.moneda_short_name,
+                    "banking_institution": row.banking_institution,
+                    "invoice_id": str(row.invoice_id),
+                    "folio": row.folio,
+                    "date_invoice": row.date_invoice.strftime("%Y-%m-%d"),
+                    "invoice_amount": float(row.invoice_amount or 0),
+                    "invoice_subtotal": float(row.invoice_subtotal or 0),
+                    "invoice_tax_id": str(row.invoice_tax_id),
+                    "invoice_balance": float(row.invoice_balance or 0),
+                    "payment_status_name": row.payment_status_name,
+                    "invoice_status_name": row.invoice_status_name,
+                })
 
-            amount_init = Decimal(data.get("amount_init") or 0)
-            amount_end = Decimal(data.get("amount_end") or 0)
-
-            logger.info(f"Filtrando por rango de montos: amount_init={amount_init}, amount_end={amount_end}")
-
-            for payment in proposals:
-                if payment.payment_tax_id in invoice_dict:
-                    for invoice in invoice_dict[payment.payment_tax_id]:
-                        if invoice.invoice_id in invoice_used:
-                            logger.debug(f"Factura ya utilizada: {invoice.invoice_id}")
-                            continue
-
-                        if is_within_amount_range(payment.payment_amount, invoice.invoice_amount, amount_init, amount_end):
-                            logger.debug(f"Propuesta válida encontrada: Payment {payment.payment_id} con Invoice {invoice.invoice_id}")
-                            proposal_data.append({
-                                "payment_id": str(payment.payment_id),
-                                "payment_date": payment.payment_date.strftime("%Y-%m-%d"),
-                                "reference_bankfeed": payment.reference_bankfeed,
-                                "financial_expense": float(payment.financial_expense or 0),
-                                "customer_id": str(payment.customer_id),
-                                "customer_short_name": payment.customer_short_name,
-                                "customer_name": payment.customer_name,
-                                "company_id": str(payment.company_id),
-                                "payment_amount": float(payment.payment_amount or Decimal(0)),
-                                "payment_balance": float(payment.payment_balance or Decimal(0)),
-                                "payment_tax_id": str(payment.payment_tax_id),
-                                "forma_pago": payment.forma_pago,
-                                "concept_payment": payment.concept_payment,
-                                "moneda": payment.moneda,
-                                "moneda_short_name": payment.moneda_short_name,
-                                "banking_institution": payment.banking_institution,
-                                "invoice_id": str(invoice.invoice_id),
-                                "folio": invoice.folio,
-                                "date_invoice": invoice.date_invoice.strftime("%Y-%m-%d"),
-                                "invoice_amount": float(invoice.invoice_amount or Decimal(0)),
-                                "invoice_subtotal": float(invoice.invoice_subtotal or Decimal(0)),
-                                "invoice_tax_id": str(invoice.invoice_tax_id),
-                                "invoice_balance": float(invoice.invoice_balance or Decimal(0)),
-                                "payment_status_name": payment.payment_status_name,
-                            })
-
-                            invoice_used.add(invoice.invoice_id)
-                            break
-
-            page = filters.page
-            start_index = page * filters.max_rows
+            start_index = filters.page * filters.max_rows
             end_index = start_index + filters.max_rows
             paginated_data = proposal_data[start_index:end_index]
 
             logger.info(f"Se retornan {len(paginated_data)} resultados paginados de un total de {len(proposal_data)}.")
-
             return Ok({
                 "total_results": len(proposal_data),
                 "page": filters.page,
@@ -3397,7 +3371,8 @@ def generate_proposal_by_customer_invoice_payment(data, context):
                     "invoice_balance": float(proposal.invoice_balance or Decimal(0)),
                     "contract_id": str(proposal.contract_id) if proposal.contract_id else "",
                     "contract_short_name": proposal.contract_short_name or "",
-                    "moneda_invoice": proposal.moneda_invoice
+                    "moneda_invoice": proposal.moneda_invoice,
+                    "invoice_status_name": proposal.invoice_status_name,
                 }
 
                 invoice_entry["total_amount"] = invoice_entry.get("invoice_amount", 0.0)
