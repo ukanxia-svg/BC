@@ -1,3 +1,9 @@
+## 0.156.12 (2025-05-13)
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se actualiza el cambio para la diferencias de montos entre pago y facturas
+
 ## 0.156.11 (2025-05-12)
 
 ### Fix
