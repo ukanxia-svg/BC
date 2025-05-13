@@ -3372,6 +3372,7 @@ def generate_proposal_by_customer_invoice_payment(data, context):
                     "contract_id": str(proposal.contract_id) if proposal.contract_id else "",
                     "contract_short_name": proposal.contract_short_name or "",
                     "moneda_invoice": proposal.moneda_invoice,
+                    "moneda_invoice_short_name": proposal.moneda_invoice_short_name,
                     "invoice_status_name": proposal.invoice_status_name,
                 }
 

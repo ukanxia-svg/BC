@@ -2481,13 +2481,15 @@ class IdentifiedPaymentsRepository:
                 valid_results = [
                     row for row in valid_results
                     if row.moneda_short_name == row.moneda_invoice_short_name and
-                    amount_init <= abs(Decimal(row.payment_amount) - Decimal(row.invoice_amount)) <= amount_end
+                    amount_init <= abs(
+                        Decimal(str(row.payment_amount or 0)) - Decimal(str(row.invoice_amount or 0))
+                    ) <= amount_end
                 ]
             else:
                 valid_results = [
                     row for row in valid_results
                     if row.moneda_short_name == row.moneda_invoice_short_name and
-                    Decimal(row.payment_amount) == Decimal(row.invoice_amount)
+                    Decimal(str(row.payment_amount or 0)) == Decimal(str(row.invoice_amount or 0))
                 ]
 
         return valid_results
