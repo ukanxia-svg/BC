@@ -1,3 +1,9 @@
+## 0.156.13 (2025-05-13)
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se valida la consulta de montos tanto en 1/1 y 1/n
+
 ## 0.156.12 (2025-05-13)
 
 ### Fix
