@@ -1,3 +1,9 @@
+## 0.156.14 (2025-05-13)
+
+### Fix
+
+- val;idacion de metodo de pago con rfc extranjero y forma de pago 99
+
 ## 0.156.13 (2025-05-13)
 
 ### Fix
