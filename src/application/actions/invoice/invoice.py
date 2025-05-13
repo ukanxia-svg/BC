@@ -25,6 +25,7 @@ from domain.repositories.electronic_postmark.electronic_postmark import (
 from domain.repositories.flat_fees.flat_fee import FlatFeeRepository
 from domain.repositories.invoice.invoice_repository import (
     InvoiceRepository, InvoiceFixDataRepository)
+from infrastructure.repositories.Invoices.InvoiceRepository import InvoiceRepository as InvoiceRepositorySQL
 from domain.repositories.invoice.invoice_repository import FilteredInvoiceRepository
 from domain.repositories.invoice.cat_invoices_outer_id import CatInvoicesOuterIdRepository
 from domain.repositories.cfdis.cfdis import CFDIRepository
@@ -112,9 +113,11 @@ def invoice_created(data, context):
 
 def invoice_created_refactor(data, context):
     try:
-        use_case = CreateInvoiceUseCase()
-        result = use_case.execute(data, context)
-        return Ok(result) if not isinstance(result, Err) else result
+        with SessionManager() as session_manager:
+            repository = InvoiceRepositorySQL(session=session_manager.session)
+            use_case = CreateInvoiceUseCase(repository)
+            result = use_case.execute(data, context)
+            return Ok(result) if not isinstance(result, Err) else result
     except Exception as e:
         return Err(str(e))
 

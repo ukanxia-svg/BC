@@ -2,14 +2,15 @@ from sqlmodel import Session
 from application.builders.invoices.InvoiceBuilder import InvoiceBuilder
 from application.persisters.invoice_persister import InvoicePersister
 from application.services.orchestrators.invoice_director import InvoiceDirector
+from domain.ports.repositories.invoice_repository_port import InvoiceRepositoryPort
 from domain.repositories.GeneralRepository.GeneralRepository import GeneralRepository
 from domain.utils.constants import Subsidiaries
 from infrastructure.mock.config import BUILD_FLOW_CONFIG
 
 
 class CreateInvoiceUseCase:
-    def __init__(self):
-        self.repository = GeneralRepository(None, None)
+    def __init__(self, repository: InvoiceRepositoryPort):
+        self.repository = repository
 
     def execute(self, data: dict, context: dict):
         email = context["email"]
@@ -22,7 +23,7 @@ class CreateInvoiceUseCase:
                 invoice_data["email"] = email
                 
                 # 1. Crear el builder
-                builder = InvoiceBuilder(invoice_data)
+                builder = InvoiceBuilder(invoice_data, self.repository)
 
                 # 2. Obtener flujo de pasos según la subsidiaria
                 sections = BUILD_FLOW_CONFIG.get(subsidiary_id, [])

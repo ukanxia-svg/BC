@@ -3,7 +3,6 @@ from decimal import Decimal
 from typing import Optional
 import uuid
 
-from domain.entities2.Invoices.InvoiceCuentaTercerosEntity import InvoiceCuentaTerceros
 from domain.entities2.base_class.base_class import BaseClass
 
 @dataclass
@@ -33,5 +32,4 @@ class InvoiceDetails(BaseClass):
     local_tax_withheld: Optional[str] = None
     local_tax_transferred: Optional[str] = None
     iva_tax_number: Optional[str] = None
-    invoice_cuenta_terceros: Optional[InvoiceCuentaTerceros] = None
     decimals: str = '4'

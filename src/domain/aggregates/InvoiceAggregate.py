@@ -1,10 +1,13 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from decimal import Decimal
 from typing import List, Optional
 
+from domain.entities2.Invoices.AddendasEntity import RegistersAddendasHeaders, RegistersAddendasDetails
 from domain.entities2.Invoices.ContractInvoiceEntity import ContractInvoice
+from domain.entities2.Invoices.FlightPlanEntity import FlightPlan
 from domain.entities2.Invoices.GeneralPublicEntity import GeneralPublic
 from domain.entities2.Invoices.InvoiceClassificationEntity import InvoiceClassification
+from domain.entities2.Invoices.InvoiceCuentaTercerosEntity import InvoiceCuentaTerceros
 from domain.entities2.Invoices.InvoiceDetailsEntity import InvoiceDetails
 from domain.entities2.Invoices.InvoiceEntity import Invoices
 from domain.entities2.Invoices.InvoiceFixedDataEntity import InvoiceFixData
@@ -15,9 +18,13 @@ class InvoiceAggregate:
     invoice: Invoices
     fixed_data: InvoiceFixData
     details: List[InvoiceDetails]
-    classification: InvoiceClassification 
+    classification: InvoiceClassification
+    addendas_headers: List[RegistersAddendasHeaders] = field(default_factory=list)
+    addendas_details: List[RegistersAddendasDetails] = field(default_factory=list)
+    flight_fleet: List[FlightPlan] = field(default_factory=list)
     general_public: Optional[GeneralPublic] = None
     contracts: Optional[ContractInvoice] = None
+    invoice_cuenta_terceros: list[InvoiceCuentaTerceros] = field(default_factory=list)
     related_cfdis: Optional[list] = None
     addendas: Optional[list] = None
     flatfleet: Optional[dict] = None
@@ -35,3 +42,11 @@ class InvoiceAggregate:
     def calculate_invoice_iva(self):
         iva = sum(Decimal(d.iva_amount or "0.00") for d in self.details)
         self.invoice.iva_amount = str(iva.quantize(Decimal("0.01")))
+        
+    def calculate_invoice_ieps(self):
+        ieps = sum(Decimal(d.ieps_amount or "0.00") for d in self.details)
+        self.invoice.ieps_amount = str(ieps.quantize(Decimal("0.01")))
+        
+    def calculate_invoice_withheld(self):
+        retained = sum(Decimal(d.iva_amount_withheld or "0.00") for d in self.details)
+        self.invoice.iva_amount_withheld = str(retained.quantize(Decimal("0.01")))

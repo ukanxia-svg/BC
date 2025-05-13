@@ -1,4 +1,5 @@
 from dataclasses import dataclass, field
+from decimal import Decimal
 from typing import Optional
 import uuid
 
@@ -9,7 +10,7 @@ class ContractInvoice(BaseClass):
     contract_invoice_id: Optional[uuid.UUID] = field(default_factory=uuid.uuid4)
     invoice_id: Optional[uuid.UUID] = None
     contract_id: Optional[uuid.UUID] = None
-    percentage: Optional[int] = None
-    total_amount: Optional[float] = None
-    subtotal_amount: Optional[float] = None
+    percentage: Optional[Decimal] = None
+    total_amount: Optional[Decimal] = None
+    subtotal_amount: Optional[Decimal] = None
     object_status_id: Optional[uuid.UUID] = None

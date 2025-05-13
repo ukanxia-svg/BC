@@ -3,7 +3,10 @@ from datetime import datetime
 import inspect
 from typing import Optional
 
+from result import Err, Ok
+
 from domain.entities.base_entity import mexico_current_time
+from domain.utils.constants import ErrorCode
 
 @dataclass
 class BaseClass:
@@ -27,3 +30,11 @@ class BaseClass:
         allowed = inspect.signature(cls).parameters
         filtered = {k: v for k, v in data.items() if k in allowed}
         return cls(**filtered)
+    
+    def save(self, repository):
+        """Persistir la propia instancia en la base de datos."""
+        try:
+            repository.insert(self)
+            return Ok(f"{self.__class__.__name__} created successfully")
+        except Exception:
+            return Err(ErrorCode.EVENT_NOT_FOUND.value)

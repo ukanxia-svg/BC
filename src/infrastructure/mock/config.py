@@ -6,6 +6,7 @@ BUILD_FLOW_CONFIG = {
         "with_fixed_data",
         "with_details",
         "with_classification",
+        "with_contracts",
         "with_addendas",
 		"with_xml",
     ],
