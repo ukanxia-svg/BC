@@ -1,3 +1,15 @@
+## 0.156.14 (2025-05-13)
+
+### Fix
+
+- val;idacion de metodo de pago con rfc extranjero y forma de pago 99
+
+## 0.156.13 (2025-05-13)
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se valida la consulta de montos tanto en 1/1 y 1/n
+
 ## 0.156.12 (2025-05-13)
 
 ### Fix
