@@ -742,11 +742,11 @@ class PromissoryNoteRepository:
                             ),
                             "currency_short_name": result.currency_short_name,
                             "invoicing_type_name": result.invoicing_type_name,
-                            "subtotal": float(result.subtotal) if result.subtotal is not None else 0.0,
-                            "total": result.total,
-                            "balance": float(balance) if balance >= 0 else 0,
-                            "amount_relaited": float(promissory_note_related),
-                            "import_paiment": float(payed_amount),
+                            "subtotal": str(result.subtotal) if result.subtotal is not None else '0',
+                            "total": str(result.total) if result.total is not None else '0',
+                            "balance": str(balance) if balance >= 0 else '0',
+                            "amount_relaited": str(promissory_note_related) if promissory_note_related >= 0 else '0',
+                            "import_paiment": str(payed_amount) if payed_amount >= 0 else '0',
                         }
                     )
 
