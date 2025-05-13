@@ -2471,6 +2471,25 @@ class IdentifiedPaymentsRepository:
         raw_results = self.session.execute(proposal_query).fetchall()
         valid_results = [row for row in raw_results if row.invoice_id is not None]
 
+        amount_init = Decimal(filters.amount_init or 0)
+        amount_end = Decimal(filters.amount_end or 0)
+
+        amount_init = Decimal(filters.amount_init or 0)
+        amount_end = Decimal(filters.amount_end or 0)
+
+        if amount_end > amount_init:
+            valid_results = [
+                row for row in valid_results
+                if row.moneda_short_name == row.moneda_invoice and
+                amount_init <= abs(Decimal(row.payment_amount) - Decimal(row.invoice_amount)) <= amount_end
+            ]
+        else:
+            valid_results = [
+                row for row in valid_results
+                if row.moneda_short_name == row.moneda_invoice and
+                Decimal(row.payment_amount) == Decimal(row.invoice_amount)
+            ]
+
         return valid_results
     
     def get_complete_payment_invoice_mapping(self, payments_ids, invoices_folios):
