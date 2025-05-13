@@ -1,3 +1,9 @@
+## 0.156.15 (2025-05-13)
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se agrega una correccion en las decimales de la propouesta para pagos
+
 ## 0.156.14 (2025-05-13)
 
 ### Fix
