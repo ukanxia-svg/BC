@@ -6,7 +6,7 @@ from domain.entities2.strategies.interfaces.IContractStrategy import ContractAmo
 
 class ContractAmountCalculationStrategy(ContractAmountStrategy):
 	"""
-	Estrategia para calcular el monto del contrato (monto total).
+	Estrategia para calcular el total a facturar (monto total).
 	"""
 
 	def calculate(self, context:ContractInvoice) -> Decimal:

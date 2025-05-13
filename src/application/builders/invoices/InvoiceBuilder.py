@@ -7,6 +7,7 @@ from application.Mappers.HeaderMapper import map_to_header_xml
 from application.factories.TaxPipelineFactory import build_pipeline
 from domain.aggregates.InvoiceAggregate import InvoiceAggregate
 from domain.entities2.Invoices.AddendasEntity import RegistersAddendasDetails, RegistersAddendasHeaders
+from domain.entities2.Invoices.CFDIRelationshipEntity import CfdisRelationship
 from domain.entities2.Invoices.ContractInvoiceEntity import ContractInvoice
 from domain.entities2.Invoices.FlightPlanEntity import FlightPlan
 from domain.entities2.Invoices.GeneralPublicEntity import GeneralPublic
@@ -116,6 +117,16 @@ class InvoiceBuilder:
             addenda_header = RegistersAddendasHeaders.from_dict(item)
             addenda_header.created_by = self.email
             self.aggregate.addendas_headers.append(addenda_header)
+            
+        return self
+
+    def with_cfdi_relationship(self):
+        payload = self.aggregate.data.get("related_cfdis", [])
+        for item in payload:
+            cfdi_relationship = CfdisRelationship.from_dict(item)
+            cfdi_relationship.created_by = self.email
+            cfdi_relationship.document_id = self.invoice_id
+            self.aggregate.related_cfdis.append(cfdi_relationship)
             
         return self
 

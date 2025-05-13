@@ -3,6 +3,7 @@ from decimal import Decimal
 from typing import List, Optional
 
 from domain.entities2.Invoices.AddendasEntity import RegistersAddendasHeaders, RegistersAddendasDetails
+from domain.entities2.Invoices.CFDIRelationshipEntity import CfdisRelationship
 from domain.entities2.Invoices.ContractInvoiceEntity import ContractInvoice
 from domain.entities2.Invoices.FlightPlanEntity import FlightPlan
 from domain.entities2.Invoices.GeneralPublicEntity import GeneralPublic
@@ -21,13 +22,11 @@ class InvoiceAggregate:
     classification: InvoiceClassification
     addendas_headers: List[RegistersAddendasHeaders] = field(default_factory=list)
     addendas_details: List[RegistersAddendasDetails] = field(default_factory=list)
+    related_cfdis: List[CfdisRelationship] = field(default_factory=list)
     flight_fleet: List[FlightPlan] = field(default_factory=list)
-    general_public: Optional[GeneralPublic] = None
-    contracts: Optional[ContractInvoice] = None
+    contracts: List[ContractInvoice] = field(default_factory=list)
     invoice_cuenta_terceros: list[InvoiceCuentaTerceros] = field(default_factory=list)
-    related_cfdis: Optional[list] = None
-    addendas: Optional[list] = None
-    flatfleet: Optional[dict] = None
+    general_public: Optional[GeneralPublic] = None
     xml: Optional[XmlEntity] = None
     data: dict = None
     
