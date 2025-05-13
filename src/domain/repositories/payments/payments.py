@@ -2384,6 +2384,7 @@ class IdentifiedPaymentsRepository:
                 Contract.contract_id.label("contract_id"),
                 Contract.short_name.label("contract_short_name"),
                 CatMonedaSat.name.label("moneda_invoice"),
+                CatMonedaSat.short_name.label("moneda_invoice_short_name"),
                 CatStatus.name.label("invoice_status_name"),
             )
             .join(InvoiceFixData, Invoice.invoice_id == InvoiceFixData.invoice_id)
@@ -2438,6 +2439,7 @@ class IdentifiedPaymentsRepository:
                 invoice_alias.c.contract_id,
                 invoice_alias.c.contract_short_name,
                 invoice_alias.c.moneda_invoice,
+                invoice_alias.c.moneda_invoice_short_name,
                 invoice_alias.c.invoice_status_name,
             )
             .join(Company, Payment.company_id == Company.company_id)
@@ -2471,24 +2473,22 @@ class IdentifiedPaymentsRepository:
         raw_results = self.session.execute(proposal_query).fetchall()
         valid_results = [row for row in raw_results if row.invoice_id is not None]
 
-        amount_init = Decimal(filters.amount_init or 0)
-        amount_end = Decimal(filters.amount_end or 0)
+        if filters.amount_init is not None and filters.amount_end is not None:
+            amount_init = Decimal(str(filters.amount_init))
+            amount_end = Decimal(str(filters.amount_end))
 
-        amount_init = Decimal(filters.amount_init or 0)
-        amount_end = Decimal(filters.amount_end or 0)
-
-        if amount_end > amount_init:
-            valid_results = [
-                row for row in valid_results
-                if row.moneda_short_name == row.moneda_invoice and
-                amount_init <= abs(Decimal(row.payment_amount) - Decimal(row.invoice_amount)) <= amount_end
-            ]
-        else:
-            valid_results = [
-                row for row in valid_results
-                if row.moneda_short_name == row.moneda_invoice and
-                Decimal(row.payment_amount) == Decimal(row.invoice_amount)
-            ]
+            if amount_end > amount_init:
+                valid_results = [
+                    row for row in valid_results
+                    if row.moneda_short_name == row.moneda_invoice_short_name and
+                    amount_init <= abs(Decimal(row.payment_amount) - Decimal(row.invoice_amount)) <= amount_end
+                ]
+            else:
+                valid_results = [
+                    row for row in valid_results
+                    if row.moneda_short_name == row.moneda_invoice_short_name and
+                    Decimal(row.payment_amount) == Decimal(row.invoice_amount)
+                ]
 
         return valid_results
     
