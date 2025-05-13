@@ -1,3 +1,114 @@
+## 0.156.13 (2025-05-13)
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se valida la consulta de montos tanto en 1/1 y 1/n
+
+## 0.156.12 (2025-05-13)
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se actualiza el cambio para la diferencias de montos entre pago y facturas
+
+## 0.156.11 (2025-05-12)
+
+### Fix
+
+- se cambian los datos a string en la slida del worker para evitar problemas de precision
+
+## 0.156.10 (2025-05-12)
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se agra cambio para la parte de la consulta de la informaion para propuesta de pagos y facturas
+
+## 0.156.9 (2025-05-09)
+
+### Fix
+
+- correccion de redonde en balance de factura
+
+## 0.156.8 (2025-05-08)
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se corrige problema para listar las propuestas en los pagos
+
+## 0.156.7 (2025-05-08)
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se quitan algunos comentarios
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se corrige la propusta de portal de pagos
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se corrige la insercion de forma de pago y concepto de pago
+
+## 0.156.6 (2025-05-08)
+
+### Fix
+
+- **CU-86dwgrm5p_Paymet-batch-validations@SAMP**: Cambio version de protobus
+- **CU-86dwgrm5p_Paymet-batch-validations@SAMP**: Actualizacion validacion basica / regreso de info Pago, Factura
+
+## 0.156.5 (2025-05-07)
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se corrige problema al cargar archivo de excel
+
+## 0.156.4 (2025-05-06)
+
+### Fix
+
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se corrige en back el nombre de los filtros mal nombrados
+
+## 0.156.3 (2025-05-06)
+
+### Fix
+
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se corrige la parte de la propuesta para la diferencia de montos
+
+## 0.156.2 (2025-05-06)
+
+### Fix
+
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se cambia el dato de short_name del concepto de pago para la actualizacion
+
+## 0.156.1 (2025-05-05)
+
+### Fix
+
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se corrige la parte del mensaje de dominio de eventos de acountin
+
+## 0.156.0 (2025-05-05)
+
+### Feat
+
+- espacio
+
+### Fix
+
+- invoice_balance
+- decimal
+
+## 0.155.5 (2025-05-05)
+
+### Fix
+
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se agrega cambio para los mensajes de dominio de eventos
+
+## 0.155.4 (2025-05-02)
+
+### Fix
+
+- **CU-86dwgrm5p_Paymet-batch-validations@SAMP**: Nuevo metodo para validaciones generales pagos batch
+
+## 0.155.3 (2025-04-30)
+
+### Fix
+
+- Quitar campos de customer_integration
+- Quitar campos de customer_integration
+
 ## 0.155.2 (2025-04-30)
 
 ### Fix

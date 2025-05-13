@@ -16,6 +16,8 @@ from application.events_manager import DOMAIN_EVENTS
 from domain.entities.invoice.invoices import Invoices
 from domain.repositories.Contract.contract import ContractRepository
 from domain.repositories.base_repository import BaseRepository
+from domain.repositories.catalogs.cat_concept_payment_repository import ConceptPaymentRepository
+from domain.repositories.catalogs.cat_formapago_sat_repository import CatFormaPagoRepository
 from domain.repositories.customer.customer_integration import (
     CustomerIntegrationRepository,
 )
@@ -49,6 +51,7 @@ from domain.entities.promissory_note.promissory_notes import (
 from domain.utils.constants import DecimalsLimits
 from domain.utils.data_sanitization_utils import float_to_amount_string
 from domain.utils.rounder import round_up_totals
+from domain.utils.serialization import make_serializable
 from domain.utils.status_enums import (
     Facturas,
     FormaPago,
@@ -2850,6 +2853,9 @@ def create_identified_payments(data, context):
                 identified_payments = IdentifiedPaymentsRepository(session)
                 payments_repo = PaymentRepository(session)
                 customers_repo = CustomerRepository(session_manager)
+                banc_deposits_repo = BankDepositRepository(session_manager)
+                formapago_repo = CatFormaPagoRepository(session_manager)
+                concept_repo = ConceptPaymentRepository(session_manager)
 
                 identified_payments_list = data.get("identified_payments") or data.get("idenfied_payments", [])
                 logger.debug(f"Lista de pagos identificados recibida: {identified_payments_list}")
@@ -2876,6 +2882,17 @@ def create_identified_payments(data, context):
                     if not payment.get("cat_concept_payment"):
                         logger.warning("Falta el campo obligatorio 'cat_concept_payment'.")
                         return Err("El campo 'cat_concept_payment' es obligatorio.")
+
+                    cat_formapago_id = formapago_repo.get_id_by_short_name(payment.get("cat_formapago_sat"))
+                    if not cat_formapago_id:
+                        return Err(f"Forma de pago '{payment.get('cat_formapago_sat')}' no encontrada.")
+
+                    cat_concept_payment_id = concept_repo.get_id_by_short_name(payment.get("cat_concept_payment"))
+                    if not cat_concept_payment_id:
+                        return Err(f"Concepto de pago '{payment.get('cat_concept_payment')}' no encontrado.")
+
+                    payment["cat_formapago_sat_id"] = cat_formapago_id
+                    payment["cat_concept_payment_id"] = cat_concept_payment_id
 
                     payment["created_by"] = created_by
                     payment["updated_by"] = created_by
@@ -2926,30 +2943,32 @@ def create_identified_payments(data, context):
                         for payment_data in related:
                             payment = payments_repo.get_payment_id(payment_data["payment_id"])
                             customer_id = payment_data.get("customer_id") or payment.customer_id
+                            bank_deposit_obj = banc_deposits_repo.get_payment_id(payment.bank_deposit_id)
+
+                            payment_dict = {
+                                "payment_id": str(payment.payment_id),
+                                "total_amount": str(payment.total_amount),
+                                "subtotal_amount": str(payment.subtotal_amount),
+                                "tax_amount": str(payment.tax_amount),
+                                "financial_expense": str(payment.financial_expense),
+                                "cat_moneda_sat_id": str(payment.cat_moneda_sat_id),
+                                "bank_account": str(payment.bank_account),
+                                "bank_link": str(payment.bank_link),
+                                "cat_banking_institution_id": str(payment.cat_banking_institution_id),
+                                "reference_bankfeed": str(payment.reference_bankfeed),
+                                "serial_number": str(payment.serial_number),
+                                "payment_date": str(payment.payment_date),
+                                "description": str(payment.description),
+                                "bank_deposit_id": str(payment.bank_deposit_id),
+                                "cat_tax_id": str(payment.cat_tax_id),
+                                "customer_id": str(customer_id),
+                                "cat_formapago_sat_id": str(payment.cat_formapago_sat_id),
+                                "cat_concept_payment_id": str(payment.cat_concept_payment_id),
+                            }
 
                             partial_payment_data = {
-                                "payment": [
-                                    {
-                                        "payment_id": str(payment.payment_id),
-                                        "total_amount": str(payment.total_amount),
-                                        "subtotal_amount": str(payment.subtotal_amount),
-                                        "tax_amount": str(payment.tax_amount),
-                                        "financial_expense": str(payment.financial_expense),
-                                        "cat_moneda_sat_id": str(payment.cat_moneda_sat_id),
-                                        "bank_account": str(payment.bank_account),
-                                        "bank_link": str(payment.bank_link),
-                                        "cat_banking_institution_id": str(payment.cat_banking_institution_id),
-                                        "reference_bankfeed": str(payment.reference_bankfeed),
-                                        "serial_number": str(payment.serial_number),
-                                        "payment_date": str(payment.payment_date),
-                                        "description": str(payment.description),
-                                        "bank_deposit_id": str(payment.bank_deposit_id),
-                                        "cat_tax_id": str(payment.cat_tax_id),
-                                        "customer_id": str(customer_id),
-                                        "cat_formapago_sat_id": str(payment.cat_formapago_sat_id),
-                                        "cat_concept_payment_id": str(payment.cat_concept_payment_id),
-                                    }
-                                ]
+                                "payment": [payment_dict],
+                                "bank_deposit": filter_bank_deposit_fields(bank_deposit_obj.model_dump(mode="json")) if bank_deposit_obj else None
                             }
 
                             logger.info(f"Ejecutando partial_payment_create_in con: {partial_payment_data}")
@@ -2979,14 +2998,13 @@ def generate_payment_invoice_proposal(data, context):
 
         session = SessionManager().session
         with session.begin():
-            identified_payments = IdentifiedPaymentsRepository(session)
             filters = FilterBilling(**data)
-
             logger.debug(f"Filtros construidos: {filters}")
 
-            proposals = identified_payments.get_proposal_by_customer_invoice_payment(filters)
+            identified_payments = IdentifiedPaymentsRepository(session)
+            results = identified_payments.get_proposal_by_customer_invoice_payment(filters)
 
-            if not proposals:
+            if not results:
                 logger.warning("No se encontraron propuestas de pago.")
                 return Ok({
                     "total_results": 0,
@@ -2995,65 +3013,41 @@ def generate_payment_invoice_proposal(data, context):
                     "data": []
                 })
 
-            invoice_dict = defaultdict(list)
-            for invoice in proposals:
-                invoice_dict[invoice.invoice_tax_id].append(invoice)
-
-            logger.debug(f"Cantidad de facturas agrupadas por tax_id: {len(invoice_dict)}")
-
             proposal_data = []
-            invoice_used = set()
+            for row in results:
+                proposal_data.append({
+                    "payment_id": str(row.payment_id),
+                    "payment_date": row.payment_date.strftime("%Y-%m-%d"),
+                    "reference_bankfeed": row.reference_bankfeed,
+                    "financial_expense": float(row.financial_expense or 0),
+                    "customer_id": str(row.customer_id),
+                    "customer_short_name": row.customer_short_name,
+                    "customer_name": row.customer_name,
+                    "company_id": str(row.company_id),
+                    "payment_amount": float(row.payment_amount or 0),
+                    "payment_balance": float(row.payment_balance or 0),
+                    "payment_tax_id": str(row.payment_tax_id),
+                    "forma_pago": row.forma_pago,
+                    "concept_payment": row.concept_payment,
+                    "moneda": row.moneda,
+                    "moneda_short_name": row.moneda_short_name,
+                    "banking_institution": row.banking_institution,
+                    "invoice_id": str(row.invoice_id),
+                    "folio": row.folio,
+                    "date_invoice": row.date_invoice.strftime("%Y-%m-%d"),
+                    "invoice_amount": float(row.invoice_amount or 0),
+                    "invoice_subtotal": float(row.invoice_subtotal or 0),
+                    "invoice_tax_id": str(row.invoice_tax_id),
+                    "invoice_balance": float(row.invoice_balance or 0),
+                    "payment_status_name": row.payment_status_name,
+                    "invoice_status_name": row.invoice_status_name,
+                })
 
-            amount_init = Decimal(data.get("amount_init") or 0)
-            amount_end = Decimal(data.get("amount_end") or 0)
-
-            logger.info(f"Filtrando por rango de montos: amount_init={amount_init}, amount_end={amount_end}")
-
-            for payment in proposals:
-                if payment.payment_tax_id in invoice_dict:
-                    for invoice in invoice_dict[payment.payment_tax_id]:
-                        if invoice.invoice_id in invoice_used:
-                            logger.debug(f"Factura ya utilizada: {invoice.invoice_id}")
-                            continue
-
-                        if is_within_amount_range(payment.payment_amount, invoice.invoice_amount, amount_init, amount_end):
-                            logger.debug(f"Propuesta válida encontrada: Payment {payment.payment_id} con Invoice {invoice.invoice_id}")
-                            proposal_data.append({
-                                "payment_id": str(payment.payment_id),
-                                "payment_date": payment.payment_date.strftime("%Y-%m-%d"),
-                                "reference_bankfeed": payment.reference_bankfeed,
-                                "financial_expense": float(payment.financial_expense or 0),
-                                "customer_id": str(payment.customer_id),
-                                "customer_short_name": payment.customer_short_name,
-                                "customer_name": payment.customer_name,
-                                "company_id": str(payment.company_id),
-                                "payment_amount": float(payment.payment_amount or Decimal(0)),
-                                "payment_balance": float(payment.payment_balance or Decimal(0)),
-                                "payment_tax_id": str(payment.payment_tax_id),
-                                "forma_pago": payment.forma_pago,
-                                "concept_payment": payment.concept_payment,
-                                "moneda": payment.moneda,
-                                "moneda_short_name": payment.moneda_short_name,
-                                "banking_institution": payment.banking_institution,
-                                "invoice_id": str(invoice.invoice_id),
-                                "folio": invoice.folio,
-                                "date_invoice": invoice.date_invoice.strftime("%Y-%m-%d"),
-                                "invoice_amount": float(invoice.invoice_amount or Decimal(0)),
-                                "invoice_subtotal": float(invoice.invoice_subtotal or Decimal(0)),
-                                "invoice_tax_id": str(invoice.invoice_tax_id),
-                                "invoice_balance": float(invoice.invoice_balance or Decimal(0)),
-                            })
-
-                            invoice_used.add(invoice.invoice_id)
-                            break
-
-            page = filters.page
-            start_index = page * filters.max_rows
+            start_index = filters.page * filters.max_rows
             end_index = start_index + filters.max_rows
             paginated_data = proposal_data[start_index:end_index]
 
             logger.info(f"Se retornan {len(paginated_data)} resultados paginados de un total de {len(proposal_data)}.")
-
             return Ok({
                 "total_results": len(proposal_data),
                 "page": filters.page,
@@ -3362,6 +3356,7 @@ def generate_proposal_by_customer_invoice_payment(data, context):
                         "payment_amount": float(proposal.payment_amount or Decimal(0)),
                         "payment_tax_id": str(proposal.payment_tax_id),
                         "payment_balance": float(proposal.payment_balance or Decimal(0)),
+                        "payment_status_name": proposal.payment_status_name,
                         "invoices": [] if has_name else None
                     }
 
@@ -3376,7 +3371,8 @@ def generate_proposal_by_customer_invoice_payment(data, context):
                     "invoice_balance": float(proposal.invoice_balance or Decimal(0)),
                     "contract_id": str(proposal.contract_id) if proposal.contract_id else "",
                     "contract_short_name": proposal.contract_short_name or "",
-                    "moneda_invoice": proposal.moneda_invoice
+                    "moneda_invoice": proposal.moneda_invoice,
+                    "invoice_status_name": proposal.invoice_status_name,
                 }
 
                 invoice_entry["total_amount"] = invoice_entry.get("invoice_amount", 0.0)
@@ -3436,6 +3432,7 @@ def generate_proposal_by_customer_invoice_payment(data, context):
                     "total_amount": float(payment["payment_amount"]),
                     "payment_date": payment["payment_date"],
                     "exchange_rate": 1.0,
+                    "payment_status_name": payment["payment_status_name"],
                     "invoices": []
                 }
 
@@ -3446,9 +3443,9 @@ def generate_proposal_by_customer_invoice_payment(data, context):
 
                 logger.debug(f"Ordenando facturas para el pago {payment['payment_id']} según criterio: {data.get('name')}")
                 if data["name"] == "Facturas de monto mayor a menor":
-                    sorted_invoices.sort(key=lambda x: float(x.get("invoice_amount", 0)), reverse=True)
+                    sorted_invoices.sort(key=lambda x: round(float(x.get("invoice_amount", 0)), 2), reverse=True)
                 elif data["name"] == "Facturas de monto menor a mayor":
-                    sorted_invoices.sort(key=lambda x: float(x.get("invoice_amount", 0)))
+                    sorted_invoices.sort(key=lambda x: round(float(x.get("invoice_amount", 0)), 2))
                 elif data["name"] == "Facturas de más antigua a más reciente":
                     sorted_invoices.sort(key=lambda x: x.get("date_invoice", "9999-12-31")) 
                 elif data["name"] == "Facturas de más reciente a más antigua":
@@ -3492,6 +3489,7 @@ def update_cat_formapago_and_concept_payment_in_payments(data, context):
             session = session_manager.session
             with session.begin():
                 identified_payments_repo = IdentifiedPaymentsRepository(session)
+                banc_deposits_repo = BankDepositRepository(session_manager)
 
                 identified_payments_list = data.get("identified_payments", [])
                 logger.debug(f"Lista de datos recibida para actualizar: {identified_payments_list}")
@@ -3506,30 +3504,31 @@ def update_cat_formapago_and_concept_payment_in_payments(data, context):
 
                 for payment in updated_payments:
                     customer_id = payment.customer_id
+                    bank_deposit_obj = banc_deposits_repo.get_payment_id(payment.bank_deposit_id)
+
+                    payment_dict = {
+                        "payment_id": str(payment.payment_id),
+                        "total_amount": str(payment.total_amount),
+                        "subtotal_amount": str(payment.subtotal_amount),
+                        "tax_amount": str(payment.tax_amount),
+                        "financial_expense": str(payment.financial_expense),
+                        "cat_moneda_sat_id": str(payment.cat_moneda_sat_id),
+                        "bank_account": str(payment.bank_account),
+                        "bank_link": str(payment.bank_link),
+                        "cat_banking_institution_id": str(payment.cat_banking_institution_id),
+                        "reference_bankfeed": str(payment.reference_bankfeed),
+                        "serial_number": str(payment.serial_number),
+                        "payment_date": str(payment.payment_date),
+                        "description": str(payment.description),
+                        "cat_tax_id": str(payment.cat_tax_id),
+                        "customer_id": str(customer_id),
+                        "cat_formapago_sat_id": str(payment.cat_formapago_sat_id),
+                        "cat_concept_payment_id": str(payment.cat_concept_payment_id),
+                    }
 
                     partial_payment_data = {
-                        "payment": [
-                            {
-                                "payment_id": str(payment.payment_id),
-                                "total_amount": str(payment.total_amount),
-                                "subtotal_amount": str(payment.subtotal_amount),
-                                "tax_amount": str(payment.tax_amount),
-                                "financial_expense": str(payment.financial_expense),
-                                "cat_moneda_sat_id": str(payment.cat_moneda_sat_id),
-                                "bank_account": str(payment.bank_account),
-                                "bank_link": str(payment.bank_link),
-                                "cat_banking_institution_id": str(payment.cat_banking_institution_id),
-                                "reference_bankfeed": str(payment.reference_bankfeed),
-                                "serial_number": str(payment.serial_number),
-                                "payment_date": str(payment.payment_date),
-                                "description": str(payment.description),
-                                "bank_deposit_id": str(payment.bank_deposit_id),
-                                "cat_tax_id": str(payment.cat_tax_id),
-                                "customer_id": str(customer_id),
-                                "cat_formapago_sat_id": str(payment.cat_formapago_sat_id),
-                                "cat_concept_payment_id": str(payment.cat_concept_payment_id),
-                            }
-                        ]
+                        "payment": [payment_dict],
+                        "bank_deposit": filter_bank_deposit_fields(bank_deposit_obj.model_dump(mode="json")) if bank_deposit_obj else None
                     }
 
                     logger.info(f"Ejecutando partial_payment_create_in con: {partial_payment_data}")
@@ -3541,3 +3540,17 @@ def update_cat_formapago_and_concept_payment_in_payments(data, context):
     except Exception as e:
         logger.critical(f"Error crítico en update_cat_formapago_and_concept_payment_in_payments: {e}")
         return Err(str(e))
+
+
+def filter_bank_deposit_fields(bank_deposit_dict):
+    valid_fields = {
+        "bank_deposit_id", "bankfeed_payment_id", "cat_banking_institution_id",
+        "customer_id", "subsidiary_id", "company_id", "concept", "bank_account",
+        "bank_link", "bank_deposit_date", "serial_number", "cat_formapago_sat_id",
+        "total_amount", "cat_moneda_sat_id", "reference_bankfeed", "exchange_type",
+        "customers_reference_key", "object_status_id", "created_by", "created_at",
+        "updated_by", "updated_at", "payment_id", "operation_number", "banco_emisor",
+        "rfc_emisor", "banco_ordenante", "rfc_ordenante", "banco_receptor",
+        "rfc_receptor", "customer_integration_id"
+    }
+    return {k: str(v) if v is not None else "" for k, v in bank_deposit_dict.items() if k in valid_fields}

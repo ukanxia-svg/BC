@@ -724,30 +724,14 @@ class PromissoryNoteRepository:
 
             formatted_results = []
             for result in results:
-                credit_note = (
-                    float(result.related_amount_credit_note)
-                    if result.related_amount_credit_note is not None
-                    else 0.0
-                )
-                payment = (
-                    float(result.related_amount_payment)
-                    if result.related_amount_payment is not None
-                    else 0.0
-                )
-                promissory_note_related = (
-                    float(result.related_amount_promissory_note)
-                    if result.related_amount_promissory_note is not None
-                    else 0.0
-                )
-                subtotal = (
-                    float(result.subtotal) if result.subtotal is not None else 0.0
-                )
+                credit_note = Decimal(result.related_amount_credit_note or 0)
+                payment = Decimal(result.related_amount_payment or 0)
+                promissory_note_related = Decimal(result.related_amount_promissory_note or 0)
 
                 payed_amount = credit_note + payment
                 balance = payed_amount - promissory_note_related
 
-
-                if balance > 0:
+                if round(balance, 2) > Decimal('0'):
                     formatted_results.append(
                         {
                             "invoice_id": str(result.invoice_id),
@@ -758,11 +742,11 @@ class PromissoryNoteRepository:
                             ),
                             "currency_short_name": result.currency_short_name,
                             "invoicing_type_name": result.invoicing_type_name,
-                            "subtotal": subtotal,
-                            "total": result.total,
-                            "balance": balance if balance >= 0 else 0,
-                            "amount_relaited": promissory_note_related if promissory_note_related else 0,
-                            "import_paiment": payed_amount if payed_amount else 0,
+                            "subtotal": str(result.subtotal) if result.subtotal is not None else '0',
+                            "total": str(result.total) if result.total is not None else '0',
+                            "balance": str(balance) if balance >= 0 else '0',
+                            "amount_relaited": str(promissory_note_related) if promissory_note_related >= 0 else '0',
+                            "import_paiment": str(payed_amount) if payed_amount >= 0 else '0',
                         }
                     )
 
