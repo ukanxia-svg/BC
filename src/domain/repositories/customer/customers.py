@@ -1012,19 +1012,39 @@ class CustomerRepository:
         result = self.session_manager.session.execute(query).scalar()
         return result
     
-    def get_customers_for_external_payments(self, filter, limit = 10):
-        query = select(Customers)
-        
-        for key, value in filter.items():
-            column = getattr(Customers, key, None)
-            if not column:
+    def get_customers_for_external_payments(self, filters: List[dict], pagination: dict):
+        query = (
+            select(Customers)
+        )
+
+        for f in filters:
+            field = f.get("field")
+            op    = f.get("operator")
+            val   = f.get("value")
+            col = getattr(Customers, field, None)
+            if not col or val is None:
                 continue
-            if isinstance(value, str):
-                query = query.where(column == value)
-                
-        query = query.limit(limit)
-        
-        return self.session_manager.session.execute(query).all()
+
+            if op == "eq":
+                query = query.where(col == val)
+            elif op == "lk":
+                query = query.where(col.like(f"%{val}%"))
+
+        if pagination.get("max_rows"):
+            query = query.limit(pagination["max_rows"])
+            
+        if pagination.get("field_order"):
+            field_order = pagination["field_order"]
+            order = pagination.get("order", "asc")
+            col = getattr(Customers, field_order, None)
+            if col:
+                if order == "asc":
+                    query = query.order_by(col.asc())
+                else:
+                    query = query.order_by(col.desc())
+
+        rows = self.session_manager.session.exec(query).all()
+        return [r.to_dict() for r in rows]
 
 
 class CustomerNameRepository:

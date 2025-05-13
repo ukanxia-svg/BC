@@ -12,6 +12,7 @@ logger = logging.getLogger(__name__)
 
 def business_logic(data, context) -> dict:
     logger.debug(f"business_logic: {data}")
+    logger.debug(f"context: {context}")
     event = context.event
 
     data_entity = {}
