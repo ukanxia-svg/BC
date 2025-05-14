@@ -2408,6 +2408,13 @@ class IdentifiedPaymentsRepository:
 
         invoice_alias = aliased(invoice_subquery.subquery(), name="inv")
 
+        join_conditions = [
+            invoice_alias.c.company_id == Payment.company_id,
+            invoice_alias.c.invoice_tax_id == Payment.cat_tax_id
+        ]
+        if not customers_ids:
+            join_conditions.append(invoice_alias.c.customer_id == Payment.customer_id)
+
         proposal_query = (
             select(
                 Payment.payment_id,
