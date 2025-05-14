@@ -572,11 +572,7 @@ def invoice_promissory_note_notification(data, structure, session, event):
             new_structure.pop('name', None) 
             new_structure['notification_id'] = uuid7()
 
-            new_structure['content'] = [
-                {
-                    "value": html_mail
-                }
-            ]
+            new_structure['content'][0]['value']= html_mail
             del new_structure['content'][0]['key']
             
             new_structure = {'notification_data': replace_to_str(new_structure)}
