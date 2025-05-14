@@ -2978,10 +2978,15 @@ def create_identified_payments(data, context):
                     "status": OkMessage.SUCCESSFUL_OPERATION.name,
                     "inserted_count": len(to_insert),
                     "inserted_references": [p.get("reference") for p in to_insert],
+                    "inserted_payment_ids": [p.get("payment_id") for p in to_insert if p.get("payment_id")],
+                    
                     "already_related_count": len(already_related),
                     "already_related_references": [p.get("reference") for p in already_related],
+                    "already_related_payment_ids": [p.get("payment_id") for p in already_related if p.get("payment_id")],
+
                     "unmatched_count": len(unmatched),
-                    "unmatched_references": [p.get("reference") for p in unmatched]
+                    "unmatched_references": [p.get("reference") for p in unmatched],
+                    "unmatched_payment_ids": [p.get("payment_id") for p in unmatched if p.get("payment_id")]
                 }
 
                 logger.info(f"Proceso completado. Resumen: {response}")
