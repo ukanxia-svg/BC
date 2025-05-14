@@ -60,14 +60,16 @@ class DynamoService():
                 case _:
                     raise e
     
-    def scan(self, table_name, scan_expression: DynamoScanExpression, limit=10, exclusive_start_key=None):
+    def scan(self, table_name, scan_expression: DynamoScanExpression, limit, exclusive_start_key=None):
         serialized = scan_expression.get_serialized_expression()
-        
+                
         kwargs = {
             "TableName": table_name,
-            "Limit": limit,
             **serialized
         }
+        
+        if limit:
+            kwargs["Limit"] = limit
 
         if exclusive_start_key:
             kwargs["ExclusiveStartKey"] = exclusive_start_key
@@ -82,3 +84,41 @@ class DynamoService():
             result["cursor"] = DynamoItem.to_dict(response["LastEvaluatedKey"])
         
         return result
+
+    def query(self, table_name: str, key_condition_expression, filter_expression=None, limit: int = None, exclusive_start_key: dict = None ) -> dict:
+        kwargs = {
+            'TableName': table_name,
+            'KeyConditionExpression': key_condition_expression
+        }
+        
+        if filter_expression is not None:
+            kwargs['FilterExpression'] = filter_expression
+        
+        if limit is not None:
+            kwargs['Limit'] = limit
+        
+        if exclusive_start_key:
+            kwargs['ExclusiveStartKey'] = exclusive_start_key
+
+        response = self.client.query(**kwargs)
+        items = [DynamoItem.to_dict(it) for it in response.get('Items', [])]
+        result = {'items': items}
+        
+        if 'LastEvaluatedKey' in response:
+            result['cursor'] = DynamoItem.to_dict(response['LastEvaluatedKey'])
+        
+        return result
+    
+    def delete_item(self, table_name: str, key: dict) -> None:
+        if not key:
+            raise ValueError('Key is required')
+        
+        response = self.client.delete_item(
+            TableName=table_name,
+            Key=DynamoItem.from_dict(key)
+        )
+        
+        if response['ResponseMetadata']['HTTPStatusCode'] != 200:
+            raise Exception('Error deleting item in DynamoDB')
+        
+        return True
