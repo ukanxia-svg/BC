@@ -3,10 +3,9 @@ from result import Err, Ok
 from application.actions.custom_action import register_action
 from domain.repositories.customer.customers import CustomerRepository
 from domain.repositories.external.external_user_customers_repository import ExternalUserCustomersRepository
-from infrastructure.utils.context import convert_context_filters_to_dict, convert_context_pagination_to_dict
+from infrastructure.utils.context import convert_context_pagination_to_dict
 from infrastructure.session_manager import SessionManager
 from infrastructure.utils.pagination import create_pagination_dict
-
 
 @register_action("billing-collect.payments-ext-customers.list.in")
 def list_customers_for_external_payments(data, context):

@@ -1044,8 +1044,7 @@ class CustomerRepository:
                     query = query.order_by(col.asc())
                 else:
                     query = query.order_by(col.desc())
-                    
-        print("pagination", pagination.get("page"), pagination.get("max_rows"))
+
         if pagination.get("page"):
             page = pagination["page"]
             max_rows = pagination["max_rows"]
