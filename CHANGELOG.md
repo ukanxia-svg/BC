@@ -1,3 +1,77 @@
+## 0.157.0 (2025-05-14)
+
+### Feat
+
+- value
+- objeto del content
+- correo de aplicación de pago
+
+### Fix
+
+- espacio
+- espacio
+- find_by
+
+## 0.156.17 (2025-05-14)
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se agrega condicion en el filtrado por compañias para el caso 1/1
+
+## 0.156.16 (2025-05-14)
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se redondean los valores de las facturas
+
+## 0.156.15 (2025-05-13)
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se agrega una correccion en las decimales de la propouesta para pagos
+
+## 0.156.14 (2025-05-13)
+
+### Fix
+
+- val;idacion de metodo de pago con rfc extranjero y forma de pago 99
+
+## 0.156.13 (2025-05-13)
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se valida la consulta de montos tanto en 1/1 y 1/n
+
+## 0.156.12 (2025-05-13)
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se actualiza el cambio para la diferencias de montos entre pago y facturas
+
+## 0.156.11 (2025-05-12)
+
+### Fix
+
+- se cambian los datos a string en la slida del worker para evitar problemas de precision
+
+## 0.156.10 (2025-05-12)
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se agra cambio para la parte de la consulta de la informaion para propuesta de pagos y facturas
+
+## 0.156.9 (2025-05-09)
+
+### Fix
+
+- correccion de redonde en balance de factura
+
+## 0.156.8 (2025-05-08)
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se corrige problema para listar las propuestas en los pagos
+
 ## 0.156.7 (2025-05-08)
 
 ### Fix
