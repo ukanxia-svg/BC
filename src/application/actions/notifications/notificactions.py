@@ -106,7 +106,7 @@ def get_struct_config_notification(event, session):
         if isinstance(session, SessionManager):
             session = session.session
 
-        notification_event_results =  BaseRepository(NotificationEvent, session).search(event, 'event')
+        notification_event_results =  BaseRepository(NotificationEvent, session).find_by(event = event)
         if notification_event_results:
             for item_notification_event in notification_event_results:
                 notification_config_results = BaseRepository(NotificationConfig, session).get_by_id(item_notification_event.config_id, 'config_id')
