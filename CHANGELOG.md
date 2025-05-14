@@ -1,3 +1,9 @@
+## 0.156.16 (2025-05-14)
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se redondean los valores de las facturas
+
 ## 0.156.15 (2025-05-13)
 
 ### Fix
