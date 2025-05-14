@@ -1,3 +1,9 @@
+## 0.156.17 (2025-05-14)
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se agrega condicion en el filtrado por compañias para el caso 1/1
+
 ## 0.156.16 (2025-05-14)
 
 ### Fix
