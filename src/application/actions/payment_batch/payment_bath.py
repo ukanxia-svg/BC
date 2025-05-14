@@ -3,12 +3,29 @@ from decimal import Decimal, InvalidOperation
 import logging
 import re
 
+import pendulum
 from result import Err, Ok
 from application.actions.custom_action import register_action
+from domain.entities.catalogs.cat_banking_institutions import CatBankingInstitution
+from domain.entities.catalogs.cat_concept_payment import ConceptPayment
+from domain.entities.catalogs.cat_formapago_sat import CatFormaPagoSat
+from domain.entities.catalogs.cat_moneda_sat import CatMonedaSat
+from domain.entities.companies.company import Company
+from domain.entities.filter import FilterBilling
+from domain.entities.payments.bank_deposit import BankDeposit
+from domain.entities.payments.payments import Payment
+from domain.repositories.base_repository import BaseRepository
+from domain.repositories.catalogs.cat_concept_payment_repository import ConceptPaymentRepository
+from domain.repositories.companies.company import CompanyRepository
 from domain.repositories.customer.customers import CustomerRepository
 from domain.repositories.invoice.invoice_repository import InvoiceBalanceRepository
+from domain.repositories.payments.payments import BankDepositRepository, PaymentRepository
+from domain.utils.constants import TZ
 from domain.utils.response_message import ErrorMessage, OkMessage
+from domain.utils.status_enums import PagosCopan
 from infrastructure.session_manager import SessionManager
+from uuid_extensions import uuid7
+
 
 logger = logging.getLogger(__name__)
 
@@ -19,7 +36,7 @@ def payment_batch_validate(data, context):
     '''
     try:
         logger.info(f"# 1.- Datos de entrada payment_batch_validate: -> {data}")
-        logger.info(f"# Inicia el método de validación de Pagos Batch")
+        logger.debug(f"# Inicia el método de validación de Pagos Batch")
 
         _error = basic_validation(data)
         if basic_validation(data):
@@ -35,7 +52,8 @@ def payment_batch_validate(data, context):
 
         if payment_invoice_amount_total > payment_amount:
             logger.error(f"# Monto a relacionar excede el pago [Relación: {payment_invoice_amount_total} --> Pago: {payment_amount}]")
-            return Err(f"{[ErrorMessage.INCOM_AMOUNT_EXCEED_PAYMENT.value]}")
+            _error.append(ErrorMessage.INCOM_AMOUNT_EXCEED_PAYMENT.value)
+            return Err(str(_error))
 
         with SessionManager() as session_manager:
             customer_data = {"short_name": data["payment"]["client_name"], "rfc": data["payment"]["rfc"]}
@@ -43,6 +61,8 @@ def payment_batch_validate(data, context):
             customer_error, customer_info = validate_customer(customer_data, session_manager)
             if customer_error:
                 logger.error(f"# Error en la validación del cliente {customer_error}")
+                _error.append(customer_error)
+                return Err(str(_error))
             
             for item_invoice in data.get("payment_invoice"):
                 exist_invoice = exist_invoice_folio(item_invoice.get("formatted_folio"), 
@@ -59,17 +79,24 @@ def payment_batch_validate(data, context):
                         }
                     )
 
-                    company_name = exist_invoice[0].company_name
                 else:
                     invoices.append({
                         "formatted_folio": item_invoice.get("formatted_folio"),
                         "message": ErrorMessage.INVOICE_NO_FOUND.value}
                     )
+            
+            exist_company = validate_company (data["payment"]["rfc"], session_manager)
+            if isinstance(exist_company, str):
+                logger.error(f"# Error en la compañia: {exist_company}")
+                _error.append(exist_company)
+                return Err(str(exist_company))
+            
+
 
             result = {
                 "payment": {
                 "customer_name": customer_info[0].get("customer_name"),
-                "company_name": company_name
+                "company_name": exist_company.name
                 },
                 "invoice": invoices
             }
@@ -78,7 +105,108 @@ def payment_batch_validate(data, context):
     except Exception as e:
         logger.debug(f"# Error: {e}")
         return Err(e)
-    
+
+@register_action("billing-collect.payment-batch-application.in")
+def payment_batch_application(data, context):
+    try:
+        logger.info(f"#1. Inicia Aplicación Pagos batch: {data}")
+
+        _error = basic_validation(data)
+        if basic_validation(data):
+             logger.error(f"# Validación de Campos nulos: {_error}")
+             return Err(str(_error))
+
+
+        with SessionManager() as session_manager:
+            payment_repository = PaymentRepository(session_manager.session)
+
+            # Validación del Cliente 
+            '''
+            validar si existe el cliente
+            validar si el rfc pertenece al cliente
+            '''
+            customer_data = {"short_name": data["payment"]["client_name"], "rfc": data["payment"]["rfc"]}
+            error, customer = validate_customer(customer_data, session_manager)
+            if error:
+                logger.error(f"# Error del cliente: {e}")
+                return Err(e)
+            
+            company = validate_company(data["payment"]["rfc"], session_manager)
+            if isinstance(company, str):
+                return Err(ErrorMessage.RFC_INVALID.value)
+                        
+            # Validación del Pago
+            '''
+            Existe el Pago
+            Existe el Concepto
+            Existe la Moneda
+            Existe la Forma de Pago
+            '''
+            filters = FilterBilling(customer_id=customer[0].get("customer_id"), 
+                                    date_init=data["payment"]["payment_date"], 
+                                    reference_bankfeed=data["payment"]["reference"],
+                                    company_id=company.company_id)
+            
+            payment_data =  payment_repository.get_payment_list(filters)
+            if payment_data.get("records"):
+                logger.error(f"# El pago con Referencia: {data['payment']['reference']} ya existe")
+                return Err(ErrorMessage.EXIST_COINCIDENCE_PAYMENT_IN_PAYMENT_SAP.value)
+            else: 
+                '''Se genera las validaciones y objetos para el nuevo pago'''
+                new_payment = validate_payment(data["payment"], session_manager)
+                if isinstance(new_payment, list):
+                    logger.error(f"# Errores en datos del Pago: {new_payment}")
+                    return Err(str(new_payment))
+                
+                '''       
+                    subsidiary_id: Optional[uuid.UUID] = Field(default=None) se obtiene de la factura
+                '''                
+                new_payment["created_by"] = new_payment["created_by"] = context["email"]
+                new_payment["created_at"] = new_payment["updated_at"] = pendulum.now(TZ)                
+                new_payment["concept"] = new_payment["description"] = data["payment"]["description"]
+                new_payment["bank_deposit_date"] = new_payment["payment_date"] = data["payment"]["payment_date"]
+                new_payment["customer_id"] = customer[0].get("customer_id")
+                new_payment["company_id"] =  company.company_id
+                new_payment["bank_account"] = data["payment"]["bank_account"]
+                new_payment["bank_link"] = data["payment"]["bank_link"]
+                new_payment["serial_number"] = data["payment"]["serial_number"]
+                new_payment["total_amount"] = data["payment"]["amount"]
+                new_payment["reference_bankfeed"] = data["payment"]["reference"]
+                new_payment["financial_expense"] = data["payment"]["financial_expense"]
+
+                payment = create_payment(new_payment, session_manager)
+            
+            # Validación de la Factura
+            '''
+            Existe la factura
+            Parcialidad No
+                La factura es el mismo Cliente
+            Parcialidad Si
+                Validar si el Cliente comparte el RFC 
+            '''
+            invoices = [
+                result for item in data.get("payment_invoice", [])
+                if (result := exist_invoice_folio(
+                    item.get("formatted_folio"),
+                    customer[0].get("customer_id"),
+                    session_manager
+                ))
+            ]
+            if len(invoices) == len(data["payment_invoice"]):
+                ''' Validamos que las facturas pertenezcan al mismo cliente y compañia'''
+                validate_invoice(invoices, company.society, customer[0].get("customer_id"))
+            else: 
+                return Err(ErrorMessage.INVOICE_NO_FOUND.value)            
+
+
+
+            return Ok(ErrorMessage.PAYMENT_NO_FOUND.value)
+            
+
+    except Exception as e: 
+        logger.error(f"# Error en payment_batch_application: {e}")
+        return Err(e)    
+        
 def validate_decimal(value, field_name):
     '''
     Valida los datos de str a Decimal
@@ -137,9 +265,9 @@ def basic_validation(data):
             if error:
                 errores.append(error)
         elif field == "rfc":
-            if len(str(valor)) != 13:
-                logger.error(f"# El campo payment.rfc debe tener exactamente 13 caracteres")
-                errores.append(f"El campo payment.rfc debe tener exactamente 13 caracteres.")
+            if len(str(valor)) not in [12,13]:
+                logger.error(f"# El campo payment.rfc debe tener entre 12 y 13 caracteres")
+                errores.append(f"El campo payment.rfc debe tener entre 12 y 13 caracteres.")
             
 
     invoices = data.get("payment_invoice", [])
@@ -159,43 +287,6 @@ def basic_validation(data):
     if errores:
         return errores
     return []
-
-@register_action("billing-collect.payment-batch-application.in")
-def payment_batch_application(data, context):
-    try:
-        logger.info(f"# Inicia Aplicación Pagos batch: {data}")
-
-        # Validación del Cliente 
-        '''
-        validar si existe el cliente
-        validar si el rfc pertenece al cliente
-        '''
-        customer_data = {"short_name": data["payment"]["client_name"], "rfc": data["payment"]["rfc"]}
-        error, customer = validate_customer(customer_data)
-        if error:
-            logger.error(f"# Error del cliente: {e}")
-            return Err(e)
-        
-        # Validación del Pago
-        '''
-        Existe el Pago
-        Existe el Concepto
-        Existe la Moneda
-        Existe la Forma de Pago
-        Existe el Pago
-        '''
-
-        # Validación de la Factura
-        '''
-        Existe la factura
-        Parcialidad No
-            La factura es el mismo Cliente
-        Parcialidad Si
-            Validar si el Cliente comparte el RFC 
-        '''
-
-    except Exception as e: 
-        logger.error(f"# Error en payment_batch_application: {e}")
 
 def validate_customer(data, session_manager):
     '''
@@ -218,7 +309,6 @@ def validate_customer(data, session_manager):
         logger.error(f"# Error al validar el cliente: {e}")
         return e, None
     
-
 def exist_invoice_folio(folio, customer_id, session_manager):
     try:
         logger.debug(f"# Validación si existe la factura Folio: {folio}")
@@ -226,7 +316,123 @@ def exist_invoice_folio(folio, customer_id, session_manager):
 
         data_invoice = invoice_repository.get_invoice_by_folio_customer({"folio":folio, "customer_id": customer_id})
 
+        if not data_invoice:
+            return 
+
         return data_invoice
     except Exception as e:
-        logger.error(f"# ")
+        logger.error(f"# Error exist_invoice_folio: {e}")
         return e
+    
+def validate_payment(data, session_manager): 
+    '''
+        Existe el Concepto
+        Existe la Moneda
+        Existe la Forma de Pago
+        Existe el Banco
+    '''    
+    concept_payment_repository = BaseRepository(ConceptPayment, session_manager.session )
+    currency_repository =  BaseRepository(CatMonedaSat, session_manager.session)
+    forma_pago_repository =  BaseRepository(CatFormaPagoSat, session_manager.session)
+    banking_repository =  BaseRepository(CatBankingInstitution, session_manager.session)
+    new_payment = []
+    try:
+        concept_payment = concept_payment_repository.find_by(short_name=data.get("concept_name"))
+        if not concept_payment:
+            logger.error(f"# El Concepto de Pago: {data.get('concept_name')} no Existe")
+            new_payment.append(ErrorMessage.CONCEPT_PAYMENT_NOT_EXIST.value)
+        
+        moneda_sat =  currency_repository.find_by(short_name=data.get("moneda"))
+        if not moneda_sat:
+            logger.error(f"# La Clave de Moneda: {data.get('moneda')} no Existe")
+            new_payment.append(ErrorMessage.CURRENCY_NOT_EXIST.value) 
+        
+        forma_pago_sat =  forma_pago_repository.find_by(short_name=data.get("formapago"))
+        if not forma_pago_sat:
+            logger.error(f"# La Forma de Pago: {data.get('formapago')} no Existe")
+            new_payment.append(ErrorMessage.PAYMENT_METHOD_NOT_EXIST.value)  
+        
+        banking_institution =  banking_repository.find_by(name=data.get("institution_name"))
+        if not banking_institution:
+            logger.error(f"# La Institución Bancaria: {data.get('institution_name')} no Existe")
+            new_payment.append(ErrorMessage.BANK_INSTITUTION_NOT_EXIST.value) 
+
+        if new_payment:
+            return new_payment
+            
+        new_payment = {
+            "cat_concept_payment_id": str(concept_payment[0].cat_concept_payment_id),
+            "cat_moneda_sat_id": str(moneda_sat[0].cat_moneda_sat_id),
+            "cat_formapago_sat_id": str(forma_pago_sat[0].cat_formapago_sat_id),
+            "cat_banking_institution_id": str(banking_institution[0].cat_banking_institution_id)
+        }
+        
+        return new_payment
+    except Exception as e:
+        logger.error(f"# Error validate_payment: {e}")
+        return [e]
+
+def create_payment(data, session_manager):
+    try:        
+        logger.debug(f"# Creación del nuevo Pago")
+        payment_repository =  BankDepositRepository(session_manager)
+
+        bank_deposit = BankDeposit(**data)
+        bank_deposit.object_status_id = PagosCopan.ASOCIADO.value
+        bank_deposit.bank_deposit_id = uuid7()
+        # payment_repository.deposit_add(bank_deposit)
+
+        payment = Payment(**data)
+        payment.object_status_id = PagosCopan.SIN_APLICAR.value
+        payment.payment_id = uuid7()
+        payment.bank_deposit_id = bank_deposit.bank_deposit_id    
+        # payment_repository.deposit_add(payment)
+
+        return payment
+
+    except Exception as e:
+        logger.error(f"# Error al crear el Nuevo Pago {e}")
+        raise e
+    
+def validate_invoice(invoices, company_society, customer_id):
+    try:
+        logger.debug(f"# Validación en las facturas")
+        customers_diff, company_diff = zip(*set((item_invoice[0].society, str(item_invoice[0].customer_id)) for item_invoice in invoices))
+        customers_diff = list(customers_diff)
+        company_diff = list(company_diff)
+
+        if len(customers_diff) > 1:
+            logger.error(f"Las Facturas Son de Distintos Clientes")
+            return ErrorMessage.CUSTOMERS_DIFFERENT.value
+        elif customer_id != customers_diff[0]:
+            logger.error(f"# El cliente seleccionado no corresponde al de la factura")
+            return ErrorMessage.CUSTOMERS_DIFFERENT.value
+        
+        if len(company_diff) > 1:
+            logger.error(f"Las Facturas Son de Distintos Clientes")
+            return ErrorMessage.COMPANY_DIFFERENT.value 
+        elif company_society != company_diff[0]:
+            logger.error(f"Las Facturas Son de Distintos Clientes")
+            return ErrorMessage.COMPANY_DIFFERENT.value
+
+        return None
+
+
+    except Exception as e:
+        logger.error(f"# Error en validate_invoice: {e}")
+
+def validate_company(rfc, session_manager):
+    try:
+        logger.debug("# Inicia la validación de la compañia por RFC")
+        company_repository= CompanyRepository(Company, session_manager)
+        company = company_repository.find_by_rfc(rfc=rfc)
+
+        if company:
+            return company        
+        else:
+            return ErrorMessage.COMPANY_NOT_EXIST.value
+
+    except Exception as e:
+        logger.info(f"# Error validate_company: {e}")
+        return e
+    

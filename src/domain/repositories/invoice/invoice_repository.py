@@ -1722,7 +1722,10 @@ class InvoiceBalanceRepository:
                          Invoices.date_invoice, 
                          func.coalesce(Contract.short_name, 'S/C').label("contract_name"),
                          func.coalesce(Invoices.balance, 0).label("balance"),
-                         Company.name.label("company_name"))
+                         Company.name.label("company_name"),
+                         Invoices.company_id,
+                         Company.society,
+                         Invoices.customer_id)
             .join(InvoiceFixData, InvoiceFixData.invoice_id == Invoices.invoice_id)
             .join(Company, Company.company_id == Invoices.company_id)
             .join(ContractsInvoice, ContractsInvoice.invoice_id == Invoices.invoice_id, isouter=True)
