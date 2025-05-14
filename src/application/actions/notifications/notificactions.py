@@ -111,7 +111,7 @@ def get_struct_config_notification(event, session):
             for item_notification_event in notification_event_results:
                 notification_config_results = BaseRepository(NotificationConfig, session).get_by_id(item_notification_event.config_id, 'config_id')
                 if notification_config_results:
-                    template_content_result = BaseRepository(TemplateContent, session).search(notification_config_results.template_id, 'template_id')
+                    template_content_result = BaseRepository(TemplateContent, session).find_by(template_id = notification_config_results.template_id)
                     if template_content_result:
                         template_content =[]
                         for item_template_content_result in template_content_result:
