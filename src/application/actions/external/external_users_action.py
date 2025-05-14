@@ -1,6 +1,5 @@
-import json
-from google.protobuf.json_format import MessageToDict
 from result import Ok
+from distutils.util import strtobool
 
 from application.actions.custom_action import register_action
 from domain.repositories.external.external_users_repository import ExternalUsersRepository
@@ -19,6 +18,22 @@ def list_external_users(data, context):
             { "$contains": { "fields": ["email"], "value": data.get("search") } },
         ]
     }
+    
+    print("list_external_users_data", data)
+    
+    if "has_customers" in data:
+        raw = data["has_customers"]
+        if isinstance(raw, str):
+            try:
+                has_customers = bool(strtobool(raw))
+            except ValueError:
+                has_customers = False
+        else:
+            has_customers = bool(raw)
+        
+        filters["has_customers"] = has_customers
+        
+    print("list_external_users", filters)
         
     fields = [
         "full_name",
@@ -33,7 +48,7 @@ def list_external_users(data, context):
         "can_write",
         "can_read",
         "email",
-        "has_customer"
+        "has_customers"
     ]
     
     options = {}
@@ -60,38 +75,31 @@ def get_external_users_stats(data, context):
     
     filters = {}
     
-    if data.get("given_name") or data.get("family_name"):
-        filters["$or"] = []
-
-    if data.get("given_name"):
-        filters["$or"].append({
-            "$contains": {
-                "fields": ["given_name"],
-                "value": data["given_name"]
-            }
-        })
-
-    if data.get("family_name"):
-        filters["$or"].append({
-            "$contains": {
-                "fields": ["family_name"],
-                "value": data["family_name"]
-            }
-        })        
+    if data.get("search"):
+        filters = {
+            "$or": [
+                { "$contains": { "fields": ["given_name"], "value": data.get("search") } },
+                { "$contains": { "fields": ["family_name"], "value": data.get("search") } },
+                { "$contains": { "fields": ["full_name"], "value": data.get("search") } },
+                { "$contains": { "fields": ["email"], "value": data.get("search") } },
+            ]
+        }
         
     result = external_users_repository.scan(
         filters=filters,
-        projection_fields=["has_customer"],
+        projection_fields=["has_customers"],
         options={}
     )
 
-    stats = {"true": 0}
+    stats = {"withCustomers": 0, "withoutCustomers": 0}
     
     if result:
         stats["total"] = len(result["items"])
         
         for row in result["items"]:
-            key = str(row["has_customer"]).lower()
-            stats[key] = stats.get(key, 0) + 1
+            if row.get("has_customers"):
+                stats["withCustomers"] += 1
+            else:
+                stats["withoutCustomers"] += 1
 
     return Ok(stats)

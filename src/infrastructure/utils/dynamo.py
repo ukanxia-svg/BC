@@ -1,4 +1,6 @@
 from boto3.dynamodb.types import TypeDeserializer, TypeSerializer
+from typing import Any, Dict
+from boto3.dynamodb.conditions import Key
 from datetime import datetime
 from collections.abc import Sequence
 
@@ -219,3 +221,50 @@ class DynamoFilterBuilder:
             return tree if tree["$and"] else {}
 
         raise ValueError("Unsupported filter structure")
+
+class DynamoKeyConditionExpressionBuilder:
+    def __init__(self, key_conditions: Dict[str, Any]):
+        self.key_conditions = key_conditions
+
+    def build(self) -> dict:
+        """
+        Serialize key_conditions into DynamoDB KeyConditionExpression string and
+        attribute maps for low-level client.query.
+        """
+        serializer = TypeSerializer()
+        expression_attribute_names = {}
+        expression_attribute_values = {}
+        parts = []
+        for field, cond in self.key_conditions.items():
+            name_ph = f"#{field}"
+            value_ph = f":{field}"
+            expression_attribute_names[name_ph] = field
+            # support operator dict or direct equality
+            if isinstance(cond, dict):
+                op, v = next(iter(cond.items()))
+                op = op.lstrip("$")
+                if op == "eq":
+                    expression_attribute_values[value_ph] = serializer.serialize(v)
+                    parts.append(f"{name_ph} = {value_ph}")
+                elif op in ("bw", "begins_with"):
+                    expression_attribute_values[value_ph] = serializer.serialize(v)
+                    parts.append(f"begins_with({name_ph}, {value_ph})")
+                elif op == "gt":
+                    expression_attribute_values[value_ph] = serializer.serialize(v)
+                    parts.append(f"{name_ph} > {value_ph}")
+                elif op == "lt":
+                    expression_attribute_values[value_ph] = serializer.serialize(v)
+                    parts.append(f"{name_ph} < {value_ph}")
+                else:
+                    raise ValueError(f"Unsupported key operator: {op}")
+            else:
+                expression_attribute_values[value_ph] = serializer.serialize(cond)
+                parts.append(f"{name_ph} = {value_ph}")
+        if not parts:
+            raise ValueError("No key conditions provided")
+        key_condition_expression = " AND ".join(parts)
+        return {
+            "KeyConditionExpression": key_condition_expression,
+            "ExpressionAttributeNames": expression_attribute_names,
+            "ExpressionAttributeValues": expression_attribute_values
+        }

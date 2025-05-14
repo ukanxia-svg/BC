@@ -1,20 +1,18 @@
 from infrastructure.dynamo_service import DynamoService
-from infrastructure.utils.dynamo import DynamoScanExpression
-
 
 class ExternalUserCustomersRepository:
     def __init__(self):
         self.table_name = "user_customers"
         self.dynamo_service = DynamoService()
         
-    def find(self, filters: dict, projection_fields: list[str], options: dict = {}, cursor=None):
-        expression = DynamoScanExpression(filters, projection_fields)
-        
+    def find(self, key: dict, filter: dict, projection_fields: list[str], options: dict = {}):
         return self.dynamo_service.query(
             self.table_name,
-            expression,
+            key,
+            filter,
+            projection_fields,
             options.get("limit"),
-            cursor
+            options.get("cursor")
         )
         
     def create(self, data: dict):

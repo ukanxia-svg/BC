@@ -2,7 +2,7 @@ import boto3
 import botocore
 
 from domain.exceptions.invalid_parameter import InvalidParameterException
-from infrastructure.utils.dynamo import DynamoItem, DynamoScanExpression, DynamoUpdateExpression
+from infrastructure.utils.dynamo import DynamoItem, DynamoKeyConditionExpressionBuilder, DynamoScanExpression, DynamoUpdateExpression
 
 class DynamoService():
     
@@ -38,7 +38,6 @@ class DynamoService():
             raise e
                 
     def update_item(self, table_name, key, attributes):
-        print('update_item', key, attributes)
         try:
             serialized_expression = DynamoUpdateExpression(attributes).get_serialized_expression()
             response = self.client.update_item(
@@ -73,7 +72,7 @@ class DynamoService():
 
         if exclusive_start_key:
             kwargs["ExclusiveStartKey"] = exclusive_start_key
-            
+                        
         response = self.client.scan(**kwargs)
         
         result = {
@@ -85,29 +84,54 @@ class DynamoService():
         
         return result
 
-    def query(self, table_name: str, key_condition_expression, filter_expression=None, limit: int = None, exclusive_start_key: dict = None ) -> dict:
-        kwargs = {
-            'TableName': table_name,
-            'KeyConditionExpression': key_condition_expression
-        }
-        
-        if filter_expression is not None:
-            kwargs['FilterExpression'] = filter_expression
-        
-        if limit is not None:
-            kwargs['Limit'] = limit
-        
-        if exclusive_start_key:
-            kwargs['ExclusiveStartKey'] = exclusive_start_key
+    def query(
+        self,
+        table_name: str,
+        key: dict,
+        filter: dict = None,
+        projection_fields: list[str] = None,
+        limit: int = None,
+        exclusive_start_key = None
+    ) -> dict:
+        key_expr = DynamoKeyConditionExpressionBuilder(key).build()
 
-        response = self.client.query(**kwargs)
-        items = [DynamoItem.to_dict(it) for it in response.get('Items', [])]
-        result = {'items': items}
+        kwargs = {
+            "TableName": table_name,
+            "KeyConditionExpression": key_expr["KeyConditionExpression"],
+            "ExpressionAttributeNames": key_expr["ExpressionAttributeNames"],
+            "ExpressionAttributeValues": key_expr["ExpressionAttributeValues"],
+        }
+
+
+        if filter or projection_fields:
+            scan_expr = DynamoScanExpression(filter or {}, projection_fields or [])
+            serialized = scan_expr.get_serialized_expression()
+
+            if "FilterExpression" in serialized:
+                kwargs["FilterExpression"] = serialized["FilterExpression"]
+
+            kwargs["ExpressionAttributeNames"].update(serialized.get("ExpressionAttributeNames", {}))
+            kwargs["ExpressionAttributeValues"].update(serialized.get("ExpressionAttributeValues", {}))
+
+            if "ProjectionExpression" in serialized:
+                kwargs["ProjectionExpression"] = serialized["ProjectionExpression"]
+
+        if limit is not None:
+            kwargs["Limit"] = limit
+            
+        if exclusive_start_key:
+            kwargs["ExclusiveStartKey"] = exclusive_start_key
+
+        result = self.client.query(**kwargs)
         
-        if 'LastEvaluatedKey' in response:
-            result['cursor'] = DynamoItem.to_dict(response['LastEvaluatedKey'])
-        
-        return result
+        response = {
+            "items": [DynamoItem.to_dict(i) for i in result.get("Items", [])],
+        }
+                
+        if "LastEvaluatedKey" in result:
+            response["cursor"] = DynamoItem.to_dict(result["LastEvaluatedKey"])
+
+        return response
     
     def delete_item(self, table_name: str, key: dict) -> None:
         if not key:
