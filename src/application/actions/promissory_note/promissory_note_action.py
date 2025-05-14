@@ -14,6 +14,7 @@ from domain.repositories.catalogs.cat_tax_repository import CatTaxesRepository
 from domain.repositories.promissory_note.promissorynotes_repository import (
     InvoicePromissoryNoteRepository,
     PromissoryNoteRepository,
+    build_promissory_note_html
 )
 from domain.utils.constants import TZ
 from datetime import datetime
@@ -553,12 +554,30 @@ def invoice_promissory_note_notification(data, structure, session, event):
             new_structure = structure.copy() 
             data_promissory_notification = InvoicePromissoryNoteRepository(session).get_invoice_promissory_note_notification(id)
             
+            html_mail = build_promissory_note_html(
+                title="Resumen de Aplicación de pagare",
+                customer_name=data_promissory_notification.get("customer_name", "---"),
+                name=data_promissory_notification.get("name", "---"),
+                short_name=data_promissory_notification.get("short_name", "---"),
+                reference=data_promissory_notification.get("reference", "---"),
+                promissory_note_type=data_promissory_notification.get("promissory_note_type", "---"),
+                expiration_date=data_promissory_notification.get("expiration_date", "---"),
+                total_amount=data_promissory_notification.get("total_amount", "---"),
+                formatted_folio=data_promissory_notification.get("formatted_folio", "---"),
+                related_amount=data_promissory_notification.get("related_amount", "---"),
+                invoice_pro=data_promissory_notification.get("invoice_promissory_note_date", "---"),
+                user=data_promissory_notification.get("user", "---"),
+            )
+            
             new_structure.pop('name', None) 
             new_structure['notification_id'] = uuid7()
 
-            for item in new_structure.get('content', []): 
-                item['value'] = data_promissory_notification.get(item['key'], '---')
-                del item['key']
+            new_structure['content'] = [
+                {
+                    "template_content_id": "0196b739-8bfa-71b9-b757-058553c3ff94",
+                    "value": html_mail
+                }
+            ]
             
             new_structure = {'notification_data': replace_to_str(new_structure)}
             send_notification(new_structure, event)

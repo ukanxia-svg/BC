@@ -1175,3 +1175,124 @@ class InvoicePromissoryNoteRepository:
         invoice_promissory_note = self.session_manager.session.exec(query).all()
 
         return invoice_promissory_note
+    
+def build_promissory_note_html(
+        title: str,
+        customer_name: str,
+        name: str,
+        short_name: str,
+        reference: str,
+        promissory_note_type: str,
+        expiration_date: str,
+        total_amount: str,
+        formatted_folio: str,
+        related_amount: str,
+        invoice_pro: str,
+        user: str 
+    ) -> str:
+        return f"""
+        <!DOCTYPE html>
+        <html lang="es">
+            <head>
+                <meta charset="UTF-8">
+                <title>Resumen del Pago</title>
+                <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+                <style>
+                    body {{
+                        font-family: 'Poppins', sans-serif;
+                        margin: 0;
+                        padding: 0;
+                        background-color: #f9f9f9;
+                        color: #333;
+                    }}
+                    .container {{
+                        max-width: 900px;
+                        margin: 30px auto;
+                        background-color: #ffffff;
+                        border-radius: 8px;
+                        box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+                        overflow: hidden;
+                    }}
+                    .header {{
+                        background-color: #86D3FF;
+                        color: #000;
+                        padding: 20px;
+                        text-align: center;
+                        font-size: 20px;
+                        font-weight: bold;
+                    }}
+                    .table-container {{
+                        padding: 20px;
+                        text-align: center;
+                    }}
+                    table {{
+                        margin: 0 auto;
+                        text-align: left;
+                        border-collapse: collapse;
+                        min-width: 400px;
+                    }}
+                    td {{
+                        padding: 6px 12px;
+                        vertical-align: top;
+                    }}
+                    td.label {{
+                        font-weight: bold;
+                        text-align: right;
+                        white-space: nowrap;
+                        width: 180px; 
+                    }}
+                    td.value {{
+                        text-align: left;
+                    }}
+                    .footer {{
+                        font-size: 12px;
+                        color: #888;
+                        text-align: center;
+                        padding: 15px;
+                        background-color: #f1f1f1;
+                    }}
+                    hr {{
+                        border: 0;
+                        border-top: 1px solid #e0e0e0;
+                        margin: 20px 0;
+                    }}
+                </style>
+            </head>
+            <body>
+                <div class="container">
+                    <div class="header">{title}</div>
+
+                    <div class="table-container">
+                        <table>
+                            <tbody>
+                                <tr><td class="label">Razón Social:</td><td class="value">{customer_name}</td></tr>
+                                <tr><td class="label">Cliente:</td><td class="value">{name}</td></tr>
+                                <tr><td class="label">Contrato:</td><td class="value">{short_name}</td></tr>
+                                <tr><td class="label">Documento:</td><td class="value">{reference}</td></tr>
+                                <tr><td class="label">Tipo Pagaré:</td><td class="value">{promissory_note_type}</td></tr>
+                                <tr><td class="label">Vencimiento:</td><td class="value">{expiration_date}</td></tr>
+                                <tr><td class="label">Monto Docto:</td><td class="value">{total_amount}</td></tr>
+                                <tr><td class="label"># Factura:</td><td class="value">{formatted_folio}</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <hr>
+
+                    <div class="table-container">
+                        <table>
+                            <tbody>
+                                <tr><td class="label">Monto Relacionado:</td><td class="value">{related_amount}</td></tr>
+                                <tr><td class="label">Fecha Aplicación:</td><td class="value">{invoice_pro}</td></tr>
+                                <tr><td class="label">Usuario:</td><td class="value">{user}</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="footer">
+                        Este correo es generado automáticamente. Por favor, no responda a este mensaje.
+                    </div>
+                </div>
+            </body>
+        </html>
+    """
