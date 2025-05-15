@@ -1,3 +1,9 @@
+## 0.157.2 (2025-05-15)
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se agrega cambio en la asociacion con el cliente para que se agregue el valor del saldo
+
 ## 0.157.1 (2025-05-14)
 
 ### Fix
