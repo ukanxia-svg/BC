@@ -1,3 +1,9 @@
+## 0.157.1 (2025-05-14)
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se retorna peticion para validar que se haya asociado cliente en Pagos SAP en la carga del exel
+
 ## 0.157.0 (2025-05-14)
 
 ### Feat
