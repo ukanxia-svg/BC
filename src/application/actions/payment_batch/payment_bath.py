@@ -1,4 +1,3 @@
-
 from decimal import Decimal, InvalidOperation
 import logging
 import re
@@ -6,6 +5,7 @@ import re
 import pendulum
 from result import Err, Ok
 from application.actions.custom_action import register_action
+from application.actions.payments.payments_action import create_relationship_payment_invoice
 from domain.entities.catalogs.cat_banking_institutions import CatBankingInstitution
 from domain.entities.catalogs.cat_concept_payment import ConceptPayment
 from domain.entities.catalogs.cat_formapago_sat import CatFormaPagoSat
@@ -194,11 +194,15 @@ def payment_batch_application(data, context):
             ]
             if len(invoices) == len(data["payment_invoice"]):
                 ''' Validamos que las facturas pertenezcan al mismo cliente y compañia'''
-                validate_invoice(invoices, company.society, customer[0].get("customer_id"))
+                invoice_message = validate_invoice(invoices, company.society, customer[0].get("customer_id"))
+                if invoice_message:
+                    logger.error(f"# Error al validar las facturas: {invoice_message}")
+                    return Err(invoice_message)
             else: 
-                return Err(ErrorMessage.INVOICE_NO_FOUND.value)            
-
-
+                return Err(ErrorMessage.INVOICE_NO_FOUND.value)  
+                                  
+            new_data = fill_data_relationship(data, payment, invoices, context, session_manager)
+            create_relationship_payment_invoice(new_data, context, session_manager.session)
 
             return Ok(ErrorMessage.PAYMENT_NO_FOUND.value)
             
@@ -206,7 +210,7 @@ def payment_batch_application(data, context):
     except Exception as e: 
         logger.error(f"# Error en payment_batch_application: {e}")
         return Err(e)    
-        
+
 def validate_decimal(value, field_name):
     '''
     Valida los datos de str a Decimal
@@ -308,7 +312,7 @@ def validate_customer(data, session_manager):
     except Exception as e:
         logger.error(f"# Error al validar el cliente: {e}")
         return e, None
-    
+
 def exist_invoice_folio(folio, customer_id, session_manager):
     try:
         logger.debug(f"# Validación si existe la factura Folio: {folio}")
@@ -323,7 +327,7 @@ def exist_invoice_folio(folio, customer_id, session_manager):
     except Exception as e:
         logger.error(f"# Error exist_invoice_folio: {e}")
         return e
-    
+
 def validate_payment(data, session_manager): 
     '''
         Existe el Concepto
@@ -393,7 +397,7 @@ def create_payment(data, session_manager):
     except Exception as e:
         logger.error(f"# Error al crear el Nuevo Pago {e}")
         raise e
-    
+
 def validate_invoice(invoices, company_society, customer_id):
     try:
         logger.debug(f"# Validación en las facturas")
@@ -435,4 +439,42 @@ def validate_company(rfc, session_manager):
     except Exception as e:
         logger.info(f"# Error validate_company: {e}")
         return e
-    
+
+def fill_data_relationship(data, payment, invoice, context):
+    try:
+        logger.info(f"# Inicia armado de Json Aplicación de Pago-Factura")
+
+        new_data_relationship = {
+            "createdBy": "60034743@onuriscp.com",
+            "currencyId": "019051dd-46b9-780c-a044-39cc8069c910",
+            "customerId": "01904ccf-a4a2-732d-9c2a-ab594f33090c",
+            "companyId": "01905be7-37c3-780e-b795-084690bfd8c3",
+            "subsidiaryId": "019055d0-7a3c-7972-87f3-b52706b4fc67",
+            "paymentInvoiceRelationDate": "13/01/2025",
+            "paymentsList": [
+                {
+                    "paymentId": "2b45bba9-5ca5-d633-e063-951b400ae614",
+                    "paymentDate": "2025-01-08",
+                    "amountRelatePayment": "893179.12",
+                    "taxId": "01905718-6b15-7b8f-a5c1-97aebdcec55a",
+                    "financialExpense": "0",
+                    "retention": "0",
+                    "referenceBankfeed": "0800000218",
+                    "paymentInvoiceId": "01946210-70c8-7845-a1f7-54cb172b09d1",
+                }
+            ],
+            "invoicesList": [
+                {
+                    "invoiceId": "27c5a2b4-6c14-7b28-e063-951b400aa95e",
+                    "amountRelateInvoice": "232000.00",
+                    "exchangeRate": "1",
+                    "taxId": "01905718-6b15-7b8f-a5c1-97aebdcec55a",
+                    "paymentInvoiceId": "01946210-70c8-7845-a1f7-54ccb7d3508c",
+                },
+            ],
+        }
+
+        return new_data_relationship
+    except Exception as e:
+        logger.error(f"# Error fill_data_relationship: {e}")
+        return

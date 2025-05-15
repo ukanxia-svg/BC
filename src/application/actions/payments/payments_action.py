@@ -711,13 +711,24 @@ def get_payments_to_relate(_filterspaymentinvoice, context):
 
 
 @register_action("billing-collect.relationship-payment-invoice.create.in")
-def create_relationship_payment_invoice(payload_data, context):
+def create_relationship_payment_invoice_in(payload_data, context):
+    try:
+        logger.info(f"Inicia Aplicación Pago-Factura")
+        session_manager = SessionManager()
+        result = create_relationship_payment_invoice(payload_data, context, session_manager)
+        logger.info(f"# Resultado de la Aplicación: {result}")
+
+        return result
+
+    except Exception as e:
+        logger.error(f"Error en la Aplicación Pago Factura: {e}")
+        return Err(e)
+    
+def create_relationship_payment_invoice(payload_data, context, session_manager):
     data = parse_request_create_payment_invoice(payload_data)
 
     if isinstance(data, Err):
         return data
-    
-    session_manager = SessionManager()
     session = session_manager.session
     with session.begin():
 
