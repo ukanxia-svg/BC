@@ -57,7 +57,7 @@ def payment_batch_validate(data, context):
             return Err(str(_error))
 
         with SessionManager() as session_manager:
-            customer_data = {"short_name": data["payment"]["client_name"], "rfc": data["payment"]["rfc"]}
+            customer_data = {"short_name": data["payment"]["client_name"], "rfc": data["payment"]["rfc_customer"]}
             invoices = []
             customer_error, customer_info = validate_customer(customer_data, session_manager)
             if customer_error:
@@ -70,7 +70,7 @@ def payment_batch_validate(data, context):
                                                     customer_info[0].get("customer_id"), 
                                                     session_manager)
                 
-                if exist_invoice_folio:
+                if exist_invoice:
                     invoices.append({
                         "formatted_folio":exist_invoice[0].formatted_folio,
                         "total": str(exist_invoice[0].total),
@@ -86,7 +86,7 @@ def payment_batch_validate(data, context):
                         "message": ErrorMessage.INVOICE_NO_FOUND.value}
                     )
             
-            exist_company = validate_company (data["payment"]["rfc"], session_manager)
+            exist_company = validate_company (data["payment_invoice"][0]["rfc_factura"], session_manager)
             if isinstance(exist_company, str):
                 logger.error(f"# Error en la compañia: {exist_company}")
                 _error.append(exist_company)
@@ -126,13 +126,13 @@ def payment_batch_application(data, context):
             validar si existe el cliente
             validar si el rfc pertenece al cliente
             '''
-            customer_data = {"short_name": data["payment"]["client_name"], "rfc": data["payment"]["rfc"]}
+            customer_data = {"short_name": data["payment"]["client_name"], "rfc": data["payment"]["rfc_customer"]}
             error, customer = validate_customer(customer_data, session_manager)
             if error:
                 logger.error(f"# Error del cliente: {e}")
                 return Err(e)
             
-            company = validate_company(data["payment"]["rfc"], session_manager)
+            company = validate_company(data["payment_invoice"][0]["rfc_factura"], session_manager)
             if isinstance(company, str):
                 return Err(ErrorMessage.RFC_INVALID.value)
             
@@ -263,11 +263,11 @@ def basic_validation(data):
     required_fields = {
         "payment": [
             "client_name", "payment_date", "concept_name", "amount", "bank_account",
-            "reference", "bank_link", "serial_number", "rfc", "moneda", "formapago",
+            "reference", "bank_link", "serial_number", "rfc_customer", "moneda", "formapago",
             "institution_name", "description", "financial_expense"
         ],
         "payment_invoice": [
-            "formatted_folio", "related_amount", "exchange_rate", "num_parcialidad"
+            "formatted_folio", "related_amount", "exchange_rate", "num_parcialidad", "rfc_factura"
         ]
     }
 
