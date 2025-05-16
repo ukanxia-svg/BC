@@ -725,6 +725,8 @@ def create_relationship_payment_invoice_in(payload_data, context):
         return Err(e)
     
 def create_relationship_payment_invoice(payload_data, context, session_manager):
+
+    logger.info(f"# Inicia Aplicación Pago-Factura: {payload_data}")
     data = parse_request_create_payment_invoice(payload_data)
 
     if isinstance(data, Err):

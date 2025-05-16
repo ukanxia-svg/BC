@@ -1725,7 +1725,10 @@ class InvoiceBalanceRepository:
                          Company.name.label("company_name"),
                          Invoices.company_id,
                          Company.society,
-                         Invoices.customer_id)
+                         Invoices.customer_id,
+                         Invoices.subsidiary_id,
+                         Invoices.iva_cat_taxes_id,
+                         Invoices.cat_moneda_sat_id)
             .join(InvoiceFixData, InvoiceFixData.invoice_id == Invoices.invoice_id)
             .join(Company, Company.company_id == Invoices.company_id)
             .join(ContractsInvoice, ContractsInvoice.invoice_id == Invoices.invoice_id, isouter=True)
