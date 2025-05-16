@@ -5,14 +5,18 @@ class ExternalUserCustomersRepository:
         self.table_name = "user_customers"
         self.dynamo_service = DynamoService()
         
-    def find(self, key: dict, filter: dict, projection_fields: list[str], options: dict = {}):
+    def find(self, key: dict = None, filter: dict = None, projection_fields: list[str] = None, options: dict = None):
+        opts = options if isinstance(options, dict) else {}
+        limit = opts.get("limit")
+        cursor = opts.get("cursor")
+
         return self.dynamo_service.query(
             self.table_name,
-            key,
-            filter,
-            projection_fields,
-            options.get("limit"),
-            options.get("cursor")
+            key=key,
+            filter=filter or {},
+            projection_fields=projection_fields or [],
+            limit=limit,
+            exclusive_start_key=cursor
         )
         
     def create(self, data: dict):

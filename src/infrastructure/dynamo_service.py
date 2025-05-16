@@ -116,7 +116,7 @@ class DynamoService():
             if "ProjectionExpression" in serialized:
                 kwargs["ProjectionExpression"] = serialized["ProjectionExpression"]
 
-        if limit is not None:
+        if limit:
             kwargs["Limit"] = limit
             
         if exclusive_start_key:

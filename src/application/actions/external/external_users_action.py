@@ -103,3 +103,13 @@ def get_external_users_stats(data, context):
                 stats["withoutCustomers"] += 1
 
     return Ok(stats)
+
+@register_action("billing-collect.payments-ext-users.get.in")
+def get_external_user(data, context):
+    external_users_repository = ExternalUsersRepository()
+        
+    result = external_users_repository.find_one({
+        "user_id": data["user_id"]
+    })
+
+    return Ok(result)
