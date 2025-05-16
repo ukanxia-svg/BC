@@ -440,6 +440,27 @@ def invoice_promissory_note_update(data, context):
                 }
 
                 DOMAIN_EVENTS[context["event"]][0]["data"] = data_domain
+                
+                notifications = get_struct_config_notification(
+                    context["event"], session_manager.session
+                )
+                
+                invoice_promissory_notes_ids = list({
+                    item.get("invoice_promissory_note_id") 
+                    for item in data_domain.get("relationship", []) 
+                    if item.get("invoice_promissory_note_id")
+                })
+                
+                if len(notifications) > 0:
+                        logger.info(notifications)
+                        for item_notification in notifications:
+                            if item_notification.get("name") == NOTIFICATION_PROMISSORY_UPDATE:
+                                invoice_promissory_note_notification(
+                                    invoice_promissory_notes_ids,
+                                    item_notification,
+                                    session_manager.session,
+                                    context["event"],
+                                )
 
                 return Ok(OkMessage.SUCCESSFUL_OPERATION.value)
 
