@@ -3,7 +3,7 @@ import logging
 from result import Err, Ok
 from uuid_extensions import uuid7
 from application.actions.custom_action import register_action
-from application.actions.notifications.notificactions import send_notification
+from application.actions.notifications.notificactions import get_struct_config_notification, send_notification
 from application.events_manager import DOMAIN_EVENTS
 from domain.entities.filter import FilterPromissoryNote
 from domain.entities.promissory_note.invoice_promissory_note import (
@@ -16,7 +16,7 @@ from domain.repositories.promissory_note.promissorynotes_repository import (
     PromissoryNoteRepository,
     build_promissory_note_html
 )
-from domain.utils.constants import TZ
+from domain.utils.constants import NOTIFICATION_PROMISSORY, NOTIFICATION_PROMISSORY_CREATE, NOTIFICATION_PROMISSORY_DELETE, NOTIFICATION_PROMISSORY_UPDATE, TZ
 from datetime import datetime
 from domain.utils.replace_to_str import replace_to_str
 from infrastructure.session_manager import SessionManager
@@ -117,6 +117,27 @@ def invoice_promissory_note_add(data, context):
                 }
 
                 DOMAIN_EVENTS[context["event"]][0]["data"] = data_domain
+                
+                notifications = get_struct_config_notification(
+                    context["event"], session_manager.session
+                )
+                
+                invoice_promissory_notes_ids = list({
+                    item.get("invoice_promissory_note_id") 
+                    for item in data_domain.get("relationship", []) 
+                    if item.get("invoice_promissory_note_id")
+                })
+                
+                if len(notifications) > 0:
+                        logger.info(notifications)
+                        for item_notification in notifications:
+                            if item_notification.get("name") == NOTIFICATION_PROMISSORY_CREATE:
+                                invoice_promissory_note_notification(
+                                    invoice_promissory_notes_ids,
+                                    item_notification,
+                                    session_manager.session,
+                                    context["event"],
+                                )
 
                 return Ok(OkMessage.SUCCESSFUL_OPERATION.value)
 
@@ -553,9 +574,13 @@ def invoice_promissory_note_notification(data, structure, session, event):
         for id in invoice_promissory_notes_ids:
             new_structure = structure.copy() 
             data_promissory_notification = InvoicePromissoryNoteRepository(session).get_invoice_promissory_note_notification(id)
-            
+
+         
+        if structure.get("name") in [NOTIFICATION_PROMISSORY, NOTIFICATION_PROMISSORY_CREATE, NOTIFICATION_PROMISSORY_UPDATE, NOTIFICATION_PROMISSORY_DELETE]:
+            title = "Desaplicación de pagaré" if structure.get("name") == NOTIFICATION_PROMISSORY_DELETE else "Resumen de Aplicación de pagaré"
+
             html_mail = build_promissory_note_html(
-                title="Resumen de Aplicación de pagare",
+                title=title,
                 customer_name=data_promissory_notification.get("customer_name", "---"),
                 name=data_promissory_notification.get("name", "---"),
                 short_name=data_promissory_notification.get("short_name", "---"),
@@ -568,15 +593,16 @@ def invoice_promissory_note_notification(data, structure, session, event):
                 invoice_pro=data_promissory_notification.get("invoice_promissory_note_date", "---"),
                 user=data_promissory_notification.get("user", "---"),
             )
-            
-            new_structure.pop('name', None) 
-            new_structure['notification_id'] = uuid7()
 
-            new_structure['content'][0]['value']= html_mail
-            del new_structure['content'][0]['key']
-            
-            new_structure = {'notification_data': replace_to_str(new_structure)}
-            send_notification(new_structure, event)
+        
+        new_structure.pop('name', None) 
+        new_structure['notification_id'] = uuid7()
+
+        new_structure['content'][0]['value']= html_mail
+        del new_structure['content'][0]['key']
+        
+        new_structure = {'notification_data': replace_to_str(new_structure)}
+        send_notification(new_structure, event)
 
     except Exception as e:
         logger.error(f"invoice_promissory_note_notification: {e}")

@@ -1223,13 +1223,12 @@ def build_promissory_note_html(
                     }}
                     .table-container {{
                         padding: 20px;
-                        text-align: center;
+                        text-align: left;
                     }}
                     table {{
-                        margin: 0 auto;
                         text-align: left;
                         border-collapse: collapse;
-                        min-width: 400px;
+                        min-width: 600px;
                     }}
                     td {{
                         padding: 6px 12px;
