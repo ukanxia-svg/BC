@@ -15,7 +15,12 @@ def list_customers_for_external_payments(data, context):
         
         pagination  = convert_context_pagination_to_dict(context.get("pagination"))
         
-        filter = {}
+        filter = {
+            "object_status_ids": [
+                "01905186-4fed-7080-aeee-9c71a939f69a",
+                "01905186-4fed-7478-807c-2f5e35522279",
+            ]
+        }
         
         if data.get("subsidiary_id"):
             filter["subsidiary_id"] = data["subsidiary_id"]

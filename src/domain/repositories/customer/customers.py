@@ -1064,6 +1064,9 @@ class CustomerRepository:
             
         if filter.get("object_status_id"):
             query = query.where(Customers.object_status_id == filter["object_status_id"])
+            
+        if filter.get("object_status_ids"):
+            query = query.where(Customers.object_status_id.in_(filter["object_status_ids"]))
 
         if search:
             query = query.where(
