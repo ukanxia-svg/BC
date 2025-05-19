@@ -1,3 +1,13 @@
+## 0.157.4 (2025-05-19)
+
+### Fix
+
+- correcciones aplicacion batch
+- **CU-86dwgrm5p_Paymet-batch-validations@SAMP**: Actualizacion version de prorobus 4.78.2
+- **CU-86dwgrm5p_Paymet-batch-validations@SAMP**: Aplicacion y Validaciones Pagos batch
+- **CU-86dwgrm5p_Paymet-batch-validations@SAMP**: Cambio de Evento Aplicacion de Pago
+- **CU-86dwgrm5p_Paymet-batch-validations@SAMP**: Ajuste RFC y Validacion Aplicacion Pago
+
 ## 0.157.3 (2025-05-19)
 
 ### Fix
