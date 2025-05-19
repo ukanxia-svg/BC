@@ -28,8 +28,8 @@ class ExternalUserCustomersRepository:
     def delete(self, key: dict):
         return self.dynamo_service.delete(self.table_name, key)
     
-    def batch_create(self, items: list[dict], options: dict = None):
+    def batch_create(self, items: list[dict]):
         return self.dynamo_service.batch_create(self.table_name, items)
     
-    def batch_delete(self, items: list[dict]):
-        return self.dynamo_service.batch_delete(self.table_name, items)
+    def delete_many(self, items: list[dict]):
+        return self.dynamo_service.delete_many(self.table_name, items)

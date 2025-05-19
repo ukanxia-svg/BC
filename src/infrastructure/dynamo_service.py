@@ -32,16 +32,29 @@ class DynamoService():
             if response['ResponseMetadata']['HTTPStatusCode'] != 200:
                 raise Exception('Error creating item in DynamoDB')
             
-            return response
+            return item
         
         except Exception as e:
             raise e
         
-    def create_many(self, table_name, items):
-        print('create_many', table_name, items)
-           
+    def create_many(self, table_name, payload: list[dict]):
+        errors = []
+        items = []
+        
+        for item in payload:
+            try:
+                response = self.create(table_name, item)
+                items.append(response)
+            except Exception as e:
+                errors.append({
+                    "item": item,
+                    "error": str(e)
+                })
 
-
+        return {
+            'errors': errors,
+            'items': items
+        }
                 
     def update_item(self, table_name, key, attributes):
         try:
@@ -153,6 +166,38 @@ class DynamoService():
         
         return True
     
+    def batch_create(self, table_name: str, items: list[dict]) -> dict:
+        if not items:
+            raise ValueError('Items list is required')
+
+        put_requests = [
+            {'PutRequest': {'Item': DynamoItem.from_dict(item)}}
+            for item in items
+        ]
+        
+        errors = []
+        success = []
+        
+        for i in range(0, len(put_requests), 25):
+            batch = put_requests[i : i + 25]
+            response = self.client.batch_write_item(RequestItems={table_name: batch})
+            
+            unprocessed_raw = response.get('UnprocessedItems', {}).get(table_name, [])
+            unprocessed = [
+                DynamoItem.to_dict(req['PutRequest']['Item'])
+                for req in unprocessed_raw
+            ]
+            
+            if unprocessed:
+                errors.extend(unprocessed)
+                
+            success.extend([item for item in items if item not in unprocessed])
+        
+        return {
+            'errors': errors,
+            'items': success
+        }
+
     def batch_put(
         self,
         table_name: str,
@@ -166,15 +211,14 @@ class DynamoService():
             {'PutRequest': {'Item': DynamoItem.from_dict(item)}}
             for item in items
         ]
+
         unprocessed_raw = []
 
-        # DynamoDB sólo permite 25 ítems por batch
         for i in range(0, len(put_requests), 25):
             batch = put_requests[i : i + 25]
             response = self.client.batch_write_item(RequestItems={table_name: batch})
             unprocessed_raw.extend(response.get('UnprocessedItems', {}).get(table_name, []))
 
-        # convierte a dict Python
         unprocessed = [
             DynamoItem.to_dict(req['PutRequest']['Item'])
             for req in unprocessed_raw
@@ -183,9 +227,34 @@ class DynamoService():
         if not return_items:
             return {'UnprocessedItems': unprocessed}
 
-        # items que sí fueron procesados = todos menos los no procesados
         processed = [item for item in items if item not in unprocessed]
         return {
-            'UnprocessedItems': unprocessed,
-            'ProcessedItems': processed
+            'errors': unprocessed,
+            'items': processed
         }
+        
+    def delete_many(self, table_name: str, items: list[dict]) -> dict:
+        if not items:
+            raise ValueError('Items list is required')
+
+        errors = []
+        success = []
+        
+        for item in items:
+            try:
+                self.client.delete_item(
+                    TableName=table_name,
+                    Key=DynamoItem.from_dict(item)
+                )
+                success.append(item)
+            except Exception as e:
+                errors.append({
+                    "item": item,
+                    "error": str(e)
+                })
+        
+        return {
+            'errors': errors,
+            'items': success
+        }
+        

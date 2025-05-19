@@ -1,11 +1,13 @@
+import logging
 import pendulum
+
 from result import Err, Ok
 from application.actions.custom_action import register_action
 from domain.repositories.external.external_user_customers_repository import ExternalUserCustomersRepository
 from domain.utils.constants import TZ
-from infrastructure.utils.array import array_diff
 from infrastructure.utils.dynamo import DynamoItem
 
+logger = logging.getLogger(__name__)
 
 @register_action("billing-collect.payments-ext-user-customers.list.in")
 def get_external_users_customers(data, context):    
@@ -61,16 +63,15 @@ def assign_external_user_customers(data, context):
     payload = data.get("items", [])
     user_id = data["user_id"]
 
-    existing = {(cu["user_id"], cu["customer_id"]) for cu in current_items}
-    incoming = {(user_id, it["customer_id"]) for it in payload}
+    existing = {(item["user_id"], item["customer_id"]) for item in current_items}
+    incoming = {(user_id, item["customer_id"]) for item in payload}
     
     if existing == incoming:
-        return Ok({
-            "items": []
-        })
+        logger.info("No changes detected")
+        return Ok({"created": [], "deleted": [], "errors":  []})
 
-    deleted_items = []
-    created_items = []
+    deleted_items = {"items": [], "errors": []}
+    created_items = {"items": [], "errors": []}
 
     to_create_keys = incoming - existing
 
@@ -91,20 +92,24 @@ def assign_external_user_customers(data, context):
             "customer_id": cust_id,
         }
         for (_, cust_id) in existing - incoming
-    ]
+    ]    
     
-    print("to_create", to_create)
-    
-    if to_create:
+    if len(to_create) > 0:
         created_items = external_user_customers_repository.create_many(to_create)
     
-    if to_delete:
-        deleted_items = external_user_customers_repository.batch_delete(to_delete)
+    if len(to_delete) > 0:
+        deleted_items = external_user_customers_repository.delete_many(to_delete)
+        
+    errors = []    
     
-    print("deleted_items", deleted_items)
-    print("created_items", created_items)
+    if isinstance(created_items, dict) and created_items.get("errors"):
+        errors.extend(created_items["errors"])
+    
+    if isinstance(deleted_items, dict) and deleted_items.get("errors"):
+        errors.extend(deleted_items["errors"])
 
     return Ok({
-        "created": created_items,
-        "deleted": deleted_items,
+        "created": created_items["items"],
+        "deleted": deleted_items["items"],
+        "errors":  errors,
     })
