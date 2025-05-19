@@ -3,9 +3,9 @@ from decimal import Decimal
 
 from domain.aggregates.InvoiceAggregate import InvoiceAggregate
 from domain.entities2.Invoices.XmlEntity import Header, GeneralPublicData
-from domain.utils.get_zip_code import get_zipcode
 from domain.utils.replace_to_str import replace_none
 from domain.utils.status_enums import Taxes
+from domain.validators.xml_validator import XMLValidator
 
 
 def map_to_header_xml(aggregate: InvoiceAggregate) -> Header:
@@ -24,14 +24,10 @@ def map_to_header_xml(aggregate: InvoiceAggregate) -> Header:
         metodo_pago=aggregate.data.get("metodo_pago_value", ""),
         id_direccion_emision=aggregate.data.get("sender_address_id", ""),
         regimen_fiscal_emisor=aggregate.data.get("regimen_fiscal_emisor_value", ""),
-        # domicilio_fiscal_receptor= hace peticion a la bd para sacarlo
         lugar_expedicion=aggregate.data.get("zip_code_company", ""),
         num_cta_pago="",
         ri=aggregate.data.get("ri", ""),
-        residencia_fiscal=replace_none(aggregate.fixed_data.country_sat_key, aggregate.fixed_data.country),
-        #id_externo=  hace peticion a la bd para sacarlo
-        total_retenidos=aggregate.invoice.iva_amount_withheld,
-        # total_traslados= hacer strategia para calcular
+        residencia_fiscal=replace_none(aggregate.fixed_data.country_sat_key, aggregate.fixed_data.country),        total_retenidos=aggregate.invoice.iva_amount_withheld,
         incluir_domicilio_pdf="1" if aggregate.data.get("show_address_pdf") else "0",
         fixed_data={},
         retencion=[],

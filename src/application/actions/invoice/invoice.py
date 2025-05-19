@@ -25,7 +25,7 @@ from domain.repositories.electronic_postmark.electronic_postmark import (
 from domain.repositories.flat_fees.flat_fee import FlatFeeRepository
 from domain.repositories.invoice.invoice_repository import (
     InvoiceRepository, InvoiceFixDataRepository)
-from infrastructure.repositories.Invoices.InvoiceRepository import InvoiceRepository as InvoiceRepositorySQL
+from infrastructure.repositories.Invoices.invoice_repository import InvoiceRepository as InvoiceRepositorySQL
 from domain.repositories.invoice.invoice_repository import FilteredInvoiceRepository
 from domain.repositories.invoice.cat_invoices_outer_id import CatInvoicesOuterIdRepository
 from domain.repositories.cfdis.cfdis import CFDIRepository
@@ -47,6 +47,7 @@ from domain.utils.validation_data import (
     validate_invoice_classification,
 )
 from domain.utils.get_zip_code import get_zipcode
+from infrastructure.repositories.repository_registry import RepositoryDirector
 from infrastructure.session_manager import SessionManager
 from domain.entities.invoice.invoices import Invoices
 from domain.entities.invoice.invoice_details import InvoiceDetails
@@ -104,20 +105,20 @@ logger = logging.getLogger(__name__)
 
 @register_action("billing-collect.invoice.create.in")
 def invoice_created(data, context):
-    result = invoice_created_refactor(data, context)
+    result = invoice_create(data, context)
 
     if isinstance(result, Err):
         return result
 
-    return Ok(result) 
+    return result
 
-def invoice_created_refactor(data, context):
+def invoice_create(data, context):
     try:
         with SessionManager() as session_manager:
-            repository = InvoiceRepositorySQL(session=session_manager.session)
-            use_case = CreateInvoiceUseCase(repository)
-            result = use_case.execute(data, context)
-            return Ok(result) if not isinstance(result, Err) else result
+            repository_director = RepositoryDirector(session=session_manager.session)
+            context["session"] = session_manager.session
+            use_case = CreateInvoiceUseCase(repository_director.get_many(["Invoice", "Contract", "ElectronicPostmark", "CatInvoicesOuterId", "Subsidiary"]))
+            return use_case.execute(data, context)
     except Exception as e:
         return Err(str(e))
 

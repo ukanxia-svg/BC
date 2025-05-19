@@ -1,4 +1,4 @@
-from dataclasses import fields
+from uuid_extensions import uuid7
 from decimal import Decimal
 from application.Mappers.DetailsMapper import map_to_detail
 from application.Mappers.FixedDataMapper import map_to_fixed_data_xml
@@ -9,6 +9,7 @@ from domain.aggregates.InvoiceAggregate import InvoiceAggregate
 from domain.entities2.Invoices.AddendasEntity import RegistersAddendasDetails, RegistersAddendasHeaders
 from domain.entities2.Invoices.CFDIRelationshipEntity import CfdisRelationship
 from domain.entities2.Invoices.ContractInvoiceEntity import ContractInvoice
+from domain.entities2.Invoices.ElectronicPostmarkEntity import ElectronicPostmark
 from domain.entities2.Invoices.FlightPlanEntity import FlightPlan
 from domain.entities2.Invoices.GeneralPublicEntity import GeneralPublic
 from domain.entities2.Invoices.InvoiceClassificationEntity import InvoiceClassification
@@ -16,25 +17,29 @@ from domain.entities2.Invoices.InvoiceEntity import Invoices
 from domain.entities2.Invoices.InvoiceFixedDataEntity import InvoiceFixData
 from domain.entities2.Invoices.XmlEntity import XmlEntity
 from domain.entities2.strategies.taxes.ContractAmountCalculationStrategy import ContractAmountCalculationStrategy
+from domain.entities2.strategies.taxes.TotalTrasladadoStrategyStrategy import TotalTrasladadoStrategy
 from domain.ports.repositories.invoice_repository_port import InvoiceRepositoryPort
 from domain.utils.business_constants import Business_constants
 from domain.utils.constants import CatDocumentTypes, ErrorCode
+from domain.utils.status_enums import DocumentTypes
 from domain.validators.contract_validator import ContractValidator
+from domain.validators.xml_validator import XMLValidator
 
 
 
 class InvoiceBuilder:
-    def __init__(self, data: dict, repository: InvoiceRepositoryPort):
+    def __init__(self, data: dict, repositories: dict):
         self.email = data.get("email", "")
-        data["created_by"] = data.get("email", "developer@kodevox.com")
+        data["created_by"] = data.get("email", "")
         self.invoice_id = data.get("invoice_id", None)
         self.iva_tax_number = data.get("iva_tax_number", "0.16")
-        self.repository = repository
+        self.repositories = repositories
         
         self.aggregate = InvoiceAggregate(
             invoice=Invoices.from_dict(data),
             fixed_data=None,
             classification=None,
+            electronic_postmark=None,
             details=[],
             data=data,
         )
@@ -85,11 +90,11 @@ class InvoiceBuilder:
         
         if self.aggregate.data.get("related_cfdis"):
             invoice_ids = [related_cfdi.get("related_document_id") for related_cfdi in self.aggregate.data.get("related_cfdis", [])]
-            releasable_amount = self.repository.get_releasable_subtotal_contract_by_id(invoice_ids, self.aggregate.data.get("contracts", [])[0].get("contract_id"))
+            releasable_amount = self.repositories.get("Contract").get_releasable_subtotal_contract_by_id(invoice_ids, self.aggregate.data.get("contracts", [])[0].get("contract_id"))
         
         if len(payload) > 0:
             for item in payload:                
-                contract = self.repository.get_contract_invoiced_amount(item.get("contract_id"))
+                contract = self.repositories.get("Contract").get_contract_invoiced_amount(item.get("contract_id"))
                 has_balance = ContractValidator.validate_balance_contract(contract, Decimal(item.get("amount_to_bill")), releasable_amount)
                 
                 if not has_balance:
@@ -130,12 +135,37 @@ class InvoiceBuilder:
             
         return self
 
+    def with_electronic_postmark(self):        
+        tracking_folio = self.repositories.get("ElectronicPostmark").get_tracking_folio_next()
+        
+        electronic_postmark = ElectronicPostmark(
+            electronic_postmark_id=uuid7(),
+            cat_document_type_id=DocumentTypes.FACTURA.value,
+            operation_type="ALTA",
+            tracking_folio=tracking_folio,
+            cfdi_id=self.invoice_id,
+            created_by=self.email
+            )
+        
+        self.aggregate.electronic_postmark = electronic_postmark
+
     def with_xml(self):
         #contruccion de fixData
+        xml_validator = XMLValidator(self.repositories)
+        zip_code  = xml_validator.get_zip_code(self.aggregate.fixed_data.rfc, self.aggregate.invoice.company_id, self.aggregate.invoice.subsidiary_id, self.aggregate.data.get("zip_code_company", ""), self.aggregate.fixed_data.cp)
         fixed_data = map_to_fixed_data_xml(self.aggregate.fixed_data)
         
+        # Obtener el id externo
+        id_externo = self.repositories.get("CatInvoicesOuterId").get_invoice_outer_value(self.aggregate.invoice.company_id, self.aggregate.invoice.customer_id, self.aggregate.fixed_data.cie_sap)
+        
+        # Calcular total traslados
+        strategy_total_trasladado = TotalTrasladadoStrategy()
+        total_traslados = strategy_total_trasladado.calculate(self.aggregate.invoice)
 		#contruccion de header
         header = map_to_header_xml(self.aggregate)
+        header.domicilio_fiscal_receptor = zip_code
+        header.id_externo = id_externo
+        header.total_traslados = total_traslados
         
 		#contruccion de GeneralPublic
         general_public = None
@@ -146,6 +176,7 @@ class InvoiceBuilder:
         header.data_general_data = general_public
         header.fixed_data = fixed_data
         xml = XmlEntity(header=header)
+        self.aggregate.xml = xml
         return self
 
     def build(self) -> InvoiceAggregate:

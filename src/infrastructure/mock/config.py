@@ -8,6 +8,7 @@ BUILD_FLOW_CONFIG = {
         "with_classification",
         "with_contracts",
         "with_addendas",
+        "with_electronic_postmark",
 		"with_xml",
     ],
 	"DEFAULT": [

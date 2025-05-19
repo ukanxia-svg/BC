@@ -61,6 +61,11 @@ from domain.repositories.catalogs.cat_weeks_repository import CatWeeksRepository
 from domain.entities.catalogs.cat_weeks import CatWeeks
 from domain.repositories.invoice.invoice_repository import FilteredInvoiceRepository
 from domain.repositories.Contract.filtered_contract_repository import FilteredContractRepository
+from infrastructure.repositories.Cat_Invoices_outer_id.cat_invoice_outer_id import CatInvoicesOuterIdRepository
+from infrastructure.repositories.Contracts.contract_repository import ContractRepository
+from infrastructure.repositories.Invoices.invoice_repository import InvoiceRepository
+from infrastructure.repositories.Electronic_Postmark.electronic_postmark import ElectronicPostmarkRepository
+from infrastructure.repositories.Subsidiaries.subsidiary_repository import SubsidiaryRepository
 
 MODEL_MAP = {
     "CatInvoicingTypes": CatInvoicingTypes,
@@ -109,5 +114,9 @@ REPOSITORY_MAP = {
     "CatWeeksRepository": CatWeeksRepository,
     "FilteredInvoiceRepository": FilteredInvoiceRepository,
     "FilteredContractsRepository": FilteredContractRepository,
-
+    "Invoice": InvoiceRepository,
+    "Contract": ContractRepository,
+    "ElectronicPostmark": ElectronicPostmarkRepository,
+    "CatInvoicesOuterId": CatInvoicesOuterIdRepository,
+    "Subsidiary": SubsidiaryRepository,
 }

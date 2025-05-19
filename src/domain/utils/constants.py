@@ -183,3 +183,7 @@ class CatTipoRelacionSat(Enum):
 class RangeTolerance(Enum):
     MIN_AMOUNT_TOLERANCE = Decimal("1.00")
     MAX_AMOUNT_TOLERANCE = Decimal("10000.00")
+
+class RetainedType(Enum):
+	MILLAR = "MILLAR"
+	PORCENTAJE = "PORCENTAJE"    

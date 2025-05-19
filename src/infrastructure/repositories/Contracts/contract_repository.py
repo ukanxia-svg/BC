@@ -7,14 +7,13 @@ from domain.entities.contracts.balances_contracts import BalancesContracts
 from domain.entities.contracts.contracts import Contract
 from domain.entities.invoice.contract_invoice import ContractInvoice
 from domain.entities.invoice.invoices import Invoices
-from domain.ports.repositories.invoice_repository_port import InvoiceRepositoryPort
+from domain.ports.repositories.contract_repository_port import ContractRepositoryPort
 from domain.utils.response_message import ErrorMessage
 from domain.utils.status_enums import Facturas
 
 logger = logging.getLogger(__name__)
 
-
-class InvoiceRepository(InvoiceRepositoryPort):
+class ContractRepository(ContractRepositoryPort):
     def __init__(self, session: Session):
         self.session = session
 

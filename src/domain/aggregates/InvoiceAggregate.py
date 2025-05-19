@@ -5,6 +5,7 @@ from typing import List, Optional
 from domain.entities2.Invoices.AddendasEntity import RegistersAddendasHeaders, RegistersAddendasDetails
 from domain.entities2.Invoices.CFDIRelationshipEntity import CfdisRelationship
 from domain.entities2.Invoices.ContractInvoiceEntity import ContractInvoice
+from domain.entities2.Invoices.ElectronicPostmarkEntity import ElectronicPostmark
 from domain.entities2.Invoices.FlightPlanEntity import FlightPlan
 from domain.entities2.Invoices.GeneralPublicEntity import GeneralPublic
 from domain.entities2.Invoices.InvoiceClassificationEntity import InvoiceClassification
@@ -20,6 +21,7 @@ class InvoiceAggregate:
     fixed_data: InvoiceFixData
     details: List[InvoiceDetails]
     classification: InvoiceClassification
+    electronic_postmark: ElectronicPostmark
     addendas_headers: List[RegistersAddendasHeaders] = field(default_factory=list)
     addendas_details: List[RegistersAddendasDetails] = field(default_factory=list)
     related_cfdis: List[CfdisRelationship] = field(default_factory=list)
