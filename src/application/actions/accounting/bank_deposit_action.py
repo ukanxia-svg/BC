@@ -59,6 +59,7 @@ def create_bank_deposit_payment(data, context):
 
                 payment.subtotal_amount = round(subtotal, 2)
                 payment.tax_amount = round(iva_amount, 2)
+                payment.balance = round(Decimal(payment.total_amount), 2)
 
             logger.info(f"bank_deposit: {bank_deposit}")
             repository.deposit_add(bank_deposit)

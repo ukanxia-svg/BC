@@ -2295,6 +2295,7 @@ class IdentifiedPaymentsRepository:
                     payment.customer_id = customer_id
                     payment.tax_amount = tax_amount
                     payment.subtotal_amount = subtotal_amount
+                    payment.balance = payment_amount
 
                     payment.updated_by = identified_payment.get("updated_by")
                     payment.updated_at = datetime.now()

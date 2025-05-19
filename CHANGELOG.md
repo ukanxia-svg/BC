@@ -1,3 +1,22 @@
+## 0.157.3 (2025-05-19)
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se corrige problema con el balance en la aplicacion de pago a factura
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se corrige el problema del tipo de cambio en el balance de la aplicacion pago factura
+
+## 0.157.2 (2025-05-15)
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se agrega cambio en la asociacion con el cliente para que se agregue el valor del saldo
+
+## 0.157.1 (2025-05-14)
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se retorna peticion para validar que se haya asociado cliente en Pagos SAP en la carga del exel
+
 ## 0.157.0 (2025-05-14)
 
 ### Feat

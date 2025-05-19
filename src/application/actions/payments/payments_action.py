@@ -855,7 +855,14 @@ def create_relationship_payment_invoice(payload_data, context, session_manager):
                                 total_invoice, invoice_amount_applied = (
                                     relationship_payment_invoice.verify_available_invoice(invoice.invoice_id)
                                 )
-                                invoice_balance = round(Decimal(total_invoice) - Decimal(invoice_amount_applied), 2)
+                                
+                                if data.exist_exchange_rate and data.conversion_operator:
+                                    converted_applied = conversion_application_exchange_rate(Decimal(invoice_amount_applied), Decimal(invoice.exchange_rate), data.conversion_operator)
+                                    invoice_balance = round(Decimal(total_invoice) - converted_applied, 2)
+                                else:
+                                    invoice_balance = round(Decimal(total_invoice) - Decimal(invoice_amount_applied), 2)
+
+
                                 logger.debug(f"aplicacion pago-factura: invoice_balance: {invoice_balance}")
                                 invoice_repo.update_balance_column(invoice.invoice_id, invoice_balance)
 
@@ -1031,7 +1038,17 @@ def create_relationship_payment_invoice(payload_data, context, session_manager):
                 total_payment, payment_amount_applied = relationship_payment_invoice.verify_available_payment(
                     data.payments_list[0].payment_id
                 )
-                payment_balance = round(Decimal(total_payment) - Decimal(payment_amount_applied), 2)
+
+                if data.exist_exchange_rate and data.conversion_operator:
+                    converted_applied = conversion_application_exchange_rate(
+                        Decimal(payment_amount_applied),
+                        Decimal(invoice.exchange_rate),
+                        "*" if data.conversion_operator == "/" else "/"
+                    )
+                    payment_balance = round(Decimal(total_payment) - converted_applied, 2)
+                else:
+                    payment_balance = round(Decimal(total_payment) - Decimal(payment_amount_applied), 2)
+
                 logger.debug(f"aplicacion pago factura: payment_balance: {payment_balance}")
                 payment_repo = PaymentRepository(session)
                 payment_repo.update_balance_column(data.payments_list[0].payment_id, payment_balance)
@@ -1292,7 +1309,17 @@ def create_relationship_payment_invoice(payload_data, context, session_manager):
                                 total_payment, payment_amount_applied = relationship_payment_invoice.verify_available_payment(
                                     payment.payment_id
                                 )
-                                payment_balance = round(Decimal(total_payment) - Decimal(payment_amount_applied), 2)
+
+                                if data.exist_exchange_rate and data.conversion_operator:
+                                    converted_applied = conversion_application_exchange_rate(
+                                        Decimal(payment_amount_applied),
+                                        Decimal(invoice.exchange_rate),
+                                        "*" if data.conversion_operator == "/" else "/"
+                                    )
+                                    payment_balance = round(Decimal(total_payment) - converted_applied, 2)
+                                else:
+                                    payment_balance = round(Decimal(total_payment) - Decimal(payment_amount_applied), 2)
+
                                 logger.debug(f" aplicacion pago factura: payment_balance: {payment_balance}")
                                 payment_repo = PaymentRepository(session)
                                 payment_repo.update_balance_column(payment.payment_id, payment_balance)
@@ -1487,7 +1514,13 @@ def create_relationship_payment_invoice(payload_data, context, session_manager):
                 total_invoice, invoice_amount_applied = (
                     relationship_payment_invoice.verify_available_invoice(invoice.invoice_id)
                 )
-                invoice_balance = round(Decimal(total_invoice) - Decimal(invoice_amount_applied), 2)
+
+                if data.exist_exchange_rate and data.conversion_operator:
+                    converted_applied = conversion_application_exchange_rate(Decimal(invoice_amount_applied), Decimal(invoice.exchange_rate), data.conversion_operator)
+                    invoice_balance = round(Decimal(total_invoice) - converted_applied, 2)
+                else:
+                    invoice_balance = round(Decimal(total_invoice) - Decimal(invoice_amount_applied), 2)
+
                 logger.debug(f"aplicacion pago factura: invoice_balance: {invoice_balance}")
                 invoice_repo = InvoiceRepository(Invoices, session_manager)
                 invoice_repo.update_balance_column(invoice.invoice_id, invoice_balance)
@@ -1670,6 +1703,14 @@ def create_relationship_payment_invoice(payload_data, context, session_manager):
         except Exception as e:
             relationship_payment_invoice.apply_rollback()
             return Err(f"{e}")
+        
+def conversion_application_exchange_rate(valor, tipo_cambio, operador):
+    if operador == "/":
+        return valor / tipo_cambio
+    elif operador == "*":
+        return valor * tipo_cambio
+    else:
+        return valor
 
 def process_promissory_notes_for_contracts(
     contracts, amount_related, invoice, data, relationship_payment_invoice
@@ -2991,10 +3032,15 @@ def create_identified_payments(data, context):
                     "status": OkMessage.SUCCESSFUL_OPERATION.name,
                     "inserted_count": len(to_insert),
                     "inserted_references": [p.get("reference") for p in to_insert],
+                    "inserted_payment_ids": [p.get("payment_id") for p in to_insert if p.get("payment_id")],
+                    
                     "already_related_count": len(already_related),
                     "already_related_references": [p.get("reference") for p in already_related],
+                    "already_related_payment_ids": [p.get("payment_id") for p in already_related if p.get("payment_id")],
+
                     "unmatched_count": len(unmatched),
-                    "unmatched_references": [p.get("reference") for p in unmatched]
+                    "unmatched_references": [p.get("reference") for p in unmatched],
+                    "unmatched_payment_ids": [p.get("payment_id") for p in unmatched if p.get("payment_id")]
                 }
 
                 logger.info(f"Proceso completado. Resumen: {response}")
