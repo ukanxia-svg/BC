@@ -36,6 +36,12 @@ class DynamoService():
         
         except Exception as e:
             raise e
+        
+    def create_many(self, table_name, items):
+        print('create_many', table_name, items)
+           
+
+
                 
     def update_item(self, table_name, key, attributes):
         try:
@@ -61,7 +67,7 @@ class DynamoService():
     
     def scan(self, table_name, scan_expression: DynamoScanExpression, limit, exclusive_start_key=None):
         serialized = scan_expression.get_serialized_expression()
-                
+                        
         kwargs = {
             "TableName": table_name,
             **serialized
@@ -146,3 +152,40 @@ class DynamoService():
             raise Exception('Error deleting item in DynamoDB')
         
         return True
+    
+    def batch_put(
+        self,
+        table_name: str,
+        items: list[dict],
+        return_items: bool = False
+    ) -> dict:
+        if not items:
+            raise ValueError('Items list is required')
+
+        put_requests = [
+            {'PutRequest': {'Item': DynamoItem.from_dict(item)}}
+            for item in items
+        ]
+        unprocessed_raw = []
+
+        # DynamoDB sólo permite 25 ítems por batch
+        for i in range(0, len(put_requests), 25):
+            batch = put_requests[i : i + 25]
+            response = self.client.batch_write_item(RequestItems={table_name: batch})
+            unprocessed_raw.extend(response.get('UnprocessedItems', {}).get(table_name, []))
+
+        # convierte a dict Python
+        unprocessed = [
+            DynamoItem.to_dict(req['PutRequest']['Item'])
+            for req in unprocessed_raw
+        ]
+
+        if not return_items:
+            return {'UnprocessedItems': unprocessed}
+
+        # items que sí fueron procesados = todos menos los no procesados
+        processed = [item for item in items if item not in unprocessed]
+        return {
+            'UnprocessedItems': unprocessed,
+            'ProcessedItems': processed
+        }

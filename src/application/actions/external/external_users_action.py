@@ -9,7 +9,7 @@ from infrastructure.utils.dynamo import DynamoFilterBuilder, DynamoItem
 @register_action("billing-collect.payments-ext-users.list.in")
 def list_external_users(data, context):
     external_users_repository = ExternalUsersRepository()
-    
+        
     filters = {
         "$or": [
             { "$contains": { "fields": ["given_name"], "value": data.get("search") } },
@@ -18,9 +18,7 @@ def list_external_users(data, context):
             { "$contains": { "fields": ["email"], "value": data.get("search") } },
         ]
     }
-    
-    print("list_external_users_data", data)
-    
+        
     if "has_customers" in data:
         raw = data["has_customers"]
         if isinstance(raw, str):

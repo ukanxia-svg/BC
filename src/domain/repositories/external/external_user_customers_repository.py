@@ -22,5 +22,14 @@ class ExternalUserCustomersRepository:
     def create(self, data: dict):
         return self.dynamo_service.create(self.table_name, data)
     
+    def create_many(self, items: list[dict]):
+        return self.dynamo_service.create_many(self.table_name, items)
+    
     def delete(self, key: dict):
         return self.dynamo_service.delete(self.table_name, key)
+    
+    def batch_create(self, items: list[dict], options: dict = None):
+        return self.dynamo_service.batch_create(self.table_name, items)
+    
+    def batch_delete(self, items: list[dict]):
+        return self.dynamo_service.batch_delete(self.table_name, items)
