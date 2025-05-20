@@ -30,7 +30,7 @@ from uuid_extensions import uuid7
 
 logger = logging.getLogger(__name__)
 
-@register_action("billing-collect.payment-batch-validate.in")
+@register_action("billing-collect.payment-batch.validate.in")
 def payment_batch_validate(data, context):
     '''
     Evento de carga y validación de datos en Pagos batch
@@ -107,7 +107,7 @@ def payment_batch_validate(data, context):
         logger.debug(f"# Error: {e}")
         return Err(e)
 
-@register_action("billing-collect.payment-batch-application.in")
+@register_action("billing-collect.payment-batch.application.in")
 def payment_batch_application(data, context):
     try:
         logger.info(f"#1. Inicia Aplicación Pagos batch: {data}")
