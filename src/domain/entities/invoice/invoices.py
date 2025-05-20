@@ -64,7 +64,7 @@ class Invoices(ModelBase, table=True):
     business_area_id: uuid.UUID = Field(default=None)
     observations: str = Field(default=None)
     exchange_rate: str = Field(default=None)
-    payment_condition: str = Field(default='0')
+    payment_condition: str = Field(default=None)
     cost_center: str|None = Field(default=None)
     is_electronic: str = Field(default=False)
     requesting_user: str = Field(default=None)
@@ -96,9 +96,13 @@ class Invoices(ModelBase, table=True):
     )
     serial_number: str = Field(default=None)
     identificacion_trib: str = Field(default=None)
+    amount_transferred: str|None = Field(default=None)
+    retained_fee: str|None = Field(default=None)
+	
     link_invoices_detail: list["InvoiceDetails"] = Relationship(
         back_populates="invoice_data_detail"
     )
+    balance: str = Field(default='0')
     link_invoices_fix_data: "InvoiceFixData" = Relationship(
         back_populates="invoice_fix_data"
     )

@@ -36,7 +36,7 @@ class ElectronicPostmarkRepository:
     def __init__(self, session_manager) -> None:
         self.session_manager = session_manager
     
-    def electronic_postmark_update(self, data: ElectronicPostmark, folio, user):
+    def electronic_postmark_update(self, data: ElectronicPostmark, folio, user, status_container):
         table = ElectronicPostmark
         query_builder = QueryBuilder(table)
         
@@ -52,7 +52,7 @@ class ElectronicPostmarkRepository:
 
         if not electronic_postmark_instance:
             raise Exception(f"{ErrorCode.ERROR_MESSAGE_POSTMARK_STAMPED.value}")
-
+        
         postmarket = False
         if data.uuid_postmark is not None and data.uuid_postmark != '' and data.error is None or data.error == '': 
             postmarket = True
@@ -94,6 +94,9 @@ class ElectronicPostmarkRepository:
                     )
                     for data in formatted_folios:
                         invoice_fixed_data_repository.update_by_postmark(data, user)
+                    
+                    status_container["object_status_id"] = invoice_repository.get_invoice_status(result_dict["cfdi_id"])
+                    
             case DocumentTypes.NOTA_CREDITO.value:
                 if postmarket is True:
                     credit_note_repository = CreditNoteRepository(self.session_manager)
@@ -114,6 +117,8 @@ class ElectronicPostmarkRepository:
 
                     for data in formatted_folios:
                         credit_note_fixed_repository.update_by_postmark(data)
+                    
+                    status_container["object_status_id"] = credit_note_repository.get_credit_note_status(result_dict["cfdi_id"])
         
     def get_postmarked_document(self, electronic_postmark_id):
         try:

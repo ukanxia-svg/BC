@@ -1,7 +1,7 @@
 import logging
 from result import Ok, Err
 from sqlmodel import select
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 from application.events_manager import DOMAIN_EVENTS
 from domain.entities.catalogs.cat_claveunidad_sat import CatClaveunidadSat
 from domain.entities.catalogs.cat_formapago_sat import CatFormaPagoSat
@@ -103,7 +103,7 @@ def create_credit_note(data, context):
                 not credit_note_fixed_data.get("usocfdi_sat") or
                 not credit_note_fixed_data.get("zip_code")
             ):
-                return Err(ErrorCode.UNEXPECTED_ERROR.value)
+                return Err(f"{ErrorCode.UNEXPECTED_ERROR.value}:  {e}")
             
             if data.get("credit_note_details"):
                 for detail in data["credit_note_details"]:
@@ -116,45 +116,55 @@ def create_credit_note(data, context):
                             "total"
                         ]
                     ):
+                        data["iva_amount"] = Decimal(data.get("iva_amount", 0))
+                        data["ieps_amount"] = Decimal(data.get("ieps_amount", 0))
+                        data["iva_amount_withheld"] = Decimal(data.get("iva_amount_withheld", 0))
+                        data["subtotal"] = Decimal(data.get("subtotal", 0))
+                        data["total"] = Decimal(data.get("total", 0))
+                        
+                        detail["subtotal"] = round(Decimal(detail.get("subtotal", 0)), 2)
+                        data["subtotal"] += round(Decimal(detail["subtotal"]), 2)
+                        subtotal = Decimal(detail["subtotal"])
+                        
+                        ieps_id = detail.get("ieps_cat_taxes_id", "")
+                        ieps_amount = 0
+                        if ieps_id:
+                            ieps_entity = repository.get_data_by_id(CatTaxes, ieps_id)
+                            rate = Decimal(ieps_entity.tax_number).quantize(Decimal("0.0001"), rounding=ROUND_HALF_UP) 
+                            ieps_amount = subtotal * rate  
+                            ieps_amount = ieps_amount.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+                            detail["ieps_amount"] = ieps_amount
+                            data["ieps_amount"] += ieps_amount
+                        
                         iva_id = credit_note.iva_cat_taxes_id
                         iva_entity = repository.get_data_by_id(CatTaxes, iva_id)
                         detail["iva_amount"] = 0
-                        data["iva_amount"] = 0
-                        detail["iva_amount"] = round(Decimal(detail.get("subtotal", 0)) * Decimal(iva_entity.tax_number), 2)
-                        data["iva_amount"] += round(Decimal(detail["iva_amount"]), 2)
-
-                        data["subtotal"] = Decimal(data.get("subtotal", 0))
-                        detail["subtotal"] = round(Decimal(detail.get("subtotal", 0)), 2)
-                        data["subtotal"] += round(Decimal(detail["subtotal"]), 2)
-
-                        ieps_id = detail.get("ieps_cat_taxes_id", "")
-                        ieps_amount = 0
-                        data["ieps_amount"] = Decimal(data.get("ieps_amount", 0))
-                        if ieps_id:
-                            ieps_entity = repository.get_data_by_id(CatTaxes, ieps_id)
-                            ieps_amount = round(Decimal(detail["subtotal"]) * Decimal(ieps_entity.tax_number), 2)
-                            detail["ieps_amount"] = round(ieps_amount, 2)
-                            data["ieps_amount"] += round(Decimal(detail["ieps_amount"]), 2)
+                        base_iva = round(Decimal(detail.get("subtotal", 0)) + Decimal(detail["ieps_amount"]), 2)
+                        iva_percentage = Decimal(iva_entity.tax_number)
+                        iva_amount = round(base_iva * iva_percentage, 2)
+                        detail["iva_amount"] = iva_amount
+                        data["iva_amount"] += iva_amount
 
                         iva_withheld_id = detail.get("withheld_iva_cat_taxes_id", "")
                         iva_amount_withheld = 0
-                        data["iva_amount_withheld"] = Decimal(data.get("iva_amount_withheld", 0))
                         if iva_withheld_id:
                             iva_withheld_entity = repository.get_data_by_id(CatTaxes, iva_withheld_id)
-                            iva_amount_withheld = round(Decimal(detail["subtotal"]) * Decimal(iva_withheld_entity.tax_number), 2)
-                            detail["iva_amount_withheld"] = round(iva_amount_withheld, 2)
-                            data["iva_amount_withheld"] += round(Decimal(detail["iva_amount_withheld"]), 2)
+                            rate = Decimal(iva_withheld_entity.tax_number).quantize(Decimal("0.0001"), rounding=ROUND_HALF_UP) 
+                            iva_amount_withheld = subtotal * rate  
+                            iva_amount_withheld = iva_amount_withheld.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+                            detail["iva_amount_withheld"] = iva_amount_withheld
+                            data["iva_amount_withheld"] += iva_amount_withheld
                         
-                        data["total"] = Decimal(data.get("total", 0))
+
                         detail["total"] = round(
-                                Decimal(detail["subtotal"]) +
-                                ieps_amount +
-                                Decimal(detail["iva_amount"]) -
-                                iva_amount_withheld,
-                                2
-                            )
-                        data["total"] += round(Decimal(detail["total"]), 2)
-                        
+                            Decimal(detail["subtotal"] or 0) +
+                            Decimal(detail["ieps_amount"] or 0) +
+                            Decimal(detail["iva_amount"] or 0) -
+                            Decimal(iva_amount_withheld or 0),
+                            2
+                        )
+                        data["total"] += Decimal(detail["total"])
+
                         credit_note_detail_repository = CreditNoteDetailRepository(
                             session_manager
                         )
@@ -210,6 +220,11 @@ def create_credit_note(data, context):
                                         total = to_decimal_with_two_places(total)
                                         total_related = to_decimal_with_two_places(invoice_data.get("total_related", "0"))
                                         subtotal_related = to_decimal_with_two_places(invoice_data.get("subtotal_related", "0"))
+                                        
+                                        invoice_balance = Decimal(selected_invoice.balance or 0.00)
+                                        invoice_balance_column = invoice_balance - Decimal(total_related)
+                                        selected_invoice.balance = invoice_balance_column
+                                        logger.debug(f"Create Credit note: invoice balance: {balance}")
 
                                         if balance <= 0:
                                             selected_invoice.object_status_id = Facturas.PAGADA.value
@@ -222,7 +237,7 @@ def create_credit_note(data, context):
                                         session_manager.session.add(selected_invoice)
                                         session_manager.session.commit()
                                     else:
-                                        Err(ErrorCode.UNEXPECTED_ERROR.value)
+                                        Err(f"{ErrorCode.UNEXPECTED_ERROR.value}:  {e}")
 
                             if data.get("credit_note_general_public"):
                                 general_public_repository = GeneralPublicRepository(session_manager)
@@ -264,14 +279,18 @@ def create_credit_note(data, context):
                                 credit_note = session_manager.session.exec(credit_note_query).one()
                                 credit_note.object_status_id = NotasDeCredito.POR_APLICAR.value
                                 session_manager.session.add(credit_note)
+
+                            credit_note.balance = credit_note_repository.calc_credit_note_balance(str(credit_note.credit_note_id))
+                            logger.debug(f"Credit note balance: {credit_note.balance}")
+                            session_manager.session.add(credit_note)
                 
                             return Ok(f"{OkMessage.CREDIT_NOTE_SUCCESS.value}: {str(tracking)}")
                         else:
-                            return Err(f"{ErrorCode.UNEXPECTED_ERROR.value}: {str(tracking)}")
+                            return Err(f"{ErrorCode.UNEXPECTED_ERROR.value}: {str(tracking)} -- {e}")
                         
     except Exception as e:
         logger.error(e)
-        return Err(ErrorCode.UNEXPECTED_ERROR.value)
+        return Err(f"{ErrorCode.UNEXPECTED_ERROR.value}:  {e}")
 
 
 def create_data_set_send(
@@ -385,9 +404,12 @@ def create_data_set_send(
                 CatProductosServiciosSat, producto_servicio_id
             )
             
+            base = (Decimal(detail.get('subtotal', 0) or 0) + Decimal(detail.get('ieps_amount', 0) or 0)).quantize(
+                Decimal('0.01'), rounding=ROUND_HALF_UP
+            )
             traslado_concepto_body_set.append(TrasladoCreditNote(
                 tasa_cuota="" if is_exento else str(iva_entity.tax_number),
-                base=f"{Decimal(detail.get('subtotal')):.2f}",
+                base = f"{base}",
                 importe="" if is_exento else f'{Decimal(detail.get("iva_amount")):.2f}',
                 factor="Exento" if is_exento else "Tasa",
                 impuesto="002",
@@ -399,7 +421,6 @@ def create_data_set_send(
                 ieps_entity = repository.get_data_by_id(CatTaxes, ieps_id)
                 ieps_amount = Decimal(detail.get("ieps_amount", 0))
                 tasa_cuota_ieps_value = str(ieps_entity.tax_number)
-
                 
                 if ieps_amount > 0:
                     ieps_arr_details.append(ieps_amount)
@@ -407,7 +428,7 @@ def create_data_set_send(
                     traslado_ieps_body = TrasladoCreditNote(
                         tasa_cuota=str(ieps_entity.tax_number),
                         base=f"{Decimal(detail.get('subtotal')):.2f}",
-                        importe=f'{Decimal(detail.get("ieps_amount")):.2f}',
+                        importe = f"{Decimal(detail.get('ieps_amount')):.2f}",
                         factor="Tasa",
                         impuesto="003",
                         codigo_multiple="TrasladoConcepto"
@@ -455,9 +476,12 @@ def create_data_set_send(
             renglon += 1
             body_set.append(body)
         
+        base_header = (Decimal(credit_note.subtotal or 0) + Decimal(credit_note.ieps_amount or 0)).quantize(
+            Decimal('0.01'), rounding=ROUND_HALF_UP
+        )
         traslado_header_set = TrasladoCreditNote(
             tasa_cuota=str(iva_entity.tax_number),
-            base =f"{Decimal(credit_note.subtotal):.2f}",
+            base = f"{base_header}",
             importe=str(round_up_totals(safe_decimal(credit_note.iva_amount))),
             factor="Exento" if is_exento else "Tasa",
             impuesto="002",
@@ -532,6 +556,11 @@ def create_data_set_send(
 
         serie_id = credit_note.cat_serie_id
         serie_entity = repository.get_data_by_id(CatSeries, serie_id)
+        rfc = credit_note_fixed_data.get("rfc")
+        company_id = credit_note.company_id
+        subsidiary_id = credit_note.subsidiary_id
+        zip_code_company = company_entity.zip_code
+        cp = credit_note_fixed_data.get("zip_code")
         
         header_data = {
             "total": f"{Decimal(credit_note.total):.2f}",
@@ -548,10 +577,12 @@ def create_data_set_send(
             "serie": serie_entity.short_name,
             "regimen_fiscal_emisor": regimen_fiscal_entity_company.regimenfiscal_sat,
             "domicilio_fiscal_receptor":replace_none(get_zipcode(subsidiary_repository,
-                                                               credit_note_fixed_data.get("rfc"), company_ids,
-                                                               credit_note.company_id,
-                                                               credit_note.subsidiary_id,
-                                                               credit_note_fixed_data.get("zip_code"))),
+                                                                    rfc, 
+                                                                    company_id,
+                                                                    subsidiary_id,
+                                                                    zip_code_company,
+                                                                    cp
+                                                               )),
             "lugar_expedicion": company_entity.zip_code,
             "num_cta_pago": "",
             "ri": company_entity.ri,

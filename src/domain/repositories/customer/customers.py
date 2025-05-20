@@ -1,7 +1,7 @@
 import uuid
 from venv import logger
 from sqlalchemy.dialects.postgresql import UUID
-from sqlalchemy import delete, update, and_, or_, literal, alias
+from sqlalchemy import delete, update, and_, or_, literal, alias, BigInteger
 from domain.entities.customers.customer_address_integration import CustomerAddressIntegration
 from domain.entities.customers.customer_address_integration_preference import CustomerAddressIntegrationPreference
 from domain.entities.customers.customer_names_integration import CustomerNamesIntegration, CustomerNamesRegimenIntergation
@@ -24,7 +24,7 @@ from domain.entities.filter import FilterBilling, UpdateCustomer
 from domain.entities.catalogs.cat_regimenfiscal_sat import CatRegimenfiscalSat
 from domain.entities.customers.customer_address_preference import CustomerAddressPreference
 from domain.entities.customers.customer_names_preference import CustomerNamesPreferences
-from sqlmodel import func, or_, select, and_, text, column, cast, String
+from sqlmodel import func, or_, select, and_, text, column, cast, String, case
 from typing import List, Optional
 from sqlalchemy.orm import selectinload
 from sqlalchemy.orm.exc import NoResultFound
@@ -699,20 +699,23 @@ class CustomerRepository:
 
 
     def get_customers_data_by_short_name(self, filter):
+        use_outer_join = bool(filter.cp and filter.cp.strip())
 
         subquery_customers = self.get_customers_for_batch()
-        subquery_customers_integration = self.get_customer_integration_for_batch()
+        final_query = subquery_customers.alias("final_query_alias")
+        
+        conditions = [
+            final_query.c.clave_corta == filter.short_name,
+            func.replace(final_query.c.rfc, '-', '') == filter.rfc.replace("-", "")
+        ]
 
-        final_query = (
-            select(subquery_customers)
-            .union(select(subquery_customers_integration))
-            .alias("final_query_alias")
-        )
+        if use_outer_join:
+            conditions.append(final_query.c.zip_code == filter.cp.strip())
 
         filtered_query = (
             select(final_query)
-            .where(final_query.c.clave_corta == filter.short_name)
-            .where(func.replace(final_query.c.rfc, '-', '') == filter.rfc.replace("-", ""))
+            .where(*conditions)
+            .limit(1)
         )
 
         final_result = self.session_manager.session.execute(filtered_query).fetchall()
@@ -727,8 +730,6 @@ class CustomerRepository:
                     "clave_corta": column[0],
                     "customer_principal": str(column[1]),
                     "customer_id": str(column[2]),
-                    "customer_integration_id": str(column[3]),
-                    "customer_name_integration_id": str(column[4]),
                     "customer_name": column[5],
                     "rfc": column[6],
                     "customer_address_id": str(column[7]),
@@ -753,19 +754,83 @@ class CustomerRepository:
         return final_result[0]
 
     def get_customers_for_batch(self):
+
+        row_number = func.row_number().over(
+            partition_by=CustomerAddress.customer_name_id,
+            order_by=case(
+                (CustomerAddressPreference.customer_address_id.isnot(None), 0),
+                else_=1
+            )
+        ).label("rn")
+
+        row_number_rs = func.row_number().over(
+            partition_by=CustomerNames.customer_id,
+            order_by=case(
+                (CustomerNamesPreferences.customer_name_id.isnot(None), 0),
+                else_=1
+            )
+        ).label("rn")
+
+        cte_query_rs = (
+            select(
+                CustomerNames,  # esto selecciona todas las columnas de CustomerName
+                CustomerNamesPreferences.customer_name_id.label("es_preferente"),
+                row_number_rs
+            )
+            .select_from(CustomerNames)
+            .outerjoin(
+                CustomerNamesPreferences,
+                and_(
+                    CustomerNames.customer_name_id == CustomerNamesPreferences.customer_name_id,
+                    CustomerNames.subsidiary_id == CustomerNamesPreferences.subsidiary_id
+                )
+            )
+            .where(CustomerNames.object_status_id == StatusCustomerNames.ACTIVO.value)
+        )
+
+        cte_query_d = (select(
+            CustomerAddress.customer_address_id,
+            CustomerAddress.customer_name_id,
+            CustomerAddress.street,
+            CustomerAddress.indoor_number,
+            CustomerAddress.outdoor_number,
+            CustomerAddress.locality,
+            CustomerAddress.borough,
+            CustomerAddress.cat_country_id,
+            CustomerAddress.cat_state_id,
+            CustomerAddress.cat_city_id,
+            CustomerAddress.cat_municipality_id,
+            CustomerAddress.cat_zip_id,
+            CustomerAddress.cat_neighborhood_id,
+            CustomerAddressPreference.customer_address_id.label("es_preferente"),
+            row_number
+        ).select_from(CustomerAddress)
+        .outerjoin(
+                CustomerAddressPreference,
+                and_(
+                    CustomerAddressPreference.customer_address_id == CustomerAddress.customer_address_id,
+                CustomerAddressPreference.subsidiary_id == CustomerAddress.subsidiary_id
+                )
+        )
+        .where(
+            CustomerAddress.object_status_id == CustomerAddressStatus.ACTIVO.value
+        ))
+
+        direcciones_con_prioridad = cte_query_d.cte("direcciones_con_prioridad")
+        razon_social = cte_query_rs.cte("razon_social")
+
         query_customers = (
             select(
                 Customers.short_name.label("clave_corta"),
                 Customers.customer_id.label("customer_principal"),
                 Customers.customer_id,
-                literal(str(uuid.UUID('00000000-0000-0000-0000-000000000000')), type_=UUID).label("customer_integration_id"),
-                CustomerNames.customer_name_id,
-                CustomerNames.customer_name,
-                CustomerNames.rfc,
-                CustomerAddress.customer_address_id,
-                CustomerAddress.street,
-                CustomerAddress.indoor_number,
-                CustomerAddress.outdoor_number,
+                razon_social.c.customer_name_id,
+                razon_social.c.customer_name,
+                razon_social.c.rfc,
+                direcciones_con_prioridad.c.customer_address_id,
+                direcciones_con_prioridad.c.street,
+                direcciones_con_prioridad.c.indoor_number,
+                direcciones_con_prioridad.c.outdoor_number,
                 CatCountries.short_name.label("country"),
                 CatCountries.sat_key,
                 CatStates.name.label("state"),
@@ -776,58 +841,42 @@ class CustomerRepository:
                 CatRegimenfiscalSat.name.label("regimen_fiscal"),
                 CatRegimenfiscalSat.cat_regimenfiscal_sat_id,
                 CatRegimenfiscalSat.regimenfiscal_sat,
-                CustomerAddress.locality,
+                direcciones_con_prioridad.c.locality,
                 Customers.cie_sap,
-                CustomerAddress.borough
+                direcciones_con_prioridad.c.borough
             )
             .join(SharedCustomers, SharedCustomers.customer_id == Customers.customer_id)
-            .join(CustomerNames, 
+            .join(razon_social, 
                 and_(
-                    Customers.customer_id == CustomerNames.customer_id,
-                    CustomerNames.subsidiary_id == SharedCustomers.subsidiary_id,
-                    CustomerNames.object_status_id == StatusCustomerNames.ACTIVO.value
+                    razon_social.c.customer_id == Customers.customer_id, 
+                    razon_social.c.subsidiary_id == SharedCustomers.subsidiary_id,
                 ), isouter=True
             )
-            .join(CustomerNamesPreferences, 
-                and_(
-                    CustomerNamesPreferences.customer_name_id == CustomerNames.customer_name_id,
-                    CustomerNamesPreferences.subsidiary_id == SharedCustomers.subsidiary_id
-                ), isouter=True
-            )
-            .join(CustomerAddress, 
-                and_(
-                    CustomerAddress.customer_name_id == CustomerNames.customer_name_id,
-                    CustomerAddress.object_status_id == CustomerAddressStatus.ACTIVO.value
-                ), 
-            )
-            .join(CustomerAddressPreference, 
-                and_(
-                    CustomerAddressPreference.customer_address_id == CustomerAddress.customer_address_id,
-                    CustomerAddressPreference.subsidiary_id == SharedCustomers.subsidiary_id
-                ), isouter=True
+            .join(direcciones_con_prioridad, 
+                direcciones_con_prioridad.c.customer_name_id == razon_social.c.customer_name_id, isouter=True
             )
             .join(CustomerNameRegimenFiscal, 
                 and_(
-                    CustomerNameRegimenFiscal.customer_name_id == CustomerNames.customer_name_id,
+                    CustomerNameRegimenFiscal.customer_name_id == razon_social.c.customer_name_id,
                     CustomerNameRegimenFiscal.is_preference == True,
                     CustomerNameRegimenFiscal.object_status_id == Generico.ACTIVO.value
                 ), isouter=True
             )
             .join(CatRegimenfiscalSat, CustomerNameRegimenFiscal.cat_regimenfiscal_sat_id == CatRegimenfiscalSat.cat_regimenfiscal_sat_id, isouter=True)
-            .join(CatCountries, CustomerAddress.cat_country_id == CatCountries.cat_country_id, isouter=True)
-            .join(CatStates, CustomerAddress.cat_state_id == CatStates.cat_state_id, isouter=True)
-            .join(CatCities, CustomerAddress.cat_city_id == CatCities.cat_city_id, isouter=True)
-            .join(CatMunicipalities, CustomerAddress.cat_municipality_id == CatMunicipalities.cat_municipality_id, isouter=True)
-            .join(CatZips, CustomerAddress.cat_zip_id == CatZips.cat_zip_id, isouter=True)
-            .join(CatNeighborhoods, CustomerAddress.cat_neighborhood_id == CatNeighborhoods.cat_neighborhood_id, isouter=True)
+            .join(CatCountries, direcciones_con_prioridad.c.cat_country_id == CatCountries.cat_country_id, isouter=True)
+            .join(CatStates, direcciones_con_prioridad.c.cat_state_id == CatStates.cat_state_id, isouter=True)
+            .join(CatCities, direcciones_con_prioridad.c.cat_city_id == CatCities.cat_city_id, isouter=True)
+            .join(CatMunicipalities, direcciones_con_prioridad.c.cat_municipality_id == CatMunicipalities.cat_municipality_id, isouter=True)
+            .join(CatZips, direcciones_con_prioridad.c.cat_zip_id == CatZips.cat_zip_id, isouter=True)
+            .join(CatNeighborhoods, direcciones_con_prioridad.c.cat_neighborhood_id == CatNeighborhoods.cat_neighborhood_id, isouter=True)
             .join(CustomerAccounts, Customers.customer_id == CustomerAccounts.customer_id, isouter=True)
-            .distinct(Customers.customer_id)
             .where(SharedCustomers.subsidiary_id == Subsidiaries.NACIONAL.value, 
                 or_(
                     SharedCustomers.object_status_id == StatusClient.ACTIVO.value, 
                     SharedCustomers.object_status_id == StatusClient.PROSPECTO.value
                 )
             )
+            .order_by(razon_social.c.rn, direcciones_con_prioridad.c.rn, CatZips.zip_code)
         )
 
         return query_customers.subquery()
@@ -858,7 +907,8 @@ class CustomerRepository:
                 CatRegimenfiscalSat.regimenfiscal_sat,
                 CustomerAddressIntegration.locality,
                 literal('').label("cie_sap"),
-                CustomerAddressIntegration.borough
+                CustomerAddressIntegration.borough,
+                cast(literal(None), BigInteger).label("rs_pref"),
             )
             .join(
                 SharedCustomersIntegration, SharedCustomersIntegration.customer_integration_id == CustomersIntegration.customer_integration_id
@@ -953,6 +1003,14 @@ class CustomerRepository:
             })
 
         return customers_rfc_list
+    
+    def exist_customer_by_short_name(self, name):
+        query = (
+            select(Customers.customer_id)
+            .where(Customers.short_name == name)
+        )
+        result = self.session_manager.session.execute(query).scalar()
+        return result
 
 class CustomerNameRepository:
     def __init__(self, session_manager) -> None:

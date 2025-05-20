@@ -65,5 +65,22 @@ DOMAIN_EVENTS = {
         {"event": "billing-collect.invoice.created.out", "data": ""},
         {"event": "billing-collect.invoice.created", "data": ""}
     ],
+    "accounting.bankfeed-payment.created.out":[
+        {"event": "billing-collect.partial-payment.created.out", "data": []}
+    ],
+    "billing-collect.notification-identified-payments.create.in":[],
+    "billing-collect.identified-payments.create.in": [
+        {"event": "billing-collect.partial-payment.created.out", "data": []}
+    ],
+    "billing-collect.identified-payments.update.in": [
+        {"event": "billing-collect.partial-payment.created.out", "data": []}
+    ],
+    "billing-collect.payment-batch-application.in": [
+        {
+            "event": "billing-collect.relationship-payment-invoice.created.out",
+            "data": [],
+        }
+    ],
+    
 }
 

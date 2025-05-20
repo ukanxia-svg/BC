@@ -62,6 +62,9 @@ class FilterBilling(BaseModel):
     customer_integration_id: Optional[uuid.UUID] = Field(default=None)
     tax_number: Optional[str] = Field(default=None)
     contract_invoice_short: Optional[str] = Field(default=None)
+    payment_invoice_ids: Optional[list] = Field(default=None)
+    payments_ids: Optional[list] = Field(default=None)
+    invoices_formatted_folio: Optional[list] = Field(default=None)
 
 class FilterBillingCreditNotes(BaseModel):
     subsidiary_id: Optional[uuid.UUID] = Field(default=None)
@@ -213,6 +216,9 @@ class FilterPromissoryNote(BaseModel):
     date_end: Optional[str] = Field(default=None)
     promissory_note_id: Optional[uuid.UUID] = Field(default=None)
     customer_integration_id: Optional[uuid.UUID] = Field(default=None)
+    object_status_id: Optional[str] = Field(default=None)
+    page: Optional[int] = Field(default=1)
+    page_size: Optional[int] = Field(default=25)
 
 class FilterBusinessAreas(BaseModel):
     company_id: Optional[uuid.UUID] = Field(default=None)
@@ -272,3 +278,4 @@ class FilterInvoicesBatch(BaseModel):
     ri: Optional[str] = Field(default=None)
     cat_series: Optional[str] = Field(default=None)
     rfc: Optional[str] = Field(default=None)
+    cp: Optional[str] = Field(default=None)

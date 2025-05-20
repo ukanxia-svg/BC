@@ -36,7 +36,8 @@ from domain.repositories.electronic_postmark.electronic_postmark import (
 from application.actions.invoice.invoice import process_invoice_data
 from domain.repositories.Contract.contract import ContractRepository
 from application.actions.invoice.invoice import validate_balance_contract
-from decimal import Decimal, ROUND_DOWN
+from decimal import Decimal, ROUND_DOWN, InvalidOperation
+import numbers
 
 import logging
 
@@ -93,9 +94,17 @@ def invoices_batch_create(data, context):
 
             session_manager.session.commit()
     except Exception as e:
-        errors.append(f"Error al guardar en la base de datos: {str(e)}")
-        logger.error(e, exc_info=True, stack_info=True)
-        return Err(f"Unexpected error: {str(e)}")
+        error_message = str(e)
+        match = re.search(r'\(psycopg2\.errors\.[A-Za-z]+\) (.+)', error_message)
+
+        if match:
+            error_message = match.group(1)
+        else:
+            error_message = "Algunos datos no son correctos"
+
+        errors.append(f"Error al guardar en la base de datos: {error_message}")
+        logger.error(error_message, exc_info=True, stack_info=True)
+        return Err(f"Error: {error_message}")
 
     if errors:
         return Err(errors, details=errors)
@@ -126,6 +135,7 @@ def normalize_keys(data):
         "RI": "ri",
         "TASAIVARETENIDO": "withheld_iva_tax_number",
         "TASA_IEPS": "ieps_tax_number",
+        "TASA_RETENCION": "amount_retained",
         "TIPOCAMBIO": "exchange_rate",
         "TIPOINGRESO": "payment_invoice_name",
         "TIPOFACT": "invoice_type_short_name",
@@ -154,6 +164,9 @@ def normalize_keys(data):
         "PRODUCTO": "cat_producto_servicio",
         "MEDIDA": "claveunidad_sat",
         "CONCEPTO": "description",
+        "TASA_IMP_LOCAL": "local_tax_fee",
+        "FACTOR_IMP_LOCAL": "local_tax_factor",
+        "TIPO_IMP_LOCAL": "local_tax_type",
         "FILENAME": "file_name",
     }
 
@@ -262,6 +275,10 @@ def invoice_batch_get_ids(data, context):
                             if msjErrorTasa and msjErrorTasa not in error:
                                 msjErrorDetail = msjErrorTasa
                                 error = f"{error}{msjErrorDetail}"
+                            if detail.get("local_tax_factor") or detail.get("local_tax_type") or detail.get("local_tax_fee"):
+                                new_detail, msjErrorTax = retainedLocalDetail(detail, new_detail)
+                                msjErrorDetail = f"{msjErrorDetail}{msjErrorTax}"
+                                error = f"{error}{msjErrorTax}"
                             detail["iva_amount"] = detail["subtotal"] * iva_tax_number
                             detail["total"] = detail["subtotal"] + detail["iva_amount"] - monto_retenido_detail
                             subtotal += subtotalDetail - discount
@@ -288,11 +305,23 @@ def invoice_batch_get_ids(data, context):
                         )
                     )
                     error = (f"{error}{msjError}")
+                    if row.get("moneda_short_name", "") and row.get("moneda_short_name", "").upper() != "MXN":
+                        msjError = ( "" 
+                            if Decimal(row.get("exchange_rate", "0")) > 0 and 
+                            Decimal(row.get("exchange_rate", "0")) != Decimal(1)
+                            else "El valor del tipo de cambio es incorrecto para la moneda, ")
+                        error = (f"{error}{msjError}")
+                    elif Decimal(row.get("exchange_rate", "0")) != 1:
+                        new_row["exchange_rate"] = "1"
+                        row["exchange_rate"] = "1"
                     if row.get("related_invoice"):
                         row, new_row, msjError = getRelatedInvoice(context, row, new_row)
                         error = (f"{error}{msjError}")
                     if row.get("contract_short_name") and row.get("customer_id"):
                         row, new_row, msjError = getContracts(context, row, new_row)
+                        error = (f"{error}{msjError}")
+                    if row.get("amount_retained") and row.get("amount_retained") != "0":
+                        row, new_row, msjError = getRetained(row, new_row)
                         error = (f"{error}{msjError}")
                     if len(row.get("observations", "")) > 250:
                         error = f"{error}La observacion de factura supera 250 caracteres, "
@@ -326,7 +355,8 @@ def invoice_batch_get_ids(data, context):
                         "gp_year",
                         "gp_periodicidad_sat",
                         "gp_meses_sat", "contract_short_name",
-                        "related_invoice","tiporelacion_sat"
+                        "related_invoice","tiporelacion_sat",
+                        "amount_retained"
                     ]
                     for field in fields_to_remove:
                         new_row.pop(field, None)
@@ -338,6 +368,8 @@ def invoice_batch_get_ids(data, context):
                         json_invoices["invoice"].append(new_row)
                     invoices_batch_data = InvoicesBatch(**row)
                     session_manager.session.merge(invoices_batch_data)
+                else:
+                    error = "Falta centro de costo o contrato, "
             json_result = json_invoices
             session_manager.session.commit()
     except Exception as e:
@@ -425,12 +457,35 @@ def defaultInvoiceJson(new_row):
 
     return new_row
 
+def retainedLocalDetail(detail, new_detail):
+    error = ""
+
+    tax_factor = detail.get("local_tax_factor", "")
+    if tax_factor is not None and tax_factor.strip().upper() not in {"TASA", "CUOTA"}:
+        error = f"{error}FACTOR_IMP_LOCAL no valido, "
+    tax_type = detail.get("local_tax_type", "RETENCION")
+    if tax_type is not None and tax_type.strip().upper() != "RETENCION":
+        tax_type = "RETENCION"
+    try:
+        tax_fee = Decimal(detail.get("local_tax_fee", "0").strip())
+    except (InvalidOperation, ValueError):
+        tax_fee = Decimal("1")
+        error = f"{error}TASA_IMP_LOCAL no valido, "
+    if (tax_fee % 1 != 0) or (
+            tax_factor.strip().upper() == "TASA" and not (1 <= tax_fee <= 100)
+        ):
+        error = f"{error}TASA_IMP_LOCAL no valido, "
+    new_detail["local_tax_factor"] = detail.get("local_tax_factor", "")
+    new_detail["local_tax_type"] = tax_type
+    new_detail["local_tax_fee"] = detail.get("local_tax_fee", "")
+    
+    return new_detail, error
 
 def validateDetail(detail):
     columns = {
-        "description": "Faltan concepto(s)",
-        "cat_claveunidad_sat_id": "Calve de unidad",
-        "cat_producto_servicio_id": "producto_servicio",
+        "description": "Falta concepto",
+        "cat_claveunidad_sat_id": "Calve de unidad incorrecta",
+        "cat_producto_servicio_id": "producto_servicio incorrecto",
     }
 
     detail = popEmpty(detail)
@@ -448,16 +503,16 @@ def validateFixed(fixed):
 
     columns = {
         "customer_id": "No hay cliente",
-        "customer_name_id": "Datos de cliente",
-        "customer_address_id": "Direccion de cliente",
-        "cat_usocfdi_sat_id": "Datos de CFDI SAT",
-        "cat_regimenfiscal_sat_id": "Régimen fiscal",
-        "short_name": "Clave cliente",
-        "rfc": "RFC de cliente",
-        "name": "Nombre de cliente",
-        "cp": "CP de cliente",
-        "country": "País",
-        "country_sat_key": "Clave de país",
+        "customer_name_id": "Cliente no tiene razon social",
+        "customer_address_id": "Cliente no tiene direccion",
+        "cat_usocfdi_sat_id": "Uso CFDI incorrecto",
+        "cat_regimenfiscal_sat_id": "No hay Régimen fiscal",
+        "short_name": "Clave cliente incorrecto",
+        "rfc": "RFC incorrecto",
+        "name": "No hay nombre de cliente",
+        "cp": "CP incorrecto",
+        "country": "País incorrecto",
+        "country_sat_key": "Clave de país incorrecto",
     }
     fixed = popEmpty(fixed)
 
@@ -466,10 +521,10 @@ def validateFixed(fixed):
 
 def validateClassification(row):
     columns = {
-        "invoice_classification_id": "Clasificación de factura",
-        "cat_invoice_type_id": "Tipo de factura",
-        "cat_invoice_subcategory_id": "Subcategoria de factura",
-        "cat_payment_invoice_id": "Pago de factura",
+        "invoice_classification_id": "Clasificación de factura invalido",
+        "cat_invoice_type_id": "Tipo de factura invalido",
+        "cat_invoice_subcategory_id": "Subcategoria de factura invalido",
+        "cat_payment_invoice_id": "Pago de factura invalido",
     }
 
     row = popEmpty(row)
@@ -478,9 +533,9 @@ def validateClassification(row):
 
 def validateGp(row):
     columns = {
-        "cat_periodicidad_sat_id": "Periodicidad SAT",
-        "cat_meses_sat_id": "Meses SAT", 
-        "year": "Año",
+        "cat_periodicidad_sat_id": "Periodicidad SAT incorrecto",
+        "cat_meses_sat_id": "Meses SAT incorrecto", 
+        "year": "Año incorrecto",
     }
 
     row = popEmpty(row)
@@ -490,9 +545,9 @@ def validateGp(row):
 def validateCompany(row):
     columns = {
         "company_id": "No hay compañía",
-        "cat_serie_id": "Serie",
-        "business_area_id": "Area",
-        "regimen_fiscal_emisor_value": "Régimen fiscal de compañía",
+        "cat_serie_id": "Serie incorrecto",
+        "business_area_id": "Area incorrecta",
+        "regimen_fiscal_emisor_value": "Régimen fiscal de compañía invalido",
     }
 
     return searchColumsInJson(row, columns)
@@ -500,11 +555,11 @@ def validateCompany(row):
 def setTypeProcess(row):
 
     columns = {
-        "tax_value": "Tasa iva",
-        "metodo_pago_value": "metodo de pago",
-        "forma_pago_value": "Forma de pago",
-        "moneda_value": "Moneda",
-        "subsidiary_id": "sucursal",
+        "tax_value": "Tasa iva incorrecto",
+        "metodo_pago_value": "metodo de pago incorrecto",
+        "forma_pago_value": "Forma de pago incorrecto",
+        "moneda_value": "Moneda incorrecta",
+        "subsidiary_id": "sucursal incorrecta",
     }
 
     return searchColumsInJson(row, columns)
@@ -524,12 +579,6 @@ def customerData(context, row, new_row, customer_entity):
         logger.info(f"request_id: {context.get('request_id')} - Datos cliente {customer_entity}")
 
         row["customer_id"] = customer_entity.customer_id
-        if (
-            str(customer_entity.customer_integration_id)
-            != "00000000-0000-0000-0000-000000000000"
-        ):
-            row["customer_integration_id"] = customer_entity.customer_integration_id
-            new_row["invoice_fixed_data"]["customer_integration_id"] = customer_entity.customer_integration_id
         row["customer_name_id"] = customer_entity.customer_name_id
         row["customer_address_id"] = customer_entity.customer_address_id
         row["cat_regimenfiscal_sat_id"] = customer_entity.cat_regimenfiscal_sat_id
@@ -599,10 +648,10 @@ def customerData(context, row, new_row, customer_entity):
             new_row['general_public']['general_public_id'] = uuid7()
             if customer_entity.rfc == 'XAXX010101000':
                 new_row['general_public']['year'] = row.get("gp_year")
+                new_row['cat_metodopago_sat_id'] = PagosCopan.UNA_SOLA_EXHIBICION.value
+                new_row['metodo_pago_value'] = "PUE"
             new_row['general_public']['document_id'] = new_row.get("invoice_id")
             new_row['general_public']['cat_document_type_id'] = CatDocumentTypes.FACTURA.value
-            new_row['cat_metodopago_sat_id'] = PagosCopan.UNA_SOLA_EXHIBICION.value
-            new_row['metodo_pago_value'] = "PUE"
             new_row["invoice_fixed_data"]["cat_usocfdi_sat_id"] = Usocfdi.SIN_EFECTOS_FISCALES.value
             row["cat_usocfdi_id"] = Usocfdi.SIN_EFECTOS_FISCALES.value
             new_row["invoice_fixed_data"]["usocfdi_sat"] = "S01"
@@ -619,15 +668,18 @@ def customerData(context, row, new_row, customer_entity):
 
 
 def detailsData(detail, new_detail):
+    discount = str(truncate(Decimal(detail.get("discount")), 6)) if Decimal(detail.get("discount", 0)) > 0 else "0"
     new_detail["invoice_detail_id"] = uuid7()
     new_detail["decimals"] = "4"
     new_detail["quantity"] = str(truncate(Decimal(detail.get("quantity")), 3))
     new_detail["clave_unidad_value"] = detail.get("claveunidad_sat")
-    new_detail["discount"] = detail.get("discount") or "0"
+    new_detail["discount"] = discount
     new_detail["producto_servicio_value"] = detail.get("cat_producto_servicio")
     new_detail["unit_price"] = str(truncate(Decimal(detail.get("unit_price")), 4))
     new_detail["description"] = detail.get("description") 
     new_detail["cuenta_predial_numero"] = detail.get("cuenta_predial_numero") or ""
+    if detail.get("cost_center"):
+        new_detail["cost_center"] = detail.get("cost_center")
 
     return new_detail
 
@@ -739,18 +791,6 @@ def dataInvoices(context, row, new_row):
                         metodoPago_data.cat_metodopago_sat_id
                     )
                     new_row["metodo_pago_value"] = metodoPago_data.short_name
-                if row.get("metodopago_short_name") == "PPD":
-                    row["formapago_sat"] = "99"
-            if row.get("formapago_sat"):
-                formaPago_data = cat_repository.get_formapago_data_by_formapago_sat(
-                    row["formapago_sat"]
-                )
-                if formaPago_data:
-                    row["cat_formapago_sat_id"] = formaPago_data.cat_formapago_sat_id
-                    new_row["cat_formapago_sat_id"] = (
-                        formaPago_data.cat_formapago_sat_id
-                    )
-                    new_row["forma_pago_value"] = formaPago_data.formapago_sat
             if row.get("moneda_short_name"):
                 moneda_data = repository.find_by_short_name(
                     CatMonedaSat, row["moneda_short_name"]
@@ -843,6 +883,8 @@ def customerCompany(context, row, new_row):
             error = ""
             company_repository = CompanyRepository(model=None, session=session_manager)
             customer_repository = CustomerRepository(session_manager=session_manager)
+            cat_repository = CatalogsRepository(session_manager=session_manager)
+
             if (
                 row.get("ri")
                 and row.get("business_area_short_name")
@@ -880,7 +922,8 @@ def customerCompany(context, row, new_row):
             if row.get("customers_short_name"):
                 filter_customer = FilterInvoicesBatch(
                     short_name=row["customers_short_name"],
-                    rfc=row["rfc"]
+                    rfc=row["rfc"],
+                    cp=row.get("cp", "")
                 )
                 customer_data = customer_repository.get_customers_data_by_short_name(
                     filter_customer
@@ -897,8 +940,22 @@ def customerCompany(context, row, new_row):
                         )
                         error = (f"{error}{msjError}")
                 else:
-                    error = (f"{error} No se encontró cliente(Revisa ID y RFC (columna A y B)), ")
+                    error = (f"{error} No se encontró cliente(Revisa ID, RFC o CP (columna A, B y W)), ")
                     logger.info(f"request_id: {context.get('request_id')} - response: No se encontró cliente")
+                if row.get("metodo_pago_value") == "PPD":
+                    row["formapago_sat"] = "99"
+                if row.get("formapago_sat"):
+                    formaPago_data = cat_repository.get_formapago_data_by_formapago_sat(
+                        row["formapago_sat"]
+                    )
+                    if formaPago_data:
+                        row["cat_formapago_sat_id"] = formaPago_data.cat_formapago_sat_id
+                        new_row["cat_formapago_sat_id"] = (
+                            formaPago_data.cat_formapago_sat_id
+                        )
+                        new_row["forma_pago_value"] = formaPago_data.formapago_sat
+                if new_row.get("metodo_pago_value") == "PUE" and new_row.get("forma_pago_value") == "99":
+                    error = (f"{error} Forma de pago 99 no es valida para facturas PUE, ")
     except Exception as e:
         logger.error(e, exc_info=True, stack_info=True)
         return Err(ErrorCode.UNEXPECTED_ERROR.value)
@@ -928,7 +985,7 @@ def getContracts(context, row, new_row):
     with SessionManager() as session_manager:
         contract_repository = ContractRepository(session_manager=session_manager)
         amount_to_bill = new_row.get("subTotal")
-        if (row.get("customer_integration_id")):
+        if (row.get("customer_integration_id", "")):
             filter_contract = FilterContract(customer_integration_id=row.get("customer_integration_id"),short_name=row.get("contract_short_name"))
         else:
             filter_contract = FilterContract(customer_id=row.get("customer_id"),short_name=row.get("contract_short_name"))
@@ -960,6 +1017,18 @@ def getContracts(context, row, new_row):
 
         return row, new_row, val
 
+def getRetained(row, new_row):
+    error = ""
+    retained = new_row.get("amount_retained")
+    if retained.isdigit() and 0 < int(retained) <= 100:
+        new_row.setdefault("import_retained", {})
+        new_row["import_retained"]["amount_retained"] = retained
+        new_row["import_retained"]["type_retained"] = "PORCENTAJE"
+    else:
+        error = "TASA_RETENCION no es valido, "
+    
+    return row, new_row, error
+        
 def getRelatedInvoice(context, row, new_row):
     with SessionManager() as session_manager:
         error = ""
@@ -990,6 +1059,6 @@ def getRelatedInvoice(context, row, new_row):
 def truncate(value, n):
     '''Truncates/pads a Decimal value to n decimal places without rounding'''
     if not isinstance(value, Decimal):
-        value = Decimal(str(value))  # Convertir a Decimal si no lo es
-    quantize_str = '1.' + '0' * n  # Crear el formato para los decimales
+        value = Decimal(str(value)) 
+    quantize_str = '1.' + '0' * n 
     return value.quantize(Decimal(quantize_str), rounding=ROUND_DOWN)

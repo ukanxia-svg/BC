@@ -3,6 +3,7 @@ import logging
 import pendulum
 from result import Err, Ok
 from datetime import datetime
+from sqlalchemy import update
 from sqlmodel import and_, select, func, String, literal, extract, case, MetaData
 from sqlalchemy.orm import aliased
 from domain.entities.customers.shared_customers import SharedCustomers
@@ -23,6 +24,7 @@ from domain.entities.customers.customer_names import CustomerNames
 from domain.entities.invoice.flight_plan import FlightPlan
 from domain.utils.responses import PaginationTest
 from domain.utils.rounder import to_decimal_with_two_places
+from infrastructure.session_manager import SessionManager
 
 from ..base_repository import BaseRepository
 from domain.entities.filter import FilterBilling, FilterBillingCreditNotes
@@ -125,12 +127,10 @@ class  InvoiceRepository(BaseRepository):
 
     def check_invoice_status(self, invoice):
         is_pending_payment = str(invoice.object_status_id) == Facturas.PENDIENTE_DE_PAGO.value
-        no_credit_notes = invoice.credit_note_count == 0
-        no_payments = invoice.payment_count == 0
         is_uncollectible = invoice.receivable_class_id if is_pending_payment else None
 
         res = {
-            "is_cancellable": is_pending_payment and no_credit_notes and no_payments and invoice.is_stamped,
+            "is_cancellable": is_pending_payment and invoice.is_stamped,
             "is_forced_cancellable": is_pending_payment or str(invoice.object_status_id) == Facturas.ENV_CANCELACION.value or invoice.stamped_error,
             "is_uncollectible": is_uncollectible
         }
@@ -250,6 +250,9 @@ class  InvoiceRepository(BaseRepository):
                             "discount", InvoiceDetails.discount,
                             "numero_identificacion", InvoiceDetails.numero_identificacion,
                             "cost_center", InvoiceDetails.cost_center,
+                            "local_tax_fee", InvoiceDetails.local_tax_fee,
+                            "local_tax_withheld", InvoiceDetails.local_tax_withheld,
+                            "local_tax_factor", InvoiceDetails.local_tax_factor,
 
                             # Información adicional de cat_claveunidad_sat
                             "cat_clave_unidad", func.json_build_object(
@@ -728,8 +731,9 @@ class  InvoiceRepository(BaseRepository):
                 Invoices.subtotal,
                 Invoices.cost_center,
                 Invoices.date_cancel,
+                Invoices.amount_retained,
                 Invoices.receivable_class_id,
-                InvoiceFixData.name.label("customer"),
+                Customers.name.label("customer"),
                 func.string_agg(Contract.short_name, ", ").label(
                     "contracts"
                 ),  # Concatenar contratos separados por coma
@@ -825,6 +829,7 @@ class  InvoiceRepository(BaseRepository):
                 ObjectStatus, Invoices.object_status_id == ObjectStatus.object_status_id
             )
             .join(CatStatus, ObjectStatus.cat_status_id == CatStatus.cat_status_id)
+            .join(Customers, InvoiceFixData.customer_id == Customers.customer_id)
             .join(
                 CustomerNames,
                 InvoiceFixData.customer_name_id == CustomerNames.customer_name_id,
@@ -890,6 +895,7 @@ class  InvoiceRepository(BaseRepository):
                 Invoices.invoice_id,
                 InvoiceFixData.invoice_fixed_data_id,
                 CustomerNames.customer_name,
+                Customers.customer_id,
                 CatStatus.name,
                 CatMonedaSat.name,
                 CatMonedaSat.short_name,
@@ -1062,9 +1068,7 @@ class  InvoiceRepository(BaseRepository):
             query = query.where(Invoices.date_invoice >= date_init)
 
         if filter.date_end:
-            date_end = datetime.strptime(
-                filter.date_end + " 23:59:59.999999-0600", "%d/%m/%Y %H:%M:%S.%f%z"
-            )
+            date_end = datetime.strptime(filter.date_end, "%d/%m/%Y") 
             query = query.where(Invoices.date_invoice <= date_end)
         if filter.company_id is not None:
             query = query.where(Invoices.company_id == filter.company_id)
@@ -1133,9 +1137,11 @@ class  InvoiceRepository(BaseRepository):
                 InvoiceFixData.formatted_folio,
                 Contract.contract_id,
                 Contract.name.label("contract_name"),
+                Contract.short_name.label("contract_short_name"),
                 Customers.customer_id,
                 Customers.name.label("customer_name"),
                 CatStatus.name.label("cat_status_name"),
+                ObjectStatus.object_status_id,
                 CatMonedaSat.short_name.label("cat_moneda_name"),
                 ElectronicPostmark.tracking_folio,
                 ElectronicPostmark.uuid_postmark,
@@ -1218,6 +1224,7 @@ class  InvoiceRepository(BaseRepository):
                 Contract.name,
                 ElectronicPostmark.tracking_folio,
                 ElectronicPostmark.uuid_postmark,
+                ObjectStatus.object_status_id,
             )
         )
 
@@ -1431,6 +1438,14 @@ class  InvoiceRepository(BaseRepository):
         
         return status_map
 
+    def update_balance_column(self, invoice_id: str, balance: Decimal):
+        query = update(Invoices).where(Invoices.invoice_id == invoice_id).values(
+            balance=balance
+        )
+        self.session_manager.session.execute(query)
+        self.session_manager.session.flush()
+
+
 class InvoiceFixDataRepository(BaseRepository):
     def __init__(self, model, session) -> None:
         super().__init__(model, session)
@@ -1470,10 +1485,13 @@ class InvoiceBalanceRepository:
         try:
 
             credit_note_related = select(
-                func.coalesce(func.sum(CreditNoteInvoice.subtotal_related), 0).label(
-                    "credit_note_related"
-                ),
-            ).where(CreditNoteInvoice.invoice_id == invoice_id)
+                func.coalesce(func.sum(CreditNoteInvoice.subtotal_related), 0).label("credit_note_related")
+            ).join(
+                CreditNote, CreditNote.credit_note_id == CreditNoteInvoice.credit_note_id
+            ).where(
+                (CreditNoteInvoice.invoice_id == invoice_id) &
+                (CreditNote.object_status_id != NotasDeCredito.CANCELADO.value) 
+            )
 
             credit_note_related = self.session_manager.exec(
                 credit_note_related
@@ -1660,6 +1678,70 @@ class InvoiceBalanceRepository:
         }
 
         return data_format
+
+    def get_paid_invoice(self, invoice_id):
+
+        credit_note_related = select(
+                func.coalesce(func.sum(CreditNoteInvoice.subtotal_related), 0).label("credit_note_related_amount")
+            ).join(
+                CreditNote, CreditNote.credit_note_id == CreditNoteInvoice.credit_note_id
+            ).where(
+                (CreditNoteInvoice.invoice_id == invoice_id) &
+                (CreditNote.object_status_id != NotasDeCredito.CANCELADO.value) 
+            )
+
+        credit_note_related = self.session_manager.exec(credit_note_related).all()
+
+        credit_note_related = credit_note_related if credit_note_related else [0]
+
+        paid_invoice = (
+            select(
+                func.coalesce(func.sum(PaymentInvoice.amount_related), 0).label("payment_related_amount")
+            )
+            .where(PaymentInvoice.invoice_id == invoice_id)
+        )        
+        
+        paid_amount_invoice = self.session_manager.exec(paid_invoice).all()
+
+        paid_amount_invoice = paid_amount_invoice if paid_amount_invoice else [0]
+        
+        paid_amount = round(Decimal(paid_amount_invoice[0]), 2) +  round(Decimal(credit_note_related[0]), 2)
+
+        return paid_amount
+
+    def get_invoice_by_folio_customer(self, filters):
+        
+        if isinstance(self.session_manager, SessionManager):
+            session_manager = self.session_manager.session
+        else:
+            session_manager = self.session_manager
+
+        query =  (select(Invoices.invoice_id, 
+                         InvoiceFixData.formatted_folio,
+                         Invoices.total, 
+                         Invoices.date_invoice, 
+                         func.coalesce(Contract.short_name, 'S/C').label("contract_name"),
+                         func.coalesce(Invoices.balance, 0).label("balance"),
+                         Company.name.label("company_name"),
+                         Invoices.company_id,
+                         Company.society,
+                         Invoices.customer_id,
+                         Invoices.subsidiary_id,
+                         Invoices.iva_cat_taxes_id,
+                         Invoices.cat_moneda_sat_id)
+            .join(InvoiceFixData, InvoiceFixData.invoice_id == Invoices.invoice_id)
+            .join(Company, Company.company_id == Invoices.company_id)
+            .join(ContractsInvoice, ContractsInvoice.invoice_id == Invoices.invoice_id, isouter=True)
+            .join(Contract, Contract.contract_id == ContractsInvoice.contract_id, isouter=True)
+            .where(and_(InvoiceFixData.formatted_folio == filters.get("folio"), 
+                        Invoices.customer_id == filters.get("customer_id")))
+            )
+                
+        data_invoice = session_manager.exec(query).all()
+
+        return data_invoice
+        
+
 
 
 class FilteredInvoiceRepository(BaseRepository):

@@ -1,6 +1,9 @@
+from decimal import Decimal
 import pendulum
 from sqlalchemy import cast
 from sqlalchemy.orm import aliased
+from typing import TYPE_CHECKING
+
 from domain.entities.catalogs.cat_claveunidad_sat import CatClaveunidadSat
 from domain.entities.catalogs.cat_formapago_sat import CatFormaPagoSat
 from domain.entities.catalogs.cat_metodopago_sat import CatMetodoPagoSat
@@ -38,7 +41,8 @@ from domain.strategies.credit_note_strategy import CreditNoteStrategy
 from domain.entities.catalogs.cat_series import CatSeries
 from domain.entities.companies.company import Company
 from domain.utils.responses import PaginationTest
-from domain.utils.status_enums import DocumentTypes, Generico, NotasDeCredito
+from domain.utils.rounder import to_decimal_with_two_places
+from domain.utils.status_enums import DocumentTypes, Facturas, Generico, NotasDeCredito
 from infrastructure.session_manager import SessionManager
 
 
@@ -57,6 +61,17 @@ class CreditNoteRepository:
         creditNote.credit_note_date =  pendulum.now(TZ).start_of('day')
         creditNote.object_status_id = NotasDeCredito.PENDIENTE_DE_RELACIONAR.value
         self.session_manager.session.add(creditNote)
+    
+    def get_credit_note_status(self, credit_note_id):
+        query = select(CreditNote.object_status_id).where(
+            CreditNote.credit_note_id == credit_note_id
+        )
+        results = self.session_manager.session.exec(query).first()
+        
+        if results is None:
+            return None
+        else:
+            return results
     
 
     def credit_note_search(self, filter: FilterCreditNotes, page: int, page_size: int):
@@ -550,8 +565,44 @@ class CreditNoteRepository:
                 credit_instance.object_status_id = (NotasDeCredito.CANCELADO.value if operation_type == "BAJA" 
                                                     else NotasDeCredito.RELACIONADA.value)
                 credit_instance.updated_at = pendulum.now(TZ).start_of('day')
+                
                 if operation_type == "BAJA":
                     credit_instance.date_cancel = pendulum.parse(date_cancel)
+                
+                invoice_query = QueryBuilder(table)
+                invoice_query.add_select_columns(CreditNoteInvoice.credit_note_id, CreditNoteInvoice)
+
+                invoice_query.add_condition_if_present(CreditNoteInvoice.credit_note_id, cfdi_id)
+                query_invoices = invoice_query.build()
+                credit_note_invoices = self.session_manager.session.execute(query_invoices).mappings().all()
+                
+                if operation_type == "BAJA":
+                    for credit_note_invoice in credit_note_invoices:
+                        if credit_note_invoice:
+                            credit_note_invoice_instance = credit_note_invoice["CreditNoteInvoice"]
+                            invoice_id = credit_note_invoice_instance.invoice_id
+                            selected_invoice = self.session_manager.session.get(Invoices, invoice_id)
+                            from domain.repositories.invoice.invoice_repository import InvoiceBalanceRepository
+
+                            if selected_invoice:
+                                invoice_balance = InvoiceBalanceRepository(
+                                    self.session_manager.session
+                                ).calc_invoice_balance(invoice_id)
+
+                                if invoice_balance is None:
+                                    continue
+                                balance, total = invoice_balance
+                                balance = to_decimal_with_two_places(balance) if balance is not None else Decimal("0.00")
+                                total = to_decimal_with_two_places(total)
+                                total_invoice = to_decimal_with_two_places(selected_invoice.total)
+                                subtotal_invoice = to_decimal_with_two_places(selected_invoice.subtotal)
+                                
+                                if balance <= 0:
+                                    selected_invoice.object_status_id = Facturas.PAGADA.value
+                                elif balance == subtotal_invoice or total == total_invoice:
+                                    selected_invoice.object_status_id = Facturas.PENDIENTE_DE_PAGO.value
+                                elif balance < subtotal_invoice:
+                                    selected_invoice.object_status_id = Facturas.PAGADA_PARCIALMENTE.value
 
         query = query_builder.build()
 
@@ -611,6 +662,31 @@ class CreditNoteRepository:
         current_credit_note.cat_reasons_cancellation_id = data.get("interfactura_cancellation_data").get("cancellation_reason_uuid")
         current_credit_note.reason_cancellation_forced = data.get("interfactura_cancellation_data").get("cancellation_comments")
         current_credit_note.object_status_id = NotasDeCredito.CANCELADO.value
+    
+    def calc_credit_note_balance(self, credit_note_id: str):
+        query = (
+            select(
+                func.sum(CreditNoteInvoice.total_related).label("total_related")
+            )
+            .where(CreditNoteInvoice.credit_note_id == credit_note_id)
+        )
+
+        total_related = self.session_manager.session.exec(query).one_or_none()
+        total_related_sum = total_related if total_related else 0
+
+        total_related_sum = Decimal(total_related_sum)
+
+        credit_note_query = (
+            select(CreditNote.total)
+            .where(CreditNote.credit_note_id == credit_note_id)
+        )
+
+        credit_note_total = self.session_manager.session.exec(credit_note_query).one_or_none()
+        credit_note_total_value = credit_note_total if credit_note_total else 0
+
+        balance = round(Decimal(credit_note_total_value - total_related_sum), 2)
+
+        return str(balance)
 
 class CreditNoteDetailRepository:
     def __init__(self, session_manager) -> None:
