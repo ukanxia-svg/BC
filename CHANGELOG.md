@@ -1,3 +1,10 @@
+## 0.157.5 (2025-05-20)
+
+### Fix
+
+- actualizacion de ds-ptotobus
+- correccion de evento de pagos batch
+
 ## 0.157.4 (2025-05-19)
 
 ### Fix
