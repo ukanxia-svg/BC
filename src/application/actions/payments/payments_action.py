@@ -2757,19 +2757,83 @@ def get_related_invoices_payment_complement(data, context):
         )
         return {"error": str(e)}
 
-@register_action("billing-collect.cancelation-request-payment-complement.update.in")
-def cancelation_request_payment_complement(data, context):
+@register_action("billing-collect.cancelation-request-payment-supplement.update.in")
+def cancelation_request_payment_supplement(data, context):
     try:
         with SessionManager() as session_manager:
             repository = PaymentComplementRepository(session_manager)
-            paymment_complement_id = data.get("payment_complement_id", None)
-            if paymment_complement_id is None:
-                return Ok({"error": "payment_complement_id not provided"})
-            result = repository.get_related_invoices_payment_complement(paymment_complement_id)
+            paymment_supplement_id = data.get("payment_supplement_id", None)
+            cancelation_reason = data.get("cancelation_reason", None)
+            if paymment_supplement_id is None:
+                return Ok({"error": "payment_supplement_id not provided"})
+            result = None
+            if cancelation_reason == "01":
+                substitute_paymment_supplement_id = data.get("substitute_payment_supplement_id", None)
+                if substitute_paymment_supplement_id is None:
+                    return Ok({"error": "substitute_payment_supplement_id not provided"})
+                result = repository.cancelation_request_with_substitution(
+                    paymment_supplement_id,
+                    substitute_paymment_supplement_id,
+                    context
+                )
+            elif cancelation_reason == "02":
+                result = repository.cancelation_request_without_substitution(
+                    paymment_supplement_id,
+                    context
+                )
+            else:
+                return Ok({"error": f"Invalid cancelation reason: {cancelation_reason}"})
             return Ok(result)
     except Exception as e:
         logger.error(
-            f"\nError at get_related_invoices_payment_complement action: {str(e)}, data: {data}\n"
+            f"\nError at cancelation_request_payment_supplement action: {str(e)}, data: {data}\n"
+        )
+        return {"error": str(e)}
+
+@register_action("billing-collect.get-supplements-for-cancelation-with-substitution.list.in")
+def get_supplements_for_cancelation_with_substitution(data, context):
+    try:
+        with SessionManager() as session_manager:
+            repository = PaymentComplementRepository(session_manager)
+            selected_supplement = data.get("selected_supplement", None)
+            dates = data.get("dates", {})
+            if selected_supplement is None:
+                return Ok({"error": "PaymentSupplement not provided"})
+            result = repository.get_supplements_for_cancelation_with_substitution(selected_supplement, dates)
+            return Ok(result)
+    except Exception as e:
+        logger.error(
+            f"\nError at get_supplements_for_cancelation_with_substitution action: {str(e)}, data: {data}\n"
+        )
+        return {"error": str(e)}
+
+@register_action("billing-collect.create-payment-supplement.create.in")
+def create_payment_supplement(data, context):
+    try:
+        with SessionManager() as session_manager:
+            repository = PaymentComplementRepository(session_manager)
+            payments = data.get("payments", None)
+            customer_id = data.get("customer_id", None)
+            subsidiary_id = data.get("subsidiary_id", None)
+            company_id = data.get("company_id", None)
+            # payment_supplement_id = data.get("payment_supplement_id", None)
+            if customer_id is None:
+                return Ok({"error": "Customer id not provided"})
+            if subsidiary_id is None:
+                return Ok({"error": "Subsidiary id not provided"})
+            if company_id is None:
+                return Ok({"error": "Company id not provided"})
+            if payments is None:
+                return Ok({"error": "Payments not provided"})
+            for payment in payments:
+                if payment.get("invoices_ids", None) is None:
+                    return Ok({"error": "Invoices ids not provided at one or more payments"})
+            result = repository.create_payment_supplement(payments, customer_id, subsidiary_id, company_id, context)
+            # result = repository.internal_cancelation_payment_complement(payment_supplement_id)
+            return Ok(result)
+    except Exception as e:
+        logger.error(
+            f"\nError at create_payment_supplement action: {str(e)}, data: {data}\n"
         )
         return {"error": str(e)}
 

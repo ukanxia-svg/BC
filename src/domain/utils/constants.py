@@ -24,6 +24,7 @@ class CatDocumentTypes(Enum):
     FACTURA = "019051c3-b390-7e3a-bf88-1eb4b8bd424d"
     NOTA_DE_CREDITO = "019051c3-b390-7c16-b831-b7bd3c09d360"
     PAGO = "019051c3-b390-7982-b6e0-2707a9a42fc1"
+    COMPLEMENTO_DE_PAGO = "019051c3-b390-7faf-a84d-78e713820ded"
 
 class OkCode(Enum):
     INVOICE_SUCCESS = "Invoice created successfully"
@@ -180,3 +181,14 @@ NOTIFICATION_PROMISSORY = 'application_promissory_notes'
 
 class CatTipoRelacionSat(Enum):
     REPLACE_CFDI_04 = "0190557a-b5f7-79d8-a460-ecde95c9bd76"
+
+class CatTaxesIds(Enum):
+    IVA0 = ("01905718-6b15-769a-8675-18b8d69e1d86", "IVA0")
+    IVA8 = ("01905718-6b15-767f-8ca2-4ee38724100c", "IVA8")
+    IVA16 = ("01905718-6b15-7b8f-a5c1-97aebdcec55a", "IVA16")
+
+    def __new__(cls, id, descripcion):
+        obj = object.__new__(cls)
+        obj._value_ = id
+        obj.descripcion = descripcion
+        return obj
