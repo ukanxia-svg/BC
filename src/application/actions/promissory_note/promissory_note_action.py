@@ -471,25 +471,30 @@ def invoice_promissory_note_update(data, context):
 
                 DOMAIN_EVENTS[context["event"]][0]["data"] = data_domain
                 
+                # Obtiene la configuración de notificaciones estructuradas según el evento y la sesión actual
                 notifications = get_struct_config_notification(
                     context["event"], session_manager.session
                 )
                 
+                # Crea una lista con los IDs de pagarés asociados, 
+                # filtrando aquellos elementos que tengan un ID válido.
                 invoice_promissory_notes_ids = list({
-                    item.get("invoice_promissory_note_id") 
-                    for item in data_domain.get("relationship", []) 
-                    if item.get("invoice_promissory_note_id")
+                    item.get("invoice_promissory_note_id")          # Obtiene el ID del pagaré
+                    for item in data_domain.get("relationship", []) # Itera sobre la lista de pagarés
+                    if item.get("invoice_promissory_note_id")       # Filtra los que tengan un ID válido (no nulo)
                 })
                 
+                # Verifica si hay notificaciones configuradas o invoice_promissory_notes_ids
                 if len(notifications) > 0:
                         logger.info(notifications)
+                        # Recorre cada notificación configurada
                         for item_notification in notifications:
                             if item_notification.get("name") == NOTIFICATION_PROMISSORY_UPDATE:
                                 invoice_promissory_note_notification(
-                                    invoice_promissory_notes_ids,
-                                    item_notification,
-                                    session_manager.session,
-                                    context["event"],
+                                    invoice_promissory_notes_ids, # Lista de pagarés asociados
+                                    item_notification,            # Configuración específica de la notificación
+                                    session_manager.session,      # Sesión de base de datos
+                                    context["event"],             # Evento actual que disparó la lógica
                                 )
 
                 return Ok(OkMessage.SUCCESSFUL_OPERATION.value)
