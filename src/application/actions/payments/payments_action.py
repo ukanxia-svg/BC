@@ -1188,18 +1188,22 @@ def create_relationship_payment_invoice(payload_data, context, session_manager):
 
                     DOMAIN_EVENTS[context["event"]][0]["data"] = data_domain
 
+                    # Obtiene la configuración de notificaciones estructuradas según el evento y la sesión actual
                     notifications = get_struct_config_notification(
                         context["event"], session
                     )
+                    # Verifica si hay notificaciones configuradas
                     if len(notifications) > 0:
                         logger.info(notifications)
+                        # Recorre cada notificación configurada
                         for item_notification in notifications:
                             if item_notification.get("name") == NOTIFICATION_PROMISSORY:
+                                # Ejecuta el proceso de notificación para pagarés
                                 invoice_promissory_note_notification(
-                                    promissory_notes_ids,
-                                    item_notification,
-                                    session,
-                                    context["event"],
+                                    promissory_notes_ids,     # Lista de pagarés asociados
+                                    item_notification,        # Configuración específica de la notificación
+                                    session,                  # Sesión de base de datos
+                                    context["event"],         # Evento actual que disparó la lógica
                                 )
 
                     relationship_payment_invoice.store_data()
