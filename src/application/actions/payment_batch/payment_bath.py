@@ -264,7 +264,7 @@ def basic_validation(data):
         "payment": [
             "client_name", "payment_date", "concept_name", "amount", "bank_account",
             "reference", "bank_link", "serial_number", "rfc_customer", "moneda", "formapago",
-            "institution_name", "description", "financial_expense"
+            "institution_name" 
         ],
         "payment_invoice": [
             "formatted_folio", "related_amount", "exchange_rate", "num_parcialidad", "rfc_factura"
