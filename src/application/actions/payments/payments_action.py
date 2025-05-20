@@ -711,13 +711,26 @@ def get_payments_to_relate(_filterspaymentinvoice, context):
 
 
 @register_action("billing-collect.relationship-payment-invoice.create.in")
-def create_relationship_payment_invoice(payload_data, context):
+def create_relationship_payment_invoice_in(payload_data, context):
+    try:
+        logger.info(f"Inicia Aplicación Pago-Factura")
+        session_manager = SessionManager()
+        result = create_relationship_payment_invoice(payload_data, context, session_manager)
+        logger.info(f"# Resultado de la Aplicación: {result}")
+
+        return result
+
+    except Exception as e:
+        logger.error(f"Error en la Aplicación Pago Factura: {e}")
+        return Err(e)
+    
+def create_relationship_payment_invoice(payload_data, context, session_manager):
+
+    logger.info(f"# Inicia Aplicación Pago-Factura: {payload_data}")
     data = parse_request_create_payment_invoice(payload_data)
 
     if isinstance(data, Err):
         return data
-    
-    session_manager = SessionManager()
     session = session_manager.session
     with session.begin():
 
@@ -842,7 +855,14 @@ def create_relationship_payment_invoice(payload_data, context):
                                 total_invoice, invoice_amount_applied = (
                                     relationship_payment_invoice.verify_available_invoice(invoice.invoice_id)
                                 )
-                                invoice_balance = round(Decimal(total_invoice) - Decimal(invoice_amount_applied), 2)
+                                
+                                if data.exist_exchange_rate and data.conversion_operator:
+                                    converted_applied = conversion_application_exchange_rate(Decimal(invoice_amount_applied), Decimal(invoice.exchange_rate), data.conversion_operator)
+                                    invoice_balance = round(Decimal(total_invoice) - converted_applied, 2)
+                                else:
+                                    invoice_balance = round(Decimal(total_invoice) - Decimal(invoice_amount_applied), 2)
+
+
                                 logger.debug(f"aplicacion pago-factura: invoice_balance: {invoice_balance}")
                                 invoice_repo.update_balance_column(invoice.invoice_id, invoice_balance)
 
@@ -1018,7 +1038,17 @@ def create_relationship_payment_invoice(payload_data, context):
                 total_payment, payment_amount_applied = relationship_payment_invoice.verify_available_payment(
                     data.payments_list[0].payment_id
                 )
-                payment_balance = round(Decimal(total_payment) - Decimal(payment_amount_applied), 2)
+
+                if data.exist_exchange_rate and data.conversion_operator:
+                    converted_applied = conversion_application_exchange_rate(
+                        Decimal(payment_amount_applied),
+                        Decimal(invoice.exchange_rate),
+                        "*" if data.conversion_operator == "/" else "/"
+                    )
+                    payment_balance = round(Decimal(total_payment) - converted_applied, 2)
+                else:
+                    payment_balance = round(Decimal(total_payment) - Decimal(payment_amount_applied), 2)
+
                 logger.debug(f"aplicacion pago factura: payment_balance: {payment_balance}")
                 payment_repo = PaymentRepository(session)
                 payment_repo.update_balance_column(data.payments_list[0].payment_id, payment_balance)
@@ -1279,7 +1309,17 @@ def create_relationship_payment_invoice(payload_data, context):
                                 total_payment, payment_amount_applied = relationship_payment_invoice.verify_available_payment(
                                     payment.payment_id
                                 )
-                                payment_balance = round(Decimal(total_payment) - Decimal(payment_amount_applied), 2)
+
+                                if data.exist_exchange_rate and data.conversion_operator:
+                                    converted_applied = conversion_application_exchange_rate(
+                                        Decimal(payment_amount_applied),
+                                        Decimal(invoice.exchange_rate),
+                                        "*" if data.conversion_operator == "/" else "/"
+                                    )
+                                    payment_balance = round(Decimal(total_payment) - converted_applied, 2)
+                                else:
+                                    payment_balance = round(Decimal(total_payment) - Decimal(payment_amount_applied), 2)
+
                                 logger.debug(f" aplicacion pago factura: payment_balance: {payment_balance}")
                                 payment_repo = PaymentRepository(session)
                                 payment_repo.update_balance_column(payment.payment_id, payment_balance)
@@ -1474,7 +1514,13 @@ def create_relationship_payment_invoice(payload_data, context):
                 total_invoice, invoice_amount_applied = (
                     relationship_payment_invoice.verify_available_invoice(invoice.invoice_id)
                 )
-                invoice_balance = round(Decimal(total_invoice) - Decimal(invoice_amount_applied), 2)
+
+                if data.exist_exchange_rate and data.conversion_operator:
+                    converted_applied = conversion_application_exchange_rate(Decimal(invoice_amount_applied), Decimal(invoice.exchange_rate), data.conversion_operator)
+                    invoice_balance = round(Decimal(total_invoice) - converted_applied, 2)
+                else:
+                    invoice_balance = round(Decimal(total_invoice) - Decimal(invoice_amount_applied), 2)
+
                 logger.debug(f"aplicacion pago factura: invoice_balance: {invoice_balance}")
                 invoice_repo = InvoiceRepository(Invoices, session_manager)
                 invoice_repo.update_balance_column(invoice.invoice_id, invoice_balance)
@@ -1657,6 +1703,14 @@ def create_relationship_payment_invoice(payload_data, context):
         except Exception as e:
             relationship_payment_invoice.apply_rollback()
             return Err(f"{e}")
+        
+def conversion_application_exchange_rate(valor, tipo_cambio, operador):
+    if operador == "/":
+        return valor / tipo_cambio
+    elif operador == "*":
+        return valor * tipo_cambio
+    else:
+        return valor
 
 def process_promissory_notes_for_contracts(
     contracts, amount_related, invoice, data, relationship_payment_invoice

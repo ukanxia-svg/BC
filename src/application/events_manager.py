@@ -74,6 +74,13 @@ DOMAIN_EVENTS = {
     ],
     "billing-collect.identified-payments.update.in": [
         {"event": "billing-collect.partial-payment.created.out", "data": []}
-    ]
+    ],
+    "billing-collect.payment-batch-application.in": [
+        {
+            "event": "billing-collect.relationship-payment-invoice.created.out",
+            "data": [],
+        }
+    ],
+    
 }
 

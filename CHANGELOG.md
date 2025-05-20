@@ -1,3 +1,27 @@
+## 0.157.5 (2025-05-20)
+
+### Fix
+
+- actualizacion de ds-ptotobus
+- correccion de evento de pagos batch
+
+## 0.157.4 (2025-05-19)
+
+### Fix
+
+- correcciones aplicacion batch
+- **CU-86dwgrm5p_Paymet-batch-validations@SAMP**: Actualizacion version de prorobus 4.78.2
+- **CU-86dwgrm5p_Paymet-batch-validations@SAMP**: Aplicacion y Validaciones Pagos batch
+- **CU-86dwgrm5p_Paymet-batch-validations@SAMP**: Cambio de Evento Aplicacion de Pago
+- **CU-86dwgrm5p_Paymet-batch-validations@SAMP**: Ajuste RFC y Validacion Aplicacion Pago
+
+## 0.157.3 (2025-05-19)
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se corrige problema con el balance en la aplicacion de pago a factura
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se corrige el problema del tipo de cambio en el balance de la aplicacion pago factura
+
 ## 0.157.2 (2025-05-15)
 
 ### Fix
