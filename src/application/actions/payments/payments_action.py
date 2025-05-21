@@ -2527,22 +2527,22 @@ def update_payments(data, context):
         for payment in payments_to_update:
             if "total_amount" in payment and payment["total_amount"]:
                 try:
-                    payment["total_amount"] = Decimal(payment["total_amount"])
+                    payment["total_amount"] = payment["total_amount"]
                 except Exception:
                     return {
                         "error": f"Invalid total_amount value: {payment['total_amount']}"
                     }
             if "operation_number" in payment:
                 payment["operation_number"] = (
-                    int(payment["operation_number"])
+                    payment["operation_number"]
                     if is_valid_int(payment["operation_number"])
-                    else 0
+                    else "0"
                 )
             if "exchange_type" in payment and payment["exchange_type"]:
                 payment["exchange_type"] = (
-                    Decimal(payment["exchange_type"])
+                    payment["exchange_type"]
                     if is_valid_int(payment["exchange_type"])
-                    else 0
+                    else "0"
                 )
         
         payments = execute_action(
@@ -2555,12 +2555,6 @@ def update_payments(data, context):
         else:
             logger.error(f"\nError at create Bank_repository: {payments.value.get('error', '')}\n")
             return Err(f"Problema con datos del pago: {payments.value.get('error', '')}")
-
-        
-        for payment in payments_to_update:
-            payment["exchange_type"] = str(payment.get("exchange_type", ""))
-            payment["operation_number"] = str(payment.get("operation_number", ""))
-            payment["total_amount"] = str(payment.get("total_amount", ""))
         
         # logger.info(f"request_id: {context['request_id']} - sending response: {deep_type_to_string({'modified_payment': payments_to_update})}")
         # DOMAIN_EVENTS[context["event"]][0]["data"] = deep_type_to_string({'modified_payment': payments_to_update})
@@ -2666,15 +2660,10 @@ def edit_payment(data, context):
                 )
         result = execute_action("edit_payment", "edit_payment", payments, context)
 
-        for payment in payments:
-            payment["exchange_type"] = str(payment.get("exchange_type", ""))
-            payment["operation_number"] = str(payment.get("operation_number", ""))
-            payment["total_amount"] = str(payment.get("total_amount", ""))
+        if isinstance(result, Ok):
+            DOMAIN_EVENTS[context["event"]][0]["data"] = deep_type_to_string(result.value)
 
-        if isinstance(result, Ok) and isinstance(result.value, int):
-            DOMAIN_EVENTS[context["event"]][0]["data"] = deep_type_to_string({'edit_payment_body': payments})
-
-        return result
+        return Ok("Bank deposit creado correctamente")
     except Exception as e:
         logger.error(f"\nError at edit_payment action: {str(e)}, data: {data}\n")
         return {"error": str(e)}
@@ -2702,10 +2691,10 @@ def debug_bank_deposit(data, context):
             return {"error": "payment_id not provided"}
         result = execute_action("debug_payment", "debug_payment", payment_id, context)
 
-        if isinstance(result, Ok) and isinstance(result.value, int):
-            DOMAIN_EVENTS[context["event"]][0]["data"] = (deep_type_to_string(data))
+        if isinstance(result, Ok):
+            DOMAIN_EVENTS[context["event"]][0]["data"] = (deep_type_to_string(result.value))
 
-        return result
+        return Ok("Debug correcto")
     except Exception as e:
         logger.error(f"\nError at debug_payment action: {str(e)}, data: {data}\n")
         return {"error": str(e)}
@@ -3581,6 +3570,13 @@ def build_payment_data(context, bank_deposit):
                 "cat_moneda_sat_id": data.get("cat_moneda_sat_id", None),
                 "customers_reference_key": data.get("customers_reference_key", ""),
                 "reference_bankfeed": data.get("reference_bankfeed", ""),
+                "banco_emisor": data.get("banco_emisor", None),
+                "banco_ordenante": data.get("banco_ordenante", None), 
+                "banco_receptor": data.get("banco_receptor", None), 
+                "operation_number": data.get("operation_number", None), 
+                "rfc_emisor": data.get("rfc_emisor", None),
+                "rfc_ordenante": data.get("rfc_ordenante", None),
+                "rfc_receptor": data.get("rfc_receptor", None),
                 "object_status_id": PagosCopan.CREADO.value,
                 "payment_date": payment_date,
                 "created_by": context.get("email", ""),
