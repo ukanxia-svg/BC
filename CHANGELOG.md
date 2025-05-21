@@ -1,3 +1,12 @@
+## 0.158.0 (2025-05-21)
+
+### Feat
+
+- comentarios
+- notificaciones delete pagares
+- actualización de pagaré
+- notificación creación de pagaré
+
 ## 0.157.5 (2025-05-20)
 
 ### Fix
