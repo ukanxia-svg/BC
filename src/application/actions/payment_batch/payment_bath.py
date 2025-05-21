@@ -1,3 +1,4 @@
+from collections import defaultdict
 from datetime import datetime
 from decimal import Decimal, InvalidOperation
 import logging
@@ -55,8 +56,46 @@ def payment_batch_validate(data, context):
             logger.error(f"# Monto a relacionar excede el pago [Relación: {payment_invoice_amount_total} --> Pago: {payment_amount}]")
             _error.append(ErrorMessage.INCOM_AMOUNT_EXCEED_PAYMENT.value)
             return Err(str(_error))
+        
+        '''
+        Deteccion de parcialidades
+        '''
+        partials_switch = False
+        partials_data = get_partial_payments(data)
+        if isinstance(partials_data, ValueError):
+            raise partials_data
+        else:
+            if payment_invoice_amount_total < payment_amount:
+                logger.error("BatchPayment: El monto total de las parcialidades debe ser igual al monto del pago")
+                raise ValueError('partial_payments_total_amount_err')
+            else:
+                partials_switch = True
 
         with SessionManager() as session_manager:
+            if partials_switch:
+                logger.info(f"# Se detectaron pagos parciales: {partials_data}")
+                filled_partials_data = []
+                filled_partials_data_errs = []
+                for partial_payment in partials_data:
+                    filled_partial_payment = fill_partials_data(partial_payment, session_manager)
+                    if isinstance(filled_partial_payment, str):
+                        logger.error(f"# Error en la validación de los pagos parciales: {filled_partials_data}")
+                        filled_partials_data_errs.append(filled_partial_payment)
+                    else:
+                        filled_partials_data.append(filled_partial_payment)
+                if filled_partials_data_errs:
+                    logger.error(f"# Error en la validación de los pagos parciales: {filled_partials_data_errs}")
+                    return Err(str(filled_partials_data_errs))
+                partials_registry = {
+                    'original_payment': data.get("payment"),
+                    'partial_payments': filled_partials_data
+                }
+                logger.info(f"# Datos de la parcialidad: {partials_registry}")
+                return Ok({"message": OkMessage.SUCCESSFUL_OPERATION.value, "result": partials_registry})
+            '''
+            Termina validacion de pagos parciales
+            '''
+
             customer_data = {"short_name": data["payment"]["client_name"], "rfc": data["payment"]["rfc_customer"]}
             invoices = []
             customer_error, customer_info = validate_customer(customer_data, session_manager)
@@ -105,7 +144,7 @@ def payment_batch_validate(data, context):
         return Ok( {"message": OkMessage.SUCCESSFUL_OPERATION.value, "result": result})
     except Exception as e:
         logger.debug(f"# Error: {e}")
-        return Err(e)
+        return Err(str(e))
 
 @register_action("billing-collect.payment-batch.application.in")
 def payment_batch_application(data, context):
@@ -509,3 +548,76 @@ def fill_data_relationship(data_fill):
     except Exception as e:
         logger.error(f"# Error fill_data_relationship: {e}")
         return None
+
+def get_partial_payments(data):
+    invoices = data.get("payment_invoice", [])
+    distinct_partial_payment_values = set(item.get("num_parcialidad") for item in invoices)
+    if len(distinct_partial_payment_values) > 1 and '0' in distinct_partial_payment_values:
+        logger.error("BatchPayment: Los pagos parciales deben tener valores 1 y superiores, para pagos no parciales colocar 'NO' en la columna parcialidad en el archivo xlsx")
+        return ValueError('partial_payments_values_1_or_higher_err');
+    elif len(distinct_partial_payment_values) == 1:
+        logger.error("BatchPayment: Se detecto una sola parcialidad, se deben colocar al menos dos parcialidades, para pagos no parciales colocar 'NO' en la columna parcialidad en el archivo xlsx")
+        return ValueError('partial_payments_only_1_partial_err')
+    
+    payment = data["payment"]
+    payment_invoices = data["payment_invoice"]
+
+    parcialidades = defaultdict(list)
+    for invoice in payment_invoices:
+        parcialidades[invoice["num_parcialidad"]].append(invoice)
+
+    resultado = []
+    for invoices in parcialidades.items():
+        resultado.append({
+            "payment": payment.copy(),
+            "payment_invoice": invoices[1].copy(),
+        })
+    return resultado
+
+def fill_partials_data(data, session_manager):
+    logger.info("# obtencion de datos de la base de datos de pagos parciales")
+    payment = data.get("payment")
+    invoices = data.get("payment_invoice")
+
+    try:
+        total_related_amount = sum(Decimal(inv.get("related_amount", 0)) for inv in invoices)
+        payment["amount"] = str(total_related_amount)
+    except (InvalidOperation, ValueError) as e:
+        logger.error(f"# Error al calcular la suma de los montos a relacionar  de las facturas: {e}")
+        return str(e)
+
+    customers = set()
+    customer_data = {}
+    
+    for invoice in invoices:
+        customer_repo = CustomerRepository(session_manager)
+        customer = customer_repo.get_customer_by_invoice_folio(
+            invoice["formatted_folio"]
+        )
+        customer_data["customer_id"] = str(customer.customer_id) if customer else None
+        customer_data["name"] = customer.name if customer else ''
+        customer_data["client_name"] = customer.short_name if customer else ''
+        payment["name"] = customer_data["name"]
+        payment["client_name"] = customer_data["client_name"]
+        exist_invoice = exist_invoice_folio(
+            invoice.get("formatted_folio"),
+            customer_data["customer_id"], session_manager
+        )
+        if not exist_invoice:
+            logger.error(f"# La factura {invoice.get('formatted_folio')} no existe")
+            return ErrorMessage.INVOICE_NO_FOUND.value
+        customers.add(exist_invoice[0].customer_id)
+        company = validate_company(invoice.get("rfc_factura"), session_manager)
+        if isinstance(company, str):
+            logger.error(f"# Error en la compañia: {company}")
+            return ErrorMessage.COMPANY_NOT_EXIST.value
+        invoice["company_name"] = company.name
+        invoice["total"] = str(exist_invoice[0].total)
+        invoice["date_invoice"] = str(exist_invoice[0].date_invoice)
+        invoice["contract_name"] = exist_invoice[0].contract_name
+        invoice["balance"] = str(exist_invoice[0].balance)
+    if len(customers) > 1:
+        logger.error(f"# Las facturas pertenecen a diferentes clientes")
+        return ErrorMessage.CUSTOMERS_DIFFERENT.value
+
+    return data
