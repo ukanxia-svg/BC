@@ -3,7 +3,9 @@ import pendulum
 
 from result import Err, Ok
 from application.actions.custom_action import register_action
+from domain.constants.external_payments import ExternalUserTypes
 from domain.repositories.external.external_user_customers_repository import ExternalUserCustomersRepository
+from domain.repositories.external.external_users_repository import ExternalUsersRepository
 from domain.utils.constants import TZ
 from infrastructure.utils.dynamo import DynamoItem
 
@@ -29,7 +31,9 @@ def get_external_users_customers(data, context):
     
     items = external_user_customers_repository.find(key, filter, None, options)
     
-    return Ok(items)
+    return Ok({
+        "items": items,
+    })
 
 @register_action("billing-collect.payments-ext-user-customers.create.in")
 def create_user_customers_for_external_payments(data, context):
@@ -57,14 +61,25 @@ def create_user_customers_for_external_payments(data, context):
 
 @register_action("billing-collect.payments-ext-user-customers.assign.in")
 def assign_external_user_customers(data, context):
+    external_users_repository = ExternalUsersRepository()
+    
+    user = external_users_repository.find_one({"email": data["user_email"]})
+    
+    if not user:
+        return Err("Usuario no encontrado")
+
+    items = data.get("items", [])
+
+    if user["user_type_id"] == ExternalUserTypes.CUSTOMER.value and len(items) > 1:
+        return Err("Los clientes solo pueden tener un cliente asignado")
+
     external_user_customers_repository = ExternalUserCustomersRepository()
-    current_resp = external_user_customers_repository.find({ "user_id": data["user_id"] })
-    current_items = current_resp.get("items", []) if isinstance(current_resp, dict) else []
-    payload = data.get("items", [])
+    current_items = external_user_customers_repository.find({"user_id": data["user_id"]})
+
     user_id = data["user_id"]
 
     existing = {(item["user_id"], item["customer_id"]) for item in current_items}
-    incoming = {(user_id, item["customer_id"]) for item in payload}
+    incoming = {(user_id, item["customer_id"]) for item in items}
     
     if existing == incoming:
         logger.info("No changes detected")
@@ -77,13 +92,13 @@ def assign_external_user_customers(data, context):
 
     to_create = [
         {
-            **it,
+            **item,
             "user_id":    user_id,
             "created_at": pendulum.now(tz=TZ),
             "created_by": context.get("email", "develop@kodevox.com"),
         }
-        for it in payload
-        if (user_id, it["customer_id"]) in to_create_keys
+        for item in items
+        if (user_id, item["customer_id"]) in to_create_keys
     ]
 
     to_delete = [
@@ -92,8 +107,9 @@ def assign_external_user_customers(data, context):
             "customer_id": cust_id,
         }
         for (_, cust_id) in existing - incoming
-    ]    
-    
+    ]
+
+
     if len(to_create) > 0:
         created_items = external_user_customers_repository.create_many(to_create)
     
@@ -108,8 +124,27 @@ def assign_external_user_customers(data, context):
     if isinstance(deleted_items, dict) and deleted_items.get("errors"):
         errors.extend(deleted_items["errors"])
 
+    user_customers = external_user_customers_repository.find(
+        key={"user_id": user_id},
+        filter={},
+        projection_fields=["user_id", "customer_id"]
+    )
+
+    external_users_repository.update_item(
+        key={"email": data["user_email"]},
+        data={
+            "has_customers": len(user_customers) > 0,
+        }
+    )
+
     return Ok({
         "created": created_items["items"],
         "deleted": deleted_items["items"],
         "errors":  errors,
     })
+
+@register_action("billing-collect.payments-ext-user-customers.assigned")
+def assigned_external_user_customers(data, context):
+    print("assigned_external_user_customers", data, context)
+    
+    return Ok("Ok")

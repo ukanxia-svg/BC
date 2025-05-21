@@ -10,7 +10,7 @@ class ExternalUserCustomersRepository:
         limit = opts.get("limit")
         cursor = opts.get("cursor")
 
-        return self.dynamo_service.query(
+        result = self.dynamo_service.query(
             self.table_name,
             key=key,
             filter=filter or {},
@@ -18,6 +18,8 @@ class ExternalUserCustomersRepository:
             limit=limit,
             exclusive_start_key=cursor
         )
+        
+        return result["items"] if "items" in result else []
         
     def create(self, data: dict):
         return self.dynamo_service.create(self.table_name, data)
