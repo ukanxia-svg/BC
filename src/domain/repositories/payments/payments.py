@@ -417,6 +417,7 @@ class BankDepositRepository:
             new_payment_object_status_id = NO_ASOCIADO_object_status_id
 
             payment_data = []
+            bankDepositOut = []
 
             for payment in payments_to_update:
                 if(self.is_valid_bank_deposit(payment) != True):
@@ -428,6 +429,10 @@ class BankDepositRepository:
                         setattr(foundPayment, "updated_at", pendulum.now(TZ)) 
                         setattr(foundPayment, "updated_by", kwargs.get("email", "")) 
                         setattr(foundPayment, "object_status_id", origin_payment_object_status_id)
+                        bankDepositOut.append({
+                            "bank_deposit_id": payment_id,
+                            "object_status_id": origin_payment_object_status_id
+                        })
                         self.session_manager.session.add(foundPayment)
 
                         new_payment_company_id = self.session_manager.session.query(SubsidiaryCompanies.company_id).filter(SubsidiaryCompanies.subsidiary_id == payment["sucursal_destino"]).first()
@@ -483,7 +488,7 @@ class BankDepositRepository:
             
             logger.info("Bank_deposit updated correctly and set array payment")
 
-            return payment_data
+            return payment_data, {"bank_deposit": bankDepositOut}
         except Exception as e:
             self.logger.error(f"\nError at update_payments: {str(e)}\n")
             return {"error": str(e)}

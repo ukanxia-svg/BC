@@ -2549,15 +2549,17 @@ def update_payments(data, context):
             "update_payments", "update_payments", payments_to_update, context
         )
 
+        dataPayment, dataEditOut = payments.value
+
         result = ""
-        if isinstance(payments, Ok) and not (isinstance(payments.value, dict) and bool(payments.value.get("error", ""))):
-            result = build_payment_data(context, payments.value)
+        if isinstance(payments, Ok) and not (isinstance(dataPayment, dict) and bool(dataPayment.get("error", ""))):
+            result = build_payment_data(context, dataPayment)
         else:
             logger.error(f"\nError at create Bank_repository: {payments.value.get('error', '')}\n")
             return Err(f"Problema con datos del pago: {payments.value.get('error', '')}")
         
         # logger.info(f"request_id: {context['request_id']} - sending response: {deep_type_to_string({'modified_payment': payments_to_update})}")
-        # DOMAIN_EVENTS[context["event"]][0]["data"] = deep_type_to_string({'modified_payment': payments_to_update})
+        DOMAIN_EVENTS[context["event"]][1]["data"] = deep_type_to_string(dataEditOut)
     
         logger.info(f"\nrespuesta: {result}\n")
         return result
