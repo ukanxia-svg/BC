@@ -659,19 +659,15 @@ def invoice_promissory_note_notification(data, structure, session, event):
                     invoice_pro=data_promissory_notification.get("invoice_promissory_note_date", "---"),
                     user=data_promissory_notification.get("user", "---"),
                 )
-            
-            # Se limpiar el campo 'key' en todos los elementos de 'content'
-            for item in new_structure.get("content", []):
-                item.pop("key", None)
-                
+             
             # Prepara la estructura para enviar la notificación
             new_structure.pop('name', None)                 # Elimina la clave 'name' si existe
             new_structure['notification_id'] = uuid7()      # Asigna un nuevo UUID a la notificación
             new_structure['content'][0]['value']= html_mail # Asigna el HTML generado como contenido
+            del new_structure['content'][0]['key']          # Elimina la clave 'key' del contenido
             
             # Convierte la estructura en cadena (si es necesario) y la empaqueta para el envío
             new_structure = {'notification_data': replace_to_str(new_structure)}
-            
             # Envía la notificación
             send_notification(new_structure, event)
 
