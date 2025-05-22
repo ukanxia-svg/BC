@@ -1,3 +1,9 @@
+## 0.158.2 (2025-05-22)
+
+### Fix
+
+- Se quita referencia al paquete setuptools y se actualiza el archivo Dockfile con refencia a una nueva imagen base
+
 ## 0.158.1 (2025-05-21)
 
 ### Fix
