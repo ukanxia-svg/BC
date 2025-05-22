@@ -487,9 +487,14 @@ def invoice_promissory_note_update(data, context):
                 # Verifica si hay notificaciones configuradas o invoice_promissory_notes_ids
                 if len(notifications) > 0:
                         logger.info(notifications)
+                        
+                        # Evita notificaciones duplicadas por name
+                        seen_notification_names = set()
+
                         # Recorre cada notificación configurada
                         for item_notification in notifications:
-                            if item_notification.get("name") == NOTIFICATION_PROMISSORY_UPDATE:
+                            name = item_notification.get("name") 
+                            if name == NOTIFICATION_PROMISSORY_UPDATE and name not in seen_notification_names:
                                 invoice_promissory_note_notification(
                                     invoice_promissory_notes_ids, # Lista de pagarés asociados
                                     item_notification,            # Configuración específica de la notificación
@@ -634,38 +639,41 @@ def invoice_promissory_note_notification(data, structure, session, event):
             # Se obtiene la información relacionada al pagaré para armar la notificación
             data_promissory_notification = InvoicePromissoryNoteRepository(session).get_invoice_promissory_note_notification(id)
 
-        # Verifica si el tipo de notificación es alguno de los tipos permitidos
-        if structure.get("name") in [NOTIFICATION_PROMISSORY, NOTIFICATION_PROMISSORY_CREATE, NOTIFICATION_PROMISSORY_UPDATE, NOTIFICATION_PROMISSORY_DELETE]:
-            # Determina el título de la notificación según el tipo
-            title = "Desaplicación de pagaré" if structure.get("name") == NOTIFICATION_PROMISSORY_DELETE else "Resumen de Aplicación de pagaré"
+            # Verifica si el tipo de notificación es alguno de los tipos permitidos
+            if structure.get("name") in [NOTIFICATION_PROMISSORY, NOTIFICATION_PROMISSORY_CREATE, NOTIFICATION_PROMISSORY_UPDATE, NOTIFICATION_PROMISSORY_DELETE]:
+                # Determina el título de la notificación según el tipo
+                title = "Desaplicación de pagaré" if structure.get("name") == NOTIFICATION_PROMISSORY_DELETE else "Resumen de Aplicación de pagaré"
 
-            # Construye el contenido HTML del correo con los datos del pagaré
-            html_mail = build_promissory_note_html(
-                title=title,
-                customer_name=data_promissory_notification.get("customer_name", "---"),
-                name=data_promissory_notification.get("name", "---"),
-                short_name=data_promissory_notification.get("short_name", "---"),
-                reference=data_promissory_notification.get("reference", "---"),
-                promissory_note_type=data_promissory_notification.get("promissory_note_type", "---"),
-                expiration_date=data_promissory_notification.get("expiration_date", "---"),
-                total_amount=data_promissory_notification.get("total_amount", "---"),
-                formatted_folio=data_promissory_notification.get("formatted_folio", "---"),
-                related_amount=data_promissory_notification.get("related_amount", "---"),
-                invoice_pro=data_promissory_notification.get("invoice_promissory_note_date", "---"),
-                user=data_promissory_notification.get("user", "---"),
-            )
-
-        # Prepara la estructura para enviar la notificación
-        new_structure.pop('name', None)                 # Elimina la clave 'name' si existe
-        new_structure['notification_id'] = uuid7()      # Asigna un nuevo UUID a la notificación
-
-        new_structure['content'][0]['value']= html_mail # Asigna el HTML generado como contenido
-        del new_structure['content'][0]['key']          # Elimina la clave 'key' del contenido
-        
-        # Convierte la estructura en cadena (si es necesario) y la empaqueta para el envío
-        new_structure = {'notification_data': replace_to_str(new_structure)}
-        # Envía la notificación
-        send_notification(new_structure, event)
+                # Construye el contenido HTML del correo con los datos del pagaré
+                html_mail = build_promissory_note_html(
+                    title=title,
+                    customer_name=data_promissory_notification.get("customer_name", "---"),
+                    name=data_promissory_notification.get("name", "---"),
+                    short_name=data_promissory_notification.get("short_name", "---"),
+                    reference=data_promissory_notification.get("reference", "---"),
+                    promissory_note_type=data_promissory_notification.get("promissory_note_type", "---"),
+                    expiration_date=data_promissory_notification.get("expiration_date", "---"),
+                    total_amount=data_promissory_notification.get("total_amount", "---"),
+                    formatted_folio=data_promissory_notification.get("formatted_folio", "---"),
+                    related_amount=data_promissory_notification.get("related_amount", "---"),
+                    invoice_pro=data_promissory_notification.get("invoice_promissory_note_date", "---"),
+                    user=data_promissory_notification.get("user", "---"),
+                )
+            
+            # Se limpiar el campo 'key' en todos los elementos de 'content'
+            for item in new_structure.get("content", []):
+                item.pop("key", None)
+                
+            # Prepara la estructura para enviar la notificación
+            new_structure.pop('name', None)                 # Elimina la clave 'name' si existe
+            new_structure['notification_id'] = uuid7()      # Asigna un nuevo UUID a la notificación
+            new_structure['content'][0]['value']= html_mail # Asigna el HTML generado como contenido
+            
+            # Convierte la estructura en cadena (si es necesario) y la empaqueta para el envío
+            new_structure = {'notification_data': replace_to_str(new_structure)}
+            
+            # Envía la notificación
+            send_notification(new_structure, event)
 
     except Exception as e:
         logger.error(f"invoice_promissory_note_notification: {e}")
