@@ -133,9 +133,17 @@ def invoice_promissory_note_add(data, context):
                 # Verifica si hay notificaciones configuradas
                 if len(notifications) > 0:
                     logger.info(notifications)
+                    
+                    # Evita notificaciones duplicadas por name
+                    seen_notification_names = set()
+                    
                     # Recorre cada notificación configurada
                     for item_notification in notifications:
-                        if item_notification.get("name") == NOTIFICATION_PROMISSORY_CREATE:
+                        name = item_notification.get("name") 
+                            
+                        if name == NOTIFICATION_PROMISSORY_CREATE and name not in seen_notification_names:
+                            seen_notification_names.add(name)
+                            
                             # Ejecuta el proceso de notificación para pagarés
                             invoice_promissory_note_notification(
                                 invoice_promissory_notes_ids,  # Lista de pagarés asociados
@@ -339,9 +347,18 @@ def promisory_note_delete(data, context):
 
             # Verifica si hay notificaciones configuradas o invoice_promissory_notes_ids
             if len(notifications) > 0 and len(invoice_promissory_notes_ids) > 0:
+                logger.info(notifications)
+                        
+                # Evita notificaciones duplicadas por name
+                seen_notification_names = set()
+                
                 # Recorre cada notificación configurada
                 for item_notification in notifications:
-                    if item_notification.get("name") == NOTIFICATION_PROMISSORY_DELETE:
+                    name = item_notification.get("name") 
+                    
+                    if name == NOTIFICATION_PROMISSORY_DELETE and name not in seen_notification_names:
+                        seen_notification_names.add(name)
+                        
                         invoice_promissory_note_notification(
                             invoice_promissory_notes_ids,  # Lista de pagarés asociados
                             item_notification,             # Configuración específica de la notificación
@@ -490,11 +507,15 @@ def invoice_promissory_note_update(data, context):
                         
                         # Evita notificaciones duplicadas por name
                         seen_notification_names = set()
-
+                        
                         # Recorre cada notificación configurada
                         for item_notification in notifications:
                             name = item_notification.get("name") 
+                            
                             if name == NOTIFICATION_PROMISSORY_UPDATE and name not in seen_notification_names:
+                                seen_notification_names.add(name)
+                                
+                                # Ejecuta el proceso de notificación para pagarés
                                 invoice_promissory_note_notification(
                                     invoice_promissory_notes_ids, # Lista de pagarés asociados
                                     item_notification,            # Configuración específica de la notificación
