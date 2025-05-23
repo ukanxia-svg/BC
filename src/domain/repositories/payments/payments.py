@@ -699,14 +699,15 @@ class BankDepositRepository:
             ).first()
 
             if(new_total_amount != original_origin_payment.total_amount.normalize()):
+                new_state = PagosCopan.SIN_APLICAR.value if new_total_amount > 0 else PagosCopan.TOTALMENTE_TRANSFERIDO.value
                 original_origin_payment.total_amount = new_total_amount
                 original_origin_payment.updated_at = pendulum.now(TZ)
                 original_origin_payment.updated_by = email
-                original_origin_payment.object_status_id = PagosCopan.SIN_APLICAR.value
+                original_origin_payment.object_status_id = new_state
                 bankDepositOut.append({
                     "bank_deposit_id": new_origin_payment.get("id"),
                     "total_amount": str(new_total_amount),
-                    "object_status_id": PagosCopan.SIN_APLICAR.value,
+                    "object_status_id": new_state,
                 })
                 self.session_manager.session.add(original_origin_payment)
 
@@ -714,11 +715,11 @@ class BankDepositRepository:
                     payment_related.total_amount = new_total_amount
                     payment_related.updated_at = pendulum.now(TZ)
                     payment_related.updated_by = email
-                    payment_related.object_status_id = PagosCopan.SIN_APLICAR.value
+                    payment_related.object_status_id = new_state
                     paymentsOut.append({
-                        "payment_id": payment_related.id,
+                        "payment_id": payment_related.payment_id,
                         "total_amount": str(new_total_amount),
-                        "object_status_id": PagosCopan.SIN_APLICAR.value,
+                        "object_status_id": new_state,
                     })
                     self.session_manager.session.add(payment_related)
 

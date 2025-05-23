@@ -2558,7 +2558,7 @@ def update_payments(data, context):
             logger.error(f"\nError at create Bank_repository: {payments.value.get('error', '')}\n")
             return Err(f"Problema con datos del pago: {payments.value.get('error', '')}")
         
-        # logger.info(f"request_id: {context['request_id']} - sending response: {deep_type_to_string({'modified_payment': payments_to_update})}")
+        logger.info(f"New transfer Deposit data OUT: {json.dumps(dataEditOut, indent=4, default=str)}")
         DOMAIN_EVENTS[context["event"]][1]["data"] = deep_type_to_string(dataEditOut)
     
         logger.info(f"\nrespuesta: {result}\n")
@@ -2566,7 +2566,6 @@ def update_payments(data, context):
     except Exception as e:
         logger.error(f"\nError at update_payments action: {str(e)}, data: {data}\n")
         return {"error": str(e)}
-
 
 @register_action("billing-collect.payment-applied.list.in")
 def get_payment_applied_list(filters, context):
@@ -2663,9 +2662,10 @@ def edit_payment(data, context):
         result = execute_action("edit_payment", "edit_payment", payments, context)
 
         if isinstance(result, Ok):
+            logger.info(f" Edit Bank Deposit data OUT: {json.dumps(result.value, indent=4, default=str)}")
             DOMAIN_EVENTS[context["event"]][0]["data"] = deep_type_to_string(result.value)
 
-        return Ok("Bank deposit creado correctamente")
+        return Ok("Bank deposit editado correctamente")
     except Exception as e:
         logger.error(f"\nError at edit_payment action: {str(e)}, data: {data}\n")
         return {"error": str(e)}
@@ -2694,6 +2694,7 @@ def debug_bank_deposit(data, context):
         result = execute_action("debug_payment", "debug_payment", payment_id, context)
 
         if isinstance(result, Ok):
+            logger.info(f" Debug Bank Deposit data OUT: {json.dumps(result.value, indent=4, default=str)}")
             DOMAIN_EVENTS[context["event"]][0]["data"] = (deep_type_to_string(result.value))
 
         return Ok("Debug correcto")
