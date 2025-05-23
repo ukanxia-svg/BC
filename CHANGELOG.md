@@ -1,3 +1,9 @@
+## 0.158.4 (2025-05-23)
+
+### Fix
+
+- Validar cuenta predial
+
 ## 0.158.3 (2025-05-23)
 
 ### Refactor
