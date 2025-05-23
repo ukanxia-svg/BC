@@ -10,8 +10,8 @@ from domain.entities.customers.customer_names_integration import CustomerNamesIn
 from domain.entities.customers.customer_names_integration_preference import CustomerNamesIntegrationPreferences
 from domain.entities.customers.customers_integration import CustomerAccountsIntegration, CustomerIntegrationRegister, CustomersIntegration, SharedCustomersIntegration
 from domain.repositories.customer.customer_integration import CustomerAccountsIntegrationRepository, CustomerAddressIntegrationPreferenceRepository, CustomerAddressIntegrationRepository, CustomerIntegrationRepository, CustomerNameRegimenIntegrationRepository, CustomerNamesIntegrationPreferencesRepository, CustomerNamesIntegrationRepository, SharedCustomerIntegrationRepository
-from domain.repositories.customer.customers import CustomerNameRegimenRepository, CustomerNameRepository
-from domain.utils.constants import TZ, ErrorCode
+from domain.repositories.customer.customers import CustomerNameRegimenRepository, CustomerNameRepository, SharedCustomerRepository
+from domain.utils.constants import TZ, ErrorCode, OkCode
 from domain.utils.status_enums import StatusCustomerNames
 from infrastructure.session_manager import SessionManager
 from application.actions.custom_action import register_action
@@ -425,3 +425,20 @@ def customer_address_update(information, context):
     response = "Customer address integration updated"
     logger.info(f"request_id: {context['request_id']} - sending response: SUCCESS: {response}")
     return Ok(response)
+
+@register_action("negotiation.customers.activated")
+def customer_activated(data, context):
+    try:
+        print(data)
+        print(context)
+        shared_customer_id = data.get("shared_customer_id")
+        
+        with SessionManager() as session_manager:            
+            repository = SharedCustomerRepository(session_manager)
+            repository.update_shared_customers(shared_customer_id, data, context.email)
+           
+        return Ok(OkCode.CUSTOMER_ACTIVATED_SUCCESS.value)
+        
+    except Exception as e:
+        logger.error(f"request_id: {context['request_id']} - sending response {e}")
+        return Err(f"{ErrorCode.ERROR_INTEGRITY.value} - {e}")

@@ -27,6 +27,7 @@ class CatDocumentTypes(Enum):
 
 class OkCode(Enum):
     INVOICE_SUCCESS = "Invoice created successfully"
+    CUSTOMER_ACTIVATED_SUCCESS = "The client has been activated successfully"
 
 class ErrorCode(Enum):
     UNEXPECTED_ERROR = "unexpected_error"
