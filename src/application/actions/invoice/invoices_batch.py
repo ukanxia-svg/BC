@@ -68,9 +68,11 @@ def invoices_batch_create(data, context):
                             row["invoice_batch_id"] = newUuid
                             row["object_status_id"] = object_status_id
                             row["process_type"] = 1 if row.get("cost_center") else 0
-                            row["created_at"] = created_at
                             row["date_batch"] = date_batch
+                            row["created_at"] = created_at
                             row["created_by"] = created_by
+                            row["updated_at"] = created_at
+                            row["updated_by"] = created_by
                             row["subsidiary_id"] = subsidiary_id
                             invoices_batch_data = InvoicesBatch(**row)
                             session_manager.session.add(invoices_batch_data)
@@ -84,6 +86,8 @@ def invoices_batch_create(data, context):
                                     detail["invoice_batch_id"] = newUuid
                                     detail["created_at"] = created_at
                                     detail["created_by"] = created_by
+                                    detail["updated_at"] = created_at
+                                    detail["updated_by"] = created_by
                                     invoices_batch_detail = InvoicesBatchDetail(
                                         **detail
                                     )
@@ -244,6 +248,9 @@ def invoice_batch_get_ids(data, context):
                                 else:
                                     logger.info(f"request_id: {context.get('request_id')} - response: No se encontro producto servicio")
                             new_detail = detailsData(detail, new_detail)
+                            predial = new_detail.get("cuenta_predial_numero")
+                            if predial and not str(predial).strip().isdigit():
+                                error = f"{error}Cuenta predial(Columna AC) debe ser numerico, "
                             if len(detail.get("description", "")) > 1000:
                                 msjErrorDetail = "La descripcion del concepto supera 1,000 caracteres, "
                                 if msjErrorDetail not in error:
@@ -356,7 +363,7 @@ def invoice_batch_get_ids(data, context):
                         "gp_periodicidad_sat",
                         "gp_meses_sat", "contract_short_name",
                         "related_invoice","tiporelacion_sat",
-                        "amount_retained"
+                        "amount_retained", "updated_at", "updated_by"
                     ]
                     for field in fields_to_remove:
                         new_row.pop(field, None)
