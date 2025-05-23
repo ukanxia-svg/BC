@@ -3,7 +3,7 @@ import logging
 from result import Err, Ok
 from uuid_extensions import uuid7
 from application.actions.custom_action import register_action
-from application.actions.notifications.notificactions import send_notification
+from application.actions.notifications.notificactions import get_struct_config_notification, send_notification
 from application.events_manager import DOMAIN_EVENTS
 from domain.entities.filter import FilterPromissoryNote
 from domain.entities.promissory_note.invoice_promissory_note import (
@@ -14,8 +14,9 @@ from domain.repositories.catalogs.cat_tax_repository import CatTaxesRepository
 from domain.repositories.promissory_note.promissorynotes_repository import (
     InvoicePromissoryNoteRepository,
     PromissoryNoteRepository,
+    build_promissory_note_html
 )
-from domain.utils.constants import TZ
+from domain.utils.constants import NOTIFICATION_PROMISSORY, NOTIFICATION_PROMISSORY_CREATE, NOTIFICATION_PROMISSORY_DELETE, NOTIFICATION_PROMISSORY_UPDATE, TZ
 from datetime import datetime
 from domain.utils.replace_to_str import replace_to_str
 from infrastructure.session_manager import SessionManager
@@ -116,6 +117,32 @@ def invoice_promissory_note_add(data, context):
                 }
 
                 DOMAIN_EVENTS[context["event"]][0]["data"] = data_domain
+                
+                # Obtiene la configuración de notificaciones estructuradas según el evento y la sesión actual
+                notifications = get_struct_config_notification(
+                    context["event"], session_manager.session
+                )
+                
+                # Extrae los IDs de pagarés asociados desde la clave "relationship" del dominio de datos
+                invoice_promissory_notes_ids = list({
+                    item.get("invoice_promissory_note_id")          # Obtiene el ID del pagaré si existe
+                    for item in data_domain.get("relationship", []) # Itera sobre la lista de relaciones, o una lista vacía si no existe
+                    if item.get("invoice_promissory_note_id")       # Filtra solo los elementos que tienen un ID válido
+                })
+                
+                # Verifica si hay notificaciones configuradas
+                if len(notifications) > 0:
+                    logger.info(notifications)
+                    # Recorre cada notificación configurada
+                    for item_notification in notifications:
+                        if item_notification.get("name") == NOTIFICATION_PROMISSORY_CREATE:
+                            # Ejecuta el proceso de notificación para pagarés
+                            invoice_promissory_note_notification(
+                                invoice_promissory_notes_ids,  # Lista de pagarés asociados
+                                item_notification,             # Configuración específica de la notificación
+                                session_manager.session,       # Sesión de base de datos
+                                context["event"],              # Evento actual que disparó la lógica
+                            )
 
                 return Ok(OkMessage.SUCCESSFUL_OPERATION.value)
 
@@ -296,6 +323,31 @@ def promisory_note_delete(data, context):
             data_domain_invoice_promissory_note = [
                 replace_to_str(item.model_dump()) for item in promissory_notes
             ]
+            
+            # Crea una lista con los IDs de pagarés asociados, 
+            # filtrando aquellos elementos que tengan un ID válido.
+            invoice_promissory_notes_ids = [
+                item.invoice_promissory_note_id     # Obtiene el ID del pagaré
+                for item in promissory_notes        # Itera sobre la lista de pagarés
+                if item.invoice_promissory_note_id  # Filtra los que tengan un ID válido (no nulo)
+            ]
+
+            # Obtiene la configuración de notificaciones estructuradas según el evento y la sesión actual
+            notifications = get_struct_config_notification(
+                context["event"], session_manager.session
+            )
+
+            # Verifica si hay notificaciones configuradas o invoice_promissory_notes_ids
+            if len(notifications) > 0 and len(invoice_promissory_notes_ids) > 0:
+                # Recorre cada notificación configurada
+                for item_notification in notifications:
+                    if item_notification.get("name") == NOTIFICATION_PROMISSORY_DELETE:
+                        invoice_promissory_note_notification(
+                            invoice_promissory_notes_ids,  # Lista de pagarés asociados
+                            item_notification,             # Configuración específica de la notificación
+                            session_manager.session,       # Sesión de base de datos
+                            context["event"],              # Evento actual que disparó la lógica
+                        )
 
             for promissory_note in promissory_notes:
                 promissory_note_repository.promissory_note_delete(promissory_note)
@@ -418,6 +470,32 @@ def invoice_promissory_note_update(data, context):
                 }
 
                 DOMAIN_EVENTS[context["event"]][0]["data"] = data_domain
+                
+                # Obtiene la configuración de notificaciones estructuradas según el evento y la sesión actual
+                notifications = get_struct_config_notification(
+                    context["event"], session_manager.session
+                )
+                
+                # Crea una lista con los IDs de pagarés asociados, 
+                # filtrando aquellos elementos que tengan un ID válido.
+                invoice_promissory_notes_ids = list({
+                    item.get("invoice_promissory_note_id")          # Obtiene el ID del pagaré
+                    for item in data_domain.get("relationship", []) # Itera sobre la lista de pagarés
+                    if item.get("invoice_promissory_note_id")       # Filtra los que tengan un ID válido (no nulo)
+                })
+                
+                # Verifica si hay notificaciones configuradas o invoice_promissory_notes_ids
+                if len(notifications) > 0:
+                        logger.info(notifications)
+                        # Recorre cada notificación configurada
+                        for item_notification in notifications:
+                            if item_notification.get("name") == NOTIFICATION_PROMISSORY_UPDATE:
+                                invoice_promissory_note_notification(
+                                    invoice_promissory_notes_ids, # Lista de pagarés asociados
+                                    item_notification,            # Configuración específica de la notificación
+                                    session_manager.session,      # Sesión de base de datos
+                                    context["event"],             # Evento actual que disparó la lógica
+                                )
 
                 return Ok(OkMessage.SUCCESSFUL_OPERATION.value)
 
@@ -548,20 +626,46 @@ def validate_amount_to_relate(session_manager, promissory_note_repository, data)
 
 def invoice_promissory_note_notification(data, structure, session, event):
     try:
+        # Se eliminan duplicados de los IDs de pagarés y se convierte a lista
         invoice_promissory_notes_ids = list(set(data))
+        # Se itera sobre cada ID único de pagaré
         for id in invoice_promissory_notes_ids:
-            new_structure = structure.copy() 
+            new_structure = structure.copy()  # Se hace una copia del diccionario original para no modificarlo directamente
+            # Se obtiene la información relacionada al pagaré para armar la notificación
             data_promissory_notification = InvoicePromissoryNoteRepository(session).get_invoice_promissory_note_notification(id)
-            
-            new_structure.pop('name', None) 
-            new_structure['notification_id'] = uuid7()
 
-            for item in new_structure.get('content', []): 
-                item['value'] = data_promissory_notification.get(item['key'], '---')
-                del item['key']
-            
-            new_structure = {'notification_data': replace_to_str(new_structure)}
-            send_notification(new_structure, event)
+        # Verifica si el tipo de notificación es alguno de los tipos permitidos
+        if structure.get("name") in [NOTIFICATION_PROMISSORY, NOTIFICATION_PROMISSORY_CREATE, NOTIFICATION_PROMISSORY_UPDATE, NOTIFICATION_PROMISSORY_DELETE]:
+            # Determina el título de la notificación según el tipo
+            title = "Desaplicación de pagaré" if structure.get("name") == NOTIFICATION_PROMISSORY_DELETE else "Resumen de Aplicación de pagaré"
+
+            # Construye el contenido HTML del correo con los datos del pagaré
+            html_mail = build_promissory_note_html(
+                title=title,
+                customer_name=data_promissory_notification.get("customer_name", "---"),
+                name=data_promissory_notification.get("name", "---"),
+                short_name=data_promissory_notification.get("short_name", "---"),
+                reference=data_promissory_notification.get("reference", "---"),
+                promissory_note_type=data_promissory_notification.get("promissory_note_type", "---"),
+                expiration_date=data_promissory_notification.get("expiration_date", "---"),
+                total_amount=data_promissory_notification.get("total_amount", "---"),
+                formatted_folio=data_promissory_notification.get("formatted_folio", "---"),
+                related_amount=data_promissory_notification.get("related_amount", "---"),
+                invoice_pro=data_promissory_notification.get("invoice_promissory_note_date", "---"),
+                user=data_promissory_notification.get("user", "---"),
+            )
+
+        # Prepara la estructura para enviar la notificación
+        new_structure.pop('name', None)                 # Elimina la clave 'name' si existe
+        new_structure['notification_id'] = uuid7()      # Asigna un nuevo UUID a la notificación
+
+        new_structure['content'][0]['value']= html_mail # Asigna el HTML generado como contenido
+        del new_structure['content'][0]['key']          # Elimina la clave 'key' del contenido
+        
+        # Convierte la estructura en cadena (si es necesario) y la empaqueta para el envío
+        new_structure = {'notification_data': replace_to_str(new_structure)}
+        # Envía la notificación
+        send_notification(new_structure, event)
 
     except Exception as e:
         logger.error(f"invoice_promissory_note_notification: {e}")

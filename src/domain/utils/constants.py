@@ -176,6 +176,9 @@ class OperationType(Enum):
 SOCIETY_DEFAULT = '500'
 
 NOTIFICATION_PROMISSORY = 'application_promissory_notes'
+NOTIFICATION_PROMISSORY_CREATE = 'invoice_promissory_notes_create'
+NOTIFICATION_PROMISSORY_UPDATE = 'invoice_promissory_notes_update'
+NOTIFICATION_PROMISSORY_DELETE = 'invoice_promissory_notes_delete'
 
 class CatTipoRelacionSat(Enum):
     REPLACE_CFDI_04 = "0190557a-b5f7-79d8-a460-ecde95c9bd76"

@@ -1,3 +1,134 @@
+## 0.158.2 (2025-05-22)
+
+### Fix
+
+- Se quita referencia al paquete setuptools y se actualiza el archivo Dockfile con refencia a una nueva imagen base
+
+## 0.158.1 (2025-05-21)
+
+### Fix
+
+- Validar cuenta predial
+
+## 0.158.0 (2025-05-21)
+
+### Feat
+
+- comentarios
+- notificaciones delete pagares
+- actualización de pagaré
+- notificación creación de pagaré
+
+## 0.157.5 (2025-05-20)
+
+### Fix
+
+- actualizacion de ds-ptotobus
+- correccion de evento de pagos batch
+
+## 0.157.4 (2025-05-19)
+
+### Fix
+
+- correcciones aplicacion batch
+- **CU-86dwgrm5p_Paymet-batch-validations@SAMP**: Actualizacion version de prorobus 4.78.2
+- **CU-86dwgrm5p_Paymet-batch-validations@SAMP**: Aplicacion y Validaciones Pagos batch
+- **CU-86dwgrm5p_Paymet-batch-validations@SAMP**: Cambio de Evento Aplicacion de Pago
+- **CU-86dwgrm5p_Paymet-batch-validations@SAMP**: Ajuste RFC y Validacion Aplicacion Pago
+
+## 0.157.3 (2025-05-19)
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se corrige problema con el balance en la aplicacion de pago a factura
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se corrige el problema del tipo de cambio en el balance de la aplicacion pago factura
+
+## 0.157.2 (2025-05-15)
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se agrega cambio en la asociacion con el cliente para que se agregue el valor del saldo
+
+## 0.157.1 (2025-05-14)
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se retorna peticion para validar que se haya asociado cliente en Pagos SAP en la carga del exel
+
+## 0.157.0 (2025-05-14)
+
+### Feat
+
+- value
+- objeto del content
+- correo de aplicación de pago
+
+### Fix
+
+- espacio
+- espacio
+- find_by
+
+## 0.156.17 (2025-05-14)
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se agrega condicion en el filtrado por compañias para el caso 1/1
+
+## 0.156.16 (2025-05-14)
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se redondean los valores de las facturas
+
+## 0.156.15 (2025-05-13)
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se agrega una correccion en las decimales de la propouesta para pagos
+
+## 0.156.14 (2025-05-13)
+
+### Fix
+
+- val;idacion de metodo de pago con rfc extranjero y forma de pago 99
+
+## 0.156.13 (2025-05-13)
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se valida la consulta de montos tanto en 1/1 y 1/n
+
+## 0.156.12 (2025-05-13)
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se actualiza el cambio para la diferencias de montos entre pago y facturas
+
+## 0.156.11 (2025-05-12)
+
+### Fix
+
+- se cambian los datos a string en la slida del worker para evitar problemas de precision
+
+## 0.156.10 (2025-05-12)
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se agra cambio para la parte de la consulta de la informaion para propuesta de pagos y facturas
+
+## 0.156.9 (2025-05-09)
+
+### Fix
+
+- correccion de redonde en balance de factura
+
+## 0.156.8 (2025-05-08)
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se corrige problema para listar las propuestas en los pagos
+
 ## 0.156.7 (2025-05-08)
 
 ### Fix
