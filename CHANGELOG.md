@@ -1,3 +1,9 @@
+## 0.158.5 (2025-05-26)
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se corrige la parte del envio para el concepto de pago y dorma de pago en la carga del excel
+
 ## 0.158.4 (2025-05-23)
 
 ### Fix
