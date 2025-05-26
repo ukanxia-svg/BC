@@ -35,7 +35,7 @@ class RegistersAddendasHeaders(BaseClass):
     registers_addendas_id: Optional[uuid.UUID] = None
     addenda_id: Optional[uuid.UUID] = None
     control_for_addenda_id: Optional[uuid.UUID] = None
-    addenda_control_value: Optional[str] = None
+    addenda_control_value: Optional[str] = ""
     pac_name: Optional[str] = None
     invoice_id: Optional[uuid.UUID] = None
 

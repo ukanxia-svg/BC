@@ -2,11 +2,10 @@ from dataclasses import asdict
 from decimal import Decimal
 
 from domain.aggregates.InvoiceAggregate import InvoiceAggregate
-from domain.entities2.Invoices.XmlEntity import Header, GeneralPublicData, Traslado
+from domain.entities2.Invoices.XmlEntity import AddendaValue, Header, GeneralPublicData, Traslado
 from domain.entities2.strategies.taxes.ImporteTrasladadoStrategy import ImporteTrasladadoStrategy
 from domain.utils.replace_to_str import replace_none
 from domain.utils.status_enums import Taxes
-from domain.validators.xml_validator import XMLValidator
 
 
 def map_to_header_xml(aggregate: InvoiceAggregate) -> Header:
@@ -22,7 +21,7 @@ def map_to_header_xml(aggregate: InvoiceAggregate) -> Header:
             impuesto="002",
             codigo_multiple="TrasladoConcepto",
         )
-    
+            
     header = Header(
         iva= "" if is_exento else aggregate.invoice.iva_amount,
         subtotal=aggregate.invoice.subtotal,
@@ -54,4 +53,14 @@ def map_to_header_xml(aggregate: InvoiceAggregate) -> Header:
         serie=aggregate.data.get("serie_value", ""),
     )
     header.traslado.append(traslado_header_set)
+    
+    # Map addenda header
+    if len(aggregate.addendas_headers) > 0:
+        for addenda_head in aggregate.addendas_headers:
+                addenda_to_head = AddendaValue(
+                    key=str(addenda_head.pac_name),
+                    value=str(addenda_head.addenda_control_value or ""),
+                )
+                header.addenda_header.append(addenda_to_head)
+    
     return header

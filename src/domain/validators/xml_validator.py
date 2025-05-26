@@ -52,6 +52,7 @@ class XMLValidator:
         if company_id == CatCompanies.TVA.value:
             if subsidiary_id == Subsidiaries.NACIONAL.value:
                 return zip_code
+            # TODO: No usar repositorio en el dominio, pero por ahora se mantiene para compatibilidad
             return self.repositories.get("Subsidiary").get_subsidiary_zip_code(subsidiary_id)
 
         return zip_code
