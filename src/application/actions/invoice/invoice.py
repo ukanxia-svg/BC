@@ -117,20 +117,16 @@ def invoice_created(data, context):
         use_refactored = useCaseFeature.is_enabled(Features.FEATURE_FLAG_KEY.value)
         
         if use_refactored:
-            result = invoice_create(data, context)
+            return invoice_create(data, context)
         else:
-            result = process_invoice_data(data, context)
-        
-        if isinstance(result, Err):
-            return result
-
-        return result
+            return process_invoice_data(data, context)
 
 def invoice_create(data, context):
     try:
         with SessionManager() as session_manager:
             repository_director = RepositoryDirector(session=session_manager.session)
             context["session"] = session_manager.session
+            # TODO: Mejorar el uso de multiples repositorios
             use_case = CreateInvoiceUseCase(repository_director.get_many(["Invoice", "Contract", "ElectronicPostmark", "CatInvoicesOuterId", "Subsidiary"]))
             return Ok(use_case.execute(data, context))
     except Exception as e: 

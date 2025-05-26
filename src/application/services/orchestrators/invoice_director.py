@@ -1,6 +1,4 @@
 from application.builders.invoices.InvoiceBuilder import InvoiceBuilder
-
-
 class InvoiceDirector:
     def __init__(self, builder: InvoiceBuilder):
         self.builder = builder
@@ -12,5 +10,6 @@ class InvoiceDirector:
                 try:
                     method()
                 except Exception as e:
+                    # TODO: Manejar excepciones específicas según el paso, usar logger
                     print(f"[ERROR] Fallo el paso {step}: {str(e)}")
         return self.builder.build()

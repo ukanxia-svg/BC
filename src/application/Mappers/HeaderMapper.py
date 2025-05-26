@@ -2,7 +2,8 @@ from dataclasses import asdict
 from decimal import Decimal
 
 from domain.aggregates.InvoiceAggregate import InvoiceAggregate
-from domain.entities2.Invoices.XmlEntity import Header, GeneralPublicData
+from domain.entities2.Invoices.XmlEntity import Header, GeneralPublicData, Traslado
+from domain.entities2.strategies.taxes.ImporteTrasladadoStrategy import ImporteTrasladadoStrategy
 from domain.utils.replace_to_str import replace_none
 from domain.utils.status_enums import Taxes
 from domain.validators.xml_validator import XMLValidator
@@ -10,6 +11,18 @@ from domain.validators.xml_validator import XMLValidator
 
 def map_to_header_xml(aggregate: InvoiceAggregate) -> Header:
     is_exento = aggregate.invoice.iva_cat_taxes_id == Taxes.EXENTO.value
+    strategy_importe_trasladado = ImporteTrasladadoStrategy()
+    importe_trasladado = strategy_importe_trasladado.calculate(aggregate.invoice)
+    
+    traslado_header_set = Traslado(
+            tasa_cuota=str(aggregate.data.get('tax_number')),
+            base=str(importe_trasladado),
+            importe=aggregate.invoice.iva_amount,
+            factor= "Exento" if is_exento else "Tasa",
+            impuesto="002",
+            codigo_multiple="TrasladoConcepto",
+        )
+    
     header = Header(
         iva= "" if is_exento else aggregate.invoice.iva_amount,
         subtotal=aggregate.invoice.subtotal,
@@ -27,7 +40,8 @@ def map_to_header_xml(aggregate: InvoiceAggregate) -> Header:
         lugar_expedicion=aggregate.data.get("zip_code_company", ""),
         num_cta_pago="",
         ri=aggregate.data.get("ri", ""),
-        residencia_fiscal=replace_none(aggregate.fixed_data.country_sat_key, aggregate.fixed_data.country),        total_retenidos=aggregate.invoice.iva_amount_withheld,
+        residencia_fiscal=replace_none(aggregate.fixed_data.country_sat_key, aggregate.fixed_data.country),
+        total_retenidos=aggregate.invoice.iva_amount_withheld,
         incluir_domicilio_pdf="1" if aggregate.data.get("show_address_pdf") else "0",
         fixed_data={},
         retencion=[],
@@ -37,5 +51,7 @@ def map_to_header_xml(aggregate: InvoiceAggregate) -> Header:
         num_reg_id_trib=aggregate.invoice.identificacion_trib,
         manual_send=aggregate.data.get("manual_send", False),
         condicion_pago=aggregate.invoice.payment_condition,
+        serie=aggregate.data.get("serie_value", ""),
     )
+    header.traslado.append(traslado_header_set)
     return header
