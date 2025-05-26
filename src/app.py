@@ -43,7 +43,10 @@ def seed_feature_flags():
         repo = FeatureFlagRepository(session.db)
         svc  = FeatureUseCase(repo)
         for flag in DEFAULT_FEATURES:
-            svc._repo.create_or_update(flag)
+            exists = repo.exists({"name": flag["name"]})
+            if not exists:
+                svc._repo.create_or_update(flag)
+        
         svc.reload()
 
 seed_feature_flags()

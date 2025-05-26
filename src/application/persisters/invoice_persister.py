@@ -10,7 +10,7 @@ class InvoicePersister:
     def __init__(self, session: Session):
         self.repository = GeneralRepository(None, session)
 
-    # TODO: Refactorizar funcion para que sea escalable y mover al infra/repository
+    # TODO: Refactorizar función para que sea escalable y mover al infra/repository
     def save(self, aggregate: InvoiceAggregate):
         try:
             invoice_model = InvoiceMapper.to_invoice_model(aggregate.invoice)

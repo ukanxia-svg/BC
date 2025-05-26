@@ -51,7 +51,6 @@ def map_to_header_xml(aggregate: InvoiceAggregate) -> Header:
         manual_send=aggregate.data.get("manual_send", False),
         condicion_pago=aggregate.invoice.payment_condition,
         serie=aggregate.data.get("serie_value", ""),
-        total_retenidos=aggregate.invoice.iva_amount_withheld,
     )
     header.traslado.append(traslado_header_set)
     
@@ -72,5 +71,17 @@ def map_to_header_xml(aggregate: InvoiceAggregate) -> Header:
                     uuid_postmark=str(relationship.get("uuid_postmark_related")),
                 )
                 header.related_cfdi.append(relations)
+                
+    # retencion
+    if Decimal(aggregate.invoice.iva_amount_withheld):
+        retencion_header_set = Traslado(
+                    tasa_cuota="",
+                    base="",
+                    factor="",
+                    importe=aggregate.invoice.iva_amount_withheld,
+                    impuesto="002",
+                    codigo_multiple="cfdiImpuestos",
+                )
+        header.retencion.append(retencion_header_set)
     
     return header
