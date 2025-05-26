@@ -1,3 +1,29 @@
+## 0.158.4 (2025-05-23)
+
+### Fix
+
+- Validar cuenta predial
+
+## 0.158.3 (2025-05-23)
+
+### Refactor
+
+- borrar duplicados
+- key
+- anidación
+
+## 0.158.2 (2025-05-22)
+
+### Fix
+
+- Se quita referencia al paquete setuptools y se actualiza el archivo Dockfile con refencia a una nueva imagen base
+
+## 0.158.1 (2025-05-21)
+
+### Fix
+
+- Validar cuenta predial
+
 ## 0.158.0 (2025-05-21)
 
 ### Feat
