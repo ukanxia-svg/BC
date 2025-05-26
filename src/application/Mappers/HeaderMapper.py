@@ -2,7 +2,7 @@ from dataclasses import asdict
 from decimal import Decimal
 
 from domain.aggregates.InvoiceAggregate import InvoiceAggregate
-from domain.entities2.Invoices.XmlEntity import AddendaValue, Header, GeneralPublicData, Traslado
+from domain.entities2.Invoices.XmlEntity import AddendaValue, Header, GeneralPublicData, RelatedCFDI, Traslado
 from domain.entities2.strategies.taxes.ImporteTrasladadoStrategy import ImporteTrasladadoStrategy
 from domain.utils.replace_to_str import replace_none
 from domain.utils.status_enums import Taxes
@@ -51,6 +51,7 @@ def map_to_header_xml(aggregate: InvoiceAggregate) -> Header:
         manual_send=aggregate.data.get("manual_send", False),
         condicion_pago=aggregate.invoice.payment_condition,
         serie=aggregate.data.get("serie_value", ""),
+        total_retenidos=aggregate.invoice.iva_amount_withheld,
     )
     header.traslado.append(traslado_header_set)
     
@@ -62,5 +63,14 @@ def map_to_header_xml(aggregate: InvoiceAggregate) -> Header:
                     value=str(addenda_head.addenda_control_value or ""),
                 )
                 header.addenda_header.append(addenda_to_head)
+    
+    # CFDI RELATIONSHIP
+    if len(aggregate.data.get("related_cfdis", [])) > 0:
+            for relationship in aggregate.data.get("related_cfdis", []):
+                relations = RelatedCFDI(
+                    relation_type=str( relationship.get("clave_tipo_relacion_sat")),
+                    uuid_postmark=str(relationship.get("uuid_postmark_related")),
+                )
+                header.related_cfdi.append(relations)
     
     return header

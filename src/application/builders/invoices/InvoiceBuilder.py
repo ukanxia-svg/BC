@@ -169,12 +169,10 @@ class InvoiceBuilder:
         header.total_traslados = total_traslados
         
 		#contruccion de GeneralPublic
-        general_public = None
         if self.aggregate.general_public:
-             general_public = map_to_general_public_xml(self.aggregate.data.get("general_public", {}))
+            header.data_general_data  = map_to_general_public_xml(self.aggregate.data.get("general_public", {}))
         
 		# complementar el header
-        header.data_general_data = general_public
         header.fixed_data = fixed_data
         xml = XmlEntity(header=header)
         self.aggregate.xml = xml

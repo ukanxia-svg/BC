@@ -864,7 +864,7 @@ def create_data_set_send(
         logger.error(f"Unexpected error: {str(e)}", exc_info=True, stack_info=True)
         raise Exception(e)
 
-def import_retained_calculations(amount_retained, type_retained, subtotal):        
+def import_retained_calculations(amount_retained, type_retained, subtotal):
     if type_retained.upper() == "MILLAR":
         percentage_value = amount_retained / 1000
         return float(subtotal) * percentage_value
