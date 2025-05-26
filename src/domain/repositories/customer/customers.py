@@ -1031,6 +1031,9 @@ class CustomerRepository:
             
         if filter.get("object_status_id"):
             query = query.where(Customers.object_status_id == filter["object_status_id"])
+            
+        if filter.get("object_status_ids"):
+            query = query.where(Customers.object_status_id.in_(filter["object_status_ids"]))
 
         if pagination.get("max_rows"):
             query = query.limit(pagination["max_rows"])

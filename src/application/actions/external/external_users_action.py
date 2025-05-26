@@ -2,6 +2,7 @@ from result import Ok
 from distutils.util import strtobool
 
 from application.actions.custom_action import register_action
+from domain.constants.external_payments import ExternalUserTypes
 from domain.repositories.external.external_users_repository import ExternalUsersRepository
 from infrastructure.utils.dynamo import DynamoFilterBuilder, DynamoItem
 
@@ -9,26 +10,31 @@ from infrastructure.utils.dynamo import DynamoFilterBuilder, DynamoItem
 @register_action("billing-collect.payments-ext-users.list.in")
 def list_external_users(data, context):
     external_users_repository = ExternalUsersRepository()
-        
-    filters = {
-        "$or": [
+    filters = {}
+    
+    if "search" in data:
+        filters["$or"] = [
             { "$contains": { "fields": ["given_name"], "value": data.get("search") } },
             { "$contains": { "fields": ["family_name"], "value": data.get("search") } },
             { "$contains": { "fields": ["full_name"], "value": data.get("search") } },
             { "$contains": { "fields": ["email"], "value": data.get("search") } },
         ]
-    }
+    
+    if "user_type_id" in data:
+        filters["user_type_id"] = {
+            "$in": data["user_type_id"]
+        }
         
-    if "has_customers" in data:
-        raw = data["has_customers"]
-        if isinstance(raw, str):
+    raw_has_customers = data.get("has_customers")
+
+    if raw_has_customers is not None and not (isinstance(raw_has_customers, str) and raw_has_customers.lower() == "null"):
+        if isinstance(raw_has_customers, str):
             try:
-                has_customers = bool(strtobool(raw))
+                has_customers = bool(strtobool(raw_has_customers))
             except ValueError:
                 has_customers = False
         else:
-            has_customers = bool(raw)
-        
+            has_customers = bool(raw_has_customers)
         filters["has_customers"] = has_customers
         
     print("list_external_users", filters)
@@ -74,14 +80,39 @@ def get_external_users_stats(data, context):
     filters = {}
     
     if data.get("search"):
-        filters = {
-            "$or": [
-                { "$contains": { "fields": ["given_name"], "value": data.get("search") } },
-                { "$contains": { "fields": ["family_name"], "value": data.get("search") } },
-                { "$contains": { "fields": ["full_name"], "value": data.get("search") } },
-                { "$contains": { "fields": ["email"], "value": data.get("search") } },
+        filters["$or"] = [
+            { "$contains": { "fields": ["given_name"], "value": data.get("search") } },
+            { "$contains": { "fields": ["family_name"], "value": data.get("search") } },
+            { "$contains": { "fields": ["full_name"], "value": data.get("search") } },
+            { "$contains": { "fields": ["email"], "value": data.get("search") } },
+        ]
+        
+    raw_has_customers = data.get("has_customers")
+    
+    if isinstance(raw_has_customers, bool):
+        filters["has_customers"] = raw_has_customers
+        
+    elif isinstance(raw_has_customers, str):
+        has_customers_option = raw_has_customers.strip().lower()
+        if has_customers_option in ("true", "false"):
+            try:
+                has_customers = bool(strtobool(has_customers_option))
+            except ValueError:
+                has_customers = False
+            filters["has_customers"] = has_customers
+            
+    if "user_type_id" not in data:
+        filters["user_type_id"] = {
+            "$in": [
+                    ExternalUserTypes.CUSTOMER.value,
+                    ExternalUserTypes.REPRESENTATIVE.value,
             ]
         }
+        
+    if "subsidiary_id" in data:
+        filters["subsidiary_id"] = data["subsidiary_id"]
+        
+    print("get_external_users_stats_filters:::::::", filters)
         
     result = external_users_repository.scan(
         filters=filters,

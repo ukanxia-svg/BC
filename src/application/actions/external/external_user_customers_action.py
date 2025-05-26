@@ -35,30 +35,6 @@ def get_external_users_customers(data, context):
         "items": items,
     })
 
-@register_action("billing-collect.payments-ext-user-customers.create.in")
-def create_user_customers_for_external_payments(data, context):
-    external_user_customers_repository = ExternalUserCustomersRepository()
-    
-    item_exists = external_user_customers_repository.find(
-        filters={
-            "user_id": data["user_id"],
-            "customer_id": data["customer_id"]
-        },
-        projection_fields=["user_id", "customer_id"]
-    )
-    
-    if item_exists:
-        return Err("User customer already exists")
-    
-    row = external_user_customers_repository.create({
-        "user_id": data["user_id"],
-        "customer_id": data["customer_id"],
-        "created_at": data["created_at"],
-        "created_by": data["created_by"],
-    })
-    
-    return Ok(row)
-
 @register_action("billing-collect.payments-ext-user-customers.assign.in")
 def assign_external_user_customers(data, context):
     external_users_repository = ExternalUsersRepository()

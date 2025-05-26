@@ -27,12 +27,18 @@ def list_customers_for_external_payments(data, context):
             
         if data.get("object_status_id"):
             filter["object_status_id"] = data["object_status_id"]
+            
+        print("list_customers_for_external_payments", data)
+        print("list_customers_for_external_payments", filter)
                     
         page = pagination.get("page", 1)
         max_rows = pagination.get("max_rows", 10)
-        count = customers_repository.get_customer_count(data["search"], filter)
+        
+        search = data.get("search", "")
+        
+        count = customers_repository.get_customer_count(search, filter)
                 
-        result = customers_repository.searh_customers_for_external_payments(data["search"], filter, pagination)
+        result = customers_repository.searh_customers_for_external_payments(search, filter, pagination)
         
         return Ok(create_pagination_dict(page, max_rows, count, result))
     

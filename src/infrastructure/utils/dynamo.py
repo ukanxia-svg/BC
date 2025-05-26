@@ -97,6 +97,30 @@ class DynamoScanExpression:
                         self.expression_attribute_values[value_placeholder] = serializer.serialize(value["value"])
                         parts.append(f"({' OR '.join(subparts)})")
 
+                    elif key == "$in":
+                        field = value.get("field")
+                        values = value.get("values", [])
+                        name_placeholder = f"#{field}"
+                        self.expression_attribute_names[name_placeholder] = field
+                        in_placeholders = []
+                        for idx, v in enumerate(values):
+                            vp = f":{field}_in_{idx}"
+                            self.expression_attribute_values[vp] = serializer.serialize(v)
+                            in_placeholders.append(vp)
+                        parts.append(f"{name_placeholder} IN ({', '.join(in_placeholders)})")
+
+                    elif isinstance(value, dict) and "$in" in value:
+                        # handle nested $in operator for attribute equals any value in list
+                        field_name = key
+                        values = value["$in"] or []
+                        name_placeholder = f"#{field_name}"
+                        self.expression_attribute_names[name_placeholder] = field_name
+                        in_placeholders = []
+                        for idx, v in enumerate(values):
+                            vp = f":{field_name}_in_{idx}"
+                            self.expression_attribute_values[vp] = serializer.serialize(v)
+                            in_placeholders.append(vp)
+                        parts.append(f"{name_placeholder} IN ({', '.join(in_placeholders)})")
                     else:
                         name_placeholder = f"#{key}"
                         value_placeholder = f":{key}"
