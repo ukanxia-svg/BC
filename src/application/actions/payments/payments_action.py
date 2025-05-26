@@ -3020,8 +3020,8 @@ def create_identified_payments(data, context):
                                 "bank_deposit_id": str(payment.bank_deposit_id),
                                 "cat_tax_id": str(payment.cat_tax_id),
                                 "customer_id": str(customer_id),
-                                "cat_formapago_sat_id": str(payment.cat_formapago_sat_id),
-                                "cat_concept_payment_id": str(payment.cat_concept_payment_id),
+                                "cat_formapago_sat_id": str(payment_data.get("cat_concept_payment_id")),
+                                "cat_concept_payment_id": str(payment_data.get("cat_concept_payment_id")),
                             }
 
                             partial_payment_data = {
