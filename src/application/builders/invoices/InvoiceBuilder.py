@@ -21,7 +21,7 @@ from domain.entities2.strategies.taxes.TotalTrasladadoStrategyStrategy import To
 from domain.ports.repositories.invoice_repository_port import InvoiceRepositoryPort
 from domain.utils.business_constants import Business_constants
 from domain.utils.constants import CatDocumentTypes, ErrorCode
-from domain.utils.status_enums import DocumentTypes
+from domain.utils.status_enums import DocumentTypes, Generico
 from domain.validators.contract_validator import ContractValidator
 from domain.validators.xml_validator import XMLValidator
 
@@ -143,6 +143,7 @@ class InvoiceBuilder:
             cat_document_type_id=DocumentTypes.FACTURA.value,
             operation_type="ALTA",
             tracking_folio=tracking_folio,
+            object_status_id=Generico.ACTIVO.value,
             cfdi_id=self.invoice_id,
             created_by=self.email
             )

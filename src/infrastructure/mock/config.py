@@ -1,4 +1,4 @@
-from domain.utils.constants import Subsidiaries
+from domain.utils.constants import Features, Subsidiaries
 
 
 BUILD_FLOW_CONFIG = {
@@ -27,3 +27,7 @@ BUILD_FLOW_CONFIG = {
         "with_addendas"
     ]
 }
+
+DEFAULT_FEATURES = [
+    {"name": Features.FEATURE_FLAG_KEY.value, "enabled": True},
+]

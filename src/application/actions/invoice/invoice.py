@@ -6,6 +6,7 @@ from datetime import datetime, timedelta
 from decimal import Decimal
 from uuid_extensions import uuid7
 from application.useCases.create_invoice_use_case import CreateInvoiceUseCase
+from application.useCases.features.feature_use_case import FeatureUseCase
 from domain.entities.addendas.addendas import (
     RegistersAddendasDetails,
     RegistersAddendasHeaders,
@@ -31,7 +32,7 @@ from domain.repositories.invoice.cat_invoices_outer_id import CatInvoicesOuterId
 from domain.repositories.cfdis.cfdis import CFDIRepository
 from domain.repositories.not_air_sales.not_air_sales import NotAirSalesRepository
 from domain.repositories.Contract.contract import ContractRepository
-from domain.utils.constants import ErrorCode, Subsidiaries, CatTipoRelacionSat
+from domain.utils.constants import ErrorCode, Features, Subsidiaries, CatTipoRelacionSat
 from result import Ok, Err
 from domain.utils.constants import TZ
 from domain.utils.business_constants import Business_constants
@@ -47,6 +48,7 @@ from domain.utils.validation_data import (
     validate_invoice_classification,
 )
 from domain.utils.get_zip_code import get_zipcode
+from infrastructure.repositories.MongoFeatures.mongo_feature_repository import FeatureFlagRepository
 from infrastructure.repositories.repository_registry import RepositoryDirector
 from infrastructure.session_manager import SessionManager
 from domain.entities.invoice.invoices import Invoices
@@ -105,12 +107,24 @@ logger = logging.getLogger(__name__)
 
 @register_action("billing-collect.invoice.create.in")
 def invoice_created(data, context):
-    result = invoice_create(data, context)
+    """
+    Si la feature 'use_refactored_invoice_flow' está habilitada,
+    llama a invoice_create (tu refactor), sino ejecuta la lógica anterior.
+    """
+    with NoSQLSessionManager(SCHEMA_BILLING) as session:
+        flag_repo = FeatureFlagRepository(session.db)
+        useCaseFeature  = FeatureUseCase(flag_repo)
+        use_refactored = useCaseFeature.is_enabled(Features.FEATURE_FLAG_KEY.value)
+        
+        if use_refactored:
+            result = invoice_create(data, context)
+        else:
+            result = process_invoice_data(data, context)
+        
+        if isinstance(result, Err):
+            return result
 
-    if isinstance(result, Err):
         return result
-
-    return result
 
 def invoice_create(data, context):
     try:
@@ -118,8 +132,8 @@ def invoice_create(data, context):
             repository_director = RepositoryDirector(session=session_manager.session)
             context["session"] = session_manager.session
             use_case = CreateInvoiceUseCase(repository_director.get_many(["Invoice", "Contract", "ElectronicPostmark", "CatInvoicesOuterId", "Subsidiary"]))
-            return use_case.execute(data, context)
-    except Exception as e:
+            return Ok(use_case.execute(data, context))
+    except Exception as e: 
         return Err(str(e))
 
 def process_invoice_data(data, context):

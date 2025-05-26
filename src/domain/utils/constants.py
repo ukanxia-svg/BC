@@ -187,3 +187,6 @@ class RangeTolerance(Enum):
 class RetainedType(Enum):
 	MILLAR = "MILLAR"
 	PORCENTAJE = "PORCENTAJE"    
+
+class Features(Enum):
+    FEATURE_FLAG_KEY = "use_refactored_invoice_flow"

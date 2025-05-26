@@ -15,6 +15,7 @@ class InvoicePersister:
             invoice_model = InvoiceMapper.to_invoice_model(aggregate.invoice)
             fixed_data_model = InvoiceMapper.to_invoice_fix_data_model(aggregate.fixed_data)
             electronic_postmark = InvoiceMapper.to_invoice_electronic_postmark_model(aggregate.electronic_postmark)
+            invoice_classification = InvoiceMapper.to_invoice_classification_model(aggregate.classification)
 
             for detail_dc in aggregate.details:
                 detail_dc.invoice_id = invoice_model.invoice_id
@@ -24,6 +25,7 @@ class InvoicePersister:
             self.repository.create(invoice_model)
             self.repository.create(fixed_data_model)
             self.repository.create(electronic_postmark)
+            self.repository.create(invoice_classification)
 
         except Exception as e:
             raise e

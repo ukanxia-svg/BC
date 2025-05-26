@@ -15,7 +15,7 @@ class CreateInvoiceUseCase:
 
         for invoice_data in data.get("invoice", []):
             try:
-                subsidiary_id = invoice_data.get("subsidiary_id", Subsidiaries.NACIONAL)
+                subsidiary_id = invoice_data.get("subsidiary_id", Subsidiaries.NACIONAL.value)
                 
                 invoice_data["email"] = email
                 
