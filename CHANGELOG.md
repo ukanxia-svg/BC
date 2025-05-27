@@ -1,3 +1,9 @@
+## 0.160.1 (2025-05-27)
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se corrigen problemas con fechas en 1 a 1 y en la propuesta de 1 a N
+
 ## 0.160.0 (2025-05-27)
 
 ### Feat
