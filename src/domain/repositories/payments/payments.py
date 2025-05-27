@@ -2310,7 +2310,6 @@ class IdentifiedPaymentsRepository:
                     cat_concept_payment = identified_payment.get("cat_concept_payment")
                     if cat_concept_payment:
                         payment.cat_concept_payment_id = concept_payment_map.get(cat_concept_payment)
-
                     self.session.add(payment)
                     
     def exist_payment_in_identified_payments(self, session, payment):
