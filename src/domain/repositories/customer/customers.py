@@ -1221,6 +1221,5 @@ class SharedCustomerRepository:
             for key, value in shared_customer.items():
                 if value is not None and value != "" and hasattr(shared_customers, key):
                     setattr(shared_customers, key, value)
-
             shared_customers.updated_at = pendulum.now(TZ)
             shared_customers.updated_by = email 
