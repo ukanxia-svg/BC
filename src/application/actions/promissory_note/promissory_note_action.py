@@ -257,6 +257,44 @@ def selected_promisory_note_delete(data, context, session_manager):
         data_domain_invoice_promissory_note = []
 
         total_returned_amount = Decimal(0)
+        
+        # Crea una lista con los IDs de pagarés asociados, 
+        # filtrando aquellos elementos que tengan un ID válido.
+        invoice_promissory_notes_ids = [
+            item["promissory_note_id"]
+            for item in invoice_promissory_notes
+            if item.get("promissory_note_id")
+        ]
+        
+        # Crea una lista con los IDs de invoice_id
+        invoice_ids = [
+            item["invoice_id"]
+            for item in invoice_promissory_notes
+            if item.get("invoice_id")
+        ]
+
+        # Obtiene la configuración de notificaciones estructuradas según el evento y la sesión actual
+        notifications = get_struct_config_notification(context["event"], session_manager.session)
+
+        # Verifica si hay notificaciones configuradas o invoice_promissory_notes_ids
+        if len(notifications) > 0 and len(invoice_promissory_notes_ids) > 0:
+            logger.info(notifications)
+            
+            # Evita notificaciones duplicadas por name
+            seen_notification_names = set()
+            for item_notification in notifications:
+                name = item_notification.get("name")
+                if name == NOTIFICATION_PROMISSORY_DELETE and name not in seen_notification_names:
+                    seen_notification_names.add(name)
+                    
+                    # Ejecuta el proceso de notificación para pagarés
+                    invoice_promissory_note_notification(
+                        invoice_promissory_notes_ids,  # Lista de pagarés asociados
+                        item_notification,             # Configuración específica de la notificación
+                        session_manager.session,       # Sesión de base de datos
+                        context["event"],              # Evento actual que disparó la lógica
+                        invoice_ids                    # Lista de invoice_ids asociados
+                    )
 
         for invoice in invoice_promissory_notes:
             invoice_id = invoice["invoice_id"]
@@ -650,7 +688,7 @@ def validate_amount_to_relate(session_manager, promissory_note_repository, data)
         return False, e
 
 
-def invoice_promissory_note_notification(data, structure, session, event):
+def invoice_promissory_note_notification(data, structure, session, event, invoice_ids = None):
     try:
         # Se eliminan duplicados de los IDs de pagarés y se convierte a lista
         invoice_promissory_notes_ids = list(set(data))
@@ -658,7 +696,7 @@ def invoice_promissory_note_notification(data, structure, session, event):
         for id in invoice_promissory_notes_ids:
             new_structure = structure.copy()  # Se hace una copia del diccionario original para no modificarlo directamente
             # Se obtiene la información relacionada al pagaré para armar la notificación
-            data_promissory_notification = InvoicePromissoryNoteRepository(session).get_invoice_promissory_note_notification(id)
+            data_promissory_notification = InvoicePromissoryNoteRepository(session).get_invoice_promissory_note_notification(id, invoice_ids)
 
             # Verifica si el tipo de notificación es alguno de los tipos permitidos
             if structure.get("name") in [NOTIFICATION_PROMISSORY, NOTIFICATION_PROMISSORY_CREATE, NOTIFICATION_PROMISSORY_UPDATE, NOTIFICATION_PROMISSORY_DELETE]:
