@@ -1211,14 +1211,14 @@ class SharedCustomerRepository:
         self.session_manager.session.execute(query)
         self.session_manager.session.flush()
         
-    def update_shared_customers(self, entity_id, customer_key, email):       
+    def update_shared_customers(self, entity_id, shared_customer, email):       
         query = select(SharedCustomers).where(
             SharedCustomers.shared_customer_id == entity_id
         )
-        shared_customers = self.session_manager.exec(query).one_or_none()
+        shared_customers = self.session_manager.session.exec(query).one_or_none()
         
         if shared_customers is not None:
-            for key, value in customer_key.items():
+            for key, value in shared_customer.items():
                 if value is not None and value != "" and hasattr(shared_customers, key):
                     setattr(shared_customers, key, value)
 

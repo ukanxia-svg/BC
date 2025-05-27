@@ -10,7 +10,7 @@ from domain.entities.customers.customer_address_preference import (
 from domain.entities.customers.customer_names_preference import CustomerNamesPreferences
 from domain.entities.customers.shared_customers import SharedCustomers
 from domain.repositories.invoice.invoice_repository import InvoiceRepository
-from domain.utils.constants import TZ
+from domain.utils.constants import TZ, OkCode
 from domain.utils.constants import ErrorCode
 from domain.entities.customers.customers import (
     CustomerAccounts,
@@ -650,3 +650,19 @@ def get_customer_invoice_list(data, context):
             f"Error de integridad de datos: {e}", stack_info=True, exc_info=True
         )
         return Err(ErrorCode.ERROR_INTEGRITY.value)
+    
+@register_action("negotiation.customers.activated")
+def customer_activated(data, context):
+    try:
+        shared_customer_id = data.get("shared_customer_id")
+        email = context['email']
+        
+        with SessionManager() as session_manager:            
+            repository = SharedCustomerRepository(session_manager)
+            repository.update_shared_customers(shared_customer_id, data, email)
+           
+        return Ok(OkCode.CUSTOMER_ACTIVATED_SUCCESS.value)
+        
+    except Exception as e:
+        logger.error(f"request_id: {context['request_id']} - sending response {e}")
+        return Err(f"{ErrorCode.ERROR_INTEGRITY.value} - {e}")
