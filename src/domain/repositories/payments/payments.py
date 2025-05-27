@@ -2265,8 +2265,8 @@ class IdentifiedPaymentsRepository:
             formapago_rows = self.session.execute(formapago_query).all()
             formapago_map = {short_name: cat_formapago_sat_id for short_name, cat_formapago_sat_id in formapago_rows}
 
-            concept_payment_query = select(ConceptPayment.description, ConceptPayment.cat_concept_payment_id).where(
-                ConceptPayment.description.in_(concept_payment_descriptions)
+            concept_payment_query = select(ConceptPayment.short_name, ConceptPayment.cat_concept_payment_id).where(
+                ConceptPayment.short_name.in_(concept_payment_descriptions)
             )
             concept_payment_rows = self.session.execute(concept_payment_query).all()
             concept_payment_map = {description: cat_concept_payment_id for description, cat_concept_payment_id in concept_payment_rows}
@@ -2310,7 +2310,6 @@ class IdentifiedPaymentsRepository:
                     cat_concept_payment = identified_payment.get("cat_concept_payment")
                     if cat_concept_payment:
                         payment.cat_concept_payment_id = concept_payment_map.get(cat_concept_payment)
-
                     self.session.add(payment)
                     
     def exist_payment_in_identified_payments(self, session, payment):
