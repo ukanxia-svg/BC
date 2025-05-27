@@ -1,3 +1,21 @@
+## 0.159.0 (2025-05-27)
+
+### Feat
+
+- activación del cliente
+- Activación de cliente
+
+### Fix
+
+- espacio
+- espacio
+
+## 0.158.7 (2025-05-27)
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se agrega correccion
+
 ## 0.158.6 (2025-05-27)
 
 ### Fix
