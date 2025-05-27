@@ -2266,7 +2266,7 @@ class IdentifiedPaymentsRepository:
             formapago_map = {short_name: cat_formapago_sat_id for short_name, cat_formapago_sat_id in formapago_rows}
 
             concept_payment_query = select(ConceptPayment.description, ConceptPayment.cat_concept_payment_id).where(
-                ConceptPayment.description.in_(concept_payment_descriptions)
+                ConceptPayment.short_name.in_(concept_payment_descriptions)
             )
             concept_payment_rows = self.session.execute(concept_payment_query).all()
             concept_payment_map = {description: cat_concept_payment_id for description, cat_concept_payment_id in concept_payment_rows}
