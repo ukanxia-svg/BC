@@ -1,12 +1,14 @@
 from uuid_extensions import uuid7
 from decimal import Decimal
 from application.Mappers.DetailsMapper import map_to_detail
-from application.Mappers.FixedDataMapper import map_to_fixed_data_xml
-from application.Mappers.GeneralPublicMapper import map_to_general_public_xml
-from application.Mappers.HeaderMapper import map_to_header_xml
+from application.Mappers.xml.BodyMapper import map_to_body_xml
+from application.Mappers.xml.ElectronicPostmarkMapper import map_to_electronic_postmark_xml
+from application.Mappers.xml.FixedDataMapper import map_to_fixed_data_xml
+from application.Mappers.xml.GeneralPublicMapper import map_to_general_public_xml
+from application.Mappers.xml.HeaderMapper import map_to_header_xml
 from application.factories.TaxPipelineFactory import build_pipeline
 from domain.aggregates.InvoiceAggregate import InvoiceAggregate
-from domain.entities2.Invoices.AddendasEntity import RegistersAddendasDetails, RegistersAddendasHeaders
+from domain.entities2.Invoices.AddendasEntity import RegistersAddendasHeaders
 from domain.entities2.Invoices.CFDIRelationshipEntity import CfdisRelationship
 from domain.entities2.Invoices.ContractInvoiceEntity import ContractInvoice
 from domain.entities2.Invoices.ElectronicPostmarkEntity import ElectronicPostmark
@@ -18,14 +20,11 @@ from domain.entities2.Invoices.InvoiceFixedDataEntity import InvoiceFixData
 from domain.entities2.Invoices.XmlEntity import XmlEntity
 from domain.entities2.strategies.taxes.ContractAmountCalculationStrategy import ContractAmountCalculationStrategy
 from domain.entities2.strategies.taxes.TotalTrasladadoStrategyStrategy import TotalTrasladadoStrategy
-from domain.ports.repositories.invoice_repository_port import InvoiceRepositoryPort
 from domain.utils.business_constants import Business_constants
 from domain.utils.constants import CatDocumentTypes, ErrorCode
 from domain.utils.status_enums import DocumentTypes, Generico
 from domain.validators.contract_validator import ContractValidator
 from domain.validators.xml_validator import XMLValidator
-
-
 
 class InvoiceBuilder:
     def __init__(self, data: dict, repositories: dict):
@@ -167,14 +166,19 @@ class InvoiceBuilder:
         header.domicilio_fiscal_receptor = zip_code
         header.id_externo = id_externo
         header.total_traslados = total_traslados
+        header.fixed_data = fixed_data
         
 		#contruccion de GeneralPublic
         if self.aggregate.general_public:
             header.data_general_data  = map_to_general_public_xml(self.aggregate.data.get("general_public", {}))
         
-		# complementar el header
-        header.fixed_data = fixed_data
-        xml = XmlEntity(header=header)
+        # Construccion body
+        body = map_to_body_xml(self.aggregate)
+        
+        # construccion de electronic postmark
+        electronic_postmark = map_to_electronic_postmark_xml(self.aggregate)
+        
+        xml = XmlEntity(header=header, body=body, electronic_postmark=electronic_postmark)
         self.aggregate.xml = xml
         return self
 

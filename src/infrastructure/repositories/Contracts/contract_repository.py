@@ -2,7 +2,7 @@ from decimal import Decimal
 import logging
 from sqlmodel import Session, and_, func, select
 from sqlalchemy.exc import SQLAlchemyError
-from application.Mappers.InvoiceMapper import InvoiceMapper
+from application.Mappers.xml.InvoiceMapper import InvoiceMapper
 from domain.entities.contracts.balances_contracts import BalancesContracts
 from domain.entities.contracts.contracts import Contract
 from domain.entities.invoice.contract_invoice import ContractInvoice

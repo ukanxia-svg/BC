@@ -1,6 +1,6 @@
 import logging
 from sqlmodel import Session
-from application.Mappers.InvoiceMapper import InvoiceMapper
+from application.Mappers.xml.InvoiceMapper import InvoiceMapper
 from domain.ports.repositories.invoice_repository_port import InvoiceRepositoryPort
 
 logger = logging.getLogger(__name__)

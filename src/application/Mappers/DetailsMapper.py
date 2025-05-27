@@ -1,5 +1,3 @@
-
-
 from decimal import Decimal
 from domain.aggregates.InvoiceAggregate import InvoiceAggregate
 from domain.entities2.Invoices.AddendasEntity import RegistersAddendasDetails
@@ -20,6 +18,10 @@ def map_to_detail(detail: dict, aggregate: InvoiceAggregate):
           cuenta_tercero.invoice_detail_id = detail.get("invoice_detail_id")
           cuenta_tercero.created_by = aggregate.invoice.created_by
           aggregate.invoice_cuenta_terceros.append(cuenta_tercero)
+          detail.update({
+              "invoice_cuenta_terceros": cuenta_tercero
+          })
+          
           
       if len(registers_addendas_details) > 0:
           for addenda_detail in registers_addendas_details:
@@ -31,6 +33,8 @@ def map_to_detail(detail: dict, aggregate: InvoiceAggregate):
       detail.update({
           "subtotal": str(gross_subtotal.quantize(Decimal("0.01"))),
            "created_by": aggregate.invoice.created_by,
+           "fee_ieps": detail.get("ieps_amount", "0.00"),
+           "fee_iva_withheld": detail.get("iva_amount_withheld", "0.00"),
       })
       
       return InvoiceDetails.from_dict(detail)

@@ -14,3 +14,4 @@ class InvoiceCuentaTerceros(BaseClass):
     name: Optional[str] = None
     cp: Optional[str] = None
     address: Optional[str] = None
+    regimenfiscal_sat: Optional[str] = ''
