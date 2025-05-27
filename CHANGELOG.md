@@ -1,3 +1,15 @@
+## 0.159.0 (2025-05-27)
+
+### Feat
+
+- activación del cliente
+- Activación de cliente
+
+### Fix
+
+- espacio
+- espacio
+
 ## 0.158.7 (2025-05-27)
 
 ### Fix
