@@ -1195,9 +1195,16 @@ def create_relationship_payment_invoice(payload_data, context, session_manager):
                     # Verifica si hay notificaciones configuradas
                     if len(notifications) > 0:
                         logger.info(notifications)
+                        
+                        # Evita notificaciones duplicadas por name
+                        seen_notification_names = set()
+                        
                         # Recorre cada notificación configurada
                         for item_notification in notifications:
-                            if item_notification.get("name") == NOTIFICATION_PROMISSORY:
+                            name = item_notification.get("name") 
+                            
+                            if name == NOTIFICATION_PROMISSORY  and name not in seen_notification_names:
+                                seen_notification_names.add(name)
                                 # Ejecuta el proceso de notificación para pagarés
                                 invoice_promissory_note_notification(
                                     promissory_notes_ids,     # Lista de pagarés asociados
@@ -3020,8 +3027,8 @@ def create_identified_payments(data, context):
                                 "bank_deposit_id": str(payment.bank_deposit_id),
                                 "cat_tax_id": str(payment.cat_tax_id),
                                 "customer_id": str(customer_id),
-                                "cat_formapago_sat_id": str(payment.cat_formapago_sat_id),
-                                "cat_concept_payment_id": str(payment.cat_concept_payment_id),
+                                "cat_formapago_sat_id": str(payment_data.get("cat_concept_payment_id")),
+                                "cat_concept_payment_id": str(payment_data.get("cat_concept_payment_id")),
                             }
 
                             partial_payment_data = {

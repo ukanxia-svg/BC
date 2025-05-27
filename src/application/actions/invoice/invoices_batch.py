@@ -363,7 +363,7 @@ def invoice_batch_get_ids(data, context):
                         "gp_periodicidad_sat",
                         "gp_meses_sat", "contract_short_name",
                         "related_invoice","tiporelacion_sat",
-                        "amount_retained"
+                        "amount_retained", "updated_at", "updated_by"
                     ]
                     for field in fields_to_remove:
                         new_row.pop(field, None)
