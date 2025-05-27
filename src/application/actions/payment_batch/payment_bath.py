@@ -22,9 +22,9 @@ from domain.repositories.companies.company import CompanyRepository
 from domain.repositories.customer.customers import CustomerRepository
 from domain.repositories.invoice.invoice_repository import InvoiceBalanceRepository
 from domain.repositories.payments.payments import BankDepositRepository, PaymentRepository
-from domain.utils.constants import TZ
+from domain.utils.constants import TZ, Subsidiaries
 from domain.utils.response_message import ErrorMessage, OkMessage
-from domain.utils.status_enums import PagosCopan
+from domain.utils.status_enums import Pagos, PagosCopan
 from infrastructure.session_manager import SessionManager
 from uuid_extensions import uuid7
 
@@ -163,12 +163,22 @@ def payment_batch_application(data, context):
         bank_deposit_id = ''
         _error = basic_validation(data)
         if basic_validation(data):
-             logger.error(f"# Validación de Campos nulos: {_error}")
-             return Err(str(_error))
+            logger.error(f"# Validación de Campos nulos: {_error}")
+            return Err(str(_error))
 
-
+        '''
+        Detección de pagos parciales
+        '''
+        partials_data = get_partial_payments(data)
+        if isinstance(partials_data, ValueError):
+            raise partials_data
+        if partials_data:
+            logger.info("# Se detectaron pagos parciales")
+            return apply_partial_payments(data, partials_data, context)
         with SessionManager() as session_manager:
+
             payment_repository = PaymentRepository(session_manager.session)
+
 
             # Validación del Cliente 
             '''
@@ -282,7 +292,76 @@ def payment_batch_application(data, context):
         
     except Exception as e: 
         logger.error(f"# Error en payment_batch_application: {e}")
-        return Err(str(e))    
+        return Err(str(e))
+
+def apply_partial_payments (data, partials_data, context):
+    try: 
+        with SessionManager() as session_manager:
+            # obtener informacion
+            company = validate_company(data["payment_invoice"][0]["rfc_factura"], session_manager)
+            moneda =  BaseRepository(CatMonedaSat, session_manager.session).find_by(short_name=data["payment"]["moneda"])
+            forma_pago =  BaseRepository(CatFormaPagoSat, session_manager.session).find_by(short_name=data["payment"]["formapago"])
+            # crear pago y deposito
+            parent_payment = {}
+            parent_payment["created_by"] = parent_payment["updated_by"] = context["email"]
+            parent_payment["created_at"] = parent_payment["updated_at"] = pendulum.now(TZ)   
+            parent_payment["subsidiary_id"] = context["subsidiary"]
+            parent_payment["company_id"] = company.company_id
+            parent_payment["bank_deposit_date"] = parent_payment["payment_date"] = datetime.strptime(data["payment"]["payment_date"], '%d/%m/%Y').strftime('%Y-%m-%d')
+            parent_payment["total_amount"] = parent_payment["balance"] = Decimal(data["payment"]["amount"])
+            parent_payment["financial_expense"] = Decimal(data["payment"]["financial_expense"])
+            parent_payment["description"] = data["payment"]["description"]
+            parent_payment["bank_account"] = data["payment"]["bank_account"]
+            parent_payment["bank_link"] = data["payment"]["bank_link"]
+            parent_payment["cat_moneda_sat_id"] = moneda[0].cat_moneda_sat_id if moneda else None
+            parent_payment["reference_bankfeed"] = data["payment"]["reference"]
+            parent_payment["bank_deposit_id"] = bank_deposit_id
+            parent_payment["cat_concept_payment_id"] = forma_pago[0].cat_concept_payment_id if forma_pago else None
+
+            payment, bank_deposit_id = create_payment(parent_payment, session_manager)
+            payment.object_status_id = PagosCopan.CANCELADO.value
+            # aplicar parcialidades por separado
+            filled_partials_data = []
+            filled_partials_data_errs = []
+            for partial_payment in partials_data:
+                filled_partial_payment = fill_partials_data(partial_payment, session_manager, payment)
+                if isinstance(filled_partial_payment, str):
+                    logger.error(f"# Error en la validación de los pagos parciales: {filled_partials_data}")
+                    filled_partials_data_errs.append(filled_partial_payment)
+                else:
+                    filled_partials_data.append(filled_partial_payment)
+            if filled_partials_data_errs:
+                logger.error(f"# Error en la validación de los pagos parciales: {filled_partials_data_errs}")
+                return Err(str(filled_partials_data_errs))
+            
+            for payment_invoice in filled_partial_payment:
+                partial_payment = payment_invoice.get("payment")
+                invoices = payment_invoice.get("payment_invoice")
+                data_fill = {
+                        "payments": partial_payment,
+                        "invoices": invoices,
+                        "created_by": context.get('email', None),
+                        "payment_invoice_relation_date": data["payment"]["payment_date"],
+                        "invoice_related": data.get("payment_invoice")
+                }                                  
+                new_data = fill_data_relationship(data_fill)
+
+                session_manager = SessionManager()
+                result =  create_relationship_payment_invoice(new_data, context, session_manager) 
+
+                if isinstance(result, Err):
+                    logger.info(f" Se Elimina el Pago Registrado en la Aplicación Bank_deposit_id: {bank_deposit_id}")
+                    repository_payment = BaseRepository(Payment, session_manager.session)
+                    repository_payment.delete_by(bank_deposit_id=bank_deposit_id)
+
+                    repository_bank_deposit = BaseRepository(BankDeposit, session_manager.session)
+                    repository_bank_deposit.delete_by(bank_deposit_id=bank_deposit_id)
+
+                return result
+    
+    except Exception as e:
+        logger.error(f"# Error en apply_partial_payments: {e}")
+        return Err(str(e))
 
 def validate_decimal(value, field_name):
     '''
@@ -604,6 +683,7 @@ def fill_partials_data(data, session_manager):
         return company    
 
     payment["company_name"] = company.name
+    payment["company_id"] = company.name
 
     customers = set()
     customer_data = {}
