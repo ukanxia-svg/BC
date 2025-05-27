@@ -1,3 +1,9 @@
+## 0.160.2 (2025-05-27)
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se corrige tema de redondeo en las facturas para su propuesta
+
 ## 0.160.1 (2025-05-27)
 
 ### Fix
