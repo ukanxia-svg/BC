@@ -2401,10 +2401,6 @@ class IdentifiedPaymentsRepository:
             invoice_subquery = invoice_subquery.where(Invoice.company_id.in_(company_ids))
         if customers_ids:
             invoice_subquery = invoice_subquery.where(Invoice.customer_id.in_(customers_ids))
-        if fecha_inicial:
-            invoice_subquery = invoice_subquery.where(Invoice.date_invoice >= fecha_inicial)
-        if fecha_final:
-            invoice_subquery = invoice_subquery.where(Invoice.date_invoice <= fecha_final)
 
         invoice_alias = aliased(invoice_subquery.subquery(), name="inv")
 
