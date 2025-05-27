@@ -1,3 +1,10 @@
+## 0.158.6 (2025-05-27)
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se corrige problema con forma de pago y concepto de pago
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se agrega correccion en el envio de forma de pago y consulta en cat_concept_payment
+
 ## 0.158.5 (2025-05-26)
 
 ### Fix
