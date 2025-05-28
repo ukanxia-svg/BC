@@ -16,7 +16,7 @@ def get_external_users_customers(data, context):
     external_user_customers_repository = ExternalUserCustomersRepository()
         
     filter = {}
-    key = { "user_id": data.get("user_id") }
+    key = {"user_id": data.get("user_id")}
     
     if data.get("customer_id"):
         filter["customer_id"] = data["customer_id"]

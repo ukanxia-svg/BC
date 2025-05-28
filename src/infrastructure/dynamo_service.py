@@ -143,6 +143,8 @@ class DynamoService():
             
         if exclusive_start_key:
             kwargs["ExclusiveStartKey"] = exclusive_start_key
+            
+        print("***kwargs", kwargs)
 
         result = self.client.query(**kwargs)
         

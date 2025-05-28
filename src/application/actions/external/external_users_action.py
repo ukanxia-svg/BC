@@ -12,12 +12,15 @@ def list_external_users(data, context):
     external_users_repository = ExternalUsersRepository()
     filters = {}
     
+    print("aaaaaaargh", data)
+    
     if "search" in data:
+        search = data.get("search", "").strip()
         filters["$or"] = [
-            { "$contains": { "fields": ["given_name"], "value": data.get("search") } },
-            { "$contains": { "fields": ["family_name"], "value": data.get("search") } },
-            { "$contains": { "fields": ["full_name"], "value": data.get("search") } },
-            { "$contains": { "fields": ["email"], "value": data.get("search") } },
+            {"$contains": {"fields": ["given_name"], "value": search}},
+            {"$contains": {"fields": ["family_name"], "value": search}},
+            {"$contains": {"fields": ["full_name"], "value": search}},
+            {"$contains": {"fields": ["email"], "value": search}},
         ]
     
     if "user_type_id" in data:
