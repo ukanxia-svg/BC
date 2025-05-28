@@ -39,6 +39,7 @@ def create_bank_deposit_payment(data, context):
             
             if existing_payments:
                 customer_short_names = {p.customer_short_name for p in existing_payments}
+                cat_concept_payment_id = existing_payments[0].cat_concept_payment_id
 
                 if len(customer_short_names) == 1:
                     customer_short_name = customer_short_names.pop()
@@ -93,6 +94,7 @@ def create_bank_deposit_payment(data, context):
                             "cat_tax_id": str(payment.cat_tax_id),
                             "customer_id": str(customer_id),
                             "cat_formapago_sat_id": str(payment.cat_formapago_sat_id),
+                            "cat_concept_payment_id": str(cat_concept_payment_id),
                         }
                     ],
                     "bank_deposit": bank_deposit_dict
