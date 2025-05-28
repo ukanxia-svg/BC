@@ -3495,7 +3495,7 @@ def generate_proposal_by_customer_invoice_payment(data, context):
 
             for payment in customer_data["payments"].values():
 
-                if float(payment["payment_balance"]) == 0:
+                if float(payment["payment_balance"]) <= 0:
                     logger.debug(f"Saldo del pago {payment['payment_id']} es 0. Se omite de la propuesta.")
                     continue
 
@@ -3512,7 +3512,7 @@ def generate_proposal_by_customer_invoice_payment(data, context):
                     "invoices": []
                 }
 
-                available_amount = float(payment["payment_amount"])
+                available_amount = float(payment["payment_balance"])
                 remaining_invoices = []
 
                 sorted_invoices = payment["invoices"]
@@ -3531,9 +3531,13 @@ def generate_proposal_by_customer_invoice_payment(data, context):
                     invoice_amount = float(invoice.get("invoice_amount", 0))
                     invoice_balance = float(invoice.get("invoice_balance", 0))
 
-                    if invoice_balance == 0:
+                    if invoice_balance <= 0:
                         logger.debug(f"Saldo de la factura {invoice.get('invoice_id')} es 0. Se omite de la propuesta.")
                         continue
+
+                    if available_amount <= 0:
+                        logger.debug(f"Saldo del pago agotado ({available_amount}). Ya no se proponen más facturas.")
+                        break 
 
                     if available_amount >= invoice_amount:
                         payment_with_invoices["invoices"].append(invoice)
