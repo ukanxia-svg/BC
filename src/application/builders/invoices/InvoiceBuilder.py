@@ -62,11 +62,13 @@ class InvoiceBuilder:
             tax_strategy.execute(context=detail)
             self.aggregate.details.append(detail)
             
-        self.aggregate.calculate_invoice_total()
         self.aggregate.calculate_invoice_subtotal()
         self.aggregate.calculate_invoice_ieps()
         self.aggregate.calculate_invoice_withheld()
         self.aggregate.calculate_invoice_iva()
+        self.aggregate.calculate_invoice_local_tax_withheld()
+        self.aggregate.calculate_invoice_discount()
+        self.aggregate.calculate_invoice_total()
         return self
 
     def with_classification(self):
@@ -87,11 +89,11 @@ class InvoiceBuilder:
         payload = self.aggregate.data.get("contracts", [])
         releasable_amount = 0
         
-        if self.aggregate.data.get("related_cfdis"):
-            invoice_ids = [related_cfdi.get("related_document_id") for related_cfdi in self.aggregate.data.get("related_cfdis", [])]
-            releasable_amount = self.repositories.get("Contract").get_releasable_subtotal_contract_by_id(invoice_ids, self.aggregate.data.get("contracts", [])[0].get("contract_id"))
-        
         if len(payload) > 0:
+            if self.aggregate.data.get("related_cfdis"):
+                invoice_ids = [related_cfdi.get("related_document_id") for related_cfdi in self.aggregate.data.get("related_cfdis", [])]
+                releasable_amount = self.repositories.get("Contract").get_releasable_subtotal_contract_by_id(invoice_ids, self.aggregate.data.get("contracts", [])[0].get("contract_id"))
+        
             for item in payload:                
                 contract = self.repositories.get("Contract").get_contract_invoiced_amount(item.get("contract_id"))
                 has_balance = ContractValidator.validate_balance_contract(contract, Decimal(item.get("amount_to_bill")), releasable_amount)
@@ -132,6 +134,13 @@ class InvoiceBuilder:
             cfdi_relationship.document_id = self.invoice_id
             self.aggregate.related_cfdis.append(cfdi_relationship)
             
+        return self
+
+    def with_amount_retained(self):
+        if self.aggregate.data.get("import_retained"):
+            self.aggregate.invoice.retained_fee = Decimal(self.aggregate.data.get("import_retained",{}).get("amount_retained", "0.00"))
+            self.aggregate.invoice.type_retained = self.aggregate.data.get("import_retained",{}).get("type_retained", "")
+            self.aggregate.invoice.amount_retained = self.aggregate.calculate_amount_retained()
         return self
 
     def with_electronic_postmark(self):        

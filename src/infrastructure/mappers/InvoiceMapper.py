@@ -7,6 +7,7 @@ from domain.entities.invoice.invoice_cuenta_terceros import InvoiceCuentaTercero
 from domain.entities.invoice.invoices import Invoices as InvoiceModel
 from domain.entities.invoice.invoice_fix_data import InvoiceFixData as InvoiceFixDataModel
 from domain.entities.invoice.invoice_details import InvoiceDetails as InvoiceDetailsModel
+from domain.entities.invoice.contract_invoice import ContractInvoice
 
 class InvoiceMapper:
     @staticmethod
@@ -44,3 +45,7 @@ class InvoiceMapper:
     @staticmethod
     def to_invoice_electronic_postmark_model(electronic_postmark_dataclass):
         return ElectronicPostmark(**asdict(electronic_postmark_dataclass))
+    
+    @staticmethod
+    def to_contract_invoice_model(contract_invoice_dataclass):
+        return ContractInvoice(**asdict(contract_invoice_dataclass))

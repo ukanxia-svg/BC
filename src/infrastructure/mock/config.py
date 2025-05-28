@@ -5,6 +5,7 @@ BUILD_FLOW_CONFIG = {
     Subsidiaries.NACIONAL.value: [
         "with_fixed_data",
         "with_details",
+        "with_amount_retained",
         "with_classification",
         "with_contracts",
         "with_addendas",

@@ -33,10 +33,11 @@ class InvoiceDetails(BaseClass):
     discount: str = '0'
     numero_identificacion: str = '0'
     cost_center: Optional[str] = None
-    local_tax_factor: Optional[str] = None
+    local_tax_factor: Optional[str] = ''
     local_tax_fee: Optional[str] = None
     local_tax_withheld: Optional[str] = None
     local_tax_transferred: Optional[str] = None
+    local_tax_type: Optional[str] = ''
     iva_tax_number: Optional[str] = None
     decimals: str = '4'
     unidad_medida_m_u: Optional[str] = ''

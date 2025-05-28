@@ -1,5 +1,6 @@
 
 from application.services.pipeline.TaxPipeline import TaxPipeline
+from domain.entities2.strategies.taxes.LocalWithheldTaxStrategy import LocalWithheldTaxStrategy
 from domain.entities2.strategies.taxes.TotalAmountStrategy import TotalAmountStrategy
 from domain.entities2.strategies.taxes.IEPSStrategy import IEPSStrategy
 from domain.entities2.strategies.taxes.IVAStrategy import IVAStrategy
@@ -16,6 +17,7 @@ def build_pipeline(subsidiary_id: str) -> TaxPipeline:
         pipeline.add_strategy(IEPSStrategy())
         pipeline.add_strategy(IVAStrategy())
         pipeline.add_strategy(WithheldVATStrategy())
+        pipeline.add_strategy(LocalWithheldTaxStrategy())
         pipeline.add_strategy(TotalAmountStrategy())
     elif subsidiary_id == "GUATEMALA":
         pipeline.add_strategy(IVAStrategy())

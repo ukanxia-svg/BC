@@ -2,6 +2,7 @@ from dataclasses import dataclass, field
 from decimal import Decimal
 from typing import List, Optional
 
+from application.services.orchestrators.taxes.RetainedTaxCalculator import RetainedTaxCalculator
 from domain.entities2.Invoices.AddendasEntity import RegistersAddendasHeaders, RegistersAddendasDetails
 from domain.entities2.Invoices.CFDIRelationshipEntity import CfdisRelationship
 from domain.entities2.Invoices.ContractInvoiceEntity import ContractInvoice
@@ -44,6 +45,14 @@ class InvoiceAggregate:
         iva = sum(Decimal(d.iva_amount or "0.00") for d in self.details)
         self.invoice.iva_amount = str(iva.quantize(Decimal("0.01")))
         
+    def calculate_invoice_discount(self):
+        discount = sum(Decimal(d.discount or "0.00") for d in self.details)
+        self.invoice.discount = str(discount.quantize(Decimal("0.01")))
+        
+    def calculate_invoice_local_tax_withheld(self):
+        local_tax_withheld = sum(Decimal(d.local_tax_withheld or "0.00") for d in self.details)
+        self.invoice.amount_retained = str(local_tax_withheld.quantize(Decimal("0.01")))
+        
     def calculate_invoice_ieps(self):
         ieps = sum(Decimal(d.ieps_amount or "0.00") for d in self.details)
         self.invoice.ieps_amount = str(ieps.quantize(Decimal("0.01")))
@@ -51,3 +60,10 @@ class InvoiceAggregate:
     def calculate_invoice_withheld(self):
         retained = sum(Decimal(d.iva_amount_withheld or "0.00") for d in self.details)
         self.invoice.iva_amount_withheld = str(retained.quantize(Decimal("0.01")))
+        
+    def calculate_amount_retained(self):
+        return RetainedTaxCalculator.calculate(
+            amount_retained=self.invoice.retained_fee,
+            type_retained=self.invoice.type_retained,
+            subtotal=self.invoice.subtotal
+        )

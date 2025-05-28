@@ -8,6 +8,7 @@ from domain.entities.invoice.invoice_details import InvoiceDetails as InvoiceDet
 
 class InvoicePersister:
     def __init__(self, session: Session):
+        self._session = session
         self.repository = GeneralRepository(None, session)
 
     # TODO: Refactorizar función para que sea escalable y mover al infra/repository
@@ -17,6 +18,13 @@ class InvoicePersister:
             fixed_data_model = InvoiceMapper.to_invoice_fix_data_model(aggregate.fixed_data)
             electronic_postmark = InvoiceMapper.to_invoice_electronic_postmark_model(aggregate.electronic_postmark)
             invoice_classification = InvoiceMapper.to_invoice_classification_model(aggregate.classification)
+            self.repository.create(invoice_model)
+            self._session.flush()
+            
+            
+            if aggregate.contracts:
+                contract_invoice = InvoiceMapper.to_contract_invoice_model(aggregate.contracts)
+                self.repository.create(contract_invoice)
             if len(aggregate.addendas_headers) > 0:
                 registered_addenda_header = InvoiceMapper.to_invoice_addenda_header_model(aggregate.addendas_headers)
                 self.repository.create(registered_addenda_header)
@@ -26,7 +34,6 @@ class InvoicePersister:
                 detail_model = InvoiceMapper.to_invoice_detail_model(detail_dc)
                 self.repository.create(detail_model)
             
-            self.repository.create(invoice_model)
             self.repository.create(fixed_data_model)
             self.repository.create(invoice_classification)
             self.repository.create(electronic_postmark)
