@@ -1,3 +1,10 @@
+## 0.160.3 (2025-05-28)
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se corrige problema al recibir pagos de SAP
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se corrige problema en la propuesta cuando se selecciona un criterio de apliacacion
+
 ## 0.160.2 (2025-05-27)
 
 ### Fix
