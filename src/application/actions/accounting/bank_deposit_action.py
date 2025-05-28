@@ -99,7 +99,12 @@ def create_bank_deposit_payment(data, context):
                 }
 
                 logger.info(f"Ejecutando partial_payment_create_in con: {partial_payment_data}")
-                DOMAIN_EVENTS[context["event"]][0]["data"] = partial_payment_data
+                DOMAIN_EVENTS[context["event"]].append(
+                    {
+                        'event': 'billing-collect.partial-payment.created.out',
+                        'data': partial_payment_data
+                    }
+                )
 
         return Ok("payment_created")
     except Exception as e:
