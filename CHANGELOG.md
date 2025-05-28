@@ -1,3 +1,9 @@
+## 0.160.4 (2025-05-28)
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se agrega el concepto de pago para cuando entra un archivo de sap y se asocia conun cliente de portal de pagos
+
 ## 0.160.3 (2025-05-28)
 
 ### Fix
