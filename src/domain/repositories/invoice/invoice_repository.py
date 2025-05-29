@@ -1479,7 +1479,6 @@ class  InvoiceRepository(BaseRepository):
         data['company'] = invoice.company.model_dump() if invoice.company else {}
         data['status'] = invoice.status.model_dump() if invoice.status else {}
         data['cat_status'] = invoice.status.cat_status.model_dump() if invoice.status and invoice.status.cat_status else {}
-        data['inv_cat_status'] = invoice.inv_status.cat_status.model_dump() if invoice.inv_status and invoice.inv_status.cat_status else {}
         data['moneda'] = invoice.cat_moneda_sat.model_dump() if invoice.cat_moneda_sat else {}
         data['subsidiary'] = {
             'subsidiary_id': str(invoice.subsidiary_id),
@@ -1506,19 +1505,18 @@ class  InvoiceRepository(BaseRepository):
 
         return data
     
-    def get_invoices_for_sync_by_customer_id(self, customer_id: str) -> list:
+    def get_invoices_for_sync_by_customer_id(self, customer_ids: list) -> list:
         three_months_ago = pendulum.now(tz=TZ).subtract(months=3)
         invoices = self.session_manager.session.exec(
             select(Invoices)
             .where(
-                Invoices.customer_id == customer_id,
+                Invoices.customer_id.in_(customer_ids),
                 Invoices.date_invoice >= three_months_ago,
                 Invoices.object_status_id.in_([
                     Facturas.PAGADA.value,
                     Facturas.PENDIENTE_DE_PAGO.value
                 ])
             )
-            .limit(5)
             .options(
                 selectinload(Invoices.link_invoices_detail),
                 selectinload(Invoices.link_invoices_fix_data)
@@ -1527,6 +1525,8 @@ class  InvoiceRepository(BaseRepository):
                 selectinload(Invoices.link_invoices_fix_data)
                     .selectinload(InvoiceFixData.customer_address)
                     .selectinload(CustomerAddress.link_country),
+                selectinload(Invoices.link_invoices_fix_data)
+                    .selectinload(InvoiceFixData.customer_names),
                 selectinload(Invoices.customer).selectinload(Customers.link_customer_name),
                 selectinload(Invoices.company),
                 selectinload(Invoices.status).selectinload(ObjectStatus.cat_status),
@@ -1542,7 +1542,7 @@ class  InvoiceRepository(BaseRepository):
             data["invoice_details"] = [d.model_dump() for d in inv.link_invoices_detail or []]
             data["invoice_fixed_data"] = inv.link_invoices_fix_data.model_dump() if inv.link_invoices_fix_data else {}
             data["customer"] = inv.customer.model_dump() if inv.customer else {}
-            data["customer_names"] = [cn.model_dump() for cn in (inv.customer.link_customer_name or [])]
+            data["customer_names"] = inv.link_invoices_fix_data.customer_names.model_dump() if inv.link_invoices_fix_data and inv.link_invoices_fix_data.customer_names else []
             data["company"] = inv.company.model_dump() if inv.company else {}
             data["status"] = inv.status.model_dump() if inv.status else {}
             data["cat_status"] = inv.status.cat_status.model_dump() if inv.status and inv.status.cat_status else {}

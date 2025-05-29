@@ -1494,10 +1494,8 @@ def invoice_created(data, context):
                 # "customer_name": customer_name, # de name de customer_names
                 "date_invoice": invoice_dict.get("date_invoice"),
                 "folio": invoice_dict.get("folio"),
-                "formated_folio": invoice_dict.get("invoice_fixed_data").get("formatted_folio", None),
+                "formatted_folio": invoice_dict.get("invoice_fixed_data").get("formatted_folio", None),
                 "invoice_status": invoice_dict.get("cat_status").get('name'),
-                "inv_object_status": invoice_dict.get("inv_cat_status").get('name', None),
-                "inv_object_status_id": invoice_dict.get('inv_object_status_id', None),
                 "iva_cat_taxes_id": invoice_dict.get("iva_cat_taxes_id"),
                 "iva_tax_percentage": invoice_dict.get("iva_cat_taxes").get("tax_percentage"),
                 "iva_amount": invoice_dict.get("iva_amount"),

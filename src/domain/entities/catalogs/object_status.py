@@ -26,9 +26,4 @@ class ObjectStatus(ModelBase, table=True):
             "foreign_keys": "[Invoices.object_status_id]"
         }
     )
-    invoices_invoice_status: List["Invoices"] = Relationship(
-        back_populates="inv_status",
-        sa_relationship_kwargs={
-            "foreign_keys": "[Invoices.inv_object_status_id]"
-        }
-    )
+
