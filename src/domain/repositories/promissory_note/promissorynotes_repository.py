@@ -1102,7 +1102,13 @@ class InvoicePromissoryNoteRepository:
         exist_promissory_note_invoice = self.session_manager.exec(query).first()        
         return exist_promissory_note_invoice
 
-    def get_invoice_promissory_note_notification(self, invoice_promissory_note_id):
+    def get_invoice_promissory_note_notification(self, invoice_promissory_note_id, invoice_ids = None):
+        where_clause = (
+            ePromissoryNote.promissory_note_id == invoice_promissory_note_id
+            if invoice_ids
+            else InvoicePromissoryNote.invoice_promissory_note_id == invoice_promissory_note_id
+        )
+        
         query =  (
             select(
                 Contract.short_name,
@@ -1123,7 +1129,7 @@ class InvoicePromissoryNoteRepository:
             .join(PromissoryNoteType, PromissoryNoteType.promissory_note_type_id == ePromissoryNote.promissory_note_type_id)
             .join(Customers, Customers.customer_id == InvoiceFixData.customer_id)
             .join(CustomerNames, CustomerNames.customer_name_id == InvoiceFixData.customer_name_id, isouter=True)
-            .where(InvoicePromissoryNote.invoice_promissory_note_id == invoice_promissory_note_id)
+            .where(where_clause)
         )
 
         promissory_note_config = self.session_manager.exec(query).one_or_none()
