@@ -2154,16 +2154,16 @@ class IdentifiedPaymentsRepository:
         identified_payments_list = identified_payments_data.get("identified_payments") or identified_payments_data.get("idenfied_payments", [])
 
         for payment_data in identified_payments_list:
-            cat_forma_pago_uuid = None
-            if payment_data.get("cat_formapago_sat"):
+            cat_forma_pago_uuid = payment_data.get("cat_formapago_sat_id")
+            if not cat_forma_pago_uuid and payment_data.get("cat_formapago_sat"):
                 result = self.session.exec(
                     select(CatFormaPagoSat.cat_formapago_sat_id)
                     .where(CatFormaPagoSat.short_name == payment_data["cat_formapago_sat"])
                 ).first()
                 cat_forma_pago_uuid = result if result else None
 
-            concept_payment_uuid = None
-            if payment_data.get("cat_concept_payment"):
+            concept_payment_uuid = payment_data.get("cat_concept_payment_id")
+            if not concept_payment_uuid and payment_data.get("cat_concept_payment"):
                 result = self.session.exec(
                     select(ConceptPayment.cat_concept_payment_id)
                     .where(ConceptPayment.description == payment_data["cat_concept_payment"])
@@ -2280,8 +2280,8 @@ class IdentifiedPaymentsRepository:
             formapago_rows = self.session.execute(formapago_query).all()
             formapago_map = {short_name: cat_formapago_sat_id for short_name, cat_formapago_sat_id in formapago_rows}
 
-            concept_payment_query = select(ConceptPayment.description, ConceptPayment.cat_concept_payment_id).where(
-                ConceptPayment.description.in_(concept_payment_descriptions)
+            concept_payment_query = select(ConceptPayment.short_name, ConceptPayment.cat_concept_payment_id).where(
+                ConceptPayment.short_name.in_(concept_payment_descriptions)
             )
             concept_payment_rows = self.session.execute(concept_payment_query).all()
             concept_payment_map = {description: cat_concept_payment_id for description, cat_concept_payment_id in concept_payment_rows}
@@ -2310,6 +2310,7 @@ class IdentifiedPaymentsRepository:
                     payment.customer_id = customer_id
                     payment.tax_amount = tax_amount
                     payment.subtotal_amount = subtotal_amount
+                    payment.balance = payment_amount
 
                     payment.updated_by = identified_payment.get("updated_by")
                     payment.updated_at = datetime.now()
@@ -2324,7 +2325,6 @@ class IdentifiedPaymentsRepository:
                     cat_concept_payment = identified_payment.get("cat_concept_payment")
                     if cat_concept_payment:
                         payment.cat_concept_payment_id = concept_payment_map.get(cat_concept_payment)
-
                     self.session.add(payment)
                     
     def exist_payment_in_identified_payments(self, session, payment):
@@ -2366,7 +2366,10 @@ class IdentifiedPaymentsRepository:
             PagosCopan.SIN_APLICAR.value,
             PagosCopan.PARCIALMENTE_APLICADO.value,
         ]
-        INVOICE_STATUS = Facturas.PENDIENTE_DE_PAGO.value
+        INVOICE_STATUSES = [
+            Facturas.PENDIENTE_DE_PAGO.value,
+            Facturas.PAGADA_PARCIALMENTE.value,
+        ]
         SUBSIDIARY_NACIONAL = SubsidiariesConstants.NACIONAL.value
 
         customers_ids = filters.customers_ids or []
@@ -2379,18 +2382,49 @@ class IdentifiedPaymentsRepository:
         fecha_final = datetime.strptime(fecha_final, "%Y-%m-%d").date() if fecha_final else None
 
         if fecha_inicial and fecha_final and fecha_final < fecha_inicial:
-            return {
-                "error": "El rango de fechas es inválido: la fecha final no puede ser menor que la fecha inicial."
-            }
+            return {"error": "El rango de fechas es inválido: la fecha final no puede ser menor que la fecha inicial."}
 
-        CatMonedaSatInvoice = aliased(CatMonedaSat)
-
-        subquery = (
-            select(CatMonedaSatInvoice.name)
-            .where(CatMonedaSatInvoice.cat_moneda_sat_id == Invoice.cat_moneda_sat_id)
-            .limit(1)
-            .correlate(Invoice)
+        invoice_subquery = (
+            select(
+                Invoice.invoice_id,
+                Invoice.customer_id,
+                Invoice.company_id,
+                Invoice.total.label("invoice_amount"),
+                Invoice.subtotal.label("invoice_subtotal"),
+                Invoice.iva_cat_taxes_id.label("invoice_tax_id"),
+                Invoice.iva_amount.label("iva_amount"),
+                Invoice.balance.label("invoice_balance"),
+                Invoice.date_invoice,
+                InvoiceFixData.formatted_folio.label("folio"),
+                Contract.contract_id.label("contract_id"),
+                Contract.short_name.label("contract_short_name"),
+                CatMonedaSat.name.label("moneda_invoice"),
+                CatMonedaSat.short_name.label("moneda_invoice_short_name"),
+                CatStatus.name.label("invoice_status_name"),
+            )
+            .join(InvoiceFixData, Invoice.invoice_id == InvoiceFixData.invoice_id)
+            .join(ContractInvoice, ContractInvoice.invoice_id == Invoice.invoice_id, isouter=True)
+            .join(Contract, Contract.contract_id == ContractInvoice.contract_id, isouter=True)
+            .join(ObjectStatus, Invoice.object_status_id == ObjectStatus.object_status_id)
+            .join(CatStatus, ObjectStatus.cat_status_id == CatStatus.cat_status_id)
+            .join(CatMonedaSat, Invoice.cat_moneda_sat_id == CatMonedaSat.cat_moneda_sat_id, isouter=True)
+            .where(Invoice.object_status_id.in_(INVOICE_STATUSES))
+            .where(Invoice.subsidiary_id == SUBSIDIARY_NACIONAL)
         )
+
+        if company_ids:
+            invoice_subquery = invoice_subquery.where(Invoice.company_id.in_(company_ids))
+        if customers_ids:
+            invoice_subquery = invoice_subquery.where(Invoice.customer_id.in_(customers_ids))
+
+        invoice_alias = aliased(invoice_subquery.subquery(), name="inv")
+
+        join_conditions = [
+            invoice_alias.c.company_id == Payment.company_id,
+            invoice_alias.c.invoice_tax_id == Payment.cat_tax_id
+        ]
+        if not customers_ids:
+            join_conditions.append(invoice_alias.c.customer_id == Payment.customer_id)
 
         proposal_query = (
             select(
@@ -2399,63 +2433,84 @@ class IdentifiedPaymentsRepository:
                 Payment.reference_bankfeed,
                 Payment.financial_expense,
                 Payment.customer_id,
-                Payment.balance.label("payment_balance"),
                 Customers.short_name.label("customer_short_name"),
                 Customers.name.label("customer_name"),
                 Payment.company_id,
                 Company.name.label("company_name"),
                 Payment.total_amount.label("payment_amount"),
+                Payment.balance.label("payment_balance"),
                 Payment.cat_tax_id.label("payment_tax_id"),
+                CatStatus.name.label("payment_status_name"),
                 CatFormaPagoSat.short_name.label("forma_pago"),
                 ConceptPayment.description.label("concept_payment"),
                 CatMonedaSat.name.label("moneda"),
                 CatMonedaSat.short_name.label("moneda_short_name"),
                 CatBankingInstitution.name.label("banking_institution"),
-                Invoice.invoice_id,
-                func.coalesce(InvoiceFixData.formatted_folio, None).label("folio"),
-                Invoice.date_invoice,
-                Invoice.total.label("invoice_amount"),
-                Invoice.subtotal.label("invoice_subtotal"),
-                Invoice.iva_cat_taxes_id.label("invoice_tax_id"),
-                Invoice.iva_amount.label("iva_amount"),
-                Invoice.balance.label("invoice_balance"),
-                Contract.contract_id,
-                Contract.short_name.label("contract_short_name"),
-                func.coalesce(subquery.as_scalar(), "N/A").label("moneda_invoice"),
+                invoice_alias.c.invoice_id,
+                invoice_alias.c.folio,
+                invoice_alias.c.date_invoice,
+                invoice_alias.c.invoice_amount,
+                invoice_alias.c.invoice_subtotal,
+                invoice_alias.c.invoice_tax_id,
+                invoice_alias.c.iva_amount,
+                invoice_alias.c.invoice_balance,
+                invoice_alias.c.contract_id,
+                invoice_alias.c.contract_short_name,
+                invoice_alias.c.moneda_invoice,
+                invoice_alias.c.moneda_invoice_short_name,
+                invoice_alias.c.invoice_status_name,
             )
-            .join(Company, Payment.company_id == Company.company_id, isouter=True) 
+            .join(Company, Payment.company_id == Company.company_id)
+            .join(Customers, Payment.customer_id == Customers.customer_id)
             .join(CatFormaPagoSat, Payment.cat_formapago_sat_id == CatFormaPagoSat.cat_formapago_sat_id, isouter=True)
             .join(ConceptPayment, Payment.cat_concept_payment_id == ConceptPayment.cat_concept_payment_id, isouter=True)
             .join(CatMonedaSat, Payment.cat_moneda_sat_id == CatMonedaSat.cat_moneda_sat_id, isouter=True)
-            .join(Customers, Payment.customer_id == Customers.customer_id, isouter=True)
             .join(CatBankingInstitution, Payment.cat_banking_institution_id == CatBankingInstitution.cat_banking_institution_id, isouter=True)
-            .join(Invoice, and_(Payment.customer_id == Invoice.customer_id, Payment.company_id == Invoice.company_id))
-            .join(ContractInvoice, ContractInvoice.invoice_id == Invoice.invoice_id, isouter=True)
-            .join(Contract, Contract.contract_id == ContractInvoice.contract_id, isouter=True)
-            .join(InvoiceFixData, Invoice.invoice_id == InvoiceFixData.invoice_id, isouter=True)
+            .join(ObjectStatus, Payment.object_status_id == ObjectStatus.object_status_id)
+            .join(CatStatus, ObjectStatus.cat_status_id == CatStatus.cat_status_id)
+            .outerjoin(invoice_alias, and_(
+                invoice_alias.c.customer_id == Payment.customer_id,
+                invoice_alias.c.company_id == Payment.company_id,
+                invoice_alias.c.invoice_tax_id == Payment.cat_tax_id
+            ))
             .where(Payment.object_status_id.in_(PAYMENT_STATUSES))
             .where(Payment.subsidiary_id == SUBSIDIARY_NACIONAL)
-            .where(Invoice.subsidiary_id == SUBSIDIARY_NACIONAL)
-            .where(Invoice.object_status_id == INVOICE_STATUS)
         )
 
-        if fecha_inicial and fecha_final:
-            proposal_query = proposal_query.where(Payment.payment_date.between(fecha_inicial, fecha_final))
-        elif fecha_inicial:
-            proposal_query = proposal_query.where(Payment.payment_date.between(fecha_inicial, today))
-        elif fecha_final:
-            proposal_query = proposal_query.where(Payment.payment_date.between(datetime(2000, 1, 1).date(), fecha_final))
-
-        if customers_ids:
-            proposal_query = proposal_query.where(Payment.customer_id.in_(customers_ids))
         if company_ids:
             proposal_query = proposal_query.where(Payment.company_id.in_(company_ids))
+        if customers_ids:
+            proposal_query = proposal_query.where(Payment.customer_id.in_(customers_ids))
+        if fecha_inicial:
+            proposal_query = proposal_query.where(Payment.payment_date >= fecha_inicial)
+        if fecha_final:
+            proposal_query = proposal_query.where(Payment.payment_date <= fecha_final)
         if filters.payment_id:
             proposal_query = proposal_query.where(Payment.payment_id == filters.payment_id)
 
-        proposal_query = proposal_query.order_by(Payment.payment_date.asc(), Invoice.date_invoice.asc())
+        raw_results = self.session.execute(proposal_query).fetchall()
+        valid_results = [row for row in raw_results if row.invoice_id is not None]
 
-        return self.session.execute(proposal_query).fetchall()
+        if filters.amount_init is not None and filters.amount_end is not None:
+            amount_init = Decimal(str(filters.amount_init))
+            amount_end = Decimal(str(filters.amount_end))
+
+            if amount_end > amount_init:
+                valid_results = [
+                    row for row in valid_results
+                    if row.moneda_short_name == row.moneda_invoice_short_name and
+                    amount_init <= abs(
+                        Decimal(str(row.payment_amount or 0)) - Decimal(str(row.invoice_amount or 0))
+                    ) <= amount_end
+                ]
+            else:
+                valid_results = [
+                    row for row in valid_results
+                    if row.moneda_short_name == row.moneda_invoice_short_name and
+                    Decimal(str(row.payment_amount or 0)) == Decimal(str(row.invoice_amount or 0))
+                ]
+
+        return valid_results
     
     def get_complete_payment_invoice_mapping(self, payments_ids, invoices_folios):
         query_payments = select(

@@ -28,8 +28,9 @@ from sqlmodel import func, or_, select, and_, text, column, cast, String, case
 from typing import List, Optional
 from sqlalchemy.orm import selectinload
 from sqlalchemy.orm.exc import NoResultFound
-from domain.utils.constants import Subsidiaries, MAX_ROWS, SCHEMA_BILLING
+from domain.utils.constants import TZ, Subsidiaries, MAX_ROWS, SCHEMA_BILLING
 from domain.utils.status_enums import CustomerAddressStatus, StatusClient, Generico, StatusCustomerNames
+import pendulum
 
 import logging
 logger = logging.getLogger(__name__)
@@ -1320,3 +1321,17 @@ class SharedCustomerRepository:
         )
         self.session_manager.session.execute(query)
         self.session_manager.session.flush()
+        
+    def update_shared_customers(self, entity_id, shared_customer, email):       
+        query = select(SharedCustomers).where(
+            SharedCustomers.shared_customer_id == entity_id
+        )
+        shared_customers = self.session_manager.session.exec(query).one_or_none()
+        
+        if shared_customers is not None:
+            for key, value in shared_customer.items():
+                if value is not None and value != "" and hasattr(shared_customers, key):
+                    setattr(shared_customers, key, value)
+                    
+            shared_customers.updated_at = pendulum.now(TZ)
+            shared_customers.updated_by = email 

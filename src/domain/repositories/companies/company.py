@@ -12,6 +12,8 @@ from domain.entities.catalogs.business_areas import BusinessAreas
 from domain.utils.status_enums import Generico, DocumentTypes
 from domain.utils.constants import Subsidiaries
 import logging
+
+from infrastructure.session_manager import SessionManager
 logger = logging.getLogger(__name__)
 
 class CompanyRepository(BaseRepository):
@@ -486,3 +488,23 @@ class CompanyRepository(BaseRepository):
         query = select(Company).where(Company.company_id == company_id)
         result = self.session_manager.session.exec(query).first()
         return result
+
+    def find_by_rfc(self, rfc):   
+
+        if isinstance(self.session_manager, SessionManager):
+            session_manager = self.session_manager.session
+        else:
+            session_manager = self.session_manager
+
+        query = (select(Company)
+                 .join(CompanyNames, 
+                       and_(CompanyNames.company_id ==  Company.company_id, 
+                            CompanyNames.object_status_id == Generico.ACTIVO.value))
+                 .where(and_(Company.object_status_id == Generico.ACTIVO.value,
+                             CompanyNames.rfc == rfc.upper())
+                        )
+                )
+        
+        results = session_manager.exec(query).one_or_none()
+
+        return results

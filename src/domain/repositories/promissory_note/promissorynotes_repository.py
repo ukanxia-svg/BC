@@ -724,30 +724,14 @@ class PromissoryNoteRepository:
 
             formatted_results = []
             for result in results:
-                credit_note = (
-                    float(result.related_amount_credit_note)
-                    if result.related_amount_credit_note is not None
-                    else 0.0
-                )
-                payment = (
-                    float(result.related_amount_payment)
-                    if result.related_amount_payment is not None
-                    else 0.0
-                )
-                promissory_note_related = (
-                    float(result.related_amount_promissory_note)
-                    if result.related_amount_promissory_note is not None
-                    else 0.0
-                )
-                subtotal = (
-                    float(result.subtotal) if result.subtotal is not None else 0.0
-                )
+                credit_note = Decimal(result.related_amount_credit_note or 0)
+                payment = Decimal(result.related_amount_payment or 0)
+                promissory_note_related = Decimal(result.related_amount_promissory_note or 0)
 
                 payed_amount = credit_note + payment
                 balance = payed_amount - promissory_note_related
 
-
-                if balance > 0:
+                if round(balance, 2) > Decimal('0'):
                     formatted_results.append(
                         {
                             "invoice_id": str(result.invoice_id),
@@ -758,11 +742,11 @@ class PromissoryNoteRepository:
                             ),
                             "currency_short_name": result.currency_short_name,
                             "invoicing_type_name": result.invoicing_type_name,
-                            "subtotal": subtotal,
-                            "total": result.total,
-                            "balance": balance if balance >= 0 else 0,
-                            "amount_relaited": promissory_note_related if promissory_note_related else 0,
-                            "import_paiment": payed_amount if payed_amount else 0,
+                            "subtotal": str(result.subtotal) if result.subtotal is not None else '0',
+                            "total": str(result.total) if result.total is not None else '0',
+                            "balance": str(balance) if balance >= 0 else '0',
+                            "amount_relaited": str(promissory_note_related) if promissory_note_related >= 0 else '0',
+                            "import_paiment": str(payed_amount) if payed_amount >= 0 else '0',
                         }
                     )
 
@@ -1118,7 +1102,13 @@ class InvoicePromissoryNoteRepository:
         exist_promissory_note_invoice = self.session_manager.exec(query).first()        
         return exist_promissory_note_invoice
 
-    def get_invoice_promissory_note_notification(self, invoice_promissory_note_id):
+    def get_invoice_promissory_note_notification(self, invoice_promissory_note_id, invoice_ids = None):
+        where_clause = (
+            ePromissoryNote.promissory_note_id == invoice_promissory_note_id
+            if invoice_ids
+            else InvoicePromissoryNote.invoice_promissory_note_id == invoice_promissory_note_id
+        )
+        
         query =  (
             select(
                 Contract.short_name,
@@ -1139,7 +1129,7 @@ class InvoicePromissoryNoteRepository:
             .join(PromissoryNoteType, PromissoryNoteType.promissory_note_type_id == ePromissoryNote.promissory_note_type_id)
             .join(Customers, Customers.customer_id == InvoiceFixData.customer_id)
             .join(CustomerNames, CustomerNames.customer_name_id == InvoiceFixData.customer_name_id, isouter=True)
-            .where(InvoicePromissoryNote.invoice_promissory_note_id == invoice_promissory_note_id)
+            .where(where_clause)
         )
 
         promissory_note_config = self.session_manager.exec(query).one_or_none()
@@ -1191,3 +1181,123 @@ class InvoicePromissoryNoteRepository:
         invoice_promissory_note = self.session_manager.session.exec(query).all()
 
         return invoice_promissory_note
+    
+def build_promissory_note_html(
+        title: str,
+        customer_name: str,
+        name: str,
+        short_name: str,
+        reference: str,
+        promissory_note_type: str,
+        expiration_date: str,
+        total_amount: str,
+        formatted_folio: str,
+        related_amount: str,
+        invoice_pro: str,
+        user: str 
+    ) -> str:
+        return f"""
+        <!DOCTYPE html>
+        <html lang="es">
+            <head>
+                <meta charset="UTF-8">
+                <title>Resumen del Pago</title>
+                <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+                <style>
+                    body {{
+                        font-family: 'Poppins', sans-serif;
+                        margin: 0;
+                        padding: 0;
+                        background-color: #f9f9f9;
+                        color: #333;
+                    }}
+                    .container {{
+                        max-width: 900px;
+                        margin: 30px auto;
+                        background-color: #ffffff;
+                        border-radius: 8px;
+                        box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+                        overflow: hidden;
+                    }}
+                    .header {{
+                        background-color: #86D3FF;
+                        color: #000;
+                        padding: 20px;
+                        text-align: center;
+                        font-size: 20px;
+                        font-weight: bold;
+                    }}
+                    .table-container {{
+                        padding: 20px;
+                        text-align: left;
+                    }}
+                    table {{
+                        text-align: left;
+                        border-collapse: collapse;
+                        min-width: 600px;
+                    }}
+                    td {{
+                        padding: 6px 12px;
+                        vertical-align: top;
+                    }}
+                    td.label {{
+                        font-weight: bold;
+                        text-align: right;
+                        white-space: nowrap;
+                        width: 180px; 
+                    }}
+                    td.value {{
+                        text-align: left;
+                    }}
+                    .footer {{
+                        font-size: 12px;
+                        color: #888;
+                        text-align: center;
+                        padding: 15px;
+                        background-color: #f1f1f1;
+                    }}
+                    hr {{
+                        border: 0;
+                        border-top: 1px solid #e0e0e0;
+                        margin: 20px 0;
+                    }}
+                </style>
+            </head>
+            <body>
+                <div class="container">
+                    <div class="header">{title}</div>
+
+                    <div class="table-container">
+                        <table>
+                            <tbody>
+                                <tr><td class="label">Razón Social:</td><td class="value">{customer_name}</td></tr>
+                                <tr><td class="label">Cliente:</td><td class="value">{name}</td></tr>
+                                <tr><td class="label">Contrato:</td><td class="value">{short_name}</td></tr>
+                                <tr><td class="label">Documento:</td><td class="value">{reference}</td></tr>
+                                <tr><td class="label">Tipo Pagaré:</td><td class="value">{promissory_note_type}</td></tr>
+                                <tr><td class="label">Vencimiento:</td><td class="value">{expiration_date}</td></tr>
+                                <tr><td class="label">Monto Docto:</td><td class="value">{total_amount}</td></tr>
+                                <tr><td class="label"># Factura:</td><td class="value">{formatted_folio}</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <hr>
+
+                    <div class="table-container">
+                        <table>
+                            <tbody>
+                                <tr><td class="label">Monto Relacionado:</td><td class="value">{related_amount}</td></tr>
+                                <tr><td class="label">Fecha Aplicación:</td><td class="value">{invoice_pro}</td></tr>
+                                <tr><td class="label">Usuario:</td><td class="value">{user}</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="footer">
+                        Este correo es generado automáticamente. Por favor, no responda a este mensaje.
+                    </div>
+                </div>
+            </body>
+        </html>
+    """

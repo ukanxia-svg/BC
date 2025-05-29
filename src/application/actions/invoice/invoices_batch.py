@@ -68,9 +68,11 @@ def invoices_batch_create(data, context):
                             row["invoice_batch_id"] = newUuid
                             row["object_status_id"] = object_status_id
                             row["process_type"] = 1 if row.get("cost_center") else 0
-                            row["created_at"] = created_at
                             row["date_batch"] = date_batch
+                            row["created_at"] = created_at
                             row["created_by"] = created_by
+                            row["updated_at"] = created_at
+                            row["updated_by"] = created_by
                             row["subsidiary_id"] = subsidiary_id
                             invoices_batch_data = InvoicesBatch(**row)
                             session_manager.session.add(invoices_batch_data)
@@ -84,6 +86,8 @@ def invoices_batch_create(data, context):
                                     detail["invoice_batch_id"] = newUuid
                                     detail["created_at"] = created_at
                                     detail["created_by"] = created_by
+                                    detail["updated_at"] = created_at
+                                    detail["updated_by"] = created_by
                                     invoices_batch_detail = InvoicesBatchDetail(
                                         **detail
                                     )
@@ -244,6 +248,9 @@ def invoice_batch_get_ids(data, context):
                                 else:
                                     logger.info(f"request_id: {context.get('request_id')} - response: No se encontro producto servicio")
                             new_detail = detailsData(detail, new_detail)
+                            predial = new_detail.get("cuenta_predial_numero")
+                            if predial and not str(predial).strip().isdigit():
+                                error = f"{error}Cuenta predial(Columna AC) debe ser numerico, "
                             if len(detail.get("description", "")) > 1000:
                                 msjErrorDetail = "La descripcion del concepto supera 1,000 caracteres, "
                                 if msjErrorDetail not in error:
@@ -356,7 +363,7 @@ def invoice_batch_get_ids(data, context):
                         "gp_periodicidad_sat",
                         "gp_meses_sat", "contract_short_name",
                         "related_invoice","tiporelacion_sat",
-                        "amount_retained"
+                        "amount_retained", "updated_at", "updated_by"
                     ]
                     for field in fields_to_remove:
                         new_row.pop(field, None)
@@ -648,10 +655,10 @@ def customerData(context, row, new_row, customer_entity):
             new_row['general_public']['general_public_id'] = uuid7()
             if customer_entity.rfc == 'XAXX010101000':
                 new_row['general_public']['year'] = row.get("gp_year")
+                new_row['cat_metodopago_sat_id'] = PagosCopan.UNA_SOLA_EXHIBICION.value
+                new_row['metodo_pago_value'] = "PUE"
             new_row['general_public']['document_id'] = new_row.get("invoice_id")
             new_row['general_public']['cat_document_type_id'] = CatDocumentTypes.FACTURA.value
-            new_row['cat_metodopago_sat_id'] = PagosCopan.UNA_SOLA_EXHIBICION.value
-            new_row['metodo_pago_value'] = "PUE"
             new_row["invoice_fixed_data"]["cat_usocfdi_sat_id"] = Usocfdi.SIN_EFECTOS_FISCALES.value
             row["cat_usocfdi_id"] = Usocfdi.SIN_EFECTOS_FISCALES.value
             new_row["invoice_fixed_data"]["usocfdi_sat"] = "S01"
@@ -791,18 +798,6 @@ def dataInvoices(context, row, new_row):
                         metodoPago_data.cat_metodopago_sat_id
                     )
                     new_row["metodo_pago_value"] = metodoPago_data.short_name
-                if row.get("metodopago_short_name") == "PPD":
-                    row["formapago_sat"] = "99"
-            if row.get("formapago_sat"):
-                formaPago_data = cat_repository.get_formapago_data_by_formapago_sat(
-                    row["formapago_sat"]
-                )
-                if formaPago_data:
-                    row["cat_formapago_sat_id"] = formaPago_data.cat_formapago_sat_id
-                    new_row["cat_formapago_sat_id"] = (
-                        formaPago_data.cat_formapago_sat_id
-                    )
-                    new_row["forma_pago_value"] = formaPago_data.formapago_sat
             if row.get("moneda_short_name"):
                 moneda_data = repository.find_by_short_name(
                     CatMonedaSat, row["moneda_short_name"]
@@ -895,6 +890,8 @@ def customerCompany(context, row, new_row):
             error = ""
             company_repository = CompanyRepository(model=None, session=session_manager)
             customer_repository = CustomerRepository(session_manager=session_manager)
+            cat_repository = CatalogsRepository(session_manager=session_manager)
+
             if (
                 row.get("ri")
                 and row.get("business_area_short_name")
@@ -952,6 +949,20 @@ def customerCompany(context, row, new_row):
                 else:
                     error = (f"{error} No se encontró cliente(Revisa ID, RFC o CP (columna A, B y W)), ")
                     logger.info(f"request_id: {context.get('request_id')} - response: No se encontró cliente")
+                if row.get("metodo_pago_value") == "PPD":
+                    row["formapago_sat"] = "99"
+                if row.get("formapago_sat"):
+                    formaPago_data = cat_repository.get_formapago_data_by_formapago_sat(
+                        row["formapago_sat"]
+                    )
+                    if formaPago_data:
+                        row["cat_formapago_sat_id"] = formaPago_data.cat_formapago_sat_id
+                        new_row["cat_formapago_sat_id"] = (
+                            formaPago_data.cat_formapago_sat_id
+                        )
+                        new_row["forma_pago_value"] = formaPago_data.formapago_sat
+                if new_row.get("metodo_pago_value") == "PUE" and new_row.get("forma_pago_value") == "99":
+                    error = (f"{error} Forma de pago 99 no es valida para facturas PUE, ")
     except Exception as e:
         logger.error(e, exc_info=True, stack_info=True)
         return Err(ErrorCode.UNEXPECTED_ERROR.value)
