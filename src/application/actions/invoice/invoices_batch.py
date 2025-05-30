@@ -406,6 +406,8 @@ def invoice_batch_get_ids(data, context):
 
         if not folios:
             return Ok("No se creo factura")
+        
+        folios = [re.search(r'Ok\((\d+)\)', folio).group(1) for folio in folios]
 
         cfdi = postmark_repository.get_cfdi_id_by_tracking_folio(folios)
         invoice_ids = {str(invoice.tracking_folio): str(invoice.cfdi_id) for invoice in cfdi}
