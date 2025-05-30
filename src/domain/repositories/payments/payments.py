@@ -764,6 +764,7 @@ class PaymentRepository:
             Payment.description,
             Payment.bank_account,
             Payment.bank_link,
+            Payment.bank_deposit_id,
             Payment.cat_formapago_sat_id,
             CatFormaPagoSat.long_name.label("cat_formapago_sat_name"),
             Payment.cat_banking_institution_id,
