@@ -1,3 +1,9 @@
+## 0.161.1 (2025-05-30)
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se corrige el envio correcto de la forma de pago en el dominio de eventos cuyadno se recibe pago de SAP
+
 ## 0.161.0 (2025-05-30)
 
 ### Feat
