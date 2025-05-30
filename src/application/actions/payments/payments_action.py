@@ -206,7 +206,11 @@ def payment_create_in(information, context):
         data_bank_deposit.bank_deposit_date = datetime.strptime(
             (data_payment.payment_date + "00"), "%Y-%m-%dT%H:%M:%S.%f%z"
         )
-        data_bank_deposit.object_status_id = Pagos.ASOCIADO_COPAN.value
+        data_bank_deposit.object_status_id = (
+            Pagos.ASOCIADO_COPAN.value 
+            if getattr(data_payment, "customer_id", "") 
+            else PagosCopan.NO_ASOCIADO.value
+        )
         data_bank_deposit.subsidiary_id = data_payment.subsidiary_id
         data_bank_deposit.exchange_type = "1"
         data_bank_deposit.created_by = usuario
@@ -2584,7 +2588,7 @@ def get_subsidiaries_names_list(data, context):
 
 
 @register_action("billing-collect.bank-deposit.update.in")
-def update_payments(data, context):
+def payment_transfer(data, context):
     try:
         payments_to_update = data.get("modified_payment", [])
         if not payments_to_update:
@@ -2611,7 +2615,7 @@ def update_payments(data, context):
                 )
         
         payments = execute_action(
-            "update_payments", "update_payments", payments_to_update, context
+            "payment_transfer", "payment_transfer", payments_to_update, context
         )
 
         dataPayment, dataEditOut = payments.value
@@ -2724,13 +2728,22 @@ def edit_payment(data, context):
                     if is_valid_int(payment["exchange_type"])
                     else 0
                 )
-        result = execute_action("edit_payment", "edit_payment", payments, context)
+        results = execute_action("edit_payment", "edit_payment", payments, context)
 
-        if isinstance(result, Ok):
-            logger.info(f" Edit Bank Deposit data OUT: {json.dumps(result.value, indent=4, default=str)}")
-            DOMAIN_EVENTS[context["event"]][0]["data"] = deep_type_to_string(result.value)
+        result, new_payment = results.value
 
-        return Ok("Bank deposit editado correctamente")
+        if new_payment:
+            response = build_payment_data(context, new_payment)
+            if isinstance(response, Err):
+                return response
+        else:
+            DOMAIN_EVENTS[context["event"]][0]["data"] = None
+
+        if isinstance(results, Ok):
+            logger.info(f" Edit Bank Deposit data OUT: {json.dumps(result, indent=4, default=str)}")
+            DOMAIN_EVENTS[context["event"]][1]["data"] = deep_type_to_string(result)
+
+        return Ok("Bank deposit editado correctamente - " + datetime.now().isoformat())
     except Exception as e:
         logger.error(f"\nError at edit_payment action: {str(e)}, data: {data}\n")
         return {"error": str(e)}
@@ -3578,7 +3591,7 @@ def build_payment_data(context, bank_deposit):
             payment = {}
             payment_id = str(uuid7())
 
-            bank_deposit_date = data.get("bank_deposit_date", None)
+            bank_deposit_date = str(data.get("bank_deposit_date", None))
             payment_date = None
             if bank_deposit_date:
                 utc_time = datetime.fromisoformat(bank_deposit_date) 
