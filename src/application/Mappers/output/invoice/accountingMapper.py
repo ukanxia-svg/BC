@@ -4,6 +4,7 @@ def accountingMapper(data: dict, agg: InvoiceAggregate) -> dict:
     for output in data.get("invoice", []):
         inv = agg.invoice
         del output["email"]
+        del output["created_by"]
         output.update({
             "object_status_id":     str(inv.object_status_id),
             "date_create":          inv.date_create,

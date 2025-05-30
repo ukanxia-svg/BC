@@ -39,7 +39,7 @@ class CreateInvoiceUseCase:
                 
 				# 5. Envio de data a domain events
                 output_accounting = deep_type_to_string(accountingMapper(data=data, agg=aggregate))
-                DOMAIN_EVENTS[context["event"]][0]["data"] = asdict(aggregate.xml)
+                DOMAIN_EVENTS[context["event"]][0]["data"] = deep_type_to_string(asdict(aggregate.xml))
                 DOMAIN_EVENTS[context["event"]][1]["data"] = output_accounting
                 results.append(f"Invoice created successfully: {str(aggregate.electronic_postmark.tracking_folio)}")
 
