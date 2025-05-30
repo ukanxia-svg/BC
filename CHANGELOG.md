@@ -1,3 +1,9 @@
+## 0.162.2 (2025-05-30)
+
+### Fix
+
+- remove logs to generate new version
+
 ## 0.162.1 (2025-05-30)
 
 ### Fix
