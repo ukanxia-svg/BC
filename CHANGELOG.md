@@ -1,3 +1,9 @@
+## 0.162.1 (2025-05-30)
+
+### Fix
+
+- remove invoice created handler to avoid dynamodb errors by the moment
+
 ## 0.162.0 (2025-05-30)
 
 ### Feat
