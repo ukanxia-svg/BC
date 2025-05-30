@@ -43,6 +43,7 @@ from domain.entities.catalogs.cat_invoice_operation_class import (
 )
 from domain.entities.catalogs.cat_series import CatSeries
 from domain.entities.invoice.subsidiary_invoice_types import SubsidiaryInvoiceTypes
+from domain.repositories.GeneralRepository.GeneralRepository import GeneralRepository
 from domain.repositories.catalogs.cat_invoice_subcategories_repository import (
     CatInvoiceSubTypesRepository,
 )
@@ -119,4 +120,5 @@ REPOSITORY_MAP = {
     "ElectronicPostmark": ElectronicPostmarkRepository,
     "CatInvoicesOuterId": CatInvoicesOuterIdRepository,
     "Subsidiary": SubsidiaryRepository,
+    "GeneralRepository": GeneralRepository
 }

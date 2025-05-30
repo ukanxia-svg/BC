@@ -857,7 +857,7 @@ def create_data_set_send(
         if IS_PYTEST:
             insert_xml_into_mongo(xml_data)
         
-        return electronic_next_val
+        return Ok(electronic_next_val)
 
     except Exception as e:
         logger.info(f"request_id: {context['request_id']} - sending response: {deep_type_to_string(data)}")

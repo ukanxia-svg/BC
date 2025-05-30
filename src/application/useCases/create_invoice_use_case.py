@@ -1,7 +1,11 @@
+from dataclasses import asdict
+from application.Mappers.output.invoice.accountingMapper import accountingMapper
 from application.builders.invoices.InvoiceBuilder import InvoiceBuilder
+from application.events_manager import DOMAIN_EVENTS
 from application.persisters.invoice_persister import InvoicePersister
 from application.services.orchestrators.invoice_director import InvoiceDirector
 from domain.utils.constants import Subsidiaries
+from domain.utils.data_sanitization_utils import deep_type_to_string
 from infrastructure.mock.config import BUILD_FLOW_CONFIG
 
 
@@ -30,11 +34,13 @@ class CreateInvoiceUseCase:
                 aggregate = director.dynamicBuild(sections)
 
                 # 4. Persistir datos en la BD
-                persister = InvoicePersister(session=context["session"])
+                persister = InvoicePersister(session=context["session"], repositories=self.repositories)
                 persister.save(aggregate)
                 
 				# 5. Envio de data a domain events
-
+                output_accounting = deep_type_to_string(accountingMapper(data=data, agg=aggregate))
+                DOMAIN_EVENTS[context["event"]][0]["data"] = asdict(aggregate.xml)
+                DOMAIN_EVENTS[context["event"]][1]["data"] = output_accounting
                 results.append(f"Invoice created successfully: {str(aggregate.electronic_postmark.tracking_folio)}")
 
             except Exception as e:

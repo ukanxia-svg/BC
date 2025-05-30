@@ -4,7 +4,7 @@ from sqlmodel import SQLModel, Session, select
 T = TypeVar("T", bound=SQLModel)
 
 class GeneralRepository(Generic[T]):
-    def __init__(self, model: Type[T], session: Session):
+    def __init__(self, session: Session, model: Type[T] = None):
         self.model = model
         self.session = session
 

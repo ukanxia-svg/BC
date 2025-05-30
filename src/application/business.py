@@ -37,5 +37,8 @@ def business_logic(data, context) -> dict:
         case Err(error):
             logger.error(f"action_response: {action_response}")
             result = {"error": error}
+        case _:
+            logger.error(f"action_response inesperado: {action_response!r}")
+            result = {"error": f"Invalid response type: {type(action_response)}"}
 
     return result

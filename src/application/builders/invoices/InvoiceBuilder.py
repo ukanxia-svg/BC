@@ -94,7 +94,7 @@ class InvoiceBuilder:
                 invoice_ids = [related_cfdi.get("related_document_id") for related_cfdi in self.aggregate.data.get("related_cfdis", [])]
                 releasable_amount = self.repositories.get("Contract").get_releasable_subtotal_contract_by_id(invoice_ids, self.aggregate.data.get("contracts", [])[0].get("contract_id"))
         
-            for item in payload:                
+            for item in payload:
                 contract = self.repositories.get("Contract").get_contract_invoiced_amount(item.get("contract_id"))
                 has_balance = ContractValidator.validate_balance_contract(contract, Decimal(item.get("amount_to_bill")), releasable_amount)
                 
@@ -143,7 +143,7 @@ class InvoiceBuilder:
             self.aggregate.invoice.amount_retained = self.aggregate.calculate_amount_retained()
         return self
 
-    def with_electronic_postmark(self):        
+    def with_electronic_postmark(self):
         tracking_folio = self.repositories.get("ElectronicPostmark").get_tracking_folio_next()
         
         electronic_postmark = ElectronicPostmark(

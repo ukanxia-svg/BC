@@ -1,14 +1,10 @@
 import logging
 from sqlmodel import Session
-from application.Mappers.xml.InvoiceMapper import InvoiceMapper
-from domain.ports.repositories.invoice_repository_port import InvoiceRepositoryPort
+from domain.repositories.GeneralRepository.GeneralRepository import GeneralRepository
 
 logger = logging.getLogger(__name__)
 
-class InvoiceRepository(InvoiceRepositoryPort):
+class InvoiceRepository(GeneralRepository):
     def __init__(self, session: Session):
+        super().__init__(session)
         self.session = session
-
-    def insert(self, invoice):
-        model = InvoiceMapper.to_model(invoice)
-        self.session.add(model)

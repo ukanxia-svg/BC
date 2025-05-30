@@ -1,25 +1,26 @@
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 import logging
+import pendulum
 from sqlmodel import Session, and_, func, select
 from sqlalchemy.exc import SQLAlchemyError
 from application.Mappers.xml.InvoiceMapper import InvoiceMapper
+from domain.aggregates.InvoiceAggregate import InvoiceAggregate
 from domain.entities.contracts.balances_contracts import BalancesContracts
 from domain.entities.contracts.contracts import Contract
+from domain.entities.credit.credit import CreditNote, CreditNoteInvoice
 from domain.entities.invoice.contract_invoice import ContractInvoice
 from domain.entities.invoice.invoices import Invoices
-from domain.ports.repositories.contract_repository_port import ContractRepositoryPort
+from domain.repositories.GeneralRepository.GeneralRepository import GeneralRepository
+from domain.utils.constants import TZ
 from domain.utils.response_message import ErrorMessage
-from domain.utils.status_enums import Facturas
+from domain.utils.status_enums import Facturas, NotasDeCredito
 
 logger = logging.getLogger(__name__)
 
-class ContractRepository(ContractRepositoryPort):
+class ContractRepository(GeneralRepository):
     def __init__(self, session: Session):
+        super().__init__(session)
         self.session = session
-
-    def insert(self, invoice):
-        model = InvoiceMapper.to_model(invoice)
-        self.session.add(model)
         
     def get_releasable_subtotal_contract_by_id(self, invoice_ids, contract_id):
         try:
@@ -68,3 +69,39 @@ class ContractRepository(ContractRepositoryPort):
                 "contract_name": balance.short_name,
             }
             
+    def update_paid_billing_amount_contract(self, data: dict):
+        query = select(BalancesContracts).where(BalancesContracts.contract_id == data.get("contract_id"))  
+        contract_balance_row =  self.session.exec(query).one_or_none()
+
+        if contract_balance_row:
+            contract_balance_row.invoiced_amount = data.get("new_amount", 0)
+            contract_balance_row.updated_by = data.get("created_by")
+            contract_balance_row.updated_at = pendulum.now(tz=TZ)
+            self.session.add(contract_balance_row)
+
+    def billed_amount_contract(self, contract_id):
+            amount_invoice_query =  (select(
+                func.coalesce((func.sum(ContractInvoice.subtotal_amount)), 0)
+            )
+            .join(Invoices, and_(Invoices.invoice_id == ContractInvoice.invoice_id, Invoices.object_status_id.notin_([Facturas.CANCELADO.value, Facturas.CANCELADA_POR_SUSTITUCION.value])))
+            .where(ContractInvoice.contract_id == contract_id)
+            )
+
+            amount_invoice = self.session.exec(amount_invoice_query).first()
+
+            amount_credit_note_query = (
+                select(
+                    func.coalesce((func.sum(CreditNoteInvoice.total_related)), 0)
+                )
+                .join(Invoices, and_(Invoices.invoice_id == CreditNoteInvoice.invoice_id, Invoices.object_status_id.notin_([Facturas.CANCELADO.value, Facturas.CANCELADA_POR_SUSTITUCION.value])))
+                .join(CreditNote, and_(CreditNote.credit_note_id ==  CreditNoteInvoice.credit_note_id, CreditNote.object_status_id.notin_([NotasDeCredito.CANCELADO.value])))
+                .join(ContractInvoice, ContractInvoice.invoice_id == Invoices.invoice_id)
+                .where(ContractInvoice.contract_id == contract_id)
+            )
+
+            amount_credit_note = self.session.exec(amount_credit_note_query).first()
+
+            billing_amount_contract = amount_invoice - amount_credit_note
+
+            return Decimal(billing_amount_contract).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+
