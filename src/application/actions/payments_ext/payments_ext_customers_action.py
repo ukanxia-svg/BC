@@ -9,7 +9,6 @@ from infrastructure.utils.pagination import create_pagination_dict
 
 @register_action("billing-collect.payments-ext-customers.list.in")
 def list_customers_for_external_payments(data, context):
-    print('list_customers_for_external_payments', context)
     with SessionManager() as session:
         customers_repository = CustomerRepository(session)
         
@@ -27,10 +26,7 @@ def list_customers_for_external_payments(data, context):
             
         if data.get("object_status_id"):
             filter["object_status_id"] = data["object_status_id"]
-            
-        print("list_customers_for_external_payments", data)
-        print("list_customers_for_external_payments", filter)
-                    
+
         page = pagination.get("page", 1)
         max_rows = pagination.get("max_rows", 10)
         

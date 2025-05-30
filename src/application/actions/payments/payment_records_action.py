@@ -100,8 +100,6 @@ def create_payment_record_action(data, context):
         payload["formapago_sat"] = forma_pago_sat_name
         payload["iva_tax_percentage"] = tax_percentage
         
-        print('__payload__', payload)
-        
         payment_record_ext_repository.insert(payload)
     
     except Exception as e:
