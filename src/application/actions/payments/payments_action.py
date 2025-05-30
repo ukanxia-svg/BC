@@ -2823,7 +2823,6 @@ def debug_payment(data, context):
         logger.error(f"\nError at debug_payment action: {str(e)}, data: {data}\n")
         return {"error": str(e)}
 
-
 def fill_domain_payment(data):
     try:
         logger.debug(f"fill_domain_payment: {data}")

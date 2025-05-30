@@ -20,6 +20,9 @@ if TYPE_CHECKING:
     from domain.entities.catalogs.cat_formapago_sat import CatFormaPagoSat
     from domain.entities.catalogs.object_status import ObjectStatus
     from domain.entities.addendas.addendas import RegistersAddendasHeaders, RegistersAddendasDetails
+    from domain.entities.companies.subsidiary import Subsidiaries
+    from domain.entities.contracts.contracts_invoice import ContractsInvoice
+    from domain.entities.catalogs.cat_taxes import CatTaxes
 
 class Invoices(ModelBase, table=True):
     __tablename__ = "invoices"
@@ -35,7 +38,11 @@ class Invoices(ModelBase, table=True):
     company_id: uuid.UUID = Field(
         default=None, foreign_key=f"{SCHEMA_BILLING}.companies.company_id",  index=True
     )
-    subsidiary_id: uuid.UUID = Field(default=None)
+    subsidiary_id: uuid.UUID = Field(
+        default=None,
+        foreign_key=f"{SCHEMA_BILLING}.subsidiaries.subsidiary_id",
+        index=True
+    )
     product_id: uuid.UUID = Field(default=None)
     date_invoice: str = Field(default=None, index=True)
     date_create: str = Field(default=None)
@@ -80,6 +87,7 @@ class Invoices(ModelBase, table=True):
     date_block_customer: Optional[date] = Field(default=None)
     date_printed: str = Field(default=None)
     is_printed: bool = Field(default=False)
+    show_address_pdf: bool = Field(default=False)
     cat_motivocancelacion_sat_id: Optional[uuid.UUID] = Field(
         default=None, foreign_key=f"{SCHEMA_BILLING}.cat_motivocancelacion_sat.cat_motivocancelacion_sat_id"
     )
@@ -107,13 +115,19 @@ class Invoices(ModelBase, table=True):
         back_populates="invoice_fix_data"
     )
     customer: "Customers" = Relationship(back_populates="link_customers")
-    status: "ObjectStatus" = Relationship(back_populates="link_object_status")
+    status: "ObjectStatus" = Relationship(
+        back_populates="link_object_status",
+        sa_relationship_kwargs={
+            "foreign_keys": "[Invoices.object_status_id]"
+        }
+    )
     forma_pago: "CatFormaPagoSat" = Relationship(back_populates="link_forma_de_pagos")
     metodo_pago: "CatMetodoPagoSat" = Relationship(
         back_populates="link_metodo_de_pagos"
     )
     cat_moneda_sat: "CatMonedaSat" = Relationship(back_populates="link_moneda_sat")
     company: "Company" = Relationship(back_populates="linkCompany")
+    subsidiary: "Subsidiaries" = Relationship(back_populates="link_subsidiary")
     link_invoices_clasification: list["InvoiceClassification"] = Relationship(
         back_populates="invoice_classification"
     )
@@ -125,3 +139,9 @@ class Invoices(ModelBase, table=True):
     )
     link_addenda_header_invoice: list["RegistersAddendasHeaders"] = Relationship( back_populates="addenda_header_invoice" )
     link_addenda_header_invoice_details: list["RegistersAddendasDetails"] = Relationship( back_populates="addenda_header_invoice_details" )
+    link_contract_invoice: list["ContractsInvoice"] = Relationship(
+        back_populates="link_invoice"
+    )
+    cat_tax: "CatTaxes" = Relationship(
+        back_populates="invoices"
+    )

@@ -1,3 +1,75 @@
+## 0.161.0 (2025-05-30)
+
+### Feat
+
+- merge develop into feature/external-payments
+- add event to migrate invoices to external payments
+- add customers length validation for customer user type
+- add user customer assign event
+- add event to assign customers to a user
+- add users customers relation get event
+- add external users stats and add full_name to listing query
+- add list customer event for external payments
+- espacio
+- add list external users event
+- add external status invoice
+- add external status invoice
+- add inv_object_status_id in invoices
+- add payment record and payment record invoice to bc out events
+- add created invoice handler to sync into dynamodb
+- add update payment record and sync into dynamo
+- add events for payment records
+- update protobus version
+- add payment records and payment record invoice models, repositories and create and updat events
+- sync invoice ext int event added
+- adicion de eventos y servicios para sincronizar invoice
+
+### Fix
+
+- merge dev into feature/external-payments
+- formatted folio typo
+- add active and inactive object status ids in customer query
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se corrige en back el nombre de los filtros mal nombrados
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se corrige la parte de la propuesta para la diferencia de montos
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se cambia el dato de short_name del concepto de pago para la actualizacion
+- invoice_balance
+- decimal
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se corrige la parte del mensaje de dominio de eventos de acountin
+- **CU-86dwgrm5p_Paymet-batch-validations@SAMP**: Nuevo metodo para validaciones generales pagos batch
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se agrega cambio para los mensajes de dominio de eventos
+- add pais and region to dynamo payload
+- resolve conflicts
+- remove dynamo keys from dynamo payload
+- solve insert query in dynamo in payment_records
+- fix session manager in payment_record_invoice repository and add payloads for payments ext events
+- prepare data before query resolution in external payments
+- updated action event name
+- updated action event name
+
+## 0.160.5 (2025-05-30)
+
+### Fix
+
+- salida a accounting
+- salida a accounting
+- se aplica impuestos locales y globales
+- se mapea nodo de electronic postmark y body en el xml
+- se mapea nodo de electronic postmark y body en el xml
+- se agrega nodo de retenciones en el header
+- se agrega nodo de relacionar cfdi en el header del xml
+- se agrega nodo addenda en el header del xml
+- se agrega estrategia de importe trasladado
+- se agrega trasladado en el header del xml
+- se crea collection features para activar y desactivar features en diferentes ambientes
+- avances de refactorizacion
+- se agrega la funcion para crear el objeto cfdi_relationship
+- se crea funcion en builder para crear objetos de addendas, contratos, cuenta terceros, plan de vuelo sansa
+- mapeo de cuenta tercero
+- avance refactorizacion
+- se agrega repositorio generico
+- avance de refactorizacion, se agrega estrategias para los calculos de impuestos, builders para los diferentes tipos de facturas
+- se elimina funcion sin utilizar
+
 ## 0.160.4 (2025-05-28)
 
 ### Fix
