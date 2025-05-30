@@ -36,9 +36,13 @@ def create_bank_deposit_payment(data, context):
             existing_payments = identified_payment_repo.exist_payment_in_identified_payments(
                 session_manager.session, payment
             )
+
+            logger.info(f"Existing payments found: {existing_payments}")
             
             if existing_payments:
                 customer_short_names = {p.customer_short_name for p in existing_payments}
+                cat_concept_payment_id = existing_payments[0].cat_concept_payment_id
+                cat_formapago_sat_id = existing_payments[0].cat_formapago_sat_id
 
                 if len(customer_short_names) == 1:
                     customer_short_name = customer_short_names.pop()
@@ -92,14 +96,20 @@ def create_bank_deposit_payment(data, context):
                             "bank_deposit_id": str(bank_deposit.bank_deposit_id),
                             "cat_tax_id": str(payment.cat_tax_id),
                             "customer_id": str(customer_id),
-                            "cat_formapago_sat_id": str(payment.cat_formapago_sat_id),
+                            "cat_formapago_sat_id": str(cat_formapago_sat_id),
+                            "cat_concept_payment_id": str(cat_concept_payment_id),
                         }
                     ],
                     "bank_deposit": bank_deposit_dict
                 }
 
                 logger.info(f"Ejecutando partial_payment_create_in con: {partial_payment_data}")
-                DOMAIN_EVENTS[context["event"]][0]["data"] = partial_payment_data
+                DOMAIN_EVENTS[context["event"]].append(
+                    {
+                        'event': 'billing-collect.partial-payment.created.out',
+                        'data': partial_payment_data
+                    }
+                )
 
         return Ok("payment_created")
     except Exception as e:

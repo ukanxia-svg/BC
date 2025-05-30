@@ -1,30 +1,21 @@
 import os
-from curses import OK
 import logging
 from sqlalchemy.exc import IntegrityError
 import pendulum
-from datetime import date, datetime, timedelta
-from decimal import Decimal, ROUND_DOWN
+from datetime import datetime, timedelta
+from decimal import Decimal
 from uuid_extensions import uuid7
+from application.useCases.create_invoice_use_case import CreateInvoiceUseCase
+from application.useCases.features.feature_use_case import FeatureUseCase
 from domain.entities.addendas.addendas import (
     RegistersAddendasDetails,
     RegistersAddendasHeaders,
 )
-from domain.entities.catalogs.business_areas import BusinessAreas
 from domain.entities.catalogs.cat_taxes import CatTaxes
 from domain.entities.catalogs.object_status import ObjectStatus
 from domain.entities.credit.credit import CfdisRelationship
-from domain.entities.invoice.electronic_postmark import ElectronicPostmark
 from domain.entities.invoice.flat_fee import FlatFees
-from domain.entities.invoice.invoice_externals import (
-    InvoicesExternals,
-    HeaderInvoicesExternal,
-    DetailInvoicesExternal,
-    RelationInvoicesExternal,
-)
 from domain.entities.invoice.not_air_sales import NotAirSaleInvoices
-from domain.entities.contracts.balances_contracts import BalancesContracts
-from domain.entities.filter import FilterContract
 from domain.repositories.addendas.addendas import RegisterAddendasRepository
 from domain.repositories.catalogs.cat_object import CatObjectRepository
 from domain.repositories.catalogs.cat_tax_repository import CatTaxesRepository
@@ -33,19 +24,21 @@ from domain.repositories.electronic_postmark.electronic_postmark import (
     ElectronicPostmarkRepository,
 )
 from domain.repositories.flat_fees.flat_fee import FlatFeeRepository
+from domain.repositories.invoice.invoice_external_repository import InvoiceExternalRepository
 from domain.repositories.invoice.invoice_repository import (
     InvoiceRepository, InvoiceFixDataRepository)
+from infrastructure.repositories.Invoices.invoice_repository import InvoiceRepository as InvoiceRepositorySQL
 from domain.repositories.invoice.invoice_repository import FilteredInvoiceRepository
 from domain.repositories.invoice.cat_invoices_outer_id import CatInvoicesOuterIdRepository
 from domain.repositories.cfdis.cfdis import CFDIRepository
 from domain.repositories.not_air_sales.not_air_sales import NotAirSalesRepository
 from domain.repositories.Contract.contract import ContractRepository
-from domain.utils.constants import ErrorCode, Subsidiaries, CatTipoRelacionSat
+from domain.utils.constants import ErrorCode, Features, Subsidiaries, CatTipoRelacionSat
 from result import Ok, Err
 from domain.utils.constants import TZ
 from domain.utils.business_constants import Business_constants
 from domain.entities.invoice.invoice_classification import InvoiceClassification
-from domain.utils.data_sanitization_utils import deep_type_to_string, sanatize_data
+from domain.utils.data_sanitization_utils import deep_type_to_string
 from domain.utils.replace_to_str import replace_to_str
 from domain.utils.response_message import ErrorMessage
 from domain.utils.status_enums import DocumentTypes, Facturas, FlatFee, NotasDeCredito
@@ -56,17 +49,10 @@ from domain.utils.validation_data import (
     validate_invoice_classification,
 )
 from domain.utils.get_zip_code import get_zipcode
+from infrastructure.repositories.MongoFeatures.mongo_feature_repository import FeatureFlagRepository
+from infrastructure.repositories.repository_registry import RepositoryDirector
 from infrastructure.session_manager import SessionManager
-
-from domain.repositories.catalogs.cat_sansa_rates_repository import (
-    CatSansaRatesRepository,
-)
 from domain.entities.invoice.invoices import Invoices
-from domain.entities.catalogs.cat_invoicing_types import CatInvoicingTypes
-
-from domain.entities.invoice.invoice_externals import InvoicesExternals
-from domain.entities.catalogs.cat_sansa_airplanes import CatSansaAirplanes
-from domain.entities.catalogs.cat_sansa_rates import CatSansaRates
 from domain.entities.invoice.invoice_details import InvoiceDetails
 from domain.entities.invoice.invoice_fix_data import InvoiceFixData
 from domain.entities.invoice.general_public import GeneralPublic
@@ -81,7 +67,6 @@ from domain.entities.filter import (
     FilterStatusByObject,
     FilterInvoicesByCompanyClientYear
 )
-from domain.utils.status_proxy import StatusProxy
 from domain.utils.status_enums import Generico, Taxes
 from domain.entities.contracts.contracts_invoice import ContractsInvoice
 from domain.utils.replace_to_str import replace_none
@@ -123,12 +108,30 @@ logger = logging.getLogger(__name__)
 
 @register_action("billing-collect.invoice.create.in")
 def invoice_created(data, context):
-    result = process_invoice_data(data, context)
+    """
+    Si la feature 'use_refactored_invoice_flow' está habilitada,
+    llama a invoice_create (tu refactor), sino ejecuta la lógica anterior.
+    """
+    with NoSQLSessionManager(SCHEMA_BILLING) as session:
+        flag_repo = FeatureFlagRepository(session.db)
+        useCaseFeature  = FeatureUseCase(flag_repo)
+        use_refactored = useCaseFeature.is_enabled(Features.FEATURE_FLAG_KEY.value)
+        
+        if use_refactored:
+            return invoice_create(data, context)
+        else:
+            return process_invoice_data(data, context)
 
-    if isinstance(result, Err):
-        return result
-
-    return Ok(result) 
+def invoice_create(data, context):
+    try:
+        with SessionManager() as session_manager:
+            repository_director = RepositoryDirector(session=session_manager.session)
+            context["session"] = session_manager.session
+            # TODO: Mejorar el uso de multiples repositorios
+            use_case = CreateInvoiceUseCase(repository_director.get_many(["Invoice", "Contract", "ElectronicPostmark", "CatInvoicesOuterId", "Subsidiary"]))
+            return Ok(use_case.execute(data, context))
+    except Exception as e: 
+        return Err(str(e))
 
 def process_invoice_data(data, context):
     results = []
@@ -265,8 +268,8 @@ def process_invoice_data(data, context):
                     if data_invoice.cost_center == 'undefined':
                         data_invoice.cost_center = None
                     if data_invoice.discount == 'undefined':
-                        data_invoice.discount = '0' 
-
+                        data_invoice.discount = '0'
+                        
                     repository.insert(data_invoice)
 
                     if global_invoice.get("contracts"):
@@ -855,14 +858,14 @@ def create_data_set_send(
         if IS_PYTEST:
             insert_xml_into_mongo(xml_data)
         
-        return electronic_next_val
+        return Ok(electronic_next_val)
 
     except Exception as e:
         logger.info(f"request_id: {context['request_id']} - sending response: {deep_type_to_string(data)}")
         logger.error(f"Unexpected error: {str(e)}", exc_info=True, stack_info=True)
         raise Exception(e)
 
-def import_retained_calculations(amount_retained, type_retained, subtotal):        
+def import_retained_calculations(amount_retained, type_retained, subtotal):
     if type_retained.upper() == "MILLAR":
         percentage_value = amount_retained / 1000
         return float(subtotal) * percentage_value
@@ -1004,10 +1007,6 @@ def invoice_cuenta_terceros(data, invoice_id, invoice_detail_id, repository):
         return Ok(True)
     except Exception as e:
         return Err(f"Unexpected error: {str(e)}")
-
-def calculate_local_tax(data, invoice_id, repository):
-    print("calculate_local_tax")
-	
 
 
 @register_action("billing-collect.invoice.list.in")
@@ -1464,4 +1463,64 @@ def check_postmark_out(data, context):
         }
         response = document_cancellation(json, context)
         return response
-    
+
+@register_action("billing-collect.invoice.created")
+def invoice_created(data, context):
+    try:    
+        with SessionManager() as session_manager:    
+            invoices = data.get("invoice", [])
+            invoice_repository = InvoiceRepository(Invoices, session_manager)
+                    
+            invoice_dict = invoice_repository.get_invoice_sync_data(invoices[0].get("invoice_id"))
+            
+            invoice_external_repository = InvoiceExternalRepository()
+                        
+            invoice_sync = {
+                "event": "billing-collect.invoice.created",
+                "invoice_id": invoice_dict.get("invoice_id"),
+                "customer_id": invoice_dict.get("customer_id"),
+                "date_invoiceid": f"{invoice_dict.get('date_invoice')}-{invoice_dict.get('invoice_id')}",
+                "balance": invoice_dict.get("balance"),
+                "cat_country_id": invoice_dict.get('customer_address').get("cat_country_id"),
+                "cat_moneda_sat_id": invoice_dict.get("cat_moneda_sat_id"),
+                "company_id": invoice_dict.get("company_id"),
+                "company_name": invoice_dict.get("company").get("name"),
+                # "contract_id": None, # De contract_invoice.contract_id
+                # "contract_short_name": contract_short_name, # De contract_invoice.short_name
+                "name": invoice_dict.get("customer").get("name"),
+                "customer_short_name": invoice_dict.get("customer").get("short_name"),
+                # "customer_name": customer_name, # de name de customer_names
+                "date_invoice": invoice_dict.get("date_invoice"),
+                "folio": invoice_dict.get("folio"),
+                "formatted_folio": invoice_dict.get("invoice_fixed_data").get("formatted_folio", None),
+                "invoice_status": invoice_dict.get("cat_status").get('name'),
+                "iva_cat_taxes_id": invoice_dict.get("iva_cat_taxes_id"),
+                "iva_tax_percentage": invoice_dict.get("iva_cat_taxes").get("tax_percentage"),
+                "iva_amount": invoice_dict.get("iva_amount"),
+                "moneda": invoice_dict.get("moneda").get("short_name"),
+                "month": int(invoice_dict.get('date_invoice').strftime("%m")),
+                "object_status_id": invoice_dict.get("object_status_id"),
+                "observations": invoice_dict.get("observations"),
+                "pais": invoice_dict.get('country').get("name"),
+                "payment_record_id": None,
+                "pdfUrl": None,
+                "region": invoice_dict.get('region').get("name"),
+                "region_id": invoice_dict.get('region').get("cat_region_id"),
+                "subsidiary_id": invoice_dict.get("subsidiary_id"),
+                "subsidiary_name": invoice_dict.get("subsidiary").get("name"),
+                "subtotal": invoice_dict.get("subtotal"),
+                "total": invoice_dict.get("total"),
+                "created_at": invoice_dict.get("created_at", None),
+                "created_by": invoice_dict.get("created_by", None),
+                "updated_at": invoice_dict.get("updated_at", None),
+                "updated_by": invoice_dict.get("updated_by", None),
+            }
+                
+        response = invoice_external_repository.insert(invoice_sync)
+        
+        logger.info(f"Invoice created in external repository", response)
+        
+        return Ok('Invoice created successfully')
+    except Exception as e:
+        logger.error(f"Unexpected error: {str(e)}", exc_info=True, stack_info=True)
+        return Err(f"Unexpected error: {str(e)}")

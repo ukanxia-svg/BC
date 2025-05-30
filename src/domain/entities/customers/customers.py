@@ -10,10 +10,10 @@ from domain.entities.customers.customer_name_regimenfiscal import CustomerNameRe
 from domain.entities.customers.customer_names import CustomerNames
 from domain.utils.constants import SCHEMA_BILLING, TZ
 from domain.entities.customers.shared_customers import SharedCustomers
+from domain.entities.companies.subsidiary import Subsidiaries
 
 if TYPE_CHECKING:
     from domain.entities.invoice.invoices import Invoices
-    from domain.entities.companies.subsidiary import Subsidiaries
     from domain.entities.catalogs.cat_invoices_outer_id import CatInvoicesOuterId
 
 
@@ -62,9 +62,6 @@ class Customers(ModelBase, table=True):
     )
     link_customers: list["Invoices"] = Relationship(
         back_populates="customer"
-    )
-    link_subsidiary: "Subsidiaries" = Relationship(
-        back_populates="link_customers"
     )
     link_shared_customers: list["SharedCustomers"] = Relationship(
         back_populates="link_customers"

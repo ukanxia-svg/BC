@@ -1,3 +1,149 @@
+## 0.161.1 (2025-05-30)
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se corrige el envio correcto de la forma de pago en el dominio de eventos cuyadno se recibe pago de SAP
+
+## 0.161.0 (2025-05-30)
+
+### Feat
+
+- merge develop into feature/external-payments
+- add event to migrate invoices to external payments
+- add customers length validation for customer user type
+- add user customer assign event
+- add event to assign customers to a user
+- add users customers relation get event
+- add external users stats and add full_name to listing query
+- add list customer event for external payments
+- espacio
+- add list external users event
+- add external status invoice
+- add external status invoice
+- add inv_object_status_id in invoices
+- add payment record and payment record invoice to bc out events
+- add created invoice handler to sync into dynamodb
+- add update payment record and sync into dynamo
+- add events for payment records
+- update protobus version
+- add payment records and payment record invoice models, repositories and create and updat events
+- sync invoice ext int event added
+- adicion de eventos y servicios para sincronizar invoice
+
+### Fix
+
+- merge dev into feature/external-payments
+- formatted folio typo
+- add active and inactive object status ids in customer query
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se corrige en back el nombre de los filtros mal nombrados
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se corrige la parte de la propuesta para la diferencia de montos
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se cambia el dato de short_name del concepto de pago para la actualizacion
+- invoice_balance
+- decimal
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se corrige la parte del mensaje de dominio de eventos de acountin
+- **CU-86dwgrm5p_Paymet-batch-validations@SAMP**: Nuevo metodo para validaciones generales pagos batch
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se agrega cambio para los mensajes de dominio de eventos
+- add pais and region to dynamo payload
+- resolve conflicts
+- remove dynamo keys from dynamo payload
+- solve insert query in dynamo in payment_records
+- fix session manager in payment_record_invoice repository and add payloads for payments ext events
+- prepare data before query resolution in external payments
+- updated action event name
+- updated action event name
+
+## 0.160.5 (2025-05-30)
+
+### Fix
+
+- salida a accounting
+- salida a accounting
+- se aplica impuestos locales y globales
+- se mapea nodo de electronic postmark y body en el xml
+- se mapea nodo de electronic postmark y body en el xml
+- se agrega nodo de retenciones en el header
+- se agrega nodo de relacionar cfdi en el header del xml
+- se agrega nodo addenda en el header del xml
+- se agrega estrategia de importe trasladado
+- se agrega trasladado en el header del xml
+- se crea collection features para activar y desactivar features en diferentes ambientes
+- avances de refactorizacion
+- se agrega la funcion para crear el objeto cfdi_relationship
+- se crea funcion en builder para crear objetos de addendas, contratos, cuenta terceros, plan de vuelo sansa
+- mapeo de cuenta tercero
+- avance refactorizacion
+- se agrega repositorio generico
+- avance de refactorizacion, se agrega estrategias para los calculos de impuestos, builders para los diferentes tipos de facturas
+- se elimina funcion sin utilizar
+
+## 0.160.4 (2025-05-28)
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se agrega el concepto de pago para cuando entra un archivo de sap y se asocia conun cliente de portal de pagos
+
+## 0.160.3 (2025-05-28)
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se corrige problema al recibir pagos de SAP
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se corrige problema en la propuesta cuando se selecciona un criterio de apliacacion
+
+## 0.160.2 (2025-05-27)
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se corrige tema de redondeo en las facturas para su propuesta
+
+## 0.160.1 (2025-05-27)
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se corrigen problemas con fechas en 1 a 1 y en la propuesta de 1 a N
+
+## 0.160.0 (2025-05-27)
+
+### Feat
+
+- borrado con checklist
+
+## 0.159.0 (2025-05-27)
+
+### Feat
+
+- activación del cliente
+- Activación de cliente
+
+### Fix
+
+- espacio
+- espacio
+
+## 0.158.7 (2025-05-27)
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se agrega correccion
+
+## 0.158.6 (2025-05-27)
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se corrige problema con forma de pago y concepto de pago
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se agrega correccion en el envio de forma de pago y consulta en cat_concept_payment
+
+## 0.158.5 (2025-05-26)
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se corrige la parte del envio para el concepto de pago y dorma de pago en la carga del excel
+
+## 0.158.4 (2025-05-23)
+
+### Fix
+
+- Validar cuenta predial
+
 ## 0.158.3 (2025-05-23)
 
 ### Refactor

@@ -1,0 +1,263 @@
+import datetime
+import logging
+import time
+import pendulum
+from sqlalchemy import text
+from domain.entities.credit.credit import CfdisRelationship
+from sqlmodel import Session, select, and_, desc
+from uuid_extensions import uuid7
+from domain.utils.status_enums import Generico, StatusClient
+from domain.entities.invoice.electronic_postmark import ElectronicPostmark
+from domain.entities.credit.credit import CreditNote, CreditNoteFixedData
+from domain.strategies.credit_note_strategy import CreditNoteStrategy
+from domain.utils.constants import TZ, ErrorCode
+from domain.utils.data_sanitization_utils import deep_type_to_string
+from domain.utils.query_builder import QueryBuilder, apply_strategies
+from domain.entities.invoice.invoices import Invoices
+from domain.entities.catalogs.cat_series import CatSeries
+from domain.entities.invoice.invoice_fix_data import InvoiceFixData
+from domain.entities.companies.company import Company
+from domain.utils.formatted_folio import set_formatted_folio
+from domain.utils.status_enums import DocumentTypes
+from domain.utils.replace_to_str import replace_to_str
+from domain.repositories.credit.credit import (
+    CreditNoteRepository,
+    CreditNoteFixedDataRepository,
+)
+from domain.repositories.invoice.invoice_repository import (
+    InvoiceRepository,
+    InvoiceFixDataRepository,
+)
+from domain.entities.customers.shared_customers import SharedCustomers
+from domain.utils.constants import Subsidiaries
+
+logger = logging.getLogger(__name__)
+class ElectronicPostmarkRepository:
+    def __init__(self, session: Session) -> None:
+        self.session = session
+    
+    def electronic_postmark_update(self, data: ElectronicPostmark, folio, user, status_container):
+        table = ElectronicPostmark
+        query_builder = QueryBuilder(table)
+        
+        conditions = [(ElectronicPostmark.electronic_postmark_id, data.electronic_postmark_id)]
+        for column, value in conditions:
+            query_builder.add_condition_if_present(column, value)
+        query = query_builder.build()
+
+        result_dict = self.session.exec(query).mappings().one()
+        electronic_postmark_instance = self.session.get(
+            ElectronicPostmark, result_dict["electronic_postmark_id"]
+        )
+
+        if not electronic_postmark_instance:
+            raise Exception(f"{ErrorCode.ERROR_MESSAGE_POSTMARK_STAMPED.value}")
+        
+        postmarket = False
+        if data.uuid_postmark is not None and data.uuid_postmark != '' and data.error is None or data.error == '': 
+            postmarket = True
+        electronic_postmark_instance.uuid_postmark = None if not data.uuid_postmark or data.uuid_postmark == None else str(data.uuid_postmark)
+        electronic_postmark_instance.postmark = "" if not data.postmark or data.postmark == None else str(data.postmark)
+        electronic_postmark_instance.postmark_date ="" if not data.postmark_date or data.postmark_date == None else data.postmark_date
+        electronic_postmark_instance.error = "" if not data.error or data.error == None else str(data.error)
+        electronic_postmark_instance.document_name = str(data.document_name)
+        electronic_postmark_instance.send_date = data.send_date
+        electronic_postmark_instance.last_answer_date = str(data.last_answer_date)
+        electronic_postmark_instance.cat_document_type_id = ("" if not electronic_postmark_instance.cat_document_type_id 
+                                                             or electronic_postmark_instance.cat_document_type_id == '' 
+                                                             else electronic_postmark_instance.cat_document_type_id)
+        electronic_postmark_instance.country = str(data.country)
+        electronic_postmark_instance.operation_type = data.operation_type
+        electronic_postmark_instance.updated_at = pendulum.now(tz=TZ)
+        electronic_postmark_instance.updated_by = user
+        
+        match replace_to_str(electronic_postmark_instance.cat_document_type_id):
+            
+            case DocumentTypes.FACTURA.value:
+                if postmarket is True and folio is not None:
+                    invoice_repository = InvoiceRepository(Invoices, self.session)
+                    invoice_fixed_data_repository = InvoiceFixDataRepository(
+                        InvoiceFixData, self.session
+                    )
+                    
+                    query = invoice_repository.invoice_update_by_postmark(
+                        result_dict["cfdi_id"], folio, user, data.operation_type,
+                        data.last_answer_date
+                    )
+
+                    fixed_datas = (
+                        self.session.exec(query).mappings().all()
+                    )
+
+                    formatted_folios = set_formatted_folio(
+                        fixed_datas, electronic_postmark_instance.cat_document_type_id
+                    )
+                    for data in formatted_folios:
+                        invoice_fixed_data_repository.update_by_postmark(data, user)
+                    
+                    status_container["object_status_id"] = invoice_repository.get_invoice_status(result_dict["cfdi_id"])
+                    
+            case DocumentTypes.NOTA_CREDITO.value:
+                if postmarket is True:
+                    credit_note_repository = CreditNoteRepository(self.session_manager)
+                    credit_note_fixed_repository = CreditNoteFixedDataRepository(
+                        self.session_manager
+                    )
+                    query = credit_note_repository.update_by_postmark(
+                        result_dict["cfdi_id"], data.last_answer_date, folio, user,
+                        data.operation_type
+                    )
+
+                    fixed_datas = (
+                        self.session_manager.session.execute(query).mappings().all()
+                    )
+                    formatted_folios = set_formatted_folio(
+                        fixed_datas, electronic_postmark_instance.cat_document_type_id
+                    )
+
+                    for data in formatted_folios:
+                        credit_note_fixed_repository.update_by_postmark(data)
+                    
+                    status_container["object_status_id"] = credit_note_repository.get_credit_note_status(result_dict["cfdi_id"])
+        
+    def get_postmarked_document(self, electronic_postmark_id):
+        try:
+            table = ElectronicPostmark
+            query_builder = QueryBuilder(table)
+            query_builder.add_select_columns(ElectronicPostmark.cfdi_id, ElectronicPostmark.cat_document_type_id, ElectronicPostmark.uuid_postmark, 
+                                             ElectronicPostmark.error, ElectronicPostmark)
+            query_builder.add_condition_if_present(ElectronicPostmark.electronic_postmark_id, electronic_postmark_id)
+            query = query_builder.build()
+            electronic_postark_results = self.session_manager.session.execute(query).mappings().all()
+
+            for electronic_postmark_data_result in electronic_postark_results:
+                if electronic_postmark_data_result:
+                    cfdi_id = electronic_postmark_data_result['cfdi_id']
+                    cat_document_type_id = electronic_postmark_data_result['cat_document_type_id']
+                    uuid_postmark = electronic_postmark_data_result['uuid_postmark']
+                    error = electronic_postmark_data_result['error']
+
+                    if replace_to_str(uuid_postmark):
+                        match replace_to_str(cat_document_type_id):
+                            case DocumentTypes.FACTURA.value:
+                                table = InvoiceFixData
+                                query_builder = QueryBuilder(table)
+                                query_builder.add_select_columns(InvoiceFixData.formatted_folio, InvoiceFixData)
+                                query_builder.add_condition_if_present(InvoiceFixData.invoice_id, cfdi_id)
+                                query = query_builder.build()
+                                invoice_formatted_folio = self.session_manager.session.execute(query).mappings().one()
+                                return invoice_formatted_folio, error
+
+                            case DocumentTypes.NOTA_CREDITO.value:
+                                table = CreditNoteFixedData
+                                query_builder = QueryBuilder(table)
+                                query_builder.add_select_columns(CreditNoteFixedData.formatted_folio, CreditNoteFixedData)
+                                query_builder.add_condition_if_present(CreditNoteFixedData.credit_note_id, cfdi_id)
+                                query = query_builder.build()
+                                credit_note_formatted_folio = self.session_manager.session.execute(query).mappings().one()
+                                return credit_note_formatted_folio, error
+        except Exception as e:
+            logger.error(f"Failed to get the postmarked document track: {str(e)}") 
+                
+    def get_tracking_folio_next(self):
+        try:
+            result = self.session.exec(
+                text('SELECT nextval(\'"BILLING-COLLECT"."SEQ_ELECTRONIC_POSTMARK"\');')
+            )
+            next_val = result.fetchone()[0]
+            return next_val
+        except Exception as e:
+            logger.error(f"Unexpected error: {str(e)}")
+        return None
+
+    def generate_electronic_postmark_data(self, id, document_type_id, operation_type = "ALTA"):
+        electronic_next_val = self.get_tracking_folio_next()
+        if electronic_next_val is None:
+            raise ValueError("Failed to get the next tracking folio value")
+
+        tracking_folio = int(electronic_next_val)
+        electronic_postmark_id = uuid7()
+
+        data_electronic_postmark = {
+            "electronic_postmark_id": str(electronic_postmark_id),
+            "cfdi_id": str(id),
+            "tracking_folio": str(tracking_folio),
+            "cat_document_type_id": str(document_type_id),
+        }
+
+        electronic_postmark = ElectronicPostmark(
+            electronic_postmark_id=data_electronic_postmark["electronic_postmark_id"],
+            cfdi_id=data_electronic_postmark["cfdi_id"],
+            tracking_folio=data_electronic_postmark["tracking_folio"],
+            cat_document_type_id=data_electronic_postmark["cat_document_type_id"],
+            operation_type=operation_type
+        )
+
+        if(operation_type == "BAJA"):
+            query = select(ElectronicPostmark).where(
+                and_(
+                    ElectronicPostmark.cfdi_id == id,
+                    ElectronicPostmark.operation_type == "ALTA"
+                )
+            )
+            creation_register = self.session_manager.session.exec(query).one()
+            creation_register.object_status_id = Generico.INACTIVO.value
+            electronic_postmark.object_status_id = Generico.ACTIVO.value
+            electronic_postmark.uuid_postmark = creation_register.uuid_postmark
+            electronic_postmark.document_name = creation_register.document_name
+            self.session_manager.session.add(electronic_postmark)
+        elif(operation_type == "REVIVIR"):
+            query = select(ElectronicPostmark).where(
+                and_(
+                    ElectronicPostmark.cfdi_id == id,
+                    ElectronicPostmark.operation_type == "BAJA",
+                    ElectronicPostmark.object_status_id == Generico.ACTIVO.value
+                )
+            )
+            cancellation_register = self.session_manager.session.exec(query).one()
+            cancellation_register.object_status_id = Generico.INACTIVO.value
+            query = select(ElectronicPostmark).where(
+                and_(
+                    ElectronicPostmark.cfdi_id == id,
+                    ElectronicPostmark.operation_type == "ALTA"
+                )
+            )
+            creation_register = self.session_manager.session.exec(query).one()
+            creation_register.object_status_id = Generico.ACTIVO.value
+        else:
+            electronic_postmark.object_status_id = Generico.ACTIVO.value
+            self.session.add(electronic_postmark)
+        # self.session_manager.session.commit()
+
+        return data_electronic_postmark, electronic_next_val
+    
+    def get_cfdi_id_by_tracking_folio(self, folio):
+        return self.session_manager.session.query(ElectronicPostmark).filter(ElectronicPostmark.tracking_folio.in_(folio)).all()
+    
+    def get_tracking_folio_by_cfdi_id(self, cfdi_id):
+        statement = select(ElectronicPostmark.tracking_folio).where(
+            ElectronicPostmark.cfdi_id == cfdi_id).order_by(
+                desc(ElectronicPostmark.tracking_folio))
+        result = self.session_manager.session.exec(statement).first()
+        return result if result else ""
+    
+    def get_customer_from_electronic_postmark(self, id, document_type = None):
+        query = (
+            select(ElectronicPostmark.cfdi_id, SharedCustomers.customer_id)
+            .join(Invoices, Invoices.invoice_id == ElectronicPostmark.cfdi_id)
+            .join(SharedCustomers, 
+                and_(
+                    SharedCustomers.customer_id == Invoices.customer_id,
+                    SharedCustomers.subsidiary_id == Subsidiaries.NACIONAL.value,
+                    SharedCustomers.object_status_id.in_([StatusClient.ACTIVO.value, StatusClient.PROSPECTO.value])
+                )
+            )
+            .where( and_( ElectronicPostmark.uuid_postmark == id, ElectronicPostmark.object_status_id == Generico.ACTIVO.value))
+        )
+
+        if document_type:
+            query = query.where(ElectronicPostmark.cat_document_type_id == document_type)
+
+        result = self.session_manager.session.exec(query).first()
+        
+        return result if result else ""

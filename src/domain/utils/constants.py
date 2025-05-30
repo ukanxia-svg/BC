@@ -27,6 +27,7 @@ class CatDocumentTypes(Enum):
 
 class OkCode(Enum):
     INVOICE_SUCCESS = "Invoice created successfully"
+    CUSTOMER_ACTIVATED_SUCCESS = "The client has been activated successfully"
 
 class ErrorCode(Enum):
     UNEXPECTED_ERROR = "unexpected_error"
@@ -186,3 +187,21 @@ class CatTipoRelacionSat(Enum):
 class RangeTolerance(Enum):
     MIN_AMOUNT_TOLERANCE = Decimal("1.00")
     MAX_AMOUNT_TOLERANCE = Decimal("10000.00")
+
+class RetainedType(Enum):
+    MILLAR = "MILLAR"
+    PORCENTAJE = "PORCENTAJE"
+
+class Features(Enum):
+    FEATURE_FLAG_KEY = "use_refactored_invoice_flow"
+    
+class TaxFlow(Enum):
+    """Flujo del impuesto: se transfiere al cliente o se retiene."""
+    TRANSFERRED = "Trasladado"
+    WITHHELD    = "Retenido"
+
+class FactorType(Enum):
+    """Tipo de factor según catálogo c_TipoFactor del SAT."""
+    RATE    = "Tasa"
+    QUOTA   = "Cuota"
+    EXEMPT  = "Exento"
