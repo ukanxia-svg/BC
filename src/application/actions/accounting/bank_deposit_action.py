@@ -3,6 +3,7 @@ from decimal import Decimal
 import logging
 from result import Err, Ok
 from application.actions.custom_action import register_action
+from application.actions.payments.payments_action import filter_bank_deposit_fields
 from application.events_manager import DOMAIN_EVENTS
 from domain.repositories.customer.customers import CustomerRepository
 from domain.entities.payments.bank_deposit import BankDeposit
@@ -38,6 +39,7 @@ def create_bank_deposit_payment(data, context):
             
             if existing_payments:
                 customer_short_names = {p.customer_short_name for p in existing_payments}
+                cat_concept_payment_id = existing_payments[0].cat_concept_payment_id
 
                 if len(customer_short_names) == 1:
                     customer_short_name = customer_short_names.pop()
@@ -58,6 +60,7 @@ def create_bank_deposit_payment(data, context):
 
                 payment.subtotal_amount = round(subtotal, 2)
                 payment.tax_amount = round(iva_amount, 2)
+                payment.balance = round(Decimal(payment.total_amount), 2)
 
             logger.info(f"bank_deposit: {bank_deposit}")
             repository.deposit_add(bank_deposit)
@@ -68,6 +71,9 @@ def create_bank_deposit_payment(data, context):
             partial_payment_data = {}
             
             if customer_id:
+
+                bank_deposit_dict = filter_bank_deposit_fields(bank_deposit.model_dump(mode="json"))
+
                 partial_payment_data = {
                     "payment": [
                         {
@@ -88,12 +94,19 @@ def create_bank_deposit_payment(data, context):
                             "cat_tax_id": str(payment.cat_tax_id),
                             "customer_id": str(customer_id),
                             "cat_formapago_sat_id": str(payment.cat_formapago_sat_id),
+                            "cat_concept_payment_id": str(cat_concept_payment_id),
                         }
-                    ]
+                    ],
+                    "bank_deposit": bank_deposit_dict
                 }
 
                 logger.info(f"Ejecutando partial_payment_create_in con: {partial_payment_data}")
-                DOMAIN_EVENTS[context["event"]][0]["data"] = partial_payment_data
+                DOMAIN_EVENTS[context["event"]].append(
+                    {
+                        'event': 'billing-collect.partial-payment.created.out',
+                        'data': partial_payment_data
+                    }
+                )
 
         return Ok("payment_created")
     except Exception as e:
