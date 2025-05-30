@@ -1,3 +1,27 @@
+## 0.160.5 (2025-05-30)
+
+### Fix
+
+- salida a accounting
+- salida a accounting
+- se aplica impuestos locales y globales
+- se mapea nodo de electronic postmark y body en el xml
+- se mapea nodo de electronic postmark y body en el xml
+- se agrega nodo de retenciones en el header
+- se agrega nodo de relacionar cfdi en el header del xml
+- se agrega nodo addenda en el header del xml
+- se agrega estrategia de importe trasladado
+- se agrega trasladado en el header del xml
+- se crea collection features para activar y desactivar features en diferentes ambientes
+- avances de refactorizacion
+- se agrega la funcion para crear el objeto cfdi_relationship
+- se crea funcion en builder para crear objetos de addendas, contratos, cuenta terceros, plan de vuelo sansa
+- mapeo de cuenta tercero
+- avance refactorizacion
+- se agrega repositorio generico
+- avance de refactorizacion, se agrega estrategias para los calculos de impuestos, builders para los diferentes tipos de facturas
+- se elimina funcion sin utilizar
+
 ## 0.160.4 (2025-05-28)
 
 ### Fix
