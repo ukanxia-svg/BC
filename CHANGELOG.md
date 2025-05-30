@@ -1,3 +1,16 @@
+## 0.162.0 (2025-05-30)
+
+### Feat
+
+- correcciones y reconocimiento y validacion de pagos parciales
+- Batch payments: aplicacion de pagos parciales
+- aplicacion batch: deteccion y validacion de parcialidades
+
+### Fix
+
+- mejoras en la validacion de pagos parciales
+- Los campos descripcion y gasto financiero son opcionales, pero se validaban
+
 ## 0.161.1 (2025-05-30)
 
 ### Fix
