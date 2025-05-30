@@ -1012,6 +1012,117 @@ class CustomerRepository:
         )
         result = self.session_manager.session.execute(query).scalar()
         return result
+    
+    def searh_customers_for_external_payments(self, search: str, filter: dict, pagination: dict):
+        query = (
+            select(Customers)
+        )
+
+        query = query.where(
+            or_(
+                func.upper(Customers.name).like(f"%{search.upper()}%"),
+                func.upper(Customers.short_name).like(f"%{search.upper()}%"),
+                func.upper(Customers.long_name).like(f"%{search.upper()}%"),
+                func.upper(Customers.rfc).like(f"%{search.upper()}%"),
+            )
+        )
+        
+        if filter.get("subsidiary_id"):
+            query = query.where(Customers.subsidiary_id == filter["subsidiary_id"])
+            
+        if filter.get("object_status_id"):
+            query = query.where(Customers.object_status_id == filter["object_status_id"])
+            
+        if filter.get("object_status_ids"):
+            query = query.where(Customers.object_status_id.in_(filter["object_status_ids"]))
+
+        if pagination.get("max_rows"):
+            query = query.limit(pagination["max_rows"])
+            
+        if pagination.get("field_order"):
+            field_order = pagination["field_order"]
+            order = pagination.get("order", "asc")
+            col = getattr(Customers, field_order, None)
+            if col:
+                if order == "asc":
+                    query = query.order_by(col.asc())
+                else:
+                    query = query.order_by(col.desc())
+
+        if pagination.get("page"):
+            page = pagination["page"]
+            max_rows = pagination["max_rows"]
+            offset = (page - 1) * max_rows
+            query = query.offset(offset)            
+
+        rows = self.session_manager.session.exec(query).all()
+        return [r.to_dict() for r in rows]
+    
+    def get_customer_count(self, search: str, filter: dict):
+        query = (
+            select(func.count(Customers.customer_id))
+        )
+
+        if filter.get("subsidiary_id"):
+            query = query.where(Customers.subsidiary_id == filter["subsidiary_id"])
+            
+        if filter.get("object_status_id"):
+            query = query.where(Customers.object_status_id == filter["object_status_id"])
+            
+        if filter.get("object_status_ids"):
+            query = query.where(Customers.object_status_id.in_(filter["object_status_ids"]))
+
+        if search:
+            query = query.where(
+                or_(
+                    func.upper(Customers.name).like(f"%{search.upper()}%"),
+                    func.upper(Customers.short_name).like(f"%{search.upper()}%"),
+                    func.upper(Customers.long_name).like(f"%{search.upper()}%"),
+                    func.upper(Customers.rfc).like(f"%{search.upper()}%"),
+                )
+            )
+        
+        result = self.session_manager.session.exec(query).one()
+                
+        return result
+    
+    def get_customer_stats(self, filter: dict):
+        query = (
+            select(
+                Customers.object_status_id,
+                func.count(Customers.customer_id).label("count"),
+                func.sum(func.count(Customers.customer_id))
+                    .over().label("total")
+            )
+        )
+        
+        if filter.get("search"):
+            search = filter.get("search")
+            query = query.where(
+                or_(
+                    func.upper(Customers.name).like(f"%{search.upper()}%"),
+                    func.upper(Customers.short_name).like(f"%{search.upper()}%"),
+                    func.upper(Customers.long_name).like(f"%{search.upper()}%"),
+                    func.upper(Customers.rfc).like(f"%{search.upper()}%"),
+                )
+            )
+            
+        query = (
+            query.where(Customers.object_status_id.in_(filter["object_status_ids"]))
+            .group_by(Customers.object_status_id)
+        )
+
+        results = self.session_manager.session.exec(query).all()
+        
+        return [
+            {
+                "object_status_id": row.object_status_id,
+                "count": row.count,
+                "total": row.total
+            }
+            for row in results
+        ]
+
 
 class CustomerNameRepository:
     def __init__(self, session_manager) -> None:

@@ -21,9 +21,9 @@ def deep_type_to_string(data, replace=""):
     elif isinstance(data, (datetime, date, time)):
         return str(data)
     elif isinstance(data, Decimal):
-        return float(data)  # Convert Decimal to float for JSON compatibility
+        return str(data)  # Convert Decimal to float for JSON compatibility
     elif isinstance(data, (int, float)):
-        return data  # No conversion for int and float
+        return str(data)  # No conversion for int and float
 
     # Handle SQLModel objects by converting them to a dictionary
     elif isinstance(data, SQLModel):

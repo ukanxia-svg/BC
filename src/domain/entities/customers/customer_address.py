@@ -5,7 +5,10 @@ from typing import TYPE_CHECKING, List
 from domain.utils.constants import SCHEMA_BILLING
 
 if TYPE_CHECKING:
-    from src.domain.entities.customers.customer_names import CustomerNames
+    from domain.entities.invoice.invoice_fix_data import InvoiceFixData
+    from domain.entities.customers.customer_names import CustomerNames
+    from domain.entities.catalogs.cat_countries import CatCountries
+    from domain.entities.catalogs.cat_regions import CatRegions
 
 
 class CustomerAddress(ModelBase, table=True):
@@ -16,7 +19,7 @@ class CustomerAddress(ModelBase, table=True):
     customer_name_id: uuid.UUID = Field(
         default=None, foreign_key=f"{SCHEMA_BILLING}.customer_names.customer_name_id"
     )
-    cat_region_id: uuid.UUID = Field(default=None)
+    cat_region_id: uuid.UUID = Field(default=None, foreign_key=f"{SCHEMA_BILLING}.cat_regions.cat_region_id")
     cat_country_id: uuid.UUID = Field(default=None, foreign_key=f"{SCHEMA_BILLING}.cat_countries.cat_country_id")
     cat_state_id: uuid.UUID = Field(default=None, foreign_key=f"{SCHEMA_BILLING}.cat_states.cat_state_id")
     cat_city_id: uuid.UUID = Field(default=None, foreign_key=f"{SCHEMA_BILLING}.cat_cities.cat_city_id")
@@ -39,3 +42,18 @@ class CustomerAddress(ModelBase, table=True):
     customer_name_data_customer_address: List["CustomerNames"] = Relationship(
         back_populates="link_customer_address"
     )
+    
+    link_customer_address: List["InvoiceFixData"] = Relationship(
+        back_populates="customer_address"
+    )
+    
+    link_country: "CatCountries" = Relationship(
+        back_populates="link_customer_address",
+        sa_relationship_kwargs={"foreign_keys":"[CustomerAddress.cat_country_id]"}
+    )
+
+    link_region: "CatRegions" = Relationship(
+        back_populates="link_customer_address",
+        sa_relationship_kwargs={"foreign_keys":"[CustomerAddress.cat_region_id]"}
+    )
+

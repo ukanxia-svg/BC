@@ -1,7 +1,6 @@
 from typing import List, Optional
 from pydantic import BaseModel
-from sqlmodel import Field, Relationship
-from ..base_entity import ModelBase
+from sqlmodel import Field
 
 
 class Traslado(BaseModel):
