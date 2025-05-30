@@ -1,13 +1,13 @@
 # from fastapi import Query
 from decimal import Decimal
 from math import ceil
-from sqlmodel import alias
+from sqlmodel import alias, update
 from sqlalchemy.orm import aliased
 from typing import List
 from venv import logger
 from result import Ok, Err
 import uuid
-from sqlmodel import extract, or_, select, func, text, asc, desc, and_
+from sqlmodel import extract, or_, select, func, text, asc, desc, and_, update
 from domain.entities.catalogs.cat_formapago_sat import CatFormaPagoSat
 from domain.entities.catalogs.cat_moneda_sat import CatMonedaSat
 from domain.entities.catalogs.cat_status import CatStatus
@@ -764,6 +764,7 @@ class PaymentRepository:
             Payment.description,
             Payment.bank_account,
             Payment.bank_link,
+            Payment.bank_deposit_id,
             Payment.cat_formapago_sat_id,
             CatFormaPagoSat.long_name.label("cat_formapago_sat_name"),
             Payment.cat_banking_institution_id,
@@ -994,7 +995,22 @@ class PaymentRepository:
         payment.balance = balance
         self.session.add(payment)
         self.session.flush()
+        
+    def update_external_payment_record(self, payment_id: str, data: dict):
+        try:
+            query = update(Payment).where(Payment.payment_id == payment_id).values(**data)
+            payment = self.session.exec(query).one()
+            self.session.add(payment)
+            self.session.flush()
+        except Exception as e:
+            logger.error(f"Error at update_external_payment_record: {str(e)}")
+            raise e
 
+    def sync_external_payment(self, payment_id, data):
+        query = update(PaymentInvoice).where(PaymentInvoice.payment_id == payment_id).values(**data)
+        result = self.session.exec(query)
+
+        return result
 
 class PaymentBankDepositRepository:
 
@@ -2265,8 +2281,8 @@ class IdentifiedPaymentsRepository:
             formapago_rows = self.session.execute(formapago_query).all()
             formapago_map = {short_name: cat_formapago_sat_id for short_name, cat_formapago_sat_id in formapago_rows}
 
-            concept_payment_query = select(ConceptPayment.description, ConceptPayment.cat_concept_payment_id).where(
-                ConceptPayment.description.in_(concept_payment_descriptions)
+            concept_payment_query = select(ConceptPayment.short_name, ConceptPayment.cat_concept_payment_id).where(
+                ConceptPayment.short_name.in_(concept_payment_descriptions)
             )
             concept_payment_rows = self.session.execute(concept_payment_query).all()
             concept_payment_map = {description: cat_concept_payment_id for description, cat_concept_payment_id in concept_payment_rows}
@@ -2310,7 +2326,6 @@ class IdentifiedPaymentsRepository:
                     cat_concept_payment = identified_payment.get("cat_concept_payment")
                     if cat_concept_payment:
                         payment.cat_concept_payment_id = concept_payment_map.get(cat_concept_payment)
-
                     self.session.add(payment)
                     
     def exist_payment_in_identified_payments(self, session, payment):
@@ -2402,10 +2417,6 @@ class IdentifiedPaymentsRepository:
             invoice_subquery = invoice_subquery.where(Invoice.company_id.in_(company_ids))
         if customers_ids:
             invoice_subquery = invoice_subquery.where(Invoice.customer_id.in_(customers_ids))
-        if fecha_inicial:
-            invoice_subquery = invoice_subquery.where(Invoice.date_invoice >= fecha_inicial)
-        if fecha_final:
-            invoice_subquery = invoice_subquery.where(Invoice.date_invoice <= fecha_final)
 
         invoice_alias = aliased(invoice_subquery.subquery(), name="inv")
 

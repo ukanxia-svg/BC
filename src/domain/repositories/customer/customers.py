@@ -28,8 +28,11 @@ from sqlmodel import func, or_, select, and_, text, column, cast, String, case
 from typing import List, Optional
 from sqlalchemy.orm import selectinload
 from sqlalchemy.orm.exc import NoResultFound
-from domain.utils.constants import Subsidiaries, MAX_ROWS, SCHEMA_BILLING
+from domain.entities.invoice.invoice_fix_data import InvoiceFixData
+from domain.entities.invoice.invoices import Invoices
+from domain.utils.constants import TZ, Subsidiaries, MAX_ROWS, SCHEMA_BILLING
 from domain.utils.status_enums import CustomerAddressStatus, StatusClient, Generico, StatusCustomerNames
+import pendulum
 
 import logging
 logger = logging.getLogger(__name__)
@@ -1011,7 +1014,127 @@ class CustomerRepository:
         )
         result = self.session_manager.session.execute(query).scalar()
         return result
+            
+    def searh_customers_for_external_payments(self, search: str, filter: dict, pagination: dict):
+        query = (
+            select(Customers)
+        )
 
+        query = query.where(
+            or_(
+                func.upper(Customers.name).like(f"%{search.upper()}%"),
+                func.upper(Customers.short_name).like(f"%{search.upper()}%"),
+                func.upper(Customers.long_name).like(f"%{search.upper()}%"),
+                func.upper(Customers.rfc).like(f"%{search.upper()}%"),
+            )
+        )
+        
+        if filter.get("subsidiary_id"):
+            query = query.where(Customers.subsidiary_id == filter["subsidiary_id"])
+            
+        if filter.get("object_status_id"):
+            query = query.where(Customers.object_status_id == filter["object_status_id"])
+            
+        if filter.get("object_status_ids"):
+            query = query.where(Customers.object_status_id.in_(filter["object_status_ids"]))
+
+        if pagination.get("max_rows"):
+            query = query.limit(pagination["max_rows"])
+            
+        if pagination.get("field_order"):
+            field_order = pagination["field_order"]
+            order = pagination.get("order", "asc")
+            col = getattr(Customers, field_order, None)
+            if col:
+                if order == "asc":
+                    query = query.order_by(col.asc())
+                else:
+                    query = query.order_by(col.desc())
+
+        if pagination.get("page"):
+            page = pagination["page"]
+            max_rows = pagination["max_rows"]
+            offset = (page - 1) * max_rows
+            query = query.offset(offset)            
+
+        rows = self.session_manager.session.exec(query).all()
+        return [r.to_dict() for r in rows]
+    
+    def get_customer_count(self, search: str, filter: dict):
+        query = (
+            select(func.count(Customers.customer_id))
+        )
+
+        if filter.get("subsidiary_id"):
+            query = query.where(Customers.subsidiary_id == filter["subsidiary_id"])
+            
+        if filter.get("object_status_id"):
+            query = query.where(Customers.object_status_id == filter["object_status_id"])
+            
+        if filter.get("object_status_ids"):
+            query = query.where(Customers.object_status_id.in_(filter["object_status_ids"]))
+
+        if search:
+            query = query.where(
+                or_(
+                    func.upper(Customers.name).like(f"%{search.upper()}%"),
+                    func.upper(Customers.short_name).like(f"%{search.upper()}%"),
+                    func.upper(Customers.long_name).like(f"%{search.upper()}%"),
+                    func.upper(Customers.rfc).like(f"%{search.upper()}%"),
+                )
+            )
+        
+        result = self.session_manager.session.exec(query).one()
+                
+        return result
+    
+    def get_customer_stats(self, filter: dict):
+        query = (
+            select(
+                Customers.object_status_id,
+                func.count(Customers.customer_id).label("count"),
+                func.sum(func.count(Customers.customer_id))
+                    .over().label("total")
+            )
+        )
+        
+        if filter.get("search"):
+            search = filter.get("search")
+            query = query.where(
+                or_(
+                    func.upper(Customers.name).like(f"%{search.upper()}%"),
+                    func.upper(Customers.short_name).like(f"%{search.upper()}%"),
+                    func.upper(Customers.long_name).like(f"%{search.upper()}%"),
+                    func.upper(Customers.rfc).like(f"%{search.upper()}%"),
+                )
+            )
+            
+        query = (
+            query.where(Customers.object_status_id.in_(filter["object_status_ids"]))
+            .group_by(Customers.object_status_id)
+        )
+
+        results = self.session_manager.session.exec(query).all()
+        
+        return [
+            {
+                "object_status_id": row.object_status_id,
+                "count": row.count,
+                "total": row.total
+            }
+            for row in results
+        ]
+
+
+    def get_customer_by_invoice_folio(self, folio: str):
+        query = (
+            select(Invoices.customer_id, Customers.name, Customers.short_name)
+            .join(Customers, Invoices.customer_id == Customers.customer_id)
+            .join(InvoiceFixData, InvoiceFixData.invoice_id == Invoices.invoice_id)
+            .where(InvoiceFixData.formatted_folio == folio)
+        )
+        customer_data = self.session_manager.session.exec(query).one_or_none()
+        return customer_data
 class CustomerNameRepository:
     def __init__(self, session_manager) -> None:
         self.session_manager = session_manager
@@ -1209,3 +1332,17 @@ class SharedCustomerRepository:
         )
         self.session_manager.session.execute(query)
         self.session_manager.session.flush()
+        
+    def update_shared_customers(self, entity_id, shared_customer, email):       
+        query = select(SharedCustomers).where(
+            SharedCustomers.shared_customer_id == entity_id
+        )
+        shared_customers = self.session_manager.session.exec(query).one_or_none()
+        
+        if shared_customers is not None:
+            for key, value in shared_customer.items():
+                if value is not None and value != "" and hasattr(shared_customers, key):
+                    setattr(shared_customers, key, value)
+                    
+            shared_customers.updated_at = pendulum.now(TZ)
+            shared_customers.updated_by = email 
