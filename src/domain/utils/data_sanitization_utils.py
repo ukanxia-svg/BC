@@ -23,7 +23,7 @@ def deep_type_to_string(data, replace=""):
     elif isinstance(data, Decimal):
         return str(data)  # Convert Decimal to float for JSON compatibility
     elif isinstance(data, (int, float)):
-        return str(data)  # No conversion for int and float
+        return data  # No conversion for int and float
 
     # Handle SQLModel objects by converting them to a dictionary
     elif isinstance(data, SQLModel):
