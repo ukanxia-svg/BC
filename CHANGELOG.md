@@ -1,3 +1,10 @@
+## 0.162.4 (2025-06-02)
+
+### Fix
+
+- correccion de tipo de datos en la salida
+- correccion de tipo de datos en la salida
+
 ## 0.162.3 (2025-05-31)
 
 ### Fix
