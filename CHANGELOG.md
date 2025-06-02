@@ -1,3 +1,10 @@
+## 0.162.6 (2025-06-02)
+
+### Fix
+
+- correccion de monto por aplicar
+- correcciones para pagos parciales
+
 ## 0.162.5 (2025-06-02)
 
 ### Fix
