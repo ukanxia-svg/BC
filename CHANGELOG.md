@@ -1,3 +1,9 @@
+## 0.162.3 (2025-05-31)
+
+### Fix
+
+- se quita casteo en float e int
+
 ## 0.162.2 (2025-05-30)
 
 ### Fix
