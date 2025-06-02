@@ -16,4 +16,4 @@ class LocalWithheldTaxStrategy(ITaxStrategy):
             importe = Decimal(context.subtotal)
             tasa = Decimal(context.local_tax_fee or 0)
             impuesto = (importe * tasa / Decimal("100")).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
-            context.local_tax_withheld = impuesto
+            context.local_tax_withheld = str(impuesto or "")

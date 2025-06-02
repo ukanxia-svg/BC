@@ -858,7 +858,7 @@ def create_data_set_send(
         if IS_PYTEST:
             insert_xml_into_mongo(xml_data)
         
-        return Ok(electronic_next_val)
+        return electronic_next_val
 
     except Exception as e:
         logger.info(f"request_id: {context['request_id']} - sending response: {deep_type_to_string(data)}")
@@ -1463,64 +1463,3 @@ def check_postmark_out(data, context):
         }
         response = document_cancellation(json, context)
         return response
-
-@register_action("billing-collect.invoice.created")
-def invoice_created(data, context):
-    try:    
-        with SessionManager() as session_manager:    
-            invoices = data.get("invoice", [])
-            invoice_repository = InvoiceRepository(Invoices, session_manager)
-                    
-            invoice_dict = invoice_repository.get_invoice_sync_data(invoices[0].get("invoice_id"))
-            
-            invoice_external_repository = InvoiceExternalRepository()
-                        
-            invoice_sync = {
-                "event": "billing-collect.invoice.created",
-                "invoice_id": invoice_dict.get("invoice_id"),
-                "customer_id": invoice_dict.get("customer_id"),
-                "date_invoiceid": f"{invoice_dict.get('date_invoice')}-{invoice_dict.get('invoice_id')}",
-                "balance": invoice_dict.get("balance"),
-                "cat_country_id": invoice_dict.get('customer_address').get("cat_country_id"),
-                "cat_moneda_sat_id": invoice_dict.get("cat_moneda_sat_id"),
-                "company_id": invoice_dict.get("company_id"),
-                "company_name": invoice_dict.get("company").get("name"),
-                # "contract_id": None, # De contract_invoice.contract_id
-                # "contract_short_name": contract_short_name, # De contract_invoice.short_name
-                "name": invoice_dict.get("customer").get("name"),
-                "customer_short_name": invoice_dict.get("customer").get("short_name"),
-                # "customer_name": customer_name, # de name de customer_names
-                "date_invoice": invoice_dict.get("date_invoice"),
-                "folio": invoice_dict.get("folio"),
-                "formatted_folio": invoice_dict.get("invoice_fixed_data").get("formatted_folio", None),
-                "invoice_status": invoice_dict.get("cat_status").get('name'),
-                "iva_cat_taxes_id": invoice_dict.get("iva_cat_taxes_id"),
-                "iva_tax_percentage": invoice_dict.get("iva_cat_taxes").get("tax_percentage"),
-                "iva_amount": invoice_dict.get("iva_amount"),
-                "moneda": invoice_dict.get("moneda").get("short_name"),
-                "month": int(invoice_dict.get('date_invoice').strftime("%m")),
-                "object_status_id": invoice_dict.get("object_status_id"),
-                "observations": invoice_dict.get("observations"),
-                "pais": invoice_dict.get('country').get("name"),
-                "payment_record_id": None,
-                "pdfUrl": None,
-                "region": invoice_dict.get('region').get("name"),
-                "region_id": invoice_dict.get('region').get("cat_region_id"),
-                "subsidiary_id": invoice_dict.get("subsidiary_id"),
-                "subsidiary_name": invoice_dict.get("subsidiary").get("name"),
-                "subtotal": invoice_dict.get("subtotal"),
-                "total": invoice_dict.get("total"),
-                "created_at": invoice_dict.get("created_at", None),
-                "created_by": invoice_dict.get("created_by", None),
-                "updated_at": invoice_dict.get("updated_at", None),
-                "updated_by": invoice_dict.get("updated_by", None),
-            }
-                
-        response = invoice_external_repository.insert(invoice_sync)
-        
-        logger.info(f"Invoice created in external repository", response)
-        
-        return Ok('Invoice created successfully')
-    except Exception as e:
-        logger.error(f"Unexpected error: {str(e)}", exc_info=True, stack_info=True)
-        return Err(f"Unexpected error: {str(e)}")

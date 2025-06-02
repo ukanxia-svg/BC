@@ -20,4 +20,4 @@ class IVAStrategy(ITaxStrategy):
         # Base conforme al Anexo 20: (Importe - Descuento) + IEPS trasladado
         base = (Decimal(context.taxable_base) + Decimal(context.ieps_amount)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
         iva = base * Decimal(context.iva_tax_number)
-        context.iva_amount = iva.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+        context.iva_amount = str(iva.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP))
