@@ -1,6 +1,4 @@
-import json
 import logging
-import pprint
 
 from result import Err, Ok
 
@@ -72,9 +70,6 @@ def migrate_invoices_to_external_payments(data, context):
                 for attempt in range(1, 4):
                     try:
                         invoice_external_repository.insert(invoice_sync)
-                        print("Inserted invoice sync:")
-                        pprint.pprint(invoice_sync)
-                        print("------------------------")
                         break
                     except Exception as err:
                         logger.error(f"Attempt {attempt} failed for invoice {invoice_sync.get('invoice_id')}: {err}")

@@ -1,3 +1,41 @@
+## 0.162.6 (2025-06-02)
+
+### Fix
+
+- correccion de monto por aplicar
+- correcciones para pagos parciales
+
+## 0.162.5 (2025-06-02)
+
+### Fix
+
+- se corrige la respuesta para mandar ok
+
+## 0.162.4 (2025-06-02)
+
+### Fix
+
+- correccion de tipo de datos en la salida
+- correccion de tipo de datos en la salida
+
+## 0.162.3 (2025-05-31)
+
+### Fix
+
+- se quita casteo en float e int
+
+## 0.162.2 (2025-05-30)
+
+### Fix
+
+- remove logs to generate new version
+
+## 0.162.1 (2025-05-30)
+
+### Fix
+
+- remove invoice created handler to avoid dynamodb errors by the moment
+
 ## 0.162.0 (2025-05-30)
 
 ### Feat

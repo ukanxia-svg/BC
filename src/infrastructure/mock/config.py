@@ -30,5 +30,5 @@ BUILD_FLOW_CONFIG = {
 }
 
 DEFAULT_FEATURES = [
-    {"name": Features.FEATURE_FLAG_KEY.value, "enabled": True},
+    {"name": Features.FEATURE_FLAG_KEY.value, "enabled": False},
 ]

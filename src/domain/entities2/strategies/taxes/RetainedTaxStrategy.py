@@ -11,4 +11,4 @@ class RetainedTaxStrategy(ITaxStrategy):
         type = context.type_retained        # p. ej. "MILLAR" o "PORCENTAJE"
         base  = context.subtotal             # subtotal de la factura
 
-        context.amount_retained = RetainedTaxCalculator.calculate(amt, type, base)
+        context.amount_retained = str(RetainedTaxCalculator.calculate(amt, type, base))
