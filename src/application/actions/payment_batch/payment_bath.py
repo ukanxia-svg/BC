@@ -140,12 +140,12 @@ def payment_batch_validate(data, context):
             result_payment["name"] = customer_info[0].get("customer_name")
             result_payment["company_name"] = exist_company.name
             result_invoices = invoices.copy()
-            for invoice in result_invoices:
+            for Index, invoice in enumerate(result_invoices):
                 invoice["customer_name"] = customer_info[0].get("customer_name")
-                invoice["rfc_factura"] = data["payment_invoice"][0]["rfc_factura"]
-                invoice["num_parcialidad"] = data["payment_invoice"][0]["num_parcialidad"]
-                invoice["related_amount"] = data["payment_invoice"][0]["related_amount"]
-                invoice["exchange_rate"] = data["payment_invoice"][0]["exchange_rate"]
+                invoice["rfc_factura"] = data["payment_invoice"][Index]["rfc_factura"]
+                invoice["num_parcialidad"] = data["payment_invoice"][Index]["num_parcialidad"]
+                invoice["related_amount"] = data["payment_invoice"][Index]["related_amount"]
+                invoice["exchange_rate"] = data["payment_invoice"][Index]["exchange_rate"]
             result = {
                 "payment": result_payment,
                 "payment_invoice": result_invoices,
