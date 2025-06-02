@@ -35,6 +35,7 @@ class InvoiceAggregate:
     
     def calculate_invoice_total(self):
         total = sum(Decimal(d.total or "0.00") for d in self.details)
+        self.invoice.balance = str(total.quantize(Decimal("0.01")))
         self.invoice.total = str(total.quantize(Decimal("0.01")))
         
     def calculate_invoice_subtotal(self):

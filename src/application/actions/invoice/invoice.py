@@ -110,7 +110,7 @@ logger = logging.getLogger(__name__)
 def invoice_created(data, context):
     """
     Si la feature 'use_refactored_invoice_flow' está habilitada,
-    llama a invoice_create (tu refactor), sino ejecuta la lógica anterior.
+    llama a invoice_create (refactor), sino ejecuta la lógica anterior.
     """
     with NoSQLSessionManager(SCHEMA_BILLING) as session:
         flag_repo = FeatureFlagRepository(session.db)
