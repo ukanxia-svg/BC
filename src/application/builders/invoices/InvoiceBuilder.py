@@ -150,7 +150,7 @@ class InvoiceBuilder:
             electronic_postmark_id=uuid7(),
             cat_document_type_id=DocumentTypes.FACTURA.value,
             operation_type="ALTA",
-            tracking_folio=tracking_folio,
+            tracking_folio=str(tracking_folio),
             object_status_id=Generico.ACTIVO.value,
             cfdi_id=self.invoice_id,
             created_by=self.email
@@ -174,7 +174,7 @@ class InvoiceBuilder:
         header = map_to_header_xml(self.aggregate)
         header.domicilio_fiscal_receptor = zip_code
         header.id_externo = id_externo
-        header.total_traslados = total_traslados
+        header.total_traslados = str(total_traslados)
         header.fixed_data = fixed_data
         
 		#contruccion de GeneralPublic
