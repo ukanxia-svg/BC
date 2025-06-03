@@ -118,9 +118,9 @@ def invoice_created(data, context):
         use_refactored = useCaseFeature.is_enabled(Features.FEATURE_FLAG_KEY.value)
         
         if use_refactored:
-            return invoice_create(data, context)
+            return Ok(invoice_create(data, context))
         else:
-            return process_invoice_data(data, context)
+            return Ok(process_invoice_data(data, context))
 
 def invoice_create(data, context):
     try:
@@ -129,7 +129,7 @@ def invoice_create(data, context):
             context["session"] = session_manager.session
             # TODO: Mejorar el uso de multiples repositorios
             use_case = CreateInvoiceUseCase(repository_director.get_many(["Invoice", "Contract", "ElectronicPostmark", "CatInvoicesOuterId", "Subsidiary"]))
-            return Ok(use_case.execute(data, context))
+            return use_case.execute(data, context)
     except Exception as e: 
         return Err(str(e))
 

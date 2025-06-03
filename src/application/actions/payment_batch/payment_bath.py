@@ -140,12 +140,12 @@ def payment_batch_validate(data, context):
             result_payment["name"] = customer_info[0].get("customer_name")
             result_payment["company_name"] = exist_company.name
             result_invoices = invoices.copy()
-            for invoice in result_invoices:
+            for Index, invoice in enumerate(result_invoices):
                 invoice["customer_name"] = customer_info[0].get("customer_name")
-                invoice["rfc_factura"] = data["payment_invoice"][0]["rfc_factura"]
-                invoice["num_parcialidad"] = data["payment_invoice"][0]["num_parcialidad"]
-                invoice["related_amount"] = data["payment_invoice"][0]["related_amount"]
-                invoice["exchange_rate"] = data["payment_invoice"][0]["exchange_rate"]
+                invoice["rfc_factura"] = data["payment_invoice"][Index]["rfc_factura"]
+                invoice["num_parcialidad"] = data["payment_invoice"][Index]["num_parcialidad"]
+                invoice["related_amount"] = data["payment_invoice"][Index]["related_amount"]
+                invoice["exchange_rate"] = data["payment_invoice"][Index]["exchange_rate"]
             result = {
                 "payment": result_payment,
                 "payment_invoice": result_invoices,
@@ -313,8 +313,8 @@ def apply_partial_payments (data, partials_data, context):
                 "payment_date": data["payment"]["payment_date"],
                 "total_amount": Decimal(data["payment"]["amount"]),
                 "balance": Decimal(data["payment"]["amount"]),
-                "financial_expense": Decimal(data["payment"]["financial_expense"]),
-                "description": data["payment"]["description"],
+                "financial_expense": Decimal(data["payment"].get("financial_expense", '0')),
+                "description": data["payment"].get("description", ""),
                 "bank_account": data["payment"]["bank_account"],
                 "bank_link": data["payment"]["bank_link"],
                 "cat_moneda_sat_id": moneda[0].cat_moneda_sat_id if moneda else None,
@@ -388,9 +388,7 @@ def apply_partial_payments (data, partials_data, context):
                 
                 payment_data =  payment_repository.get_payment_list(filters)
                 records = payment_data.get("records", [])
-                if records:
-                    exist_payment = records[0]
-                    if exist_payment.bank_deposit_id != bank_deposit_id:
+                if records and records[0].bank_deposit_id != bank_deposit_id:
                         logger.error(f"# El pago con Referencia: {data['payment']['reference']} ya existe")
                         return Err(ErrorMessage.PAYMENT_EXIST.value)
                 else: 
@@ -405,7 +403,7 @@ def apply_partial_payments (data, partials_data, context):
                     '''                
                     new_payment["created_by"] = new_payment["created_by"] = usuario
                     new_payment["created_at"] = new_payment["updated_at"] = pendulum.now(TZ)                
-                    new_payment["concept"] = new_payment["description"] = partial_payment["payment"]["description"]
+                    new_payment["concept"] = new_payment["description"] = partial_payment["payment"].get("description","")
                     new_payment["bank_deposit_date"] = new_payment["payment_date"] = partial_payment["payment"]["payment_date"]
                     new_payment["customer_id"] = customer[0].get("customer_id")
                     new_payment["company_id"] =  company.company_id
@@ -414,7 +412,7 @@ def apply_partial_payments (data, partials_data, context):
                     new_payment["serial_number"] = partial_payment["payment"]["serial_number"]
                     new_payment["total_amount"] = partial_payment["payment"]["amount"]
                     new_payment["reference_bankfeed"] = partial_payment["payment"]["reference"]
-                    new_payment["financial_expense"] = partial_payment["payment"]["financial_expense"]
+                    new_payment["financial_expense"] = partial_payment["payment"].get("financial_expense","0")
                     new_payment["subsidiary_id"] = invoices[0][0].subsidiary_id
                     new_payment["cat_tax_id"] = invoices[0][0].iva_cat_taxes_id
 
