@@ -1,3 +1,9 @@
+## 0.162.12 (2025-06-03)
+
+### Fix
+
+- **CU-86dwgrm5p_Paymet-batch-validations_New@SAMP**: Salida de Evento nuevo pago en Pagos batch / Ajuste subtotales
+
 ## 0.162.11 (2025-06-03)
 
 ### Fix
