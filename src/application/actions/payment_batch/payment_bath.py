@@ -245,7 +245,7 @@ def payment_batch_application(data, context):
                 
                 new_payment["created_by"] = new_payment["created_by"] = context["email"]
                 new_payment["created_at"] = new_payment["updated_at"] = pendulum.now(TZ)                
-                new_payment["concept"] = new_payment["description"] = data["payment"]["description"]
+                new_payment["concept"] = new_payment["description"] = data["payment"].get("description", "")
                 new_payment["bank_deposit_date"] = new_payment["payment_date"] = datetime.strptime(data["payment"]["payment_date"], '%d/%m/%Y').date()
                 new_payment["customer_id"] = customer[0].get("customer_id")
                 new_payment["company_id"] =  company.company_id
@@ -254,7 +254,7 @@ def payment_batch_application(data, context):
                 new_payment["serial_number"] = data["payment"]["serial_number"]
                 new_payment["total_amount"] = data["payment"]["amount"]
                 new_payment["reference_bankfeed"] = data["payment"]["reference"]
-                new_payment["financial_expense"] = data["payment"]["financial_expense"]
+                new_payment["financial_expense"] = data["payment"].get("financial_expense", "")
                 new_payment["subsidiary_id"] = invoices[0][0].subsidiary_id
                 new_payment["cat_tax_id"] = invoices[0][0].iva_cat_taxes_id
 
