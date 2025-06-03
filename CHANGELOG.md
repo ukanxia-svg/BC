@@ -1,3 +1,9 @@
+## 0.162.9 (2025-06-03)
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se agrega validacion para los balance 0 en portal de pagos
+
 ## 0.162.8 (2025-06-03)
 
 ### Fix
