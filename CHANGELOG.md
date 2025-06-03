@@ -1,3 +1,9 @@
+## 0.162.8 (2025-06-03)
+
+### Fix
+
+- **CU-86dwgrm5p_Paymet-batch-validations_New@SAMP**: Ajuste salida Aplciacion pagos batch fechas y monto total a aplicar
+
 ## 0.162.7 (2025-06-02)
 
 ### Fix
