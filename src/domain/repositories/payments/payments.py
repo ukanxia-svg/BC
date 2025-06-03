@@ -2489,7 +2489,13 @@ class IdentifiedPaymentsRepository:
             proposal_query = proposal_query.where(Payment.payment_id == filters.payment_id)
 
         raw_results = self.session.execute(proposal_query).fetchall()
-        valid_results = [row for row in raw_results if row.invoice_id is not None]
+        
+        valid_results = [
+            row for row in raw_results
+            if row.invoice_id is not None and
+            Decimal(str(row.payment_balance or 0)) > 0 and
+            Decimal(str(row.invoice_balance or 0)) > 0
+        ]
 
         if filters.amount_init is not None and filters.amount_end is not None:
             amount_init = Decimal(str(filters.amount_init))
@@ -2500,14 +2506,14 @@ class IdentifiedPaymentsRepository:
                     row for row in valid_results
                     if row.moneda_short_name == row.moneda_invoice_short_name and
                     amount_init <= abs(
-                        Decimal(str(row.payment_amount or 0)) - Decimal(str(row.invoice_amount or 0))
+                        Decimal(str(row.payment_balance or 0)) - Decimal(str(row.invoice_balance or 0))
                     ) <= amount_end
                 ]
             else:
                 valid_results = [
                     row for row in valid_results
                     if row.moneda_short_name == row.moneda_invoice_short_name and
-                    Decimal(str(row.payment_amount or 0)) == Decimal(str(row.invoice_amount or 0))
+                    Decimal(str(row.payment_balance or 0)) == Decimal(str(row.invoice_balance or 0))
                 ]
 
         return valid_results
