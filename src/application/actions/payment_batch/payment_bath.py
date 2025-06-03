@@ -104,7 +104,7 @@ def payment_batch_validate(data, context):
             customer_error, customer_info = validate_customer(customer_data, session_manager)
             if customer_error:
                 logger.error(f"# Error en la validación del cliente {customer_error}")
-                _error.append(customer_error)
+                _error.append('CUSTOMER_NOT_EXIST')
                 return Err(str(_error))
             
             for item_invoice in data.get("payment_invoice"):
@@ -188,8 +188,8 @@ def payment_batch_application(data, context):
             customer_data = {"short_name": data["payment"]["client_name"], "rfc": data["payment"]["rfc_customer"]}
             error, customer = validate_customer(customer_data, session_manager)
             if error:
-                logger.error(f"# Error del cliente: {e}")
-                return Err(e)
+                logger.error(f"# Error del cliente: {error}")
+                return Err("CUSTOMER_NOT_EXIST")
             
             company = validate_company(data["payment_invoice"][0]["rfc_factura"], session_manager)
             if isinstance(company, str):
