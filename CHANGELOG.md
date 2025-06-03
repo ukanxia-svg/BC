@@ -1,3 +1,15 @@
+## 0.162.11 (2025-06-03)
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se agrega el cambio para agregar el balance a los nuevos pagos de SAP
+
+## 0.162.10 (2025-06-03)
+
+### Fix
+
+- correccion en descripcion y gasto financiero, son totalmento opcionales
+
 ## 0.162.9 (2025-06-03)
 
 ### Fix
