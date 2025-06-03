@@ -1856,11 +1856,14 @@ class InvoiceBalanceRepository:
                          Invoices.customer_id,
                          Invoices.subsidiary_id,
                          Invoices.iva_cat_taxes_id,
-                         Invoices.cat_moneda_sat_id)
+                         Invoices.cat_moneda_sat_id,
+                         CatMonedaSat.c_moneda
+                         )
             .join(InvoiceFixData, InvoiceFixData.invoice_id == Invoices.invoice_id)
             .join(Company, Company.company_id == Invoices.company_id)
             .join(ContractsInvoice, ContractsInvoice.invoice_id == Invoices.invoice_id, isouter=True)
             .join(Contract, Contract.contract_id == ContractsInvoice.contract_id, isouter=True)
+            .join(CatMonedaSat, Invoices.cat_moneda_sat_id == CatMonedaSat.cat_moneda_sat_id)
             .where(and_(InvoiceFixData.formatted_folio == filters.get("folio"), 
                         Invoices.customer_id == filters.get("customer_id")))
             )

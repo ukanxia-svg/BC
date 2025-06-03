@@ -28,6 +28,8 @@ from sqlmodel import func, or_, select, and_, text, column, cast, String, case
 from typing import List, Optional
 from sqlalchemy.orm import selectinload
 from sqlalchemy.orm.exc import NoResultFound
+from domain.entities.invoice.invoice_fix_data import InvoiceFixData
+from domain.entities.invoice.invoices import Invoices
 from domain.utils.constants import TZ, Subsidiaries, MAX_ROWS, SCHEMA_BILLING
 from domain.utils.status_enums import CustomerAddressStatus, StatusClient, Generico, StatusCustomerNames
 import pendulum
@@ -1012,7 +1014,7 @@ class CustomerRepository:
         )
         result = self.session_manager.session.execute(query).scalar()
         return result
-    
+            
     def searh_customers_for_external_payments(self, search: str, filter: dict, pagination: dict):
         query = (
             select(Customers)
@@ -1124,6 +1126,15 @@ class CustomerRepository:
         ]
 
 
+    def get_customer_by_invoice_folio(self, folio: str):
+        query = (
+            select(Invoices.customer_id, Customers.name, Customers.short_name)
+            .join(Customers, Invoices.customer_id == Customers.customer_id)
+            .join(InvoiceFixData, InvoiceFixData.invoice_id == Invoices.invoice_id)
+            .where(InvoiceFixData.formatted_folio == folio)
+        )
+        customer_data = self.session_manager.session.exec(query).one_or_none()
+        return customer_data
 class CustomerNameRepository:
     def __init__(self, session_manager) -> None:
         self.session_manager = session_manager

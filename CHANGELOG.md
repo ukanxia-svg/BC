@@ -1,3 +1,72 @@
+## 0.162.8 (2025-06-03)
+
+### Fix
+
+- **CU-86dwgrm5p_Paymet-batch-validations_New@SAMP**: Ajuste salida Aplciacion pagos batch fechas y monto total a aplicar
+
+## 0.162.7 (2025-06-02)
+
+### Fix
+
+- Obtener RFC de razon social
+
+## 0.162.6 (2025-06-02)
+
+### Fix
+
+- correccion de monto por aplicar
+- correcciones para pagos parciales
+
+## 0.162.5 (2025-06-02)
+
+### Fix
+
+- se corrige la respuesta para mandar ok
+
+## 0.162.4 (2025-06-02)
+
+### Fix
+
+- correccion de tipo de datos en la salida
+- correccion de tipo de datos en la salida
+
+## 0.162.3 (2025-05-31)
+
+### Fix
+
+- se quita casteo en float e int
+
+## 0.162.2 (2025-05-30)
+
+### Fix
+
+- remove logs to generate new version
+
+## 0.162.1 (2025-05-30)
+
+### Fix
+
+- remove invoice created handler to avoid dynamodb errors by the moment
+
+## 0.162.0 (2025-05-30)
+
+### Feat
+
+- correcciones y reconocimiento y validacion de pagos parciales
+- Batch payments: aplicacion de pagos parciales
+- aplicacion batch: deteccion y validacion de parcialidades
+
+### Fix
+
+- mejoras en la validacion de pagos parciales
+- Los campos descripcion y gasto financiero son opcionales, pero se validaban
+
+## 0.161.1 (2025-05-30)
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se corrige el envio correcto de la forma de pago en el dominio de eventos cuyadno se recibe pago de SAP
+
 ## 0.161.0 (2025-05-30)
 
 ### Feat
