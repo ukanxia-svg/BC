@@ -243,13 +243,10 @@ def payment_batch_application(data, context):
                     logger.error(f"# Errores en datos del Pago: {new_payment}")
                     return Err(str(new_payment))
                 
-                '''       
-                    subsidiary_id: Optional[uuid.UUID] = Field(default=None) se obtiene de la factura
-                '''                
                 new_payment["created_by"] = new_payment["created_by"] = context["email"]
                 new_payment["created_at"] = new_payment["updated_at"] = pendulum.now(TZ)                
                 new_payment["concept"] = new_payment["description"] = data["payment"]["description"]
-                new_payment["bank_deposit_date"] = new_payment["payment_date"] = data["payment"]["payment_date"]
+                new_payment["bank_deposit_date"] = new_payment["payment_date"] = datetime.strptime(data["payment"]["payment_date"], '%d/%m/%Y').date()
                 new_payment["customer_id"] = customer[0].get("customer_id")
                 new_payment["company_id"] =  company.company_id
                 new_payment["bank_account"] = data["payment"]["bank_account"]
@@ -699,19 +696,21 @@ def fill_data_relationship(data_fill):
     try:
         logger.info(f"# Inicia armado de Json Aplicación de Pago-Factura")
         invoices_list = []
-
+        total_related = 0
         related_lookup = {item["formatted_folio"]: item for item in data_fill.get("invoice_related", [])}
 
         for item in data_fill.get("invoices"):
             folio = item[0].formatted_folio
-            related_item = related_lookup.get(folio, {})
+            related_item = related_lookup.get(folio, {})            
+
+            total_related += Decimal(related_item.get("related_amount")) 
 
             invoices_list.append({
                 "invoice_id": str(item[0].invoice_id),
                 "amount_relate_invoice": related_item.get("related_amount"),
                 "exchange_rate": related_item.get("exchange_rate"),
                 "tax_id": str(item[0].iva_cat_taxes_id),
-                "payment_invoice_id": str(uuid7()), 
+                "payment_invoice_id": str(uuid7())
             })
 
         new_data_relationship = {
@@ -724,8 +723,8 @@ def fill_data_relationship(data_fill):
             "payments_list": [
                 {
                     "payment_id": str(data_fill.get("payments").payment_id),
-                    "payment_date":  datetime.strptime(data_fill.get("payments").payment_date, '%d/%m/%Y').strftime('%Y-%m-%d'),
-                    "amount_relate_payment": data_fill.get("payments").total_amount,
+                    "payment_date":  str(data_fill.get("payments").payment_date),#.strftime('%d/%m/%y'),
+                    "amount_relate_payment": str(round(total_related, 2)),
                     "tax_id": str(data_fill.get("payments").cat_tax_id),
                     "financial_expense": data_fill.get("payments").financial_expense,
                     "retention": str(data_fill.get("payments").retention),

@@ -188,9 +188,13 @@ def parse_request_create_payment_invoice(request: dict) -> RequestRPaymentInvoic
         if not valid_amounts:
             return Err(ErrorMessage.NOT_MATCH_MOUNTS_PAYMENTS_INVOICES.name)
 
-    return RequestRPaymentInvoice(
-        **{"exist_exchange_rate": exist_exchange_rate, **request}
-    )
+    try: 
+        result =  RequestRPaymentInvoice(
+            **{"exist_exchange_rate": exist_exchange_rate, **request}
+        )
+        return result
+    except Exception as e:
+        return Err(str(e))
 
 def round_two_decimals(value):
     return Decimal(value).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)

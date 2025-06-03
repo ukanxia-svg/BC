@@ -1712,6 +1712,7 @@ def create_relationship_payment_invoice(payload_data, context, session_manager):
                     return Err(ErrorMessage.PAYMENT_NO_FOUND.value)
 
         except Exception as e:
+            logger.error(f"# Error Aplicación Pago-Factura: {e}")
             relationship_payment_invoice.apply_rollback()
             return Err(f"{e}")
         
