@@ -1,3 +1,9 @@
+## 0.162.10 (2025-06-03)
+
+### Fix
+
+- correccion en descripcion y gasto financiero, son totalmento opcionales
+
 ## 0.162.9 (2025-06-03)
 
 ### Fix
