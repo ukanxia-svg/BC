@@ -47,15 +47,16 @@ def payment_batch_validate(data, context):
             logger.error(f"# Validación de Campos nulos: {_error}")
             return Err(str(_error))
         
-        # context['subsidiary']='019055d0-7a3c-7972-87f3-b52706b4fc67'
+        logger.debug(f"# Validación de Subsidiaria: {context.get('subsidiary')}")
         if  context.get("subsidiary", None) in ['*', None]:
             logger.error(f"# No se encontró la Subsidiaria")
             return Err(str(ErrorMessage.SUBSIDIARY_NOT_FOUND.value))
-        
-        date_applied = validate_date(data.get("record_date", None), "record_date")
-        if date_applied: 
-            logger.error(f"#{datetime}")
-            return Err(str(ErrorMessage.SUBSIDIARY_NOT_FOUND.value))
+                        
+        if data.get("record_date", None): 
+            date_applied = validate_date(data.get("record_date", None), "record_date")
+            if date_applied:
+                logger.error(f"#Error en Fecha de Aplicación {date_applied}")
+                return Err(str(ErrorMessage.SUBSIDIARY_NOT_FOUND.value))
             
         
         '''Se valida que el monto de pago es igual o menor a la suma de los montos relacionados '''
