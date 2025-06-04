@@ -1,3 +1,15 @@
+## 0.162.15 (2025-06-04)
+
+### Fix
+
+- **CU-86dwgrm5p_Paymet-batch-validations_New@SAMP**: Ajuste salida Aplicaicon Pagos Batch
+
+## 0.162.14 (2025-06-04)
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se corrige porblema cuando se tiene la misma informacion en la carga del archivo de excel
+
 ## 0.162.13 (2025-06-04)
 
 ### Fix

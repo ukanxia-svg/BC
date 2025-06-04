@@ -7,7 +7,7 @@ import re
 import pendulum
 from result import Err, Ok
 from application.actions.custom_action import register_action
-from application.actions.payments.payments_action import create_relationship_payment_invoice
+from application.actions.payments.payments_action import create_relationship_payment_invoice, fill_domain_payment, fill_domain_bank_deposit
 from application.events_manager import DOMAIN_EVENTS
 from domain.entities.catalogs.cat_banking_institutions import CatBankingInstitution
 from domain.entities.catalogs.cat_concept_payment import ConceptPayment
@@ -269,13 +269,12 @@ def payment_batch_application(data, context):
                         "invoice_related": data.get("payment_invoice")
                 }                                  
                 new_data = fill_data_relationship(data_fill)
-
                 DOMAIN_EVENTS[context["event"]].append(
                 {
                     "event": "billing-collect.payment.created.out",
                     "data": {
-                        "payment": [replace_to_str(_payment.model_dump())],
-                        "bank_deposit": replace_to_str(_bank_deposit.model_dump())
+                        "payment": [fill_domain_payment(_payment)],
+                        "bank_deposit": fill_domain_bank_deposit(_bank_deposit)
                     },
                 }
             )
@@ -660,8 +659,8 @@ def create_payment(data, session_manager):
 
         _tax_amount = Decimal(payment.total_amount) - Decimal(payment.subtotal_amount)
         payment.tax_amount = round(_tax_amount, 2)
-
         payment_repository.deposit_add(payment)
+        payment.balance = None
 
         return payment, bank_deposit
 
