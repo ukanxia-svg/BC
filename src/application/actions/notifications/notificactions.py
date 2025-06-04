@@ -27,7 +27,6 @@ def notification_configuration_create(data, context):
 @register_action("notifications.configuration.updated")
 def notification_configuration_update(data, context):
     try:
-
         return notification_configuration_action(data, context)
     
     except Exception as e:
@@ -37,7 +36,7 @@ def notification_configuration_update(data, context):
 
 def notification_configuration_action(data, context):
     try:
-
+        email = context["email"]
         notification_config_data = data.get("notification_config", {})
         services_config = notification_config_data.get("services_config", [])
 
@@ -65,32 +64,35 @@ def notification_configuration_action(data, context):
                 exist_notification_config.distribution_list_id = notification_config.distribution_list_id
                 exist_notification_config.template_id = template_id
                 exist_notification_config.account_id = account_id
-                exist_notification_config.updated_by = context["email"]
+                exist_notification_config.updated_by = email
                 exist_notification_config.updated_at = pendulum.DateTime.now(TZ)
                 BaseRepository(NotificationConfig, session).update(exist_notification_config)
             else:
                 notification_config.template_id = template_id
                 notification_config.account_id = account_id
-                notification_config.created_by = notification_config.updated_by = context["email"]
+                notification_config.created_by = notification_config.updated_by = email
                 BaseRepository(NotificationConfig, session).add(notification_config)
 
             notification_template_data = services_config[0]  
             contents = notification_template_data.get("contents", [])
-            if contents:
+            if contents: 
                 for item_template in contents:
-                    template_content = TemplateContent(**item_template)
-                    exist_template_content = BaseRepository(TemplateContent, session).get_by_id(template_content.template_content_id, 'template_content_id')  
-                    if exist_template_content:
-                        exist_template_content.value = template_content.value
-                        exist_template_content.key = template_content.key
-                        exist_template_content.updated_by = context["email"]
-                        exist_template_content.updated_at = pendulum.DateTime.now(TZ)
-                        BaseRepository(TemplateContent, session).update(exist_template_content)
-                    else: 
-                        template_content.template_id = services_config[0].get("template_id")
-                        template_content.created_by = template_content.updated_by = context["email"]
-                        BaseRepository(TemplateContent, session).add(template_content)
-
+                    template_content_id = item_template.get("template_content_id")
+                    exist_template = BaseRepository(TemplateContent, session).get_by_id(template_content_id, 'template_content_id')
+                    if exist_template:
+                        exist_template.template_id = str(template_id or "")
+                        exist_template.key = item_template.get("key")
+                        exist_template.value = item_template.get("value")
+                        exist_template.updated_at = pendulum.now(tz=TZ)
+                        exist_template.updated_by = email
+                    else:
+                        exist_template.template_id = str(template_id or "")
+                        exist_template.key = item_template.get("key")
+                        exist_template.value = item_template.get("value")
+                        exist_template.created_by = email
+                        
+                    BaseRepository(TemplateContent, session).add(exist_template)
+                    
             return Ok(OkMessage.SUCCESSFUL_OPERATION.value)
     
     except Exception as e:
