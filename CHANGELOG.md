@@ -1,3 +1,9 @@
+## 0.162.13 (2025-06-04)
+
+### Fix
+
+- **evento**: para exponer los catalogoa al cliente
+
 ## 0.162.12 (2025-06-03)
 
 ### Fix
