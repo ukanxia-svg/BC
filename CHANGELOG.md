@@ -1,3 +1,9 @@
+## 0.162.16 (2025-06-04)
+
+### Fix
+
+- **CU-86dwgrm5p_Paymet-batch-validations_New@SAMP**: Validacion RFC / fecha aplicaion / version protobus
+
 ## 0.162.15 (2025-06-04)
 
 ### Fix
