@@ -1,3 +1,9 @@
+## 0.162.15 (2025-06-04)
+
+### Fix
+
+- **CU-86dwgrm5p_Paymet-batch-validations_New@SAMP**: Ajuste salida Aplicaicon Pagos Batch
+
 ## 0.162.14 (2025-06-04)
 
 ### Fix
