@@ -1,3 +1,9 @@
+## 0.162.18 (2025-06-04)
+
+### Fix
+
+- **CU-86dwgrm5p_Paymet-batch-validations_New@SAMP**: Exist_invoice con filtro de estación
+
 ## 0.162.17 (2025-06-04)
 
 ### Fix
