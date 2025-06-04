@@ -56,7 +56,7 @@ def payment_batch_validate(data, context):
             date_applied = validate_date(data.get("record_date", None), "record_date")
             if date_applied:
                 logger.error(f"#Error en Fecha de Aplicación {date_applied}")
-                return Err(str(ErrorMessage.SUBSIDIARY_NOT_FOUND.value))
+                return Err(str(date_applied))
             
         
         '''Se valida que el monto de pago es igual o menor a la suma de los montos relacionados '''
@@ -94,7 +94,7 @@ def payment_batch_validate(data, context):
                 filled_partials_data = []
                 filled_partials_data_errs = []
                 for partial_payment in partials_data:
-                    filled_partial_payment = fill_partials_data(partial_payment, session_manager)
+                    filled_partial_payment = fill_partials_data(partial_payment, context.get('subsidiary'), session_manager)
                     if isinstance(filled_partial_payment, str):
                         logger.error(f"# Error en la validación de los pagos parciales: {filled_partials_data}")
                         filled_partials_data_errs.append(filled_partial_payment)
@@ -180,6 +180,19 @@ def payment_batch_application(data, context):
         if basic_validation(data):
             logger.error(f"# Validación de Campos nulos: {_error}")
             return Err(str(_error))
+        
+
+        logger.debug(f"# Validación de Subsidiaria: {context.get('subsidiary')}")
+        if  context.get("subsidiary", None) in ['*', None]:
+            logger.error(f"# No se encontró la Subsidiaria")
+            return Err(str(ErrorMessage.SUBSIDIARY_NOT_FOUND.value))
+
+        logger.debug(f"# Validación de Fecha Aplicación: {data.get("record_date", None)}")      
+        if data.get("record_date", None): 
+            date_applied = validate_date(data.get("record_date", None), "record_date")
+            if date_applied:
+                logger.error(f"#Error en Fecha de Aplicación {date_applied}")
+                return Err(str(date_applied))
 
         '''
         Detección de pagos parciales
@@ -222,6 +235,7 @@ def payment_batch_application(data, context):
                 if (result := exist_invoice_folio(
                     item.get("formatted_folio"),
                     customer[0].get("customer_id"),
+                    context["subsidiary"],
                     session_manager
                 ))
             ]
@@ -351,7 +365,7 @@ def apply_partial_payments (data, partials_data, context):
 
             filled_partials_data_errs = []
             for partial_payment in partials_data:
-                filled_partial_payment = fill_partials_data(partial_payment, session_manager)
+                filled_partial_payment = fill_partials_data(partial_payment, context["subsidiary"], session_manager)
                 if isinstance(filled_partial_payment, str):
                     filled_partials_data_errs.append(filled_partial_payment)
                 else:
@@ -385,6 +399,7 @@ def apply_partial_payments (data, partials_data, context):
                     if (result := exist_invoice_folio(
                         item.get("formatted_folio"),
                         customer[0].get("customer_id"),
+                        context["subsidiary"],
                         session_manager
                     ))
                 ]
@@ -806,7 +821,7 @@ def get_partial_payments(data):
         })
     return resultado
 
-def fill_partials_data(data, session_manager):
+def fill_partials_data(data, subsidiary_id, session_manager):
     logger.info("# obtencion de datos de la base de datos de pagos parciales")
     payment = data.get("payment")
     invoices = data.get("payment_invoice")
@@ -842,7 +857,9 @@ def fill_partials_data(data, session_manager):
         payment["client_name"] = customer_data["client_name"]
         exist_invoice = exist_invoice_folio(
             invoice.get("formatted_folio"),
-            customer_data["customer_id"], session_manager
+            customer_data["customer_id"], 
+            subsidiary_id, 
+            session_manager
         )
         if not exist_invoice:
             logger.error(f"# La factura {invoice.get('formatted_folio')} no existe")
