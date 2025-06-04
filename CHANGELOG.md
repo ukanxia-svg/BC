@@ -1,3 +1,10 @@
+## 0.163.0 (2025-06-04)
+
+### Feat
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se agregan los nuevos cambios para la parte de portal de pagos
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se agregan nuevas validaciones en las notificaciones y en el excel de portal de pagos
+
 ## 0.162.18 (2025-06-04)
 
 ### Fix
