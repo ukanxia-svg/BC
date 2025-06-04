@@ -205,3 +205,18 @@ class FactorType(Enum):
     RATE    = "Tasa"
     QUOTA   = "Cuota"
     EXEMPT  = "Exento"
+
+
+OPERATIONS = {
+    ">": "$gt",
+    "<": "$lt",
+    ">=": "$gte",
+    "<=": "$lte",
+    "=": "$eq",
+    "!=": "$ne"
+}
+
+PAGINATIONS_FIELDS = {
+    "asc":1,
+    "desc": -1
+}

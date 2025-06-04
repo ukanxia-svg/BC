@@ -2222,7 +2222,15 @@ class IdentifiedPaymentsRepository:
             amount_value = identified_payment.get("payment_amount")
             amount_value = float(amount_value.replace(",", "")) if amount_value else 0
 
-            for sap in sap_payments:
+            ordered_sap_payments = sorted(
+                sap_payments,
+                key=lambda sap: sap.customer_id is not None
+            )
+
+            for sap in ordered_sap_payments:
+                if sap.customer_id is not None:
+                    continue
+                
                 sap_reference = (sap.description or "").strip().lower()
                 sap_account_clean = (sap.bank_account or "").strip().lstrip("0")
                 incoming_account_clean = bank_account.lstrip("0")
