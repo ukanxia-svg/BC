@@ -47,6 +47,17 @@ def payment_batch_validate(data, context):
             logger.error(f"# Validación de Campos nulos: {_error}")
             return Err(str(_error))
         
+        # context['subsidiary']='019055d0-7a3c-7972-87f3-b52706b4fc67'
+        if  context.get("subsidiary", None) in ['*', None]:
+            logger.error(f"# No se encontró la Subsidiaria")
+            return Err(str(ErrorMessage.SUBSIDIARY_NOT_FOUND.value))
+        
+        date_applied = validate_date(data.get("record_date", None), "record_date")
+        if date_applied: 
+            logger.error(f"#{datetime}")
+            return Err(str(ErrorMessage.SUBSIDIARY_NOT_FOUND.value))
+            
+        
         '''Se valida que el monto de pago es igual o menor a la suma de los montos relacionados '''
         payment_amount = Decimal(data.get("payment",[{"amount": 0}])["amount"])
 
@@ -98,7 +109,7 @@ def payment_batch_validate(data, context):
                 logger.info(f"# Datos de la parcialidad: {partials_registry}")
                 return Ok({"message": OkMessage.SUCCESSFUL_OPERATION.value, "result": partials_registry})
             '''
-            Termina validacion de pagos parciales
+            Termina validación de pagos parciales
             '''
 
             customer_data = {"short_name": data["payment"]["client_name"], "rfc": data["payment"]["rfc_customer"]}
@@ -112,6 +123,7 @@ def payment_batch_validate(data, context):
             for item_invoice in data.get("payment_invoice"):
                 exist_invoice = exist_invoice_folio(item_invoice.get("formatted_folio"), 
                                                     customer_info[0].get("customer_id"), 
+                                                    context.get("subsidiary"),
                                                     session_manager)
                 
                 if exist_invoice:
@@ -561,6 +573,11 @@ def validate_customer(data, session_manager):
             customer_info = customer_repository.get_customers_with_rfc([str(exist_customer_id)])
             customer = customer_repository.get_customer_by_id(exist_customer_id)
             customer_info[0]["customer_name"] =  customer.name
+                
+            if not data.get('rfc') in customer_info[0]['rfcs']:
+                logger.error(f"# El RFC {data.get('rfc')} no corresponde al cliente {data.get('short_name').upper()}")
+                return (f"El RFC {data.get('rfc')} no corresponde al cliente {data.get('short_name').upper()}"), None
+            
             return None, customer_info
         else:
             logger.error(f'# Cliente no encontrado short_name: {data.get("short_name")}')
@@ -570,12 +587,14 @@ def validate_customer(data, session_manager):
         logger.error(f"# Error al validar el cliente: {e}")
         return e, None
 
-def exist_invoice_folio(folio, customer_id, session_manager):
+def exist_invoice_folio(folio, customer_id, subsidiary_id, session_manager):
     try:
         logger.debug(f"# Validación si existe la factura Folio: {folio}")
         invoice_repository = InvoiceBalanceRepository(session_manager)
 
-        data_invoice = invoice_repository.get_invoice_by_folio_customer({"folio":folio, "customer_id": customer_id})
+        data_invoice = invoice_repository.get_invoice_by_folio_customer(
+            {"folio":folio, "customer_id": customer_id, "subsidiary_id": subsidiary_id}
+            )
 
         if not data_invoice:
             return 
