@@ -7,7 +7,8 @@ import re
 import pendulum
 from result import Err, Ok
 from application.actions.custom_action import register_action
-from application.actions.payments.payments_action import create_relationship_payment_invoice
+from application.actions.payments.payments_action import create_relationship_payment_invoice, fill_domain_payment, fill_domain_bank_deposit
+from application.events_manager import DOMAIN_EVENTS
 from domain.entities.catalogs.cat_banking_institutions import CatBankingInstitution
 from domain.entities.catalogs.cat_concept_payment import ConceptPayment
 from domain.entities.catalogs.cat_formapago_sat import CatFormaPagoSat
@@ -21,8 +22,9 @@ from domain.repositories.catalogs.cat_concept_payment_repository import ConceptP
 from domain.repositories.companies.company import CompanyRepository
 from domain.repositories.customer.customers import CustomerRepository
 from domain.repositories.invoice.invoice_repository import InvoiceBalanceRepository
-from domain.repositories.payments.payments import BankDepositRepository, PaymentRepository
+from domain.repositories.payments.payments import BankDepositRepository, CatTaxesRepository, PaymentRepository
 from domain.utils.constants import TZ, Subsidiaries
+from domain.utils.replace_to_str import replace_to_str
 from domain.utils.response_message import ErrorMessage, OkMessage
 from domain.utils.status_enums import Pagos, PagosCopan
 from infrastructure.session_manager import SessionManager
@@ -140,12 +142,12 @@ def payment_batch_validate(data, context):
             result_payment["name"] = customer_info[0].get("customer_name")
             result_payment["company_name"] = exist_company.name
             result_invoices = invoices.copy()
-            for invoice in result_invoices:
+            for Index, invoice in enumerate(result_invoices):
                 invoice["customer_name"] = customer_info[0].get("customer_name")
-                invoice["rfc_factura"] = data["payment_invoice"][0]["rfc_factura"]
-                invoice["num_parcialidad"] = data["payment_invoice"][0]["num_parcialidad"]
-                invoice["related_amount"] = data["payment_invoice"][0]["related_amount"]
-                invoice["exchange_rate"] = data["payment_invoice"][0]["exchange_rate"]
+                invoice["rfc_factura"] = data["payment_invoice"][Index]["rfc_factura"]
+                invoice["num_parcialidad"] = data["payment_invoice"][Index]["num_parcialidad"]
+                invoice["related_amount"] = data["payment_invoice"][Index]["related_amount"]
+                invoice["exchange_rate"] = data["payment_invoice"][Index]["exchange_rate"]
             result = {
                 "payment": result_payment,
                 "payment_invoice": result_invoices,
@@ -160,7 +162,7 @@ def payment_batch_validate(data, context):
 def payment_batch_application(data, context):
     try:
         logger.info(f"#1. Inicia Aplicación Pagos batch: {data}")
-        bank_deposit_id = ''
+        _bank_deposit = ''
         _error = basic_validation(data)
         if basic_validation(data):
             logger.error(f"# Validación de Campos nulos: {_error}")
@@ -179,8 +181,7 @@ def payment_batch_application(data, context):
 
             payment_repository = PaymentRepository(session_manager.session)
 
-
-            # Validación del Cliente 
+            # Validación del Cliente
             '''
             validar si existe el cliente
             validar si el rfc pertenece al cliente
@@ -190,11 +191,11 @@ def payment_batch_application(data, context):
             if error:
                 logger.error(f"# Error del cliente: {e}")
                 return Err(e)
-            
+
             company = validate_company(data["payment_invoice"][0]["rfc_factura"], session_manager)
             if isinstance(company, str):
                 return Err(ErrorMessage.RFC_INVALID.value)
-            
+
             # Validación de la Factura
             '''
             Existe la factura
@@ -219,7 +220,7 @@ def payment_batch_application(data, context):
                     return Err(invoice_message)
             else: 
                 return Err(ErrorMessage.INVOICE_NO_FOUND.value) 
-                        
+
             # Validación del Pago
             '''
             Existe el Pago
@@ -231,7 +232,7 @@ def payment_batch_application(data, context):
                                     date_init=data["payment"]["payment_date"], 
                                     reference_bankfeed=data["payment"]["reference"],
                                     company_id=company.company_id)
-            
+
             payment_data =  payment_repository.get_payment_list(filters)
             if payment_data.get("records"):
                 logger.error(f"# El pago con Referencia: {data['payment']['reference']} ya existe")
@@ -242,14 +243,11 @@ def payment_batch_application(data, context):
                 if isinstance(new_payment, list):
                     logger.error(f"# Errores en datos del Pago: {new_payment}")
                     return Err(str(new_payment))
-                
-                '''       
-                    subsidiary_id: Optional[uuid.UUID] = Field(default=None) se obtiene de la factura
-                '''                
+
                 new_payment["created_by"] = new_payment["created_by"] = context["email"]
                 new_payment["created_at"] = new_payment["updated_at"] = pendulum.now(TZ)                
-                new_payment["concept"] = new_payment["description"] = data["payment"]["description"]
-                new_payment["bank_deposit_date"] = new_payment["payment_date"] = data["payment"]["payment_date"]
+                new_payment["concept"] = new_payment["description"] = data["payment"].get("description", "")
+                new_payment["bank_deposit_date"] = new_payment["payment_date"] = datetime.strptime(data["payment"]["payment_date"], '%d/%m/%Y').date()
                 new_payment["customer_id"] = customer[0].get("customer_id")
                 new_payment["company_id"] =  company.company_id
                 new_payment["bank_account"] = data["payment"]["bank_account"]
@@ -257,39 +255,48 @@ def payment_batch_application(data, context):
                 new_payment["serial_number"] = data["payment"]["serial_number"]
                 new_payment["total_amount"] = data["payment"]["amount"]
                 new_payment["reference_bankfeed"] = data["payment"]["reference"]
-                new_payment["financial_expense"] = data["payment"]["financial_expense"]
+                new_payment["financial_expense"] = data["payment"].get("financial_expense", "")
                 new_payment["subsidiary_id"] = invoices[0][0].subsidiary_id
                 new_payment["cat_tax_id"] = invoices[0][0].iva_cat_taxes_id
 
-                payment, bank_deposit_id = create_payment(new_payment, session_manager)
-                
+                _payment, _bank_deposit = create_payment(new_payment, session_manager)
+
                 data_fill = {
-                        "payments": payment,
+                        "payments": _payment,
                         "invoices": invoices,
                         "created_by": context.get('email', None),
                         "payment_invoice_relation_date": data["payment"]["payment_date"],
                         "invoice_related": data.get("payment_invoice")
                 }                                  
                 new_data = fill_data_relationship(data_fill)
+                DOMAIN_EVENTS[context["event"]].append(
+                {
+                    "event": "billing-collect.payment.created.out",
+                    "data": {
+                        "payment": [fill_domain_payment(_payment)],
+                        "bank_deposit": fill_domain_bank_deposit(_bank_deposit)
+                    },
+                }
+            )
 
         try:
             session_manager = SessionManager()
             result =  create_relationship_payment_invoice(new_data, context, session_manager) 
 
             if isinstance(result, Err):
-                logger.info(f" Se Elimina el Pago Registrado en la Aplicación Bank_deposit_id: {bank_deposit_id}")
+                logger.info(f" Se Elimina el Pago Registrado en la Aplicación Bank_deposit_id: {str(_bank_deposit.bank_deposit_id)}")
                 repository_payment = BaseRepository(Payment, session_manager.session)
-                repository_payment.delete_by(bank_deposit_id=bank_deposit_id)
+                repository_payment.delete_by(bank_deposit_id=_bank_deposit.bank_deposit_id)
 
                 repository_bank_deposit = BaseRepository(BankDeposit, session_manager.session)
-                repository_bank_deposit.delete_by(bank_deposit_id=bank_deposit_id)
-
+                repository_bank_deposit.delete_by(bank_deposit_id=_bank_deposit.bank_deposit_id)
+            
             return result
-        
+
         except Exception as e:
             logger.error(f"# Error en la Aplicación Pago Factura: {e}") 
             return Err(str(e))
-        
+
     except Exception as e: 
         logger.error(f"# Error en payment_batch_application: {e}")
         return Err(str(e))
@@ -316,8 +323,8 @@ def apply_partial_payments (data, partials_data, context):
                 "payment_date": data["payment"]["payment_date"],
                 "total_amount": Decimal(data["payment"]["amount"]),
                 "balance": Decimal(data["payment"]["amount"]),
-                "financial_expense": Decimal(data["payment"]["financial_expense"]),
-                "description": data["payment"]["description"],
+                "financial_expense": Decimal(data["payment"].get("financial_expense", '0')),
+                "description": data["payment"].get("description", ""),
                 "bank_account": data["payment"]["bank_account"],
                 "bank_link": data["payment"]["bank_link"],
                 "cat_moneda_sat_id": moneda[0].cat_moneda_sat_id if moneda else None,
@@ -391,9 +398,7 @@ def apply_partial_payments (data, partials_data, context):
                 
                 payment_data =  payment_repository.get_payment_list(filters)
                 records = payment_data.get("records", [])
-                if records:
-                    exist_payment = records[0]
-                    if exist_payment.bank_deposit_id != bank_deposit_id:
+                if records and records[0].bank_deposit_id != bank_deposit_id:
                         logger.error(f"# El pago con Referencia: {data['payment']['reference']} ya existe")
                         return Err(ErrorMessage.PAYMENT_EXIST.value)
                 else: 
@@ -408,7 +413,7 @@ def apply_partial_payments (data, partials_data, context):
                     '''                
                     new_payment["created_by"] = new_payment["created_by"] = usuario
                     new_payment["created_at"] = new_payment["updated_at"] = pendulum.now(TZ)                
-                    new_payment["concept"] = new_payment["description"] = partial_payment["payment"]["description"]
+                    new_payment["concept"] = new_payment["description"] = partial_payment["payment"].get("description","")
                     new_payment["bank_deposit_date"] = new_payment["payment_date"] = partial_payment["payment"]["payment_date"]
                     new_payment["customer_id"] = customer[0].get("customer_id")
                     new_payment["company_id"] =  company.company_id
@@ -417,7 +422,7 @@ def apply_partial_payments (data, partials_data, context):
                     new_payment["serial_number"] = partial_payment["payment"]["serial_number"]
                     new_payment["total_amount"] = partial_payment["payment"]["amount"]
                     new_payment["reference_bankfeed"] = partial_payment["payment"]["reference"]
-                    new_payment["financial_expense"] = partial_payment["payment"]["financial_expense"]
+                    new_payment["financial_expense"] = partial_payment["payment"].get("financial_expense","0")
                     new_payment["subsidiary_id"] = invoices[0][0].subsidiary_id
                     new_payment["cat_tax_id"] = invoices[0][0].iva_cat_taxes_id
 
@@ -636,7 +641,8 @@ def create_payment(data, session_manager):
         if(not data.get("is_partial", False)):
             bank_deposit = BankDeposit(**data)
             bank_deposit.object_status_id = PagosCopan.ASOCIADO.value
-            bank_deposit_id = bank_deposit.bank_deposit_id = uuid7()
+            bank_deposit_id = bank_deposit.bank_deposit_id = uuid7()  
+            bank_deposit.exchange_type = '0'          
             payment_repository.deposit_add(bank_deposit)
         else:
             bank_deposit_id = data["bank_deposit_id"]
@@ -644,10 +650,19 @@ def create_payment(data, session_manager):
         payment = Payment(**data)
         payment.object_status_id = PagosCopan.SIN_APLICAR.value
         payment.payment_id = uuid7()
+        payment.retention = '0'
         payment.bank_deposit_id = bank_deposit_id    
-        payment_repository.deposit_add(payment)
 
-        return payment, bank_deposit_id
+        tax = CatTaxesRepository(session_manager).get_cat_taxes(payment.cat_tax_id)
+        _subtotal_amount = Decimal(payment.total_amount) / (1 + Decimal(tax.tax_number))
+        payment.subtotal_amount = round(_subtotal_amount, 2)
+
+        _tax_amount = Decimal(payment.total_amount) - Decimal(payment.subtotal_amount)
+        payment.tax_amount = round(_tax_amount, 2)
+        payment_repository.deposit_add(payment)
+        payment.balance = None
+
+        return payment, bank_deposit
 
     except Exception as e:
         logger.error(f"# Error al crear el Nuevo Pago {e}")
@@ -699,19 +714,21 @@ def fill_data_relationship(data_fill):
     try:
         logger.info(f"# Inicia armado de Json Aplicación de Pago-Factura")
         invoices_list = []
-
+        total_related = 0
         related_lookup = {item["formatted_folio"]: item for item in data_fill.get("invoice_related", [])}
 
         for item in data_fill.get("invoices"):
             folio = item[0].formatted_folio
-            related_item = related_lookup.get(folio, {})
+            related_item = related_lookup.get(folio, {})            
+
+            total_related += Decimal(related_item.get("related_amount")) 
 
             invoices_list.append({
                 "invoice_id": str(item[0].invoice_id),
                 "amount_relate_invoice": related_item.get("related_amount"),
                 "exchange_rate": related_item.get("exchange_rate"),
                 "tax_id": str(item[0].iva_cat_taxes_id),
-                "payment_invoice_id": str(uuid7()), 
+                "payment_invoice_id": str(uuid7())
             })
 
         new_data_relationship = {
@@ -724,8 +741,8 @@ def fill_data_relationship(data_fill):
             "payments_list": [
                 {
                     "payment_id": str(data_fill.get("payments").payment_id),
-                    "payment_date":  datetime.strptime(data_fill.get("payments").payment_date, '%d/%m/%Y').strftime('%Y-%m-%d'),
-                    "amount_relate_payment": data_fill.get("payments").total_amount,
+                    "payment_date":  str(data_fill.get("payments").payment_date),#.strftime('%d/%m/%y'),
+                    "amount_relate_payment": str(round(total_related, 2)),
                     "tax_id": str(data_fill.get("payments").cat_tax_id),
                     "financial_expense": data_fill.get("payments").financial_expense,
                     "retention": str(data_fill.get("payments").retention),

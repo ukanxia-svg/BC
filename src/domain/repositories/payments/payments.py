@@ -2222,7 +2222,15 @@ class IdentifiedPaymentsRepository:
             amount_value = identified_payment.get("payment_amount")
             amount_value = float(amount_value.replace(",", "")) if amount_value else 0
 
-            for sap in sap_payments:
+            ordered_sap_payments = sorted(
+                sap_payments,
+                key=lambda sap: sap.customer_id is not None
+            )
+
+            for sap in ordered_sap_payments:
+                if sap.customer_id is not None:
+                    continue
+                
                 sap_reference = (sap.description or "").strip().lower()
                 sap_account_clean = (sap.bank_account or "").strip().lstrip("0")
                 incoming_account_clean = bank_account.lstrip("0")
@@ -2490,7 +2498,13 @@ class IdentifiedPaymentsRepository:
             proposal_query = proposal_query.where(Payment.payment_id == filters.payment_id)
 
         raw_results = self.session.execute(proposal_query).fetchall()
-        valid_results = [row for row in raw_results if row.invoice_id is not None]
+        
+        valid_results = [
+            row for row in raw_results
+            if row.invoice_id is not None and
+            Decimal(str(row.payment_balance or 0)) > 0 and
+            Decimal(str(row.invoice_balance or 0)) > 0
+        ]
 
         if filters.amount_init is not None and filters.amount_end is not None:
             amount_init = Decimal(str(filters.amount_init))
@@ -2501,14 +2515,14 @@ class IdentifiedPaymentsRepository:
                     row for row in valid_results
                     if row.moneda_short_name == row.moneda_invoice_short_name and
                     amount_init <= abs(
-                        Decimal(str(row.payment_amount or 0)) - Decimal(str(row.invoice_amount or 0))
+                        Decimal(str(row.payment_balance or 0)) - Decimal(str(row.invoice_balance or 0))
                     ) <= amount_end
                 ]
             else:
                 valid_results = [
                     row for row in valid_results
                     if row.moneda_short_name == row.moneda_invoice_short_name and
-                    Decimal(str(row.payment_amount or 0)) == Decimal(str(row.invoice_amount or 0))
+                    Decimal(str(row.payment_balance or 0)) == Decimal(str(row.invoice_balance or 0))
                 ]
 
         return valid_results

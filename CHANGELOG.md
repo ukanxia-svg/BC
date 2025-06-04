@@ -1,3 +1,95 @@
+## 0.162.15 (2025-06-04)
+
+### Fix
+
+- **CU-86dwgrm5p_Paymet-batch-validations_New@SAMP**: Ajuste salida Aplicaicon Pagos Batch
+
+## 0.162.14 (2025-06-04)
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se corrige porblema cuando se tiene la misma informacion en la carga del archivo de excel
+
+## 0.162.13 (2025-06-04)
+
+### Fix
+
+- **evento**: para exponer los catalogoa al cliente
+
+## 0.162.12 (2025-06-03)
+
+### Fix
+
+- **CU-86dwgrm5p_Paymet-batch-validations_New@SAMP**: Salida de Evento nuevo pago en Pagos batch / Ajuste subtotales
+
+## 0.162.11 (2025-06-03)
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se agrega el cambio para agregar el balance a los nuevos pagos de SAP
+
+## 0.162.10 (2025-06-03)
+
+### Fix
+
+- correccion en descripcion y gasto financiero, son totalmento opcionales
+
+## 0.162.9 (2025-06-03)
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se agrega validacion para los balance 0 en portal de pagos
+
+## 0.162.8 (2025-06-03)
+
+### Fix
+
+- **CU-86dwgrm5p_Paymet-batch-validations_New@SAMP**: Ajuste salida Aplciacion pagos batch fechas y monto total a aplicar
+
+## 0.162.7 (2025-06-02)
+
+### Fix
+
+- Obtener RFC de razon social
+
+## 0.162.6 (2025-06-02)
+
+### Fix
+
+- correccion de monto por aplicar
+- correcciones para pagos parciales
+
+## 0.162.5 (2025-06-02)
+
+### Fix
+
+- se corrige la respuesta para mandar ok
+
+## 0.162.4 (2025-06-02)
+
+### Fix
+
+- correccion de tipo de datos en la salida
+- correccion de tipo de datos en la salida
+
+## 0.162.3 (2025-05-31)
+
+### Fix
+
+- se quita casteo en float e int
+
+## 0.162.2 (2025-05-30)
+
+### Fix
+
+- remove logs to generate new version
+
+## 0.162.1 (2025-05-30)
+
+### Fix
+
+- remove invoice created handler to avoid dynamodb errors by the moment
+
 ## 0.162.0 (2025-05-30)
 
 ### Feat
