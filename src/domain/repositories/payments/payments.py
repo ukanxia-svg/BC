@@ -2201,7 +2201,7 @@ class IdentifiedPaymentsRepository:
             self.session.add(identified_payment)
             
     def exist_identified_payment_in_payment_sap(self, identified_payments_list):
-        sap_payments_query = select(Payment).where(Payment.created_by == 'SAP')
+        sap_payments_query = select(Payment).where(Payment.created_by == "SAP")
         sap_payments = self.session.execute(sap_payments_query).scalars().all()
 
         if not sap_payments:
@@ -2210,28 +2210,23 @@ class IdentifiedPaymentsRepository:
         matched = []
 
         for identified_payment in identified_payments_list:
-            bank_account = (identified_payment.get("bank_account") or "").strip()
-            reference_value = (identified_payment.get("reference") or "").strip().lower()
-            payment_date_str = (identified_payment.get("payment_date") or "").strip()
+            raw_bank_account = identified_payment.get("bank_account") or ""
+            raw_reference = identified_payment.get("reference") or ""
+            payment_date_str = identified_payment.get("payment_date") or ""
+
+            bank_account = raw_bank_account.strip().lstrip("0")
+            reference_value = "".join(raw_reference.strip().split()).upper()
 
             try:
-                payment_date = datetime.strptime(payment_date_str, "%Y-%m-%d").date() if payment_date_str else None
+                payment_date = datetime.strptime(payment_date_str, "%m/%d/%Y").date() if payment_date_str else None
             except ValueError:
                 continue
 
             amount_value = identified_payment.get("payment_amount")
             amount_value = float(amount_value.replace(",", "")) if amount_value else 0
 
-            ordered_sap_payments = sorted(
-                sap_payments,
-                key=lambda sap: sap.customer_id is not None
-            )
-
-            for sap in ordered_sap_payments:
-                if sap.customer_id is not None:
-                    continue
-                
-                sap_reference = (sap.description or "").strip().lower()
+            for sap in sap_payments:
+                sap_reference = "".join((sap.description or "").split()).upper()
                 sap_account_clean = (sap.bank_account or "").strip().lstrip("0")
                 incoming_account_clean = bank_account.lstrip("0")
 
@@ -2456,6 +2451,7 @@ class IdentifiedPaymentsRepository:
                 CatMonedaSat.short_name.label("moneda_short_name"),
                 CatBankingInstitution.name.label("banking_institution"),
                 invoice_alias.c.invoice_id,
+                invoice_alias.c.customer_id.label("invoice_customer_id"),
                 invoice_alias.c.folio,
                 invoice_alias.c.date_invoice,
                 invoice_alias.c.invoice_amount,
@@ -2477,11 +2473,7 @@ class IdentifiedPaymentsRepository:
             .join(CatBankingInstitution, Payment.cat_banking_institution_id == CatBankingInstitution.cat_banking_institution_id, isouter=True)
             .join(ObjectStatus, Payment.object_status_id == ObjectStatus.object_status_id)
             .join(CatStatus, ObjectStatus.cat_status_id == CatStatus.cat_status_id)
-            .outerjoin(invoice_alias, and_(
-                invoice_alias.c.customer_id == Payment.customer_id,
-                invoice_alias.c.company_id == Payment.company_id,
-                invoice_alias.c.invoice_tax_id == Payment.cat_tax_id
-            ))
+            .outerjoin(invoice_alias, and_(*join_conditions))
             .where(Payment.object_status_id.in_(PAYMENT_STATUSES))
             .where(Payment.subsidiary_id == SUBSIDIARY_NACIONAL)
         )
@@ -2498,13 +2490,19 @@ class IdentifiedPaymentsRepository:
             proposal_query = proposal_query.where(Payment.payment_id == filters.payment_id)
 
         raw_results = self.session.execute(proposal_query).fetchall()
-        
+
         valid_results = [
             row for row in raw_results
             if row.invoice_id is not None and
             Decimal(str(row.payment_balance or 0)) > 0 and
             Decimal(str(row.invoice_balance or 0)) > 0
         ]
+
+        if company_ids and not customers_ids:
+            valid_results = [
+                row for row in valid_results
+                if row.customer_id == row.invoice_customer_id
+            ]
 
         if filters.amount_init is not None and filters.amount_end is not None:
             amount_init = Decimal(str(filters.amount_init))
@@ -2526,8 +2524,13 @@ class IdentifiedPaymentsRepository:
                 ]
 
         return valid_results
+
     
     def get_complete_payment_invoice_mapping(self, payments_ids, invoices_folios):
+        def order_by_ids_originals(data, key_index, orden_ids):
+            mapa = {str(row[key_index]): row for row in data}
+            return [mapa[str(_id)] for _id in orden_ids if str(_id) in mapa]
+
         query_payments = select(
             Payment.payment_id,
             Payment.customer_id,
@@ -2540,6 +2543,7 @@ class IdentifiedPaymentsRepository:
             Payment.payment_id.in_(payments_ids)
         )
         payments = self.session.execute(query_payments).fetchall()
+        payments = order_by_ids_originals(payments, 0, payments_ids)
 
         query_invoices = select(
             InvoiceFixData.formatted_folio,
@@ -2556,14 +2560,21 @@ class IdentifiedPaymentsRepository:
         )
         invoices = self.session.execute(query_invoices).fetchall()
 
-        payment_customer_id = set(p.customer_id for p in payments)
-        invoice_customer_id = set(i.customer_id for i in invoices)
+        errores = []
+        for p in payments:
+            match_encontrado = any(i.customer_id == p.customer_id for i in invoices)
+            if not match_encontrado:
+                errores.append(str(p.payment_id))
 
-        common_customers = payment_customer_id.intersection(invoice_customer_id)
-        if len(common_customers) != 1:
-            raise ValueError("Los payments e invoices no comparten el mismo customer_id o hay conflicto.")
+        if errores:
+            return {
+                "error": f"Los siguientes payments no tienen invoice con el mismo customer_id: {', '.join(errores)}"
+            }
 
-        customer_id = common_customers.pop()
+        customer_id = payments[0].customer_id if payments else None
+
+        if not customer_id:
+            return {"error": "No se pudo determinar el customer_id desde los payments."}
 
         customer_query = select(
             Customers.name,
@@ -2572,6 +2583,8 @@ class IdentifiedPaymentsRepository:
             Customers.customer_id == customer_id
         )
         customer = self.session.execute(customer_query).fetchone()
+        if not customer:
+            return {"error": "No se encontró información del cliente."}
 
         currency_query = select(
             CatMonedaSat.cat_moneda_sat_id,
@@ -2594,7 +2607,6 @@ class IdentifiedPaymentsRepository:
             PaymentInvoice.invoice_id.in_([i.invoice_id for i in invoices])
         )
         exchange_rates = self.session.execute(exchange_rate_query).fetchall()
-
         exchange_rate_map = {(er.payment_id, er.invoice_id): er.exchange_rate for er in exchange_rates}
 
         relation_query = select(
@@ -2677,7 +2689,7 @@ class IdentifiedPaymentsRepository:
         promissory_notes = self.session.execute(promissory_notes_query).fetchall()
 
         promissory_note_type_ids = {p.promissory_note_type_id for p in promissory_notes}
-        
+
         promissory_note_type_query = select(
             PromissoryNoteType.promissory_note_type_id,
             PromissoryNoteType.name,
@@ -2686,7 +2698,7 @@ class IdentifiedPaymentsRepository:
             PromissoryNoteType.promissory_note_type_id.in_(promissory_note_type_ids)
         )
         promissory_note_types = self.session.execute(promissory_note_type_query).fetchall()
-        
+
         promissory_note_type_map = {
             p.promissory_note_type_id: {
                 "name": p.name,
