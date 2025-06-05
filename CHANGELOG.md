@@ -1,3 +1,60 @@
+## 0.165.1 (2025-06-05)
+
+### Fix
+
+- **CU-86dwgrm5p_Paymet-batch-validations_New@SAMP**: Cambio de Consulta Pago existente
+
+## 0.165.0 (2025-06-05)
+
+### Feat
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se agrega validacion para que pasen correctamente la informacion a accounting
+
+## 0.164.0 (2025-06-05)
+
+### Feat
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se corrige problema con el formato de las fechas
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se corrige problema para agregar los pagos con referencia y cuenta bancaria mal
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se cambia la froma en como se llama el evento para cargar el excel
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se agrega cambio para temas de validacion del excel
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se corrige problema
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se resuelve conflicto con el excel
+
+## 0.163.1 (2025-06-05)
+
+### Fix
+
+- **CU-86dwgrm5p_Paymet-batch-validations_New@SAMP**: Fix fecha relacion pago-factura Pagos Batch
+
+## 0.163.0 (2025-06-04)
+
+### Feat
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se agregan los nuevos cambios para la parte de portal de pagos
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se agregan nuevas validaciones en las notificaciones y en el excel de portal de pagos
+
+## 0.162.18 (2025-06-04)
+
+### Fix
+
+- **CU-86dwgrm5p_Paymet-batch-validations_New@SAMP**: Exist_invoice con filtro de estación
+
+## 0.162.17 (2025-06-04)
+
+### Fix
+
+- **CU-86dwgrm5p_Paymet-batch-validations_New@SAMP**: Ajuste validacion de fecha Aplicada
+
+## 0.162.16 (2025-06-04)
+
+### Fix
+
+- **CU-86dwgrm5p_Paymet-batch-validations_New@SAMP**: Validacion RFC / fecha aplicaion / version protobus
+
 ## 0.162.15 (2025-06-04)
 
 ### Fix

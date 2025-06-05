@@ -1865,7 +1865,9 @@ class InvoiceBalanceRepository:
             .join(Contract, Contract.contract_id == ContractsInvoice.contract_id, isouter=True)
             .join(CatMonedaSat, Invoices.cat_moneda_sat_id == CatMonedaSat.cat_moneda_sat_id)
             .where(and_(InvoiceFixData.formatted_folio == filters.get("folio"), 
-                        Invoices.customer_id == filters.get("customer_id")))
+                        Invoices.customer_id == filters.get("customer_id"), 
+                        Invoices.subsidiary_id == filters.get("subsidiary_id")
+                        ))
             )
                 
         data_invoice = session_manager.exec(query).all()

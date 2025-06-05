@@ -3238,7 +3238,7 @@ def build_html_row(payment, invoice, promissory_by_folio, customer_short_name):
     monto_factura = invoice.get("total_amount", 0)
     fecha_factura = invoice.get("invoice_date", "---")
     
-    monto_relacionado = invoice.get("amount_related", 0)
+    monto_relacionado = invoice.get("amount_total", 0)
     fecha_aplicacion = invoice.get("relation_date", "---")
 
     pagarés = promissory_by_folio.get(folio, [])
