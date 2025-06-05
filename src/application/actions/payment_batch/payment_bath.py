@@ -43,7 +43,7 @@ def payment_batch_validate(data, context):
         logger.debug(f"# Inicia el método de validación de Pagos Batch")
 
         _error = basic_validation(data)
-        if basic_validation(data):
+        if _error:
             logger.error(f"# Validación de Campos nulos: {_error}")
             return Err(str(_error))
         
@@ -171,7 +171,7 @@ def payment_batch_application(data, context):
         _bank_deposit = ''
         date_applied = ''
         _error = basic_validation(data)
-        if basic_validation(data):
+        if _error:
             logger.error(f"# Validación de Campos nulos: {_error}")
             return Err(str(_error))
         
@@ -249,13 +249,12 @@ def payment_batch_application(data, context):
             Existe la Moneda
             Existe la Forma de Pago
             '''
-            filters = FilterBilling(customer_id=customer[0].get("customer_id"), 
-                                    date_init=data["payment"]["payment_date"], 
+            payment_data =  BaseRepository(Payment, session_manager.session).find_by(customer_id=customer[0].get("customer_id"), 
+                                    payment_date=datetime.strptime(data["payment"]["payment_date"], '%d/%m/%Y').date(), 
                                     reference_bankfeed=data["payment"]["reference"],
                                     company_id=company.company_id)
 
-            payment_data =  payment_repository.get_payment_list(filters)
-            if payment_data.get("records"):
+            if payment_data:
                 logger.error(f"# El pago con Referencia: {data['payment']['reference']} ya existe")
                 return Err(ErrorMessage.PAYMENT_EXIST.value)
             else: 

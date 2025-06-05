@@ -65,7 +65,6 @@ def invoices_batch_create(data, context):
                     if row:
                         newUuid = uuid7()
                         try:
-                            row["invoice_batch_id"] = newUuid
                             row["object_status_id"] = object_status_id
                             row["process_type"] = 1 if row.get("cost_center") else 0
                             row["date_batch"] = date_batch
@@ -82,8 +81,7 @@ def invoices_batch_create(data, context):
                         for detail in row.get("batchinvoicedetaildata", []):
                             if detail:
                                 try:
-                                    detail["invoice_batch_detail_id"] = uuid7()
-                                    detail["invoice_batch_id"] = newUuid
+                                    detail["invoice_batch_id"] = row.get("invoice_batch_id")
                                     detail["created_at"] = created_at
                                     detail["created_by"] = created_by
                                     detail["updated_at"] = created_at
