@@ -2228,7 +2228,7 @@ class IdentifiedPaymentsRepository:
             for sap in sap_payments:
                 if sap.customer_id:
                     continue
-                
+
                 sap_reference = "".join((sap.description or "").split()).upper()
                 sap_account_clean = (sap.bank_account or "").strip().lstrip("0")
                 incoming_account_clean = bank_account.lstrip("0")
@@ -2563,6 +2563,27 @@ class IdentifiedPaymentsRepository:
         )
         invoices = self.session.execute(query_invoices).fetchall()
 
+        company_info_query = select(
+            PaymentInvoice.payment_id,
+            PaymentInvoice.invoice_id,
+            InvoiceFixData.short_name.label("company_short_name"),
+            InvoiceFixData.name.label("company_name")
+        ).join(
+            InvoiceFixData, InvoiceFixData.invoice_id == PaymentInvoice.invoice_id
+        ).where(
+            PaymentInvoice.payment_id.in_(payments_ids),
+            PaymentInvoice.invoice_id.in_([i.invoice_id for i in invoices])
+        )
+        company_infos = self.session.execute(company_info_query).fetchall()
+
+        company_map = {
+            (ci.payment_id, ci.invoice_id): {
+                "company_short_name": ci.company_short_name,
+                "company_name": ci.company_name
+            }
+            for ci in company_infos
+        }
+
         errores = []
         for p in payments:
             match_encontrado = any(i.customer_id == p.customer_id for i in invoices)
@@ -2637,6 +2658,8 @@ class IdentifiedPaymentsRepository:
             related_invoice_id = next((i.invoice_id for i in invoices if i.customer_id == p.customer_id), None)
             exchange_rate = exchange_rate_map.get((p.payment_id, related_invoice_id), 1.0)
 
+            company_info = company_map.get((p.payment_id, related_invoice_id), {})
+
             payments_list.append({
                 "payment_id": p.payment_id,
                 "reference_bankfeed": p.reference_bankfeed,
@@ -2644,7 +2667,8 @@ class IdentifiedPaymentsRepository:
                 "subtotal": float(p.subtotal_amount or 0),
                 "total_amount": float(p.total_amount or 0),
                 "payment_date": p.payment_date.strftime("%Y-%m-%d"),
-                "exchange_rate": float(exchange_rate or 1.0)
+                "exchange_rate": float(exchange_rate or 1.0),
+                "company_name": company_info.get("company_short_name", "---")
             })
 
         invoices_list = []
