@@ -2226,6 +2226,9 @@ class IdentifiedPaymentsRepository:
             amount_value = float(amount_value.replace(",", "")) if amount_value else 0
 
             for sap in sap_payments:
+                if sap.customer_id:
+                    continue
+                
                 sap_reference = "".join((sap.description or "").split()).upper()
                 sap_account_clean = (sap.bank_account or "").strip().lstrip("0")
                 incoming_account_clean = bank_account.lstrip("0")
