@@ -2218,7 +2218,7 @@ class IdentifiedPaymentsRepository:
             reference_value = "".join(raw_reference.strip().split()).upper()
 
             try:
-                payment_date = datetime.strptime(payment_date_str, "%Y-%m-%d").date() if payment_date_str else None
+                payment_date = datetime.strptime(payment_date_str, "%m/%d/%Y").date() if payment_date_str else None
             except ValueError:
                 continue
 
