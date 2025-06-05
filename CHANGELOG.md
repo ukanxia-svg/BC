@@ -1,3 +1,16 @@
+## 0.165.3 (2025-06-05)
+
+### Fix
+
+- **CU-86dwgrm5p_Paymet-batch-validations_New@SAMP**: Incides en busqueda de Pagos
+
+## 0.165.2 (2025-06-05)
+
+### Fix
+
+- recibir UUID de batch del front y cambio de protobus
+- correccion folios
+
 ## 0.165.1 (2025-06-05)
 
 ### Fix
