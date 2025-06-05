@@ -1,3 +1,10 @@
+## 0.165.2 (2025-06-05)
+
+### Fix
+
+- recibir UUID de batch del front y cambio de protobus
+- correccion folios
+
 ## 0.165.1 (2025-06-05)
 
 ### Fix
