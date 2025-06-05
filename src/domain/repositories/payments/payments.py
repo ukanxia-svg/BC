@@ -2613,6 +2613,7 @@ class IdentifiedPaymentsRepository:
             PaymentInvoice.payment_id,
             PaymentInvoice.invoice_id,
             PaymentInvoice.amount_related,
+            PaymentInvoice.amount_total,
             PaymentInvoice.payment_invoice_relation_date
         ).where(
             PaymentInvoice.payment_id.in_(payments_ids),
@@ -2622,6 +2623,7 @@ class IdentifiedPaymentsRepository:
         relation_map = {
             (r.payment_id, r.invoice_id): {
                 "amount_related": float(r.amount_related or 0),
+                "amount_total": float(r.amount_total or 0),
                 "relation_date": r.payment_invoice_relation_date.strftime("%Y-%m-%d") if r.payment_invoice_relation_date else "---"
             }
             for r in relations
@@ -2645,8 +2647,10 @@ class IdentifiedPaymentsRepository:
         invoices_list = []
         for i in invoices:
             key = next((k for k in relation_map if k[1] == i.invoice_id), None)
-            amount_related = relation_map.get(key, {}).get("amount_related", 0)
-            relation_date = relation_map.get(key, {}).get("relation_date", "---")
+            relation_info = relation_map.get(key, {})
+            amount_related = relation_info.get("amount_related", 0)
+            amount_total = relation_info.get("amount_total", 0)
+            relation_date = relation_info.get("relation_date", "---")
 
             invoices_list.append({
                 "invoice_id": i.invoice_id,
@@ -2657,6 +2661,7 @@ class IdentifiedPaymentsRepository:
                 "total_amount": float(i.total or 0),
                 "invoice_date": i.date_invoice.strftime("%Y-%m-%d"),
                 "amount_related": amount_related,
+                "amount_total": amount_total,
                 "relation_date": relation_date
             })
 
