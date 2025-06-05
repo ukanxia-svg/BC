@@ -2223,6 +2223,7 @@ class IdentifiedPaymentsRepository:
                 select(Payment)
                 .where(Payment.created_by == 'SAP')
                 .where(Payment.subsidiary_id == SubsidiariesConstants.NACIONAL.value)
+                .where(Payment.description == reference_value)
                 .where(Payment.payment_date == payment_date)
                 .where(Payment.total_amount == amount_value)
             )
@@ -2245,7 +2246,6 @@ class IdentifiedPaymentsRepository:
                     break
 
         return matched
-
 
     def create_relationship_payment_with_customer(self, identified_payments_list):
         if not identified_payments_list:
