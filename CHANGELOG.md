@@ -1,3 +1,9 @@
+## 0.165.3 (2025-06-05)
+
+### Fix
+
+- **CU-86dwgrm5p_Paymet-batch-validations_New@SAMP**: Incides en busqueda de Pagos
+
 ## 0.165.2 (2025-06-05)
 
 ### Fix
