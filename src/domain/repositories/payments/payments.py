@@ -2201,12 +2201,6 @@ class IdentifiedPaymentsRepository:
             self.session.add(identified_payment)
             
     def exist_identified_payment_in_payment_sap(self, identified_payments_list):
-        sap_payments_query = select(Payment).where(Payment.created_by == 'SAP')
-        sap_payments = self.session.execute(sap_payments_query).scalars().all()
-
-        if not sap_payments:
-            return []
-
         matched = []
 
         for identified_payment in identified_payments_list:
@@ -2215,7 +2209,7 @@ class IdentifiedPaymentsRepository:
             payment_date_str = identified_payment.get("payment_date") or ""
 
             bank_account = raw_bank_account.strip().lstrip("0")
-            reference_value = "".join(raw_reference.strip().split()).lower() 
+            reference_value = "".join(raw_reference.strip().split()).lower()
 
             try:
                 payment_date = datetime.strptime(payment_date_str, "%Y-%m-%d").date() if payment_date_str else None
@@ -2225,16 +2219,24 @@ class IdentifiedPaymentsRepository:
             amount_value = identified_payment.get("payment_amount")
             amount_value = float(amount_value.replace(",", "")) if amount_value else 0
 
+            sap_payments_query = (
+                select(Payment)
+                .where(Payment.created_by == 'SAP')
+                .where(Payment.subsidiary_id == SubsidiariesConstants.NACIONAL.value)
+                .where(Payment.payment_date == payment_date)
+                .where(Payment.total_amount == amount_value)
+            )
+
+            sap_payments = self.session.execute(sap_payments_query).scalars().all()
+
             for sap in sap_payments:
-                sap_reference = (sap.description or "").strip().lower()
+                sap_reference = (sap.description or "").strip().lower().replace(" ", "")
                 sap_account_clean = (sap.bank_account or "").strip().lstrip("0")
-                incoming_account_clean = bank_account.lstrip("0")
+                incoming_account_clean = bank_account
 
                 if (
                     sap_account_clean == incoming_account_clean and
-                    sap_reference == reference_value and
-                    sap.payment_date == payment_date and
-                    float(sap.total_amount) == amount_value
+                    sap_reference == reference_value
                 ):
                     matched.append({
                         **identified_payment,
@@ -2243,6 +2245,7 @@ class IdentifiedPaymentsRepository:
                     break
 
         return matched
+
 
     def create_relationship_payment_with_customer(self, identified_payments_list):
         if not identified_payments_list:
