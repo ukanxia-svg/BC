@@ -2668,7 +2668,7 @@ class IdentifiedPaymentsRepository:
                 "total_amount": float(p.total_amount or 0),
                 "payment_date": p.payment_date.strftime("%Y-%m-%d"),
                 "exchange_rate": float(exchange_rate or 1.0),
-                "company_name": company_info.get("company_short_name", "---")
+                "company_name": company_info.get("company_name", "---")
             })
 
         invoices_list = []
