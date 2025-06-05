@@ -79,6 +79,7 @@ def notification_configuration_action(data, context):
                 for item_template in contents:
                     template_content_id = item_template.get("template_content_id")
                     exist_template = BaseRepository(TemplateContent, session).get_by_id(template_content_id, 'template_content_id')
+                    
                     if exist_template:
                         exist_template.template_id = str(template_id or "")
                         exist_template.key = item_template.get("key")
