@@ -1179,6 +1179,10 @@ class CustomerAddressRepository:
     def __init__(self, session_manager) -> None:
         self.session_manager = session_manager
 
+    def customer_address_created_add(self, customer_address: CustomerAddress):
+        self.session_manager.session.add(customer_address)
+        self.session_manager.session.flush()
+        
     def fill_customer_address_name_fields(self, customer_address: CustomerAddress):
         try:
             query = select(CatCountries).where(CatCountries.cat_country_id == customer_address.cat_country_id)
