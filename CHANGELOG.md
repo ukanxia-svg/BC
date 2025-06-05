@@ -1,3 +1,15 @@
+## 0.165.1 (2025-06-05)
+
+### Fix
+
+- **CU-86dwgrm5p_Paymet-batch-validations_New@SAMP**: Cambio de Consulta Pago existente
+
+## 0.165.0 (2025-06-05)
+
+### Feat
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se agrega validacion para que pasen correctamente la informacion a accounting
+
 ## 0.164.0 (2025-06-05)
 
 ### Feat
