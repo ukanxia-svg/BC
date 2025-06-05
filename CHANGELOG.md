@@ -1,3 +1,9 @@
+## 0.165.0 (2025-06-05)
+
+### Feat
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se agrega validacion para que pasen correctamente la informacion a accounting
+
 ## 0.164.0 (2025-06-05)
 
 ### Feat
