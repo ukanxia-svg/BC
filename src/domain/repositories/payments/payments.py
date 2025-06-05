@@ -2210,9 +2210,12 @@ class IdentifiedPaymentsRepository:
         matched = []
 
         for identified_payment in identified_payments_list:
-            bank_account = (identified_payment.get("bank_account") or "").strip()
-            reference_value = (identified_payment.get("reference") or "").strip().lower()
-            payment_date_str = (identified_payment.get("payment_date") or "").strip()
+            raw_bank_account = identified_payment.get("bank_account") or ""
+            raw_reference = identified_payment.get("reference") or ""
+            payment_date_str = identified_payment.get("payment_date") or ""
+
+            bank_account = raw_bank_account.strip().lstrip("0")
+            reference_value = "".join(raw_reference.strip().split()).lower() 
 
             try:
                 payment_date = datetime.strptime(payment_date_str, "%Y-%m-%d").date() if payment_date_str else None
