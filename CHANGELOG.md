@@ -1,3 +1,17 @@
+## 0.164.0 (2025-06-05)
+
+### Feat
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se corrige problema con el formato de las fechas
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se corrige problema para agregar los pagos con referencia y cuenta bancaria mal
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se cambia la froma en como se llama el evento para cargar el excel
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se agrega cambio para temas de validacion del excel
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se corrige problema
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se resuelve conflicto con el excel
+
 ## 0.163.1 (2025-06-05)
 
 ### Fix
