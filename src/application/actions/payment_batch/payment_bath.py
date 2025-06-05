@@ -49,15 +49,8 @@ def payment_batch_validate(data, context):
         
         logger.debug(f"# Validación de Subsidiaria: {context.get('subsidiary')}")
         if  context.get("subsidiary", None) in ['*', None]:
-            logger.error(f"# No se encontró la Subsidiaria")
-            return Err(str(ErrorMessage.SUBSIDIARY_NOT_FOUND.value))
-                        
-        if data.get("record_date", None): 
-            date_applied = validate_date(data.get("record_date", None), "record_date")
-            if date_applied:
-                logger.error(f"#Error en Fecha de Aplicación {date_applied}")
-                return Err(str(date_applied))
-            
+            logger.error(f"# No se encontró la Subsidiaria: {context.get('subsidiary', None)}")
+            return Err(str(ErrorMessage.SUBSIDIARY_NOT_FOUND.value))                                  
         
         '''Se valida que el monto de pago es igual o menor a la suma de los montos relacionados '''
         payment_amount = Decimal(data.get("payment",[{"amount": 0}])["amount"])
@@ -176,6 +169,7 @@ def payment_batch_application(data, context):
     try:
         logger.info(f"#1. Inicia Aplicación Pagos batch: {data}")
         _bank_deposit = ''
+        date_applied = ''
         _error = basic_validation(data)
         if basic_validation(data):
             logger.error(f"# Validación de Campos nulos: {_error}")
@@ -187,7 +181,7 @@ def payment_batch_application(data, context):
             logger.error(f"# No se encontró la Subsidiaria")
             return Err(str(ErrorMessage.SUBSIDIARY_NOT_FOUND.value))
 
-        logger.debug(f"# Validación de Fecha Aplicación: {data.get("record_date", None)}")      
+        logger.debug(f"# Validación de Fecha Aplicación: {data.get('record_date', None)}")      
         if data.get("record_date", None): 
             date_applied = validate_date(data.get("record_date", None), "record_date")
             if date_applied:
@@ -292,7 +286,7 @@ def payment_batch_application(data, context):
                         "payments": _payment,
                         "invoices": invoices,
                         "created_by": context.get('email', None),
-                        "payment_invoice_relation_date": data["payment"]["payment_date"],
+                        "payment_invoice_relation_date": data.get("record_date") if data.get("record_date", None) else data["payment"]["payment_date"],
                         "invoice_related": data.get("payment_invoice")
                 }                                  
                 new_data = fill_data_relationship(data_fill)
