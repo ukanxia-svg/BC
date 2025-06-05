@@ -75,24 +75,21 @@ def notification_configuration_action(data, context):
 
             notification_template_data = services_config[0]  
             contents = notification_template_data.get("contents", [])
-            if contents: 
+            BaseRepository(TemplateContent, session).delete_by(template_id=template_id)
+
+            if contents:
                 for item_template in contents:
-                    template_content_id = item_template.get("template_content_id")
-                    exist_template = BaseRepository(TemplateContent, session).get_by_id(template_content_id, 'template_content_id')
-                    
-                    if exist_template:
-                        exist_template.template_id = str(template_id or "")
-                        exist_template.key = item_template.get("key")
-                        exist_template.value = item_template.get("value")
-                        exist_template.updated_at = pendulum.now(tz=TZ)
-                        exist_template.updated_by = email
-                    else:
-                        exist_template.template_id = str(template_id or "")
-                        exist_template.key = item_template.get("key")
-                        exist_template.value = item_template.get("value")
-                        exist_template.created_by = email
-                        
-                    BaseRepository(TemplateContent, session).add(exist_template)
+                    new_template = TemplateContent(
+                        template_content_id=item_template.get("template_content_id"),
+                        template_id=str(template_id or ""),
+                        key=item_template.get("key"),
+                        value=item_template.get("value"),
+                        created_by=email,
+                        updated_by=email,
+                        created_at=pendulum.now(tz=TZ),
+                        updated_at=pendulum.now(tz=TZ),
+                    )
+                    BaseRepository(TemplateContent, session).add(new_template)
                     
             return Ok(OkMessage.SUCCESSFUL_OPERATION.value)
     
