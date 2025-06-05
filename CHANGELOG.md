@@ -1,3 +1,9 @@
+## 0.163.1 (2025-06-05)
+
+### Fix
+
+- **CU-86dwgrm5p_Paymet-batch-validations_New@SAMP**: Fix fecha relacion pago-factura Pagos Batch
+
 ## 0.163.0 (2025-06-04)
 
 ### Feat
