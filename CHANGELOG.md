@@ -1,3 +1,9 @@
+## 0.165.1 (2025-06-05)
+
+### Fix
+
+- **CU-86dwgrm5p_Paymet-batch-validations_New@SAMP**: Cambio de Consulta Pago existente
+
 ## 0.165.0 (2025-06-05)
 
 ### Feat
