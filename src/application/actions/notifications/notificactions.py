@@ -78,6 +78,7 @@ def notification_configuration_action(data, context):
             BaseRepository(TemplateContent, session).delete_by(template_id=template_id)
 
             if contents:
+                
                 for item_template in contents:
                     new_template = TemplateContent(
                         template_content_id=item_template.get("template_content_id"),
