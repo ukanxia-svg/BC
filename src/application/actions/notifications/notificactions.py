@@ -91,6 +91,7 @@ def notification_configuration_action(data, context):
                         created_at=pendulum.now(tz=TZ),
                         updated_at=pendulum.now(tz=TZ),
                     )
+                    
                     BaseRepository(TemplateContent, session).add(new_template)
                     
             return Ok(OkMessage.SUCCESSFUL_OPERATION.value)
