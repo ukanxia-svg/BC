@@ -1,4 +1,5 @@
 import logging
+from sqlmodel import select
 from uuid_extensions import uuid7
 import pendulum
 from result import Ok, Err
@@ -166,37 +167,34 @@ def get_notification_portal_payments_invoices(session):
         if isinstance(session, SessionManager):
             session = session.session
 
-        notification_event_results = BaseRepository(NotificationEvent, session).search(
-            "billing-collect.notification-identified-payments.create.in", "event"
+        notification_event_results = select(NotificationEvent).where(
+            NotificationEvent.event == "billing-collect.notification-identified-payments.create.in"
         )
+        notification_event_results = session.exec(notification_event_results).all()
 
-        for event in notification_event_results:
-            if event.name != "application_portal_payments_invoices":
-                continue 
+        config = select(NotificationConfig).where(NotificationConfig.config_id == notification_event_results[0].config_id)
+        config = session.exec(config).first()
 
-            config = BaseRepository(NotificationConfig, session).get_by_id(event.config_id, "config_id")
-            if not config:
-                continue
+        template_contents = select(TemplateContent).where(TemplateContent.template_id == config.template_id)
+        template_contents = session.exec(template_contents).all()
 
-            template_contents = BaseRepository(TemplateContent, session).search(config.template_id, "template_id")
+        content_list = []
 
-            content_list = []
-            for template in template_contents:
-                content_list.append({
-                    "notification_content_id": uuid7(),
-                    "template_content_id": template.template_content_id,
-                    "key": template.key
-                })
+        content_list.append({
+            "notification_content_id": uuid7(),
+            "template_content_id": template_contents[0].template_content_id,
+            "key": template_contents[0].key
+        })
 
-            notifications_struct.append({
-                "name": event.name,
-                "notification_id": '',
-                "domain_id": config.domain_id,
-                "distribution_list_id": config.distribution_list_id,
-                "account_id": config.account_id,
-                "template_id": config.template_id,
-                "content": content_list
-            })
+        notifications_struct.append({
+            "name": notification_event_results[0].name,
+            "notification_id": '',
+            "domain_id": str(config.domain_id),
+            "distribution_list_id": str(config.distribution_list_id),
+            "account_id": str(config.account_id),
+            "template_id": str(config.template_id),
+            "content": content_list
+        })
 
         return notifications_struct
 
