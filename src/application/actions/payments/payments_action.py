@@ -3218,9 +3218,6 @@ def generate_payment_invoice_notification(payment_invoice_data, structure, sessi
         new_structure = {'notification_data': replace_to_str(new_structure)}
         logger.debug("Estructura final de notificación preparada correctamente.")
 
-        if event == "billing-collect.notification-identified-payments.create.in":
-            DOMAIN_EVENTS[event] = []
-
         result = send_notification(new_structure, event)
         logger.info(f"Resultado del envío de notificación: {result}")
 
