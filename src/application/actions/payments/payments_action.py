@@ -3278,6 +3278,7 @@ def build_html_row(payment, invoice, promissory_by_folio, customer_short_name):
             html_rows += f"""
             <tr>
                 <td>{customer_short_name}</td>
+                <td>{company_name}</td>
                 <td>{reference}</td>
                 <td>{moneda_payment}</td>
                 <td>{monto:,.2f}</td>
