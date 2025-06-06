@@ -3226,7 +3226,8 @@ def generate_payment_invoice_notification(payment_invoice_data, structure, sessi
         logger.error(traceback.format_exc())
         
 def build_html_row(payment, invoice, promissory_by_folio, customer_short_name):
-    reference = payment.get("reference_bankfeed", "---")
+    reference = payment.get("reference_bankfeed", "---")    
+    company_name = payment.get("company_name", "---")
     moneda_payment = payment.get("moneda_payment", "---")
     monto = payment.get("total_amount", 0)
     fecha_pago = payment.get("payment_date", "---")
@@ -3248,6 +3249,7 @@ def build_html_row(payment, invoice, promissory_by_folio, customer_short_name):
         return f"""
         <tr>
             <td>{customer_short_name}</td>
+            <td>{company_name}</td>
             <td>{reference}</td>
             <td>{moneda_payment}</td>
             <td>{monto:,.2f}</td>
@@ -3308,6 +3310,7 @@ def generate_payment_invoice_table_html(payment_invoice_data):
         <thead>
             <tr>
                 <th>Cliente</th>
+                <th>Razón Social</th>
                 <th>Referencia SAP</th>
                 <th>Moneda</th>
                 <th>Monto</th>

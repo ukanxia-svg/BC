@@ -1,3 +1,27 @@
+## 0.166.2 (2025-06-06)
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se corrige fix de notificaciones
+
+## 0.166.1 (2025-06-06)
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: fix notificaciones
+
+## 0.166.0 (2025-06-06)
+
+### Feat
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se agrega nueva columna en el envio de correo
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se agrega nueva columna a la tabla de notificaciones
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se resuelve problema cuando se tienen mas de 1 registro en SAP con la misma informacion
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se corrige problema para la liberacion de memoria en el envio de notificaciones
+
 ## 0.165.3 (2025-06-05)
 
 ### Fix
