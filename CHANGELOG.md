@@ -1,3 +1,9 @@
+## 0.166.2 (2025-06-06)
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se corrige fix de notificaciones
+
 ## 0.166.1 (2025-06-06)
 
 ### Fix
