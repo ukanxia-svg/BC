@@ -1748,11 +1748,14 @@ class InvoiceBalanceRepository:
         if payment_invoice_related:
 
             for payment_invoice in payment_invoice_related:
+                payment_amount_total = payment_invoice.amount_total or payment_invoice.related_amount or 0
+                exchange_rate = payment_invoice.exchange_rate or 1
+                financial_expense = payment_invoice.financial_expense or 0
 
                 subtotal_relationship = round(
                     (
-                        payment_invoice.amount_total
-                        + payment_invoice.financial_expense
+                        payment_amount_total
+                        + financial_expense
                     ),
                     2,
                 )
@@ -1768,13 +1771,13 @@ class InvoiceBalanceRepository:
                         case "*":
                             subtotal_relationship = round(
                                 subtotal_relationship
-                                / Decimal(payment_invoice.exchange_rate),
+                                / Decimal(exchange_rate),
                                 2,
                             )
                         case "/":
                             subtotal_relationship = round(
                                 subtotal_relationship
-                                * Decimal(payment_invoice.exchange_rate),
+                                * Decimal(exchange_rate),
                                 2,
                             )
                         case _:
