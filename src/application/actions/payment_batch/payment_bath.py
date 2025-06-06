@@ -344,8 +344,8 @@ def apply_partial_payments (data, partials_data, context):
             customer_data = {"short_name": filled_partial_payment["payment"]["client_name"], "rfc": filled_partial_payment["payment"]["rfc_customer"]}
             error, customer = validate_customer(customer_data, session_manager)
             if error:
-                logger.error(f"# Error del cliente: {e}")
-                return Err(e)
+                logger.error(f"# Error del cliente: {error}")
+                return Err(error)
             
             usuario = context["email"]
             company = validate_company(data["payment_invoice"][0]["rfc_factura"], session_manager)
