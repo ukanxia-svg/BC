@@ -1,3 +1,11 @@
+## 0.167.1 (2025-06-07)
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se quita validcion de identified payment
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se corrige fecha en el correo de la fecha contable
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se agrea campo faltante en el correo de pagares
+
 ## 0.167.0 (2025-06-06)
 
 ### Feat
