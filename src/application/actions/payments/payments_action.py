@@ -2973,11 +2973,7 @@ def create_identified_payments(data, context):
                     reference = (payment.get("reference") or "").strip().lower()
                     payment_id = matched_dict.get(reference)
 
-                    if (
-                        payment_id
-                        and payment_id not in already_related_ids
-                        and payment_id not in used_payment_ids
-                    ):
+                    if payment_id and payment_id not in used_payment_ids:
                         payment["payment_id"] = payment_id
                         used_payment_ids.add(payment_id)
 
