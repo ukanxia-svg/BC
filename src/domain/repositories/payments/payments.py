@@ -2638,7 +2638,7 @@ class IdentifiedPaymentsRepository:
             PaymentInvoice.invoice_id,
             PaymentInvoice.amount_related,
             PaymentInvoice.amount_total,
-            PaymentInvoice.payment_date,
+            PaymentInvoice.created_at.label("payment_date"),
             PaymentInvoice.payment_invoice_relation_date
         ).where(
             PaymentInvoice.payment_id.in_(payments_ids),
