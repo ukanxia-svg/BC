@@ -2768,7 +2768,14 @@ class IdentifiedPaymentsRepository:
         return response
 
     def get_related_payment_ids(self):
-        query = select(IdentifiedPayments.payment_id).where(IdentifiedPayments.payment_id.isnot(None))
+        query = (
+            select(IdentifiedPayments.payment_id)
+            .join(Payment, Payment.payment_id == IdentifiedPayments.payment_id)
+            .where(
+                IdentifiedPayments.payment_id.isnot(None),
+                Payment.customer_id.isnot(None)
+            )
+        )
         results = self.session.execute(query).scalars().all()
         return set(str(pid) for pid in results if pid)
     
@@ -2836,3 +2843,17 @@ class IdentifiedPaymentsRepository:
                 self.session.add(identified_payment)
 
         return updated_payments
+    
+    def update_customer_id_for_payment(self, payment_id, customer_id, tax_amount=None, subtotal_amount=None, cat_tax_id=None):
+        payment = self.session.get(Payment, payment_id)
+        if payment:
+            payment.customer_id = customer_id
+            if tax_amount is not None:
+                payment.tax_amount = tax_amount
+            if subtotal_amount is not None:
+                payment.subtotal_amount = subtotal_amount
+            if cat_tax_id is not None:
+                payment.cat_tax_id = cat_tax_id
+            payment.updated_at = datetime.now()
+            self.session.add(payment)
+
