@@ -1,3 +1,14 @@
+## 0.168.0 (2025-06-08)
+
+### Feat
+
+- Aplicacion de parcialidades
+
+### Fix
+
+- regreso de error de  validacion de cliente
+- mejoras en el paso de mensajes de error como respuesta
+
 ## 0.167.2 (2025-06-07)
 
 ### Fix
