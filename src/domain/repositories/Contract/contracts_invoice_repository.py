@@ -7,11 +7,14 @@ from sqlmodel import Session, select, func, extract
 from uuid_extensions import uuid7
 from ..base_repository import BaseRepository
 from domain.utils.constants import ErrorCode
+from domain.utils.status_enums import StatusCustomerNames
 from domain.entities.contracts.contracts_invoice import ContractsInvoice
 
 from domain.repositories.Contract.contract import ContractRepository
 from domain.entities.invoice.invoices import Invoices
 from domain.entities.customers.customers import Customers
+from domain.entities.customers.customer_names import CustomerNames
+from domain.entities.customers.customer_names_integration import CustomerNamesIntegration
 from domain.entities.customers.customers_integration import CustomersIntegration
 from application.actions.invoice.invoice import validate_balance_contract
 from domain.entities.invoice.invoice_fix_data import InvoiceFixData
@@ -65,31 +68,39 @@ class ContractsInvoiceRepository(BaseRepository):
 
         if len(rfc_origin) > 1:
             raise ValueError("Los RFC de las facturas seleccionadas no coinciden")
+        
+        rfc_origin = rfc_origin[0].replace("-", "") if rfc_origin and rfc_origin[0] else None
 
         if accountDestination:
-            destination_field = CustomersIntegration.customer_integration_id
+            destination_field = CustomerNamesIntegration.customer_integration_id
             destination_value = accountDestination
-            destination_table = CustomersIntegration.rfc
-        if clientDestination:
-            destination_field = Customers.customer_id
-            destination_value = clientDestination
-            destination_table = Customers.rfc     
+            destination_table = CustomerNamesIntegration.rfc
+            status = CustomerNamesIntegration.object_status_id
+            rfc_field = CustomerNamesIntegration.rfc
         else:
-            destination_field = Customers.customer_id
-            destination_value = clientSelected
-            destination_table = Customers.rfc
+            status = CustomerNames.object_status_id
+            destination_value = clientDestination or (clientSelected or None)
+            destination_table = CustomerNames.rfc
+            destination_field = CustomerNames.customer_id
+            rfc_field = CustomerNames.rfc
 
         rfc_destination = (
             self.session_manager.session
             .query(destination_table)
-            .filter(destination_field == destination_value)
-            .distinct()
+            .filter(
+                and_(
+                    destination_field == destination_value,
+                    func.replace(rfc_field, "-", "") == rfc_origin,
+                    status == StatusCustomerNames.ACTIVO.value
+                )
+            )
+            .limit(1)
             .scalar()
         )
 
-        rfc_destination = rfc_destination.replace("-", "")
+        rfc_destination = rfc_destination.replace("-", "") if rfc_destination else None
 
-        if rfc_origin[0] != rfc_destination:
+        if rfc_origin != rfc_destination:
             self.session_manager.session.rollback()
             return None
         is_origin_contract = contract_origin != 'sin_contrato'
