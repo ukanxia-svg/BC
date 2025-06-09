@@ -1,3 +1,33 @@
+## 0.168.2 (2025-06-09)
+
+### Fix
+
+- el metod se encuentra funcionando, a la espera de nuevos cambios y validaciones
+
+## 0.168.1 (2025-06-09)
+
+### Fix
+
+- **se-añaden-validaciones**: catalogo vacio
+
+## 0.168.0 (2025-06-08)
+
+### Feat
+
+- Aplicacion de parcialidades
+
+### Fix
+
+- regreso de error de  validacion de cliente
+- mejoras en el paso de mensajes de error como respuesta
+
+## 0.167.2 (2025-06-07)
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se corrige valor en el envio del correo
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se corrige problema de los calores iguales en el excel
+
 ## 0.167.1 (2025-06-07)
 
 ### Fix

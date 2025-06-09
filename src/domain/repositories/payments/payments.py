@@ -2010,7 +2010,7 @@ class RelationshipPaymentInvoiceRepository:
                 Invoice.subtotal,
                 Invoice.iva_amount,
                 Invoice.total,
-                Invoice.iva_amount_withheld.label("retention"),
+                func.coalesce(Invoice.iva_amount_withheld, 0).label("retention"),
             )
             .join(CatTaxes, CatTaxes.cat_tax_id == Invoice.iva_cat_taxes_id)
             .where(Invoice.invoice_id == invoice)
