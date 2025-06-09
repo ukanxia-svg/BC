@@ -1,3 +1,9 @@
+## 0.168.5 (2025-06-09)
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se corige la parte de la insercion del excel
+
 ## 0.168.4 (2025-06-09)
 
 ### Fix
