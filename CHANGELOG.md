@@ -1,3 +1,9 @@
+## 0.168.1 (2025-06-09)
+
+### Fix
+
+- **se-añaden-validaciones**: catalogo vacio
+
 ## 0.168.0 (2025-06-08)
 
 ### Feat

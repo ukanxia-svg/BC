@@ -27,4 +27,7 @@ def get_list_of_catalogs(data, context):
             query.get("fields")
         )
 
+        if response is None:
+            return Err("No data found for the specified catalog")
+
     return Ok(response)
