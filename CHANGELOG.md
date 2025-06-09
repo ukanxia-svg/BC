@@ -1,3 +1,9 @@
+## 0.168.2 (2025-06-09)
+
+### Fix
+
+- el metod se encuentra funcionando, a la espera de nuevos cambios y validaciones
+
 ## 0.168.1 (2025-06-09)
 
 ### Fix
