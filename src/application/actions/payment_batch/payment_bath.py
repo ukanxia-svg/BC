@@ -324,62 +324,61 @@ def apply_partial_payments (data, partials_data, context):
         with SessionManager() as session_manager:
             filled_partials_data = []
             filled_partials_data_errs = []
-            for item in partials_data:
-                filled_partial_payment = fill_partials_data(item, context["subsidiary"], session_manager)
-                if isinstance(filled_partial_payment, str):
-                    filled_partials_data_errs.append(filled_partial_payment)
-                else:
-                    logger.info(f"# Datos de la parcialidad: {filled_partial_payment}")
-                    filled_partials_data.append(filled_partial_payment)
-                if filled_partials_data_errs:
-                    logger.error(f"# Error en la validación de los pagos parciales: {filled_partials_data_errs}")
-                    return Err(str(filled_partials_data_errs))
-            
-
+            # pago padre
             # Validación del Cliente 
             '''
             validar si existe el cliente
             validar si el rfc pertenece al cliente
             '''
-            customer_data = {"short_name": filled_partial_payment["payment"]["client_name"], "rfc": filled_partial_payment["payment"]["rfc_customer"]}
+            customer_data = {"short_name": data["payment"]["client_name"], "rfc": data["payment"]["rfc_customer"]}
             error, customer = validate_customer(customer_data, session_manager)
-            if error:
-                logger.error(f"# Error del cliente: {error}")
-                return Err(error)
             
             usuario = context["email"]
             company = validate_company(data["payment_invoice"][0]["rfc_factura"], session_manager)
             moneda =  BaseRepository(CatMonedaSat, session_manager.session).find_by(short_name=data["payment"]["moneda"])
             forma_pago =  BaseRepository(CatFormaPagoSat, session_manager.session).find_by(short_name=data["payment"]["formapago"])
             concepto_pago = BaseRepository(ConceptPayment, session_manager.session).find_by(short_name=data["payment"]["concept_name"])
+            if error:
+                logger.error(f"# Error del cliente: {error}")
+                return Err(error)
+            for item in partials_data:
+                filled_partial_payment = fill_partials_data(item, context["subsidiary"], session_manager)
+                if isinstance(filled_partial_payment, str):
+                    filled_partials_data_errs.append(filled_partial_payment)
+                else:
+                    # Validación de la Factura
+                    '''
+                    Existe la factura
+                    Parcialidad No
+                        La factura es el mismo Cliente
+                    Parcialidad Si
+                        Validar si el Cliente comparte el RFC 
+                    '''
+                    invoices = [
+                        result for filled_item in filled_partial_payment.get("payment_invoice", [])
+                        if (result := exist_invoice_folio(
+                            filled_item["formatted_folio"],
+                            filled_partial_payment['payment']["customer_id"],
+                            context["subsidiary"],
+                            session_manager
+                        ))
+                    ]
+                    if len(invoices) == len(filled_partial_payment["payment_invoice"]):
+                        ''' Validamos que las facturas pertenezcan al mismo cliente y compañia'''
+                        invoice_message = validate_invoice(invoices, company.society, filled_partial_payment['payment']["customer_id"])
+                        if invoice_message:
+                            logger.error(f"# Error al validar las facturas: {invoice_message}")
+                            return Err(invoice_message)
+                    else: 
+                        return Err(ErrorMessage.INVOICE_NO_FOUND.value)
 
-            # Validación de la Factura
-            '''
-            Existe la factura
-            Parcialidad No
-                La factura es el mismo Cliente
-            Parcialidad Si
-                Validar si el Cliente comparte el RFC 
-            '''
-            invoices = [
-                result for item in filled_partial_payment.get("payment_invoice", [])
-                if (result := exist_invoice_folio(
-                    item.get("formatted_folio"),
-                    customer[0].get("customer_id"),
-                    context["subsidiary"],
-                    session_manager
-                ))
-            ]
-            if len(invoices) == len(filled_partial_payment["payment_invoice"]):
-                ''' Validamos que las facturas pertenezcan al mismo cliente y compañia'''
-                invoice_message = validate_invoice(invoices, company.society, customer[0].get("customer_id"))
-                if invoice_message:
-                    logger.error(f"# Error al validar las facturas: {invoice_message}")
-                    return Err(invoice_message)
-            else: 
-                return Err(ErrorMessage.INVOICE_NO_FOUND.value) 
-                        
-            cat_tax_id = invoices[0][0].iva_cat_taxes_id
+                    logger.info(f"# Datos de la parcialidad: {filled_partial_payment}")
+                    filled_partials_data.append({'data': filled_partial_payment, 'validated_invoices': invoices})
+                if filled_partials_data_errs:
+                    logger.error(f"# Error en la validación de los pagos parciales: {filled_partials_data_errs}")
+                    return Err(str(filled_partials_data_errs))
+
+            cat_tax_id = filled_partials_data[0]["validated_invoices"][0][0].iva_cat_taxes_id
 
             parent_payment = {
                 "created_by": usuario,
@@ -407,7 +406,9 @@ def apply_partial_payments (data, partials_data, context):
             payment.object_status_id = PagosCopan.CANCELADO.value
             bank_deposit_id = bank_deposit.bank_deposit_id
 
-            for item in filled_partials_data:                
+            for item in filled_partials_data:
+                filled_partial_payment = item['data']
+                invoices = item['validated_invoices']
             
                 '''Se genera las validaciones y objetos para el nuevo pago'''
                 new_payment = validate_payment(filled_partial_payment["payment"], session_manager)
@@ -420,16 +421,16 @@ def apply_partial_payments (data, partials_data, context):
                 '''                
                 new_payment["created_by"] = new_payment["created_by"] = usuario
                 new_payment["created_at"] = new_payment["updated_at"] = pendulum.now(TZ)                
-                new_payment["concept"] = new_payment["description"] = item["payment"].get("description","")
+                new_payment["concept"] = new_payment["description"] = filled_partial_payment["payment"].get("description","")
                 new_payment["bank_deposit_date"] = new_payment["payment_date"] = datetime.strptime(data["payment"]["payment_date"], '%d/%m/%Y').date()
-                new_payment["customer_id"] = customer[0].get("customer_id")
+                new_payment["customer_id"] = filled_partial_payment["payment"]["customer_id"]
                 new_payment["company_id"] =  company.company_id
-                new_payment["bank_account"] = item["payment"]["bank_account"]
-                new_payment["bank_link"] = item["payment"]["bank_link"]
-                new_payment["serial_number"] = item["payment"]["serial_number"]
-                new_payment["total_amount"] = item["payment"]["amount"]
-                new_payment["reference_bankfeed"] = item["payment"]["reference"]
-                new_payment["financial_expense"] = item["payment"].get("financial_expense","0")
+                new_payment["bank_account"] = filled_partial_payment["payment"]["bank_account"]
+                new_payment["bank_link"] = filled_partial_payment["payment"]["bank_link"]
+                new_payment["serial_number"] = filled_partial_payment["payment"]["serial_number"]
+                new_payment["total_amount"] = filled_partial_payment["payment"]["amount"]
+                new_payment["reference_bankfeed"] = filled_partial_payment["payment"]["reference"]
+                new_payment["financial_expense"] = filled_partial_payment["payment"].get("financial_expense","0")
                 new_payment["subsidiary_id"] = invoices[0][0].subsidiary_id
                 new_payment["cat_tax_id"] = invoices[0][0].iva_cat_taxes_id
                 new_payment["bank_deposit_id"] = bank_deposit_id
@@ -467,19 +468,18 @@ def apply_partial_payments (data, partials_data, context):
                     logger.info(f"# Aplicación de Pago Parcialidades: {new_data}")
                     session_manager = SessionManager()
                     result = create_relationship_payment_invoice(new_data, context, session_manager)
+                    results.append(result)
 
                     if isinstance(result, Err):
                         logger.info(f"# Error en la Aplicación Pago Factura {result}")
+                        logger.info("se hace rollback de la aplicacion de pagos parciales")
+                        session_manager.session.rollback()
                         logger.info(f" Se Elimina el Pago Registrado en la Aplicación Bank_deposit_id: {bank_deposit_id}")
                         repository_payment = BaseRepository(Payment, session_manager.session)
                         repository_payment.delete_by(bank_deposit_id=bank_deposit_id)
-
                         repository_bank_deposit = BaseRepository(BankDeposit, session_manager.session)
                         repository_bank_deposit.delete_by(bank_deposit_id=bank_deposit_id)
-
                         session_manager.session.commit()
-                        return result
-                    results.append(result)
 
         except Exception as e:
             logger.error(f"# Error en la Aplicación Pago Factura: {e}") 
@@ -488,6 +488,10 @@ def apply_partial_payments (data, partials_data, context):
         if all(isinstance(res, Ok) for res in results):
             logger.info("# Todas las parcialidades se aplicaron correctamente")
             return Ok({"message": OkMessage.SUCCESSFUL_OPERATION.value})
+        else:
+            logger.error("# No se pudieron aplicar todas las parcialidades")
+            logger.info(f"# resultados de aplicacion: {results}")
+            return Err('ERROR_PARTIAL_PAYMENTS_APPLICATION')
     
     except Exception as e:
         logger.error(f"# Error en apply_partial_payments: {e}")
@@ -873,4 +877,5 @@ def fill_partials_data(data, subsidiary_id, session_manager):
         logger.error(f"# Las facturas de la parcialidad pertenecen a diferentes clientes")
         return "CUSTOMERS_ARE_DIFFERENT"
     payment["customer_id"] = customer_data["customer_id"]
+    payment["client_name"] = customer_data["client_name"]
     return data

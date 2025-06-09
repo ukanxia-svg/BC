@@ -1748,7 +1748,8 @@ class InvoiceBalanceRepository:
         if payment_invoice_related:
 
             for payment_invoice in payment_invoice_related:
-                payment_amount_total = payment_invoice.amount_total or payment_invoice.related_amount or 0
+                logger.info(f"Processing payment invoice: {payment_invoice}")
+                payment_amount_total = payment_invoice.amount_total or payment_invoice.amount_related or 0
                 exchange_rate = payment_invoice.exchange_rate or 1
                 financial_expense = payment_invoice.financial_expense or 0
 
