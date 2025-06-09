@@ -109,18 +109,21 @@ logger = logging.getLogger(__name__)
 @register_action("billing-collect.invoice.create.in")
 def invoice_created(data, context):
     """
-    Si la feature 'use_refactored_invoice_flow' está habilitada,
-    llama a invoice_create (refactor), sino ejecuta la lógica anterior.
+    Selecciona dinámicamente entre el flujo refactorizado o el legacy
+    según el feature-flag, llama al handler y envuelve en Ok/Err.
     """
     with NoSQLSessionManager(SCHEMA_BILLING) as session:
         flag_repo = FeatureFlagRepository(session.db)
-        useCaseFeature  = FeatureUseCase(flag_repo)
-        use_refactored = useCaseFeature.is_enabled(Features.FEATURE_FLAG_KEY.value)
-        
-        if use_refactored:
-            return Ok(invoice_create(data, context))
-        else:
-            return Ok(process_invoice_data(data, context))
+        use_case_flag = FeatureUseCase(flag_repo)
+        use_refactored = use_case_flag.is_enabled(Features.FEATURE_FLAG_KEY.value)
+
+        handler = (
+            invoice_create if use_refactored
+            else process_invoice_data
+        )
+
+        response = handler(data, context)
+        return response if isinstance(response, Err) else Ok(response)
 
 def invoice_create(data, context):
     try:
@@ -275,7 +278,7 @@ def process_invoice_data(data, context):
                     if global_invoice.get("contracts"):
 
                         releasable_amount = 0
-                        if global_invoice.get("related_cfdis"):
+                        if global_invoice.get("related_cfdis") and global_invoice.get("related_cfdis", [])[0].get("cat_tiporelacion_sat_id") == CatTipoRelacionSat.REPLACE_CFDI_04.value:
                             releasable_amount = get_releasable_subtotal_invoice(global_invoice.get("related_cfdis"), 
                                                                                 global_invoice.get("contracts")[0]["contract_id"], session_manager)
 

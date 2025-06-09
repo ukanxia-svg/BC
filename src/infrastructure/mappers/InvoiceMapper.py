@@ -1,6 +1,8 @@
 from dataclasses import asdict
 from domain.entities.addendas.addendas import RegistersAddendasDetails, RegistersAddendasHeaders
+from domain.entities.credit.credit import CfdisRelationship
 from domain.entities.invoice.electronic_postmark import ElectronicPostmark
+from domain.entities.invoice.flight_plan import FlightPlan
 from domain.entities.invoice.general_public import GeneralPublic
 from domain.entities.invoice.invoice_classification import InvoiceClassification
 from domain.entities.invoice.invoice_cuenta_terceros import InvoiceCuentaTerceros
@@ -49,3 +51,11 @@ class InvoiceMapper:
     @staticmethod
     def to_contract_invoice_model(contract_invoice_dataclass):
         return ContractInvoice(**asdict(contract_invoice_dataclass))
+    
+    @staticmethod
+    def to_relationship_model(relationship_dataclass):
+        return CfdisRelationship(**asdict(relationship_dataclass))
+    
+    @staticmethod
+    def to_flightPlan_model(flight_plan_dataclass):
+        return FlightPlan(**asdict(flight_plan_dataclass))

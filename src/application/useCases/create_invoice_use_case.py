@@ -1,4 +1,5 @@
 from dataclasses import asdict
+import logging
 from application.Mappers.output.invoice.accountingMapper import accountingMapper
 from application.builders.invoices.InvoiceBuilder import InvoiceBuilder
 from application.events_manager import DOMAIN_EVENTS
@@ -8,6 +9,7 @@ from domain.utils.constants import Subsidiaries
 from domain.utils.data_sanitization_utils import deep_type_to_string
 from infrastructure.mock.config import BUILD_FLOW_CONFIG
 
+logger = logging.getLogger(__name__)
 
 class CreateInvoiceUseCase:
     def __init__(self, repositories: dict):
@@ -22,7 +24,6 @@ class CreateInvoiceUseCase:
                 subsidiary_id = invoice_data.get("subsidiary_id", Subsidiaries.NACIONAL.value)
                 
                 invoice_data["email"] = email
-                
                 # 1. Crear el builder
                 builder = InvoiceBuilder(invoice_data, self.repositories)
 
@@ -44,6 +45,7 @@ class CreateInvoiceUseCase:
                 results.append(f"Invoice created successfully: {str(aggregate.electronic_postmark.tracking_folio)}")
 
             except Exception as e:
-                results.append(f"Error en factura: {str(e)}")
+                logger.error(f"Error creating invoice: {context['request_id']}, {invoice_data['invoice_id']} {str(e)}")
+                raise ValueError(f"Error al generar la factura {invoice_data['invoice_id']}")
 
         return results

@@ -26,7 +26,7 @@ class InvoiceAggregate:
     addendas_headers: List[RegistersAddendasHeaders] = field(default_factory=list)
     addendas_details: List[RegistersAddendasDetails] = field(default_factory=list)
     related_cfdis: List[CfdisRelationship] = field(default_factory=list)
-    flight_fleet: List[FlightPlan] = field(default_factory=list)
+    flight_plan: FlightPlan = field(default_factory=dict)
     contracts: ContractInvoice = field(default_factory=dict)
     invoice_cuenta_terceros: list[InvoiceCuentaTerceros] = field(default_factory=list)
     general_public: Optional[GeneralPublic] = None
