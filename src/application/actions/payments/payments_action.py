@@ -2988,8 +2988,10 @@ def create_identified_payments(data, context):
 
                 not_related = [
                     p for p in identified_payments_list
-                    if p.get("payment_id") and p.get("payment_id") not in already_related_ids
+                    if not p.get("payment_id") or p.get("payment_id") not in already_related_ids
                 ]
+                
+                logger.debug(f"Pagos a insertar: {not_related}")
 
                 unmatched = [
                     p for p in identified_payments_list
@@ -3001,18 +3003,28 @@ def create_identified_payments(data, context):
                     identified_payments.add_identified_payment({"identified_payments": not_related})
 
                     for p in not_related:
-                        identified_payments.update_customer_id_for_payment(
-                            payment_id=p["payment_id"],
-                            customer_id=p["customer_id"],
-                            tax_amount=p.get("tax_amount"),
-                            subtotal_amount=p.get("subtotal_amount"),
-                            cat_tax_id=p.get("cat_tax_id"),
-                            cat_formapago_sat_id=p.get("cat_formapago_sat_id"),
-                            cat_concept_payment_id=p.get("cat_concept_payment_id"),
-                            updated_by=created_by
-                        )
+                        payment_id = p.get("payment_id")
+                        if payment_id:
+                            identified_payments.update_customer_id_for_payment(
+                                payment_id=payment_id,
+                                customer_id=p["customer_id"],
+                                tax_amount=p.get("tax_amount"),
+                                subtotal_amount=p.get("subtotal_amount"),
+                                cat_tax_id=p.get("cat_tax_id"),
+                                cat_formapago_sat_id=p.get("cat_formapago_sat_id"),
+                                cat_concept_payment_id=p.get("cat_concept_payment_id"),
+                                updated_by=created_by,
+                                balance=p.get("payment_amount", 0),
+                            )
+                        else:
+                            logger.warning(f"Pago sin payment_id, se omite la actualización: reference='{p.get('reference')}'")
 
                     for payment_data in not_related:
+                        payment_id = payment_data.get("payment_id")
+                        if not payment_id:
+                            logger.warning(f"No se puede procesar partial_payment_create_in sin payment_id: reference='{payment_data.get('reference')}'")
+                            continue
+
                         payment = payments_repo.get_payment_id(payment_data["payment_id"])
                         customer_id = payment_data.get("customer_id") or payment.customer_id
                         bank_deposit_obj = banc_deposits_repo.get_payment_id(payment.bank_deposit_id)

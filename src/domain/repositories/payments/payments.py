@@ -2855,7 +2855,8 @@ class IdentifiedPaymentsRepository:
         cat_tax_id=None,
         cat_formapago_sat_id=None,
         cat_concept_payment_id=None,
-        updated_by=None
+        updated_by=None,
+        balance=None
     ):
         payment = self.session.get(Payment, payment_id)
         if payment:
@@ -2872,6 +2873,7 @@ class IdentifiedPaymentsRepository:
             if cat_concept_payment_id is not None:
                 payment.cat_concept_payment_id = cat_concept_payment_id
 
+            payment.balance = balance
             payment.updated_at = datetime.now()
             payment.updated_by = updated_by
             self.session.add(payment)
