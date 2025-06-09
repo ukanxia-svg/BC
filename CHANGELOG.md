@@ -1,3 +1,9 @@
+## 0.168.4 (2025-06-09)
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se corrige problema de que le concepto de pago no se esta agregando a la tabla payment
+
 ## 0.168.3 (2025-06-09)
 
 ### Fix
