@@ -2844,16 +2844,34 @@ class IdentifiedPaymentsRepository:
 
         return updated_payments
     
-    def update_customer_id_for_payment(self, payment_id, customer_id, tax_amount=None, subtotal_amount=None, cat_tax_id=None):
+    from datetime import datetime
+
+    def update_customer_id_for_payment(
+        self,
+        payment_id,
+        customer_id,
+        tax_amount=None,
+        subtotal_amount=None,
+        cat_tax_id=None,
+        cat_formapago_sat_id=None,
+        cat_concept_payment_id=None,
+        updated_by=None
+    ):
         payment = self.session.get(Payment, payment_id)
         if payment:
             payment.customer_id = customer_id
+
             if tax_amount is not None:
                 payment.tax_amount = tax_amount
             if subtotal_amount is not None:
                 payment.subtotal_amount = subtotal_amount
             if cat_tax_id is not None:
                 payment.cat_tax_id = cat_tax_id
-            payment.updated_at = datetime.now()
-            self.session.add(payment)
+            if cat_formapago_sat_id is not None:
+                payment.cat_formapago_sat_id = cat_formapago_sat_id
+            if cat_concept_payment_id is not None:
+                payment.cat_concept_payment_id = cat_concept_payment_id
 
+            payment.updated_at = datetime.now()
+            payment.updated_by = updated_by
+            self.session.add(payment)

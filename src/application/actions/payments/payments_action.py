@@ -2962,7 +2962,7 @@ def create_identified_payments(data, context):
                         "cat_formapago_sat_id": cat_formapago_id,
                         "cat_concept_payment_id": cat_concept_payment_id,
                         "updated_by": created_by,
-                        "created_by": 'SAP',
+                        "created_by": created_by,
                         "customer_id": str(customer_id),
                         "tax_amount": tax_amount,
                         "subtotal_amount": subtotal_amount,
@@ -3006,7 +3006,10 @@ def create_identified_payments(data, context):
                             customer_id=p["customer_id"],
                             tax_amount=p.get("tax_amount"),
                             subtotal_amount=p.get("subtotal_amount"),
-                            cat_tax_id=p.get("cat_tax_id")
+                            cat_tax_id=p.get("cat_tax_id"),
+                            cat_formapago_sat_id=p.get("cat_formapago_sat_id"),
+                            cat_concept_payment_id=p.get("cat_concept_payment_id"),
+                            updated_by=created_by
                         )
 
                     for payment_data in not_related:
