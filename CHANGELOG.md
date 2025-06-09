@@ -1,3 +1,10 @@
+## 0.168.6 (2025-06-09)
+
+### Fix
+
+- se agrega validacion para que se libere el saldo de los contratos en relacionar cfdi solo con la relacion 04
+- se setea el total de la factura en el balance
+
 ## 0.168.5 (2025-06-09)
 
 ### Fix
