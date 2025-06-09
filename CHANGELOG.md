@@ -1,3 +1,9 @@
+## 0.168.3 (2025-06-09)
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se corrige problema para la asignacion de balance cuando entra un pago de SAP
+
 ## 0.168.2 (2025-06-09)
 
 ### Fix
