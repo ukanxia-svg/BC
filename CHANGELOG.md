@@ -1,3 +1,9 @@
+## 0.169.0 (2025-06-10)
+
+### Feat
+
+- se valida customer address
+
 ## 0.168.6 (2025-06-09)
 
 ### Fix
