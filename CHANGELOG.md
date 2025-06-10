@@ -1,3 +1,9 @@
+## 0.169.1 (2025-06-10)
+
+### Fix
+
+- **CU-86dwgrm5p_Paymet-batch-validations_New@SAMP**: Validaciones en Parcialidades
+
 ## 0.169.0 (2025-06-10)
 
 ### Feat
