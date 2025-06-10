@@ -24,10 +24,8 @@ from domain.repositories.electronic_postmark.electronic_postmark import (
     ElectronicPostmarkRepository,
 )
 from domain.repositories.flat_fees.flat_fee import FlatFeeRepository
-from domain.repositories.invoice.invoice_external_repository import InvoiceExternalRepository
 from domain.repositories.invoice.invoice_repository import (
     InvoiceRepository, InvoiceFixDataRepository)
-from infrastructure.repositories.Invoices.invoice_repository import InvoiceRepository as InvoiceRepositorySQL
 from domain.repositories.invoice.invoice_repository import FilteredInvoiceRepository
 from domain.repositories.invoice.cat_invoices_outer_id import CatInvoicesOuterIdRepository
 from domain.repositories.cfdis.cfdis import CFDIRepository
@@ -1368,7 +1366,7 @@ def force_cancel_document(data, context):
                             }
                         )
                     # reestablecer el saldo de la factura
-                    balance_invoice = invoice_repository2.get_by_id(data.get("general_cancellation_data").get("document_uuid")).total
+                    balance_invoice = invoice_repository2.get_by_id(data.get("general_cancellation_data").get("document_uuid"), "invoice_id").total
                     logger.debug(f"force cancel invoice: balance_invoice: {balance_invoice}")
                     invoice_repository.update_balance_column(data.get("general_cancellation_data").get("document_uuid"), balance_invoice)
                 except Exception as e:
