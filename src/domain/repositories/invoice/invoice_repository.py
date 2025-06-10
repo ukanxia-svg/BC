@@ -1,15 +1,11 @@
 from decimal import Decimal
 import logging
-import uuid
 import pendulum
 from result import Err, Ok
 from datetime import datetime
 from sqlalchemy import update
 from sqlmodel import and_, select, func, String, literal, extract, case, MetaData
 from sqlalchemy.orm import aliased, selectinload
-from domain.entities.catalogs.cat_countries import CatCountries
-from domain.entities.catalogs.cat_object import CatObjects
-from domain.entities.catalogs.cat_regions import CatRegions
 from domain.entities.customers.customer_address import CustomerAddress
 from domain.entities.customers.shared_customers import SharedCustomers
 from domain.entities.catalogs.business_areas import BusinessAreas
@@ -36,7 +32,7 @@ from domain.entities.filter import FilterBilling, FilterBillingCreditNotes
 from domain.entities.models import PaymentInvoice
 from domain.entities.credit.credit import CreditNote
 from domain.entities.companies.company import Company
-from domain.utils.constants import TZ, Subsidiaries
+from domain.utils.constants import TZ, CatTipoRelacionSat
 from domain.entities.invoice.invoices import Invoices
 from domain.utils.response_message import ErrorMessage
 from domain.entities.catalogs.cat_taxes import CatTaxes
@@ -85,8 +81,6 @@ from domain.entities.catalogs.cat_invoice_subcategories import CatInvoiceSubType
 from domain.entities.catalogs.cat_invoice_operation_class import CatInvoiceOperationClass
 from domain.entities.catalogs.cat_payment_invoice import CatPaymentInvoice
 from domain.entities.invoice.invoices import Invoices
-import re
-from domain.entities.companies.subsidiary import Subsidiaries as SubsidiariesEntity
 
 logger = logging.getLogger(__name__)
 
@@ -1319,7 +1313,8 @@ class  InvoiceRepository(BaseRepository):
     def invoice_update_by_postmark(self, cfdi_id, folio, user, operation_type, date_cancel):
         table = Invoices
         query_builder = QueryBuilder(table)
-        query_builder.add_select_columns(Invoices.invoice_id, Invoices)
+        query_builder.add_join(CfdisRelationship, Invoices.invoice_id == CfdisRelationship.related_document_id, is_outer=True)
+        query_builder.add_select_columns(Invoices.invoice_id, CfdisRelationship.document_id, CfdisRelationship.related_document_id, CfdisRelationship.cat_tiporelacion_sat_id)
 
         query_builder.add_condition_if_present(Invoices.invoice_id, cfdi_id)
         query = query_builder.build()
@@ -1331,11 +1326,18 @@ class  InvoiceRepository(BaseRepository):
             )
             invoice_id = invoice_result["invoice_id"]
             if invoice_instance:
+                # validar si invoice_id tiene relacion en cfdi_relationship y si el catmotivo es 04 es cancelado por sustitucion
+                is_cancelled_by_substitution = str(invoice_result["cat_tiporelacion_sat_id"]) == CatTipoRelacionSat.REPLACE_CFDI_04.value
                 invoice_instance.folio = folio
                 invoice_instance.updated_at = pendulum.now(tz=TZ)
                 invoice_instance.updated_by = user
-                invoice_instance.object_status_id = (Facturas.CANCELADO.value if operation_type == "BAJA" 
-                                                     else Facturas.PENDIENTE_DE_PAGO.value)
+                if is_cancelled_by_substitution:
+                    invoice_instance.object_status_id = Facturas.CANCELADA_POR_SUSTITUCION.value
+                elif operation_type == "BAJA" and not is_cancelled_by_substitution:
+                    invoice_instance.object_status_id = Facturas.CANCELADO.value
+                else:
+                    invoice_instance.object_status_id = Facturas.PENDIENTE_DE_PAGO.value
+                
                 if operation_type == "BAJA":
                     invoice_instance.date_cancel = pendulum.parse(date_cancel)
 
@@ -1748,11 +1750,15 @@ class InvoiceBalanceRepository:
         if payment_invoice_related:
 
             for payment_invoice in payment_invoice_related:
+                logger.info(f"Processing payment invoice: {payment_invoice}")
+                payment_amount_total = payment_invoice.amount_total or payment_invoice.amount_related or 0
+                exchange_rate = payment_invoice.exchange_rate or 1
+                financial_expense = payment_invoice.financial_expense or 0
 
                 subtotal_relationship = round(
                     (
-                        payment_invoice.amount_total
-                        + payment_invoice.financial_expense
+                        payment_amount_total
+                        + financial_expense
                     ),
                     2,
                 )
@@ -1768,13 +1774,13 @@ class InvoiceBalanceRepository:
                         case "*":
                             subtotal_relationship = round(
                                 subtotal_relationship
-                                / Decimal(payment_invoice.exchange_rate),
+                                / Decimal(exchange_rate),
                                 2,
                             )
                         case "/":
                             subtotal_relationship = round(
                                 subtotal_relationship
-                                * Decimal(payment_invoice.exchange_rate),
+                                * Decimal(exchange_rate),
                                 2,
                             )
                         case _:
@@ -1856,13 +1862,18 @@ class InvoiceBalanceRepository:
                          Invoices.customer_id,
                          Invoices.subsidiary_id,
                          Invoices.iva_cat_taxes_id,
-                         Invoices.cat_moneda_sat_id)
+                         Invoices.cat_moneda_sat_id,
+                         CatMonedaSat.c_moneda
+                         )
             .join(InvoiceFixData, InvoiceFixData.invoice_id == Invoices.invoice_id)
             .join(Company, Company.company_id == Invoices.company_id)
             .join(ContractsInvoice, ContractsInvoice.invoice_id == Invoices.invoice_id, isouter=True)
             .join(Contract, Contract.contract_id == ContractsInvoice.contract_id, isouter=True)
+            .join(CatMonedaSat, Invoices.cat_moneda_sat_id == CatMonedaSat.cat_moneda_sat_id)
             .where(and_(InvoiceFixData.formatted_folio == filters.get("folio"), 
-                        Invoices.customer_id == filters.get("customer_id")))
+                        Invoices.customer_id == filters.get("customer_id"), 
+                        Invoices.subsidiary_id == filters.get("subsidiary_id")
+                        ))
             )
                 
         data_invoice = session_manager.exec(query).all()

@@ -26,11 +26,4 @@ class FlightPlan(BaseClass):
     cat_sansa_rate_id: Optional[uuid.UUID] = None
     cat_sansa_destiny_id: Optional[uuid.UUID] = None
     cat_sansa_origin_id: Optional[uuid.UUID] = None
-    object_status_id: Optional[uuid.UUID] = field(default_factory=Generico.ACTIVO.value)
-    
-    def __post_init__(self):
-        if isinstance(self.flight_date, str):
-            try:
-                self.flight_date = pendulum.from_format(self.flight_date, "DD-MM-YYYY", tz=TZ).start_of("day")
-            except Exception as e:
-                raise ValueError(f"Invalid flight_date format: {e}")
+    object_status_id: Optional[uuid.UUID] = field(default=Generico.ACTIVO.value)

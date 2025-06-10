@@ -14,5 +14,5 @@ class CfdisRelationship(BaseClass):
     cat_document_type_id: Optional[uuid.UUID] = field(default=None)
     date: Optional[datetime.datetime] = field(default=None)
     cat_tiporelacion_sat_id: Optional[uuid.UUID] = field(default=None)
-    object_status_id: Optional[uuid.UUID] = field(default_factory=Generico.ACTIVO.value)
+    object_status_id: Optional[uuid.UUID] = field(default=Generico.ACTIVO.value)
     is_cancellation: bool = field(default=False)

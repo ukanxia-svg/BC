@@ -6,8 +6,10 @@ BUILD_FLOW_CONFIG = {
         "with_fixed_data",
         "with_details",
         "with_amount_retained",
+        "with_general_public",
         "with_classification",
         "with_contracts",
+        "with_cfdi_relationship",
         "with_addendas",
         "with_electronic_postmark",
 		"with_xml",
@@ -30,5 +32,5 @@ BUILD_FLOW_CONFIG = {
 }
 
 DEFAULT_FEATURES = [
-    {"name": Features.FEATURE_FLAG_KEY.value, "enabled": True},
+    {"name": Features.FEATURE_FLAG_KEY.value, "enabled": False},
 ]
