@@ -1,3 +1,28 @@
+## 0.169.3 (2025-06-11)
+
+### Refactor
+
+- actualización de ds-protobus
+- version de ds-protobus
+
+## 0.169.2 (2025-06-10)
+
+### Fix
+
+- **valores-por-default**: paginado
+
+## 0.169.1 (2025-06-10)
+
+### Fix
+
+- **CU-86dwgrm5p_Paymet-batch-validations_New@SAMP**: Validaciones en Parcialidades
+
+## 0.169.0 (2025-06-10)
+
+### Feat
+
+- se valida customer address
+
 ## 0.168.6 (2025-06-09)
 
 ### Fix
