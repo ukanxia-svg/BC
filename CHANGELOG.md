@@ -1,3 +1,18 @@
+## 0.170.0 (2025-06-11)
+
+### Feat
+
+- customer_address_preference
+
+### Fix
+
+- espacio
+- espacio
+
+### Refactor
+
+- curtomer_name_preference
+
 ## 0.169.4 (2025-06-11)
 
 ### Fix
