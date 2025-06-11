@@ -10,7 +10,7 @@ from domain.utils.status_enums import Generico, StatusClient
 from domain.entities.invoice.electronic_postmark import ElectronicPostmark
 from domain.entities.credit.credit import CreditNote, CreditNoteFixedData
 from domain.strategies.credit_note_strategy import CreditNoteStrategy
-from domain.utils.constants import TZ, ErrorCode
+from domain.utils.constants import TZ, ErrorCode, OperationType
 from domain.utils.data_sanitization_utils import deep_type_to_string
 from domain.utils.query_builder import QueryBuilder, apply_strategies
 from domain.entities.invoice.invoices import Invoices
@@ -33,6 +33,13 @@ from domain.utils.constants import Subsidiaries
 
 logger = logging.getLogger(__name__)
 class ElectronicPostmarkRepository:
+    
+    VALID_OPERATIONS = {
+        OperationType.ALTA.value,
+        OperationType.BAJA.value,
+        OperationType.REVIVIR.value,
+    }
+    
     def __init__(self, session_manager) -> None:
         self.session_manager = session_manager
     
@@ -170,67 +177,87 @@ class ElectronicPostmarkRepository:
             logger.error(f"Unexpected error: {str(e)}")
         return None
 
-    def generate_electronic_postmark_data(self, id, document_type_id, operation_type = "ALTA"):
-        electronic_next_val = self.get_tracking_folio_next()
-        if electronic_next_val is None:
-            raise ValueError("Failed to get the next tracking folio value")
+    def generate_electronic_postmark_data(self, cfdi_id, document_type_id, operation_type = "ALTA"):
+        # 1. Validación de tipo de operación
+        if operation_type not in self.VALID_OPERATIONS:
+            raise ValueError(f"Unsupported operation_type: {operation_type!r}")
 
-        tracking_folio = int(electronic_next_val)
-        electronic_postmark_id = uuid7()
+        # 2. Inicializar valores
+        postmark_data: dict = {}
+        next_val: str | None = None
+        new_postmark = None
 
-        data_electronic_postmark = {
-            "electronic_postmark_id": str(electronic_postmark_id),
-            "cfdi_id": str(id),
-            "tracking_folio": str(tracking_folio),
-            "cat_document_type_id": str(document_type_id),
-        }
+        # 3. En alta y baja, generar folio y objeto base
+        if operation_type in {OperationType.ALTA.value, OperationType.BAJA.value}:
+            next_val = self.get_tracking_folio_next()
+            if not next_val:
+                raise ValueError("Failed to get the next tracking folio value")
 
-        electronic_postmark = ElectronicPostmark(
-            electronic_postmark_id=data_electronic_postmark["electronic_postmark_id"],
-            cfdi_id=data_electronic_postmark["cfdi_id"],
-            tracking_folio=data_electronic_postmark["tracking_folio"],
-            cat_document_type_id=data_electronic_postmark["cat_document_type_id"],
-            operation_type=operation_type
-        )
-
-        if(operation_type == "BAJA"):
-            query = select(ElectronicPostmark).where(
-                and_(
-                    ElectronicPostmark.cfdi_id == id,
-                    ElectronicPostmark.operation_type == "ALTA"
-                )
+            tracking_folio = int(next_val)
+            generated_id = uuid7()
+            postmark_data = {
+                "electronic_postmark_id": str(generated_id),
+                "cfdi_id": cfdi_id,
+                "tracking_folio": str(tracking_folio),
+                "cat_document_type_id": document_type_id
+            }
+            new_postmark = ElectronicPostmark(
+                **postmark_data,
+                operation_type=operation_type,
+                object_status_id=Generico.ACTIVO.value,
             )
-            creation_register = self.session_manager.session.exec(query).one()
-            creation_register.object_status_id = Generico.INACTIVO.value
-            electronic_postmark.object_status_id = Generico.ACTIVO.value
-            electronic_postmark.uuid_postmark = creation_register.uuid_postmark
-            electronic_postmark.document_name = creation_register.document_name
-            self.session_manager.session.add(electronic_postmark)
-        elif(operation_type == "REVIVIR"):
-            query = select(ElectronicPostmark).where(
-                and_(
-                    ElectronicPostmark.cfdi_id == id,
-                    ElectronicPostmark.operation_type == "BAJA",
-                    ElectronicPostmark.object_status_id == Generico.ACTIVO.value
-                )
-            )
-            cancellation_register = self.session_manager.session.exec(query).one()
-            cancellation_register.object_status_id = Generico.INACTIVO.value
-            query = select(ElectronicPostmark).where(
-                and_(
-                    ElectronicPostmark.cfdi_id == id,
-                    ElectronicPostmark.operation_type == "ALTA"
-                )
-            )
-            creation_register = self.session_manager.session.exec(query).one()
-            creation_register.object_status_id = Generico.ACTIVO.value
-        else:
-            electronic_postmark.object_status_id = Generico.ACTIVO.value
-            self.session_manager.session.add(electronic_postmark)
-        # self.session_manager.session.commit()
 
-        return data_electronic_postmark, electronic_next_val
+        # 4. Lógica por tipo
+        match operation_type:
+            case OperationType.ALTA.value:
+                # Inactivar ALTA previa y persistir nueva ALTA
+                self.session_manager.session.add(new_postmark)
+
+            case OperationType.BAJA.value:
+                # BAJA: inactivar ALTA, copiar datos de ALTA a BAJA y persistir
+                alt = self.session_manager.session.exec(
+                    select(ElectronicPostmark).where(
+                        and_(ElectronicPostmark.cfdi_id == cfdi_id,
+                              ElectronicPostmark.operation_type == OperationType.ALTA.value)
+                    )
+                ).one()
+                alt.object_status_id = Generico.INACTIVO.value
+
+                new_postmark.uuid_postmark = alt.uuid_postmark
+                new_postmark.document_name = alt.document_name
+                self.session_manager.session.add(new_postmark)
+
+            case OperationType.REVIVIR.value:
+                # REVIVIR: inactiva BAJA activa y reactiva ALTA
+                self._deactivate_postmark(cfdi_id, OperationType.BAJA.value)
+                self._activate_postmark(cfdi_id)
+
+        return postmark_data, next_val
     
+    def _activate_postmark(self, cfdi_id: str):
+        """Marca como activo el registro ALTA existente"""
+        alta = self.session_manager.session.exec(
+            select(ElectronicPostmark).where(
+                and_(ElectronicPostmark.cfdi_id == cfdi_id,
+                      ElectronicPostmark.operation_type == OperationType.ALTA.value)
+            )
+        ).first()
+        if alta:
+            alta.object_status_id = Generico.ACTIVO.value
+
+    def _deactivate_postmark(self, cfdi_id: str, source: str):
+        """Marca como inactivo el postmark de 'source'"""
+        record = self.session_manager.session.exec(
+            select(ElectronicPostmark).where(
+                and_(ElectronicPostmark.cfdi_id == cfdi_id,
+                      ElectronicPostmark.operation_type == source,
+                      ElectronicPostmark.object_status_id == Generico.ACTIVO.value)
+            )
+        ).first()
+        if record:
+            record.object_status_id = Generico.INACTIVO.value
+    
+
     def get_cfdi_id_by_tracking_folio(self, folio):
         return self.session_manager.session.query(ElectronicPostmark).filter(ElectronicPostmark.tracking_folio.in_(folio)).all()
     

@@ -226,3 +226,4 @@ class OperationType(Enum):
     """Tipos de operaciones para el manejo de documentos."""
     ALTA = "ALTA"
     BAJA = "BAJA"
+    REVIVIR = "REVIVIR"
