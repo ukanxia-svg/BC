@@ -1,3 +1,10 @@
+## 0.169.4 (2025-06-11)
+
+### Fix
+
+- se corrige logica en forzado de cancelacion y revivir factura
+- se corrige error en el forzado de cancelacion y en el calculo de iva
+
 ## 0.169.3 (2025-06-11)
 
 ### Refactor
