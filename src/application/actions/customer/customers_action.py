@@ -183,7 +183,6 @@ def customer_create_in(information, context):
                 
                 cust_address = CustomerAddress(**customer_address)
                 cust_address.created_by = usuario
-                cust_address.object_status_id = Generico.ACTIVO.value
                 customer_address_repository.customer_address_created_add(cust_address)
             
             if isinstance(customer_address_preference, dict) and customer_address_preference:
