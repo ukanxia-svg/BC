@@ -132,8 +132,13 @@ def customer_create_in(information, context):
             if customer_accounts:
                 customer_account_repository = CustomerAccountRepository(session_manager)
                 for account in customer_accounts:
+                    account.account_sap_final = account.account_sap
                     account.created_by = usuario
                     account.created_at = creation_date
+                    
+                    if not getattr(account, "object_status_id", None):
+                        account.object_status_id = Generico.ACTIVO.value
+            
                     customer_account_repository.customer_accounts_add(account)
             else: 
                 logger.warning(f"request_id: {context['request_id']} - sending response: El cliente no tiene cuentas asociadas")
@@ -169,13 +174,18 @@ def customer_create_in(information, context):
                 data_preference.created_by = usuario
                 customer_name_preference_repo.customer_name_preference_created_add(data_preference)
             
-            customer_name_regimen_repo = CustomerNameRegimenRepository(
-                session_manager
-            )
-            for regimen in customer_names_regimen:
-                regimen.created_by = usuario
-                regimen.created_at = creation_date
-                customer_name_regimen_repo.customer_regimen_add(regimen)
+            if isinstance(customer_names_regimen, list) and customer_names_regimen:
+                customer_name_regimen_repo = CustomerNameRegimenRepository(
+                    session_manager
+                )
+                for regimen in customer_names_regimen:
+                    regimen.created_by = usuario
+                    regimen.created_at = creation_date
+                    
+                    if not getattr(regimen, "object_status_id", None):
+                        regimen.object_status_id = Generico.ACTIVO.value
+            
+                    customer_name_regimen_repo.customer_regimen_add(regimen)
                 
             if isinstance(customer_address, dict) and customer_address:
                 customer_address_repository = CustomerAddressRepository(session_manager)
