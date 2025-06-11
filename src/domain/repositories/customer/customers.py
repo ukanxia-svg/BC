@@ -1273,6 +1273,9 @@ class CustomerAddressRepository:
 class CustomerNamesPreferencesRepository:
     def __init__(self, session_manager) -> None:
         self.session_manager = session_manager
+    
+    def customer_name_preference_created_add(self, customer_name_preferences: CustomerNamesPreferences):
+        self.session_manager.session.add(customer_name_preferences)
 
     def customer_name_preference_add(self, customer_name_preferences: CustomerNamesPreferences):
         query = delete(CustomerNamesPreferences).where(

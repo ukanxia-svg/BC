@@ -80,6 +80,7 @@ def customer_create_in(information, context):
         shared_customer = information.get("shared_customer", SharedCustomers())
         customer_names = information.get("customer_names", CustomerNames())
         customer_names_regimen = information.get("customer_names_regimen", [])
+        customer_names_preference = information.get("customer_names_preference")
         customer_address = information.get("customer_address")
         customer_address_preference = information.get("customer_address_preference")
         
@@ -100,6 +101,7 @@ def customer_create_in(information, context):
             "shared_customer": shared_customer,
             "customer_names": customer_names,
             "customer_names_regimen": customer_names_regimen,
+            "customer_names_preference": customer_names_preference,
             "customer_address": customer_address,
             "customer_address_preference": customer_address_preference,
             "customer_names_list": customer_names_list,
@@ -111,7 +113,6 @@ def customer_create_in(information, context):
             else customer_names_list
         )
         fix_customer_name(customer_names)
-        customer_names_preference = get_customer_names_preference(customer_names)
         json = CustomerRegister(**data_customer)
 
         customer = json.customer
@@ -161,16 +162,12 @@ def customer_create_in(information, context):
 
                 customer_name_repository.customer_name_add(customer_name)
 
-            customer_name_preference_repo = CustomerNamesPreferencesRepository(
-                session_manager
-            )
-            for preference in customer_names_preference:
-                data_preference = CustomerNamesPreferences(**preference)
-                data_preference.customer_names_preference_id = uuid7()
+            if isinstance(customer_names_preference, dict) and customer_names_preference:
+                customer_name_preference_repo = CustomerNamesPreferencesRepository(session_manager)
+                
+                data_preference = CustomerNamesPreferences(**customer_names_preference)
                 data_preference.created_by = usuario
-                data_preference.created_at = creation_date
-                customer_name_preference_repo.customer_name_preference_add(data_preference)
-
+                customer_name_preference_repo.customer_name_preference_created_add(data_preference)
             
             customer_name_regimen_repo = CustomerNameRegimenRepository(
                 session_manager
@@ -178,7 +175,6 @@ def customer_create_in(information, context):
             for regimen in customer_names_regimen:
                 regimen.created_by = usuario
                 regimen.created_at = creation_date
-                regimen.object_status_id = Generico.ACTIVO.value
                 customer_name_regimen_repo.customer_regimen_add(regimen)
                 
             if isinstance(customer_address, dict) and customer_address:
