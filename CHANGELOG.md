@@ -1,3 +1,10 @@
+## 0.169.3 (2025-06-11)
+
+### Refactor
+
+- actualización de ds-protobus
+- version de ds-protobus
+
 ## 0.169.2 (2025-06-10)
 
 ### Fix
