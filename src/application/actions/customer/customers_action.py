@@ -81,6 +81,7 @@ def customer_create_in(information, context):
         customer_names = information.get("customer_names", CustomerNames())
         customer_names_regimen = information.get("customer_names_regimen", [])
         customer_address = information.get("customer_address")
+        customer_address_preference = information.get("customer_address_preference")
         
         if len(customer_names_regimen) > 0:
             for regimen in customer_names_regimen:
@@ -100,6 +101,7 @@ def customer_create_in(information, context):
             "customer_names": customer_names,
             "customer_names_regimen": customer_names_regimen,
             "customer_address": customer_address,
+            "customer_address_preference": customer_address_preference,
             "customer_names_list": customer_names_list,
             "shared_customer_list": shared_customer_list,
         }
@@ -185,9 +187,15 @@ def customer_create_in(information, context):
                 
                 cust_address = CustomerAddress(**customer_address)
                 cust_address.created_by = usuario
-                cust_address.created_at = creation_date
                 cust_address.object_status_id = Generico.ACTIVO.value
                 customer_address_repository.customer_address_created_add(cust_address)
+            
+            if isinstance(customer_address_preference, dict) and customer_address_preference:
+                customer_address_repository = CustomerAddressPreferenceRepository(session_manager)
+                
+                cust_address_preference = CustomerAddressPreference(**customer_address_preference)
+                cust_address_preference.created_by = usuario
+                customer_address_repository.customer_address_preference_created_add(cust_address_preference)
             
             response = "Customer created"
             logger.info(f"request_id: {context['request_id']} - sending response: SUCCESS: {response}")
