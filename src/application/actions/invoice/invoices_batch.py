@@ -924,6 +924,8 @@ def customerCompany(context, row, new_row):
                         error = (f"{error}{company_data}")
                 else:
                     error = (f"{error}No se encontró compañia y/o área de negocio y/o serie, ")
+            else:
+                error = (f"{error}Falta RI y/o área de negocio, ")
             if row.get("customers_short_name"):
                 filter_customer = FilterInvoicesBatch(
                     short_name=row["customers_short_name"],
@@ -961,6 +963,8 @@ def customerCompany(context, row, new_row):
                         new_row["forma_pago_value"] = formaPago_data.formapago_sat
                 if new_row.get("metodo_pago_value") == "PUE" and new_row.get("forma_pago_value") == "99":
                     error = (f"{error} Forma de pago 99 no es valida para facturas PUE, ")
+            else:
+                error = (f"{error}Falta ID de cliente, ")
     except Exception as e:
         logger.error(e, exc_info=True, stack_info=True)
         return Err(ErrorCode.UNEXPECTED_ERROR.value)
