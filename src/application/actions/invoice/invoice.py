@@ -24,10 +24,8 @@ from domain.repositories.electronic_postmark.electronic_postmark import (
     ElectronicPostmarkRepository,
 )
 from domain.repositories.flat_fees.flat_fee import FlatFeeRepository
-from domain.repositories.invoice.invoice_external_repository import InvoiceExternalRepository
 from domain.repositories.invoice.invoice_repository import (
     InvoiceRepository, InvoiceFixDataRepository)
-from infrastructure.repositories.Invoices.invoice_repository import InvoiceRepository as InvoiceRepositorySQL
 from domain.repositories.invoice.invoice_repository import FilteredInvoiceRepository
 from domain.repositories.invoice.cat_invoices_outer_id import CatInvoicesOuterIdRepository
 from domain.repositories.cfdis.cfdis import CFDIRepository
@@ -109,18 +107,21 @@ logger = logging.getLogger(__name__)
 @register_action("billing-collect.invoice.create.in")
 def invoice_created(data, context):
     """
-    Si la feature 'use_refactored_invoice_flow' está habilitada,
-    llama a invoice_create (tu refactor), sino ejecuta la lógica anterior.
+    Selecciona dinámicamente entre el flujo refactorizado o el legacy
+    según el feature-flag, llama al handler y envuelve en Ok/Err.
     """
     with NoSQLSessionManager(SCHEMA_BILLING) as session:
         flag_repo = FeatureFlagRepository(session.db)
-        useCaseFeature  = FeatureUseCase(flag_repo)
-        use_refactored = useCaseFeature.is_enabled(Features.FEATURE_FLAG_KEY.value)
-        
-        if use_refactored:
-            return Ok(invoice_create(data, context))
-        else:
-            return Ok(process_invoice_data(data, context))
+        use_case_flag = FeatureUseCase(flag_repo)
+        use_refactored = use_case_flag.is_enabled(Features.FEATURE_FLAG_KEY.value)
+
+        handler = (
+            invoice_create if use_refactored
+            else process_invoice_data
+        )
+
+        response = handler(data, context)
+        return response if isinstance(response, Err) else Ok(response)
 
 def invoice_create(data, context):
     try:
@@ -275,7 +276,7 @@ def process_invoice_data(data, context):
                     if global_invoice.get("contracts"):
 
                         releasable_amount = 0
-                        if global_invoice.get("related_cfdis"):
+                        if global_invoice.get("related_cfdis") and global_invoice.get("related_cfdis", [])[0].get("cat_tiporelacion_sat_id") == CatTipoRelacionSat.REPLACE_CFDI_04.value:
                             releasable_amount = get_releasable_subtotal_invoice(global_invoice.get("related_cfdis"), 
                                                                                 global_invoice.get("contracts")[0]["contract_id"], session_manager)
 
@@ -1365,7 +1366,7 @@ def force_cancel_document(data, context):
                             }
                         )
                     # reestablecer el saldo de la factura
-                    balance_invoice = invoice_repository2.get_by_id(data.get("general_cancellation_data").get("document_uuid")).total
+                    balance_invoice = invoice_repository2.get_by_id(data.get("general_cancellation_data").get("document_uuid"), "invoice_id").total
                     logger.debug(f"force cancel invoice: balance_invoice: {balance_invoice}")
                     invoice_repository.update_balance_column(data.get("general_cancellation_data").get("document_uuid"), balance_invoice)
                 except Exception as e:

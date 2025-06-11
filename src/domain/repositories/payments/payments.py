@@ -2010,7 +2010,7 @@ class RelationshipPaymentInvoiceRepository:
                 Invoice.subtotal,
                 Invoice.iva_amount,
                 Invoice.total,
-                Invoice.iva_amount_withheld.label("retention"),
+                func.coalesce(Invoice.iva_amount_withheld, 0).label("retention"),
             )
             .join(CatTaxes, CatTaxes.cat_tax_id == Invoice.iva_cat_taxes_id)
             .where(Invoice.invoice_id == invoice)
@@ -2226,6 +2226,9 @@ class IdentifiedPaymentsRepository:
             amount_value = float(amount_value.replace(",", "")) if amount_value else 0
 
             for sap in sap_payments:
+                if sap.customer_id:
+                    continue
+
                 sap_reference = "".join((sap.description or "").split()).upper()
                 sap_account_clean = (sap.bank_account or "").strip().lstrip("0")
                 incoming_account_clean = bank_account.lstrip("0")
@@ -2560,6 +2563,27 @@ class IdentifiedPaymentsRepository:
         )
         invoices = self.session.execute(query_invoices).fetchall()
 
+        company_info_query = select(
+            PaymentInvoice.payment_id,
+            PaymentInvoice.invoice_id,
+            InvoiceFixData.short_name.label("company_short_name"),
+            InvoiceFixData.name.label("company_name")
+        ).join(
+            InvoiceFixData, InvoiceFixData.invoice_id == PaymentInvoice.invoice_id
+        ).where(
+            PaymentInvoice.payment_id.in_(payments_ids),
+            PaymentInvoice.invoice_id.in_([i.invoice_id for i in invoices])
+        )
+        company_infos = self.session.execute(company_info_query).fetchall()
+
+        company_map = {
+            (ci.payment_id, ci.invoice_id): {
+                "company_short_name": ci.company_short_name,
+                "company_name": ci.company_name
+            }
+            for ci in company_infos
+        }
+
         errores = []
         for p in payments:
             match_encontrado = any(i.customer_id == p.customer_id for i in invoices)
@@ -2614,6 +2638,7 @@ class IdentifiedPaymentsRepository:
             PaymentInvoice.invoice_id,
             PaymentInvoice.amount_related,
             PaymentInvoice.amount_total,
+            PaymentInvoice.created_at.label("payment_date"),
             PaymentInvoice.payment_invoice_relation_date
         ).where(
             PaymentInvoice.payment_id.in_(payments_ids),
@@ -2624,6 +2649,7 @@ class IdentifiedPaymentsRepository:
             (r.payment_id, r.invoice_id): {
                 "amount_related": float(r.amount_related or 0),
                 "amount_total": float(r.amount_total or 0),
+                "payment_aplication_date": r.payment_date.strftime("%Y-%m-%d") if r.payment_date else "---",
                 "relation_date": r.payment_invoice_relation_date.strftime("%Y-%m-%d") if r.payment_invoice_relation_date else "---"
             }
             for r in relations
@@ -2634,6 +2660,8 @@ class IdentifiedPaymentsRepository:
             related_invoice_id = next((i.invoice_id for i in invoices if i.customer_id == p.customer_id), None)
             exchange_rate = exchange_rate_map.get((p.payment_id, related_invoice_id), 1.0)
 
+            company_info = company_map.get((p.payment_id, related_invoice_id), {})
+
             payments_list.append({
                 "payment_id": p.payment_id,
                 "reference_bankfeed": p.reference_bankfeed,
@@ -2641,7 +2669,8 @@ class IdentifiedPaymentsRepository:
                 "subtotal": float(p.subtotal_amount or 0),
                 "total_amount": float(p.total_amount or 0),
                 "payment_date": p.payment_date.strftime("%Y-%m-%d"),
-                "exchange_rate": float(exchange_rate or 1.0)
+                "exchange_rate": float(exchange_rate or 1.0),
+                "company_name": company_info.get("company_name", "---")
             })
 
         invoices_list = []
@@ -2651,6 +2680,7 @@ class IdentifiedPaymentsRepository:
             amount_related = relation_info.get("amount_related", 0)
             amount_total = relation_info.get("amount_total", 0)
             relation_date = relation_info.get("relation_date", "---")
+            payment_aplication_date = relation_info.get("payment_aplication_date", "---")
 
             invoices_list.append({
                 "invoice_id": i.invoice_id,
@@ -2662,7 +2692,8 @@ class IdentifiedPaymentsRepository:
                 "invoice_date": i.date_invoice.strftime("%Y-%m-%d"),
                 "amount_related": amount_related,
                 "amount_total": amount_total,
-                "relation_date": relation_date
+                "relation_date": relation_date,
+                "payment_aplication_date": payment_aplication_date,
             })
 
         contract_query = select(
@@ -2737,7 +2768,14 @@ class IdentifiedPaymentsRepository:
         return response
 
     def get_related_payment_ids(self):
-        query = select(IdentifiedPayments.payment_id).where(IdentifiedPayments.payment_id.isnot(None))
+        query = (
+            select(IdentifiedPayments.payment_id)
+            .join(Payment, Payment.payment_id == IdentifiedPayments.payment_id)
+            .where(
+                IdentifiedPayments.payment_id.isnot(None),
+                Payment.customer_id.isnot(None)
+            )
+        )
         results = self.session.execute(query).scalars().all()
         return set(str(pid) for pid in results if pid)
     
@@ -2805,3 +2843,37 @@ class IdentifiedPaymentsRepository:
                 self.session.add(identified_payment)
 
         return updated_payments
+    
+    from datetime import datetime
+
+    def update_customer_id_for_payment(
+        self,
+        payment_id,
+        customer_id,
+        tax_amount=None,
+        subtotal_amount=None,
+        cat_tax_id=None,
+        cat_formapago_sat_id=None,
+        cat_concept_payment_id=None,
+        updated_by=None,
+        balance=None
+    ):
+        payment = self.session.get(Payment, payment_id)
+        if payment:
+            payment.customer_id = customer_id
+
+            if tax_amount is not None:
+                payment.tax_amount = tax_amount
+            if subtotal_amount is not None:
+                payment.subtotal_amount = subtotal_amount
+            if cat_tax_id is not None:
+                payment.cat_tax_id = cat_tax_id
+            if cat_formapago_sat_id is not None:
+                payment.cat_formapago_sat_id = cat_formapago_sat_id
+            if cat_concept_payment_id is not None:
+                payment.cat_concept_payment_id = cat_concept_payment_id
+
+            payment.balance = balance
+            payment.updated_at = datetime.now()
+            payment.updated_by = updated_by
+            self.session.add(payment)

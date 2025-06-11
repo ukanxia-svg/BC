@@ -16,11 +16,7 @@ class MongoManger:
         return list(self.db[collection_name].find(filter, projection))
     
     def get_include_field(self, query):
-        fields = {}
-        if query:
-            fields = json.loads(query)
-        fields["_id"] = 0
-        return fields
+        return {item:1 for item in query}
     
     def get_filters(self, filters):
         for item in filters:
@@ -28,7 +24,7 @@ class MongoManger:
             if value.isdigit():
                 value = int(value)
             if item.operator:
-                filter = {item.field : { PAGINATIONS_FIELDS[item.operator]:value}}
+                filter = {item.field : { OPERATIONS[item.operator]:value}}
             else:
                 filter = {item.field: value}
         return filter
@@ -45,7 +41,7 @@ class MongoManger:
             )
         
         if pagination.field_order:
-            pipeline.append({"$sort" : {pagination.field_order:OPERATIONS[pagination.order]}})
+            pipeline.append({"$sort" : {pagination.field_order:PAGINATIONS_FIELDS[pagination.order]}})
         
         if query and len(query) > 0:
             pipeline.append({"$project": self.get_include_field(query)})
@@ -57,11 +53,14 @@ class MongoManger:
                     "results": {"$push": "$$ROOT"},
                 }
             })
+        
+        page = pagination.page if pagination.page else 0
+        max_rows = pagination.max_rows if pagination.max_rows else 20
 
         pipeline.append({
                 "$project": {
                     "total": "$postCount",
-                    "results": {"$slice": ["$results", pagination.page , pagination.max_rows]},
+                    "results": {"$slice": ["$results", page , max_rows]},
                 }
             })
         

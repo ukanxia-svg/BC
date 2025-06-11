@@ -1,4 +1,5 @@
 import logging
+from sqlmodel import select
 from uuid_extensions import uuid7
 import pendulum
 from result import Ok, Err
@@ -27,7 +28,6 @@ def notification_configuration_create(data, context):
 @register_action("notifications.configuration.updated")
 def notification_configuration_update(data, context):
     try:
-
         return notification_configuration_action(data, context)
     
     except Exception as e:
@@ -37,7 +37,7 @@ def notification_configuration_update(data, context):
 
 def notification_configuration_action(data, context):
     try:
-
+        email = context["email"]
         notification_config_data = data.get("notification_config", {})
         services_config = notification_config_data.get("services_config", [])
 
@@ -65,32 +65,35 @@ def notification_configuration_action(data, context):
                 exist_notification_config.distribution_list_id = notification_config.distribution_list_id
                 exist_notification_config.template_id = template_id
                 exist_notification_config.account_id = account_id
-                exist_notification_config.updated_by = context["email"]
+                exist_notification_config.updated_by = email
                 exist_notification_config.updated_at = pendulum.DateTime.now(TZ)
                 BaseRepository(NotificationConfig, session).update(exist_notification_config)
             else:
                 notification_config.template_id = template_id
                 notification_config.account_id = account_id
-                notification_config.created_by = notification_config.updated_by = context["email"]
+                notification_config.created_by = notification_config.updated_by = email
                 BaseRepository(NotificationConfig, session).add(notification_config)
 
             notification_template_data = services_config[0]  
             contents = notification_template_data.get("contents", [])
-            if contents:
-                for item_template in contents:
-                    template_content = TemplateContent(**item_template)
-                    exist_template_content = BaseRepository(TemplateContent, session).get_by_id(template_content.template_content_id, 'template_content_id')  
-                    if exist_template_content:
-                        exist_template_content.value = template_content.value
-                        exist_template_content.key = template_content.key
-                        exist_template_content.updated_by = context["email"]
-                        exist_template_content.updated_at = pendulum.DateTime.now(TZ)
-                        BaseRepository(TemplateContent, session).update(exist_template_content)
-                    else: 
-                        template_content.template_id = services_config[0].get("template_id")
-                        template_content.created_by = template_content.updated_by = context["email"]
-                        BaseRepository(TemplateContent, session).add(template_content)
+            BaseRepository(TemplateContent, session).delete_by(template_id=template_id)
 
+            if contents:
+                
+                for item_template in contents:
+                    new_template = TemplateContent(
+                        template_content_id=item_template.get("template_content_id"),
+                        template_id=str(template_id or ""),
+                        key=item_template.get("key"),
+                        value=item_template.get("value"),
+                        created_by=email,
+                        updated_by=email,
+                        created_at=pendulum.now(tz=TZ),
+                        updated_at=pendulum.now(tz=TZ),
+                    )
+                    
+                    BaseRepository(TemplateContent, session).add(new_template)
+                    
             return Ok(OkMessage.SUCCESSFUL_OPERATION.value)
     
     except Exception as e:
@@ -166,37 +169,34 @@ def get_notification_portal_payments_invoices(session):
         if isinstance(session, SessionManager):
             session = session.session
 
-        notification_event_results = BaseRepository(NotificationEvent, session).search(
-            "billing-collect.notification-identified-payments.create.in", "event"
+        notification_event_results = select(NotificationEvent).where(
+            NotificationEvent.event == "billing-collect.notification-identified-payments.create.in"
         )
+        notification_event_results = session.exec(notification_event_results).all()
 
-        for event in notification_event_results:
-            if event.name != "application_portal_payments_invoices":
-                continue 
+        config = select(NotificationConfig).where(NotificationConfig.config_id == notification_event_results[0].config_id)
+        config = session.exec(config).first()
 
-            config = BaseRepository(NotificationConfig, session).get_by_id(event.config_id, "config_id")
-            if not config:
-                continue
+        template_contents = select(TemplateContent).where(TemplateContent.template_id == config.template_id)
+        template_contents = session.exec(template_contents).all()
 
-            template_contents = BaseRepository(TemplateContent, session).search(config.template_id, "template_id")
+        content_list = []
 
-            content_list = []
-            for template in template_contents:
-                content_list.append({
-                    "notification_content_id": uuid7(),
-                    "template_content_id": template.template_content_id,
-                    "key": template.key
-                })
+        content_list.append({
+            "notification_content_id": uuid7(),
+            "template_content_id": template_contents[0].template_content_id,
+            "key": template_contents[0].key
+        })
 
-            notifications_struct.append({
-                "name": event.name,
-                "notification_id": '',
-                "domain_id": config.domain_id,
-                "distribution_list_id": config.distribution_list_id,
-                "account_id": config.account_id,
-                "template_id": config.template_id,
-                "content": content_list
-            })
+        notifications_struct.append({
+            "name": notification_event_results[0].name,
+            "notification_id": '',
+            "domain_id": str(config.domain_id),
+            "distribution_list_id": str(config.distribution_list_id),
+            "account_id": str(config.account_id),
+            "template_id": str(config.template_id),
+            "content": content_list
+        })
 
         return notifications_struct
 
