@@ -163,7 +163,6 @@ def customer_create_in(information, context):
                 customer_name_repository.customer_name_add(customer_name)
 
             if isinstance(customer_names_preference, dict) and customer_names_preference:
-                
                 customer_name_preference_repo = CustomerNamesPreferencesRepository(session_manager)
                 
                 data_preference = CustomerNamesPreferences(**customer_names_preference)
