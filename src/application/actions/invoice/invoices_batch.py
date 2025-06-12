@@ -63,7 +63,6 @@ def invoices_batch_create(data, context):
 
                 for row in normalized_data.get("data", []):
                     if row:
-                        newUuid = uuid7()
                         try:
                             row["object_status_id"] = object_status_id
                             row["process_type"] = 1 if row.get("cost_center") else 0
@@ -452,10 +451,10 @@ def defaultInvoiceJson(new_row):
     new_row.setdefault("related_cfdis", [])
     new_row.setdefault("general_public", {})
     new_row.setdefault("contracts", [])
-    new_row["invoice_id"] = uuid7()
-    new_row["invoice_fixed_data"]["invoice_fixed_data_id"] = uuid7()
+    new_row["invoice_id"] = str(uuid7())
+    new_row["invoice_fixed_data"]["invoice_fixed_data_id"] = str(uuid7())
     new_row["invoice_fixed_data"]["invoice_id"] = new_row.get("invoice_id")
-    new_row["invoice_classification"]["invoice_classification_id"] = uuid7()
+    new_row["invoice_classification"]["invoice_classification_id"] = str(uuid7())
     new_row["show_address_pdf"] = False
     new_row["manual_send"] = False
     new_row["objeto_impuesto"] = ""
@@ -650,7 +649,7 @@ def customerData(context, row, new_row, customer_entity):
                     new_row['general_public']['cat_meses_sat_id'] = meses_data.cat_meses_sat_id
                     new_row['general_public']['meses_value'] = row.get("gp_meses_sat")
 
-            new_row['general_public']['general_public_id'] = uuid7()
+            new_row['general_public']['general_public_id'] = str(uuid7())
             if customer_entity.rfc == 'XAXX010101000':
                 new_row['general_public']['year'] = row.get("gp_year")
                 new_row['cat_metodopago_sat_id'] = PagosCopan.UNA_SOLA_EXHIBICION.value
@@ -674,7 +673,7 @@ def customerData(context, row, new_row, customer_entity):
 
 def detailsData(detail, new_detail):
     discount = str(truncate(Decimal(detail.get("discount")), 6)) if Decimal(detail.get("discount", 0)) > 0 else "0"
-    new_detail["invoice_detail_id"] = uuid7()
+    new_detail["invoice_detail_id"] = str(uuid7())
     new_detail["decimals"] = "4"
     new_detail["quantity"] = str(truncate(Decimal(detail.get("quantity")), 3))
     new_detail["clave_unidad_value"] = detail.get("claveunidad_sat")
@@ -1055,7 +1054,7 @@ def getRelatedInvoice(context, row, new_row):
             )
             if tiporelacion_data and int(row.get("tiporelacion_sat")) != 1:
                 new_relation = {}
-                new_relation["cfdi_relationship_id"] = uuid7()
+                new_relation["cfdi_relationship_id"] = str(uuid7())
                 new_relation["cat_tiporelacion_sat_id"] = str(tiporelacion_data.cat_tiporelacion_sat_id)
                 new_relation["clave_tipo_relacion_sat"] = row.get("tiporelacion_sat")
                 new_relation["uuid_postmark_related"] = row.get("related_invoice")
