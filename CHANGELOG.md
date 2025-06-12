@@ -1,3 +1,9 @@
+## 0.171.2 (2025-06-12)
+
+### Fix
+
+- **CU-86dwgrm5p_Paymet-batch-validations_New@SAMP**: Ajuste envio directo de domain-event en Pagos Batch
+
 ## 0.171.1 (2025-06-12)
 
 ### Fix
