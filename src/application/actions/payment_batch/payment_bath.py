@@ -219,7 +219,7 @@ def payment_batch_validate(data, context):
         return Err(str(e))
 
 @register_action("billing-collect.payment-batch.application.in")
-def payment_batch_application(data, context):
+def payment_batch_application(data, context, tools):
     try:
         logger.info(f"#1. Inicia Aplicación Pagos batch: {data}")
         _bank_deposit = ''
@@ -343,15 +343,22 @@ def payment_batch_application(data, context):
                         "invoice_related": data.get("payment_invoice")
                 }                                  
                 new_data = fill_data_relationship(data_fill)
-                DOMAIN_EVENTS[context["event"]].append(
-                {
+
+                domain_event = {
                     "event": "billing-collect.payment.created.out",
                     "data": {
                         "payment": [fill_domain_payment(_payment)],
                         "bank_deposit": fill_domain_bank_deposit(_bank_deposit)
                     },
-                }
-            )
+                }                     
+
+                message_handler = tools["message_handler"]
+                new_context = {"event":"billing-collect.payment.created.out",
+                              "request_id": context["request_id"]}
+                '''Parámetros  set_domain_events_in_kafka: request_id, message_api, domain_event, context '''
+                message_handler.set_domain_events_in_kafka(uuid7(), None,  domain_event, new_context)
+
+                
 
         try:
             session_manager = SessionManager()
@@ -381,6 +388,8 @@ def apply_partial_payments (data, partials_data, context):
         with SessionManager() as session_manager:
             filled_partials_data = []
             filled_partials_data_errs = []
+            usuario = context["email"]
+            
             # pago padre
             # Validación del Cliente 
             '''
@@ -389,15 +398,26 @@ def apply_partial_payments (data, partials_data, context):
             '''
             customer_data = {"short_name": data["payment"]["client_name"], "rfc": data["payment"]["rfc_customer"]}
             error, customer = validate_customer(customer_data, session_manager)
-            
-            usuario = context["email"]
-            company = validate_company(data["payment_invoice"][0]["rfc_factura"], session_manager)
-            moneda =  BaseRepository(CatMonedaSat, session_manager.session).find_by(short_name=data["payment"]["moneda"])
-            forma_pago =  BaseRepository(CatFormaPagoSat, session_manager.session).find_by(short_name=data["payment"]["formapago"])
-            concepto_pago = BaseRepository(ConceptPayment, session_manager.session).find_by(short_name=data["payment"]["concept_name"])
             if error:
                 logger.error(f"# Error del cliente: {error}")
                 return Err(error)
+            
+            company = validate_company(data["payment_invoice"][0]["rfc_factura"], session_manager)
+            if isinstance(company, str):
+                return Err(str(company))
+            
+            payment_data =  BaseRepository(Payment, session_manager.session).find_by(customer_id=customer[0].get("customer_id"), 
+                                    payment_date=datetime.strptime(data["payment"]["payment_date"], '%d/%m/%Y').date(), 
+                                    reference_bankfeed=data["payment"]["reference"],
+                                    company_id=company.company_id)
+
+            if payment_data:
+                logger.error(f"# El pago con Referencia: {data['payment']['reference']} ya existe")
+                return Err(ErrorMessage.PAYMENT_EXIST.value)
+            
+            moneda =  BaseRepository(CatMonedaSat, session_manager.session).find_by(short_name=data["payment"]["moneda"])
+            forma_pago =  BaseRepository(CatFormaPagoSat, session_manager.session).find_by(short_name=data["payment"]["formapago"])
+            concepto_pago = BaseRepository(ConceptPayment, session_manager.session).find_by(short_name=data["payment"]["concept_name"])
             for item in partials_data:
                 filled_partial_payment = fill_partials_data(item, context["subsidiary"], session_manager)
                 if isinstance(filled_partial_payment, str):
@@ -438,6 +458,7 @@ def apply_partial_payments (data, partials_data, context):
                 "cat_concept_payment_id": concepto_pago[0].cat_concept_payment_id if concepto_pago else None,
                 "cat_tax_id": cat_tax_id,
             }
+
 
             payment, bank_deposit = create_payment(parent_payment, session_manager)
             payment.object_status_id = PagosCopan.CANCELADO.value
