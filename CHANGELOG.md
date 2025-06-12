@@ -1,3 +1,13 @@
+## 0.171.0 (2025-06-11)
+
+### Feat
+
+- validaciones en customer_account y customer_name_regimenfiscal
+
+### Refactor
+
+- object_status_id
+
 ## 0.170.0 (2025-06-11)
 
 ### Feat
