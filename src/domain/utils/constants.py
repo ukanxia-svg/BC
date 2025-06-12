@@ -220,3 +220,10 @@ PAGINATIONS_FIELDS = {
     "asc":1,
     "desc": -1
 }
+
+
+class OperationType(Enum):
+    """Tipos de operaciones para el manejo de documentos."""
+    ALTA = "ALTA"
+    BAJA = "BAJA"
+    REVIVIR = "REVIVIR"

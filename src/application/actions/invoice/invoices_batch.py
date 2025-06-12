@@ -4,7 +4,7 @@ import copy
 import re
 from result import Err, Ok
 from application.actions.custom_action import register_action
-from domain.utils.constants import Subsidiaries, TZ, ErrorCode, OkCode, CatDocumentTypes, CatRegimenfiscalSat
+from domain.utils.constants import Subsidiaries, TZ, ErrorCode, OkCode, CatDocumentTypes, CatRegimenfiscalSat, CatTipoRelacionSat
 from domain.entities.invoice.invoices_batch import InvoicesBatch, InvoicesBatchDetail
 from domain.utils.status_enums import Generico, Taxes, rfc_public, PagosCopan, Usocfdi
 from uuid_extensions import uuid7
@@ -924,6 +924,8 @@ def customerCompany(context, row, new_row):
                         error = (f"{error}{company_data}")
                 else:
                     error = (f"{error}No se encontró compañia y/o área de negocio y/o serie, ")
+            else:
+                error = (f"{error}Falta RI y/o área de negocio, ")
             if row.get("customers_short_name"):
                 filter_customer = FilterInvoicesBatch(
                     short_name=row["customers_short_name"],
@@ -961,6 +963,8 @@ def customerCompany(context, row, new_row):
                         new_row["forma_pago_value"] = formaPago_data.formapago_sat
                 if new_row.get("metodo_pago_value") == "PUE" and new_row.get("forma_pago_value") == "99":
                     error = (f"{error} Forma de pago 99 no es valida para facturas PUE, ")
+            else:
+                error = (f"{error}Falta ID de cliente, ")
     except Exception as e:
         logger.error(e, exc_info=True, stack_info=True)
         return Err(ErrorCode.UNEXPECTED_ERROR.value)
@@ -990,6 +994,7 @@ def getContracts(context, row, new_row):
     with SessionManager() as session_manager:
         contract_repository = ContractRepository(session_manager=session_manager)
         amount_to_bill = new_row.get("subTotal")
+        releasable_amount = 0
         if (row.get("customer_integration_id", "")):
             filter_contract = FilterContract(customer_integration_id=row.get("customer_integration_id"),short_name=row.get("contract_short_name"))
         else:
@@ -998,6 +1003,10 @@ def getContracts(context, row, new_row):
         val = ""
         if contract_id:
             contract = {}
+            related_document = new_row.get("related_cfdis", [])[0].get("related_document_id", None) if new_row.get("related_cfdis", []) else None
+            if related_document and int(row.get("tiporelacion_sat", 0)) == 4:
+                contract_repository = ContractRepository(session_manager)
+                releasable_amount = contract_repository.get_releasable_subtotal_contract_by_id([related_document], contract_id)
             row["contract_id"] = contract_id
             contract["contract_invoice_id"] = str(uuid7())
             contract["invoice_id"] = new_row.get("invoice_id")
@@ -1008,7 +1017,7 @@ def getContracts(context, row, new_row):
             contract["object_status_id"] = Generico.ACTIVO.value
             available_to_bill, failed_contract_name = (
                 validate_balance_contract(
-                    contract_id, amount_to_bill, session_manager
+                    contract_id, amount_to_bill, session_manager, releasable_amount
                 )
             )
             if available_to_bill:

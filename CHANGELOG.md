@@ -1,3 +1,49 @@
+## 0.171.1 (2025-06-12)
+
+### Fix
+
+- Mensaje de area obligatorio
+- Validar contrato con factura relacionada
+
+## 0.171.0 (2025-06-11)
+
+### Feat
+
+- validaciones en customer_account y customer_name_regimenfiscal
+
+### Refactor
+
+- object_status_id
+
+## 0.170.0 (2025-06-11)
+
+### Feat
+
+- customer_address_preference
+
+### Fix
+
+- espacio
+- espacio
+
+### Refactor
+
+- curtomer_name_preference
+
+## 0.169.4 (2025-06-11)
+
+### Fix
+
+- se corrige logica en forzado de cancelacion y revivir factura
+- se corrige error en el forzado de cancelacion y en el calculo de iva
+
+## 0.169.3 (2025-06-11)
+
+### Refactor
+
+- actualización de ds-protobus
+- version de ds-protobus
+
 ## 0.169.2 (2025-06-10)
 
 ### Fix

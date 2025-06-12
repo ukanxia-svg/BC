@@ -1181,7 +1181,6 @@ class CustomerAddressRepository:
 
     def customer_address_created_add(self, customer_address: CustomerAddress):
         self.session_manager.session.add(customer_address)
-        self.session_manager.session.flush()
         
     def fill_customer_address_name_fields(self, customer_address: CustomerAddress):
         try:
@@ -1274,6 +1273,9 @@ class CustomerAddressRepository:
 class CustomerNamesPreferencesRepository:
     def __init__(self, session_manager) -> None:
         self.session_manager = session_manager
+    
+    def customer_name_preference_created_add(self, customer_name_preferences: CustomerNamesPreferences):
+        self.session_manager.session.add(customer_name_preferences)
 
     def customer_name_preference_add(self, customer_name_preferences: CustomerNamesPreferences):
         query = delete(CustomerNamesPreferences).where(
@@ -1288,6 +1290,9 @@ class CustomerNamesPreferencesRepository:
 class CustomerAddressPreferenceRepository:
     def __init__(self, session_manager) -> None:
         self.session_manager = session_manager
+        
+    def customer_address_preference_created_add(self, customer_address_preference: CustomerAddressPreference):
+        self.session_manager.session.add(customer_address_preference)
 
     def customer_adress_preference_add(self, customer_address_preference: CustomerAddressPreference):
         query = delete(CustomerAddressPreference).where(
