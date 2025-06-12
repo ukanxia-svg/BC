@@ -10,3 +10,4 @@ uuid7==0.1.0
 pymongo==4.11.3
 PyYAML==6.0.2
 num2words==0.5.14
+rapidfuzz==3.5.2

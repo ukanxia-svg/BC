@@ -2716,7 +2716,6 @@ def edit_payment(data, context):
         logger.error(f"\nError at edit_payment action: {str(e)}, data: {data}\n")
         return {"error": str(e)}
 
-
 @register_action("billing-collect.debug-payment.update.in")
 def debug_payment(data, context):
     try:
@@ -2863,7 +2862,6 @@ def fill_domain_payment(data):
         logger.error(f"fill_domain_payment: {e}")
         raise e
 
-
 def fill_domain_bank_deposit(data):
     try:
         logger.debug(f"fill_domain_bank_deposit: {data}")
@@ -2907,7 +2905,6 @@ def fill_domain_bank_deposit(data):
         logger.error(f"fill_domain_bank_deposit: {e}")
         raise e
 
-    
 @register_action("billing-collect.identified-payments.create.in")
 def create_identified_payments(data, context):
     try:
