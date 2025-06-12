@@ -2234,7 +2234,7 @@ class IdentifiedPaymentsRepository:
             sap_account_clean = (sap.bank_account or "").strip().lstrip("0")
 
             if (
-                is_similar(sap_account_clean, bank_account) and
+                sap_account_clean == bank_account and
                 is_similar(sap_reference, reference_value)
             ):
                 matched.append({
