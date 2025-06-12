@@ -1,3 +1,10 @@
+## 0.171.1 (2025-06-12)
+
+### Fix
+
+- Mensaje de area obligatorio
+- Validar contrato con factura relacionada
+
 ## 0.171.0 (2025-06-11)
 
 ### Feat
