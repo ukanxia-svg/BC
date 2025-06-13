@@ -168,6 +168,7 @@ def payment_batch_validate(data, context):
                                     "contract_name": item_invoice.get('contract_name'),
                                     "balance": str(item_invoice.get('balance')),
                                     "moneda": str(item_invoice.get('moneda')),
+                                    "related_amount": str(item_invoice.get('related_amount')),
                                     }
                                 )
                         result.append({
