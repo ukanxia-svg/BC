@@ -1,3 +1,10 @@
+## 0.171.8 (2025-06-13)
+
+### Fix
+
+- **correccion**: session manager
+- **se-añade-log**: numero de eventos
+
 ## 0.171.7 (2025-06-13)
 
 ### Fix
