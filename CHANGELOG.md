@@ -1,3 +1,12 @@
+## 0.171.6 (2025-06-13)
+
+### Fix
+
+- **parametros**: segundo hilo
+- **quitar**: bandera
+- **estructura**: notificaciones
+- **envio-de-datos**: dominio de eventos
+
 ## 0.171.5 (2025-06-13)
 
 ### Fix
