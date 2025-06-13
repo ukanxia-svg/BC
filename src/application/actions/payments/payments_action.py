@@ -1188,7 +1188,7 @@ def create_relationship_payment_invoice(payload_data, context, session_manager):
                     report_data_final = replace_to_str(report_data_final)
 
                     domain_events.append({
-                        "event": context["event"],
+                        "event": "billing-collect.relationship-payment-invoice.created.out",
                         "data":data_domain
                     })
 

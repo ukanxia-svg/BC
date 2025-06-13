@@ -730,11 +730,13 @@ def invoice_promissory_note_notification(data, structure, session, event, invoic
             # Convierte la estructura en cadena (si es necesario) y la empaqueta para el envío
             new_structure = {'notification_data': replace_to_str(new_structure)}
             if return_data:
-                data_send.append(new_structure)
-            # Envía la notificación
-            send_notification(new_structure, event) if not return_data else None
-        if return_data:
-            return data_send
+                 data_send.append( {
+                'event': 'notifications.notification.send.in',
+                'data': new_structure
+                })
+            
+        
+        return data_send
 
     except Exception as e:
         logger.error(f"invoice_promissory_note_notification: {e}")
