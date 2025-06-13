@@ -1,3 +1,10 @@
+## 0.171.7 (2025-06-13)
+
+### Fix
+
+- Related mount se devuelve en respuesta de validacion de parcialidades
+- Se agrega nombre de archivo batch a data recibida desde el front
+
 ## 0.171.6 (2025-06-13)
 
 ### Fix
