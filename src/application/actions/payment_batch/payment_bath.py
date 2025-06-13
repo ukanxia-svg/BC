@@ -355,7 +355,7 @@ def payment_batch_application(data, context, tools):
                 logger.debug(f"# Nuevo Request ID para pago Manual: {new_request_id}")
                 message_handler = tools["message_handler"]
                 new_context = {"event":"billing-collect.payment.created.out",
-                              "request_id": new_request_id}
+                              "request_id": str(new_request_id)}
                 '''Parámetros  set_domain_events_in_kafka: request_id, message_api, domain_event, context '''
                 message_handler.set_domain_events_in_kafka(new_request_id, None,  domain_event, new_context)
 
