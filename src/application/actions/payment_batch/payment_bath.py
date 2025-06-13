@@ -342,7 +342,7 @@ def payment_batch_application(data, context, tools):
                         "payment_invoice_relation_date": data.get("record_date") if data.get("record_date", None) else data["payment"]["payment_date"],
                         "invoice_related": data.get("payment_invoice")
                 }                                  
-                new_data = fill_data_relationship(data_fill)
+                new_data = fill_data_relationship(session_manager, data_fill)
 
                 domain_event = {
                     "event": "billing-collect.payment.created.out",
@@ -503,7 +503,7 @@ def apply_partial_payments (data, partials_data, context):
                         "payment_invoice_relation_date": data.get("record_date") if data.get("record_date", None) else data["payment"]["payment_date"],
                         "invoice_related": data.get("payment_invoice")
                 }                                  
-                new_data = fill_data_relationship(data_fill)
+                new_data = fill_data_relationship(session_manager, data_fill)
                 new_payment_invoice_filled_data.append(new_data)
                 DOMAIN_EVENTS[context["event"]].append(
                     {
@@ -805,7 +805,7 @@ def validate_company(rfc, session_manager):
         logger.info(f"# Error validate_company: {e}")
         return e
 
-def fill_data_relationship(data_fill):
+def fill_data_relationship(session_manager, data_fill):
     try:
         logger.info(f"# Inicia armado de Json Aplicación de Pago-Factura")
         invoices_list = []
@@ -817,18 +817,26 @@ def fill_data_relationship(data_fill):
                 folio = item.get('formatted_folio')
                 invoice_id = item.get('invoice_id')
                 tax_id = item.get('iva_cat_taxes_id')
+                currency_id = item.get('cat_moneda_sat_id')
             else:
                 folio = item[0].formatted_folio
                 invoice_id = str(item[0].invoice_id)
                 tax_id = str(item[0].iva_cat_taxes_id)
+                currency_id = str(item[0].cat_moneda_sat_id)
 
             related_item = related_lookup.get(folio, {})            
 
             total_related += Decimal(related_item.get("related_amount")) 
+            
+            related_amount_invoice = related_item.get("related_amount")
+            if str(data_fill.get("payments").cat_moneda_sat_id) != str(currency_id):
+                currency_payment =  BaseRepository(CatMonedaSat, session_manager).get_by_id("cat_moneda_sat_id")
+                validate_exchange_rate()
+                related_amount_invoice = 0
 
             invoices_list.append({
                 "invoice_id": invoice_id,
-                "amount_relate_invoice": related_item.get("related_amount"),
+                "amount_relate_invoice": related_amount_invoice,
                 "exchange_rate": related_item.get("exchange_rate"),
                 "tax_id": tax_id,
                 "payment_invoice_id": str(uuid7())
@@ -1001,3 +1009,11 @@ def validate_partials_info(partial_data, customer_info, company_info):
         logger.error(f"Error en validación  Parcialidades")
         logger.error(f"Error: {e}")
         return str(e)
+
+def validate_exchange_rate(session_manager, data):
+    try:
+        logger.debug(f"# Inicia Validación tipo de cambio")
+
+    except Exception as e:
+        logger.error(f"# Error validación tipo de cambio: {e}")
+        return
