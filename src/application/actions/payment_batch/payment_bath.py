@@ -39,6 +39,7 @@ def payment_batch_validate(data, context):
     Evento de carga y validación de datos en Pagos batch
     '''
     try:
+        logger.info(f"# Validacion de pagos batch, archivo: {data["batch_file_name"]}")
         logger.info(f"# 1.- Datos de entrada payment_batch_validate: -> {data}")
         logger.debug(f"# Inicia el método de validación de Pagos Batch")
 
@@ -221,6 +222,7 @@ def payment_batch_validate(data, context):
 @register_action("billing-collect.payment-batch.application.in")
 def payment_batch_application(data, context, tools):
     try:
+        logger.info(f"# Aplicacion de Pagos batch, archivo: {data['batch_file_name']}")
         logger.info(f"#1. Inicia Aplicación Pagos batch: {data}")
         _bank_deposit = ''
         date_applied = ''
