@@ -1688,7 +1688,10 @@ def create_relationship_payment_invoice(payload_data, context, session_manager):
                         ],
                     }
 
-                    DOMAIN_EVENTS[context["event"]][0]["data"] = data_domain
+                    domain_events.append({
+                        "event": "billing-collect.relationship-payment-invoice.created.out",
+                        "data":data_domain
+                    })
 
                     report_data_final = replace_to_str(report_data_final)
 
@@ -1699,12 +1702,15 @@ def create_relationship_payment_invoice(payload_data, context, session_manager):
                         logger.info(notifications)
                         for item_notification in notifications:
                             if item_notification.get("name") == NOTIFICATION_PROMISSORY:
-                                invoice_promissory_note_notification(
+                                invoice_notifications = invoice_promissory_note_notification(
                                     promissory_notes_ids,
                                     item_notification,
                                     session,
                                     context["event"],
                                 )
+                                domain_events.extend(invoice_notifications)
+                    
+                    DOMAIN_EVENTS[context["event"]] = domain_events
 
                     relationship_payment_invoice.store_data()
 
