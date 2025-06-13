@@ -726,7 +726,7 @@ def create_relationship_payment_invoice_in(payload_data, context):
         return Err(e)
     
 def create_relationship_payment_invoice(payload_data, context, session_manager):
-
+    domain_events = []
     logger.info(f"# Inicia Aplicación Pago-Factura: {payload_data}")
     data = parse_request_create_payment_invoice(payload_data)
 
@@ -1187,7 +1187,10 @@ def create_relationship_payment_invoice(payload_data, context, session_manager):
 
                     report_data_final = replace_to_str(report_data_final)
 
-                    DOMAIN_EVENTS[context["event"]][0]["data"] = data_domain
+                    domain_events.append({
+                        "event": context["event"],
+                        "data":data_domain
+                    })
 
                     # Obtiene la configuración de notificaciones estructuradas según el evento y la sesión actual
                     notifications = get_struct_config_notification(
@@ -1207,12 +1210,16 @@ def create_relationship_payment_invoice(payload_data, context, session_manager):
                             if name == NOTIFICATION_PROMISSORY  and name not in seen_notification_names:
                                 seen_notification_names.add(name)
                                 # Ejecuta el proceso de notificación para pagarés
-                                invoice_promissory_note_notification(
+                                invoice_notifications = invoice_promissory_note_notification(
                                     promissory_notes_ids,     # Lista de pagarés asociados
                                     item_notification,        # Configuración específica de la notificación
                                     session,                  # Sesión de base de datos
                                     context["event"],         # Evento actual que disparó la lógica
+                                    return_data=True          # Bandera para retornar datos
                                 )
+                                domain_events.extend(invoice_notifications)
+                        
+                        DOMAIN_EVENTS[context["event"]] = domain_events
 
                     relationship_payment_invoice.store_data()
 
