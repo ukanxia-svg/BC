@@ -1,5 +1,6 @@
 from decimal import Decimal
 import logging
+from copy import deepcopy
 from result import Err, Ok
 from uuid_extensions import uuid7
 from application.actions.custom_action import register_action
@@ -689,12 +690,13 @@ def validate_amount_to_relate(session_manager, promissory_note_repository, data)
 
 
 def invoice_promissory_note_notification(data, structure, session, event, invoice_ids = None):
+    data_send = []
     try:
         # Se eliminan duplicados de los IDs de pagarés y se convierte a lista
         invoice_promissory_notes_ids = list(set(data))
         # Se itera sobre cada ID único de pagaré
         for id in invoice_promissory_notes_ids:
-            new_structure = structure.copy()  # Se hace una copia del diccionario original para no modificarlo directamente
+            new_structure = deepcopy(structure)  # Se hace una copia del diccionario original para no modificarlo directamente
             # Se obtiene la información relacionada al pagaré para armar la notificación
             data_promissory_notification = InvoicePromissoryNoteRepository(session).get_invoice_promissory_note_notification(id, invoice_ids)
 
@@ -727,8 +729,13 @@ def invoice_promissory_note_notification(data, structure, session, event, invoic
             
             # Convierte la estructura en cadena (si es necesario) y la empaqueta para el envío
             new_structure = {'notification_data': replace_to_str(new_structure)}
-            # Envía la notificación
-            send_notification(new_structure, event)
+            data_send.append( {
+                'event': 'notifications.notification.send.in',
+                'data': new_structure
+            })
+            
+        
+        return data_send
 
     except Exception as e:
         logger.error(f"invoice_promissory_note_notification: {e}")
