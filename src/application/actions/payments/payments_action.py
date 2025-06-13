@@ -1215,7 +1215,6 @@ def create_relationship_payment_invoice(payload_data, context, session_manager):
                                     item_notification,        # Configuración específica de la notificación
                                     session,                  # Sesión de base de datos
                                     context["event"],         # Evento actual que disparó la lógica
-                                    return_data=True          # Bandera para retornar datos
                                 )
                                 domain_events.extend(invoice_notifications)
                         

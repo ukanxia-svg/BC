@@ -689,7 +689,7 @@ def validate_amount_to_relate(session_manager, promissory_note_repository, data)
         return False, e
 
 
-def invoice_promissory_note_notification(data, structure, session, event, invoice_ids = None, return_data=False):
+def invoice_promissory_note_notification(data, structure, session, event, invoice_ids = None):
     data_send = []
     try:
         # Se eliminan duplicados de los IDs de pagarés y se convierte a lista
@@ -729,11 +729,10 @@ def invoice_promissory_note_notification(data, structure, session, event, invoic
             
             # Convierte la estructura en cadena (si es necesario) y la empaqueta para el envío
             new_structure = {'notification_data': replace_to_str(new_structure)}
-            if return_data:
-                 data_send.append( {
+            data_send.append( {
                 'event': 'notifications.notification.send.in',
                 'data': new_structure
-                })
+            })
             
         
         return data_send
