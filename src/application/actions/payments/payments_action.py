@@ -1712,6 +1712,8 @@ def create_relationship_payment_invoice(payload_data, context, session_manager):
                     
                     DOMAIN_EVENTS[context["event"]] = domain_events
 
+                    logger.debug("Numero de eventos enviados: ", str(len(domain_events)))
+
                     relationship_payment_invoice.store_data()
 
                     return Ok(
