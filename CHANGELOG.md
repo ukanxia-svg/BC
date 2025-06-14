@@ -1,3 +1,26 @@
+## 0.171.8 (2025-06-13)
+
+### Fix
+
+- **correccion**: session manager
+- **se-añade-log**: numero de eventos
+
+## 0.171.7 (2025-06-13)
+
+### Fix
+
+- Related mount se devuelve en respuesta de validacion de parcialidades
+- Se agrega nombre de archivo batch a data recibida desde el front
+
+## 0.171.6 (2025-06-13)
+
+### Fix
+
+- **parametros**: segundo hilo
+- **quitar**: bandera
+- **estructura**: notificaciones
+- **envio-de-datos**: dominio de eventos
+
 ## 0.171.5 (2025-06-13)
 
 ### Fix
