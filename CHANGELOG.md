@@ -1,3 +1,16 @@
+## 0.172.0 (2025-06-16)
+
+### Feat
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se agrega nuevo metodo para buscar la referencia sap correctamente
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se quita una libreria que ya no se usara
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se agrega nuevo requerimiento para la parte de descripcion del pago
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se agrega cambio para la parte de comparativa de ciertos caracteres en la referencia
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se agrega una libreria y se prueba con los diferentes casos de uso para la carga de excel
+
 ## 0.171.8 (2025-06-13)
 
 ### Fix
