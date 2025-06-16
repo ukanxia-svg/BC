@@ -7,7 +7,6 @@ from typing import List
 from venv import logger
 from result import Ok, Err
 import uuid
-from rapidfuzz.fuzz import partial_ratio
 from sqlmodel import extract, or_, select, func, text, asc, desc, and_, update
 from domain.entities.catalogs.cat_formapago_sat import CatFormaPagoSat
 from domain.entities.catalogs.cat_moneda_sat import CatMonedaSat
@@ -2202,11 +2201,6 @@ class IdentifiedPaymentsRepository:
             self.session.add(identified_payment)
             
     def exist_identified_payment_in_payment_sap(self, identified_payments_list):
-        def is_similar(a: str, b: str, threshold: int = 90) -> bool:
-            if a == b:
-                return True
-            return partial_ratio(a, b) >= threshold
-        
         p = identified_payments_list[0]
 
         payment_date = datetime.strptime(p["payment_date"], "%m/%d/%Y").date()
@@ -2230,12 +2224,12 @@ class IdentifiedPaymentsRepository:
             if sap.customer_id:
                 continue
 
-            sap_reference = "".join((sap.description or "").split()).upper()
+            sap_reference = "".join((sap.description or "").strip().split()).upper()
             sap_account_clean = (sap.bank_account or "").strip().lstrip("0")
 
             if (
                 sap_account_clean == bank_account and
-                is_similar(sap_reference, reference_value)
+                (reference_value in sap_reference or sap_reference in reference_value)
             ):
                 matched.append({
                     **p,
