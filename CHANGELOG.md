@@ -1,3 +1,9 @@
+## 0.172.3 (2025-06-16)
+
+### Fix
+
+- **se-agrega-nuevo-modulo**: request-integration para shared customers
+
 ## 0.172.2 (2025-06-16)
 
 ### Fix
