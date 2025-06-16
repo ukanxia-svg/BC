@@ -2229,7 +2229,7 @@ class IdentifiedPaymentsRepository:
 
             if (
                 sap_account_clean == bank_account and
-                (reference_value in sap_reference or sap_reference in reference_value)
+                (reference_value == sap_reference or reference_value in sap_reference)
             ):
                 matched.append({
                     **p,
