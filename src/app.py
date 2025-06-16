@@ -54,7 +54,8 @@ seed_feature_flags()
 @message_handler.receive_message(TOPICS)
 def handler(data, context):
     logger.info(f"data: {data}")
-    response = business_logic(data, context)
+    tools = {"message_handler": message_handler}
+    response = business_logic(data, context, tools)
     logger.info(f"response: {response}")
     return response
 

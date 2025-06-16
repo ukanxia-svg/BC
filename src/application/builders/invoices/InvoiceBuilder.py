@@ -12,7 +12,6 @@ from domain.entities2.Invoices.AddendasEntity import RegistersAddendasHeaders
 from domain.entities2.Invoices.CFDIRelationshipEntity import CfdisRelationship
 from domain.entities2.Invoices.ContractInvoiceEntity import ContractInvoice
 from domain.entities2.Invoices.ElectronicPostmarkEntity import ElectronicPostmark
-from domain.entities2.Invoices.FlightPlanEntity import FlightPlan
 from domain.entities2.Invoices.GeneralPublicEntity import GeneralPublic
 from domain.entities2.Invoices.InvoiceClassificationEntity import InvoiceClassification
 from domain.entities2.Invoices.InvoiceEntity import Invoices
@@ -21,7 +20,7 @@ from domain.entities2.Invoices.XmlEntity import XmlEntity
 from domain.entities2.strategies.taxes.ContractAmountCalculationStrategy import ContractAmountCalculationStrategy
 from domain.entities2.strategies.taxes.TotalTrasladadoStrategyStrategy import TotalTrasladadoStrategy
 from domain.utils.business_constants import Business_constants
-from domain.utils.constants import CatDocumentTypes, ErrorCode
+from domain.utils.constants import CatDocumentTypes, CatTipoRelacionSat, ErrorCode
 from domain.utils.status_enums import DocumentTypes, Generico
 from domain.validators.contract_validator import ContractValidator
 from domain.validators.xml_validator import XMLValidator
@@ -31,7 +30,7 @@ class InvoiceBuilder:
         self.email = data.get("email", "")
         data["created_by"] = data.get("email", "")
         self.invoice_id = data.get("invoice_id", None)
-        self.iva_tax_number = data.get("iva_tax_number", "0.16")
+        self.iva_tax_number = data.get("iva_tax_number", "")
         self.repositories = repositories
         
         self.aggregate = InvoiceAggregate(
@@ -79,10 +78,11 @@ class InvoiceBuilder:
     def with_general_public(self):
         payload = self.aggregate.data.get("general_public")
         if payload and self.aggregate.fixed_data.rfc == Business_constants.RFC_GENERAL_PUBLIC:
-            self.aggregate.general_public = GeneralPublic(
-                **payload, document_id=self.aggregate.invoice.invoice_id, cat_document_type_id=CatDocumentTypes.FACTURA.value, created_by=self.email
-                )
-            
+            general_public = GeneralPublic.from_dict(payload)
+            general_public.document_id=self.aggregate.invoice.invoice_id
+            general_public.cat_document_type_id=CatDocumentTypes.FACTURA.value
+            general_public.created_by = self.email
+            self.aggregate.general_public = general_public
         return self
     
     def with_contracts(self):
@@ -90,7 +90,7 @@ class InvoiceBuilder:
         releasable_amount = 0
         
         if len(payload) > 0:
-            if self.aggregate.data.get("related_cfdis"):
+            if len(self.aggregate.data.get("related_cfdis", [])) > 0 and self.aggregate.data.get("related_cfdis", [])[0].get("cat_tiporelacion_sat_id") == CatTipoRelacionSat.REPLACE_CFDI_04.value:
                 invoice_ids = [related_cfdi.get("related_document_id") for related_cfdi in self.aggregate.data.get("related_cfdis", [])]
                 releasable_amount = self.repositories.get("Contract").get_releasable_subtotal_contract_by_id(invoice_ids, self.aggregate.data.get("contracts", [])[0].get("contract_id"))
         
@@ -108,14 +108,6 @@ class InvoiceBuilder:
                 contract_strategy.calculate(self.aggregate.contracts)
                 
                 return self
-                
-    def with_flight_fleet(self):
-        payload = self.aggregate.data.get("flight_fleet", [])
-
-        if len(payload) > 0:
-            for item in payload:
-                flight = FlightPlan.from_dict(item)
-                flight.created_by = self.email
 		
     def with_addendas(self):
         payload = self.aggregate.data.get("registers_addendas_headers", [])

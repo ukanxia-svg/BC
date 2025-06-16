@@ -1,6 +1,7 @@
 from decimal import Decimal
 from domain.aggregates.InvoiceAggregate import InvoiceAggregate
 from domain.entities2.Invoices.AddendasEntity import RegistersAddendasDetails
+from domain.entities2.Invoices.FlightPlanEntity import FlightPlan
 from domain.entities2.Invoices.InvoiceCuentaTercerosEntity import InvoiceCuentaTerceros
 from domain.entities2.Invoices.InvoiceDetailsEntity import InvoiceDetails
 
@@ -10,6 +11,7 @@ def map_to_detail(detail: dict, aggregate: InvoiceAggregate):
       unit_price = Decimal(detail.get("unit_price", "0"))
       cuenta_tercero_data = detail.get("invoice_cuenta_terceros")
       registers_addendas_details = detail.get("registers_addendas_details", [])
+      flight_plan = detail.get("flight_plan", {})
       gross_subtotal = quantity * unit_price
       
       if cuenta_tercero_data:
@@ -28,6 +30,11 @@ def map_to_detail(detail: dict, aggregate: InvoiceAggregate):
               addenda = RegistersAddendasDetails.from_dict(addenda_detail)
               addenda.created_by = aggregate.invoice.created_by
               aggregate.addendas_details.append(addenda)
+              
+      if flight_plan:
+            flight = FlightPlan.from_dict(flight_plan)
+            flight.created_by = aggregate.invoice.created_by
+            aggregate.flight_plan = flight
 		  
       
       detail.update({

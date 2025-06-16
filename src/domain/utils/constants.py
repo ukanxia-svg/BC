@@ -3,7 +3,7 @@ import os
 from enum import Enum, unique
 from collections import namedtuple
 
-Information: namedtuple = namedtuple("Information", ["data", "context", "domain_events"])
+Information: namedtuple = namedtuple("Information", ["data", "context", "domain_events", "tools"])
 DB_SECRET_NAME = os.environ["DB_SECRET_NAME"]
 S3_BUCKET_CREDIT_NOTES = os.environ.get("S3_BUCKET_CREDIT_NOTES", "")
 S3_BUCKET_INVOICES = os.environ.get("S3_BUCKET_INVOICES", "")
@@ -220,3 +220,10 @@ PAGINATIONS_FIELDS = {
     "asc":1,
     "desc": -1
 }
+
+
+class OperationType(Enum):
+    """Tipos de operaciones para el manejo de documentos."""
+    ALTA = "ALTA"
+    BAJA = "BAJA"
+    REVIVIR = "REVIVIR"

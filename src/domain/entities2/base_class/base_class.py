@@ -1,8 +1,6 @@
 from dataclasses import dataclass, field, fields
 from datetime import datetime
 from typing import Optional
-from domain.entities.base_entity import mexico_current_time
-
 @dataclass
 class BaseClass:
     created_by: Optional[str] = field(default=None)
