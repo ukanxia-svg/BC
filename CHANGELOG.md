@@ -1,3 +1,15 @@
+## 0.172.3 (2025-06-16)
+
+### Fix
+
+- **se-agrega-nuevo-modulo**: request-integration para shared customers
+
+## 0.172.2 (2025-06-16)
+
+### Fix
+
+- se cambia regla en contratos en montos negativos para permitir facturar siempre y cuando se relacione una factura con el mismo contrato y relacion 04
+
 ## 0.172.1 (2025-06-16)
 
 ### Fix
