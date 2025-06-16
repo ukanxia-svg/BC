@@ -1,3 +1,9 @@
+## 0.172.1 (2025-06-16)
+
+### Fix
+
+- se corrige obtencion de nombre de archivo batch que causa comportamiento inestable
+
 ## 0.172.0 (2025-06-16)
 
 ### Feat
