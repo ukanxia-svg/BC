@@ -39,7 +39,7 @@ def payment_batch_validate(data, context):
     Evento de carga y validación de datos en Pagos batch
     '''
     try:
-        logger.info(f"# Validacion de pagos batch, archivo: {data["batch_file_name"]}")
+        logger.info(f"# Validacion de pagos batch, archivo: {data['batch_file_name']}")
         logger.info(f"# 1.- Datos de entrada payment_batch_validate: -> {data}")
         logger.debug(f"# Inicia el método de validación de Pagos Batch")
 
