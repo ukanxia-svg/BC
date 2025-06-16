@@ -1319,15 +1319,16 @@ class CustomerAccountRepository:
 
 class SharedCustomerRepository:
     def __init__(self, session_manager) -> None:
-        self.session_manager = session_manager
+        super().__init__(SharedCustomers, session_manager.session)
+        self.session_manager = session_manager.session
 
     def shared_customer_add(self, shared_customer: SharedCustomers):
-        self.session_manager.session.add(shared_customer)
-        self.session_manager.session.flush()
+        self.session_manager.add(shared_customer)
+        self.session_manager.flush()
 
     def shared_customer_update(self, shared_customer: SharedCustomers):
         query = select(SharedCustomers).where(SharedCustomers.customer_id == shared_customer.customer_id)
-        exist_shared_customer = self.session_manager.session.exec(query).one_or_none()
+        exist_shared_customer = self.session_manager.exec(query).one_or_none()
         if not exist_shared_customer:
             raise Exception("El shared customer no existe")
         query = update(SharedCustomers).where(SharedCustomers.customer_id == shared_customer.customer_id).values(
@@ -1339,8 +1340,8 @@ class SharedCustomerRepository:
             updated_by = shared_customer.updated_by,
             updated_at = shared_customer.updated_at
         )
-        self.session_manager.session.execute(query)
-        self.session_manager.session.flush()
+        self.session_manager.execute(query)
+        self.session_manager.flush()
         
     def update_shared_customers(self, entity_id, shared_customer, email):       
         query = select(SharedCustomers).where(
