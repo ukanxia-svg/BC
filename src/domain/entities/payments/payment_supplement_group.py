@@ -20,7 +20,7 @@ class PaymentSupplementGroup(ModelBase, table=True):
     )
     group_number: int = Field(default=None, ge=0)
     payment_id: uuid.UUID = Field(
-        default=None, foreign_key=f"{SCHEMA_BILLING}.payments.payment_id"
+        default=None, foreign_key=f"{SCHEMA_BILLING}.payment.payment_id"
     )
     created_by: Optional[str] = Field(default=None)
     created_at: Optional[datetime] = Field(default=None)

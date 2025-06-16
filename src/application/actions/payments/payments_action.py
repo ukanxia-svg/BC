@@ -1205,6 +1205,28 @@ def create_relationship_payment_invoice(payload_data, context, session_manager):
 
                     relationship_payment_invoice.store_data()
 
+                    print(report_data_final)
+
+                    #AQUI LA FUNCION PARA CREAR COMPLEMENTO 1 PAGO A 1 FACTURA
+                    json_data = create_payment_supplement(
+                        {
+                            "customer_id": payload_data.get("customer_id", None),
+                            "company_id": payload_data.get("company_id", None),
+                            "subsidiary_id": payload_data.get("subsidiary_id", None),
+                            "payments": [
+                                {
+                                    "payment_id": report_data_final.get("payment_id", None),
+                                    "invoices_ids": payload_data.get("invoices_list", []),
+                                }
+                            ]
+                        },
+                        {
+                            "email": context.get("email", None)
+                        }
+                    )
+
+                    DOMAIN_EVENTS[context["event"]][1]["data"] = json_data
+
                     return Ok(
                         {
                             "status": OkMessage.SUCCESSFUL_OPERATION.name,
@@ -1690,6 +1712,11 @@ def create_relationship_payment_invoice(payload_data, context, session_manager):
                                 )
 
                     relationship_payment_invoice.store_data()
+
+                    print(report_data_final)
+
+                    #AQUI LA FUNCION PARA CREAR COMPLEMENTO 1 PAGO A N FACTURAS
+                    create_payment_supplement()
 
                     return Ok(
                         {
@@ -2960,7 +2987,7 @@ def create_payment_supplement(data, context):
                     return Ok({"error": "Invoices ids not provided at one or more payments"})
             result = repository.create_payment_supplement(payments, customer_id, subsidiary_id, company_id, context)
             # result = repository.internal_cancelation_payment_complement(payment_supplement_id)
-            return Ok(result)
+            return result
     except Exception as e:
         logger.error(
             f"\nError at create_payment_supplement action: {str(e)}, data: {data}\n"
