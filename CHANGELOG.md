@@ -1,3 +1,9 @@
+## 0.173.1 (2025-06-17)
+
+### Fix
+
+- **sessiones**: referenciaS a las llaves foraneas
+
 ## 0.173.0 (2025-06-17)
 
 ### Feat
