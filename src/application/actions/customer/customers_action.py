@@ -127,6 +127,14 @@ def customer_create_in(information, context):
             customer_repository = CustomerRepository(session_manager)
             customer.created_by = usuario
             customer.created_at = creation_date
+            
+            shared_customers = (
+                [shared_customer]
+                if shared_customer_list == [] 
+                else shared_customer_list
+            )
+            customer. link_shared_customers = shared_customers
+            
             customer_repository.customer_add(customer)
 
             if customer_accounts:
@@ -142,17 +150,6 @@ def customer_create_in(information, context):
                     customer_account_repository.customer_accounts_add(account)
             else: 
                 logger.warning(f"request_id: {context['request_id']} - sending response: El cliente no tiene cuentas asociadas")
-
-            shared_customer_repository = SharedCustomerRepository(session_manager)
-            shared_customers = (
-                [shared_customer]
-                if shared_customer_list == [] 
-                else shared_customer_list
-            )
-            for shared_customer  in shared_customers:
-                shared_customer.created_by = usuario
-                shared_customer.created_at = creation_date
-                shared_customer_repository.shared_customer_add(shared_customer)
             
             customer_names = (
                 [customer_names] 
