@@ -1,3 +1,9 @@
+## 0.172.4 (2025-06-16)
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se corrige validacion de la referencia en la carga del excel
+
 ## 0.172.3 (2025-06-16)
 
 ### Fix
