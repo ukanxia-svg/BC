@@ -3678,6 +3678,7 @@ class PaymentComplementRepository:
 
             foundLastPayment = self.session_manager.session.query(
                 Payment.payment_id,
+                Payment.total_amount,
                 BankDeposit.total_amount.label("bank_deposit_total_amount"),
                 BankDeposit.exchange_type,
                 BankDeposit.operation_number,
@@ -3817,8 +3818,8 @@ class PaymentComplementRepository:
                 object_status_id=PaymentSupplementStatus.CREADO.value,
                 payment_supplement_year=pendulum.now(TZ).year,
                 payment_operation_number=foundLastPayment.operation_number or None,
-                # payment_amount=foundLastPayment.total_amount,
-                payment_amount=foundLastPaymentInvoice.amount_total, #SUGERENCIA
+                payment_amount=foundLastPayment.total_amount,
+                # payment_amount=foundLastPaymentInvoice.amount_total, #SUGERENCIA
                 payment_exchange_rate=foundLastPayment.exchange_type,
                 payment_currency=foundLastPayment.currency_short_name or None,
                 cat_moneda_sat_id=foundLastPayment.curreny_id or None,
@@ -4005,8 +4006,8 @@ class PaymentComplementRepository:
 
                 # payment_amounts = getAmountsFromTotalForTaxes(foundPayment.cat_tax_id, foundPayment.total_amount) # PENDIENTE ACLARAR PROPIEDAD total_amount
                 payment_amounts = {
-                    "base": foundPaymentInvoiceComplement.amount_related or Decimal("0"),
-                    "importe": foundPaymentInvoiceComplement.amount_tax or Decimal("0")
+                    "base": foundPayment.subtotal_amount or Decimal("0"),
+                    "importe": foundPayment.tax_amount or Decimal("0")
                 }
 
                 new_payment_supplement_complement_taxes = PaymentSupplementTaxes(
@@ -4039,7 +4040,7 @@ class PaymentComplementRepository:
                     created_at=pendulum.now(TZ)
                 )
 
-                addToTotalTaxes(foundPayment.cat_tax_id, new_payment_supplement_complement_taxes.base, new_payment_supplement_complement_taxes.importe)
+                # addToTotalTaxes(foundPayment.cat_tax_id, new_payment_supplement_complement_taxes.base, new_payment_supplement_complement_taxes.importe)
 
                 self.session_manager.session.add(new_payment_supplement_complement_taxes)
                 self.session_manager.session.flush()
@@ -4157,7 +4158,7 @@ class PaymentComplementRepository:
                         payment_supplement_tax_id=new_payment_supplement_doctorel_taxes.payment_supplement_tax_id,
                         payment_supplement_id=new_payment_supplement_id,
                         invoice_id=foundInvoice.invoice_id or None,
-                        folio=foundInvoice.folio or None,
+                        folio=str(foundInvoice.folio).split(".")[0] or None,
                         serie=foundInvoice.serie or None,
                         objeto_impuesto=foundInvoice.objeto_impuesto or None,
                         equivalencia=equivalencia,
