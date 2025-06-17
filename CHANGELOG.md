@@ -1,3 +1,9 @@
+## 0.173.3 (2025-06-17)
+
+### Fix
+
+- se cambia el campo que se regresa al front, account_sap_final por account_sap
+
 ## 0.173.2 (2025-06-17)
 
 ### Fix
