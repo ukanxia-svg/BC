@@ -1218,7 +1218,7 @@ def create_relationship_payment_invoice(payload_data, context, session_manager):
                                 )
                                 domain_events.extend(invoice_notifications)
                         
-                        DOMAIN_EVENTS[context["event"]] = domain_events
+                    DOMAIN_EVENTS[context["event"]] = domain_events
 
                     relationship_payment_invoice.store_data()
 
