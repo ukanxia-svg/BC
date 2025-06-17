@@ -1,3 +1,9 @@
+## 0.173.2 (2025-06-17)
+
+### Fix
+
+- **correccion**: sessiones de shared customer
+
 ## 0.173.1 (2025-06-17)
 
 ### Fix
