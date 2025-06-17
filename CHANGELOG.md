@@ -1,3 +1,9 @@
+## 0.173.0 (2025-06-17)
+
+### Feat
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se manda informacion de UUID para la forma y conepto de pago en las propuestas
+
 ## 0.172.4 (2025-06-16)
 
 ### Fix
