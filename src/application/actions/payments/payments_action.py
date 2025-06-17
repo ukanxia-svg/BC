@@ -2730,7 +2730,6 @@ def edit_payment(data, context):
         logger.error(f"\nError at edit_payment action: {str(e)}, data: {data}\n")
         return {"error": str(e)}
 
-
 @register_action("billing-collect.debug-payment.update.in")
 def debug_payment(data, context):
     try:
@@ -2877,7 +2876,6 @@ def fill_domain_payment(data):
         logger.error(f"fill_domain_payment: {e}")
         raise e
 
-
 def fill_domain_bank_deposit(data):
     try:
         logger.debug(f"fill_domain_bank_deposit: {data}")
@@ -2921,7 +2919,6 @@ def fill_domain_bank_deposit(data):
         logger.error(f"fill_domain_bank_deposit: {e}")
         raise e
 
-    
 @register_action("billing-collect.identified-payments.create.in")
 def create_identified_payments(data, context):
     try:
@@ -3127,7 +3124,9 @@ def generate_payment_invoice_proposal(data, context):
                     "payment_amount": round(float(row.payment_amount or 0), 2),
                     "payment_balance": float(row.payment_balance or 0),
                     "payment_tax_id": str(row.payment_tax_id),
+                    "cat_formapago_sat_id": str(row.cat_formapago_sat_id),
                     "forma_pago": row.forma_pago,
+                    "cat_concept_payment_id": str(row.cat_concept_payment_id),
                     "concept_payment": row.concept_payment,
                     "moneda": row.moneda,
                     "moneda_short_name": row.moneda_short_name,
@@ -3453,7 +3452,9 @@ def generate_proposal_by_customer_invoice_payment(data, context):
                         "description": proposal.forma_pago,
                         "moneda": proposal.moneda,
                         "moneda_short_name": proposal.moneda_short_name,
+                        "cat_formapago_sat_id": str(proposal.cat_formapago_sat_id),
                         "forma_pago": proposal.forma_pago,
+                        "cat_concept_payment_id": str(proposal.cat_concept_payment_id),
                         "concept_payment": proposal.concept_payment,
                         "banking_institution": proposal.banking_institution,
                         "company_id": company_id,

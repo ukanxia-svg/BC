@@ -1,3 +1,64 @@
+## 0.173.3 (2025-06-17)
+
+### Fix
+
+- se cambia el campo que se regresa al front, account_sap_final por account_sap
+
+## 0.173.2 (2025-06-17)
+
+### Fix
+
+- **correccion**: sessiones de shared customer
+
+## 0.173.1 (2025-06-17)
+
+### Fix
+
+- **sessiones**: referenciaS a las llaves foraneas
+
+## 0.173.0 (2025-06-17)
+
+### Feat
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se manda informacion de UUID para la forma y conepto de pago en las propuestas
+
+## 0.172.4 (2025-06-16)
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se corrige validacion de la referencia en la carga del excel
+
+## 0.172.3 (2025-06-16)
+
+### Fix
+
+- **se-agrega-nuevo-modulo**: request-integration para shared customers
+
+## 0.172.2 (2025-06-16)
+
+### Fix
+
+- se cambia regla en contratos en montos negativos para permitir facturar siempre y cuando se relacione una factura con el mismo contrato y relacion 04
+
+## 0.172.1 (2025-06-16)
+
+### Fix
+
+- se corrige obtencion de nombre de archivo batch que causa comportamiento inestable
+
+## 0.172.0 (2025-06-16)
+
+### Feat
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se agrega nuevo metodo para buscar la referencia sap correctamente
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se quita una libreria que ya no se usara
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se agrega nuevo requerimiento para la parte de descripcion del pago
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se agrega cambio para la parte de comparativa de ciertos caracteres en la referencia
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se agrega una libreria y se prueba con los diferentes casos de uso para la carga de excel
+
 ## 0.171.8 (2025-06-13)
 
 ### Fix

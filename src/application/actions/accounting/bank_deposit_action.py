@@ -64,6 +64,8 @@ def create_bank_deposit_payment(data, context):
                 payment.subtotal_amount = round(subtotal, 2)
                 payment.tax_amount = round(iva_amount, 2)
                 payment.balance = round(Decimal(payment.total_amount), 2)
+                payment.cat_formapago_sat_id = cat_formapago_sat_id
+                payment.cat_concept_payment_id = cat_concept_payment_id
 
             if not payment.balance or Decimal(str(payment.balance).strip() or '0') == 0:
                 payment.balance = round(Decimal(payment.total_amount), 2)

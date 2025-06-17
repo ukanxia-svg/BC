@@ -10,7 +10,7 @@ from domain.entities.customers.customer_names_integration import CustomerNamesIn
 from domain.entities.customers.customer_names_integration_preference import CustomerNamesIntegrationPreferences
 from domain.entities.customers.customers_integration import CustomerAccountsIntegration, CustomerIntegrationRegister, CustomersIntegration, SharedCustomersIntegration
 from domain.repositories.customer.customer_integration import CustomerAccountsIntegrationRepository, CustomerAddressIntegrationPreferenceRepository, CustomerAddressIntegrationRepository, CustomerIntegrationRepository, CustomerNameRegimenIntegrationRepository, CustomerNamesIntegrationPreferencesRepository, CustomerNamesIntegrationRepository, SharedCustomerIntegrationRepository
-from domain.repositories.customer.customers import CustomerNameRegimenRepository, CustomerNameRepository
+from domain.repositories.customer.customers import CustomerNameRegimenRepository, CustomerNameRepository, SharedCustomerRepository
 from domain.utils.constants import TZ, ErrorCode
 from domain.utils.status_enums import StatusCustomerNames
 from infrastructure.session_manager import SessionManager
@@ -425,3 +425,28 @@ def customer_address_update(information, context):
     response = "Customer address integration updated"
     logger.info(f"request_id: {context['request_id']} - sending response: SUCCESS: {response}")
     return Ok(response)
+
+
+@register_action("negotiation.integration-request.response.out")
+def update_shared_customer(data, context):
+    
+    if "reference_key" not in data or "customer_id" not in data:
+        return Err("Not enough data to update the shared customer")
+    
+    new_data = {
+        "reference_key": data["reference_key"],
+        "updated_at":pendulum.now(TZ)
+        }
+    
+    new_data.update({"updated_by":context["email"]}) if context.get("email") else None
+    
+    with SessionManager() as session_manager:
+        repository = SharedCustomerRepository(session_manager)
+        
+        customer_id = data["customer_id"]
+        
+        data_to_update = repository.get_by_id(customer_id, "customer_id")
+
+        list(repository.UPDATE_DATA(new_data, data_to_update))
+
+    return Ok("Update successful")
