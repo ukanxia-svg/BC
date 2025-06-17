@@ -30,6 +30,7 @@ from sqlalchemy.orm import selectinload
 from sqlalchemy.orm.exc import NoResultFound
 from domain.entities.invoice.invoice_fix_data import InvoiceFixData
 from domain.entities.invoice.invoices import Invoices
+from domain.repositories.base_repository import BaseRepository
 from domain.utils.constants import TZ, Subsidiaries, MAX_ROWS, SCHEMA_BILLING
 from domain.utils.status_enums import CustomerAddressStatus, StatusClient, Generico, StatusCustomerNames
 import pendulum
@@ -1321,7 +1322,7 @@ class CustomerAccountRepository:
         self.session_manager.session.execute(query)
         self.session_manager.session.flush()
 
-class SharedCustomerRepository:
+class SharedCustomerRepository(BaseRepository):
     def __init__(self, session_manager) -> None:
         super().__init__(SharedCustomers, session_manager.session)
         self.session_manager = session_manager.session
@@ -1351,7 +1352,7 @@ class SharedCustomerRepository:
         query = select(SharedCustomers).where(
             SharedCustomers.shared_customer_id == entity_id
         )
-        shared_customers = self.session_manager.session.exec(query).one_or_none()
+        shared_customers = self.session_manager.exec(query).one_or_none()
         
         if shared_customers is not None:
             for key, value in shared_customer.items():
