@@ -451,32 +451,31 @@ def get_payment_list(filters, context):
 def debug_payment(payment_info, context):
     with SessionManager() as session_manager:
         payment_id = payment_info.get("payment_id")
+        exist_payment = PaymentRepository(session_manager.session).get_payment_id(payment_id)
+        if not exist_payment:
+            logger.info(f"Did not find any payment with id {payment_id}")
+            return Err(ErrorCode.INVALID_DATA)
+
         has_invoices = PaymentRepository(
             session_manager.session
         ).exist_payment_invoice_relationship(payment_id)
 
         if has_invoices:
+            logger.debug(f"Payment with id {payment_id} has invoices associated")
             return Err(f"Unexpected error: Payment has invoices")
 
-        payment_dict = payment_info.copy()
-        payment_dict.update(
-            {
-                "object_status_id": PagosCopan.CANCELADO.value,
-                "updated_by": context["email"],
-            }
-        )
-        PaymentRepository(session_manager.session).update_payment(payment_dict)
+        exist_payment.object_status_id = PagosCopan.CANCELADO.value
+        exist_payment.updated_by = context["email"]
+        PaymentRepository(session_manager.session).update_payment(exist_payment)
 
-        payment_result = PaymentRepository(session_manager.session).get_payment_id(payment_id)
-
-        bank_deposit_result = BankDepositRepository(session_manager).get_payment_id(payment_result.bank_deposit_id)
+        bank_deposit_result = BankDepositRepository(session_manager).get_payment_id(exist_payment.bank_deposit_id)
         
         bank_deposit_result.object_status_id = PagosCopan.CANCELADO.value
         bank_deposit_result.updated_by = context["email"]
         BankDepositRepository(session_manager).deposit_add(bank_deposit_result)
 
         try:
-            payment_result = fill_domain_payment(payment_result)
+            payment_result = fill_domain_payment(exist_payment)
 
             DOMAIN_EVENTS[context["event"]][0]["data"] = payment_result
 
