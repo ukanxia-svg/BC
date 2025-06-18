@@ -947,12 +947,15 @@ class BankDepositRepository:
 
             new_bank_deposit = None
 
-            deposit_id = original_origin_payment.bank_deposit_id
-            payment_related = (
-                self.session_manager.session.query(Payment)
-                .filter(Payment.bank_deposit_id == deposit_id)
-                .one_or_none()
-            )
+            deposit_id = ''
+            payment_related = None
+            if original_origin_payment:
+                deposit_id = original_origin_payment.bank_deposit_id
+                payment_related = (
+                    self.session_manager.session.query(Payment)
+                    .filter(Payment.bank_deposit_id == deposit_id)
+                    .one_or_none()
+                )
             if new_total_amount == totally_transfered_payment.total_amount:
                 logger.info(
                     f"request_id: {kwargs.get('request_id')} - Deleting bank_deposit copy origin with UUID: {deposit_id}"
@@ -971,8 +974,8 @@ class BankDepositRepository:
                 totally_transfered_payment.updated_at = pendulum.now(TZ)
                 totally_transfered_payment.updated_by = email
                 self.session_manager.session.add(totally_transfered_payment)
-                self.session_manager.session.delete(original_origin_payment)
                 if payment_related:
+                    self.session_manager.session.delete(original_origin_payment)
                     paymentsOut.append(
                         {"payment_id": payment_related.payment_id, "total_amount": "0"}
                     )
