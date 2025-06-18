@@ -39,7 +39,7 @@ from domain.repositories.Contract.contract import ContractRepository
 from application.actions.invoice.invoice import validate_balance_contract
 from decimal import Decimal, ROUND_DOWN, InvalidOperation
 import numbers
-from application.actions.invoice.flags import handle_flag
+from domain.utils.flags import handle_flag
 
 import logging
 

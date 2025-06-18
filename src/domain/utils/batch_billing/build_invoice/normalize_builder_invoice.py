@@ -1,6 +1,6 @@
 import uuid
 from application.actions.invoice.invoice_builder import build_invoice_json
-from application.actions.invoice.invoice import process_invoice_data
+from application.actions.invoice.invoice import process_invoice_data, invoice_created
 from result import Err
 from domain.utils.constants import ErrorCode
 
@@ -18,7 +18,7 @@ def normalize_invoice_request_input(data: dict, context, type_process) -> dict:
 
         #Se manda a timbrar y guardar al invoice.py    
         try:      
-            response = process_invoice_data(json_result, context)
+            response = invoice_created(json_result, context)
             print(f"Response: {response}")
         except Exception as e:
             return Err(ErrorCode.UNEXPECTED_ERROR.value)   

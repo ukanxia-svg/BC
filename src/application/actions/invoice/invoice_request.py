@@ -414,7 +414,7 @@ def build_regrouped_data_from_db(
                 "rfc": d.ct_rfc,
                 "name": d.ct_name,
                 "cp": d.ct_cp,
-                "cat_regimenfiscal_id": regimenfiscal_id.cat_regimenfiscal_sat_id,
+                "cat_regimenfiscal_sat_id": regimenfiscal_id.cat_regimenfiscal_sat_id,
             }
             invoice_detail_data["invoice_cuenta_terceros"] = data_cuenta_terceros
 
