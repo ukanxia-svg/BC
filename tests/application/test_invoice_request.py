@@ -201,7 +201,6 @@ test_relation = {
 # Contexto simulado
 test_context = {
     "request_id": uuid7(),
-    "event": "billing-collect.invoice-request.create.in",
     "email": "test."
     "user@empresa.com",
     "session": None
