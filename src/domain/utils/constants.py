@@ -54,6 +54,8 @@ class ErrorCode(Enum):
     NOT_SUPPORTED_DOCUMENT = "Documento no reconocido"
     MISSING_UUID_POSTMARK = 'Missing uuid_postmark attribute'
     CFDI_ALREADY_CANCELLED = "CFDI already cancelled"
+    INVALID_RELATION = "El Tipo de relación de factura no existe"
+    CLIENTE_DIFERENTE = "Cliente de factura a relacionar no es el mismo cliente a facturar"
 
 class ActionTypes(Enum):
     CREDIT_NOTES_SEARCH = "credit_notes_search"
@@ -194,6 +196,7 @@ class RetainedType(Enum):
 
 class Features(Enum):
     FEATURE_FLAG_KEY = "use_refactored_invoice_flow"
+    FEATURE_FLAG_BATCH_KEY = "use_builder_invoice_batch"
     
 class TaxFlow(Enum):
     """Flujo del impuesto: se transfiere al cliente o se retiene."""

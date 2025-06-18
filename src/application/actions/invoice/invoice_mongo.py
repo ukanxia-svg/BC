@@ -32,5 +32,3 @@ def insert_xml_into_mongo(xml_data, context= None):
         xml_data["date"] = pendulum.now(tz=TZ)
         xml_data["_id"] = xml_data["electronic_postmark"]["tracking_folio"]
         repository_nosql.insert_one("xml", xml_data)
-
-

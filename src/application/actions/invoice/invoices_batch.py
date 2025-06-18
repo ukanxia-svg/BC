@@ -4,7 +4,7 @@ import copy
 import re
 from result import Err, Ok
 from application.actions.custom_action import register_action
-from domain.utils.constants import Subsidiaries, TZ, ErrorCode, OkCode, CatDocumentTypes, CatRegimenfiscalSat, CatTipoRelacionSat
+from domain.utils.constants import Subsidiaries, TZ, ErrorCode, OkCode, CatDocumentTypes, CatRegimenfiscalSat, CatTipoRelacionSat, Features
 from domain.entities.invoice.invoices_batch import InvoicesBatch, InvoicesBatchDetail
 from domain.utils.status_enums import Generico, Taxes, rfc_public, PagosCopan, Usocfdi
 from uuid_extensions import uuid7
@@ -34,17 +34,36 @@ from domain.repositories.electronic_postmark.electronic_postmark import (
     ElectronicPostmarkRepository,
 )
 from application.actions.invoice.invoice import process_invoice_data
+from application.actions.invoice.invoice_batch_build import invoices_batch_create_build
 from domain.repositories.Contract.contract import ContractRepository
 from application.actions.invoice.invoice import validate_balance_contract
 from decimal import Decimal, ROUND_DOWN, InvalidOperation
 import numbers
+from application.actions.invoice.flags import handle_flag
 
 import logging
 
 logger = logging.getLogger(__name__)
 
-
 @register_action("billing-collect.invoices-batch.create.in")
+def invoices_batch_front(data, context):
+    flag = handle_flag(Features.FEATURE_FLAG_BATCH_KEY.value)
+    print(f"Flag: {flag}")
+    if not flag:
+        process = invoices_batch_create(data, context)
+        print(f"estoy en Batch Original")
+        if isinstance(process, Err):
+            print(f"Error: {process}")
+            return Err(f"Error: {process}")
+        return process
+    else:
+        process = invoices_batch_create_build(data, context)
+        print(f"estoy en Batch Build")
+        if isinstance(process, Err):
+            print(f"Error: {process}")
+            return Err(f"Error: {process}")
+        return process
+
 def invoices_batch_create(data, context):
     try:
         with SessionManager() as session_manager:
@@ -370,17 +389,20 @@ def invoice_batch_get_ids(data, context):
                             "invoice_id"
                         ]
                         json_invoices["invoice"].append(new_row)
+    
                     invoices_batch_data = InvoicesBatch(**row)
                     session_manager.session.merge(invoices_batch_data)
+                
                 else:
                     error = "Falta centro de costo o contrato, "
+                    
             json_result = json_invoices
             session_manager.session.commit()
     except Exception as e:
         logger.error(e, exc_info=True, stack_info=True)
         return Err(ErrorCode.UNEXPECTED_ERROR.value)
 
-    try:
+    try:      
         response = process_invoice_data(json_result, context)
     except Exception as e:
         logger.error(e, exc_info=True, stack_info=True)

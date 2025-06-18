@@ -81,6 +81,7 @@ from domain.entities.catalogs.cat_invoice_subcategories import CatInvoiceSubType
 from domain.entities.catalogs.cat_invoice_operation_class import CatInvoiceOperationClass
 from domain.entities.catalogs.cat_payment_invoice import CatPaymentInvoice
 from domain.entities.invoice.invoices import Invoices
+from domain.entities.invoice.invoice_request import InvoiceRequest
 
 logger = logging.getLogger(__name__)
 
@@ -136,8 +137,6 @@ class  InvoiceRepository(BaseRepository):
             "is_forced_cancellable": is_pending_payment or str(invoice.object_status_id) == Facturas.ENV_CANCELACION.value or invoice.stamped_error,
             "is_uncollectible": is_uncollectible
         }
-
-
         return Ok(res)
 
 
@@ -191,6 +190,15 @@ class  InvoiceRepository(BaseRepository):
         }
 
         return Ok(res)
+    
+    def get_all_invoice_services(self, process_type):
+        process_data= self.session.session.exec(
+            select(InvoiceRequest).where(InvoiceRequest.process_type == process_type)
+        ).all()
+        invoice_ids = list({item.invoice_id for item in process_data if item.invoice_id})
+        if not invoice_ids:
+            return []
+        return invoice_ids
 
 
     def insert(self, data_entity):
@@ -962,6 +970,24 @@ class  InvoiceRepository(BaseRepository):
             query = query.where(
                 ElectronicPostmark.uuid_postmark == filters.uuid_postmark
             )
+        
+        if filters.process_type:
+            process_data = self.get_all_invoice_services(filters.process_type)
+            print(f"process_data: {process_data}")
+            invoice_ids = list(process_data)
+            if not invoice_ids:
+                return {
+                    "total_records": 0,
+                    "page": int(filters.page),
+                    "per_page": int(filters.max_rows),
+                    "total_pages": 0,
+                    "next_page": None,
+                    "prev_page": None,
+                    "has_next": False,
+                    "has_prev": False,
+                    "data": [],
+                }
+            query = query.where(Invoices.invoice_id.in_(invoice_ids))
 
         pagination = PaginationTest(
             session=self.session.session,
@@ -978,6 +1004,7 @@ class  InvoiceRepository(BaseRepository):
             invoice_data.update(cancellation_status.unwrap())
 
             invoices_with_cancellation_status.append(invoice_data)
+
 
         return {
             "total_records": pagination.total_records,

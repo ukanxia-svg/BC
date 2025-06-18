@@ -27,7 +27,7 @@ def criteria_with_operators(model, criteria):
     return filters
 
 
-class BaseRepository:
+class   BaseRepository:
     def __init__(self, model, session):
         self.session = session
         self.model = model
@@ -54,6 +54,9 @@ class BaseRepository:
 
     def get_data_by_cfdi_id(self, model, cfdi_id):
         return self.session.query(model).filter(model.cfdi_id == cfdi_id).first()
+    
+    def get_data_by_regimenfiscal(self, model, regimenfiscal_sat):
+        return self.session.query(model).filter(model.regimenfiscal_sat == regimenfiscal_sat).first()
 
     def update(self, entity):
         self.session.merge(entity)

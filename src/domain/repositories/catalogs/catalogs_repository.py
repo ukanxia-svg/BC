@@ -166,3 +166,5 @@ class CatalogsRepository:
                 CatTiporelacionSat.object_status_id == Generico.ACTIVO.value
             )
         ).first()
+    
+
