@@ -1,3 +1,10 @@
+## 0.173.6 (2025-06-19)
+
+### Fix
+
+- **CU-86dwgrm5p_Paymet-batch-validations_ExchangeRate_Partila@SAMP**: Validacion forma de pago SAT, completar info payment
+- **CU-86dwgrm5p_Paymet-batch-validations_ExchangeRate_Partila@SAMP**: Tipo de cambio en Parcialidades
+
 ## 0.173.5 (2025-06-18)
 
 ### Fix
