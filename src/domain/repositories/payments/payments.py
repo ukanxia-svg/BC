@@ -220,7 +220,6 @@ class BankDepositRepository:
                     BankDeposit.bank_deposit_id.label("id"),
                     BankDeposit.bankfeed_payment_id,
                     BankDeposit.cat_banking_institution_id,
-                    BankDeposit.customer_id,
                     BankDeposit.company_id,
                     BankDeposit.concept,
                     BankDeposit.bank_account,
@@ -269,7 +268,7 @@ class BankDepositRepository:
                     BankDeposit.object_status_id == ObjectStatus.object_status_id,
                 )
                 .join(CatStatus, ObjectStatus.cat_status_id == CatStatus.cat_status_id)
-                .order_by(Subsidiaries.name.asc())
+                .order_by(BankDeposit.bank_deposit_date.desc())
             ).where(BankDeposit.object_status_id.in_(object_status_ids))
 
             if filters.subsidiary_ids:
