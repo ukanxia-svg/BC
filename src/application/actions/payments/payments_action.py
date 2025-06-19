@@ -439,11 +439,17 @@ def get_payment_list(filters, context):
 def debug_payment(payment_info, context):
     with SessionManager() as session_manager:
         payment_id = payment_info.get("payment_id")
+        exist_payment = PaymentRepository(session_manager.session).get_payment_id(payment_id)
+        if not exist_payment:
+            logger.info(f"Did not find any payment with id {payment_id}")
+            return Err(ErrorCode.INVALID_DATA)
+
         has_invoices = PaymentRepository(
             session_manager.session
         ).exist_payment_invoice_relationship(payment_id)
 
         if has_invoices:
+            logger.debug(f"Payment with id {payment_id} has invoices associated")
             return Err(f"Unexpected error: Payment has invoices")
 
         payment_dict = payment_info.copy()
@@ -468,7 +474,7 @@ def debug_payment(payment_info, context):
         BankDepositRepository(session_manager).deposit_add(bank_deposit_result)
 
         try:
-            payment_result = fill_domain_payment(payment_result)
+            payment_result = fill_domain_payment(exist_payment)
 
             DOMAIN_EVENTS[context["event"]][0]["data"] = payment_result
 
@@ -739,9 +745,8 @@ def create_relationship_payment_invoice_in(payload_data, context):
         logger.error(f"Error en la Aplicación Pago Factura: {e}")
         return Err(e)
 
-
 def create_relationship_payment_invoice(payload_data, context, session_manager):
-
+    domain_events = []
     logger.info(f"# Inicia Aplicación Pago-Factura: {payload_data}")
     data = parse_request_create_payment_invoice(payload_data)
 
@@ -1234,7 +1239,10 @@ def create_relationship_payment_invoice(payload_data, context, session_manager):
 
                     report_data_final = replace_to_str(report_data_final)
 
-                    DOMAIN_EVENTS[context["event"]][0]["data"] = data_domain
+                    domain_events.append({
+                        "event": "billing-collect.relationship-payment-invoice.created.out",
+                        "data":data_domain
+                    })
 
                     # Obtiene la configuración de notificaciones estructuradas según el evento y la sesión actual
                     notifications = get_struct_config_notification(
@@ -1265,6 +1273,9 @@ def create_relationship_payment_invoice(payload_data, context, session_manager):
                                         "event"
                                     ],  # Evento actual que disparó la lógica
                                 )
+                                domain_events.extend(invoice_notifications)
+                        
+                    DOMAIN_EVENTS[context["event"]] = domain_events
 
                     relationship_payment_invoice.store_data()
 
@@ -1767,7 +1778,10 @@ def create_relationship_payment_invoice(payload_data, context, session_manager):
                         ],
                     }
 
-                    DOMAIN_EVENTS[context["event"]][0]["data"] = data_domain
+                    domain_events.append({
+                        "event": "billing-collect.relationship-payment-invoice.created.out",
+                        "data":data_domain
+                    })
 
                     report_data_final = replace_to_str(report_data_final)
 
@@ -1778,12 +1792,17 @@ def create_relationship_payment_invoice(payload_data, context, session_manager):
                         logger.info(notifications)
                         for item_notification in notifications:
                             if item_notification.get("name") == NOTIFICATION_PROMISSORY:
-                                invoice_promissory_note_notification(
+                                invoice_notifications = invoice_promissory_note_notification(
                                     promissory_notes_ids,
                                     item_notification,
                                     session,
                                     context["event"],
                                 )
+                                domain_events.extend(invoice_notifications)
+                    
+                    DOMAIN_EVENTS[context["event"]] = domain_events
+
+                    logger.debug("Numero de eventos enviados: ", str(len(domain_events)))
 
                     relationship_payment_invoice.store_data()
 
@@ -2924,7 +2943,6 @@ def fill_domain_payment(data):
         logger.error(f"fill_domain_payment: {e}")
         raise e
 
-
 def fill_domain_bank_deposit(data):
     try:
         logger.debug(f"fill_domain_bank_deposit: {data}")
@@ -3608,7 +3626,9 @@ def generate_proposal_by_customer_invoice_payment(data, context):
                         "description": proposal.forma_pago,
                         "moneda": proposal.moneda,
                         "moneda_short_name": proposal.moneda_short_name,
+                        "cat_formapago_sat_id": str(proposal.cat_formapago_sat_id),
                         "forma_pago": proposal.forma_pago,
+                        "cat_concept_payment_id": str(proposal.cat_concept_payment_id),
                         "concept_payment": proposal.concept_payment,
                         "banking_institution": proposal.banking_institution,
                         "company_id": company_id,

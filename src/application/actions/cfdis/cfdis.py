@@ -5,7 +5,7 @@ from infrastructure.session_manager import SessionManager
 from domain.entities.invoice.invoices import Invoices
 from domain.entities.credit.credit import CreditNote
 from domain.utils.status_enums import DocumentTypes
-from domain.utils.constants import ErrorCode
+from domain.utils.constants import ErrorCode, OperationType
 from result import Err, Ok
 import logging
 
@@ -26,7 +26,7 @@ def set_new_status(data, context):
                 case _:
                     return Err(ErrorCode.NOT_SUPPORTED_DOCUMENT.value)
             electronic_postmark_repository.generate_electronic_postmark_data(
-                document_id, data.get("cat_document_type_id"), "REVIVIR"
+                document_id, data.get("cat_document_type_id"), OperationType.REVIVIR.value
             )
 
         return Ok("Changed status")

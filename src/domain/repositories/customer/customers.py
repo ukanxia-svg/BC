@@ -30,6 +30,7 @@ from sqlalchemy.orm import selectinload
 from sqlalchemy.orm.exc import NoResultFound
 from domain.entities.invoice.invoice_fix_data import InvoiceFixData
 from domain.entities.invoice.invoices import Invoices
+from domain.repositories.base_repository import BaseRepository
 from domain.utils.constants import TZ, Subsidiaries, MAX_ROWS, SCHEMA_BILLING
 from domain.utils.status_enums import CustomerAddressStatus, StatusClient, Generico, StatusCustomerNames
 import pendulum
@@ -275,7 +276,7 @@ class CustomerRepository:
 
     def search_or_list_customers(self, filters: FilterBilling) -> List[dict]:
         query = (
-            select(SharedCustomers.object_status_id, SharedCustomers.reference_key, Customers.name, Customers.customer_id, Customers.short_name, Customers.cie_sap, CustomerNames.customer_name_id, CustomerNames.customer_name, CustomerNames.rfc, CustomerAddress.street, CustomerAddress.indoor_number, CustomerAddress.customer_address_id, CustomerAddress.outdoor_number, CatCountries.name.label("country"), CatCountries.sat_key, CatStates.name.label("state"), CatCities.name.label("city"), CatMunicipalities.name.label("municipality"), CatZips.zip_code, CatNeighborhoods.name.label("neighborhood"), CatRegimenfiscalSat.name.label("regimen_fiscal"), CatRegimenfiscalSat.cat_regimenfiscal_sat_id, CatRegimenfiscalSat.regimenfiscal_sat, CustomerAccounts.account_sap_final.label("account_sap"), CustomerAccounts.associated_account)
+            select(SharedCustomers.object_status_id, SharedCustomers.reference_key, Customers.name, Customers.customer_id, Customers.short_name, Customers.cie_sap, CustomerNames.customer_name_id, CustomerNames.customer_name, CustomerNames.rfc, CustomerAddress.street, CustomerAddress.indoor_number, CustomerAddress.customer_address_id, CustomerAddress.outdoor_number, CatCountries.name.label("country"), CatCountries.sat_key, CatStates.name.label("state"), CatCities.name.label("city"), CatMunicipalities.name.label("municipality"), CatZips.zip_code, CatNeighborhoods.name.label("neighborhood"), CatRegimenfiscalSat.name.label("regimen_fiscal"), CatRegimenfiscalSat.cat_regimenfiscal_sat_id, CatRegimenfiscalSat.regimenfiscal_sat, CustomerAccounts.account_sap.label("account_sap"), CustomerAccounts.associated_account)
             .join(SharedCustomers, Customers.customer_id == SharedCustomers.customer_id)
             .join(CustomerNames, (Customers.customer_id == CustomerNames.customer_id) & (CustomerNames.subsidiary_id == SharedCustomers.subsidiary_id) & (CustomerNames.object_status_id == StatusCustomerNames.ACTIVO.value), isouter=True)
             .join(CustomerNamesPreferences, (CustomerNames.customer_name_id == CustomerNamesPreferences.customer_name_id) & (CustomerNamesPreferences.subsidiary_id == SharedCustomers.subsidiary_id), isouter=True)
@@ -1274,6 +1275,10 @@ class CustomerAddressRepository:
 class CustomerNamesPreferencesRepository:
     def __init__(self, session_manager) -> None:
         self.session_manager = session_manager
+    
+    def customer_name_preference_created_add(self, customer_name_preferences: CustomerNamesPreferences):
+        self.session_manager.session.add(customer_name_preferences)
+        self.session_manager.session.flush()
 
     def customer_name_preference_add(self, customer_name_preferences: CustomerNamesPreferences):
         query = delete(CustomerNamesPreferences).where(
@@ -1288,6 +1293,10 @@ class CustomerNamesPreferencesRepository:
 class CustomerAddressPreferenceRepository:
     def __init__(self, session_manager) -> None:
         self.session_manager = session_manager
+        
+    def customer_address_preference_created_add(self, customer_address_preference: CustomerAddressPreference):
+        self.session_manager.session.add(customer_address_preference)
+        self.session_manager.session.flush()
 
     def customer_adress_preference_add(self, customer_address_preference: CustomerAddressPreference):
         query = delete(CustomerAddressPreference).where(
@@ -1306,23 +1315,25 @@ class CustomerAccountRepository:
     
     def customer_accounts_add(self, customer_account: CustomerAccounts):
         self.session_manager.session.add(customer_account)
+        self.session_manager.session.flush()
 
     def customer_accounts_delete(self, customer_id: str):
         query = delete(CustomerAccounts).where(CustomerAccounts.customer_id == uuid.UUID(customer_id))
         self.session_manager.session.execute(query)
         self.session_manager.session.flush()
 
-class SharedCustomerRepository:
+class SharedCustomerRepository(BaseRepository):
     def __init__(self, session_manager) -> None:
-        self.session_manager = session_manager
+        super().__init__(SharedCustomers, session_manager.session)
+        self.session_manager = session_manager.session
 
     def shared_customer_add(self, shared_customer: SharedCustomers):
-        self.session_manager.session.add(shared_customer)
-        self.session_manager.session.flush()
+        self.session_manager.add(shared_customer)
+        self.session_manager.flush()
 
     def shared_customer_update(self, shared_customer: SharedCustomers):
         query = select(SharedCustomers).where(SharedCustomers.customer_id == shared_customer.customer_id)
-        exist_shared_customer = self.session_manager.session.exec(query).one_or_none()
+        exist_shared_customer = self.session_manager.exec(query).one_or_none()
         if not exist_shared_customer:
             raise Exception("El shared customer no existe")
         query = update(SharedCustomers).where(SharedCustomers.customer_id == shared_customer.customer_id).values(
@@ -1334,14 +1345,14 @@ class SharedCustomerRepository:
             updated_by = shared_customer.updated_by,
             updated_at = shared_customer.updated_at
         )
-        self.session_manager.session.execute(query)
-        self.session_manager.session.flush()
+        self.session_manager.execute(query)
+        self.session_manager.flush()
         
     def update_shared_customers(self, entity_id, shared_customer, email):       
         query = select(SharedCustomers).where(
             SharedCustomers.shared_customer_id == entity_id
         )
-        shared_customers = self.session_manager.session.exec(query).one_or_none()
+        shared_customers = self.session_manager.exec(query).one_or_none()
         
         if shared_customers is not None:
             for key, value in shared_customer.items():

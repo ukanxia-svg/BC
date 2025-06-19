@@ -1,3 +1,189 @@
+## 0.173.5 (2025-06-18)
+
+### Fix
+
+- Se recupera lafuncionalidad de depuraciion de pagos
+
+## 0.173.4 (2025-06-17)
+
+### Fix
+
+- **CU-86dwgrm5p_Paymet-batch-validations_ExchangeRate@SAMP**: Merge a DEV
+- **CU-86dwgrm5p_Paymet-batch-validations_ExchangeRate@SAMP**: Se añade el tipo de cambio para flujo sin parcialidades
+- **CU-86dwgrm5p_Paymet-batch-validations_ExchangeRate@SAMP**: Nueva validacion tipo de Cambio
+
+## 0.173.3 (2025-06-17)
+
+### Fix
+
+- se cambia el campo que se regresa al front, account_sap_final por account_sap
+
+## 0.173.2 (2025-06-17)
+
+### Fix
+
+- **correccion**: sessiones de shared customer
+
+## 0.173.1 (2025-06-17)
+
+### Fix
+
+- **sessiones**: referenciaS a las llaves foraneas
+
+## 0.173.0 (2025-06-17)
+
+### Feat
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se manda informacion de UUID para la forma y conepto de pago en las propuestas
+
+## 0.172.4 (2025-06-16)
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se corrige validacion de la referencia en la carga del excel
+
+## 0.172.3 (2025-06-16)
+
+### Fix
+
+- **se-agrega-nuevo-modulo**: request-integration para shared customers
+
+## 0.172.2 (2025-06-16)
+
+### Fix
+
+- se cambia regla en contratos en montos negativos para permitir facturar siempre y cuando se relacione una factura con el mismo contrato y relacion 04
+
+## 0.172.1 (2025-06-16)
+
+### Fix
+
+- se corrige obtencion de nombre de archivo batch que causa comportamiento inestable
+
+## 0.172.0 (2025-06-16)
+
+### Feat
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se agrega nuevo metodo para buscar la referencia sap correctamente
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se quita una libreria que ya no se usara
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se agrega nuevo requerimiento para la parte de descripcion del pago
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se agrega cambio para la parte de comparativa de ciertos caracteres en la referencia
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se agrega una libreria y se prueba con los diferentes casos de uso para la carga de excel
+
+## 0.171.8 (2025-06-13)
+
+### Fix
+
+- **correccion**: session manager
+- **se-añade-log**: numero de eventos
+
+## 0.171.7 (2025-06-13)
+
+### Fix
+
+- Related mount se devuelve en respuesta de validacion de parcialidades
+- Se agrega nombre de archivo batch a data recibida desde el front
+
+## 0.171.6 (2025-06-13)
+
+### Fix
+
+- **parametros**: segundo hilo
+- **quitar**: bandera
+- **estructura**: notificaciones
+- **envio-de-datos**: dominio de eventos
+
+## 0.171.5 (2025-06-13)
+
+### Fix
+
+- **CU-86dwgrm5p_Paymet-batch-validations_Domain@SAMP**: merge a dev
+
+## 0.171.4 (2025-06-13)
+
+### Fix
+
+- **CU-86dwgrm5p_Paymet-batch-validations_Domain@SAMP**: ajuste envio directo de dominio de evento
+
+## 0.171.3 (2025-06-12)
+
+### Fix
+
+- mandar UUID como String
+
+## 0.171.2 (2025-06-12)
+
+### Fix
+
+- **CU-86dwgrm5p_Paymet-batch-validations_New@SAMP**: Ajuste envio directo de domain-event en Pagos Batch
+
+## 0.171.1 (2025-06-12)
+
+### Fix
+
+- Mensaje de area obligatorio
+- Validar contrato con factura relacionada
+
+## 0.171.0 (2025-06-11)
+
+### Feat
+
+- validaciones en customer_account y customer_name_regimenfiscal
+
+### Refactor
+
+- object_status_id
+
+## 0.170.0 (2025-06-11)
+
+### Feat
+
+- customer_address_preference
+
+### Fix
+
+- espacio
+- espacio
+
+### Refactor
+
+- curtomer_name_preference
+
+## 0.169.4 (2025-06-11)
+
+### Fix
+
+- se corrige logica en forzado de cancelacion y revivir factura
+- se corrige error en el forzado de cancelacion y en el calculo de iva
+
+## 0.169.3 (2025-06-11)
+
+### Refactor
+
+- actualización de ds-protobus
+- version de ds-protobus
+
+## 0.169.2 (2025-06-10)
+
+### Fix
+
+- **valores-por-default**: paginado
+
+## 0.169.1 (2025-06-10)
+
+### Fix
+
+- **CU-86dwgrm5p_Paymet-batch-validations_New@SAMP**: Validaciones en Parcialidades
+
+## 0.169.0 (2025-06-10)
+
+### Feat
+
+- se valida customer address
+
 ## 0.168.6 (2025-06-09)
 
 ### Fix

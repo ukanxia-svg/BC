@@ -53,11 +53,14 @@ class MongoManger:
                     "results": {"$push": "$$ROOT"},
                 }
             })
+        
+        page = pagination.page if pagination.page else 0
+        max_rows = pagination.max_rows if pagination.max_rows else 20
 
         pipeline.append({
                 "$project": {
                     "total": "$postCount",
-                    "results": {"$slice": ["$results", pagination.page , pagination.max_rows]},
+                    "results": {"$slice": ["$results", page , max_rows]},
                 }
             })
         

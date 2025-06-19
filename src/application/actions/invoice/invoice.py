@@ -24,10 +24,8 @@ from domain.repositories.electronic_postmark.electronic_postmark import (
     ElectronicPostmarkRepository,
 )
 from domain.repositories.flat_fees.flat_fee import FlatFeeRepository
-from domain.repositories.invoice.invoice_external_repository import InvoiceExternalRepository
 from domain.repositories.invoice.invoice_repository import (
     InvoiceRepository, InvoiceFixDataRepository)
-from infrastructure.repositories.Invoices.invoice_repository import InvoiceRepository as InvoiceRepositorySQL
 from domain.repositories.invoice.invoice_repository import FilteredInvoiceRepository
 from domain.repositories.invoice.cat_invoices_outer_id import CatInvoicesOuterIdRepository
 from domain.repositories.cfdis.cfdis import CFDIRepository
@@ -496,15 +494,16 @@ def validate_balance_contract(contract_id, amount_to_bill, pSession_manager, rel
         overbill_authorization = contract_data.get("overbill_authorization", False)
         overbill_amount = Decimal(contract_data.get("overbill_amount", 0))
 
-        available_amount = contract_amount - invoiced_amount
+        saldo_disponible = contract_amount - invoiced_amount
+        total_permitido = saldo_disponible + Decimal(releasable_amount)
 
         if overbill_authorization:
-            available_amount += overbill_amount
+            total_permitido += overbill_amount
 
-        if releasable_amount:
-            available_amount += Decimal(releasable_amount)
+        if saldo_disponible < 0 and not overbill_authorization:
+            total_permitido = Decimal(releasable_amount)
 
-        has_balance = Decimal(amount_to_bill) <= available_amount
+        has_balance = Decimal(amount_to_bill) <= total_permitido
 
     return has_balance, contract_name
 
@@ -1368,7 +1367,7 @@ def force_cancel_document(data, context):
                             }
                         )
                     # reestablecer el saldo de la factura
-                    balance_invoice = invoice_repository2.get_by_id(data.get("general_cancellation_data").get("document_uuid")).total
+                    balance_invoice = invoice_repository2.get_by_id(data.get("general_cancellation_data").get("document_uuid"), "invoice_id").total
                     logger.debug(f"force cancel invoice: balance_invoice: {balance_invoice}")
                     invoice_repository.update_balance_column(data.get("general_cancellation_data").get("document_uuid"), balance_invoice)
                 except Exception as e:

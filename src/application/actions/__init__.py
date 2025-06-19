@@ -6,7 +6,7 @@ from domain.entity_config import MODEL_MAP, REPOSITORY_MAP
 from domain.repositories.SearchableRepository import SearchableRepository
 from domain.utils.paginate import paginateCatalogs
 from domain.utils.serialization import make_serializable
-from .custom_action import ACTION_MAP
+from .custom_action import ACTION_MAP, EVENT_TOOLS
 from result import Err, Ok
 
 from domain.utils.constants import ErrorCode
@@ -88,7 +88,11 @@ def call(information):
             if enable_pagination:
                 page = data.get("data", {}).get("page", 1)
                 page_size = data.get("data", {}).get("page_size", 40)
-                data = func(data, context)
+                
+                if event in EVENT_TOOLS:
+                    data =  func(data, context, information.tools)
+                else: 
+                    data = func(data, context)
                 
                 if hasattr(data, "__iter__") and not isinstance(data, (str, bytes, dict, list)):
                     data = make_serializable(data)
@@ -106,7 +110,10 @@ def call(information):
 
             else:
                 logger.debug(f"Executing action {event}")
-                response = func(data, context)
+                if event in EVENT_TOOLS:
+                    response =  func(data, context, information.tools)
+                else:
+                    response = func(data, context)
                 logger.debug(f"Response action: {response}")
                 return response
         except Exception as e:
