@@ -464,18 +464,22 @@ def apply_partial_payments (data, partials_data, context, tools):
             if isinstance(company, str):
                 return Err(str(company))
             
-            payment_data =  BaseRepository(Payment, session_manager.session).find_by(customer_id=customer[0].get("customer_id"), 
+            _payment_data =  BaseRepository(Payment, session_manager.session).find_by(customer_id=customer[0].get("customer_id"), 
                                     payment_date=datetime.strptime(data["payment"]["payment_date"], '%d/%m/%Y').date(), 
                                     reference_bankfeed=data["payment"]["reference"],
                                     company_id=company.company_id)
 
+            excluded_ids = [PagosCopan.CANCELADO.value, PagosCopan.DEPURADO.value, PagosCopan.CANCELADO_POR_OTRO_DOCUMENTO.value]
+            payment_data = [item for item in _payment_data if str( item.object_status_id) not in excluded_ids]
             if payment_data:
                 logger.error(f"# El pago con Referencia: {data['payment']['reference']} ya existe")
                 return Err(ErrorMessage.PAYMENT_EXIST.value)
             
-            moneda =  BaseRepository(CatMonedaSat, session_manager.session).find_by(short_name=data["payment"]["moneda"])
-            forma_pago =  BaseRepository(CatFormaPagoSat, session_manager.session).find_by(short_name=data["payment"]["formapago"])
-            concepto_pago = BaseRepository(ConceptPayment, session_manager.session).find_by(short_name=data["payment"]["concept_name"])
+            validate_parent_payment = validate_payment(data["payment"], session_manager)
+            if isinstance(validate_parent_payment, list):
+                logger.error(f"# Errores en datos del Pago: {new_payment}")
+                return Err(str(new_payment))
+                        
             for item in partials_data:
                 filled_partial_payment = fill_partials_data(item, context["subsidiary"], session_manager)
                 if isinstance(filled_partial_payment, str):
@@ -510,27 +514,21 @@ def apply_partial_payments (data, partials_data, context, tools):
                 "description": data["payment"].get("description", ""),
                 "bank_account": data["payment"]["bank_account"],
                 "bank_link": data["payment"]["bank_link"],
-                "cat_moneda_sat_id": moneda[0].cat_moneda_sat_id if moneda else None,
-                "reference_bankfeed": data["payment"]["reference"],
-                "cat_formapago_sat_id": forma_pago[0].cat_formapago_sat_id if forma_pago else None,
-                "cat_concept_payment_id": concepto_pago[0].cat_concept_payment_id if concepto_pago else None,
+                "reference_bankfeed": data["payment"]["reference"],                
                 "cat_tax_id": cat_tax_id,
             }
 
+            '''Se añaden los id's de los catálogos'''
+            parent_payment = {**validate_parent_payment, **new_payment}
 
             payment, bank_deposit = create_payment(parent_payment, session_manager)
             bank_deposit_id = bank_deposit.bank_deposit_id
 
             for item in filled_partials_data:
+                new_payment = {}
                 filled_partial_payment = item['data']
                 invoices = item['validated_invoices']
-            
-                '''Se genera las validaciones y objetos para el nuevo pago'''
-                new_payment = validate_payment(filled_partial_payment, session_manager)
-                if isinstance(new_payment, list):
-                    logger.error(f"# Errores en datos del Pago: {new_payment}")
-                    return Err(str(new_payment))
-              
+                    
                 new_payment["created_by"] = new_payment["created_by"] = usuario
                 new_payment["created_at"] = new_payment["updated_at"] = pendulum.now(TZ)                
                 new_payment["concept"] = new_payment["description"] = filled_partial_payment.get("description","")
@@ -546,6 +544,9 @@ def apply_partial_payments (data, partials_data, context, tools):
                 new_payment["subsidiary_id"] = invoices[0].get("subsidiary_id")
                 new_payment["cat_tax_id"] = invoices[0].get("iva_cat_taxes_id")
                 new_payment["bank_deposit_id"] = bank_deposit_id
+
+                '''Se añaden los id's de los catálogos'''
+                new_payment = {**validate_parent_payment, **new_payment}
 
                 if new_payment["cat_moneda_sat_id"] != invoices[0]["cat_moneda_sat_id"]:
                     filters_exchange = {"currency_payment_id": new_payment["cat_moneda_sat_id"],
@@ -787,7 +788,9 @@ def validate_payment(data, session_manager):
             logger.error(f"# La Clave de Moneda: {data.get('moneda')} no Existe")
             new_payment.append(ErrorMessage.CURRENCY_NOT_EXIST.value) 
         
-        forma_pago_sat =  forma_pago_repository.find_by(short_name=data.get("formapago"))
+        _forma_pago_sat =  forma_pago_repository.find_by(short_name=data.get("formapago"))
+        ''' Se excluyen las formas sin calve SAT'''
+        forma_pago_sat = [item for item in _forma_pago_sat if item.formapago_sat]
         if not forma_pago_sat:
             logger.error(f"# La Forma de Pago: {data.get('formapago')} no Existe")
             new_payment.append(ErrorMessage.PAYMENT_METHOD_NOT_EXIST.value)  
