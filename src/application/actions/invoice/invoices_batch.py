@@ -48,19 +48,14 @@ logger = logging.getLogger(__name__)
 @register_action("billing-collect.invoices-batch.create.in")
 def invoices_batch_front(data, context):
     flag = handle_flag(Features.FEATURE_FLAG_BATCH_KEY.value)
-    print(f"Flag: {flag}")
     if not flag:
         process = invoices_batch_create(data, context)
-        print(f"estoy en Batch Original")
         if isinstance(process, Err):
-            print(f"Error: {process}")
             return Err(f"Error: {process}")
         return process
     else:
         process = invoices_batch_create_build(data, context)
-        print(f"estoy en Batch Build")
         if isinstance(process, Err):
-            print(f"Error: {process}")
             return Err(f"Error: {process}")
         return process
 

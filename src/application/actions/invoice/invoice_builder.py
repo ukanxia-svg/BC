@@ -84,7 +84,6 @@ def build_invoice_summary(req, inv, repository, catalog_repo, usocfdi_repo, invo
         subsidiary_id = inv.get("subsidiary_id", Subsidiaries.NACIONAL.value)
         iva_number = inv.get("iva_tax_number", "0.0")
 
-        #print(f"iva_data: {iva_data}")
         filter_tax = FilterInvoiceBuilder(subsidiary_id=subsidiary_id, cat_type_tax_id=Taxes.IVA.value, tax_number=iva_number)
         iva_result = cat_tax_repository.get_tax_by_subsidiary(filter_tax)
         iva_data = transform_result(iva_result)

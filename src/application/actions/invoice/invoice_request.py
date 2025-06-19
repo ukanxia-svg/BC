@@ -71,12 +71,10 @@ def invoice_request_create(data, context):
                 invoice_data_id = None
                 if not existing_customer:
                     invoice_data_id = save_invoice_request_to_db(request, invoice, customer_info, session_manager, context)
-                    print(f"Cliente no encontrado, registrando: {invoice_data_id} se manda a crear cliente ")
                     #aqui se manda a crear el ciente nuevo
                     continue
                 else:
                     invoice_data_id = save_invoice_request_to_db(request, invoice, existing_customer, session_manager, context)
-                    print(f"Datos completos de la solicitud de factura: {invoice_data_id}")
 
                     #trae todos los datos de la Base  de Datos
                     invoice_complete = get_full_invoice_request_data(invoice_data_id, session_manager.session)
@@ -106,9 +104,9 @@ def invoice_request_create(data, context):
                         else:
                             #Guarda el json proveniente del normalize en MongoDB       
                             save_json_into_mongo(enriched_invoice["data"])
-        return Ok(f"pedro es ")
+        return Ok(OkMessage.SUCCESSFUL_OPERATION.value)
 
-@register_action("Nombre del registro para escuchar clientes nuevos")
+
 def invoice_request_update(data, context):
     with SessionManager() as session_manager:
         customer_repo = CustomerRepository(session_manager=session_manager)
@@ -149,7 +147,6 @@ def invoice_request_update(data, context):
                 raise ValueError(f"Cliente aun no registrado o no registrado correctamente")
             else:
                 invoice_repo.update_invoice_request_with_customer(invoice_data_id, existing_customer)
-                print(f"Actializando BD de customer: {invoice_data_id}")
 
                 invoice_complete = get_full_invoice_request_data(invoice_data_id, session_manager.session)
                 if invoice_complete:
@@ -385,8 +382,8 @@ def build_regrouped_data_from_db(
     }
 
     invoice_detail = []
-    for d in details:              
-        filter_tax = FilterInvoicesBatch(subsidiary_id=Subsidiaries.NACIONAL.value,cat_type_tax_id=Taxes.IEPS.value,tax_number=d.ieps_tax_number)
+    for detail in details:              
+        filter_tax = FilterInvoicesBatch(subsidiary_id=Subsidiaries.NACIONAL.value,cat_type_tax_id=Taxes.IEPS.value,tax_number=detail.ieps_tax_number)
         ieps_result = cat_tax_repository.get_tax_by_subsidiary(filter_tax)
         ieps_data = transform_result(ieps_result)
 
@@ -395,25 +392,25 @@ def build_regrouped_data_from_db(
         withheld_data = transform_result(withheld_result)
 
         invoice_detail_data = {
-                "quantity": d.quantity or "",
-                "unit_price": d.unit_price or "",
-                "discount": d.discount or "",
-                "producto": d.producto or "",
-                "medida":d.medida or "",
-                "concept": d.concept or "",
-                "cost_center": d.cost_center or "",
-                "ieps_amount": d.ieps_tax_number or "",
+                "quantity": detail.quantity or "",
+                "unit_price": detail.unit_price or "",
+                "discount": detail.discount or "",
+                "producto": detail.producto or "",
+                "medida":detail.medida or "",
+                "concept": detail.concept or "",
+                "cost_center": detail.cost_center or "",
+                "ieps_amount": detail.ieps_tax_number or "",
                 "ieps_cat_taxes_id": ieps_data["cat_tax_id"] if ieps_data else "",
                 "iva_amount_withheld": "0",
                 "withheld_iva_cat_taxes_id": withheld_data["cat_tax_id"] if withheld_data else "",
-                "cuenta_predial_numero": d.cuenta_predial_numero or "",
+                "cuenta_predial_numero": detail.cuenta_predial_numero or "",
             }
-        if d.ct_rfc and d.ct_name and d.ct_regimenfiscal and d.ct_cp:
+        if detail.ct_rfc and detail.ct_name and detail.ct_regimenfiscal and detail.ct_cp:
             data_cuenta_terceros = {
                 "invoice_cuenta_terceros_id": uuid7(),
-                "rfc": d.ct_rfc,
-                "name": d.ct_name,
-                "cp": d.ct_cp,
+                "rfc": detail.ct_rfc,
+                "name": detail.ct_name,
+                "cp": detail.ct_cp,
                 "cat_regimenfiscal_sat_id": regimenfiscal_id.cat_regimenfiscal_sat_id,
             }
             invoice_detail_data["invoice_cuenta_terceros"] = data_cuenta_terceros
@@ -458,7 +455,7 @@ def build_regrouped_data_from_db(
         "invoicedetail": invoice_detail,
     }
 
-    if customer.rfc == 'XAXX010101000': # XAXX010101000 - general_public
+    if customer.rfc == 'XAXX010101000':
         general_public = {
             "perioricidad_value": invoice.gp_periodicidad_sat,
             "meses_value": invoice.gp_meses_sat,
@@ -485,7 +482,7 @@ def build_regrouped_data_from_db(
 
     if related_cfdis:
         related_data = postmark_repository.get_customer_from_electronic_postmark(related_cfdis[0].related_invoice, CatDocumentTypes.FACTURA.value)
-        if related_data and customer.customer_id and str(related_data.customer_id) == str(customer.customer_id): #"01904ccf-a4a4-78ac-957a-8d945e4c9444" para test
+        if related_data and customer.customer_id and str(related_data.customer_id) == str(customer.customer_id):
             tiporelacion_data = cat_repository.get_tiporelacion_by_tiporelacion_sat(related_cfdis[0].relation_type)
             if tiporelacion_data and int(related_cfdis[0].relation_type) != 1:
                 invoice_relation = []

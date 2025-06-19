@@ -422,7 +422,6 @@ def process_invoice_data(data, context):
                     results.append(f"Invoice created successfully: {str(tracking)}")
                 except Exception as e:
                     raise Exception(e)
-        print(f"results: {results}")
     except Exception as e:
         results.append(f"Error processing invoice data: {str(e)}")
         raise Exception(e)

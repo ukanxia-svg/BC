@@ -3,17 +3,6 @@ from ..base_entity import ModelBase
 from domain.utils.constants import SCHEMA_BILLING
 from sqlmodel import Field, Relationship
 import uuid
-
-from sqlalchemy import inspect
-from sqlmodel import create_engine
-
-#DATABASE_URL = "postgresql://YOUR_DB_USER:YOUR_DB_PASSWORD@localhost:5432/postgres"
-
-#engine = create_engine(DATABASE_URL, echo=True)
-
-#inspector = inspect(engine)
-#print(inspector.get_table_names(schema="BILLING-COLLECT"))
-
 class InvoiceRequestDetail(ModelBase, table=True):
     __tablename__ = "invoice_request_detail"
     __table_args__ = {"schema": SCHEMA_BILLING, "extend_existing": True}

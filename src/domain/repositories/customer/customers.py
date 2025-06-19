@@ -355,10 +355,7 @@ class CustomerRepository:
             return dict(result) if result else None
 
         except Exception as e:
-            print(f"Error en get_customers_complete_data_by_filters: {e}")
             return []
-
-
 
     def get_customer_by_id(self, customer_id: str):
         query = select(Customers).where(Customers.customer_id == customer_id)

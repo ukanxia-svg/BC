@@ -19,7 +19,6 @@ def normalize_invoice_request_input(data: dict, context, type_process) -> dict:
         #Se manda a timbrar y guardar al invoice.py    
         try:      
             response = invoice_created(json_result, context)
-            print(f"Response: {response}")
         except Exception as e:
             return Err(ErrorCode.UNEXPECTED_ERROR.value)   
         

@@ -973,7 +973,6 @@ class  InvoiceRepository(BaseRepository):
         
         if filters.process_type:
             process_data = self.get_all_invoice_services(filters.process_type)
-            print(f"process_data: {process_data}")
             invoice_ids = list(process_data)
             if not invoice_ids:
                 return {
