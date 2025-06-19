@@ -1,3 +1,9 @@
+## 0.173.5 (2025-06-18)
+
+### Fix
+
+- Se recupera lafuncionalidad de depuraciion de pagos
+
 ## 0.173.4 (2025-06-17)
 
 ### Fix
