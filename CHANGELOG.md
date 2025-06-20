@@ -1,3 +1,9 @@
+## 0.173.9 (2025-06-20)
+
+### Fix
+
+- se agrega mensaje de error para evitar mensajes largos del worker
+
 ## 0.173.8 (2025-06-20)
 
 ### Fix
