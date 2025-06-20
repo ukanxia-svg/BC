@@ -28,6 +28,7 @@ from domain.utils.response_message import ErrorMessage, OkMessage
 from domain.utils.status_enums import PagosCopan
 from infrastructure.session_manager import SessionManager
 from uuid_extensions import uuid7
+import time
 
 
 logger = logging.getLogger(__name__)
@@ -136,10 +137,22 @@ def payment_batch_validate(data, context):
                                 }
                                 result.append(result_item)
                 else:
+                    payment_invoice_amount_total = 0
                     for item_payment in filled_partials_data:
+                        conversion_type_exist = False
                         invoices = item_payment.get("payment_invoice", [])
                         payment = item_payment.get("payment")
                         _invoices = []
+                        if payment["moneda"] != invoices[0]['moneda']:
+                            data_exchange = {"currency_payment_name": payment["moneda"],
+                            "currency_invoice_name": invoices[0]["moneda"]}
+                            conversion_type = validate_exchange_rate(session_manager, data_exchange)
+
+                            if isinstance(conversion_type,Err):
+                                return conversion_type
+
+                            conversion_type_exist = True 
+                        payment_total_amount = 0
                         for item_invoice in invoices:
                             _invoices.append({
                                     "formatted_folio":item_invoice.get('formatted_folio'),
@@ -150,11 +163,33 @@ def payment_batch_validate(data, context):
                                     "moneda": str(item_invoice.get('moneda')),
                                     "related_amount": str(item_invoice.get('related_amount')),
                                     }
-                                )
+                                )     
+
+                            if conversion_type_exist:                                                        
+                                match conversion_type[0].operation:
+                                    case '*':
+                                        related_amount_invoice = Decimal(item_invoice.get("related_amount")) * Decimal(item_invoice.get("exchange_rate"))
+                                    case '/': 
+                                        related_amount_invoice = Decimal(item_invoice.get("related_amount")) / Decimal(item_invoice.get("exchange_rate")) 
+                                
+                                payment_invoice_amount_total += related_amount_invoice 
+                                payment_total_amount += related_amount_invoice                                 
+                                                          
+                            else: 
+                                payment_invoice_amount_total += Decimal(item_invoice.get('related_amount'))
+
+                        payment['amount'] = str(payment_total_amount) if payment_total_amount > 0 else payment['amount']
+                                                                                                                                                                                                           
                         result.append({
                             "payment": payment,
                             "payment_invoice": _invoices,
-                        })                               
+                        })
+                    
+                    payment_amount = Decimal(data['payment']['amount'])                        
+                    if payment_invoice_amount_total > payment_amount:
+                        logger.error(f"# Monto a relacionar excede el pago [Relación: {payment_invoice_amount_total} --> Pago: {payment_amount}]")
+                        _error.append(ErrorMessage.INCOM_AMOUNT_EXCEED_PAYMENT.value)
+                        return Err(str(_error))
             else:
                 payment_invoice_amount_total = 0
                 for item_invoice in data.get("payment_invoice"):
@@ -381,20 +416,21 @@ def payment_batch_application(data, context, tools):
                               "request_id": str(new_request_id)}
                 '''Parámetros  set_domain_events_in_kafka: request_id, message_api, domain_event, context '''
                 message_handler.set_domain_events_in_kafka(new_request_id, None,  domain_event, new_context)
-
-                
-
+        
+        time.sleep(5)            
         try:
             session_manager = SessionManager()
             result =  create_relationship_payment_invoice(new_data, context, session_manager) 
 
             if isinstance(result, Err):
+                logger.error(f"# Error en la Aplicación Pago Factura {result}")
                 logger.info(f" Se Elimina el Pago Registrado en la Aplicación Bank_deposit_id: {str(_bank_deposit.bank_deposit_id)}")
                 repository_payment = BaseRepository(Payment, session_manager.session)
                 repository_payment.delete_by(bank_deposit_id=_bank_deposit.bank_deposit_id)
 
                 repository_bank_deposit = BaseRepository(BankDeposit, session_manager.session)
                 repository_bank_deposit.delete_by(bank_deposit_id=_bank_deposit.bank_deposit_id)
+                return Err('Error en la Aplicación de Pago Factura')
             
             return result
 
@@ -430,18 +466,22 @@ def apply_partial_payments (data, partials_data, context, tools):
             if isinstance(company, str):
                 return Err(str(company))
             
-            payment_data =  BaseRepository(Payment, session_manager.session).find_by(customer_id=customer[0].get("customer_id"), 
+            _payment_data =  BaseRepository(Payment, session_manager.session).find_by(customer_id=customer[0].get("customer_id"), 
                                     payment_date=datetime.strptime(data["payment"]["payment_date"], '%d/%m/%Y').date(), 
                                     reference_bankfeed=data["payment"]["reference"],
                                     company_id=company.company_id)
 
+            excluded_ids = [PagosCopan.CANCELADO.value, PagosCopan.DEPURADO.value, PagosCopan.CANCELADO_POR_OTRO_DOCUMENTO.value]
+            payment_data = [item for item in _payment_data if str( item.object_status_id) not in excluded_ids]
             if payment_data:
                 logger.error(f"# El pago con Referencia: {data['payment']['reference']} ya existe")
                 return Err(ErrorMessage.PAYMENT_EXIST.value)
             
-            moneda =  BaseRepository(CatMonedaSat, session_manager.session).find_by(short_name=data["payment"]["moneda"])
-            forma_pago =  BaseRepository(CatFormaPagoSat, session_manager.session).find_by(short_name=data["payment"]["formapago"])
-            concepto_pago = BaseRepository(ConceptPayment, session_manager.session).find_by(short_name=data["payment"]["concept_name"])
+            validate_parent_payment = validate_payment(data["payment"], session_manager)
+            if isinstance(validate_parent_payment, list):
+                logger.error(f"# Errores en datos del Pago: {new_payment}")
+                return Err(str(new_payment))
+                        
             for item in partials_data:
                 filled_partial_payment = fill_partials_data(item, context["subsidiary"], session_manager)
                 if isinstance(filled_partial_payment, str):
@@ -476,28 +516,21 @@ def apply_partial_payments (data, partials_data, context, tools):
                 "description": data["payment"].get("description", ""),
                 "bank_account": data["payment"]["bank_account"],
                 "bank_link": data["payment"]["bank_link"],
-                "cat_moneda_sat_id": moneda[0].cat_moneda_sat_id if moneda else None,
-                "reference_bankfeed": data["payment"]["reference"],
-                "cat_formapago_sat_id": forma_pago[0].cat_formapago_sat_id if forma_pago else None,
-                "cat_concept_payment_id": concepto_pago[0].cat_concept_payment_id if concepto_pago else None,
+                "reference_bankfeed": data["payment"]["reference"],                
                 "cat_tax_id": cat_tax_id,
             }
 
+            '''Se añaden los id's de los catálogos'''
+            parent_payment = {**validate_parent_payment, **new_payment}
 
             payment, bank_deposit = create_payment(parent_payment, session_manager)
-            payment.object_status_id = PagosCopan.CANCELADO.value
             bank_deposit_id = bank_deposit.bank_deposit_id
 
             for item in filled_partials_data:
+                new_payment = {}
                 filled_partial_payment = item['data']
                 invoices = item['validated_invoices']
-            
-                '''Se genera las validaciones y objetos para el nuevo pago'''
-                new_payment = validate_payment(filled_partial_payment, session_manager)
-                if isinstance(new_payment, list):
-                    logger.error(f"# Errores en datos del Pago: {new_payment}")
-                    return Err(str(new_payment))
-              
+                    
                 new_payment["created_by"] = new_payment["created_by"] = usuario
                 new_payment["created_at"] = new_payment["updated_at"] = pendulum.now(TZ)                
                 new_payment["concept"] = new_payment["description"] = filled_partial_payment.get("description","")
@@ -513,6 +546,27 @@ def apply_partial_payments (data, partials_data, context, tools):
                 new_payment["subsidiary_id"] = invoices[0].get("subsidiary_id")
                 new_payment["cat_tax_id"] = invoices[0].get("iva_cat_taxes_id")
                 new_payment["bank_deposit_id"] = bank_deposit_id
+
+                '''Se añaden los id's de los catálogos'''
+                new_payment = {**validate_parent_payment, **new_payment}
+
+                if new_payment["cat_moneda_sat_id"] != invoices[0]["cat_moneda_sat_id"]:
+                    filters_exchange = {"currency_payment_id": new_payment["cat_moneda_sat_id"],
+                                "currency_invoice_name": invoices[0]["moneda"]}
+                    conversion_type = validate_exchange_rate(session_manager, filters_exchange)                
+                    if isinstance(conversion_type,Err):
+                        return conversion_type
+                    elif conversion_type:
+                        total_payment = 0
+                        for item_invoice in invoices:
+                            match conversion_type[0].operation:
+                                case '*':
+                                    related_amount_invoice = Decimal(item_invoice.get("related_amount")) * Decimal(item_invoice.get("exchange_rate"))
+                                case '/': 
+                                    related_amount_invoice = Decimal(item_invoice.get("related_amount")) / Decimal(item_invoice.get("exchange_rate"))
+                            total_payment += related_amount_invoice
+                        
+                        new_payment["total_amount"] = total_payment
 
                 payment, _ = create_payment({
                     **new_payment,
@@ -736,7 +790,9 @@ def validate_payment(data, session_manager):
             logger.error(f"# La Clave de Moneda: {data.get('moneda')} no Existe")
             new_payment.append(ErrorMessage.CURRENCY_NOT_EXIST.value) 
         
-        forma_pago_sat =  forma_pago_repository.find_by(short_name=data.get("formapago"))
+        _forma_pago_sat =  forma_pago_repository.find_by(short_name=data.get("formapago"))
+        ''' Se excluyen las formas sin calve SAT'''
+        forma_pago_sat = [item for item in _forma_pago_sat if item.formapago_sat]
         if not forma_pago_sat:
             logger.error(f"# La Forma de Pago: {data.get('formapago')} no Existe")
             new_payment.append(ErrorMessage.PAYMENT_METHOD_NOT_EXIST.value)  
@@ -774,7 +830,7 @@ def create_payment(data, session_manager):
             payment_repository.deposit_add(bank_deposit)
         
         payment = Payment(**data)
-        payment.object_status_id = PagosCopan.SIN_APLICAR.value
+        payment.object_status_id = payment.object_status_id = PagosCopan.CANCELADO.value if not data.get('is_partial', False) else PagosCopan.SIN_APLICAR.value
         payment.payment_id = uuid7()
         payment.retention = '0'
         payment.bank_deposit_id = bank_deposit_id if not data.get('is_partial', False) else payment.bank_deposit_id
@@ -854,12 +910,11 @@ def fill_data_relationship(session_manager, data_fill):
                 invoice_id = item.get('invoice_id')
                 tax_id = item.get('iva_cat_taxes_id')
                 currency_id = item.get('cat_moneda_sat_id')
-                currency_name = item.get('c_moneda')
+                currency_name = item.get('moneda')
             else:
                 folio = item[0].formatted_folio
                 invoice_id = str(item[0].invoice_id)
                 tax_id = str(item[0].iva_cat_taxes_id)
-                currency_id = str(item[0].cat_moneda_sat_id)
                 currency_id = str(item[0].cat_moneda_sat_id)
                 currency_name = item[0].c_moneda
 
@@ -877,7 +932,8 @@ def fill_data_relationship(session_manager, data_fill):
                     "conversion_operator": conversion_type[0].operation,
                     "conversion_type_id": str(conversion_type[0].cat_conversion_type_id)
                 }
-
+                
+            if exchange_type:
                 match conversion_type[0].operation:
                     case '*':
                         related_amount_invoice = related_amount_invoice * Decimal(related_item.get("exchange_rate"))
@@ -919,6 +975,8 @@ def fill_data_relationship(session_manager, data_fill):
 
         if exchange_type:
             new_data_relationship = {**data_exchange, **new_data_relationship}
+        elif data_fill.get('partials_apply'):
+            new_data_relationship = {**data_fill.get('data_exchange'), **new_data_relationship}
 
         return new_data_relationship
     except Exception as e:
@@ -1015,6 +1073,7 @@ def fill_partials_data(data, subsidiary_id, session_manager):
         invoice["iva_cat_taxes_id"] = str(exist_invoice[0].iva_cat_taxes_id)
         invoice["subsidiary_id"] = str(exist_invoice[0].subsidiary_id)
         invoice["invoice_id"] = str(exist_invoice[0].invoice_id)
+        invoice["cat_moneda_sat_id"] = str(exist_invoice[0].cat_moneda_sat_id)
 
     if len(customers) > 1:
         logger.error(f"# Las facturas de la parcialidad pertenecen a diferentes clientes")
