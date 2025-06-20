@@ -1,20 +1,22 @@
 from sqlmodel import Session, select
 from datetime import datetime
+from uuid_extensions import uuid7
 from sqlmodel import update
-from domain.entities.invoice.invoice_request import InvoiceRequestCustomer
+import pendulum
+from domain.utils.constants import TZ
+from domain.entities.invoice.invoice_request import InvoiceRequestCustomer, InvoiceRequest, InvoiceRequestDetail, InvoiceRequestRelation
 
 class InvoiceRequestRepository:
     def __init__(self, session: Session):
         self.session = session
-
+        
     def update_invoice_request_with_customer(self, invoice_request_id, customer: dict):
         customer_record = self.session.exec(
             select(InvoiceRequestCustomer).where(InvoiceRequestCustomer.invoice_request_id == invoice_request_id)
         ).first()
 
         if not customer_record:
-            print(f" No se encontró un registro en InvoiceRequestCustomer con invoice_request_id={invoice_request_id}")
-            return
+            raise ValueError(f" No se encontró un registro en InvoiceRequestCustomer con invoice_request_id={invoice_request_id}")
 
         def get_field(key, default=""):
             val = customer.get(key, default)
@@ -58,3 +60,149 @@ class InvoiceRequestRepository:
                 updated_at=datetime.utcnow()
             )
         )
+
+    #Funcion que se encarga de extraer los datos de la BD 
+    def get_full_invoice_request_data(self, invoice_request_id: str):
+
+        invoice = self.session.exec(
+            select(InvoiceRequest).where(InvoiceRequest.invoice_request_id == invoice_request_id)
+        ).first()
+
+        customer = self.session.exec(
+            select(InvoiceRequestCustomer).where(InvoiceRequestCustomer.invoice_request_id == invoice_request_id)
+        ).first()
+
+        details = self.session.exec(
+            select(InvoiceRequestDetail).where(InvoiceRequestDetail.invoice_request_id == invoice_request_id)
+        ).all()
+
+        related_cfdis = self.session.exec(
+            select(InvoiceRequestRelation).where(InvoiceRequestRelation.invoice_request_id == invoice_request_id)
+        ).all()
+
+        return {
+            "invoice": invoice,
+            "customer": customer,
+            "details": details,
+            "related_cfdis": related_cfdis,
+        }
+
+    #Funcion que se encarga de Guardar la data en BD
+    def save_invoice_request_to_db(self, request, invoice, exist_customer,session_manager, context):
+        now = pendulum.now(TZ)
+        invoice_request_id = str(uuid7())
+        invoice_id = str(uuid7())
+
+        invoice_request = InvoiceRequest(
+            invoice_request_id=invoice_request_id,
+            invoice_id=invoice_id,
+            request_id=context["request_id"],
+            subsidiary=request.get("subsidiary"),
+            date_request=request.get("date_request"),
+            process_type=request.get("process_type", "NORMAL"),
+            iva_tax_number=invoice.get("iva_tax_number"),
+            cost_center=invoice.get("cost_center"),
+            currency=invoice.get("currency"),
+            formapago=invoice.get("formapago"),
+            ri=invoice.get("ri"),
+            contract=invoice.get("contract",""),
+            exchange_rate=invoice.get("exchange_rate"),
+            payment_invoice=invoice.get("payment_invoice"),
+            invoice_type=invoice.get("invoice_type"),
+            invoice_subcat=invoice.get("invoice_subcat"),
+            operation_class=invoice.get("operation_class"),
+            requesting_user=invoice.get("requesting_user"),
+            usocfdi=invoice.get("usocfdi"),
+            metodopago=invoice.get("metodopago"),
+            gp_year=invoice.get("gp_year"),
+            gp_periodicidad_sat=invoice.get("gp_periodicidad_sat"),
+            gp_meses_sat=invoice.get("gp_meses_sat"),
+            business_area=invoice.get("business_area"),
+            serie=invoice.get("serie"),
+            serial_number=invoice.get("serial_number"),
+            subtotal=invoice.get("subtotal"),
+            total=invoice.get("total",""),
+            discount=invoice.get("discount",""),
+            created_by="system",
+            updated_by="system",
+            created_at=now,
+            updated_at=now,
+        )
+        session_manager.session.add(invoice_request)
+
+        for detail in invoice.get("invoicedetail", []):
+            session_manager.session.add(InvoiceRequestDetail(
+                invoice_request_detail_id=str(uuid7()),
+                invoice_request_id=invoice_request_id,
+                invoice_id=invoice_id,
+                quantity=detail.get("quantity"),
+                unit_price=detail.get("unit_price"),
+                discount=detail.get("discount"),
+                producto=detail.get("producto"),
+                medida=detail.get("medida"),
+                concept=detail.get("concept"),
+                cost_center_id=detail.get("cost_center"),
+                ieps_tax_number=detail.get("ieps_tax_number",""),
+                cuenta_predial_numero=detail.get("cuenta_predial_numero",""),
+                ct_rfc=detail.get("ct_rfc",""),
+                ct_name=detail.get("ct_name", ""),
+                ct_regimenfiscal=detail.get("ct_regimenfiscal", ""),
+                ct_cp=detail.get("ct_cp", ""),
+                created_by="system",
+                updated_by="system",
+                created_at=now,
+                updated_at=now,
+            ))
+
+        for relation in invoice.get("related_cfdis", []):
+            session_manager.session.add(InvoiceRequestRelation(
+                invoice_request_relation_id=str(uuid7()),
+                invoice_request_id=invoice_request_id,
+                relation_type=relation.get("tiporelacion_sat"),
+                related_invoice=relation.get("related_invoice"),
+                created_by="system",
+                updated_by="system",
+                created_at=now,
+                updated_at=now,
+            ))
+
+        customer = exist_customer
+        session_manager.session.add(InvoiceRequestCustomer(
+            invoice_request_customer_id=str(uuid7()),
+            invoice_request_id=invoice_request_id,
+            invoice_id=invoice_id,
+            customer_address_id=customer.get("customer_address_id",None),
+            customer_name_id=customer.get("customer_name_id",None),
+            customer_id=customer.get("customer_id",None),
+            cat_regimenfiscal_sat_id=customer.get("cat_regimenfiscal_sat_id",None),
+            rfc=customer.get("rfc",""),
+            short_name=customer.get("short_name",""),
+            name=customer.get("name",""),
+            zip=customer.get("zip_code",""),
+            street=customer.get("street",""),
+            indoor_number=customer.get("indoor_number",""),
+            outdoor_number=customer.get("outdoor_number",""),
+            country=customer.get("country",""),
+            state=customer.get("state",""),
+            locality=customer.get("locality",""),
+            neighborhood=customer.get("neighborhood",""),
+            reference_key=customer.get("reference_key",""),
+            customer_name=customer.get("customer_name",""),
+            account_sap=customer.get("account_sap",""),
+            associated_account=customer.get("associated_account",""),
+            object_status_id=customer.get("object_status_id",None),
+            subsidiary_id=customer.get("subsidiary_id", None),
+            municipality=customer.get("municipality",""),
+            city=customer.get("city",""),
+            country_sat_key=customer.get("sat_key",""),
+            usocfdi_sat=invoice.get("usocfdi_sat",""),
+            regimen_fiscal_value=customer.get("regimenfiscal_sat",""),
+            regimenfiscal_sat=customer.get("regimenfiscal_sat",""),
+            cie_sap=customer.get("cie_sap",""),
+            created_by="system",
+            updated_by="system",
+            created_at=now,
+            updated_at=now,
+        ))
+
+        return invoice_request_id

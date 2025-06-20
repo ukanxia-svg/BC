@@ -1,5 +1,11 @@
 import json
-from domain.utils.constants import PAGINATIONS_FIELDS, OPERATIONS
+from domain.utils.constants import PAGINATIONS_FIELDS, OPERATIONS, SCHEMA_BILLING
+from infrastructure.no_sql_session import NoSQLSessionManager
+from domain.utils.replace_to_str import to_uuid, convert_uuids_to_str
+from bson import Binary
+from bson.binary import STANDARD
+from result import Ok
+from domain.utils.response_message import OkMessage
 
 class MongoManger:
     
@@ -68,3 +74,11 @@ class MongoManger:
         result = self.db[name_collection.strip('"')].aggregate(pipeline)
         list = result.try_next()
         return list
+    
+    #Funcion para guardar el Json en MongoDB
+    def save_json_into_mongo(self, data_result):
+        invoice_id = to_uuid(data_result[0]["invoice"][0]["invoice_id"]) 
+        document = convert_uuids_to_str(data_result[0])
+        document["_id"] = Binary.from_uuid(invoice_id, uuid_representation=STANDARD)
+        self.insert_one("invoice_request", document)   
+        return Ok(OkMessage.SUCCESSFUL_OPERATION.value)

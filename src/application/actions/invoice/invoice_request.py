@@ -1,16 +1,13 @@
 from application.actions.custom_action import register_action
-from domain.utils.replace_to_str import replace_to_str
+from domain.utils.replace_to_str import to_uuid, transform_result
 from infrastructure.session_manager import SessionManager
-from datetime import datetime
-from domain.entities.invoice.invoice_request import InvoiceRequest, InvoiceRequestDetail, InvoiceRequestRelation, InvoiceRequestCustomer
 from uuid_extensions import uuid7
-import uuid
 import pendulum
-from bson import Binary
-from bson.binary import STANDARD
 from domain.repositories.electronic_postmark.electronic_postmark import (
     ElectronicPostmarkRepository,
 )
+from domain.utils.constants import SCHEMA_BILLING
+from infrastructure.no_sql_session import NoSQLSessionManager
 from domain.utils.status_enums import Generico, Taxes
 from domain.utils.constants import CatRegimenfiscalSat, CatDocumentTypes, ErrorCode, Subsidiaries, TZ
 from domain.entities.catalogs.cat_regimenfiscal_sat import CatRegimenfiscalSat
@@ -21,14 +18,11 @@ from domain.repositories.Contract.contract import ContractRepository
 from domain.repositories.mongo.mongo_manager import MongoManger
 from domain.repositories.catalogs.cat_tax_repository import CatTaxesRepository
 from domain.repositories.base_repository import BaseRepository
-from infrastructure.no_sql_session import NoSQLSessionManager
-from domain.utils.constants import SCHEMA_BILLING
 from domain.utils.response_message import OkMessage
 from domain.repositories.companies.company import CompanyRepository
 from domain.entities.filter import FilterContract, FilterInvoicesBatch
 from domain.utils.batch_billing.build_invoice.normalize_builder_invoice import normalize_invoice_request_input
 from result import Err, Ok
-from sqlmodel import select
 
 @register_action("billing-collect.invoice-request.create.in")
 def invoice_request_create(data, context):
@@ -36,6 +30,7 @@ def invoice_request_create(data, context):
         customer_repo = CustomerRepository(session_manager=session_manager)
         cat_repository = CatalogsRepository(session_manager=session_manager)
         postmark_repository = ElectronicPostmarkRepository(session_manager=session_manager)
+        invoice_repo = InvoiceRequestRepository(session=session_manager.session)
         repository = BaseRepository(model=None, session=session_manager.session)
         contract_repository = ContractRepository(session_manager=session_manager)
         company_repository = CompanyRepository(model=None, session=session_manager)
@@ -70,14 +65,14 @@ def invoice_request_create(data, context):
 
                 invoice_data_id = None
                 if not existing_customer:
-                    invoice_data_id = save_invoice_request_to_db(request, invoice, customer_info, session_manager, context)
+                    invoice_data_id = invoice_repo.save_invoice_request_to_db(request, invoice, customer_info, session_manager, context)
                     #aqui se manda a crear el ciente nuevo
                     continue
                 else:
-                    invoice_data_id = save_invoice_request_to_db(request, invoice, existing_customer, session_manager, context)
+                    invoice_data_id = invoice_repo.save_invoice_request_to_db(request, invoice, existing_customer, session_manager, context)
 
                     #trae todos los datos de la Base  de Datos
-                    invoice_complete = get_full_invoice_request_data(invoice_data_id, session_manager.session)
+                    invoice_complete = invoice_repo.get_full_invoice_request_data(invoice_data_id)
                     if invoice_complete:
                         #reagrupa y acomoda los datos para crear el json y timbrado
                         regrouped_data = build_regrouped_data_from_db(
@@ -102,10 +97,11 @@ def invoice_request_create(data, context):
                             }
                             raise ValueError(f"Error: {error_info}")
                         else:
-                            #Guarda el json proveniente del normalize en MongoDB       
-                            save_json_into_mongo(enriched_invoice["data"])
+                            #Guarda el json proveniente del normalize en MongoDB    
+                            with NoSQLSessionManager(SCHEMA_BILLING) as session:
+                                mongo_repo = MongoManger(session)
+                                mongo_repo.save_json_into_mongo(enriched_invoice["data"])     
         return Ok(OkMessage.SUCCESSFUL_OPERATION.value)
-
 
 def invoice_request_update(data, context):
     with SessionManager() as session_manager:
@@ -148,7 +144,7 @@ def invoice_request_update(data, context):
             else:
                 invoice_repo.update_invoice_request_with_customer(invoice_data_id, existing_customer)
 
-                invoice_complete = get_full_invoice_request_data(invoice_data_id, session_manager.session)
+                invoice_complete = invoice_repo.get_full_invoice_request_data(invoice_data_id)
                 if invoice_complete:
                     regrouped_data = build_regrouped_data_from_db(
                             invoice_complete.get("invoice",[]),
@@ -171,164 +167,10 @@ def invoice_request_update(data, context):
                         }
                         raise ValueError(f"Error: {error_info}")
                     else:
-                        save_json_into_mongo(enriched_invoice["data"])
+                        with NoSQLSessionManager(SCHEMA_BILLING) as session:
+                            mongo_repo = MongoManger(session)
+                            mongo_repo.save_json_into_mongo(enriched_invoice["data"])   
         return Ok(OkMessage.SUCCESSFUL_OPERATION.value)
-   
-#Funcion para guardar el Json en MongoDB
-def save_json_into_mongo(data_result):
-    with NoSQLSessionManager(SCHEMA_BILLING) as session_manager:
-        repository = MongoManger(session_manager)
-        invoice_id = to_uuid(data_result[0]["invoice"][0]["invoice_id"]) 
-        document = convert_uuids_to_str(data_result[0])
-        document["_id"] = Binary.from_uuid(invoice_id, uuid_representation=STANDARD)
-        repository.insert_one("invoice_request", document)      
-        return Ok(OkMessage.SUCCESSFUL_OPERATION.value)
-
-#Funcion que se encarga de extraer los datos de la BD 
-def get_full_invoice_request_data(invoice_request_id: str, session):
-
-    invoice = session.exec(
-        select(InvoiceRequest).where(InvoiceRequest.invoice_request_id == invoice_request_id)
-    ).first()
-
-    customer = session.exec(
-        select(InvoiceRequestCustomer).where(InvoiceRequestCustomer.invoice_request_id == invoice_request_id)
-    ).first()
-
-    details = session.exec(
-        select(InvoiceRequestDetail).where(InvoiceRequestDetail.invoice_request_id == invoice_request_id)
-    ).all()
-
-    related_cfdis = session.exec(
-        select(InvoiceRequestRelation).where(InvoiceRequestRelation.invoice_request_id == invoice_request_id)
-    ).all()
-
-    return {
-        "invoice": invoice,
-        "customer": customer,
-        "details": details,
-        "related_cfdis": related_cfdis,
-    }
-
-#Funcion que se encarga de Guardar la data en BD
-def save_invoice_request_to_db(request, invoice, exist_customer,session_manager, context):
-    now = datetime.utcnow()
-    invoice_request_id = str(uuid7())
-    invoice_id = str(uuid7())
-
-    invoice_request = InvoiceRequest(
-        invoice_request_id=invoice_request_id,
-        invoice_id=invoice_id,
-        request_id=context["request_id"],
-        subsidiary=request.get("subsidiary"),
-        date_request=request.get("date_request"),
-        process_type=request.get("process_type", "NORMAL"),
-        iva_tax_number=invoice.get("iva_tax_number"),
-        cost_center=invoice.get("cost_center"),
-        currency=invoice.get("currency"),
-        formapago=invoice.get("formapago"),
-        ri=invoice.get("ri"),
-        contract=invoice.get("contract",""),
-        exchange_rate=invoice.get("exchange_rate"),
-        payment_invoice=invoice.get("payment_invoice"),
-        invoice_type=invoice.get("invoice_type"),
-        invoice_subcat=invoice.get("invoice_subcat"),
-        operation_class=invoice.get("operation_class"),
-        requesting_user=invoice.get("requesting_user"),
-        usocfdi=invoice.get("usocfdi"),
-        metodopago=invoice.get("metodopago"),
-        gp_year=invoice.get("gp_year"),
-        gp_periodicidad_sat=invoice.get("gp_periodicidad_sat"),
-        gp_meses_sat=invoice.get("gp_meses_sat"),
-        business_area=invoice.get("business_area"),
-        serie=invoice.get("serie"),
-        serial_number=invoice.get("serial_number"),
-        subtotal=invoice.get("subtotal"),
-        total=invoice.get("total",""),
-        discount=invoice.get("discount",""),
-        created_by="system",
-        updated_by="system",
-        created_at=now,
-        updated_at=now,
-    )
-    session_manager.session.add(invoice_request)
-
-    for detail in invoice.get("invoicedetail", []):
-        session_manager.session.add(InvoiceRequestDetail(
-            invoice_request_detail_id=str(uuid7()),
-            invoice_request_id=invoice_request_id,
-            invoice_id=invoice_id,
-            quantity=detail.get("quantity"),
-            unit_price=detail.get("unit_price"),
-            discount=detail.get("discount"),
-            producto=detail.get("producto"),
-            medida=detail.get("medida"),
-            concept=detail.get("concept"),
-            cost_center_id=detail.get("cost_center"),
-            ieps_tax_number=detail.get("ieps_tax_number",""),
-            cuenta_predial_numero=detail.get("cuenta_predial_numero",""),
-            ct_rfc=detail.get("ct_rfc",""),
-            ct_name=detail.get("ct_name", ""),
-            ct_regimenfiscal=detail.get("ct_regimenfiscal", ""),
-            ct_cp=detail.get("ct_cp", ""),
-            created_by="system",
-            updated_by="system",
-            created_at=now,
-            updated_at=now,
-        ))
-
-    for relation in invoice.get("related_cfdis", []):
-        session_manager.session.add(InvoiceRequestRelation(
-            invoice_request_relation_id=str(uuid7()),
-            invoice_request_id=invoice_request_id,
-            relation_type=relation.get("tiporelacion_sat"),
-            related_invoice=relation.get("related_invoice"),
-            created_by="system",
-            updated_by="system",
-            created_at=now,
-            updated_at=now,
-        ))
-
-    customer = exist_customer
-    session_manager.session.add(InvoiceRequestCustomer(
-        invoice_request_customer_id=str(uuid7()),
-        invoice_request_id=invoice_request_id,
-        invoice_id=invoice_id,
-        customer_address_id=customer.get("customer_address_id",None),
-        customer_name_id=customer.get("customer_name_id",None),
-        customer_id=customer.get("customer_id",None),
-        cat_regimenfiscal_sat_id=customer.get("cat_regimenfiscal_sat_id",None),
-        rfc=customer.get("rfc",""),
-        short_name=customer.get("short_name",""),
-        name=customer.get("name",""),
-        zip=customer.get("zip_code",""),
-        street=customer.get("street",""),
-        indoor_number=customer.get("indoor_number",""),
-        outdoor_number=customer.get("outdoor_number",""),
-        country=customer.get("country",""),
-        state=customer.get("state",""),
-        locality=customer.get("locality",""),
-        neighborhood=customer.get("neighborhood",""),
-        reference_key=customer.get("reference_key",""),
-        customer_name=customer.get("customer_name",""),
-        account_sap=customer.get("account_sap",""),
-        associated_account=customer.get("associated_account",""),
-        object_status_id=customer.get("object_status_id",None),
-        subsidiary_id=customer.get("subsidiary_id", None),
-        municipality=customer.get("municipality",""),
-        city=customer.get("city",""),
-        country_sat_key=customer.get("sat_key",""),
-        usocfdi_sat=invoice.get("usocfdi_sat",""),
-        regimen_fiscal_value=customer.get("regimenfiscal_sat",""),
-        regimenfiscal_sat=customer.get("regimenfiscal_sat",""),
-        cie_sap=customer.get("cie_sap",""),
-        created_by="system",
-        updated_by="system",
-        created_at=now,
-        updated_at=now,
-    ))
-
-    return invoice_request_id
 
 #Funcion que se encarga de reagrupar los datos de la BD para que lo pueda interpretar la build
 def build_regrouped_data_from_db(
@@ -531,30 +373,3 @@ def build_regrouped_data_from_db(
         ]
     }
     return regrouped_data
-
-#Funcion para convertir valores en UUID
-def to_uuid(value):
-    if value and not isinstance(value, uuid.UUID):
-        try:
-            return uuid.UUID(str(value))
-        except ValueError:
-            pass
-    return value 
-
-#Funcion para convertitr UUID en String
-def convert_uuids_to_str(obj):
-    if isinstance(obj, dict):
-        return {k: convert_uuids_to_str(v) for k, v in obj.items()}
-    elif isinstance(obj, list):
-        return [convert_uuids_to_str(i) for i in obj]
-    elif isinstance(obj, uuid.UUID):
-        return str(obj)
-    else:
-        return obj
-
-def transform_result(results):
-    result_list = [
-        replace_to_str({column: getattr(result, column) for column in result._fields})
-        for result in results
-    ]
-    return next(iter(result_list), None)

@@ -4,7 +4,7 @@ import uuid
 from uuid_extensions import uuid7
 from infrastructure.session_manager import SessionManager
 from domain.repositories.catalogs.catalogs_repository import CatalogsRepository
-from domain.utils.replace_to_str import replace_to_str
+from domain.utils.replace_to_str import to_uuid, transform_result
 from decimal import ROUND_DOWN
 from domain.utils.constants import Subsidiaries, TZ
 from domain.utils.status_enums import Taxes
@@ -352,19 +352,3 @@ def build_invoice_contracts(contracts_data):
     if not result:
         return("Faltan datos en 'Contracts'.")
     return result
-
-def to_uuid(value):
-        if value and not isinstance(value, uuid.UUID):
-            try:
-                return uuid.UUID(str(value))
-            except ValueError:
-                pass
-        return value  
-
-def transform_result(results):
-    result_list = [
-        replace_to_str({column: getattr(result, column) for column in result._fields})
-        for result in results
-    ]
-
-    return next(iter(result_list), None)
