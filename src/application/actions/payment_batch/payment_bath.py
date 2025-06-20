@@ -423,12 +423,14 @@ def payment_batch_application(data, context, tools):
             result =  create_relationship_payment_invoice(new_data, context, session_manager) 
 
             if isinstance(result, Err):
+                logger.error(f"# Error en la Aplicación Pago Factura {result}")
                 logger.info(f" Se Elimina el Pago Registrado en la Aplicación Bank_deposit_id: {str(_bank_deposit.bank_deposit_id)}")
                 repository_payment = BaseRepository(Payment, session_manager.session)
                 repository_payment.delete_by(bank_deposit_id=_bank_deposit.bank_deposit_id)
 
                 repository_bank_deposit = BaseRepository(BankDeposit, session_manager.session)
                 repository_bank_deposit.delete_by(bank_deposit_id=_bank_deposit.bank_deposit_id)
+                return Err('Error en la Aplicación de Pago Factura')
             
             return result
 
