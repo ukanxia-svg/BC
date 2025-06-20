@@ -416,7 +416,8 @@ def payment_batch_application(data, context, tools):
                               "request_id": str(new_request_id)}
                 '''Parámetros  set_domain_events_in_kafka: request_id, message_api, domain_event, context '''
                 message_handler.set_domain_events_in_kafka(new_request_id, None,  domain_event, new_context)
-                time.sleep(5)            
+        
+        time.sleep(5)            
         try:
             session_manager = SessionManager()
             result =  create_relationship_payment_invoice(new_data, context, session_manager) 
