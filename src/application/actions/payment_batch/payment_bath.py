@@ -28,6 +28,7 @@ from domain.utils.response_message import ErrorMessage, OkMessage
 from domain.utils.status_enums import PagosCopan
 from infrastructure.session_manager import SessionManager
 from uuid_extensions import uuid7
+import time
 
 
 logger = logging.getLogger(__name__)
@@ -415,9 +416,7 @@ def payment_batch_application(data, context, tools):
                               "request_id": str(new_request_id)}
                 '''Parámetros  set_domain_events_in_kafka: request_id, message_api, domain_event, context '''
                 message_handler.set_domain_events_in_kafka(new_request_id, None,  domain_event, new_context)
-
-                
-
+                time.sleep(5)            
         try:
             session_manager = SessionManager()
             result =  create_relationship_payment_invoice(new_data, context, session_manager) 
