@@ -1,3 +1,9 @@
+## 0.173.7 (2025-06-20)
+
+### Fix
+
+- **CU_timer_batch@SAMP**: Timer peticion / ajuste busqueda search_entity
+
 ## 0.173.6 (2025-06-19)
 
 ### Fix
