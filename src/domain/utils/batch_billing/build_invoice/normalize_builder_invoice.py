@@ -1,6 +1,7 @@
 import uuid
 from application.actions.invoice.invoice_builder import build_invoice_json
 from application.actions.invoice.invoice import process_invoice_data, invoice_created
+from domain.utils.replace_to_str import to_uuid
 from result import Err
 from domain.utils.constants import ErrorCode
 
@@ -273,12 +274,3 @@ def get_contracts(contracts):
         result.append(contracts)
     return result
 #------------------------------------------------------------------------------------------------------------
-
-#Funcion para transformar String en UUID
-def to_uuid(value):
-        if value and not isinstance(value, uuid.UUID):
-            try:
-                return uuid.UUID(str(value))
-            except ValueError:
-                pass
-        return value  

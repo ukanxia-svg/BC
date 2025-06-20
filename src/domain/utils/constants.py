@@ -55,7 +55,7 @@ class ErrorCode(Enum):
     MISSING_UUID_POSTMARK = 'Missing uuid_postmark attribute'
     CFDI_ALREADY_CANCELLED = "CFDI already cancelled"
     INVALID_RELATION = "El Tipo de relación de factura no existe"
-    CLIENTE_DIFERENTE = "Cliente de factura a relacionar no es el mismo cliente a facturar"
+    DIFFERENT_CLIENT = "Cliente de factura a relacionar no es el mismo cliente a facturar"
 
 class ActionTypes(Enum):
     CREDIT_NOTES_SEARCH = "credit_notes_search"
