@@ -1,7 +1,11 @@
 from sqlmodel import Session, select
 from datetime import datetime
 from uuid_extensions import uuid7
+from uuid_extensions import uuid7
 from sqlmodel import update
+import pendulum
+from domain.utils.constants import TZ
+from domain.entities.invoice.invoice_request import InvoiceRequestCustomer, InvoiceRequest, InvoiceRequestDetail, InvoiceRequestRelation
 import pendulum
 from domain.utils.constants import TZ
 from domain.entities.invoice.invoice_request import InvoiceRequestCustomer, InvoiceRequest, InvoiceRequestDetail, InvoiceRequestRelation
@@ -10,12 +14,14 @@ class InvoiceRequestRepository:
     def __init__(self, session: Session):
         self.session = session
         
+        
     def update_invoice_request_with_customer(self, invoice_request_id, customer: dict):
         customer_record = self.session.exec(
             select(InvoiceRequestCustomer).where(InvoiceRequestCustomer.invoice_request_id == invoice_request_id)
         ).first()
 
         if not customer_record:
+            raise ValueError(f" No se encontró un registro en InvoiceRequestCustomer con invoice_request_id={invoice_request_id}")
             raise ValueError(f" No se encontró un registro en InvoiceRequestCustomer con invoice_request_id={invoice_request_id}")
 
         def get_field(key, default=""):

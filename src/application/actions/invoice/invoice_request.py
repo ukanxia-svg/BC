@@ -8,6 +8,8 @@ from domain.repositories.electronic_postmark.electronic_postmark import (
 )
 from domain.utils.constants import SCHEMA_BILLING
 from infrastructure.no_sql_session import NoSQLSessionManager
+from domain.utils.constants import SCHEMA_BILLING
+from infrastructure.no_sql_session import NoSQLSessionManager
 from domain.utils.status_enums import Generico, Taxes
 from domain.utils.constants import CatRegimenfiscalSat, CatDocumentTypes, ErrorCode, Subsidiaries, TZ
 from domain.entities.catalogs.cat_regimenfiscal_sat import CatRegimenfiscalSat
@@ -30,6 +32,7 @@ def invoice_request_create(data, context):
         customer_repo = CustomerRepository(session_manager=session_manager)
         cat_repository = CatalogsRepository(session_manager=session_manager)
         postmark_repository = ElectronicPostmarkRepository(session_manager=session_manager)
+        invoice_repo = InvoiceRequestRepository(session=session_manager.session)
         invoice_repo = InvoiceRequestRepository(session=session_manager.session)
         repository = BaseRepository(model=None, session=session_manager.session)
         contract_repository = ContractRepository(session_manager=session_manager)
@@ -71,6 +74,7 @@ def invoice_request_create(data, context):
                     invoice_data_id = invoice_repo.save_invoice_request_to_db(request, invoice, existing_customer, session_manager, context)
                     #trae todos los datos de la Base  de Datos
                     invoice_complete = invoice_repo.get_full_invoice_request_data(invoice_data_id)
+                    invoice_complete = invoice_repo.get_full_invoice_request_data(invoice_data_id)
                     if invoice_complete:
                         #reagrupa y acomoda los datos para crear el json y timbrado
                         regrouped_data = build_regrouped_data_from_db(
@@ -94,6 +98,10 @@ def invoice_request_create(data, context):
                             }
                             raise ValueError(f"Error: {error_info}")
                         else:
+                            #Guarda el json proveniente del normalize en MongoDB    
+                            with NoSQLSessionManager(SCHEMA_BILLING) as session:
+                                mongo_repo = MongoManger(session)
+                                mongo_repo.save_json_into_mongo(enriched_invoice["data"])     
                             #Guarda el json proveniente del normalize en MongoDB    
                             with NoSQLSessionManager(SCHEMA_BILLING) as session:
                                 mongo_repo = MongoManger(session)
@@ -160,6 +168,9 @@ def invoice_request_update(data, context):
                         }
                         raise ValueError(f"Error: {error_info}")
                     else:
+                        with NoSQLSessionManager(SCHEMA_BILLING) as session:
+                            mongo_repo = MongoManger(session)
+                            mongo_repo.save_json_into_mongo(enriched_invoice["data"])   
                         with NoSQLSessionManager(SCHEMA_BILLING) as session:
                             mongo_repo = MongoManger(session)
                             mongo_repo.save_json_into_mongo(enriched_invoice["data"])   
