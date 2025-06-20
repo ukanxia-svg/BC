@@ -213,7 +213,7 @@ class BankDepositRepository:
             if filters.object_status_ids:
                 object_status_ids = filters.object_status_ids
             else:
-                object_status_ids = [SIN_APLICAR_object_status_id]
+                object_status_ids = [SIN_APLICAR_object_status_id, NO_ASOCIADO_object_status_id]
 
             query = (
                 select(
