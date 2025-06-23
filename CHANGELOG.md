@@ -1,3 +1,9 @@
+## 0.173.10 (2025-06-20)
+
+### Fix
+
+- **nuevo-modulo**: reenvio de documentos
+
 ## 0.173.9 (2025-06-20)
 
 ### Fix
