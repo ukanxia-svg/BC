@@ -1,3 +1,9 @@
+## 0.174.0 (2025-06-23)
+
+### Feat
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se agrega la limpieza de 0 y espacios en referencia y en la cuenta bancaria
+
 ## 0.173.11 (2025-06-23)
 
 ### Fix
