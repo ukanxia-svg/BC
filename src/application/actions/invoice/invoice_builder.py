@@ -263,7 +263,7 @@ def build_invoice_details(detail_data_list, catalog_repo):
             "clave_unidad_value": unidad.claveunidad_sat if unidad else "",
             "discount": detail_data.get("discount", ""),
             "producto_servicio_value": producto.cat_producto_servicio if producto else detail_data.get("producto_servicio_value",""),
-            "unit_price": detail_data.get("unit_price", ""),
+            "unit_price": str(detail_data.get("unit_price", "")),
             "description": detail_data.get("description", "") if detail_data.get("description") else "",
             "cuenta_predial_numero": detail_data.get("cuenta_predial_numero", ""),
             "objeto_impuesto": detail_data.get("objeto_impuesto", "02"),

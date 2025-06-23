@@ -101,11 +101,7 @@ def invoice_request_create(data, context):
                             #Guarda el json proveniente del normalize en MongoDB    
                             with NoSQLSessionManager(SCHEMA_BILLING) as session:
                                 mongo_repo = MongoManger(session)
-                                mongo_repo.save_json_into_mongo(enriched_invoice["data"])     
-                            #Guarda el json proveniente del normalize en MongoDB    
-                            with NoSQLSessionManager(SCHEMA_BILLING) as session:
-                                mongo_repo = MongoManger(session)
-                                mongo_repo.save_json_into_mongo(enriched_invoice["data"])     
+                                mongo_repo.save_json_into_mongo(enriched_invoice["data"])
         return Ok(OkMessage.SUCCESSFUL_OPERATION.value)
 
 def invoice_request_update(data, context):
@@ -168,9 +164,6 @@ def invoice_request_update(data, context):
                         }
                         raise ValueError(f"Error: {error_info}")
                     else:
-                        with NoSQLSessionManager(SCHEMA_BILLING) as session:
-                            mongo_repo = MongoManger(session)
-                            mongo_repo.save_json_into_mongo(enriched_invoice["data"])   
                         with NoSQLSessionManager(SCHEMA_BILLING) as session:
                             mongo_repo = MongoManger(session)
                             mongo_repo.save_json_into_mongo(enriched_invoice["data"])   

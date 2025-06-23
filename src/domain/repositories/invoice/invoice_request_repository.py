@@ -22,7 +22,6 @@ class InvoiceRequestRepository:
 
         if not customer_record:
             raise ValueError(f" No se encontró un registro en InvoiceRequestCustomer con invoice_request_id={invoice_request_id}")
-            raise ValueError(f" No se encontró un registro en InvoiceRequestCustomer con invoice_request_id={invoice_request_id}")
 
         def get_field(key, default=""):
             val = customer.get(key, default)
