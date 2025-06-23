@@ -182,6 +182,7 @@ def process_invoice_promissory_note(data, session_manager, context):
                 data["invoice_id"], data["promissory_note_id"]
             )
         )
+
         total_related_amount_promissory_notes = (
             promissory_note_repository.total_related_amount_promissory_notes(
                 data["promissory_note_id"]
@@ -190,12 +191,14 @@ def process_invoice_promissory_note(data, session_manager, context):
 
         for result in total_related_amount_promissory_notes:
             applied_amount = (
-                float(result.total_amount_promisory_note)
+                round(Decimal(result.total_amount_promisory_note),2)
                 if result.total_amount_promisory_note
-                else 0.0
+                else round(Decimal(0),2)
             )
-            amount = float(result.amount) if result.amount else 0.0
-            if (applied_amount + float(data["related_amount"])) <= amount:
+
+            amount = round(Decimal(result.amount),2) if result.amount else round(Decimal(0), 2)
+            applied_final_amount = round(applied_amount + Decimal(data["related_amount"]), 2)
+            if applied_final_amount <= amount:
                 validate_amount_to_relate(
                     session_manager, promissory_note_repository, data
                 )
