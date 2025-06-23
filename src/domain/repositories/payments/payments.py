@@ -141,7 +141,6 @@ class BankDepositRepository:
             "company_id",
             "concept",
             "bank_deposit_date",
-            "cat_formapago_sat_id",
             "total_amount",
             "cat_moneda_sat_id",
             "reference_bankfeed",
