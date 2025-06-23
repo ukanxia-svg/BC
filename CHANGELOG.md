@@ -1,3 +1,72 @@
+## 0.173.10 (2025-06-20)
+
+### Fix
+
+- **nuevo-modulo**: reenvio de documentos
+
+## 0.173.9 (2025-06-20)
+
+### Fix
+
+- se agrega mensaje de error para evitar mensajes largos del worker
+
+## 0.173.8 (2025-06-20)
+
+### Fix
+
+- **CU_timer_batch@SAMP**: fix timer
+
+## 0.173.7 (2025-06-20)
+
+### Fix
+
+- **CU_timer_batch@SAMP**: Timer peticion / ajuste busqueda search_entity
+
+## 0.173.6 (2025-06-19)
+
+### Fix
+
+- **CU-86dwgrm5p_Paymet-batch-validations_ExchangeRate_Partila@SAMP**: Validacion forma de pago SAT, completar info payment
+- **CU-86dwgrm5p_Paymet-batch-validations_ExchangeRate_Partila@SAMP**: Tipo de cambio en Parcialidades
+
+## 0.173.5 (2025-06-18)
+
+### Fix
+
+- Se recupera lafuncionalidad de depuraciion de pagos
+
+## 0.173.4 (2025-06-17)
+
+### Fix
+
+- **CU-86dwgrm5p_Paymet-batch-validations_ExchangeRate@SAMP**: Merge a DEV
+- **CU-86dwgrm5p_Paymet-batch-validations_ExchangeRate@SAMP**: Se añade el tipo de cambio para flujo sin parcialidades
+- **CU-86dwgrm5p_Paymet-batch-validations_ExchangeRate@SAMP**: Nueva validacion tipo de Cambio
+
+## 0.173.3 (2025-06-17)
+
+### Fix
+
+- se cambia el campo que se regresa al front, account_sap_final por account_sap
+
+## 0.173.2 (2025-06-17)
+
+### Fix
+
+- **correccion**: sessiones de shared customer
+
+## 0.173.1 (2025-06-17)
+
+### Fix
+
+- **sessiones**: referenciaS a las llaves foraneas
+
+## 0.173.0 (2025-06-17)
+
+### Feat
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se manda informacion de UUID para la forma y conepto de pago en las propuestas
+
 ## 0.172.4 (2025-06-16)
 
 ### Fix
