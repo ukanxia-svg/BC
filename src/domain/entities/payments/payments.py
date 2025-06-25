@@ -2,14 +2,20 @@ from decimal import Decimal
 import uuid
 import datetime
 from typing import Optional
-from sqlmodel import SQLModel, Field
+from sqlmodel import Index, SQLModel, Field
 from domain.entities.base_entity import ModelBase
 from domain.utils.constants import SCHEMA_BILLING
 
 
 class Payment(ModelBase, table=True):
     __tablename__ = "payment"
-    __table_args__ = {"schema": SCHEMA_BILLING, "extend_existing": True}
+    __table_args__ = (
+         Index("idx_customer_id", "customer_id"),
+         Index("idx_reference_bankfeed", "reference_bankfeed"),
+         Index("ids_company_id", "company_id"),
+         Index("idx_payment_date", "payment_date"),
+        {"schema": SCHEMA_BILLING, "extend_existing": True}
+        )
     __primary_key_name__ = "payment_id"
     payment_id: uuid.UUID = Field(primary_key=True, default=None)
     customer_id: Optional[uuid.UUID] = Field(default=None)

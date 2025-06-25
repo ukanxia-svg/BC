@@ -16,6 +16,8 @@ ACTION_MAP = {
     "search.in": search_entities,
 }
 
+EVENT_TOOLS = ["billing-collect.payment-batch.application.in"]
+
 def register_action(name=None):
     if name is None:
         raise ValueError("Action name must be provided")

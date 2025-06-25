@@ -10,8 +10,9 @@ from .actions import call
 logger = logging.getLogger(__name__)
 
 
-def business_logic(data, context) -> dict:
+def business_logic(data, context, tools) -> dict:
     logger.debug(f"business_logic: {data}")
+    logger.debug(f"context: {context}")
     event = context.event
 
     data_entity = {}
@@ -19,7 +20,7 @@ def business_logic(data, context) -> dict:
         data_entity = MessageToDict(data, preserving_proto_field_name=True)
 
     try:
-        features = Information(data=data_entity, context=context, domain_events=DOMAIN_EVENTS)
+        features = Information(data=data_entity, context=context, domain_events=DOMAIN_EVENTS, tools=tools)
         action_response = call(features)
         logger.debug(f"invoke action: {action_response}")
     except Exception as e:
@@ -37,5 +38,8 @@ def business_logic(data, context) -> dict:
         case Err(error):
             logger.error(f"action_response: {action_response}")
             result = {"error": error}
+        case _:
+            logger.error(f"action_response inesperado: {action_response!r}")
+            result = {"error": f"Invalid response type: {type(action_response)}"}
 
     return result

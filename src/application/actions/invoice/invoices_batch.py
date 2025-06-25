@@ -4,7 +4,7 @@ import copy
 import re
 from result import Err, Ok
 from application.actions.custom_action import register_action
-from domain.utils.constants import Subsidiaries, TZ, ErrorCode, OkCode, CatDocumentTypes, CatRegimenfiscalSat
+from domain.utils.constants import Subsidiaries, TZ, ErrorCode, OkCode, CatDocumentTypes, CatRegimenfiscalSat, CatTipoRelacionSat
 from domain.entities.invoice.invoices_batch import InvoicesBatch, InvoicesBatchDetail
 from domain.utils.status_enums import Generico, Taxes, rfc_public, PagosCopan, Usocfdi
 from uuid_extensions import uuid7
@@ -63,14 +63,14 @@ def invoices_batch_create(data, context):
 
                 for row in normalized_data.get("data", []):
                     if row:
-                        newUuid = uuid7()
                         try:
-                            row["invoice_batch_id"] = newUuid
                             row["object_status_id"] = object_status_id
                             row["process_type"] = 1 if row.get("cost_center") else 0
-                            row["created_at"] = created_at
                             row["date_batch"] = date_batch
+                            row["created_at"] = created_at
                             row["created_by"] = created_by
+                            row["updated_at"] = created_at
+                            row["updated_by"] = created_by
                             row["subsidiary_id"] = subsidiary_id
                             invoices_batch_data = InvoicesBatch(**row)
                             session_manager.session.add(invoices_batch_data)
@@ -80,10 +80,11 @@ def invoices_batch_create(data, context):
                         for detail in row.get("batchinvoicedetaildata", []):
                             if detail:
                                 try:
-                                    detail["invoice_batch_detail_id"] = uuid7()
-                                    detail["invoice_batch_id"] = newUuid
+                                    detail["invoice_batch_id"] = row.get("invoice_batch_id")
                                     detail["created_at"] = created_at
                                     detail["created_by"] = created_by
+                                    detail["updated_at"] = created_at
+                                    detail["updated_by"] = created_by
                                     invoices_batch_detail = InvoicesBatchDetail(
                                         **detail
                                     )
@@ -244,6 +245,9 @@ def invoice_batch_get_ids(data, context):
                                 else:
                                     logger.info(f"request_id: {context.get('request_id')} - response: No se encontro producto servicio")
                             new_detail = detailsData(detail, new_detail)
+                            predial = new_detail.get("cuenta_predial_numero")
+                            if predial and not str(predial).strip().isdigit():
+                                error = f"{error}Cuenta predial(Columna AC) debe ser numerico, "
                             if len(detail.get("description", "")) > 1000:
                                 msjErrorDetail = "La descripcion del concepto supera 1,000 caracteres, "
                                 if msjErrorDetail not in error:
@@ -356,7 +360,7 @@ def invoice_batch_get_ids(data, context):
                         "gp_periodicidad_sat",
                         "gp_meses_sat", "contract_short_name",
                         "related_invoice","tiporelacion_sat",
-                        "amount_retained"
+                        "amount_retained", "updated_at", "updated_by"
                     ]
                     for field in fields_to_remove:
                         new_row.pop(field, None)
@@ -447,10 +451,10 @@ def defaultInvoiceJson(new_row):
     new_row.setdefault("related_cfdis", [])
     new_row.setdefault("general_public", {})
     new_row.setdefault("contracts", [])
-    new_row["invoice_id"] = uuid7()
-    new_row["invoice_fixed_data"]["invoice_fixed_data_id"] = uuid7()
+    new_row["invoice_id"] = str(uuid7())
+    new_row["invoice_fixed_data"]["invoice_fixed_data_id"] = str(uuid7())
     new_row["invoice_fixed_data"]["invoice_id"] = new_row.get("invoice_id")
-    new_row["invoice_classification"]["invoice_classification_id"] = uuid7()
+    new_row["invoice_classification"]["invoice_classification_id"] = str(uuid7())
     new_row["show_address_pdf"] = False
     new_row["manual_send"] = False
     new_row["objeto_impuesto"] = ""
@@ -645,7 +649,7 @@ def customerData(context, row, new_row, customer_entity):
                     new_row['general_public']['cat_meses_sat_id'] = meses_data.cat_meses_sat_id
                     new_row['general_public']['meses_value'] = row.get("gp_meses_sat")
 
-            new_row['general_public']['general_public_id'] = uuid7()
+            new_row['general_public']['general_public_id'] = str(uuid7())
             if customer_entity.rfc == 'XAXX010101000':
                 new_row['general_public']['year'] = row.get("gp_year")
                 new_row['cat_metodopago_sat_id'] = PagosCopan.UNA_SOLA_EXHIBICION.value
@@ -669,7 +673,7 @@ def customerData(context, row, new_row, customer_entity):
 
 def detailsData(detail, new_detail):
     discount = str(truncate(Decimal(detail.get("discount")), 6)) if Decimal(detail.get("discount", 0)) > 0 else "0"
-    new_detail["invoice_detail_id"] = uuid7()
+    new_detail["invoice_detail_id"] = str(uuid7())
     new_detail["decimals"] = "4"
     new_detail["quantity"] = str(truncate(Decimal(detail.get("quantity")), 3))
     new_detail["clave_unidad_value"] = detail.get("claveunidad_sat")
@@ -919,6 +923,8 @@ def customerCompany(context, row, new_row):
                         error = (f"{error}{company_data}")
                 else:
                     error = (f"{error}No se encontró compañia y/o área de negocio y/o serie, ")
+            else:
+                error = (f"{error}Falta RI y/o área de negocio, ")
             if row.get("customers_short_name"):
                 filter_customer = FilterInvoicesBatch(
                     short_name=row["customers_short_name"],
@@ -956,6 +962,8 @@ def customerCompany(context, row, new_row):
                         new_row["forma_pago_value"] = formaPago_data.formapago_sat
                 if new_row.get("metodo_pago_value") == "PUE" and new_row.get("forma_pago_value") == "99":
                     error = (f"{error} Forma de pago 99 no es valida para facturas PUE, ")
+            else:
+                error = (f"{error}Falta ID de cliente, ")
     except Exception as e:
         logger.error(e, exc_info=True, stack_info=True)
         return Err(ErrorCode.UNEXPECTED_ERROR.value)
@@ -985,6 +993,7 @@ def getContracts(context, row, new_row):
     with SessionManager() as session_manager:
         contract_repository = ContractRepository(session_manager=session_manager)
         amount_to_bill = new_row.get("subTotal")
+        releasable_amount = 0
         if (row.get("customer_integration_id", "")):
             filter_contract = FilterContract(customer_integration_id=row.get("customer_integration_id"),short_name=row.get("contract_short_name"))
         else:
@@ -993,6 +1002,10 @@ def getContracts(context, row, new_row):
         val = ""
         if contract_id:
             contract = {}
+            related_document = new_row.get("related_cfdis", [])[0].get("related_document_id", None) if new_row.get("related_cfdis", []) else None
+            if related_document and int(row.get("tiporelacion_sat", 0)) == 4:
+                contract_repository = ContractRepository(session_manager)
+                releasable_amount = contract_repository.get_releasable_subtotal_contract_by_id([related_document], contract_id)
             row["contract_id"] = contract_id
             contract["contract_invoice_id"] = str(uuid7())
             contract["invoice_id"] = new_row.get("invoice_id")
@@ -1003,7 +1016,7 @@ def getContracts(context, row, new_row):
             contract["object_status_id"] = Generico.ACTIVO.value
             available_to_bill, failed_contract_name = (
                 validate_balance_contract(
-                    contract_id, amount_to_bill, session_manager
+                    contract_id, amount_to_bill, session_manager, releasable_amount
                 )
             )
             if available_to_bill:
@@ -1041,7 +1054,7 @@ def getRelatedInvoice(context, row, new_row):
             )
             if tiporelacion_data and int(row.get("tiporelacion_sat")) != 1:
                 new_relation = {}
-                new_relation["cfdi_relationship_id"] = uuid7()
+                new_relation["cfdi_relationship_id"] = str(uuid7())
                 new_relation["cat_tiporelacion_sat_id"] = str(tiporelacion_data.cat_tiporelacion_sat_id)
                 new_relation["clave_tipo_relacion_sat"] = row.get("tiporelacion_sat")
                 new_relation["uuid_postmark_related"] = row.get("related_invoice")

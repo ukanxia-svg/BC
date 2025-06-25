@@ -1,5 +1,6 @@
 from typing import TYPE_CHECKING
 from domain.entities.catalogs.subsidiary_companies import SubsidiaryCompanies
+from domain.entities.invoice.invoices import Invoices
 from domain.utils.constants import SCHEMA_BILLING
 from ..base_entity import ModelBase
 from sqlmodel import Field, Relationship
@@ -7,8 +8,8 @@ import uuid
 from typing import List
 
 if TYPE_CHECKING:
-    from domain.entities.customers.shared_customers import SharedCustomers
     from domain.entities.customers.customers import Customers
+    from domain.entities.customers.shared_customers import SharedCustomers
 
 class Subsidiaries(ModelBase, table=True):
     __tablename__ = "subsidiaries"
@@ -27,6 +28,7 @@ class Subsidiaries(ModelBase, table=True):
 
     link_shared_customers: list["SharedCustomers"] = Relationship(back_populates="link_subsidiary")
     link_customers: list["Customers"] = Relationship(back_populates="link_subsidiary")
+    link_subsidiary: list["Invoices"] = Relationship(back_populates="subsidiary")
 
 class SubsidiaryAdress(ModelBase, table=True):
     __tablename__ = "subsidiary_address"

@@ -1,30 +1,21 @@
 import os
-from curses import OK
 import logging
 from sqlalchemy.exc import IntegrityError
 import pendulum
-from datetime import date, datetime, timedelta
-from decimal import Decimal, ROUND_DOWN
+from datetime import datetime, timedelta
+from decimal import Decimal
 from uuid_extensions import uuid7
+from application.useCases.create_invoice_use_case import CreateInvoiceUseCase
+from application.useCases.features.feature_use_case import FeatureUseCase
 from domain.entities.addendas.addendas import (
     RegistersAddendasDetails,
     RegistersAddendasHeaders,
 )
-from domain.entities.catalogs.business_areas import BusinessAreas
 from domain.entities.catalogs.cat_taxes import CatTaxes
 from domain.entities.catalogs.object_status import ObjectStatus
 from domain.entities.credit.credit import CfdisRelationship
-from domain.entities.invoice.electronic_postmark import ElectronicPostmark
 from domain.entities.invoice.flat_fee import FlatFees
-from domain.entities.invoice.invoice_externals import (
-    InvoicesExternals,
-    HeaderInvoicesExternal,
-    DetailInvoicesExternal,
-    RelationInvoicesExternal,
-)
 from domain.entities.invoice.not_air_sales import NotAirSaleInvoices
-from domain.entities.contracts.balances_contracts import BalancesContracts
-from domain.entities.filter import FilterContract
 from domain.repositories.addendas.addendas import RegisterAddendasRepository
 from domain.repositories.catalogs.cat_object import CatObjectRepository
 from domain.repositories.catalogs.cat_tax_repository import CatTaxesRepository
@@ -40,12 +31,12 @@ from domain.repositories.invoice.cat_invoices_outer_id import CatInvoicesOuterId
 from domain.repositories.cfdis.cfdis import CFDIRepository
 from domain.repositories.not_air_sales.not_air_sales import NotAirSalesRepository
 from domain.repositories.Contract.contract import ContractRepository
-from domain.utils.constants import ErrorCode, Subsidiaries, CatTipoRelacionSat
+from domain.utils.constants import ErrorCode, Features, Subsidiaries, CatTipoRelacionSat
 from result import Ok, Err
 from domain.utils.constants import TZ
 from domain.utils.business_constants import Business_constants
 from domain.entities.invoice.invoice_classification import InvoiceClassification
-from domain.utils.data_sanitization_utils import deep_type_to_string, sanatize_data
+from domain.utils.data_sanitization_utils import deep_type_to_string
 from domain.utils.replace_to_str import replace_to_str
 from domain.utils.response_message import ErrorMessage
 from domain.utils.status_enums import DocumentTypes, Facturas, FlatFee, NotasDeCredito
@@ -56,17 +47,10 @@ from domain.utils.validation_data import (
     validate_invoice_classification,
 )
 from domain.utils.get_zip_code import get_zipcode
+from infrastructure.repositories.MongoFeatures.mongo_feature_repository import FeatureFlagRepository
+from infrastructure.repositories.repository_registry import RepositoryDirector
 from infrastructure.session_manager import SessionManager
-
-from domain.repositories.catalogs.cat_sansa_rates_repository import (
-    CatSansaRatesRepository,
-)
 from domain.entities.invoice.invoices import Invoices
-from domain.entities.catalogs.cat_invoicing_types import CatInvoicingTypes
-
-from domain.entities.invoice.invoice_externals import InvoicesExternals
-from domain.entities.catalogs.cat_sansa_airplanes import CatSansaAirplanes
-from domain.entities.catalogs.cat_sansa_rates import CatSansaRates
 from domain.entities.invoice.invoice_details import InvoiceDetails
 from domain.entities.invoice.invoice_fix_data import InvoiceFixData
 from domain.entities.invoice.general_public import GeneralPublic
@@ -81,7 +65,6 @@ from domain.entities.filter import (
     FilterStatusByObject,
     FilterInvoicesByCompanyClientYear
 )
-from domain.utils.status_proxy import StatusProxy
 from domain.utils.status_enums import Generico, Taxes
 from domain.entities.contracts.contracts_invoice import ContractsInvoice
 from domain.utils.replace_to_str import replace_none
@@ -123,12 +106,33 @@ logger = logging.getLogger(__name__)
 
 @register_action("billing-collect.invoice.create.in")
 def invoice_created(data, context):
-    result = process_invoice_data(data, context)
+    """
+    Selecciona dinámicamente entre el flujo refactorizado o el legacy
+    según el feature-flag, llama al handler y envuelve en Ok/Err.
+    """
+    with NoSQLSessionManager(SCHEMA_BILLING) as session:
+        flag_repo = FeatureFlagRepository(session.db)
+        use_case_flag = FeatureUseCase(flag_repo)
+        use_refactored = use_case_flag.is_enabled(Features.FEATURE_FLAG_KEY.value)
 
-    if isinstance(result, Err):
-        return result
+        handler = (
+            invoice_create if use_refactored
+            else process_invoice_data
+        )
 
-    return Ok(result) 
+        response = handler(data, context)
+        return response if isinstance(response, Err) else Ok(response)
+
+def invoice_create(data, context):
+    try:
+        with SessionManager() as session_manager:
+            repository_director = RepositoryDirector(session=session_manager.session)
+            context["session"] = session_manager.session
+            # TODO: Mejorar el uso de multiples repositorios
+            use_case = CreateInvoiceUseCase(repository_director.get_many(["Invoice", "Contract", "ElectronicPostmark", "CatInvoicesOuterId", "Subsidiary"]))
+            return use_case.execute(data, context)
+    except Exception as e: 
+        return Err(str(e))
 
 def process_invoice_data(data, context):
     results = []
@@ -265,14 +269,14 @@ def process_invoice_data(data, context):
                     if data_invoice.cost_center == 'undefined':
                         data_invoice.cost_center = None
                     if data_invoice.discount == 'undefined':
-                        data_invoice.discount = '0' 
-
+                        data_invoice.discount = '0'
+                        
                     repository.insert(data_invoice)
 
                     if global_invoice.get("contracts"):
 
                         releasable_amount = 0
-                        if global_invoice.get("related_cfdis"):
+                        if global_invoice.get("related_cfdis") and global_invoice.get("related_cfdis", [])[0].get("cat_tiporelacion_sat_id") == CatTipoRelacionSat.REPLACE_CFDI_04.value:
                             releasable_amount = get_releasable_subtotal_invoice(global_invoice.get("related_cfdis"), 
                                                                                 global_invoice.get("contracts")[0]["contract_id"], session_manager)
 
@@ -490,15 +494,16 @@ def validate_balance_contract(contract_id, amount_to_bill, pSession_manager, rel
         overbill_authorization = contract_data.get("overbill_authorization", False)
         overbill_amount = Decimal(contract_data.get("overbill_amount", 0))
 
-        available_amount = contract_amount - invoiced_amount
+        saldo_disponible = contract_amount - invoiced_amount
+        total_permitido = saldo_disponible + Decimal(releasable_amount)
 
         if overbill_authorization:
-            available_amount += overbill_amount
+            total_permitido += overbill_amount
 
-        if releasable_amount:
-            available_amount += Decimal(releasable_amount)
+        if saldo_disponible < 0 and not overbill_authorization:
+            total_permitido = Decimal(releasable_amount)
 
-        has_balance = Decimal(amount_to_bill) <= available_amount
+        has_balance = Decimal(amount_to_bill) <= total_permitido
 
     return has_balance, contract_name
 
@@ -862,7 +867,7 @@ def create_data_set_send(
         logger.error(f"Unexpected error: {str(e)}", exc_info=True, stack_info=True)
         raise Exception(e)
 
-def import_retained_calculations(amount_retained, type_retained, subtotal):        
+def import_retained_calculations(amount_retained, type_retained, subtotal):
     if type_retained.upper() == "MILLAR":
         percentage_value = amount_retained / 1000
         return float(subtotal) * percentage_value
@@ -1004,10 +1009,6 @@ def invoice_cuenta_terceros(data, invoice_id, invoice_detail_id, repository):
         return Ok(True)
     except Exception as e:
         return Err(f"Unexpected error: {str(e)}")
-
-def calculate_local_tax(data, invoice_id, repository):
-    print("calculate_local_tax")
-	
 
 
 @register_action("billing-collect.invoice.list.in")
@@ -1366,7 +1367,7 @@ def force_cancel_document(data, context):
                             }
                         )
                     # reestablecer el saldo de la factura
-                    balance_invoice = invoice_repository2.get_by_id(data.get("general_cancellation_data").get("document_uuid")).total
+                    balance_invoice = invoice_repository2.get_by_id(data.get("general_cancellation_data").get("document_uuid"), "invoice_id").total
                     logger.debug(f"force cancel invoice: balance_invoice: {balance_invoice}")
                     invoice_repository.update_balance_column(data.get("general_cancellation_data").get("document_uuid"), balance_invoice)
                 except Exception as e:
@@ -1464,4 +1465,3 @@ def check_postmark_out(data, context):
         }
         response = document_cancellation(json, context)
         return response
-    

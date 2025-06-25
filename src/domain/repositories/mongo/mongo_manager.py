@@ -1,5 +1,5 @@
 import json
-from domain.utils.constants import Order
+from domain.utils.constants import PAGINATIONS_FIELDS, OPERATIONS
 
 class MongoManger:
     
@@ -16,24 +16,21 @@ class MongoManger:
         return list(self.db[collection_name].find(filter, projection))
     
     def get_include_field(self, query):
-        fields = {}
-        if query:
-            fields = json.loads(query)
-        fields["_id"] = 0
-        return fields
-    
+        return {item:1 for item in query}
     
     def get_filters(self, filters):
         for item in filters:
             value = item.value.strip()
             if value.isdigit():
                 value = int(value)
-            filter = {item.field: value}
-        
+            if item.operator:
+                filter = {item.field : { OPERATIONS[item.operator]:value}}
+            else:
+                filter = {item.field: value}
         return filter
     
 
-    def get_list(self, name_collection, query, filter, pagination, order:Order = Order.ASC):
+    def get_list(self, name_collection, filter, pagination, query):
         pipeline = [] 
         
         if filter:
@@ -44,9 +41,10 @@ class MongoManger:
             )
         
         if pagination.field_order:
-            pipeline.append({"$sort" : {pagination.field_order: order.value}})
+            pipeline.append({"$sort" : {pagination.field_order:PAGINATIONS_FIELDS[pagination.order]}})
         
-        pipeline.append({"$project": self.get_include_field(query)})
+        if query and len(query) > 0:
+            pipeline.append({"$project": self.get_include_field(query)})
 
         pipeline.append({
                 "$group": {
@@ -55,15 +53,18 @@ class MongoManger:
                     "results": {"$push": "$$ROOT"},
                 }
             })
+        
+        page = pagination.page if pagination.page else 0
+        max_rows = pagination.max_rows if pagination.max_rows else 20
 
         pipeline.append({
                 "$project": {
                     "total": "$postCount",
-                    "results": {"$slice": ["$results", pagination.page , pagination.max_rows]},
+                    "results": {"$slice": ["$results", page , max_rows]},
                 }
             })
         
 
-        result = self.db[name_collection].aggregate(pipeline)
+        result = self.db[name_collection.strip('"')].aggregate(pipeline)
         list = result.try_next()
         return list

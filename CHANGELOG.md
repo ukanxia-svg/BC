@@ -1,3 +1,683 @@
+## 0.174.0 (2025-06-23)
+
+### Feat
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se agrega la limpieza de 0 y espacios en referencia y en la cuenta bancaria
+
+## 0.173.11 (2025-06-23)
+
+### Fix
+
+- **U-86dx3au66_Fix-Aplicacion-Factura-Pagare@SAMP**: Se cambia el formato de floats y redondeo de decimales / calculo de saldo factura
+
+## 0.173.10 (2025-06-20)
+
+### Fix
+
+- **nuevo-modulo**: reenvio de documentos
+
+## 0.173.9 (2025-06-20)
+
+### Fix
+
+- se agrega mensaje de error para evitar mensajes largos del worker
+
+## 0.173.8 (2025-06-20)
+
+### Fix
+
+- **CU_timer_batch@SAMP**: fix timer
+
+## 0.173.7 (2025-06-20)
+
+### Fix
+
+- **CU_timer_batch@SAMP**: Timer peticion / ajuste busqueda search_entity
+
+## 0.173.6 (2025-06-19)
+
+### Fix
+
+- **CU-86dwgrm5p_Paymet-batch-validations_ExchangeRate_Partila@SAMP**: Validacion forma de pago SAT, completar info payment
+- **CU-86dwgrm5p_Paymet-batch-validations_ExchangeRate_Partila@SAMP**: Tipo de cambio en Parcialidades
+
+## 0.173.5 (2025-06-18)
+
+### Fix
+
+- Se recupera lafuncionalidad de depuraciion de pagos
+
+## 0.173.4 (2025-06-17)
+
+### Fix
+
+- **CU-86dwgrm5p_Paymet-batch-validations_ExchangeRate@SAMP**: Merge a DEV
+- **CU-86dwgrm5p_Paymet-batch-validations_ExchangeRate@SAMP**: Se añade el tipo de cambio para flujo sin parcialidades
+- **CU-86dwgrm5p_Paymet-batch-validations_ExchangeRate@SAMP**: Nueva validacion tipo de Cambio
+
+## 0.173.3 (2025-06-17)
+
+### Fix
+
+- se cambia el campo que se regresa al front, account_sap_final por account_sap
+
+## 0.173.2 (2025-06-17)
+
+### Fix
+
+- **correccion**: sessiones de shared customer
+
+## 0.173.1 (2025-06-17)
+
+### Fix
+
+- **sessiones**: referenciaS a las llaves foraneas
+
+## 0.173.0 (2025-06-17)
+
+### Feat
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se manda informacion de UUID para la forma y conepto de pago en las propuestas
+
+## 0.172.4 (2025-06-16)
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se corrige validacion de la referencia en la carga del excel
+
+## 0.172.3 (2025-06-16)
+
+### Fix
+
+- **se-agrega-nuevo-modulo**: request-integration para shared customers
+
+## 0.172.2 (2025-06-16)
+
+### Fix
+
+- se cambia regla en contratos en montos negativos para permitir facturar siempre y cuando se relacione una factura con el mismo contrato y relacion 04
+
+## 0.172.1 (2025-06-16)
+
+### Fix
+
+- se corrige obtencion de nombre de archivo batch que causa comportamiento inestable
+
+## 0.172.0 (2025-06-16)
+
+### Feat
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se agrega nuevo metodo para buscar la referencia sap correctamente
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se quita una libreria que ya no se usara
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se agrega nuevo requerimiento para la parte de descripcion del pago
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se agrega cambio para la parte de comparativa de ciertos caracteres en la referencia
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se agrega una libreria y se prueba con los diferentes casos de uso para la carga de excel
+
+## 0.171.8 (2025-06-13)
+
+### Fix
+
+- **correccion**: session manager
+- **se-añade-log**: numero de eventos
+
+## 0.171.7 (2025-06-13)
+
+### Fix
+
+- Related mount se devuelve en respuesta de validacion de parcialidades
+- Se agrega nombre de archivo batch a data recibida desde el front
+
+## 0.171.6 (2025-06-13)
+
+### Fix
+
+- **parametros**: segundo hilo
+- **quitar**: bandera
+- **estructura**: notificaciones
+- **envio-de-datos**: dominio de eventos
+
+## 0.171.5 (2025-06-13)
+
+### Fix
+
+- **CU-86dwgrm5p_Paymet-batch-validations_Domain@SAMP**: merge a dev
+
+## 0.171.4 (2025-06-13)
+
+### Fix
+
+- **CU-86dwgrm5p_Paymet-batch-validations_Domain@SAMP**: ajuste envio directo de dominio de evento
+
+## 0.171.3 (2025-06-12)
+
+### Fix
+
+- mandar UUID como String
+
+## 0.171.2 (2025-06-12)
+
+### Fix
+
+- **CU-86dwgrm5p_Paymet-batch-validations_New@SAMP**: Ajuste envio directo de domain-event en Pagos Batch
+
+## 0.171.1 (2025-06-12)
+
+### Fix
+
+- Mensaje de area obligatorio
+- Validar contrato con factura relacionada
+
+## 0.171.0 (2025-06-11)
+
+### Feat
+
+- validaciones en customer_account y customer_name_regimenfiscal
+
+### Refactor
+
+- object_status_id
+
+## 0.170.0 (2025-06-11)
+
+### Feat
+
+- customer_address_preference
+
+### Fix
+
+- espacio
+- espacio
+
+### Refactor
+
+- curtomer_name_preference
+
+## 0.169.4 (2025-06-11)
+
+### Fix
+
+- se corrige logica en forzado de cancelacion y revivir factura
+- se corrige error en el forzado de cancelacion y en el calculo de iva
+
+## 0.169.3 (2025-06-11)
+
+### Refactor
+
+- actualización de ds-protobus
+- version de ds-protobus
+
+## 0.169.2 (2025-06-10)
+
+### Fix
+
+- **valores-por-default**: paginado
+
+## 0.169.1 (2025-06-10)
+
+### Fix
+
+- **CU-86dwgrm5p_Paymet-batch-validations_New@SAMP**: Validaciones en Parcialidades
+
+## 0.169.0 (2025-06-10)
+
+### Feat
+
+- se valida customer address
+
+## 0.168.6 (2025-06-09)
+
+### Fix
+
+- se agrega validacion para que se libere el saldo de los contratos en relacionar cfdi solo con la relacion 04
+- se setea el total de la factura en el balance
+
+## 0.168.5 (2025-06-09)
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se corige la parte de la insercion del excel
+
+## 0.168.4 (2025-06-09)
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se corrige problema de que le concepto de pago no se esta agregando a la tabla payment
+
+## 0.168.3 (2025-06-09)
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se corrige problema para la asignacion de balance cuando entra un pago de SAP
+
+## 0.168.2 (2025-06-09)
+
+### Fix
+
+- el metod se encuentra funcionando, a la espera de nuevos cambios y validaciones
+
+## 0.168.1 (2025-06-09)
+
+### Fix
+
+- **se-añaden-validaciones**: catalogo vacio
+
+## 0.168.0 (2025-06-08)
+
+### Feat
+
+- Aplicacion de parcialidades
+
+### Fix
+
+- regreso de error de  validacion de cliente
+- mejoras en el paso de mensajes de error como respuesta
+
+## 0.167.2 (2025-06-07)
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se corrige valor en el envio del correo
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se corrige problema de los calores iguales en el excel
+
+## 0.167.1 (2025-06-07)
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se quita validcion de identified payment
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se corrige fecha en el correo de la fecha contable
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se agrea campo faltante en el correo de pagares
+
+## 0.167.0 (2025-06-06)
+
+### Feat
+
+- customer_address
+- espacio
+- espacio
+- actualización de templates
+- espacio
+
+### Fix
+
+- actualización del template
+
+## 0.166.2 (2025-06-06)
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se corrige fix de notificaciones
+
+## 0.166.1 (2025-06-06)
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: fix notificaciones
+
+## 0.166.0 (2025-06-06)
+
+### Feat
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se agrega nueva columna en el envio de correo
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se agrega nueva columna a la tabla de notificaciones
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se resuelve problema cuando se tienen mas de 1 registro en SAP con la misma informacion
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se corrige problema para la liberacion de memoria en el envio de notificaciones
+
+## 0.165.3 (2025-06-05)
+
+### Fix
+
+- **CU-86dwgrm5p_Paymet-batch-validations_New@SAMP**: Incides en busqueda de Pagos
+
+## 0.165.2 (2025-06-05)
+
+### Fix
+
+- recibir UUID de batch del front y cambio de protobus
+- correccion folios
+
+## 0.165.1 (2025-06-05)
+
+### Fix
+
+- **CU-86dwgrm5p_Paymet-batch-validations_New@SAMP**: Cambio de Consulta Pago existente
+
+## 0.165.0 (2025-06-05)
+
+### Feat
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se agrega validacion para que pasen correctamente la informacion a accounting
+
+## 0.164.0 (2025-06-05)
+
+### Feat
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se corrige problema con el formato de las fechas
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se corrige problema para agregar los pagos con referencia y cuenta bancaria mal
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se cambia la froma en como se llama el evento para cargar el excel
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se agrega cambio para temas de validacion del excel
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se corrige problema
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se resuelve conflicto con el excel
+
+## 0.163.1 (2025-06-05)
+
+### Fix
+
+- **CU-86dwgrm5p_Paymet-batch-validations_New@SAMP**: Fix fecha relacion pago-factura Pagos Batch
+
+## 0.163.0 (2025-06-04)
+
+### Feat
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se agregan los nuevos cambios para la parte de portal de pagos
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se agregan nuevas validaciones en las notificaciones y en el excel de portal de pagos
+
+## 0.162.18 (2025-06-04)
+
+### Fix
+
+- **CU-86dwgrm5p_Paymet-batch-validations_New@SAMP**: Exist_invoice con filtro de estación
+
+## 0.162.17 (2025-06-04)
+
+### Fix
+
+- **CU-86dwgrm5p_Paymet-batch-validations_New@SAMP**: Ajuste validacion de fecha Aplicada
+
+## 0.162.16 (2025-06-04)
+
+### Fix
+
+- **CU-86dwgrm5p_Paymet-batch-validations_New@SAMP**: Validacion RFC / fecha aplicaion / version protobus
+
+## 0.162.15 (2025-06-04)
+
+### Fix
+
+- **CU-86dwgrm5p_Paymet-batch-validations_New@SAMP**: Ajuste salida Aplicaicon Pagos Batch
+
+## 0.162.14 (2025-06-04)
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se corrige porblema cuando se tiene la misma informacion en la carga del archivo de excel
+
+## 0.162.13 (2025-06-04)
+
+### Fix
+
+- **evento**: para exponer los catalogoa al cliente
+
+## 0.162.12 (2025-06-03)
+
+### Fix
+
+- **CU-86dwgrm5p_Paymet-batch-validations_New@SAMP**: Salida de Evento nuevo pago en Pagos batch / Ajuste subtotales
+
+## 0.162.11 (2025-06-03)
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se agrega el cambio para agregar el balance a los nuevos pagos de SAP
+
+## 0.162.10 (2025-06-03)
+
+### Fix
+
+- correccion en descripcion y gasto financiero, son totalmento opcionales
+
+## 0.162.9 (2025-06-03)
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se agrega validacion para los balance 0 en portal de pagos
+
+## 0.162.8 (2025-06-03)
+
+### Fix
+
+- **CU-86dwgrm5p_Paymet-batch-validations_New@SAMP**: Ajuste salida Aplciacion pagos batch fechas y monto total a aplicar
+
+## 0.162.7 (2025-06-02)
+
+### Fix
+
+- Obtener RFC de razon social
+
+## 0.162.6 (2025-06-02)
+
+### Fix
+
+- correccion de monto por aplicar
+- correcciones para pagos parciales
+
+## 0.162.5 (2025-06-02)
+
+### Fix
+
+- se corrige la respuesta para mandar ok
+
+## 0.162.4 (2025-06-02)
+
+### Fix
+
+- correccion de tipo de datos en la salida
+- correccion de tipo de datos en la salida
+
+## 0.162.3 (2025-05-31)
+
+### Fix
+
+- se quita casteo en float e int
+
+## 0.162.2 (2025-05-30)
+
+### Fix
+
+- remove logs to generate new version
+
+## 0.162.1 (2025-05-30)
+
+### Fix
+
+- remove invoice created handler to avoid dynamodb errors by the moment
+
+## 0.162.0 (2025-05-30)
+
+### Feat
+
+- correcciones y reconocimiento y validacion de pagos parciales
+- Batch payments: aplicacion de pagos parciales
+- aplicacion batch: deteccion y validacion de parcialidades
+
+### Fix
+
+- mejoras en la validacion de pagos parciales
+- Los campos descripcion y gasto financiero son opcionales, pero se validaban
+
+## 0.161.1 (2025-05-30)
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se corrige el envio correcto de la forma de pago en el dominio de eventos cuyadno se recibe pago de SAP
+
+## 0.161.0 (2025-05-30)
+
+### Feat
+
+- merge develop into feature/external-payments
+- add event to migrate invoices to external payments
+- add customers length validation for customer user type
+- add user customer assign event
+- add event to assign customers to a user
+- add users customers relation get event
+- add external users stats and add full_name to listing query
+- add list customer event for external payments
+- espacio
+- add list external users event
+- add external status invoice
+- add external status invoice
+- add inv_object_status_id in invoices
+- add payment record and payment record invoice to bc out events
+- add created invoice handler to sync into dynamodb
+- add update payment record and sync into dynamo
+- add events for payment records
+- update protobus version
+- add payment records and payment record invoice models, repositories and create and updat events
+- sync invoice ext int event added
+- adicion de eventos y servicios para sincronizar invoice
+
+### Fix
+
+- merge dev into feature/external-payments
+- formatted folio typo
+- add active and inactive object status ids in customer query
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se corrige en back el nombre de los filtros mal nombrados
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se corrige la parte de la propuesta para la diferencia de montos
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se cambia el dato de short_name del concepto de pago para la actualizacion
+- invoice_balance
+- decimal
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se corrige la parte del mensaje de dominio de eventos de acountin
+- **CU-86dwgrm5p_Paymet-batch-validations@SAMP**: Nuevo metodo para validaciones generales pagos batch
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se agrega cambio para los mensajes de dominio de eventos
+- add pais and region to dynamo payload
+- resolve conflicts
+- remove dynamo keys from dynamo payload
+- solve insert query in dynamo in payment_records
+- fix session manager in payment_record_invoice repository and add payloads for payments ext events
+- prepare data before query resolution in external payments
+- updated action event name
+- updated action event name
+
+## 0.160.5 (2025-05-30)
+
+### Fix
+
+- salida a accounting
+- salida a accounting
+- se aplica impuestos locales y globales
+- se mapea nodo de electronic postmark y body en el xml
+- se mapea nodo de electronic postmark y body en el xml
+- se agrega nodo de retenciones en el header
+- se agrega nodo de relacionar cfdi en el header del xml
+- se agrega nodo addenda en el header del xml
+- se agrega estrategia de importe trasladado
+- se agrega trasladado en el header del xml
+- se crea collection features para activar y desactivar features en diferentes ambientes
+- avances de refactorizacion
+- se agrega la funcion para crear el objeto cfdi_relationship
+- se crea funcion en builder para crear objetos de addendas, contratos, cuenta terceros, plan de vuelo sansa
+- mapeo de cuenta tercero
+- avance refactorizacion
+- se agrega repositorio generico
+- avance de refactorizacion, se agrega estrategias para los calculos de impuestos, builders para los diferentes tipos de facturas
+- se elimina funcion sin utilizar
+
+## 0.160.4 (2025-05-28)
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se agrega el concepto de pago para cuando entra un archivo de sap y se asocia conun cliente de portal de pagos
+
+## 0.160.3 (2025-05-28)
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se corrige problema al recibir pagos de SAP
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se corrige problema en la propuesta cuando se selecciona un criterio de apliacacion
+
+## 0.160.2 (2025-05-27)
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se corrige tema de redondeo en las facturas para su propuesta
+
+## 0.160.1 (2025-05-27)
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se corrigen problemas con fechas en 1 a 1 y en la propuesta de 1 a N
+
+## 0.160.0 (2025-05-27)
+
+### Feat
+
+- borrado con checklist
+
+## 0.159.0 (2025-05-27)
+
+### Feat
+
+- activación del cliente
+- Activación de cliente
+
+### Fix
+
+- espacio
+- espacio
+
+## 0.158.7 (2025-05-27)
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se agrega correccion
+
+## 0.158.6 (2025-05-27)
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se corrige problema con forma de pago y concepto de pago
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se agrega correccion en el envio de forma de pago y consulta en cat_concept_payment
+
+## 0.158.5 (2025-05-26)
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se corrige la parte del envio para el concepto de pago y dorma de pago en la carga del excel
+
+## 0.158.4 (2025-05-23)
+
+### Fix
+
+- Validar cuenta predial
+
+## 0.158.3 (2025-05-23)
+
+### Refactor
+
+- borrar duplicados
+- key
+- anidación
+
+## 0.158.2 (2025-05-22)
+
+### Fix
+
+- Se quita referencia al paquete setuptools y se actualiza el archivo Dockfile con refencia a una nueva imagen base
+
+## 0.158.1 (2025-05-21)
+
+### Fix
+
+- Validar cuenta predial
+
+## 0.158.0 (2025-05-21)
+
+### Feat
+
+- comentarios
+- notificaciones delete pagares
+- actualización de pagaré
+- notificación creación de pagaré
+
 ## 0.157.5 (2025-05-20)
 
 ### Fix

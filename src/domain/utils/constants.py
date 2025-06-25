@@ -3,7 +3,7 @@ import os
 from enum import Enum, unique
 from collections import namedtuple
 
-Information: namedtuple = namedtuple("Information", ["data", "context", "domain_events"])
+Information: namedtuple = namedtuple("Information", ["data", "context", "domain_events", "tools"])
 DB_SECRET_NAME = os.environ["DB_SECRET_NAME"]
 S3_BUCKET_CREDIT_NOTES = os.environ.get("S3_BUCKET_CREDIT_NOTES", "")
 S3_BUCKET_INVOICES = os.environ.get("S3_BUCKET_INVOICES", "")
@@ -28,6 +28,7 @@ class CatDocumentTypes(Enum):
 
 class OkCode(Enum):
     INVOICE_SUCCESS = "Invoice created successfully"
+    CUSTOMER_ACTIVATED_SUCCESS = "The client has been activated successfully"
 
 class ErrorCode(Enum):
     UNEXPECTED_ERROR = "unexpected_error"
@@ -177,6 +178,9 @@ class OperationType(Enum):
 SOCIETY_DEFAULT = '500'
 
 NOTIFICATION_PROMISSORY = 'application_promissory_notes'
+NOTIFICATION_PROMISSORY_CREATE = 'invoice_promissory_notes_create'
+NOTIFICATION_PROMISSORY_UPDATE = 'invoice_promissory_notes_update'
+NOTIFICATION_PROMISSORY_DELETE = 'invoice_promissory_notes_delete'
 
 class CatTipoRelacionSat(Enum):
     REPLACE_CFDI_04 = "0190557a-b5f7-79d8-a460-ecde95c9bd76"
@@ -184,6 +188,47 @@ class CatTipoRelacionSat(Enum):
 class RangeTolerance(Enum):
     MIN_AMOUNT_TOLERANCE = Decimal("1.00")
     MAX_AMOUNT_TOLERANCE = Decimal("10000.00")
+
+class RetainedType(Enum):
+    MILLAR = "MILLAR"
+    PORCENTAJE = "PORCENTAJE"
+
+class Features(Enum):
+    FEATURE_FLAG_KEY = "use_refactored_invoice_flow"
+    
+class TaxFlow(Enum):
+    """Flujo del impuesto: se transfiere al cliente o se retiene."""
+    TRANSFERRED = "Trasladado"
+    WITHHELD    = "Retenido"
+
+class FactorType(Enum):
+    """Tipo de factor según catálogo c_TipoFactor del SAT."""
+    RATE    = "Tasa"
+    QUOTA   = "Cuota"
+    EXEMPT  = "Exento"
+
+
+OPERATIONS = {
+    ">": "$gt",
+    "<": "$lt",
+    ">=": "$gte",
+    "<=": "$lte",
+    "=": "$eq",
+    "!=": "$ne"
+}
+
+PAGINATIONS_FIELDS = {
+    "asc":1,
+    "desc": -1
+}
+
+
+class OperationType(Enum):
+    """Tipos de operaciones para el manejo de documentos."""
+    ALTA = "ALTA"
+    BAJA = "BAJA"
+    REVIVIR = "REVIVIR"
+
 
 class CatTaxesIds(Enum):
     IVA0 = ("01905718-6b15-769a-8675-18b8d69e1d86", "IVA0")

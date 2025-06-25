@@ -1,9 +1,13 @@
-from typing import Optional
-from sqlmodel import Field
+from typing import TYPE_CHECKING, Optional, List
+from sqlmodel import Field, Relationship
+
 
 from ..base_entity import ModelBase
 from domain.utils.constants import SCHEMA_BILLING
 import uuid
+
+if TYPE_CHECKING:
+    from domain.entities.customers.customer_address import CustomerAddress
 
 class CatRegions(ModelBase, table=True):
     __tablename__ = "cat_regions"
@@ -14,3 +18,8 @@ class CatRegions(ModelBase, table=True):
     short_name: Optional[str] = Field(default=None)
     long_name: Optional[str] = Field(default=None)
     object_status_id: uuid.UUID = Field(default=None, foreign_key=f"{SCHEMA_BILLING}.object_status.object_status_id")
+    
+    link_customer_address: List["CustomerAddress"] = Relationship(
+        back_populates="link_region",
+        sa_relationship_kwargs={"foreign_keys":"[CustomerAddress.cat_region_id]"}
+    )

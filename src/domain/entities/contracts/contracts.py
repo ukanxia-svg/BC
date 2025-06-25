@@ -1,11 +1,14 @@
 import datetime
 
-from typing import Optional
+from typing import TYPE_CHECKING, Optional, List
 
 from domain.utils.constants import SCHEMA_BILLING
 from ..base_entity import ModelBase
-from sqlmodel import Field
+from sqlmodel import Field, Relationship
 import uuid
+
+if TYPE_CHECKING:
+    from domain.entities.contracts.contracts_invoice import ContractsInvoice
 
 
 class Contract(ModelBase, table=True):
@@ -41,3 +44,6 @@ class Contract(ModelBase, table=True):
     business_area_id: uuid.UUID = Field(default=None)
     customer_integration_id: uuid.UUID = Field(default=None)
     contract_integration_id: uuid.UUID = Field(default=None)
+    contract_invoice: List["ContractsInvoice"] = Relationship(
+        back_populates="link_contract"
+    )

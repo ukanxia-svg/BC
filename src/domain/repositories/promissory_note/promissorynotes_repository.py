@@ -279,16 +279,14 @@ class PromissoryNoteRepository:
                 if result.related_amount_payment is not None
                 else 0.0
             )
-            promissory_note = (
+            promissory_note_related = (
                 float(result.related_amount_promissory_note)
                 if result.related_amount_promissory_note is not None
                 else 0.0
             )
 
-            total_related = credit_note + payment + promissory_note
-            balance = subtotal - total_related
-            related_amount = float(related_amount)
-
+            balance = round(Decimal((credit_note + payment) - promissory_note_related), 2)
+            related_amount = round(Decimal(related_amount), 2)
             if related_amount > balance:
                 return Err(ErrorMessage.AMOUNT_TO_RELATE_EXCEED.value)
 
@@ -1102,7 +1100,13 @@ class InvoicePromissoryNoteRepository:
         exist_promissory_note_invoice = self.session_manager.exec(query).first()        
         return exist_promissory_note_invoice
 
-    def get_invoice_promissory_note_notification(self, invoice_promissory_note_id):
+    def get_invoice_promissory_note_notification(self, invoice_promissory_note_id, invoice_ids = None):
+        where_clause = (
+            ePromissoryNote.promissory_note_id == invoice_promissory_note_id
+            if invoice_ids
+            else InvoicePromissoryNote.invoice_promissory_note_id == invoice_promissory_note_id
+        )
+        
         query =  (
             select(
                 Contract.short_name,
@@ -1123,7 +1127,7 @@ class InvoicePromissoryNoteRepository:
             .join(PromissoryNoteType, PromissoryNoteType.promissory_note_type_id == ePromissoryNote.promissory_note_type_id)
             .join(Customers, Customers.customer_id == InvoiceFixData.customer_id)
             .join(CustomerNames, CustomerNames.customer_name_id == InvoiceFixData.customer_name_id, isouter=True)
-            .where(InvoicePromissoryNote.invoice_promissory_note_id == invoice_promissory_note_id)
+            .where(where_clause)
         )
 
         promissory_note_config = self.session_manager.exec(query).one_or_none()
@@ -1223,13 +1227,12 @@ def build_promissory_note_html(
                     }}
                     .table-container {{
                         padding: 20px;
-                        text-align: center;
+                        text-align: left;
                     }}
                     table {{
-                        margin: 0 auto;
                         text-align: left;
                         border-collapse: collapse;
-                        min-width: 400px;
+                        min-width: 600px;
                     }}
                     td {{
                         padding: 6px 12px;

@@ -6,7 +6,12 @@ from ds_security_validation.crypto_aes import CryptoAES
 from ds_security_validation.utils import Utils
 from ds_message_handler import message_processor
 from application.business import business_logic
+from application.useCases.features.feature_use_case import FeatureUseCase
+from domain.utils.constants import SCHEMA_BILLING
 from ds_protobus.protobus_factory import ProtobusFactory
+from infrastructure.mock.config import DEFAULT_FEATURES
+from infrastructure.no_sql_session import NoSQLSessionManager
+from infrastructure.repositories.MongoFeatures.mongo_feature_repository import FeatureFlagRepository
 
 
 APP_NAME = os.getenv("APP_NAME", "default")
@@ -33,11 +38,24 @@ message_handler = message_processor.MessageProcessor(
     cipher=crypto_aes, factory=protobus_factory
 )
 
+def seed_feature_flags():
+    with NoSQLSessionManager(SCHEMA_BILLING) as session:
+        repo = FeatureFlagRepository(session.db)
+        svc  = FeatureUseCase(repo)
+        for flag in DEFAULT_FEATURES:
+            exists = repo.exists({"name": flag["name"]})
+            if not exists:
+                svc._repo.create_or_update(flag)
+        
+        svc.reload()
+
+seed_feature_flags()
 
 @message_handler.receive_message(TOPICS)
 def handler(data, context):
     logger.info(f"data: {data}")
-    response = business_logic(data, context)
+    tools = {"message_handler": message_handler}
+    response = business_logic(data, context, tools)
     logger.info(f"response: {response}")
     return response
 
