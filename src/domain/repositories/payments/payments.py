@@ -3823,7 +3823,6 @@ class PaymentComplementRepository:
                 return {"error": f"Payment with id {lastPaymentId} not found"}
 
             if foundLastPayment.bank_deposit_total_amount is None:
-            # if not foundLastPayment.bank_deposit_total_amount or foundLastPayment.bank_deposit_total_amount == Decimal("0"):
                 return {"error": f"Bank Deposit Total Amount is zero or missing in Last Payment with id {lastPaymentId}"}
 
             lastPaymentInvoices = payments[len(payments) - 1].get("invoices_ids", None)
@@ -4125,23 +4124,6 @@ class PaymentComplementRepository:
                 if foundPaymentInvoiceComplement is None:
                     raise Exception(f"Payment Invoice with payment_id {payment_id} and invoice_id {lastInvoiceId} not found")
 
-                # payment_amounts = getAmountsFromTotalForTaxes(foundPayment.cat_tax_id, foundPayment.total_amount) # PENDIENTE ACLARAR PROPIEDAD total_amount
-                # payment_amounts = {
-                #     "base": foundPayment.subtotal_amount or Decimal("0"),
-                #     "importe": foundPayment.tax_amount or Decimal("0")
-                # }
-
-                # new_payment_supplement_complement_taxes = PaymentSupplementTaxes(
-                #     payment_supplement_tax_id=uuid7(),
-                #     payment_supplement_id=new_payment_supplement_id,
-                #     cat_taxes_id=foundPayment.cat_tax_id or None,
-                #     created_by=created_by_email,
-                #     created_at= pendulum.now(TZ),
-                #     base=precise_round(payment_amounts["base"]),
-                #     importe=precise_round(payment_amounts["importe"]),
-                #     codigo_multiple="TrasladoP"
-                # )
-
                 # NUEO METODO PARA CREACION DE COMPLEMENT TAXES
 
                 new_payment_supplement_complement_taxes = PaymentSupplementTaxes(
@@ -4241,13 +4223,13 @@ class PaymentComplementRepository:
                         raise Exception(f"Invoice with id {invoice_id} not found")
 
                     # VALIDACIONES DE LA FACTURA
-                    # if str(foundInvoice.cat_metodopago_sat_id) != CatMetodoPagoSatIds.PPD.value:
-                    #     logger.info(f"Invoice with id {invoice_id} has a payment method different from PPD, skipping...")
-                    #     continue
+                    if str(foundInvoice.cat_metodopago_sat_id) != CatMetodoPagoSatIds.PPD.value:
+                        logger.info(f"Invoice with id {invoice_id} has a payment method different from PPD, skipping...")
+                        continue
 
-                    # if str(foundInvoice.object_status_id) not in invoice_valid_status:
-                    #     logger.info(f"Invoice with id {invoice_id} has a status different from PAGADA or PAGADA PARCIALMENTE, skipping...")
-                    #     continue
+                    if str(foundInvoice.object_status_id) not in invoice_valid_status:
+                        logger.info(f"Invoice with id {invoice_id} has a status different from PAGADA or PAGADA PARCIALMENTE, skipping...")
+                        continue
 
                     foundPaymentInvoice = self.session_manager.session.query(
                         PaymentInvoice
@@ -4373,7 +4355,6 @@ class PaymentComplementRepository:
 
             self.session_manager.session.add(new_electronic_postmark)
 
-            # json_data["electronic_postmark_tracking_folio"] = str(new_electronic_postmark.tracking_folio)
             json_data["electronic_postmark"] = new_electronic_postmark.model_dump(mode="json")
             self.session_manager.session.commit()
 
@@ -4384,4 +4365,73 @@ class PaymentComplementRepository:
             return json_data_final
         except Exception as e:
             self.logger.error(f"\nError at create_payment_supplement: {str(e)}\n")
+            return {"error": str(e)}
+
+    def update_payment_supplement_by_postmark(self, data, folio, email):
+        try:
+            payment_supplement_id = data.get("cfdi_id", None)
+            if payment_supplement_id is None:
+                return {"error": "CFDI ID not found in data"}
+            tracking_folio = data.get("tracking_folio", None)
+            if tracking_folio is None:
+                return {"error": "Tracking Folio not found in data"}
+            if folio is None:
+                return {"error": "Folio not found in data"}
+            if email is None:
+                return {"error": "User/Email not found in data"}
+            error_postmark = data.get("error", None)
+
+            foundPaymentSupplementInstances = self.session_manager.session.query(
+                PaymentSupplement,
+                PaymentSupplementFixedData,
+            ).join(
+                PaymentSupplementFixedData, PaymentSupplementFixedData.payment_supplement_id == PaymentSupplement.payment_supplement_id, isouter=True
+            ).filter(PaymentSupplement.payment_supplement_id == payment_supplement_id).one_or_none()
+
+            if foundPaymentSupplementInstances is None:
+                return {"error": f"Payment Supplement instances not found with payment supplement id {payment_supplement_id}"}
+
+            [foundPaymentSupplement, foundPaymentSupplementFixedData] = foundPaymentSupplementInstances
+
+            if foundPaymentSupplement is None:
+                return {"error": f"Payment Supplement with id {payment_supplement_id} not found"}
+            if foundPaymentSupplementFixedData is None:
+                return {"error": f"Payment Supplement Fixed Data with payment supplement id {payment_supplement_id} not found"}
+
+            foundPaymentSupplement.folio = tracking_folio
+            foundPaymentSupplement.object_status_id = PaymentSupplementStatus.TIMBRADO if error_postmark is None else PaymentSupplementStatus.ERROR.value
+            foundPaymentSupplement.updated_at = pendulum.now(TZ)
+            foundPaymentSupplement.updated_by = email
+
+            foundPaymentSupplementFixedData.formatted_folio = folio
+            foundPaymentSupplementFixedData.updated_at = pendulum.now(TZ)
+            foundPaymentSupplementFixedData.updated_by = email
+
+            self.session_manager.session.add(foundPaymentSupplement)
+            self.session_manager.session.add(foundPaymentSupplementFixedData)
+            self.session_manager.session.commit()
+
+            # data_to_send =AnswerElectronicDocument(
+            #     electronic_postmark_id=postmarked.get("electronic_postmark_id"),
+            #     document_name=postmarked.get("document_name"),
+            #     folio=data_answer.get("folio", ""),
+            #     serie=data_answer.get("serie", ""),
+            #     document_type=str(document_type),
+            #     send_date=postmarked.get("send_date"),
+            #     last_answer_date=postmarked.get("last_answer_date"),
+            #     cfdi_id=postmarked.get("cfdi_id"),
+            #     cat_document_type_id=postmarked.get("cat_document_type_id"),
+            #     uuid_postmark=postmarked.get("uuid_postmark"),
+            #     postmark_date=postmarked.get("postmark_date"),
+            #     postmark_backup_id=postmarked.get("postmark_backup_id"),
+            #     postmark=postmarked.get("postmark"),
+            #     tracking_folio=postmarked.get("tracking_folio"),
+            #     country=postmarked.get("country"),
+            #     operation_type=postmarked.get("operation_type"),
+            #     error=postmarked.get("error")
+            # )
+
+            return 1
+        except Exception as e:
+            self.logger.error(f"\nError at update_payment_supplement_by_postmark: {str(e)}\n")
             return {"error": str(e)}

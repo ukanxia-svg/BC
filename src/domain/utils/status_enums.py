@@ -155,6 +155,7 @@ class DocumentTypes(Enum):
     NOTA_CREDITO = "019051c3-b390-7c16-b831-b7bd3c09d360"
     RECIBO = "019051c3-b390-706d-a25f-29a45cca9203"
     PAGO = "019051c3-b390-7982-b6e0-2707a9a42fc1"
+    COMPLEMENTO_DE_PAGO = "019051c3-b390-7faf-a84d-78e713820ded"
 
     def __new__(cls, id):
         obj = object.__new__(cls)
