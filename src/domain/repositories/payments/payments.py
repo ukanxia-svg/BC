@@ -2343,21 +2343,27 @@ class IdentifiedPaymentsRepository:
         else:
             payment_date = payment.payment_date
 
-        reference = payment.description.strip() if payment.description else ""
-        bank_account = payment.bank_account.strip() if payment.bank_account else ""
+        ref_clean   = "".join((payment.description or "").strip().split()).upper()
+        account_clean = (payment.bank_account or "").strip().lstrip("0")
 
-        query = select(IdentifiedPayments).where(
-            and_(
-                IdentifiedPayments.payment_amount == payment_amount,
-                func.date(IdentifiedPayments.payment_date) == payment_date,
-                IdentifiedPayments.reference == reference,
-                IdentifiedPayments.bank_account == bank_account
-            )
+        base_query = select(IdentifiedPayments).where(
+            IdentifiedPayments.payment_amount == payment_amount,
+            func.date(IdentifiedPayments.payment_date) == payment_date,
         )
+        candidates = session.execute(base_query).scalars().all()
 
-        result = session.execute(query).scalars().all()
-
-        return result
+        matched = [
+            row for row in candidates
+            if (
+                (account_clean == (row.bank_account or "").strip().lstrip("0")) and
+                (
+                    ref_clean == "".join((row.reference or "").strip().split()).upper()
+                    or
+                    ref_clean in "".join((row.reference or "").strip().split()).upper()
+                )
+            )
+        ]
+        return matched
 
     def get_proposal_by_customer_invoice_payment(self, filters):
         PAYMENT_STATUSES = [
@@ -2780,10 +2786,12 @@ class IdentifiedPaymentsRepository:
         results = self.session.execute(query).scalars().all()
         return set(str(r) for r in results if r)
     
-    def assign_payment_id_to_first_identified(self, payment_id, identified_payments_list):
+    def assign_payment_id_to_first_identified(self, payment_id, identified_payments_list, updated_by_email: str):
         for identified in identified_payments_list:
             if not identified.payment_id:
-                identified.payment_id = payment_id
+                identified.payment_id = payment_id,
+                identified.updated_by = updated_by_email
+                identified.updated_at = datetime.now()
                 self.session.add(identified)
                 break
 

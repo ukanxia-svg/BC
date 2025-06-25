@@ -1,3 +1,15 @@
+## 0.174.0 (2025-06-23)
+
+### Feat
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se agrega la limpieza de 0 y espacios en referencia y en la cuenta bancaria
+
+## 0.173.11 (2025-06-23)
+
+### Fix
+
+- **U-86dx3au66_Fix-Aplicacion-Factura-Pagare@SAMP**: Se cambia el formato de floats y redondeo de decimales / calculo de saldo factura
+
 ## 0.173.10 (2025-06-20)
 
 ### Fix
