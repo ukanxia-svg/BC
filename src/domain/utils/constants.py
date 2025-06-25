@@ -195,3 +195,14 @@ class CatTaxesIds(Enum):
         obj._value_ = id
         obj.descripcion = descripcion
         return obj
+
+class CatMetodoPagoSatIds(Enum):
+    PIP = ("0190602d-88a2-715b-a7d7-60461bc5eb36", "PIP")
+    PUE = ("0190602d-88a2-7c03-b81f-3cd79c6b84e2", "PUE")
+    PPD = ("0190602d-88a2-7811-b1a2-8001105c6e92", "PPD")
+
+    def __new__(cls, id, descripcion):
+        obj = object.__new__(cls)
+        obj._value_ = id
+        obj.descripcion = descripcion
+        return obj

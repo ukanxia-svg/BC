@@ -94,6 +94,7 @@ from domain.entities.companies.company import CompanyNamesRegimen
 from domain.entities.catalogs.cat_regimenfiscal_sat import CatRegimenfiscalSat
 from domain.entities.customers.customer_names_preference import CustomerNamesPreferences
 from domain.entities.customers.customer_name_regimenfiscal import CustomerNameRegimenFiscal
+from domain.utils.constants import CatMetodoPagoSatIds
 
 def precise_round(value, *args, **kwargs):
     if value is None:
@@ -3645,7 +3646,11 @@ class PaymentComplementRepository:
                 CustomerNameRegimenFiscal, CustomerNameRegimenFiscal.customer_name_id == CustomerNames.customer_name_id, isouter=True
             ).join(
                 CatRegimenfiscalSat, CatRegimenfiscalSat.cat_regimenfiscal_sat_id == CustomerNameRegimenFiscal.cat_regimenfiscal_sat_id, isouter=True
-            ).filter(Customers.customer_id == customer_id).one_or_none()
+            ).filter(Customers.customer_id == customer_id,CustomerNamesPreferences.subsidiary_id == subsidiary_id, )
+
+            print(foundCustomer)
+
+            foundCustomer = foundCustomer.one_or_none()
             if foundCustomer is None:
                 return {"error": f"Customer with id {customer_id} not found"}
 
@@ -4005,10 +4010,23 @@ class PaymentComplementRepository:
                     raise Exception(f"Payment Invoice with payment_id {payment_id} and invoice_id {lastInvoiceId} not found")
 
                 # payment_amounts = getAmountsFromTotalForTaxes(foundPayment.cat_tax_id, foundPayment.total_amount) # PENDIENTE ACLARAR PROPIEDAD total_amount
-                payment_amounts = {
-                    "base": foundPayment.subtotal_amount or Decimal("0"),
-                    "importe": foundPayment.tax_amount or Decimal("0")
-                }
+                # payment_amounts = {
+                #     "base": foundPayment.subtotal_amount or Decimal("0"),
+                #     "importe": foundPayment.tax_amount or Decimal("0")
+                # }
+
+                # new_payment_supplement_complement_taxes = PaymentSupplementTaxes(
+                #     payment_supplement_tax_id=uuid7(),
+                #     payment_supplement_id=new_payment_supplement_id,
+                #     cat_taxes_id=foundPayment.cat_tax_id or None,
+                #     created_by=created_by_email,
+                #     created_at= pendulum.now(TZ),
+                #     base=precise_round(payment_amounts["base"]),
+                #     importe=precise_round(payment_amounts["importe"]),
+                #     codigo_multiple="TrasladoP"
+                # )
+
+                # NUEO METODO PARA CREACION DE COMPLEMENT TAXES
 
                 new_payment_supplement_complement_taxes = PaymentSupplementTaxes(
                     payment_supplement_tax_id=uuid7(),
@@ -4016,8 +4034,8 @@ class PaymentComplementRepository:
                     cat_taxes_id=foundPayment.cat_tax_id or None,
                     created_by=created_by_email,
                     created_at= pendulum.now(TZ),
-                    base=precise_round(payment_amounts["base"]),
-                    importe=precise_round(payment_amounts["importe"]),
+                    base=Decimal("0"),
+                    importe=Decimal("0"),
                     codigo_multiple="TrasladoP"
                 )
 
@@ -4040,6 +4058,15 @@ class PaymentComplementRepository:
                     created_at=pendulum.now(TZ)
                 )
 
+                def addToComplementTaxes(base, importe):
+                    if base is None:
+                        base = Decimal("0")
+                    if importe is None:
+                        importe = Decimal("0")
+
+                    new_payment_supplement_complement_taxes.base += Decimal(base)
+                    new_payment_supplement_complement_taxes.importe += Decimal(importe)
+
                 # addToTotalTaxes(foundPayment.cat_tax_id, new_payment_supplement_complement_taxes.base, new_payment_supplement_complement_taxes.importe)
 
                 self.session_manager.session.add(new_payment_supplement_complement_taxes)
@@ -4052,6 +4079,11 @@ class PaymentComplementRepository:
                     invoice_id = invoice.get("invoice_id", None)
                     if invoice_id is None:
                         raise Exception("Invoice ID not found in invoice")
+
+                    invoice_valid_status = [
+                        Facturas.PAGADA.value,
+                        Facturas.PAGADA_PARCIALMENTE.value,
+                    ]
 
                     foundInvoice = self.session_manager.session.query(
                         Invoice.invoice_id,
@@ -4091,6 +4123,15 @@ class PaymentComplementRepository:
                     ).one_or_none()
                     if foundInvoice is None:
                         raise Exception(f"Invoice with id {invoice_id} not found")
+
+                    # VALIDACIONES DE LA FACTURA
+                    # if str(foundInvoice.cat_metodopago_sat_id) != CatMetodoPagoSatIds.PPD.value:
+                    #     logger.info(f"Invoice with id {invoice_id} has a payment method different from PPD, skipping...")
+                    #     continue
+
+                    # if str(foundInvoice.object_status_id) not in invoice_valid_status:
+                    #     logger.info(f"Invoice with id {invoice_id} has a status different from PAGADA or PAGADA PARCIALMENTE, skipping...")
+                    #     continue
 
                     foundPaymentInvoice = self.session_manager.session.query(
                         PaymentInvoice
@@ -4175,6 +4216,8 @@ class PaymentComplementRepository:
                         created_at=pendulum.now(TZ)
                     )
 
+                    addToComplementTaxes(new_payment_supplement_doctorel_taxes.base, new_payment_supplement_doctorel_taxes.importe)
+
                     addToTotalTaxes(foundInvoice.iva_cat_taxes_id, new_payment_supplement_doctorel_taxes.base, new_payment_supplement_doctorel_taxes.importe)
 
                     self.session_manager.session.add(new_payment_supplement_doctorel_taxes)
@@ -4184,6 +4227,12 @@ class PaymentComplementRepository:
                     dict_docto_rel = new_payment_supplement_docto_rel.model_dump(mode="json")
                     dict_docto_rel["payment_supplement_docto_rel_taxes"] = new_payment_supplement_doctorel_taxes.model_dump(mode="json")
                     payment_supplement_complement_docto_rels.append(dict_docto_rel)
+
+                if len(payment_supplement_complement_docto_rels) == 0:
+                    logger.info(f"No valid invoices found for payment with id {payment_id}")
+                    continue
+
+                self.session_manager.session.add(new_payment_supplement_complement_taxes)
                 self.session_manager.session.flush()
                 self.session_manager.session.add(new_payment_supplement_complement)
 
@@ -4191,6 +4240,10 @@ class PaymentComplementRepository:
                 dict_supplement_complement["payment_supplement_complement_taxes"] = new_payment_supplement_complement_taxes.model_dump(mode="json")
                 dict_supplement_complement["payment_supplement_docto_rels"] = payment_supplement_complement_docto_rels
                 json_data["payment_supplement_complements"].append(dict_supplement_complement)
+
+            if len(json_data["payment_supplement_complements"]) == 0:
+                raise Exception("No valid payment supplement created created")
+
             self.session_manager.session.add(new_payment_supplement_total_taxes)
             json_data["payment_supplement_total_taxes"] = new_payment_supplement_total_taxes.model_dump(mode="json")
 
@@ -4203,6 +4256,9 @@ class PaymentComplementRepository:
             )
 
             self.session_manager.session.add(new_electronic_postmark)
+
+            # json_data["electronic_postmark_tracking_folio"] = str(new_electronic_postmark.tracking_folio)
+            json_data["electronic_postmark"] = new_electronic_postmark.model_dump(mode="json")
             self.session_manager.session.commit()
 
             formatted_json_data = deep_type_to_string(json_data)
