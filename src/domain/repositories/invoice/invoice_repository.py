@@ -1865,7 +1865,8 @@ class InvoiceBalanceRepository:
                          Invoices.cat_moneda_sat_id,
                          CatMonedaSat.c_moneda,
                          Company.society,
-                         InvoiceFixData.rfc
+                         InvoiceFixData.rfc,
+                         Invoices.customer_id
                          )
             .join(InvoiceFixData, InvoiceFixData.invoice_id == Invoices.invoice_id)
             .join(Company, Company.company_id == Invoices.company_id)
