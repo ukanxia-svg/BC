@@ -1,3 +1,9 @@
+## 0.174.2 (2025-06-26)
+
+### Fix
+
+- se corrige el mapeo del iva para hacer calculos
+
 ## 0.174.1 (2025-06-26)
 
 ### Fix
