@@ -508,7 +508,7 @@ def apply_partial_payments (data, partials_data, context, tools):
                 return Err(str([build_error_group(
                     ErrorMessage.PAYMENT_EXIST.value,
                     'payment.reference',
-                    data['payment']['reference']
+                    []
                 )]))
             
             validate_parent_payment = validate_payment(data["payment"], session_manager)
@@ -588,13 +588,17 @@ def apply_partial_payments (data, partials_data, context, tools):
                 if new_payment["cat_moneda_sat_id"] != invoices[0]["cat_moneda_sat_id"]:
                     filters_exchange = {"currency_payment_id": new_payment["cat_moneda_sat_id"],
                                 "currency_invoice_name": invoices[0]["moneda"]}
-                    conversion_type = validate_exchange_rate(session_manager, filters_exchange)                
-                    if isinstance(conversion_type,Err):
-                        return conversion_type
-                    elif conversion_type:
+                    conversion_type = validate_exchange_rate(session_manager, filters_exchange)               
+                    if conversion_type.get('error', False):
+                        return [build_error_group(
+                            conversion_type['data'],
+                            'invoice.exchange_rate',
+                            [data['payment']['moneda'], invoices[0]['moneda']]
+                        )]
+                    else:
                         total_payment = 0
                         for item_invoice in invoices:
-                            match conversion_type[0].operation:
+                            match conversion_type['data'][0].operation:
                                 case '*':
                                     related_amount_invoice = Decimal(item_invoice.get("related_amount")) * Decimal(item_invoice.get("exchange_rate"))
                                 case '/': 
@@ -1056,7 +1060,15 @@ def fill_data_relationship(session_manager, data_fill):
                 exchange_type =  True
                 data_exchange = {"currency_payment_id": data_fill.get("payments").cat_moneda_sat_id,
                 "currency_invoice_name": currency_name}
-                conversion_type = validate_exchange_rate(session_manager, data_exchange)                
+                conversion_type = validate_exchange_rate(session_manager, data_exchange)
+                if conversion_type.get('error', False):
+                    return [build_error_group(
+                        conversion_type['data'],
+                        'payment.moneda',
+                        [currency_name]
+                    )]
+                
+                conversion_type = conversion_type['data']
                 data_exchange = { 
                     "exist_exchange_rate": True,
                     "conversion_operator": conversion_type[0].operation,
@@ -1167,7 +1179,7 @@ def fill_partials_data(data, subsidiary_id, session_manager):
             'data': [build_error_group(
             "RELATE_AMOUNT_ERR",
             "invoice.formatted_folio",
-            err_data
+            [err_data]
         )]}
     company = validate_company(invoices[0].get("rfc_factura"), session_manager)
     if 'error_key' in company:
@@ -1254,7 +1266,7 @@ def fill_partials_data(data, subsidiary_id, session_manager):
             'data': [build_error_group(
                 ErrorMessage.CUSTOMERS_DIFFERENT.value,
                 'invoice.formatted_folio',
-                error_details
+                [error_details]
             )]
         }
     
