@@ -850,11 +850,11 @@ def validate_customer(data, session_manager):
  
     except Exception as e:
         logger.error(f"# Error al validar el cliente: {e}")
-        return [build_error_group(
+        return build_error_group(
             'INTERNAL_ERROR',
             'payment.client_name',
             [data['short_name']]
-        )], None
+        ), None
 
 def exist_invoice_folio(folio, customer_id, subsidiary_id, session_manager):
     try:
