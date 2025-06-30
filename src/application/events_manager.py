@@ -79,6 +79,10 @@ DOMAIN_EVENTS = {
             "data": [],
         }
     ],
+    
+    "billing-collect.payment-record.create.in": [
+        {"event": "billing-collect.payment-record.created", "data": {}}
+    ],
     "billing-collect.split-payment.create.in": [
         {"event": "billing-collect.payment.created.out", "data": []}
     ],
