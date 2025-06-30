@@ -1,3 +1,15 @@
+## 0.175.0 (2025-06-30)
+
+### Feat
+
+- mejora de mensajes de error para el frontend
+
+### Fix
+
+- correcciones en mensajes de error para usuario: la respuesta siempre debe ser una lista
+- fix en respuesta de error
+- correcciones en respuestas de mensajes de error
+
 ## 0.174.2 (2025-06-26)
 
 ### Fix
