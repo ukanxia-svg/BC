@@ -1,3 +1,9 @@
+## 0.175.1 (2025-06-30)
+
+### Fix
+
+- se regresa el long name de customer names
+
 ## 0.175.0 (2025-06-30)
 
 ### Feat
