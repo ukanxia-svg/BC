@@ -195,6 +195,7 @@ class RetainedType(Enum):
 
 class Features(Enum):
     FEATURE_FLAG_KEY = "use_refactored_invoice_flow"
+    FEATURE_FLAG_CREATE_PAYMENT_SUPPLEMENT = "use_create_payment_supplement"
     
 class TaxFlow(Enum):
     """Flujo del impuesto: se transfiere al cliente o se retiene."""

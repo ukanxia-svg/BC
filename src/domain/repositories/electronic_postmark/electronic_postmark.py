@@ -30,7 +30,7 @@ from domain.repositories.invoice.invoice_repository import (
 )
 from domain.entities.customers.shared_customers import SharedCustomers
 from domain.utils.constants import Subsidiaries
-from domain.repositories.payments.payments import PaymentComplementRepository
+from domain.repositories.payment_supplement.payment_supplement import PaymentComplementRepository
 
 logger = logging.getLogger(__name__)
 class ElectronicPostmarkRepository:

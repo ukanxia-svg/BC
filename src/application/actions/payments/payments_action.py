@@ -83,10 +83,12 @@ from domain.utils.validations_requests import (
     is_within_amount_range,
 )
 from domain.repositories.payments.payments import BankDepositRepository
-from domain.repositories.payments.payments import PaymentComplementRepository
 import pendulum
 from domain.utils.status_enums import Pagos
 from domain.repositories.catalogs.cat_tax_repository import CatTaxesRepository as CatalogCatTaxesRepository
+from domain.utils.validatium.src.handle_flag import handle_flag
+from domain.utils.constants import Features
+from application.actions.payment_supplement.payment_supplement_action import create_payment_supplement
 
 logger = logging.getLogger(__name__)
 
@@ -1222,10 +1224,8 @@ def create_relationship_payment_invoice(payload_data, context, session_manager):
 
                     relationship_payment_invoice.store_data()
 
-                    print(report_data_final)
-
                     #AQUI LA FUNCION PARA CREAR COMPLEMENTO 1 PAGO A 1 FACTURA
-                    json_data = create_payment_supplement(
+                    create_payment_supplement(
                         {
                             "customer_id": payload_data.get("customer_id", None),
                             "company_id": payload_data.get("company_id", None),
@@ -1237,12 +1237,10 @@ def create_relationship_payment_invoice(payload_data, context, session_manager):
                                 }
                             ]
                         },
-                        {
-                            "email": context.get("email", None)
-                        }
+                        context
                     )
 
-                    DOMAIN_EVENTS[context["event"]][1]["data"] = json_data
+                    # DOMAIN_EVENTS[context["event"]][1]["data"] = json_data
 
                     return Ok(
                         {
@@ -1737,8 +1735,6 @@ def create_relationship_payment_invoice(payload_data, context, session_manager):
                     logger.debug("Numero de eventos enviados: ", str(len(domain_events)))
 
                     relationship_payment_invoice.store_data()
-
-                    print(report_data_final)
 
                     #AQUI LA FUNCION PARA CREAR COMPLEMENTO 1 PAGO A N FACTURAS
                     create_payment_supplement()
@@ -2863,160 +2859,6 @@ def debug_payment(data, context):
         return execute_action("debug_payment", "debug_payment", payment_id, context)
     except Exception as e:
         logger.error(f"\nError at debug_payment action: {str(e)}, data: {data}\n")
-        return {"error": str(e)}
-
-@register_action("billing-collect.get-payments-complement.list.in")
-def get_payments_complement(data, context):
-    try:
-        with SessionManager() as session_manager:
-            filters = data.get("search_parameters", None)
-            repository = PaymentComplementRepository(session_manager)
-            result = repository.get_payments_complement(filters)
-            return Ok(result)
-    except Exception as e:
-        logger.error(
-            f"\nError at get_payments_complement action: {str(e)}, data: {data}\n"
-        )
-        return {"error": str(e)}
-
-@register_action("billing-collect.get-pue-invoices.list.in")
-def get_pue_invoices(data, context):
-    try:
-        with SessionManager() as session_manager:
-            repository = PaymentComplementRepository(session_manager)
-            filters = data.get("search_parameters", {})
-            result = repository.get_pue_invoices(filters)
-            return Ok(result)
-    except Exception as e:
-        logger.error(
-            f"\nError at get_pue_invoices action: {str(e)}, data: {data}\n"
-        )
-        return {"error": str(e)}
-
-@register_action("billing-collect.update-invoices-ppd.update.in")
-def update_invoices_ppd(data, context):
-    try:
-        with SessionManager() as session_manager:
-            repository = PaymentComplementRepository(session_manager)
-            invoice_ids = data.get("invoice_ids", [])
-            result = repository.update_invoices_ppd(invoice_ids)
-            return Ok(result)
-    except Exception as e:
-        logger.error(
-            f"\nError at update_invoices_ppd action: {str(e)}, data: {data}\n"
-        )
-        return {"error": str(e)}
-
-@register_action("billing-collect.internal-cancelation-payment-complement.update.in")
-def internal_cancelation_payment_complement(data, context):
-    try:
-        with SessionManager() as session_manager:
-            repository = PaymentComplementRepository(session_manager)
-            paymment_complement_id = data.get("payment_complement_id", None)
-            if paymment_complement_id is None:
-                return Ok({"error": "payment_complement_id not provided"})
-            result = repository.internal_cancelation_payment_complement(paymment_complement_id)
-            return Ok(result)
-    except Exception as e:
-        logger.error(
-            f"\nError at internal_cancelation_payment_complement action: {str(e)}, data: {data}\n"
-        )
-        return {"error": str(e)}
-
-@register_action("billing-collect.get-related-invoices-payment-complement.list.in")
-def get_related_invoices_payment_complement(data, context):
-    try:
-        with SessionManager() as session_manager:
-            repository = PaymentComplementRepository(session_manager)
-            paymment_complement_id = data.get("payment_complement_id", None)
-            if paymment_complement_id is None:
-                return Ok({"error": "payment_complement_id not provided"})
-            result = repository.get_related_invoices_payment_complement(paymment_complement_id)
-            return Ok(result)
-    except Exception as e:
-        logger.error(
-            f"\nError at get_related_invoices_payment_complement action: {str(e)}, data: {data}\n"
-        )
-        return {"error": str(e)}
-
-@register_action("billing-collect.cancelation-request-payment-supplement.update.in")
-def cancelation_request_payment_supplement(data, context):
-    try:
-        with SessionManager() as session_manager:
-            repository = PaymentComplementRepository(session_manager)
-            paymment_supplement_id = data.get("payment_supplement_id", None)
-            cancelation_reason = data.get("cancelation_reason", None)
-            if paymment_supplement_id is None:
-                return Ok({"error": "payment_supplement_id not provided"})
-            result = None
-            if cancelation_reason == "01":
-                substitute_paymment_supplement_id = data.get("substitute_payment_supplement_id", None)
-                if substitute_paymment_supplement_id is None:
-                    return Ok({"error": "substitute_payment_supplement_id not provided"})
-                result = repository.cancelation_request_with_substitution(
-                    paymment_supplement_id,
-                    substitute_paymment_supplement_id,
-                    context
-                )
-            elif cancelation_reason == "02":
-                result = repository.cancelation_request_without_substitution(
-                    paymment_supplement_id,
-                    context
-                )
-            else:
-                return Ok({"error": f"Invalid cancelation reason: {cancelation_reason}"})
-            return Ok(result)
-    except Exception as e:
-        logger.error(
-            f"\nError at cancelation_request_payment_supplement action: {str(e)}, data: {data}\n"
-        )
-        return {"error": str(e)}
-
-@register_action("billing-collect.get-supplements-for-cancelation-with-substitution.list.in")
-def get_supplements_for_cancelation_with_substitution(data, context):
-    try:
-        with SessionManager() as session_manager:
-            repository = PaymentComplementRepository(session_manager)
-            selected_supplement = data.get("selected_supplement", None)
-            dates = data.get("dates", {})
-            if selected_supplement is None:
-                return Ok({"error": "PaymentSupplement not provided"})
-            result = repository.get_supplements_for_cancelation_with_substitution(selected_supplement, dates)
-            return Ok(result)
-    except Exception as e:
-        logger.error(
-            f"\nError at get_supplements_for_cancelation_with_substitution action: {str(e)}, data: {data}\n"
-        )
-        return {"error": str(e)}
-
-@register_action("billing-collect.create-payment-supplement.create.in")
-def create_payment_supplement(data, context):
-    try:
-        with SessionManager() as session_manager:
-            repository = PaymentComplementRepository(session_manager)
-            payments = data.get("payments", None)
-            customer_id = data.get("customer_id", None)
-            subsidiary_id = data.get("subsidiary_id", None)
-            company_id = data.get("company_id", None)
-            # payment_supplement_id = data.get("payment_supplement_id", None)
-            if customer_id is None:
-                return Ok({"error": "Customer id not provided"})
-            if subsidiary_id is None:
-                return Ok({"error": "Subsidiary id not provided"})
-            if company_id is None:
-                return Ok({"error": "Company id not provided"})
-            if payments is None:
-                return Ok({"error": "Payments not provided"})
-            for payment in payments:
-                if payment.get("invoices_ids", None) is None:
-                    return Ok({"error": "Invoices ids not provided at one or more payments"})
-            result = repository.create_payment_supplement(payments, customer_id, subsidiary_id, company_id, context)
-            # result = repository.internal_cancelation_payment_complement(payment_supplement_id)
-            return result
-    except Exception as e:
-        logger.error(
-            f"\nError at create_payment_supplement action: {str(e)}, data: {data}\n"
-        )
         return {"error": str(e)}
 
 def fill_domain_payment(data):
