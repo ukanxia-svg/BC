@@ -270,6 +270,9 @@ class BankDepositRepository:
                 .order_by(BankDeposit.bank_deposit_date.desc())
             ).where(BankDeposit.object_status_id.in_(object_status_ids))
 
+            if filters.object_status_ids is None:
+                query = query.where(BankDeposit.bank_deposit_id_origin.is_(None))
+
             if filters.subsidiary_ids:
                 query = query.where(
                     Subsidiaries.subsidiary_id.in_(filters.subsidiary_ids)
