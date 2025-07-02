@@ -160,10 +160,7 @@ def create_payment_supplement(data, context):
             result = repository.create_payment_supplement(payments, customer_id, subsidiary_id, company_id, context)
             if result.get("error") is not None:
                 raise Exception(result["error"])
-            if(context["event"] != "billing-collect.create-payment-supplement.create.in"):
-                DOMAIN_EVENTS[context["event"]].append({"event": "billing-collect.create-payment-supplement.created.out", "data": result})
-            else:
-                DOMAIN_EVENTS[context["event"]][0]["data"] = result
+            DOMAIN_EVENTS[context["event"]].append({"event": "billing-collect.create-payment-supplement.created.out", "data": result})
         return Ok(result)
     except Exception as e:
         logger.error(
