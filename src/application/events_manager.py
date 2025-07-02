@@ -80,5 +80,9 @@ DOMAIN_EVENTS = {
         }
     ],
     
+    "billing-collect.payment-record.create.in": [
+        {"event": "billing-collect.payment-record.created", "data": {}}
+    ],
+    
 }
 

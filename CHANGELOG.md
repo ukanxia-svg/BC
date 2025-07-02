@@ -1,3 +1,43 @@
+## 0.176.0 (2025-07-01)
+
+### Feat
+
+- add created invoice handler to sync into dynamodb
+
+### Fix
+
+- remove invoice.created event because we need to sync invoice from pending payment status and beyond
+
+## 0.175.1 (2025-06-30)
+
+### Fix
+
+- se regresa el long name de customer names
+
+## 0.175.0 (2025-06-30)
+
+### Feat
+
+- mejora de mensajes de error para el frontend
+
+### Fix
+
+- correcciones en mensajes de error para usuario: la respuesta siempre debe ser una lista
+- fix en respuesta de error
+- correcciones en respuestas de mensajes de error
+
+## 0.174.2 (2025-06-26)
+
+### Fix
+
+- se corrige el mapeo del iva para hacer calculos
+
+## 0.174.1 (2025-06-26)
+
+### Fix
+
+- split payment records synchronization to dynamo into in and out events
+
 ## 0.174.0 (2025-06-23)
 
 ### Feat

@@ -30,7 +30,7 @@ class InvoiceBuilder:
         self.email = data.get("email", "")
         data["created_by"] = data.get("email", "")
         self.invoice_id = data.get("invoice_id", None)
-        self.iva_tax_number = data.get("iva_tax_number", "")
+        self.iva_tax_number = data.get("tax_number", "")
         self.repositories = repositories
         
         self.aggregate = InvoiceAggregate(

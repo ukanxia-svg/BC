@@ -48,20 +48,25 @@ def payment_batch_validate(data, context):
             logger.error(f"# Validación de Campos nulos: {_error}")
             return Err(str(_error))
         
-        logger.debug(f"# Validación de Subsidiaria: {context.get('subsidiary')}")
-        if  context.get("subsidiary", None) in ['*', None]:
+        subsidiary = context.get("subsidiary")
+        logger.debug(f"# Validación de Subsidiaria: {subsidiary}")
+        if  subsidiary in ['*', None]:
             logger.error(f"# No se encontró la Subsidiaria: {context.get('subsidiary', None)}")
-            return Err(str(ErrorMessage.SUBSIDIARY_NOT_FOUND.value))                                  
+            return Err(str([build_error_group(
+                ErrorMessage.SUBSIDIARY_NOT_FOUND.value,
+                "context.subsidiary",
+                [subsidiary]
+            )]))
                         
         '''
         Detección de parcialidades
         '''
         partials_switch = False
         partials_data = get_partial_payments(data)
-        if isinstance(partials_data, ValueError):
-            raise partials_data
-        elif partials_data:
+        if len(partials_data) > 0 and not 'error_key' in partials_data[0]:
             partials_switch = True
+        elif 'error_key' in partials_data:
+            return Err(str(partials_data))
 
         with SessionManager() as session_manager:
             if partials_switch:
@@ -69,17 +74,15 @@ def payment_batch_validate(data, context):
                 filled_partials_data = []
                 filled_partials_data_errs = []
                 for partial_payment in partials_data:
-                    filled_partial_payment = fill_partials_data(partial_payment, context.get('subsidiary'), session_manager)
-                    if isinstance(filled_partial_payment, str):
-                        logger.error(f"# Error en la validación de los pagos parciales: {filled_partials_data}")
-                        filled_partials_data_errs.append(filled_partial_payment)
+                    filled_partial_payment = fill_partials_data(partial_payment, subsidiary, session_manager)
+                    if filled_partial_payment.get('error', False):
+                        logger.error(f"# Error en la validación de los pagos parciales: {filled_partial_payment['data']}")
+                        filled_partials_data_errs.extend(filled_partial_payment['data'])
                     else:
-                        filled_partials_data.append(filled_partial_payment)
+                        filled_partials_data.append(filled_partial_payment['data'])
                 if filled_partials_data_errs:
                     logger.error(f"# Error en la validación de los pagos parciales: {filled_partials_data_errs}")
                     return Err(str(filled_partials_data_errs))
-
-                
                 
                 logger.info(f"# Datos de la parcialidad: {filled_partials_data}")
             '''
@@ -91,51 +94,19 @@ def payment_batch_validate(data, context):
             customer_error, customer_info = validate_customer(customer_data, session_manager)
             if customer_error:
                 logger.error(f"# Error en la validación del cliente {customer_error}")
-                _error.append('CUSTOMER_NOT_EXIST')
-                return Err(str(_error))
+                return Err(str([customer_error]))
             
             exist_company = validate_company (data["payment_invoice"][0]["rfc_factura"], session_manager)
-            if isinstance(exist_company, str):
+            if 'error_key' in exist_company:
                 logger.error(f"# Error en la compañia: {exist_company}")
-                _error.append(exist_company)
-                return Err(str(exist_company))
+                return Err(str([exist_company]))
             
             if partials_switch: 
                 _error_partial = validate_partials_info(filled_partials_data, customer_info, exist_company)
                 _invoices = []
                 result = []
                 if _error_partial:
-                    logger.debug(f"Error validación Parcialidades: {_error_partial}")                
-                    facturas = defaultdict(list)
-
-                    for mensaje in _error_partial:
-                        factura_id = mensaje.split(',')[0].split(' ')[1]
-                        facturas[factura_id].append(mensaje)
-
-                    payment_grouped = defaultdict(list)
-
-                    for payment in filled_partials_data:
-                        payment_invoices = payment['payment_invoice']
-                        
-                        for invoice in payment_invoices:
-                            formatted_folio = invoice['formatted_folio']
-                            
-                            if formatted_folio in facturas:
-                                concatenated_messages = ", ".join(facturas[formatted_folio])
-                            
-                                payment_grouped[payment['payment']['client_name']].append({
-                                    "formatted_folio": formatted_folio,
-                                    "message": concatenated_messages
-                                })
-
-                    for payment_serial, invoices in payment_grouped.items():
-                        for payment in filled_partials_data:
-                            if payment['payment']['client_name'] == payment_serial:
-                                result_item = {
-                                    "payment": payment['payment'],
-                                    "payment_invoice": invoices  
-                                }
-                                result.append(result_item)
+                    return Err(str(_error_partial))
                 else:
                     payment_invoice_amount_total = 0
                     for item_payment in filled_partials_data:
@@ -148,8 +119,12 @@ def payment_batch_validate(data, context):
                             "currency_invoice_name": invoices[0]["moneda"]}
                             conversion_type = validate_exchange_rate(session_manager, data_exchange)
 
-                            if isinstance(conversion_type,Err):
-                                return conversion_type
+                            if conversion_type.get('error', False):
+                                return Err(str([build_error_group(
+                                    conversion_type['data'],
+                                    payment.reference,
+                                    [payment['reference']]
+                                )]))
 
                             conversion_type_exist = True 
                         payment_total_amount = 0
@@ -166,7 +141,7 @@ def payment_batch_validate(data, context):
                                 )     
 
                             if conversion_type_exist:                                                        
-                                match conversion_type[0].operation:
+                                match conversion_type['data'][0].operation:
                                     case '*':
                                         related_amount_invoice = Decimal(item_invoice.get("related_amount")) * Decimal(item_invoice.get("exchange_rate"))
                                     case '/': 
@@ -188,10 +163,14 @@ def payment_batch_validate(data, context):
                     payment_amount = Decimal(data['payment']['amount'])                        
                     if payment_invoice_amount_total > payment_amount:
                         logger.error(f"# Monto a relacionar excede el pago [Relación: {payment_invoice_amount_total} --> Pago: {payment_amount}]")
-                        _error.append(ErrorMessage.INCOM_AMOUNT_EXCEED_PAYMENT.value)
-                        return Err(str(_error))
+                        return Err(str([build_error_group(
+                            ErrorMessage.INCOM_AMOUNT_EXCEED_PAYMENT.value,
+                            'payment.reference',
+                            [payment_invoice_amount_total, payment_amount]
+                        )]))
             else:
                 payment_invoice_amount_total = 0
+                invoice_errs = []
                 for item_invoice in data.get("payment_invoice"):
 
                     exist_invoice = exist_invoice_folio(item_invoice.get("formatted_folio"), 
@@ -207,18 +186,28 @@ def payment_batch_validate(data, context):
                             "contract_name": exist_invoice[0].contract_name,
                             "balance": str(exist_invoice[0].balance),
                             "moneda": str(exist_invoice[0].c_moneda),
+                            "society": str(exist_invoice[0].society),
+                            "customer_id": str(exist_invoice[0].customer_id)
                             }
                         )
 
                     else:
-                        invoices.append({
-                            "formatted_folio": item_invoice.get("formatted_folio"),
-                            "message": ErrorMessage.INVOICE_NO_FOUND.value}
-                        )
+                        invoice_errs.append(item_invoice['formatted_folio'])
 
+                if invoice_errs:
+                    return Err(str([build_error_group(
+                        ErrorMessage.INVOICE_NO_FOUND.value,
+                        'invoice.formatted_folio',
+                        invoice_errs
+                    )]))
+                
                 error_invoice = validate_invoice(invoices,exist_company.society,customer_info[0].get("customer_id"))
                 if error_invoice:
-                    return Err(error_invoice)
+                    return Err(str([build_error_group(
+                        error_invoice,
+                        'payment.reference',
+                        [data['payment']['reference']]
+                    )]))
                 
                 payment_amount = Decimal(data.get("payment",[{"amount": 0}])["amount"])
 
@@ -226,11 +215,15 @@ def payment_batch_validate(data, context):
                     data_exchange = {"currency_payment_name": data["payment"]["moneda"],
                     "currency_invoice_name": invoices[0]["moneda"]}
                     conversion_type = validate_exchange_rate(session_manager, data_exchange)
-                    if isinstance(conversion_type,Err):
-                        return conversion_type
+                    if conversion_type.get('error', False):
+                        return Err(str([build_error_group(
+                                    conversion_type['data'],
+                                    'payment.moneda',
+                                    [data['payment']['moneda']]
+                        )]))
                     
                     for item_invoice in data.get("payment_invoice"):       
-                        match conversion_type[0].operation:
+                        match conversion_type['data'][0].operation:
                             case '*':
                                 related_amount_invoice = Decimal(item_invoice.get("related_amount")) * Decimal(item_invoice.get("exchange_rate"))
                             case '/': 
@@ -240,8 +233,11 @@ def payment_batch_validate(data, context):
                     
                     if payment_invoice_amount_total > payment_amount:
                         logger.error(f"# Monto a relacionar excede el pago [Relación: {payment_invoice_amount_total} --> Pago: {payment_amount}]")
-                        _error.append(ErrorMessage.INCOM_AMOUNT_EXCEED_PAYMENT.value)
-                        return Err(str(_error))             
+                        return Err(str([build_error_group(
+                            ErrorMessage.INCOM_AMOUNT_EXCEED_PAYMENT.value,
+                            'payment.amount',
+                            [payment_invoice_amount_total, payment_amount]
+                        )])) 
                                     
                 else:                
                     '''Se valida que el monto de pago es igual o menor a la suma de los montos relacionados '''
@@ -250,8 +246,11 @@ def payment_batch_validate(data, context):
                     )
                     if payment_invoice_amount_total > payment_amount:
                         logger.error(f"# Monto a relacionar excede el pago [Relación: {payment_invoice_amount_total} --> Pago: {payment_amount}]")
-                        _error.append(ErrorMessage.INCOM_AMOUNT_EXCEED_PAYMENT.value)
-                        return Err(str(_error))                           
+                        return Err(str([build_error_group(
+                            ErrorMessage.INCOM_AMOUNT_EXCEED_PAYMENT.value,
+                            'payment.amount',
+                            [payment_invoice_amount_total, payment_amount]
+                        )])) 
 
                 result_payment = data.get("payment").copy()
                 result_payment["name"] = customer_info[0].get("customer_name")
@@ -271,7 +270,7 @@ def payment_batch_validate(data, context):
         return Ok( {"message": OkMessage.SUCCESSFUL_OPERATION.value, "result": result})
     except Exception as e:
         logger.debug(f"# Error: {e}")
-        return Err(str(e))
+        return Err(str([build_error_group('INTERNAL_ERROR', 'payment.reference', [data['payment']['reference']])]))
 
 @register_action("billing-collect.payment-batch.application.in")
 def payment_batch_application(data, context, tools):
@@ -289,24 +288,29 @@ def payment_batch_application(data, context, tools):
         logger.debug(f"# Validación de Subsidiaria: {context.get('subsidiary')}")
         if  context.get("subsidiary", None) in ['*', None]:
             logger.error(f"# No se encontró la Subsidiaria")
-            return Err(str(ErrorMessage.SUBSIDIARY_NOT_FOUND.value))
+            return Err(str([build_error_group(
+                ErrorMessage.SUBSIDIARY_NOT_FOUND.value,
+                'payment.reference',
+                []
+            )]))
 
         logger.debug(f"# Validación de Fecha Aplicación: {data.get('record_date', None)}")      
         if data.get("record_date", None): 
             date_applied = validate_date(data.get("record_date", None), "record_date")
             if date_applied:
                 logger.error(f"#Error en Fecha de Aplicación {date_applied}")
-                return Err(str(date_applied))
+                return Err(str([date_applied]))
 
         '''
         Detección de pagos parciales
         '''
         partials_data = get_partial_payments(data)
-        if isinstance(partials_data, ValueError):
-            raise partials_data
+        if len(partials_data) > 0 and 'error_key' in partials_data[0]:
+            raise ValueError(str(partials_data))
         if partials_data:
             logger.info("# Se detectaron pagos parciales")
             return apply_partial_payments(data, partials_data, context, tools)
+
         with SessionManager() as session_manager:
 
             payment_repository = PaymentRepository(session_manager.session)
@@ -320,11 +324,11 @@ def payment_batch_application(data, context, tools):
             error, customer = validate_customer(customer_data, session_manager)
             if error:
                 logger.error(f"# Error del cliente: {error}")
-                return Err("CUSTOMER_NOT_EXIST")
+                return Err(str(error))
             
             company = validate_company(data["payment_invoice"][0]["rfc_factura"], session_manager)
-            if isinstance(company, str):
-                return Err(ErrorMessage.RFC_INVALID.value)
+            if 'error_key' in company:
+                return Err(str([company]))
 
             # Validación de la Factura
             '''
@@ -348,9 +352,20 @@ def payment_batch_application(data, context, tools):
                 invoice_message = validate_invoice(invoices, company.society, customer[0].get("customer_id"))
                 if invoice_message:
                     logger.error(f"# Error al validar las facturas: {invoice_message}")
-                    return Err(invoice_message)
+                    return Err(str([build_error_group(
+                        invoice_message,
+                        'payment.reference',
+                        []
+                    )]))
             else: 
-                return Err(ErrorMessage.INVOICE_NO_FOUND.value) 
+                found_folios = [inv.formatted_folio for inv in invoices ]
+                expected_folios = [inv['formatted_folio'] for inv in data['payment_invoice']]
+                not_found_invoices_set = expected_folios - found_folios
+                return Err(str([build_error_group(
+                    ErrorMessage.INVOICE_NO_FOUND.value,
+                    'invoice.formatted_folio',
+                    list(not_found_invoices_set)
+                )])) 
 
             # Validación del Pago
             '''
@@ -368,7 +383,11 @@ def payment_batch_application(data, context, tools):
             payment_data = [item for item in _payment_data if str( item.object_status_id) not in excluded_ids]
             if payment_data:
                 logger.error(f"# El pago con Referencia: {data['payment']['reference']} ya existe")
-                return Err(ErrorMessage.PAYMENT_EXIST.value)
+                return Err(str([build_error_group(
+                    ErrorMessage.PAYMENT_EXIST.value,
+                    'payment.reference',
+                    []
+                )]))
             else: 
                 '''Se genera las validaciones y objetos para el nuevo pago'''
                 new_payment = validate_payment(data["payment"], session_manager)
@@ -419,6 +438,7 @@ def payment_batch_application(data, context, tools):
         
         time.sleep(5)            
         try:
+            logger.info(f"# Aplicacion de pago {new_data}")
             session_manager = SessionManager()
             result =  create_relationship_payment_invoice(new_data, context, session_manager) 
 
@@ -430,17 +450,27 @@ def payment_batch_application(data, context, tools):
 
                 repository_bank_deposit = BaseRepository(BankDeposit, session_manager.session)
                 repository_bank_deposit.delete_by(bank_deposit_id=_bank_deposit.bank_deposit_id)
-                return Err('Error en la Aplicación de Pago Factura')
+                return Err(str([build_error_group(
+                'PAYMENT_APPLICATION_ERROR',
+                [data['payment']['reference'], str(e)]
+            )]))
             
             return result
 
         except Exception as e:
             logger.error(f"# Error en la Aplicación Pago Factura: {e}") 
-            return Err(str(e))
+            return Err(str([build_error_group(
+                'PAYMENT_APPLICATION_ERROR',
+                [data['payment']['reference'], str(e)]
+            )]))
 
     except Exception as e: 
         logger.error(f"# Error en payment_batch_application: {e}")
-        return Err(str(e))
+        return Err(str([build_error_group(
+            'INTERNAL_ERROR',
+            'payment.reference',
+            [data['payment']['reference']]
+        )]))
 
 def apply_partial_payments (data, partials_data, context, tools):
     new_payment_invoice_filled_data = []
@@ -460,11 +490,11 @@ def apply_partial_payments (data, partials_data, context, tools):
             error, customer = validate_customer(customer_data, session_manager)
             if error:
                 logger.error(f"# Error del cliente: {error}")
-                return Err(error)
+                return Err(str(error))
             
             company = validate_company(data["payment_invoice"][0]["rfc_factura"], session_manager)
-            if isinstance(company, str):
-                return Err(str(company))
+            if 'error_key' in company:
+                return Err(str([company]))
             
             _payment_data =  BaseRepository(Payment, session_manager.session).find_by(customer_id=customer[0].get("customer_id"), 
                                     payment_date=datetime.strptime(data["payment"]["payment_date"], '%d/%m/%Y').date(), 
@@ -475,18 +505,23 @@ def apply_partial_payments (data, partials_data, context, tools):
             payment_data = [item for item in _payment_data if str( item.object_status_id) not in excluded_ids]
             if payment_data:
                 logger.error(f"# El pago con Referencia: {data['payment']['reference']} ya existe")
-                return Err(ErrorMessage.PAYMENT_EXIST.value)
+                return Err(str([build_error_group(
+                    ErrorMessage.PAYMENT_EXIST.value,
+                    'payment.reference',
+                    []
+                )]))
             
             validate_parent_payment = validate_payment(data["payment"], session_manager)
             if isinstance(validate_parent_payment, list):
-                logger.error(f"# Errores en datos del Pago: {new_payment}")
-                return Err(str(new_payment))
+                logger.error(f"# Errores en datos del Pago: {validate_parent_payment}")
+                return Err(str(validate_parent_payment))
                         
             for item in partials_data:
                 filled_partial_payment = fill_partials_data(item, context["subsidiary"], session_manager)
-                if isinstance(filled_partial_payment, str):
-                    filled_partials_data_errs.append(filled_partial_payment)
+                if filled_partial_payment.get('error', False):
+                    filled_partials_data_errs.append(filled_partial_payment['data'])
                 else:
+                    filled_partial_payment = filled_partial_payment['data']
                     _error_partial_data = validate_partials_info([filled_partial_payment], customer, company)
                     if _error_partial_data:                         
                         logger.error(f"Error validación de Parcialidades: {_error_partial_data}")
@@ -508,8 +543,8 @@ def apply_partial_payments (data, partials_data, context, tools):
                 "updated_at": pendulum.now(TZ),
                 "subsidiary_id": context["subsidiary"] if context.get("subsidiary") else Subsidiaries.NACIONAL.value,
                 "company_id": company.company_id,
-                "bank_deposit_date": data["payment"]["payment_date"],
-                "payment_date": data["payment"]["payment_date"],
+                "bank_deposit_date": datetime.strptime(data["payment"]["payment_date"], '%d/%m/%Y').date(),
+                "payment_date": datetime.strptime(data["payment"]["payment_date"], '%d/%m/%Y').date(),
                 "total_amount": Decimal(data["payment"]["amount"]),
                 "balance": Decimal(data["payment"]["amount"]),
                 "financial_expense": Decimal(data["payment"].get("financial_expense", '0')),
@@ -521,7 +556,7 @@ def apply_partial_payments (data, partials_data, context, tools):
             }
 
             '''Se añaden los id's de los catálogos'''
-            parent_payment = {**validate_parent_payment, **new_payment}
+            parent_payment = {**validate_parent_payment, **parent_payment}
 
             payment, bank_deposit = create_payment(parent_payment, session_manager)
             bank_deposit_id = bank_deposit.bank_deposit_id
@@ -553,13 +588,17 @@ def apply_partial_payments (data, partials_data, context, tools):
                 if new_payment["cat_moneda_sat_id"] != invoices[0]["cat_moneda_sat_id"]:
                     filters_exchange = {"currency_payment_id": new_payment["cat_moneda_sat_id"],
                                 "currency_invoice_name": invoices[0]["moneda"]}
-                    conversion_type = validate_exchange_rate(session_manager, filters_exchange)                
-                    if isinstance(conversion_type,Err):
-                        return conversion_type
-                    elif conversion_type:
+                    conversion_type = validate_exchange_rate(session_manager, filters_exchange)               
+                    if conversion_type.get('error', False):
+                        return [build_error_group(
+                            conversion_type['data'],
+                            'invoice.exchange_rate',
+                            [data['payment']['moneda'], invoices[0]['moneda']]
+                        )]
+                    else:
                         total_payment = 0
                         for item_invoice in invoices:
-                            match conversion_type[0].operation:
+                            match conversion_type['data'][0].operation:
                                 case '*':
                                     related_amount_invoice = Decimal(item_invoice.get("related_amount")) * Decimal(item_invoice.get("exchange_rate"))
                                 case '/': 
@@ -601,7 +640,7 @@ def apply_partial_payments (data, partials_data, context, tools):
                 
         try:
             if not new_payment_invoice_filled_data:
-                raise ErrorMessage.EMPTY_DATA.value
+                raise  ErrorMessage.EMPTY_DATA.value
             else:
                 results = []
                 for new_data in new_payment_invoice_filled_data:
@@ -623,7 +662,10 @@ def apply_partial_payments (data, partials_data, context, tools):
 
         except Exception as e:
             logger.error(f"# Error en la Aplicación Pago Factura: {e}") 
-            return Err(str(e))
+            return Err(str([build_error_group(
+                'PAYMENT_APPLICATION_ERROR',
+                [data['payment']['reference'], str(e)]
+            )]))
 
         if all(isinstance(res, Ok) for res in results):
             logger.info("# Todas las parcialidades se aplicaron correctamente")
@@ -631,11 +673,23 @@ def apply_partial_payments (data, partials_data, context, tools):
         else:
             logger.error("# No se pudieron aplicar todas las parcialidades")
             logger.info(f"# resultados de aplicación: {results}")
-            return Err('ERROR_PARTIAL_PAYMENTS_APPLICATION')
+            partial_payment_application_errors = []
+            for result in results:
+                if isinstance(result, Err):
+                    partial_payment_application_errors.append(
+                        'PAYMENT_APPLICATION_ERROR',
+                        'payment.reference',
+                        [result.err_value]
+                    )
+            return Err(str(partial_payment_application_errors))
     
     except Exception as e:
         logger.error(f"# Error en apply_partial_payments: {e}")
-        return Err(str(e))
+        return Err(str([build_error_group(
+            'INTERNAL_ERROR',
+            'payment.reference',
+            [data['payment']['reference']]
+        )]))
 
 def validate_decimal(value, field_name):
     '''
@@ -644,7 +698,12 @@ def validate_decimal(value, field_name):
     try:
         Decimal(str(value))
     except (InvalidOperation, ValueError):
-        return f"El campo {field_name} no es un número válido (Decimal)."
+        logger.info(f"El campo {field_name} no es un número válido (Decimal).")
+        return build_error_group(
+            "INVALID_DECIMAL_VALUE",
+            field_name,
+            [value]
+        )
     return None
 
 def validate_date(value, field_name):
@@ -653,12 +712,22 @@ def validate_date(value, field_name):
     '''
     regex_date = r"^\d{2}/\d{2}/\d{4}$"
     if not re.match(regex_date, str(value)):
-        return f"El campo {field_name} debe tener el formato dd/mm/yyyy."
+        logger.info(f"El campo {field_name} debe tener el formato dd/mm/yyyy.")
+        return build_error_group(
+            "INVALID_DATE_FORMAT",
+            field_name,
+            [value]
+        )
     
     try:
         datetime.strptime(value, "%d/%m/%Y")
     except ValueError:
-        return f"El campo {field_name} contiene una fecha inválida."
+        logger.debug(f"El campo {field_name} contiene una fecha inválida.")
+        return build_error_group(
+            "INVALID_DATE",
+            field_name,
+            [value]
+        )
     
     return None
 
@@ -686,12 +755,21 @@ def basic_validation(data):
 
     payment = data.get("payment")
     if not payment:
-        return ["Falta el campo 'payment' completo."]
-
+        logger.debug("Falta el campo 'payment' completo.")
+        return [build_error_group(
+            "NO_PAYMENT",
+            "data.payment",
+            []
+        )]
     for field in required_fields["payment"]:
-        valor = payment.get(field)
+        valor = payment.get(field,None)
         if valor in [None, "", []]:
-            errores.append(f"Falta o está vacío el campo obligatorio: payment.{field}")
+            logger.debug(f"Falta o está vacío el campo obligatorio: payment.{field}")
+            errores.append(build_error_group(
+                "EMPTY_VALUE",
+                f"payment.{field}",
+                []
+            ))
         elif field in decimal_fields["payment"]:
             error = validate_decimal(valor, f"payment.{field}")
             if error:
@@ -700,25 +778,45 @@ def basic_validation(data):
             error = validate_date(valor, "payment.payment_date")
             if error:
                 errores.append(error)
-        elif field == "rfc":
+        elif field == "rfc_customer":
             if len(str(valor)) not in [12,13]:
                 logger.error(f"# El campo payment.rfc debe tener entre 12 y 13 caracteres")
-                errores.append(f"El campo payment.rfc debe tener entre 12 y 13 caracteres.")
-            
+                errores.append(build_error_group(
+                    ErrorMessage.RFC_INVALID.value,
+                    "payment.rfc_customer",
+                    [valor]
+                ))
 
     invoices = data.get("payment_invoice", [])
     if not isinstance(invoices, list) or not invoices:
-        errores.append("Falta el campo 'payment_invoice' o está vacío.")
+        errores.append(build_error_group(
+            "NO_INVOICES",
+            "payment_invoice",
+            []
+        ))
     else:
         for i, factura in enumerate(invoices):
+            formatted_folio = factura.get("formatted_folio", i)
             for field in required_fields["payment_invoice"]:
-                valor = factura.get(field)
+                valor = factura.get(field, None)
                 if valor in [None, ""]:
-                    errores.append(f"Falta o está vacío el campo: payment_invoice[{i}].{field}")
+                    logger.info(f"Falta o está vacío el campo: payment_invoice.{formatted_folio}.{field}")
+                    errores.append(build_error_group(
+                        "EMPTY_VALUE",
+                        f"invoice.{field}",
+                        [formatted_folio]
+                    ))
                 elif field in decimal_fields["payment_invoice"]:
-                    error = validate_decimal(valor, f"payment_invoice[{i}].{field}")
+                    error = validate_decimal(valor, f"invoice.{field}")
                     if error:
                         errores.append(error)
+                elif(field == 'rfc_factura') and len(str(valor)) not in [12,13]:
+                    logger.error(f"# El campo payment.rfc debe tener entre 12 y 13 caracteres")
+                    errores.append(build_error_group(
+                        ErrorMessage.RFC_INVALID.value,
+                        "invoice.rfc_factura",
+                        [valor]
+                    ))
 
     if errores:
         return errores
@@ -739,16 +837,28 @@ def validate_customer(data, session_manager):
                 
             if not data.get('rfc') in customer_info[0]['rfcs']:
                 logger.error(f"# El RFC {data.get('rfc')} no corresponde al cliente {data.get('short_name').upper()}")
-                return (f"El RFC {data.get('rfc')} no corresponde al cliente {data.get('short_name').upper()}"), None
+                return build_error_group(
+                    ErrorMessage.RFC_INVALID.value,
+                    'payment.rfc_customer',
+                    [data['rfc']]
+                ), None
             
             return None, customer_info
         else:
             logger.error(f'# Cliente no encontrado short_name: {data.get("short_name")}')
-            return (f"# Cliente no encontrado short_name: {data.get('short_name')}"), None     
+            return build_error_group(
+                'CUSTOMER_NOT_EXIST',
+                'payment.client_name',
+                [data['short_name']]
+            ), None     
  
     except Exception as e:
         logger.error(f"# Error al validar el cliente: {e}")
-        return e, None
+        return build_error_group(
+            'INTERNAL_ERROR',
+            'payment.client_name',
+            [data['short_name']]
+        ), None
 
 def exist_invoice_folio(folio, customer_id, subsidiary_id, session_manager):
     try:
@@ -783,24 +893,40 @@ def validate_payment(data, session_manager):
         concept_payment = concept_payment_repository.find_by(short_name=data.get("concept_name"))
         if not concept_payment:
             logger.error(f"# El Concepto de Pago: {data.get('concept_name')} no Existe")
-            new_payment.append(ErrorMessage.CONCEPT_PAYMENT_NOT_EXIST.value)
+            new_payment.append(build_error_group(
+                ErrorMessage.CONCEPT_PAYMENT_NOT_EXIST.value,
+                'payment.concept_name',
+                [data['concept_name']]
+            ))
         
         moneda_sat =  currency_repository.find_by(short_name=data.get("moneda"))
         if not moneda_sat:
             logger.error(f"# La Clave de Moneda: {data.get('moneda')} no Existe")
-            new_payment.append(ErrorMessage.CURRENCY_NOT_EXIST.value) 
+            new_payment.append(build_error_group(
+                ErrorMessage.CURRENCY_NOT_EXIST.value,
+                'payment.moneda',
+                [data['moneda']]
+            ))
         
         _forma_pago_sat =  forma_pago_repository.find_by(short_name=data.get("formapago"))
         ''' Se excluyen las formas sin calve SAT'''
         forma_pago_sat = [item for item in _forma_pago_sat if item.formapago_sat]
         if not forma_pago_sat:
             logger.error(f"# La Forma de Pago: {data.get('formapago')} no Existe")
-            new_payment.append(ErrorMessage.PAYMENT_METHOD_NOT_EXIST.value)  
+            new_payment.append(build_error_group(
+                ErrorMessage.PAYMENT_METHOD_NOT_EXIST.value,
+                'payment.formapago',
+                [data['formapago']]
+            ))
         
         banking_institution =  banking_repository.find_by(name=data.get("institution_name"))
         if not banking_institution:
             logger.error(f"# La Institución Bancaria: {data.get('institution_name')} no Existe")
-            new_payment.append(ErrorMessage.BANK_INSTITUTION_NOT_EXIST.value) 
+            new_payment.append(build_error_group(
+                ErrorMessage.BANK_INSTITUTION_NOT_EXIST.value,
+                'payment.insitution_name',
+                [data['institution_name']]
+            ))
 
         if new_payment:
             return new_payment
@@ -815,7 +941,11 @@ def validate_payment(data, session_manager):
         return new_payment
     except Exception as e:
         logger.error(f"# Error validate_payment: {e}")
-        return [e]
+        return [build_error_group(
+            "INTERNAL_ERROR",
+            "payment.reference",
+            [data['reference'], str(e)]
+        )]
 
 def create_payment(data, session_manager):
     try:
@@ -889,7 +1019,11 @@ def validate_company(rfc, session_manager):
         if company:
             return company        
         else:
-            return ErrorMessage.COMPANY_NOT_EXIST.value
+            return build_error_group(
+                ErrorMessage.COMPANY_NOT_EXIST.value,
+                "invoice.rfc_invoice",
+                [rfc]
+            )
 
     except Exception as e:
         logger.info(f"# Error validate_company: {e}")
@@ -926,7 +1060,15 @@ def fill_data_relationship(session_manager, data_fill):
                 exchange_type =  True
                 data_exchange = {"currency_payment_id": data_fill.get("payments").cat_moneda_sat_id,
                 "currency_invoice_name": currency_name}
-                conversion_type = validate_exchange_rate(session_manager, data_exchange)                
+                conversion_type = validate_exchange_rate(session_manager, data_exchange)
+                if conversion_type.get('error', False):
+                    return [build_error_group(
+                        conversion_type['data'],
+                        'payment.moneda',
+                        [currency_name]
+                    )]
+                
+                conversion_type = conversion_type['data']
                 data_exchange = { 
                     "exist_exchange_rate": True,
                     "conversion_operator": conversion_type[0].operation,
@@ -995,11 +1137,17 @@ def get_partial_payments(data):
         logger.info("BatchPayment: No se detectaron pagos parciales")
         return []
     elif len(distinct_partial_payment_values) == 1:
-        logger.error("BatchPayment: Se detecto una sola parcialidad, se deben colocar al menos dos parcialidades")
-        return ValueError('partial_payments_only_1_partial_err')
+        logger.error("# BatchPayment: Se detecto una sola parcialidad, se deben colocar al menos dos parcialidades")
+        return [build_error_group(
+            'PARTIAL_PAYMENTS_ONLY_1_PARTIAL_ERR',
+            'payment.reference',
+            [data['payment']['reference']]
+        )]
     
     payment = data["payment"]
     payment_invoices = data["payment_invoice"]
+
+    
 
     parcialidades = defaultdict(list)
     for invoice in payment_invoices:
@@ -1023,17 +1171,28 @@ def fill_partials_data(data, subsidiary_id, session_manager):
         payment["amount"] = str(total_related_amount)
     except (InvalidOperation, ValueError) as e:
         logger.error(f"# Error al calcular la suma de los montos a relacionar  de las facturas: {e}")
-        return str(e)
+        err_data = []
+        for inv in invoices:
+            err_data.extend([inv["formatted_folio"], inv['related_amount']]) 
+        return {
+            'error': True,
+            'data': [build_error_group(
+            "RELATE_AMOUNT_ERR",
+            "invoice.formatted_folio",
+            [err_data]
+        )]}
     company = validate_company(invoices[0].get("rfc_factura"), session_manager)
-    if isinstance(company, str):
+    if 'error_key' in company:
         logger.error(f"# Error en la compañia: {company}")
-        return company    
+        return { 'error': True, 'data': company }
 
     payment["company_name"] = company.name
     payment["company_id"] = str(company.company_id)
 
-    customers = set()
     customer_data = {}
+    validation_errors = []
+    customer_folios = {}
+
     for invoice in invoices:
         customer_repo = CustomerRepository(session_manager)
         customer = customer_repo.get_customer_by_invoice_folio(
@@ -1041,12 +1200,19 @@ def fill_partials_data(data, subsidiary_id, session_manager):
         )
         if not customer:
             logger.error(f"# No se encontró cliente para la factura {invoice.get('formatted_folio')}")
-            return 'CUSTOMER_NOT_EXIST'
+            validation_errors.append(build_error_group(
+                'INVOICE_CUSTOMER_NOT_EXIST',
+                'invoice.formated_folio',
+                [invoice['formatted_folio']]
+            ))
+            continue
+
         customer_data["customer_id"] = str(customer.customer_id) if customer else None
         customer_data["name"] = customer.name if customer else ''
         customer_data["client_name"] = customer.short_name if customer else ''
         payment["name"] = customer_data["name"]
         payment["client_name"] = customer_data["client_name"]
+
         exist_invoice = exist_invoice_folio(
             invoice.get("formatted_folio"),
             customer_data["customer_id"], 
@@ -1055,13 +1221,18 @@ def fill_partials_data(data, subsidiary_id, session_manager):
         )
         if not exist_invoice:
             logger.error(f"# La factura {invoice.get('formatted_folio')} no existe")
-            return 'INVOICE_NOT_FOUND'
+            validation_errors.append(build_error_group(
+                'INVOICE_NOT_FOUND',
+                'invoice.formatted_folio',
+                [invoice.get('formatted_folio')]
+            ))
+            continue
         
-        customers.add(exist_invoice[0].customer_id)
-        if isinstance(company, str):
-            logger.error(f"# Error en la compañia: {company}")
-            return ErrorMessage.COMPANY_NOT_EXIST.value
-        
+        cid = str(customer_data['customer_id'])
+        if cid not in customer_folios:
+            customer_folios[cid] = []
+        customer_folios[cid].append(invoice.get("formatted_folio"))
+
         invoice["total"] = str(exist_invoice[0].total)
         invoice["date_invoice"] = str(exist_invoice[0].date_invoice)
         invoice["contract_name"] = exist_invoice[0].contract_name
@@ -1075,14 +1246,37 @@ def fill_partials_data(data, subsidiary_id, session_manager):
         invoice["invoice_id"] = str(exist_invoice[0].invoice_id)
         invoice["cat_moneda_sat_id"] = str(exist_invoice[0].cat_moneda_sat_id)
 
-    if len(customers) > 1:
-        logger.error(f"# Las facturas de la parcialidad pertenecen a diferentes clientes")
-        return "CUSTOMERS_ARE_DIFFERENT"
+    if validation_errors:
+        logger.error(f"# existen errores de validacion en pagos parciales: {validation_errors}")
+        return {
+            'error': True,
+            'data': validation_errors
+        }
+
+    if len(customer_folios) > 1:
+        logger.error(f"# Las facturas de la parcialidad pertenecen a diferentes clientes: {customer_folios}")
+        error_details = []
+        for cid, folios in customer_folios.items():
+            error_details.append({
+                'customer': customer_data['client_name'], 
+                'invoices': folios
+            })
+        return {
+            'error': True,
+            'data': [build_error_group(
+                ErrorMessage.CUSTOMERS_DIFFERENT.value,
+                'invoice.formatted_folio',
+                [error_details]
+            )]
+        }
     
     payment["customer_id"] = customer_data["customer_id"]
     payment["client_name"] = customer_data["client_name"]
 
-    return data
+    return {
+        'error': False,
+        'data': data
+    }
 
 def validate_partials_info(partial_data, customer_info, company_info):
     try:
@@ -1102,26 +1296,63 @@ def validate_partials_info(partial_data, customer_info, company_info):
 
             for i, invoice in enumerate(invoices):
                 if invoice.get("moneda") != ref_moneda:
-                    errores.append(f"Factura: {invoice.get('formatted_folio')}, [Parcialidad {idx + 1}]: moneda inconsistente.")
+                    logger.debug(f"Factura: {invoice.get('formatted_folio')}, [Parcialidad {idx + 1}]: moneda inconsistente.")
+                    errores.append(build_error_group(
+                        ErrorMessage.CURRENCY_DIFFERENT.value,
+                        'invoice.formatted_folio',
+                        [invoice['moneda'], ref_moneda]
+                    ))
+
                 if invoice.get("rfc").replace("-", "") != ref_rfc:
-                    errores.append(f"Factura: {invoice.get('formatted_folio')}, [Parcialidad {idx + 1}]: rfc_factura inconsistente.")
+                    logger.debug(f"Factura: {invoice.get('formatted_folio')}, [Parcialidad {idx + 1}]: rfc_factura inconsistente.")
+                    errores.append(build_error_group(
+                        ErrorMessage.RFC_INVALID.value,
+                        'invoice.formatted_folio',
+                        [invoice['rfc'], ref_rfc]
+                    ))
+
                 if invoice.get("customer_id") != ref_customer_id:
-                    errores.append(f"Factura: {invoice.get('formatted_folio')}, [Parcialidad {idx + 1}]: customer_id inconsistente.")
+                    logger.debug(f"Factura: {invoice.get('formatted_folio')}, [Parcialidad {idx + 1}]: customer_id inconsistente.")
+                    errores.append(build_error_group(
+                        ErrorMessage.CUSTOMERS_DIFFERENT.value,
+                        'invoice.formatted_folio',
+                        [invoice['formatted_folio']]
+                    ))
+
                 if invoice.get("society") != ref_society:
-                    errores.append(f"Factura: {invoice.get('formatted_folio')}, [Parcialidad {idx + 1}]: company_id inconsistente.")
+                    logger.debug(f"Factura: {invoice.get('formatted_folio')}, [Parcialidad {idx + 1}]: company_id inconsistente.")
+                    errores.append(build_error_group(
+                        ErrorMessage.COMPANY_DIFFERENT.value, 
+                        'invoice.formatted_folio',
+                        [invoice['formatted_folio']]
+                    ))
 
                 if invoice.get("rfc").replace("-", "") not in rfcs_validos:
-                    errores.append(f"Factura: {invoice.get('formatted_folio')}, [Parcialidad {idx + 1}]: RFC '{invoice.get('rfc')}' no está en {rfcs_validos}.")
+                    logger.debug(f"Factura: {invoice.get('formatted_folio')}, [Parcialidad {idx + 1}]: RFC '{invoice.get('rfc')}' no está en {rfcs_validos}.")
+                    errores.append(build_error_group(
+                        ErrorMessage.RFC_INVALID.value,
+                        'invoice.formatted_folio',
+                        [invoice.get("rfc").replace("-", ""), ','.join(list(rfcs_validos))]
+                    ))
 
                 if str(invoice.get("society")) != society:
-                    errores.append(f"Factura: {invoice.get('formatted_folio')}, [Parcialidad {idx + 1}]: '{invoice.get('company_id')}' no coincide con society '{society}'.")
+                    logger.debug(f"Factura: {invoice.get('formatted_folio')}, [Parcialidad {idx + 1}]: '{invoice.get('company_id')}' no coincide con society '{society}'.")
+                    errores.append(build_error_group(
+                        'COMPANY_SOCIETY_NOT_CORRESPONDING', 
+                        'invoice.formatted_folio',
+                        [invoice['formatted_folio']]
+                    ))
 
         return errores
     
     except Exception as e:
         logger.error(f"Error en validación  Parcialidades")
         logger.error(f"Error: {e}")
-        return str(e)
+        return str([build_error_group(
+            'INTERNAL_ERROR',
+            'payment.reference',
+            [partial_data[0]['payment']['reference']]
+        )])
 
 def validate_exchange_rate(session_manager, filters):
     try:
@@ -1132,7 +1363,10 @@ def validate_exchange_rate(session_manager, filters):
             currency_payment =  BaseRepository(CatMonedaSat, session_manager.session).get_by_id(filters.get("currency_payment_id"), "cat_moneda_sat_id")
             if not currency_payment:
                 logger.error(f"Error: {ErrorMessage.CURRENCY_NOT_EXIST.value}: ID:{filters.get('currency_payment_id')}")
-                return Err(ErrorMessage.CURRENCY_NOT_EXIST.value)
+                return {
+                    'error': True,
+                    'data': ErrorMessage.CURRENCY_NOT_EXIST.value
+                }
             
             currency_payment_name = currency_payment.c_moneda
 
@@ -1140,11 +1374,24 @@ def validate_exchange_rate(session_manager, filters):
         conversion_type = BaseRepository(cat_conversion_type, session_manager.session).find_by_name(name)
         if not conversion_type:
             logger.error(f"No se encontró el tipo de conversión: {name}")
-            return Err(f"No se encontró el tipo de conversión: {name}")
+            return {
+                'error': True,
+                'data': ErrorMessage.CURRENCY_NOT_EXIST.value
+            }
 
-        return conversion_type
+        return {'error': False, 'data': conversion_type}
 
     except Exception as e:
         logger.error(f"# Error validación tipo de cambio: {e}")
-        return Err(str(e))
+        return {
+            'error': True,
+            'data': str(e)
+        }
 
+
+def build_error_group(error_key: str, field: str, values: list[str]):
+    return {
+        "error_key": error_key,
+        "field": field,
+        "values": values
+    }
