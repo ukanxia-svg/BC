@@ -1,5 +1,5 @@
 import logging
-from result import Ok
+from result import Ok, Err
 from infrastructure.session_manager import SessionManager
 from application.actions.custom_action import register_action
 from domain.repositories.payment_supplement.payment_supplement import PaymentComplementRepository
@@ -138,9 +138,9 @@ def get_supplements_for_cancelation_with_substitution(data, context):
 def create_payment_supplement(data, context):
     try:
         with SessionManager() as session_manager:
-            flag = handle_flag(Features.FEATURE_FLAG_CREATE_PAYMENT_SUPPLEMENT.value)
-            if not flag:
-                raise Exception("Feature flag for create_payment_supplement is disabled") 
+            # flag = handle_flag(Features.FEATURE_FLAG_CREATE_PAYMENT_SUPPLEMENT.value)
+            # if not flag:
+            #     raise Exception("Feature flag for create_payment_supplement is disabled") 
             repository = PaymentComplementRepository(session_manager)
             payments = data.get("payments", None)
             customer_id = data.get("customer_id", None)
@@ -163,9 +163,10 @@ def create_payment_supplement(data, context):
             
             # PARA USAR EL EVENTO DE SALIDA DE QUE CREE
             DOMAIN_EVENTS["billing-collect.create-payment-supplement.create.in"][0]["data"] = result
+            print(result)
             # PARA USAR EL EVENTO DE SALIDA DE ERNESTO
             # DOMAIN_EVENTS[context["event"]][1]["data"] = result
-            return result
+        return Ok(result)
     except Exception as e:
         logger.error(
             f"\nError at create_payment_supplement action: {str(e)}, data: {data}\n"

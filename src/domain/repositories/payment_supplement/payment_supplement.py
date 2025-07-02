@@ -511,7 +511,7 @@ class PaymentComplementRepository:
                 foundComplementTaxes = self.session_manager.session.query(
                     PaymentSupplementTaxes.payment_supplement_tax_id,
                     PaymentSupplementTaxes.payment_supplement_id,
-                    PaymentSupplementTaxes.cat_taxes_id,
+                    PaymentSupplementTaxes.cat_tax_id,
                     PaymentSupplementTaxes.base,
                     PaymentSupplementTaxes.importe,
                     PaymentSupplementTaxes.codigo_multiple,
@@ -526,7 +526,7 @@ class PaymentComplementRepository:
                 duplicatedComplementTaxes = PaymentSupplementTaxes(
                     payment_supplement_tax_id=uuid7(),
                     payment_supplement_id=duplicatedPaymentSupplement.payment_supplement_id,
-                    cat_taxes_id=foundComplementTaxes.cat_taxes_id or None,
+                    cat_tax_id=foundComplementTaxes.cat_taxes_id or None,
                     base=foundComplementTaxes.base or None,
                     importe=foundComplementTaxes.importe or None,
                     codigo_multiple=foundComplementTaxes.codigo_multiple or None,
@@ -588,7 +588,7 @@ class PaymentComplementRepository:
                     foundDoctoRelTaxes = self.session_manager.session.query(
                         PaymentSupplementTaxes.payment_supplement_tax_id,
                         PaymentSupplementTaxes.payment_supplement_id,
-                        PaymentSupplementTaxes.cat_taxes_id,
+                        PaymentSupplementTaxes.cat_tax_id,
                         PaymentSupplementTaxes.base,
                         PaymentSupplementTaxes.importe,
                         PaymentSupplementTaxes.codigo_multiple,
@@ -603,7 +603,7 @@ class PaymentComplementRepository:
                     duplicatedDoctoRelTaxes = PaymentSupplementTaxes(
                         payment_supplement_tax_id=uuid7(),
                         payment_supplement_id=duplicatedPaymentSupplement.payment_supplement_id,
-                        cat_taxes_id=foundDoctoRelTaxes.cat_taxes_id or None,
+                        cat_tax_id=foundDoctoRelTaxes.cat_taxes_id or None,
                         base=foundDoctoRelTaxes.base or None,
                         importe=foundDoctoRelTaxes.importe or None,
                         codigo_multiple=foundDoctoRelTaxes.codigo_multiple or None,
@@ -1267,7 +1267,7 @@ class PaymentComplementRepository:
                 new_payment_supplement_complement_taxes = PaymentSupplementTaxes(
                     payment_supplement_tax_id=uuid7(),
                     payment_supplement_id=new_payment_supplement_id,
-                    cat_taxes_id=foundPayment.cat_tax_id or None,
+                    cat_tax_id=foundPayment.cat_tax_id or None,
                     created_by=created_by_email,
                     created_at= pendulum.now(TZ),
                     base=Decimal("0"),
@@ -1421,7 +1421,7 @@ class PaymentComplementRepository:
                     new_payment_supplement_doctorel_taxes = PaymentSupplementTaxes(
                         payment_supplement_tax_id=uuid7(),
                         payment_supplement_id=new_payment_supplement_id,
-                        cat_taxes_id=foundInvoice.iva_cat_taxes_id or None,
+                        cat_tax_id=foundInvoice.iva_cat_taxes_id or None,
                         created_by=created_by_email,
                         created_at= pendulum.now(TZ),
                         base=foundPaymentInvoice.amount_related,
@@ -1459,14 +1459,15 @@ class PaymentComplementRepository:
                     self.session_manager.session.add(new_payment_supplement_doctorel_taxes)
                     self.session_manager.session.flush()
                     self.session_manager.session.add(new_payment_supplement_docto_rel)
+                    self.session_manager.session.flush()
 
                     dict_docto_rel = new_payment_supplement_docto_rel.model_dump(mode="json")
                     dict_docto_rel["payment_supplement_docto_rel_taxes"] = new_payment_supplement_doctorel_taxes.model_dump(mode="json")
                     payment_supplement_complement_docto_rels.append(dict_docto_rel)
 
-                if len(payment_supplement_complement_docto_rels) == 0:
-                    logger.info(f"No valid invoices found for payment with id {payment_id}")
-                    continue
+                    if len(payment_supplement_complement_docto_rels) == 0:
+                        logger.info(f"No valid invoices found for payment with id {payment_id}")
+                        continue
 
                 self.session_manager.session.add(new_payment_supplement_complement_taxes)
                 self.session_manager.session.flush()
@@ -1477,8 +1478,8 @@ class PaymentComplementRepository:
                 dict_supplement_complement["payment_supplement_docto_rels"] = payment_supplement_complement_docto_rels
                 json_data["payment_supplement_complements"].append(dict_supplement_complement)
 
-            if len(json_data["payment_supplement_complements"]) == 0:
-                raise Exception("No valid payment supplement created created")
+                if len(json_data["payment_supplement_complements"]) == 0:
+                    raise Exception("No valid payment supplement created created")
 
             self.session_manager.session.add(new_payment_supplement_total_taxes)
             json_data["payment_supplement_total_taxes"] = new_payment_supplement_total_taxes.model_dump(mode="json")

@@ -82,7 +82,7 @@ DOMAIN_EVENTS = {
         }
     ],
     "billing-collect.create-payment-supplement.create.in": [
-        {"event": "billing-collect.create-payment-supplement.created.out", "data": {}}
+        {"event": "billing-collect.create-payment-supplement.created.out", "data": []}
     ],
 }
 
