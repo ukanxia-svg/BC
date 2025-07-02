@@ -1,5 +1,6 @@
 from application.actions.custom_action import register_action
 from domain.utils.replace_to_str import to_uuid, transform_result
+from domain.utils.data_sanitization_utils import deep_type_to_string
 from infrastructure.session_manager import SessionManager
 from uuid_extensions import uuid7
 import pendulum
@@ -7,8 +8,7 @@ from domain.repositories.electronic_postmark.electronic_postmark import (
     ElectronicPostmarkRepository,
 )
 from domain.utils.constants import SCHEMA_BILLING
-from infrastructure.no_sql_session import NoSQLSessionManager
-from domain.utils.constants import SCHEMA_BILLING
+from application.events_manager import DOMAIN_EVENTS
 from infrastructure.no_sql_session import NoSQLSessionManager
 from domain.utils.status_enums import Generico, Taxes
 from domain.utils.constants import CatRegimenfiscalSat, CatDocumentTypes, ErrorCode, Subsidiaries, TZ
@@ -22,6 +22,11 @@ from domain.repositories.catalogs.cat_tax_repository import CatTaxesRepository
 from domain.repositories.base_repository import BaseRepository
 from domain.utils.response_message import OkMessage
 from domain.repositories.companies.company import CompanyRepository
+from domain.repositories.catalogs.cat_countries import CatCountriesRepository
+from domain.repositories.catalogs.cat_cities import CatCitiesRepository
+from domain.repositories.catalogs.cat_neighborhoods import CatNighborhoodsRepository
+from domain.repositories.catalogs.cat_zips import CatZipsRepository
+from domain.repositories.catalogs.cat_states import CatStatesRepository
 from domain.entities.filter import FilterContract, FilterInvoicesBatch
 from domain.utils.batch_billing.build_invoice.normalize_builder_invoice import normalize_invoice_request_input
 from result import Err, Ok
@@ -33,47 +38,70 @@ def invoice_request_create(data, context):
         cat_repository = CatalogsRepository(session_manager=session_manager)
         postmark_repository = ElectronicPostmarkRepository(session_manager=session_manager)
         invoice_repo = InvoiceRequestRepository(session=session_manager.session)
-        invoice_repo = InvoiceRequestRepository(session=session_manager.session)
         repository = BaseRepository(model=None, session=session_manager.session)
         contract_repository = ContractRepository(session_manager=session_manager)
         company_repository = CompanyRepository(model=None, session=session_manager)
         cat_tax_repository = CatTaxesRepository(model=None, session=session_manager)
+        countries_repo = CatCountriesRepository(session_manager)
+        states_repo = CatStatesRepository(session_manager)
+        zips_repo = CatZipsRepository(session_manager)
+        cities_repo = CatCitiesRepository(session_manager)
+        neighborhood_repo = CatNighborhoodsRepository(session_manager)
 
         for request in data.get("invoice_request", []):
             for invoice in request.get("invoice", []):
                 customer_info = invoice.get("customer", [{}])[0]
-                
-                rfc = customer_info.get("rfc")
-                zip = customer_info.get("zip")
-                customer_name = customer_info.get("customer_name")
-                street = customer_info.get("street")
-                outdoor_number = customer_info.get("outdoor_number")
-                country = customer_info.get("country")
-                state = customer_info.get("estate")
-                city = customer_info.get("city")
-                neighborhood = customer_info.get("neighborhood")
+
+                rfc = customer_info.get("rfc", "").upper()
+                zip = customer_info.get("zip", "").upper()
+                customer_name = customer_info.get("customer_name", "").upper()
+                street = customer_info.get("street", "").upper()
+                outdoor_number = customer_info.get("outdoor_number", "").upper()
+                indoor_number = customer_info.get("indoor_number", "").upper()
+                country = customer_info.get("country", "").upper()
+                state = customer_info.get("estate", "").upper()
+                city = customer_info.get("city" "").upper()
+                neighborhood = customer_info.get("neigborhood", "").upper()
+                regimen_fiscal = customer_info.get("regimen_fiscal", "").upper()
                 
                 #Comprueba que exsista el cliente conforme a los criterios y trae todos sus datos
                 existing_customer = customer_repo.get_customers_complete_data_by_filters(
                     rfc, 
                     zip, 
-                    customer_name, 
-                    street, 
-                    outdoor_number, 
-                    country, 
-                    state, 
-                    city, 
-                    neighborhood
+                    customer_name
                 )
-
                 invoice_data_id = None
                 if not existing_customer:
-                    invoice_data_id = invoice_repo.save_invoice_request_to_db(request, invoice, customer_info, session_manager, context)
-                    raise ValueError (f"No se encontro cliente registrado")
+                    #Si no existe el cliente, manda a crear un nuevo cliente
+                    client_new = data_client_new(
+                        context, 
+                        rfc,
+                        zip,
+                        customer_name,
+                        country,
+                        state,
+                        street,
+                        city,
+                        outdoor_number,
+                        indoor_number,
+                        neighborhood,
+                        regimen_fiscal,
+                        countries_repo,
+                        states_repo,
+                        repository,
+                        zips_repo,
+                        cities_repo,
+                        neighborhood_repo
+                    )
+                    customer_data = client_new[0]
+                    customer_buld = build_data_customer(customer_data, customer_info)
+                    invoice_data_id = invoice_repo.save_invoice_request_to_db(request, invoice, customer_buld, session_manager)
+                    DOMAIN_EVENTS[context["event"]][2]["data"] = deep_type_to_string(client_new)
+                    continue
                 else:
-                    invoice_data_id = invoice_repo.save_invoice_request_to_db(request, invoice, existing_customer, session_manager, context)
+                    #guarda los datos del cliente existente
+                    invoice_data_id = invoice_repo.save_invoice_request_to_db(request, invoice, existing_customer, session_manager)
                     #trae todos los datos de la Base  de Datos
-                    invoice_complete = invoice_repo.get_full_invoice_request_data(invoice_data_id)
                     invoice_complete = invoice_repo.get_full_invoice_request_data(invoice_data_id)
                     if invoice_complete:
                         #reagrupa y acomoda los datos para crear el json y timbrado
@@ -104,6 +132,7 @@ def invoice_request_create(data, context):
                                 mongo_repo.save_json_into_mongo(enriched_invoice["data"])
         return Ok(OkMessage.SUCCESSFUL_OPERATION.value)
 
+@register_action("billing-collect.invoice-request.update.in")
 def invoice_request_update(data, context):
     with SessionManager() as session_manager:
         customer_repo = CustomerRepository(session_manager=session_manager)
@@ -114,59 +143,48 @@ def invoice_request_update(data, context):
         contract_repository = ContractRepository(session_manager=session_manager)
         company_repository = CompanyRepository(model=None, session=session_manager)
         cat_tax_repository = CatTaxesRepository(model=None, session=session_manager)
-        for customer in data.get("customer",[]):
-            invoice_data_id = customer.get("invoice_request_id")
-            
-            rfc = customer.get("rfc")
-            zip = customer.get("zip")
-            customer_name = customer.get("customer_name")
-            street = customer.get("street")
-            outdoor_number = customer.get("outdoor_number")
-            country = customer.get("country")
-            state = customer.get("estate")
-            city = customer.get("city")
-            neighborhood = customer.get("neighborhood")
 
-            existing_customer = customer_repo.get_customers_complete_data_by_filters(
-                rfc, 
-                zip, 
-                customer_name, 
-                street, 
-                outdoor_number, 
-                country, 
-                state, 
-                city, 
-                neighborhood
-            )
-            if not existing_customer:
-                raise ValueError(f"Cliente aun no registrado o no registrado correctamente")
+        customer_data = invoice_repo.verify_customer_id(data.get("customer_id"))
+
+        invoice_data_id = customer_data.invoice_request_id
+        rfc = customer_data.rfc
+        zip = customer_data.zip
+        customer_name = customer_data.customer_name
+
+        existing_customer = customer_repo.get_customers_complete_data_by_filters(
+            rfc, 
+            zip, 
+            customer_name
+        )
+        if not existing_customer:
+            raise ValueError(f"Cliente aun no registrado o no registrado correctamente")
+        else:
+            invoice_repo.update_invoice_request_with_customer(invoice_data_id, existing_customer)
+            invoice_complete = invoice_repo.get_full_invoice_request_data(invoice_data_id)
+            if invoice_complete:
+                regrouped_data = build_regrouped_data_from_db(
+                    invoice_complete.get("invoice", []),
+                    invoice_complete.get("customer", []),
+                    invoice_complete.get("details", []),
+                    invoice_complete.get("related_cfdis", []),
+                    cat_repository,
+                    postmark_repository,
+                    repository,
+                    contract_repository,
+                    company_repository,
+                    cat_tax_repository
+                )
+            enriched_invoice = normalize_invoice_request_input(regrouped_data, context, type_process= "02")
+            if isinstance(enriched_invoice, Err):
+                error_info = {
+                    "error": f"Error al construir la factura para el RFC {rfc}",
+                    "details": str(enriched_invoice.value)
+                }
+                raise ValueError(f"Error: {error_info}")
             else:
-                invoice_repo.update_invoice_request_with_customer(invoice_data_id, existing_customer)
-                invoice_complete = invoice_repo.get_full_invoice_request_data(invoice_data_id)
-                if invoice_complete:
-                    regrouped_data = build_regrouped_data_from_db(
-                            invoice_complete.get("invoice",[]),
-                            invoice_complete.get("customer",[]),
-                            invoice_complete.get("details",[]),
-                            invoice_complete.get("related_cfdis", []),
-                            cat_repository,
-                            postmark_repository,
-                            repository,
-                            contract_repository,
-                            company_repository,
-                            cat_tax_repository
-                        )
-                    enriched_invoice = normalize_invoice_request_input(regrouped_data, context, type_process= "02")
-                    if isinstance(enriched_invoice, Err):
-                        error_info = {
-                            "error": f"Error al construir la factura para el RFC {rfc}",
-                            "details": str(enriched_invoice.value)
-                        }
-                        raise ValueError(f"Error: {error_info}")
-                    else:
-                        with NoSQLSessionManager(SCHEMA_BILLING) as session:
-                            mongo_repo = MongoManger(session)
-                            mongo_repo.save_json_into_mongo(enriched_invoice["data"])   
+                with NoSQLSessionManager(SCHEMA_BILLING) as session:
+                    mongo_repo = MongoManger(session)
+                    mongo_repo.save_json_into_mongo(enriched_invoice["data"])
         return Ok(OkMessage.SUCCESSFUL_OPERATION.value)
 
 #Funcion que se encarga de reagrupar los datos de la BD para que lo pueda interpretar la build
@@ -360,3 +378,179 @@ def build_regrouped_data_from_db(
         ]
     }
     return regrouped_data
+
+def data_client_new(
+        context, 
+        rfc,
+        zip,
+        customer_name,
+        country,
+        state,
+        street,
+        outdoor_number,
+        indoor_number,
+        city,
+        neighborhood,
+        regimen_fiscal,
+        countries_repo,
+        states_repo,
+        repository,
+        zips_repo,
+        cities_repo,
+        neighborhood_repo
+        ):
+    data_result = []
+    date = pendulum.now(tz=TZ)
+    countries_data = countries_repo.get_cat_countries_invoice_request(country)
+    state_data = states_repo.get_cat_state_invoice_request(state)
+    regimenfiscal_data = repository.get_data_by_regimenfiscal(CatRegimenfiscalSat, regimen_fiscal)
+    zip_code_data = zips_repo.get_cat_zip_invoice_request(zip)
+    cities_data = cities_repo.get_city_invoice_request(city)
+    neighborhood_data = neighborhood_repo.get_cat_neighborhood_invoice_request(neighborhood)
+
+    customer = {
+        "customer_id": str(uuid7()),
+        "name": customer_name,
+        "short_name": "",
+        "long_name": customer_name,
+        "rfc": rfc,
+        "zip_code": zip,
+        "cat_customer_type_id": "0190603b-315b-7eb6-9072-0fcf1af323f4", #Revisar con Horacio que valor se va a usar
+        "cat_region_id": str(countries_data.cat_region_id),
+        "cat_country_id": str(countries_data.cat_country_id),
+        "cat_state_id": str(state_data.cat_state_id),
+        "cat_language_id": "",
+        "cat_customer_category_id": "01906035-1a3c-7659-8ae8-5dd4a1b2f4ac", #revisar con Horacio
+        "cat_inventory_type_id": "01906030-2287-7a0e-9d34-e063d79a0c0a", #revisar con Horacio
+        "cat_customer_classification_id": "01906048-5451-73ec-a11e-edd2491cbbeb", #revisar con Horacio
+        "customer_email_1": context["email"],
+        "customer_email_2": "",
+        "customer_phone_1": "",
+        "customer_phone_2": "",
+        "fundation_date": "",
+        "cat_cofepris_area_id": "",
+        "cofepris_permission_number": 0, 
+        "customer_parent_id": "",
+        "customer_special": 0,
+        "customer_diamond": 0,
+        "is_national": 1,
+        "cat_industry_id": "",
+        "cat_commercial_type_id": "null", #se envian vacios oi null
+        "cat_scope_type_id": "null", #se envian vacios oi null
+        "sales_name": customer_name, #campo "customer_name" de la solicitud
+        "tax_id": ""
+    }
+
+    shared_customer = {
+        "shared_customer_id": str(uuid7()),
+        "customer_id": customer["customer_id"],
+        "subsidiary_id": Subsidiaries.NACIONAL.value,
+        "reference_key": "",
+        "object_status_id": Generico.ACTIVO.value,
+        "corporative": 0
+    }
+
+    customer_names = {
+        "customer_name_id": str(uuid7()),
+        "customer_id": customer["customer_id"],
+        "name": customer_name,
+        "short_name": "",
+        "long_name": customer_name,
+        "rfc": rfc,
+        "subsidiary_id": Subsidiaries.NACIONAL.value,
+        "object_status_id": Generico.ACTIVO.value
+    }
+
+    regimes = {
+        "created_by": context["email"],
+        "updated_by": context["email"],
+        "created_at": date, 
+        "updated_at": date,
+        "name": customer_name,
+        "short_name": "",
+        "long_name": customer_name,
+        "cat_regimenfiscal_sat_id": str(regimenfiscal_data.cat_regimenfiscal_sat_id),
+        "regimenfiscal_sat": regimen_fiscal,
+        "object_status_id": str(regimenfiscal_data.object_status_id),
+        "external_id": ""
+    }
+
+    customer_names_preference = {
+        "customer_names_preference_id": str(uuid7()),
+        "customer_name_id": customer_names["customer_name_id"],
+        "customer_id": customer["customer_id"],
+        "subsidiary_id": Subsidiaries.NACIONAL.value 
+    }
+
+    customer_address = {
+        "customer_address_id": str(uuid7()),
+        "customer_name_id": customer_names["customer_name_id"],
+        "name": customer_name,
+        "street": street,
+        "numoutside": outdoor_number,
+        "numinside": indoor_number,
+        "subsidiary_id": Subsidiaries.NACIONAL.value,
+        "cat_zip_id": str(zip_code_data.cat_zip_id),
+        "cat_city_id": str(cities_data.cat_city_id),
+        "cat_state_id": str(state_data.cat_state_id),
+        "cat_country_id": str(countries_data.cat_country_id),
+        "cat_municipality_id": str(zip_code_data.cat_municipality_id),
+        "cat_neighborhood_id": str(neighborhood_data.cat_neighborhood_id),
+        "cat_region_id": str(countries_data.cat_region_id)
+    }
+
+    data_result.append ({
+        "customer": customer,
+        "contacts": [],
+        "customer_contacts": [],
+        "contact_documents_checklist": [],
+        "customer_accounts": [],
+        "shared_customer": shared_customer,
+        "customer_documents_checklist": [],
+        "customer_names": customer_names,
+        "regimes":[regimes],
+        "customer_names_preference": customer_names_preference,
+        "customer_address": customer_address,
+        "customer_hierarchy_subsidiary": "",
+        "legal_representative_customer": "",
+        "customer_document_csf": {},
+    })
+
+    if not data_result:
+        raise ValueError(f"Faltan datos para registrar un cliente nuevo")
+    return data_result
+
+def build_data_customer(customer_data, customer_info):
+    customer = customer_data["customer"]
+    customer_names = customer_data["customer_names"]
+    customer_address = customer_data["customer_address"]
+    result = {
+        "object_status_id": None,
+        "reference_key": customer_info["reference_key"] if "reference_key" in customer_info else "",
+        "name": customer["name"],
+        "customer_id": customer["customer_id"],
+        "short_name": customer_info["short_name"] if "short_name" in customer_info else "",
+        "cie_sap": customer_info["cie_sap"] if "cie_sap" in customer_info else None,
+        "customer_name_id": customer_names["customer_name_id"],
+        "customer_name": customer["name"],
+        "rfc": customer["rfc"],
+        "street": customer_address["street"],
+        "indoor_number": customer_info["indoor_number"] if "indoor_number" in customer_info else "",
+        "customer_address_id": customer_address["customer_address_id"],
+        "outdoor_number": customer_info["outdoor_number"],
+        "country": customer_info["country"],
+        "sat_key": customer_info["country_sat_key"] if "country_sat_key" in customer_info else "",
+        "state": customer_info["estate"],
+        "city": customer_info["city"],
+        "municipality": customer_info["municipality"] if "municipality" in customer_info else "",
+        "zip_code": customer["zip_code"],
+        "neighborhood": customer_info["neigborhood"],
+        "regimen_fiscal": customer_info["regimen_fiscal"],
+        "cat_regimenfiscal_sat_id": customer_names["cat_regimenfiscal_sat_id"] if "cat_regimenfiscal_sat_id" in customer_names else None,
+        "regimenfiscal_sat": customer_info["regimen_fiscal"],
+        "account_sap": customer_info["account_sap"] if "account_sap" in customer_info else "",
+        "associated_account": customer_info["associated_account"] if "associated_account" in customer_info else "",
+        "subsidiary_id": customer_names["subsidiary_id"],
+    }
+    return result
+

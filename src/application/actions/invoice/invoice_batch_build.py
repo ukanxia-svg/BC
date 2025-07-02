@@ -396,7 +396,7 @@ def invoice_batch_get_ids(data, context):
             for msg in normalice
             if ": " in msg and msg.split(": ")[0] == OkCode.INVOICE_SUCCESS.value
         ]
-
+        
         if not folios:
             return Ok("No se creo factura")
 

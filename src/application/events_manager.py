@@ -1,11 +1,15 @@
 DOMAIN_EVENTS = {
     "billing-collect.invoice.create.in": [
         {"event": "billing-collect.invoice.created.out", "data": ""},
-        {"event": "billing-collect.invoice.created", "data": ""}
+        {"event": "billing-collect.invoice.created", "data": ""},
+        
+    ],
+    "negotiation.customers.created":[
+        {"event": "billing-collect.invoice-request.update.in", "data": ""}
     ],
     "billing-collect.credit-note.create.in": [
         {"event": "billing-collect.credit-note.created.out", "data": ""},
-        "billing-collect.credit-note.created",
+        {"event": "billing-collect.credit-note.created", "data": ""},   
     ],
     "billing-collect.payment.create.in": [
         {"event": "billing-collect.payment.created.out", "data": []}
@@ -81,8 +85,8 @@ DOMAIN_EVENTS = {
     ],
     "billing-collect.invoice-request.create.in": [
         {"event": "billing-collect.invoice.created.out", "data": ""},
-        {"event": "billing-collect.invoice.created", "data": ""}
-    ],
-    
+        {"event": "billing-collect.invoice.created", "data": ""},
+        {"event": "negotiation.customers.create.in"}
+    ],  
 }
 

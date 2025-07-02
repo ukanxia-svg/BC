@@ -6,16 +6,19 @@ from sqlmodel import update
 import pendulum
 from domain.utils.constants import TZ
 from domain.entities.invoice.invoice_request import InvoiceRequestCustomer, InvoiceRequest, InvoiceRequestDetail, InvoiceRequestRelation
-import pendulum
-from domain.utils.constants import TZ
-from domain.entities.invoice.invoice_request import InvoiceRequestCustomer, InvoiceRequest, InvoiceRequestDetail, InvoiceRequestRelation
-
 class InvoiceRequestRepository:
     def __init__(self, session: Session):
         self.session = session
+
+    def verify_customer_id(self, customer_id):
+        customer_query = self.session.exec(
+            select(InvoiceRequestCustomer).where(InvoiceRequestCustomer.customer_id == customer_id)
+        ).first()
+        return customer_query
         
         
     def update_invoice_request_with_customer(self, invoice_request_id, customer: dict):
+        now = pendulum.now(TZ)
         customer_record = self.session.exec(
             select(InvoiceRequestCustomer).where(InvoiceRequestCustomer.invoice_request_id == invoice_request_id)
         ).first()
@@ -62,7 +65,7 @@ class InvoiceRequestRepository:
                 city=get_field("city"),
                 regimenfiscal_sat=get_field("regimenfiscal_sat"),
                 neighborhood=get_field("neighborhood"),
-                updated_at=datetime.utcnow()
+                updated_at=now
             )
         )
 
@@ -93,7 +96,7 @@ class InvoiceRequestRepository:
         }
 
     #Funcion que se encarga de Guardar la data en BD
-    def save_invoice_request_to_db(self, request, invoice, exist_customer,session_manager, context):
+    def save_invoice_request_to_db(self, request, invoice, exist_customer,session_manager):
         now = pendulum.now(TZ)
         invoice_request_id = str(uuid7())
         invoice_id = str(uuid7())
@@ -101,7 +104,7 @@ class InvoiceRequestRepository:
         invoice_request = InvoiceRequest(
             invoice_request_id=invoice_request_id,
             invoice_id=invoice_id,
-            request_id=context["request_id"],
+            request_id=request["request_id"],
             subsidiary=request.get("subsidiary"),
             date_request=request.get("date_request"),
             process_type=request.get("process_type", "00"),

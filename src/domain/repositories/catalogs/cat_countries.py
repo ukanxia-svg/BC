@@ -34,3 +34,10 @@ class CatCountriesRepository:
             self.session_manager.session.flush()
         else:
             raise Exception(f"Pais cat_country_id={country.cat_country_id} no encontrado")
+    
+    def get_cat_countries_invoice_request(self, country):
+        query = select(CatCountries).where(CatCountries.name == country)
+        result = self.session_manager.session.exec(query).first()
+        if not result:
+            raise ValueError(f"No se encontro ciudad que coincida")
+        return result
