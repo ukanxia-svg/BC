@@ -138,9 +138,9 @@ def get_supplements_for_cancelation_with_substitution(data, context):
 def create_payment_supplement(data, context):
     try:
         with SessionManager() as session_manager:
-            # flag = handle_flag(Features.FEATURE_FLAG_CREATE_PAYMENT_SUPPLEMENT.value)
-            # if not flag:
-            #     raise Exception("Feature flag for create_payment_supplement is disabled") 
+            flag = handle_flag(Features.FEATURE_FLAG_CREATE_PAYMENT_SUPPLEMENT.value)
+            if not flag:
+                raise Exception("Feature flag for create_payment_supplement is disabled") 
             repository = PaymentComplementRepository(session_manager)
             payments = data.get("payments", None)
             customer_id = data.get("customer_id", None)
@@ -160,12 +160,10 @@ def create_payment_supplement(data, context):
             result = repository.create_payment_supplement(payments, customer_id, subsidiary_id, company_id, context)
             if result.get("error") is not None:
                 raise Exception(result["error"])
-            
-            # PARA USAR EL EVENTO DE SALIDA DE QUE CREE
-            DOMAIN_EVENTS["billing-collect.create-payment-supplement.create.in"][0]["data"] = result
-            print(result)
-            # PARA USAR EL EVENTO DE SALIDA DE ERNESTO
-            # DOMAIN_EVENTS[context["event"]][1]["data"] = result
+            if(context["event"] != "billing-collect.create-payment-supplement.create.in"):
+                DOMAIN_EVENTS[context["event"]].append({"event": "billing-collect.create-payment-supplement.created.out", "data": result})
+            else:
+                DOMAIN_EVENTS[context["event"]][0]["data"] = result
         return Ok(result)
     except Exception as e:
         logger.error(

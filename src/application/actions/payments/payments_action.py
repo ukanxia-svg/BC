@@ -1225,8 +1225,9 @@ def create_relationship_payment_invoice(payload_data, context, session_manager):
                     relationship_payment_invoice.store_data()
 
                     #AQUI LA FUNCION PARA CREAR COMPLEMENTO 1 PAGO A 1 FACTURA
-                    create_payment_supplement(
-                        {
+
+
+                    data_pay =   {
                             "customer_id": payload_data.get("customer_id", None),
                             "company_id": payload_data.get("company_id", None),
                             "subsidiary_id": payload_data.get("subsidiary_id", None),
@@ -1236,8 +1237,10 @@ def create_relationship_payment_invoice(payload_data, context, session_manager):
                                     "invoices_ids": payload_data.get("invoices_list", []),
                                 }
                             ]
-                        },
-                        context
+                        }
+
+                    create_payment_supplement(
+                        data_pay,context
                     )
 
                     # DOMAIN_EVENTS[context["event"]][1]["data"] = json_data
