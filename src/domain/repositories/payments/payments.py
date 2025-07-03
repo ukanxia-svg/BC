@@ -1,5 +1,5 @@
 # from fastapi import Query
-from decimal import Decimal
+from decimal import Decimal, ROUND_DOWN, ROUND_HALF_UP
 from math import ceil
 from sqlmodel import alias, update
 from sqlalchemy.orm import aliased
@@ -8,6 +8,7 @@ from venv import logger
 from result import Ok, Err
 import uuid
 from sqlmodel import extract, or_, select, func, text, asc, desc, and_, update
+from sqlalchemy.orm import aliased
 from domain.entities.catalogs.cat_formapago_sat import CatFormaPagoSat
 from domain.entities.catalogs.cat_moneda_sat import CatMonedaSat
 from domain.entities.catalogs.cat_status import CatStatus
@@ -41,6 +42,7 @@ from domain.entities.payments.bank_deposit import BankDeposit
 from domain.entities.catalogs.cat_banking_institutions import CatBankingInstitution
 from domain.entities.payments.payment_bank_deposit import PaymentBankDeposit
 from domain.entities.catalogs.cat_concept_payment import ConceptPayment
+from domain.entities.catalogs.cat_metodopago_sat import CatMetodoPagoSat
 from datetime import datetime, time, timedelta
 from sqlalchemy import MetaData, Table, alias
 from domain.entities.filter import FilterPaymentInvoice

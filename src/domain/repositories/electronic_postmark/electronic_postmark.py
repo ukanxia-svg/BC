@@ -29,6 +29,7 @@ from domain.repositories.invoice.invoice_repository import (
 )
 from domain.entities.customers.shared_customers import SharedCustomers
 from domain.utils.constants import Subsidiaries
+from domain.repositories.payment_supplement.payment_supplement import PaymentComplementRepository
 
 logger = logging.getLogger(__name__)
 class ElectronicPostmarkRepository:
@@ -125,7 +126,11 @@ class ElectronicPostmarkRepository:
                         credit_note_fixed_repository.update_by_postmark(data)
                     
                     status_container["object_status_id"] = credit_note_repository.get_credit_note_status(result_dict["cfdi_id"])
-        
+            case DocumentTypes.COMPLEMENTO_DE_PAGO.value:
+                result = PaymentComplementRepository.update_payment_supplement_by_postmark(data.as_dict(), folio, user)
+                if result["error"]:
+                    raise Exception(result["error"])
+
     def get_postmarked_document(self, electronic_postmark_id):
         try:
             table = ElectronicPostmark

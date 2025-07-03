@@ -499,7 +499,7 @@ class  InvoiceRepository(BaseRepository):
                         "cat_invoicing_types", func.json_build_object(
                             "cat_invoice_type_id", InvoiceClassification.cat_invoice_type_id,
                             "name", CatInvoicingTypes.name,
-                            "short_name", CatInvoicingTypes.short_name,
+                            "short_name", CatInvoicingTypes.short_name, #short_name
                             "long_name", CatInvoicingTypes.long_name
                         ).label("cat_invoicing_types"),
                         "cat_invoice_subtypes", func.json_build_object(

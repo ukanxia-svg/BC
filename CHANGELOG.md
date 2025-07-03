@@ -1,3 +1,27 @@
+## 0.177.0 (2025-07-03)
+
+### Feat
+
+- update ds-protobus version to 4.130.0
+- enable feature flag for creating payment supplements and update event handling
+- create its own files for payment supplement functions
+- update payment supplement instances with multipac response
+- add the out event for payment supplement to multipac
+- create supplement event added
+- payment supplement services added
+- enhanced supplement paymetn module
+- adicion de eventos y servicios para sincronizar invoice
+- adicion de endpoints y actions de complemento de pago
+
+### Fix
+
+- remove commented-out payment supplement creation code and unused imports
+- **rep**: rep
+- correct handling for domain events to multipac
+- **ajuste-evento-de-dominio**: evento
+- reasigned amounts for supplement taxes
+- switched properties for payment supplement amounts
+
 ## 0.176.0 (2025-07-01)
 
 ### Feat
