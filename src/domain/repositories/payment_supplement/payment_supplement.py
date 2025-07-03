@@ -1361,13 +1361,13 @@ class PaymentComplementRepository:
                         raise Exception(f"Invoice with id {invoice_id} not found")
 
                     # VALIDACIONES DE LA FACTURA
-                    if str(foundInvoice.cat_metodopago_sat_id) != CatMetodoPagoSatIds.PPD.value:
-                        logger.info(f"Invoice with id {invoice_id} has a payment method different from PPD, skipping...")
-                        continue
+                    # if str(foundInvoice.cat_metodopago_sat_id) != CatMetodoPagoSatIds.PPD.value:
+                    #     logger.info(f"Invoice with id {invoice_id} has a payment method different from PPD, skipping...")
+                    #     continue
 
-                    if str(foundInvoice.object_status_id) not in invoice_valid_status:
-                        logger.info(f"Invoice with id {invoice_id} has a status different from PAGADA or PAGADA PARCIALMENTE, skipping...")
-                        continue
+                    # if str(foundInvoice.object_status_id) not in invoice_valid_status:
+                    #     logger.info(f"Invoice with id {invoice_id} has a status different from PAGADA or PAGADA PARCIALMENTE, skipping...")
+                    #     continue
 
                     foundPaymentInvoice = self.session_manager.session.query(
                         PaymentInvoice
