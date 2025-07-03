@@ -1225,20 +1225,20 @@ def create_relationship_payment_invoice(payload_data, context, session_manager):
                     relationship_payment_invoice.store_data()
 
                     #FUNCION PARA CREAR COMPLEMENTO 1 PAGO A 1 FACTURA
-                    create_payment_supplement(
-                        {
-                            "customer_id": payload_data.get("customer_id", None),
-                            "company_id": payload_data.get("company_id", None),
-                            "subsidiary_id": payload_data.get("subsidiary_id", None),
-                            "payments": [
-                                {
-                                    "payment_id": report_data_final.get("payment_id", None),
-                                    "invoices_ids": payload_data.get("invoices_list", []),
-                                }
-                            ]
-                        },
-                        context
-                    )
+                    # create_payment_supplement(
+                    #     {
+                    #         "customer_id": payload_data.get("customer_id", None),
+                    #         "company_id": payload_data.get("company_id", None),
+                    #         "subsidiary_id": payload_data.get("subsidiary_id", None),
+                    #         "payments": [
+                    #             {
+                    #                 "payment_id": report_data_final.get("payment_id", None),
+                    #                 "invoices_ids": payload_data.get("invoices_list", []),
+                    #             }
+                    #         ]
+                    #     },
+                    #     context
+                    # )
 
                     return Ok(
                         {
@@ -1735,7 +1735,7 @@ def create_relationship_payment_invoice(payload_data, context, session_manager):
                     relationship_payment_invoice.store_data()
 
                     #AQUI LA FUNCION PARA CREAR COMPLEMENTO 1 PAGO A N FACTURAS
-                    create_payment_supplement()
+                    # create_payment_supplement()
 
                     return Ok(
                         {
