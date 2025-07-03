@@ -69,42 +69,6 @@ from domain.utils.constants import SCHEMA_BILLING
 from domain.utils.query_builder import QueryBuilder, configure_query
 import pendulum
 import random
-from domain.entities.payments.payment_supplement import PaymentSupplement
-from domain.entities.payments.payment_supplement_data_banking import PaymentSupplementDataBanking
-from domain.entities.payments.payment_supplement_docto_rel import PaymentSupplementDoctoRel
-from domain.entities.payments.payment_supplement_fixed_data import PaymentSupplementFixedData
-from domain.entities.payments.payment_supplement_group import PaymentSupplementGroup
-from domain.entities.payments.payment_supplement_taxes import PaymentSupplementTaxes
-from domain.entities.payments.payment_supplement_total_taxes import PaymentSupplementTotalTaxes
-from domain.entities.payments.payment_supplement_complement import PaymentSupplementComplement
-from domain.utils.status_enums import PaymentSupplementStatus
-from domain.utils.constants import CatDocumentTypes
-from domain.entities.credit.credit import CfdisRelationship
-from domain.entities.catalogs.cat_series import CatSeries
-from domain.entities.companies.company import CompanyNames
-from domain.entities.customers.customer_names import CustomerNames
-from domain.entities.customers.customer_address import CustomerAddress
-from domain.entities.catalogs.cat_invoices_outer_id import CatInvoicesOuterId
-from domain.utils.constants import CatTaxesIds
-from application.events_manager import DOMAIN_EVENTS
-from domain.entities.multi_pac.xml_set import (XmlSet)
-from domain.utils.data_sanitization_utils import deep_type_to_string, sanatize_data
-from domain.utils.replace_to_str import replace_to_str
-from domain.entities.companies.company import CompanyNamesRegimen
-from domain.entities.catalogs.cat_regimenfiscal_sat import CatRegimenfiscalSat
-from domain.entities.customers.customer_names_preference import CustomerNamesPreferences
-from domain.entities.customers.customer_name_regimenfiscal import CustomerNameRegimenFiscal
-from domain.utils.constants import CatMetodoPagoSatIds
-
-def precise_round(value, *args, **kwargs):
-    if value is None:
-        raise ValueError("Value is None at precise_round")
-    decimal_value = Decimal(str(value))
-    third_decimal_digit = int((decimal_value * 1000) % 10)
-    if third_decimal_digit >= 5:
-        return Decimal(decimal_value.quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)) # 45.456 -> 45.46
-    else:
-        return Decimal(decimal_value.quantize(Decimal('0.01'), rounding=ROUND_DOWN)) # 45.454 -> 45.454
 
 class CatStatusNotFoundError(Exception):
     def __init__(self, status_name):
