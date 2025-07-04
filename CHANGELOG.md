@@ -1,3 +1,16 @@
+## 0.178.0 (2025-07-04)
+
+### Feat
+
+- administración de catalogos
+- forma de pago, método de pago, unidad de medida, tipo de factura y motivo de cancelación
+
+### Refactor
+
+- coma
+- coma
+- ds-protobus version
+
 ## 0.177.1 (2025-07-04)
 
 ### Fix
