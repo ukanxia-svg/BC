@@ -130,5 +130,5 @@ REPOSITORY_MAP = {
     "CatMetodoPagoSat": CatMetodoPagoRepository,
     "CatClaveunidadSat": CatClaveUnidadRepository,
     "CatMotivocancelacionSat": CatMotivoCancelacionRepository,
-    "CatInvoicingTypes": CatInvoiceTypeRepository,
+    "CatInvoicingTypes": CatInvoiceTypeRepository
 }
