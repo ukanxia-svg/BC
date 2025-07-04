@@ -138,9 +138,9 @@ def get_supplements_for_cancelation_with_substitution(data, context):
 def create_payment_supplement(data, context):
     try:
         with SessionManager() as session_manager:
-            # flag = handle_flag(Features.FEATURE_FLAG_CREATE_PAYMENT_SUPPLEMENT.value)
-            # if not flag:
-            #     raise Exception("Feature flag for create_payment_supplement is disabled") 
+            flag = handle_flag(Features.FEATURE_FLAG_CREATE_PAYMENT_SUPPLEMENT.value)
+            if not flag:
+                raise Exception("Feature flag for create_payment_supplement is disabled") 
             repository = PaymentComplementRepository(session_manager)
             payments = data.get("payments", None)
             customer_id = data.get("customer_id", None)
@@ -163,7 +163,6 @@ def create_payment_supplement(data, context):
             if context["event"] == "billing-collect.create-payment-supplement.create.in":
                 DOMAIN_EVENTS[context["event"]][0]["data"] = result
             else:
-                logger.info("CASO DE USO ERNESTO")
                 domain_events_includes_payment_supplement_event = False
                 index_of_event = -1
                 for i, event in enumerate(DOMAIN_EVENTS[context["event"]]):
