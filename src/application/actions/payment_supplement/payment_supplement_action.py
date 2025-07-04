@@ -160,7 +160,22 @@ def create_payment_supplement(data, context):
             result = repository.create_payment_supplement(payments, customer_id, subsidiary_id, company_id, context)
             if result.get("error") is not None:
                 raise Exception(result["error"])
-            DOMAIN_EVENTS[context["event"]].append({"event": "billing-collect.create-payment-supplement.created.out", "data": result})
+            if context["event"] == "billing-collect.create-payment-supplement.create.in":
+                DOMAIN_EVENTS[context["event"]][0]["data"] = result
+            else:
+                domain_events_includes_payment_supplement_event = False
+                index_of_event = -1
+                for i, event in enumerate(DOMAIN_EVENTS[context["event"]]):
+                    if event["event"] == "billing-collect.create-payment-supplement.created.out":
+                        domain_events_includes_payment_supplement_event = True
+                        index_of_event = i
+                        break
+                if domain_events_includes_payment_supplement_event:
+                    DOMAIN_EVENTS[context["event"]][index_of_event]["data"] = result
+                else:
+                    DOMAIN_EVENTS[context["event"]].append(
+                        {"event": "billing-collect.create-payment-supplement.created.out", "data": result}
+                    )
         return Ok(result)
     except Exception as e:
         logger.error(
