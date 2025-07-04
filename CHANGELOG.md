@@ -1,3 +1,11 @@
+## 0.177.1 (2025-07-04)
+
+### Fix
+
+- enable feature flag for creating payment supplements and clean up commented code
+- update payment supplement event handling logic
+- to make testing changes
+
 ## 0.177.0 (2025-07-03)
 
 ### Feat
