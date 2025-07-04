@@ -1,3 +1,9 @@
+## 0.178.1 (2025-07-04)
+
+### Fix
+
+- add payment supplement creation logic and improve logging for empty results
+
 ## 0.178.0 (2025-07-04)
 
 ### Feat
