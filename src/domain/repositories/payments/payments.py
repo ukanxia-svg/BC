@@ -200,19 +200,11 @@ class BankDepositRepository:
 
     def get_list_corporate_payments(self, filters, kwargs):
         try:
-            (
-                DEPURADO_object_status_id,
-                NO_ASOCIADO_object_status_id,
-                TOTALMENTE_TRANSFERIDO_object_status_id,
-                PARCIALMENTE_TRANSFERIDO_object_status_id,
-                SIN_APLICAR_object_status_id,
-                *_,
-            ) = self.get_object_status_ids()
 
             if filters.object_status_ids:
                 object_status_ids = filters.object_status_ids
             else:
-                object_status_ids = [SIN_APLICAR_object_status_id, NO_ASOCIADO_object_status_id]
+                object_status_ids = [PagosCopan.CREADO.value]
 
             query = (
                 select(
@@ -239,6 +231,7 @@ class BankDepositRepository:
                     BankDeposit.rfc_receptor,
                     BankDeposit.banco_ordenante,
                     BankDeposit.rfc_ordenante,
+                    BankDeposit.bank_deposit_id_origin,
                     CatMonedaSat.short_name.label("cat_moneda_sat_name"),
                     Company.society.label("company_name"),
                     CatBankingInstitution.short_name.label(
@@ -529,22 +522,25 @@ class BankDepositRepository:
     def payment_transfer(self, payments_to_update, kwargs):
         try:
             transferido = PagosCopan.TOTALMENTE_TRANSFERIDO.value
+            asociado_otra_estacion = PagosCopan.ASOCIADO_EN_OTRA_ESTACION.value
 
             payment_data = []
             bankDepositOut = []
+            paymentOut = []
 
             bank_deposit_origin_id = payments_to_update[0].get("id")
 
-            foundPayment = (
+            foundBankDeposit = (
                 self.session_manager.session.query(BankDeposit)
                 .filter(BankDeposit.bank_deposit_id == bank_deposit_origin_id)
                 .one_or_none()
             )
-            if foundPayment:
-                setattr(foundPayment, "updated_at", pendulum.now(TZ))
-                setattr(foundPayment, "updated_by", kwargs.get("email", ""))
+            foundPayment = None
+            if foundBankDeposit:
+                setattr(foundBankDeposit, "updated_at", pendulum.now(TZ))
+                setattr(foundBankDeposit, "updated_by", kwargs.get("email", ""))
                 setattr(
-                    foundPayment,
+                    foundBankDeposit,
                     "object_status_id",
                     transferido,
                 )
@@ -554,6 +550,25 @@ class BankDepositRepository:
                         "object_status_id": transferido,
                     }
                 )
+                foundPayment = (
+                    self.session_manager.session.query(Payment)
+                    .filter(Payment.bank_deposit_id == foundBankDeposit.bank_deposit_id)
+                    .one_or_none()
+                )
+                if foundPayment:
+                    setattr(foundPayment, "updated_at", pendulum.now(TZ))
+                    setattr(foundPayment, "updated_by", kwargs.get("email", ""))
+                    setattr(
+                        foundPayment,
+                        "object_status_id",
+                        asociado_otra_estacion,
+                    )
+                    paymentOut.append(
+                        {
+                            "payment_id": foundPayment.payment_id,
+                            "object_status_id": asociado_otra_estacion,
+                        }
+                    )
             else:
                 return {"error": f"Paymment with {bank_deposit_origin_id} not found"}
 
@@ -623,16 +638,17 @@ class BankDepositRepository:
                     "date_association": (
                         pendulum.now(TZ) if payment.get("customer_id") else None
                     ),
-                    "company_id_origin": foundPayment.company_id,
-                    "subsidiary_id_origin": foundPayment.subsidiary_id,
-                    "bank_deposit_id_origin": foundPayment.bank_deposit_id,
+                    "company_id_origin": foundBankDeposit.company_id,
+                    "subsidiary_id_origin": foundBankDeposit.subsidiary_id,
+                    "bank_deposit_id_origin": foundBankDeposit.bank_deposit_id,
                 }
 
                 payment_data.append(new_payment)
 
                 self.session_manager.session.commit()
             
-            self.session_manager.session.add(foundPayment)
+            self.session_manager.session.add(foundBankDeposit)
+            if foundPayment: self.session_manager.session.add(foundPayment)
 
             logger.info("Bank_deposit updated correctly and set array payment")
 
@@ -643,6 +659,9 @@ class BankDepositRepository:
 
     def get_associated_payments(self, id, kwargs):
         try:
+            object_bank = aliased(ObjectStatus)
+            cat_bank = aliased(CatStatus)
+
             query = (
                 self.session_manager.session.query(
                     BankDeposit.bank_deposit_id.label("id"),
@@ -662,6 +681,7 @@ class BankDepositRepository:
                     BankDeposit.exchange_type,
                     BankDeposit.customers_reference_key,
                     BankDeposit.object_status_id,
+                    cat_bank.name.label("bank_deposit_status"),
                     BankDeposit.operation_number,
                     BankDeposit.banco_emisor,
                     BankDeposit.rfc_emisor,
@@ -683,9 +703,10 @@ class BankDepositRepository:
                     Payment.cat_tax_id,
                     Payment.cat_concept_payment_id,
                     CatStatus.name.label("payment_status"),
-                    PaymentInvoice.payment_invoice_id.label("payment_applied"),
                 )
                 .join(Company, BankDeposit.company_id == Company.company_id)
+                .join(object_bank, BankDeposit.object_status_id == object_bank.object_status_id)
+                .join(cat_bank, object_bank.cat_status_id == cat_bank.cat_status_id)
                 .join(
                     CatMonedaSat,
                     BankDeposit.cat_moneda_sat_id == CatMonedaSat.cat_moneda_sat_id,
@@ -730,6 +751,8 @@ class BankDepositRepository:
             email = kwargs.get("email", "")
             new_origin_payment, *new_payments = payments
 
+            created_state = PagosCopan.CREADO.value
+
             new_total_amount = new_origin_payment.get("total_amount", 0)
 
             totally_transfered_payment = (
@@ -766,29 +789,47 @@ class BankDepositRepository:
                 )
             if new_total_amount == totally_transfered_payment.total_amount:
                 logger.info(
-                    f"request_id: {kwargs.get('request_id')} - Deleting bank_deposit copy origin with UUID: {deposit_id}"
+                    f"request_id: {kwargs.get('request_id')} - Revert to BK origin and Deleting bank_deposit copy origin with UUID: {deposit_id}"
                 )
-                sin_aplicar = PagosCopan.SIN_APLICAR.value
+                creado = PagosCopan.CREADO.value
                 bankDepositOut.append(
                     {"bank_deposit_id": deposit_id, "total_amount": "0"}
                 )
                 bankDepositOut.append(
                     {
                         "bank_deposit_id": new_origin_payment.get("id"),
-                        "object_status_id": sin_aplicar,
+                        "object_status_id": creado,
                     }
                 )
-                totally_transfered_payment.object_status_id = sin_aplicar
+                totally_transfered_payment.object_status_id = creado
                 totally_transfered_payment.updated_at = pendulum.now(TZ)
                 totally_transfered_payment.updated_by = email
                 self.session_manager.session.add(totally_transfered_payment)
+                payment_related_transfered = (
+                    self.session_manager.session.query(Payment)
+                    .filter(Payment.bank_deposit_id == new_origin_payment.get("id"))
+                    .one_or_none()
+                )
                 if payment_related:
                     self.session_manager.session.delete(original_origin_payment)
                     paymentsOut.append(
                         {"payment_id": payment_related.payment_id, "total_amount": "0"}
                     )
                     self.session_manager.session.delete(payment_related)
+                    paymentsOut.append(
+                        {
+                            "payment_id": payment_related_transfered.payment_id,
+                            "object_status_id": creado,
+                        }
+                    )
+                    payment_related_transfered.object_status_id = creado
+                    payment_related_transfered.updated_at = pendulum.now(TZ)
+                    payment_related_transfered.updated_by = email
+                    self.session_manager.session.add(payment_related_transfered)
             elif new_total_amount > 0 and original_origin_payment is None:
+                logger.info(
+                    f"request_id: {kwargs.get('request_id')} - new Amount to apply pending"
+                )
                 new_bank_deposit = totally_transfered_payment.dict()
 
                 new_bank_deposit["bank_deposit_id"] = uuid7()
@@ -823,16 +864,15 @@ class BankDepositRepository:
                 elif (
                     new_total_amount != original_origin_payment.total_amount.normalize()
                 ):
-                    new_state = PagosCopan.NO_ASOCIADO.value
                     original_origin_payment.total_amount = new_total_amount
                     original_origin_payment.updated_at = pendulum.now(TZ)
                     original_origin_payment.updated_by = email
-                    original_origin_payment.object_status_id = new_state
+                    original_origin_payment.object_status_id = created_state
                     bankDepositOut.append(
                         {
                             "bank_deposit_id": deposit_id,
                             "total_amount": str(new_total_amount),
-                            "object_status_id": new_state,
+                            "object_status_id": created_state,
                         }
                     )
                     self.session_manager.session.add(original_origin_payment)
@@ -843,13 +883,13 @@ class BankDepositRepository:
                         payment_related.balance = new_total_amount
                         payment_related.updated_at = pendulum.now(TZ)
                         payment_related.updated_by = email
-                        payment_related.object_status_id = PagosCopan.CREADO.value
+                        payment_related.object_status_id = created_state
                         paymentsOut.append(
                             {
                                 "payment_id": payment_related.payment_id,
                                 "total_amount": str(new_total_amount),
                                 "subtotal_amount": str(new_total_amount),
-                                "object_status_id": PagosCopan.CREADO.value,
+                                "object_status_id": created_state,
                             }
                         )
                         self.session_manager.session.add(payment_related)
@@ -892,7 +932,7 @@ class BankDepositRepository:
                         objectStatus = (
                             PagosCopan.ASOCIADO.value
                             if payment.get("customer_id", None)
-                            else PagosCopan.NO_ASOCIADO.value
+                            else created_state
                         )
                         setattr(foundBankDeposit, "updated_at", pendulum.now(TZ))
                         setattr(foundBankDeposit, "updated_by", email)
@@ -925,8 +965,14 @@ class BankDepositRepository:
                         )
                         self.session_manager.session.add(foundBankDeposit)
                         if foundPayment:
+                            objectStatusPayment = (
+                                PagosCopan.SIN_APLICAR.value
+                                if payment.get("customer_id", None)
+                                else created_state
+                            )
                             setattr(foundPayment, "updated_at", pendulum.now(TZ))
                             setattr(foundPayment, "updated_by", email)
+                            setattr(foundBankDeposit, "object_status_id", objectStatusPayment)
                             setattr(
                                 foundPayment,
                                 "total_amount",
@@ -957,6 +1003,11 @@ class BankDepositRepository:
                             )
                             setattr(
                                 foundPayment,
+                                "object_status_id",
+                                objectStatusPayment,
+                            )
+                            setattr(
+                                foundPayment,
                                 "cat_concept_payment_id",
                                 payment.get("cat_concept_payment_id", None),
                             )
@@ -972,6 +1023,7 @@ class BankDepositRepository:
                                 "cat_concept_payment_id": str(
                                     payment.get("cat_concept_payment_id", "")
                                 ),
+                                "object_status_id": objectStatusPayment,
                             }
                             if payment.get("customer_id", None):
                                 cat_tax_id = payment.get(

@@ -3901,7 +3901,7 @@ def build_payment_data(context, bank_deposit):
                 if bank_deposit_date:
                     utc_time = datetime.fromisoformat(bank_deposit_date)
                     local_time = utc_time.astimezone(ZoneInfo("America/Mexico_City"))
-                    payment_date = local_time.strftime("%Y-%m-%dT%H:%M:%S.%f%z")[:-2]
+                    payment_date = local_time.strftime("%Y-%m-%dT%H:%M:%S.%f%z")
 
                 total = Decimal(data.get("total_amount"))
                 subtotal_amount = total
@@ -3919,7 +3919,7 @@ def build_payment_data(context, bank_deposit):
                 data["subtotal_amount"] = subtotal_amount
                 data["tax_amount"] = tax_amount
                 data["balance"] = round(total, 2)
-                data["payment_date"] = bank_deposit_date
+                data["payment_date"] = payment_date
                 data["exchange_type"] = "1"
                 data["description"] = data.get("concept", "")
                 data["created_by"] = context.get("email", "")
@@ -3932,18 +3932,23 @@ def build_payment_data(context, bank_deposit):
 
                 data_bank_deposit.bank_deposit_date = data.get("payment_date")
                 data_bank_deposit.bank_deposit_date = datetime.strptime(
-                    (payment_date + "00"), "%Y-%m-%dT%H:%M:%S.%f%z"
+                    (payment_date), "%Y-%m-%dT%H:%M:%S.%f%z"
                 )
                 data_bank_deposit.object_status_id = (
                     Pagos.ASOCIADO_COPAN.value
                     if data.get("customer_id") is not None
-                    else PagosCopan.NO_ASOCIADO.value
+                    else PagosCopan.CREADO.value
                 )
 
                 payment_fields = Payment.__fields__.keys()
                 filtered_data = {k: v for k, v in data.items() if k in payment_fields}
                 data_payment = Payment(**filtered_data)
                 data_payment.object_status_id = Pagos.CREADO_COPAN.value
+                data_payment.object_status_id = (
+                    Pagos.SIN_APLICAR_COPAN.value
+                    if data.get("customer_id") is not None
+                    else PagosCopan.CREADO.value
+                )
 
                 bank_deposit_repository = BankDepositRepository(session_manager)
 
