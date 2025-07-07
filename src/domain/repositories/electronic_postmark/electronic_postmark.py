@@ -9,7 +9,6 @@ from uuid_extensions import uuid7
 from domain.utils.status_enums import Generico, StatusClient
 from domain.entities.invoice.electronic_postmark import ElectronicPostmark
 from domain.entities.credit.credit import CreditNote, CreditNoteFixedData
-from domain.strategies.credit_note_strategy import CreditNoteStrategy
 from domain.utils.constants import TZ, ErrorCode, OperationType
 from domain.utils.data_sanitization_utils import deep_type_to_string
 from domain.utils.query_builder import QueryBuilder, apply_strategies

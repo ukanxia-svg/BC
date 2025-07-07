@@ -44,9 +44,14 @@ from domain.entities.catalogs.cat_invoice_operation_class import (
 from domain.entities.catalogs.cat_series import CatSeries
 from domain.entities.invoice.subsidiary_invoice_types import SubsidiaryInvoiceTypes
 from domain.repositories.GeneralRepository.GeneralRepository import GeneralRepository
+from domain.repositories.catalogs.cat_claveunidad_sat_repository import CatClaveUnidadRepository
+from domain.repositories.catalogs.cat_formapago_sat_repository import CatFormaPagoFilterRepository
 from domain.repositories.catalogs.cat_invoice_subcategories_repository import (
     CatInvoiceSubTypesRepository,
 )
+from domain.repositories.catalogs.cat_invoicetype_repository import CatInvoiceTypeRepository
+from domain.repositories.catalogs.cat_metodopago_sat_repository import CatMetodoPagoRepository
+from domain.repositories.catalogs.cat_motivocancelacion_repository import CatMotivoCancelacionRepository
 from domain.repositories.catalogs.cat_regimenfiscal_sat_repository import (
     CatRegimenFiscalSatRepository,
 )
@@ -120,5 +125,10 @@ REPOSITORY_MAP = {
     "ElectronicPostmark": ElectronicPostmarkRepository,
     "CatInvoicesOuterId": CatInvoicesOuterIdRepository,
     "Subsidiary": SubsidiaryRepository,
-    "GeneralRepository": GeneralRepository
+    "GeneralRepository": GeneralRepository,
+    "CatFormaPagoSat": CatFormaPagoFilterRepository,
+    "CatMetodoPagoSat": CatMetodoPagoRepository,
+    "CatClaveunidadSat": CatClaveUnidadRepository,
+    "CatMotivocancelacionSat": CatMotivoCancelacionRepository,
+    "CatInvoicingTypes": CatInvoiceTypeRepository,
 }

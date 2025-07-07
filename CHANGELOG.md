@@ -1,3 +1,30 @@
+## 0.178.1 (2025-07-04)
+
+### Fix
+
+- add payment supplement creation logic and improve logging for empty results
+
+## 0.178.0 (2025-07-04)
+
+### Feat
+
+- administración de catalogos
+- forma de pago, método de pago, unidad de medida, tipo de factura y motivo de cancelación
+
+### Refactor
+
+- coma
+- coma
+- ds-protobus version
+
+## 0.177.1 (2025-07-04)
+
+### Fix
+
+- enable feature flag for creating payment supplements and clean up commented code
+- update payment supplement event handling logic
+- to make testing changes
+
 ## 0.177.0 (2025-07-03)
 
 ### Feat

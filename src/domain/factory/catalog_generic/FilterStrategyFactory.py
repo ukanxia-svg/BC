@@ -1,6 +1,6 @@
 from domain.strategies.catalog_generic.catalog_generic_strategy import (
     CatClaveunidadSatFilterStrategy, CatInvoiceOperationClassFilterStrategy,
-    CatInvoiceSubTypesFilterStrategy, CatInvoicingTypesFilterStrategy,
+    CatInvoiceSubTypesFilterStrategy, CatInvoicingTypesFilterStrategy, CatMetodoPagoSatFilterStrategy, CatMotivoCancelacionFilterStrategy,
     CatUsoCfdiSatFilterStrategy, GeneralStatusFilterStrategy,
     SubsidiaryTaxesFilterStrategy, CatFormaPagoSatFilterStrategy
 )
@@ -23,6 +23,10 @@ class FilterStrategyFactory:
             return CatUsoCfdiSatFilterStrategy()
         if 'CatFormaPagoSat' in model_class_name:
             return CatFormaPagoSatFilterStrategy()
+        if 'CatMetodoPagoSat' in model_class_name:
+            return CatMetodoPagoSatFilterStrategy()
+        if 'CatMotivocancelacionSat' in model_class_name:
+            return CatMotivoCancelacionFilterStrategy()
         
         return GeneralStatusFilterStrategy()
 

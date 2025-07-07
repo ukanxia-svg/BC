@@ -1465,9 +1465,9 @@ class PaymentComplementRepository:
                     dict_docto_rel["payment_supplement_docto_rel_taxes"] = new_payment_supplement_doctorel_taxes.model_dump(mode="json")
                     payment_supplement_complement_docto_rels.append(dict_docto_rel)
 
-                    if len(payment_supplement_complement_docto_rels) == 0:
-                        logger.info(f"No valid invoices found for payment with id {payment_id}")
-                        continue
+                if len(payment_supplement_complement_docto_rels) == 0:
+                    logger.info(f"No valid invoices found for payment with id {payment_id}")
+                    continue
 
                 self.session_manager.session.add(new_payment_supplement_complement_taxes)
                 self.session_manager.session.flush()
@@ -1478,8 +1478,8 @@ class PaymentComplementRepository:
                 dict_supplement_complement["payment_supplement_docto_rels"] = payment_supplement_complement_docto_rels
                 json_data["payment_supplement_complements"].append(dict_supplement_complement)
 
-                if len(json_data["payment_supplement_complements"]) == 0:
-                    raise Exception("No valid payment supplement created created")
+            if len(json_data["payment_supplement_complements"]) == 0:
+                raise Exception("No valid payment supplements created")
 
             self.session_manager.session.add(new_payment_supplement_total_taxes)
             json_data["payment_supplement_total_taxes"] = new_payment_supplement_total_taxes.model_dump(mode="json")

@@ -197,7 +197,7 @@ def search_entities(data, context):
     try:
         session = context["session"]
         repository = context["repository_class"](context["model_class"], session)
-        search_query = data.get("data", {}).get("name", "")
+        search_query = data.get("data", {}).get("name", "") or data
         return Ok(repository.perform_search(search_query))
 
     except Exception as e:
