@@ -155,6 +155,7 @@ class DocumentTypes(Enum):
     NOTA_CREDITO = "019051c3-b390-7c16-b831-b7bd3c09d360"
     RECIBO = "019051c3-b390-706d-a25f-29a45cca9203"
     PAGO = "019051c3-b390-7982-b6e0-2707a9a42fc1"
+    COMPLEMENTO_DE_PAGO = "019051c3-b390-7faf-a84d-78e713820ded"
 
     def __new__(cls, id):
         obj = object.__new__(cls)
@@ -282,6 +283,26 @@ class StatusContracts(Enum):
 @unique
 class Usocfdi(Enum):
     SIN_EFECTOS_FISCALES = ("01905be0-bdf1-76f1-87dc-07ff4d8ab268", "SIN_EFECTOS_FISCALES")
+
+    def __new__(cls, id, descripcion):
+        obj = object.__new__(cls)
+        obj._value_ = id
+        obj.descripcion = descripcion
+        return obj
+
+@unique
+class PaymentSupplementStatus(Enum):
+    PENDIENTE_DE_TIMBRAR = ("01905186-4fee-7a3e-96bc-338b66096ad9", "PENDIENTE DE TIMBRAR")
+    CANCELADO = ("01905186-4fee-7880-b092-aea66e0ff4ad", "CANCELADO")
+    TIMBRADO = ("01905186-4fee-7060-b51d-28e074b97142", "TIMBRADO")
+    AGRP_CANCELACION = ("01905186-4ff0-7b8b-8b8c-6a14cf0fd390", "AGRP CANCELACION")
+    ERROR = ("01905186-a602-7f9e-bec8-b234bc4d0e64", "ERROR")
+    CREADO = ("01905186-a602-7fd8-a83d-b42739a122bd", "CREADO")
+    AGRUPADO = ("01905186-a603-7d07-9f0c-834419caf553", "AGRUPADO")
+    DESASOCIADO = ("01905186-a604-7612-a5bf-8f757d8a65d2", "DESASOCIADO")
+    EN_SUSTITUCION = ("01905186-a604-7219-a0ca-d46ede752daa", "EN SUSTITUCION")
+    ENV_CANCELACION = ("01905186-a604-7fef-b610-f95eeff7c61e", "ENV CANCELACION")
+    ENVIADO = ("01905186-a604-7b05-85f3-0150f6f750dc", "ENVIADO")
 
     def __new__(cls, id, descripcion):
         obj = object.__new__(cls)

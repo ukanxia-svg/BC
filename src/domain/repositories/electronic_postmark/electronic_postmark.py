@@ -9,7 +9,6 @@ from uuid_extensions import uuid7
 from domain.utils.status_enums import Generico, StatusClient
 from domain.entities.invoice.electronic_postmark import ElectronicPostmark
 from domain.entities.credit.credit import CreditNote, CreditNoteFixedData
-from domain.strategies.credit_note_strategy import CreditNoteStrategy
 from domain.utils.constants import TZ, ErrorCode, OperationType
 from domain.utils.data_sanitization_utils import deep_type_to_string
 from domain.utils.query_builder import QueryBuilder, apply_strategies
@@ -30,6 +29,7 @@ from domain.repositories.invoice.invoice_repository import (
 )
 from domain.entities.customers.shared_customers import SharedCustomers
 from domain.utils.constants import Subsidiaries
+from domain.repositories.payment_supplement.payment_supplement import PaymentComplementRepository
 
 logger = logging.getLogger(__name__)
 class ElectronicPostmarkRepository:
@@ -126,7 +126,11 @@ class ElectronicPostmarkRepository:
                         credit_note_fixed_repository.update_by_postmark(data)
                     
                     status_container["object_status_id"] = credit_note_repository.get_credit_note_status(result_dict["cfdi_id"])
-        
+            case DocumentTypes.COMPLEMENTO_DE_PAGO.value:
+                result = PaymentComplementRepository.update_payment_supplement_by_postmark(data.as_dict(), folio, user)
+                if result["error"]:
+                    raise Exception(result["error"])
+
     def get_postmarked_document(self, electronic_postmark_id):
         try:
             table = ElectronicPostmark

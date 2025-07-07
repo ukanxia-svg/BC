@@ -3,7 +3,7 @@ import logging
 import random
 import uuid
 from datetime import datetime, time, timedelta, timezone
-from decimal import Decimal
+from decimal import Decimal, ROUND_DOWN, ROUND_HALF_UP
 from math import ceil
 from typing import List
 from venv import logger
@@ -20,6 +20,7 @@ from domain.entities.catalogs.cat_banking_institutions import \
     CatBankingInstitution
 from domain.entities.catalogs.cat_concept_payment import ConceptPayment
 from domain.entities.catalogs.cat_conversion_type import cat_conversion_type
+from sqlalchemy.orm import aliased
 from domain.entities.catalogs.cat_formapago_sat import CatFormaPagoSat
 from domain.entities.catalogs.cat_moneda_sat import CatMonedaSat
 from domain.entities.catalogs.cat_object import CatObjects
@@ -46,6 +47,7 @@ from domain.entities.payments.bank_deposit import BankDeposit
 from domain.entities.payments.payment_bank_deposit import PaymentBankDeposit
 from domain.entities.payments.payment_identified import IdentifiedPayments
 from domain.entities.payments.payments import Payment
+from domain.entities.catalogs.cat_metodopago_sat import CatMetodoPagoSat
 from domain.entities.promissory_note.invoice_promissory_note import \
     InvoicePromissoryNote
 from domain.entities.promissory_note.promissory_notes import PromissoryNote

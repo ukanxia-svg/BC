@@ -14,7 +14,9 @@ DOMAIN_EVENTS = {
         {
             "event": "billing-collect.relationship-payment-invoice.created.out",
             "data": [],
-        }
+        },
+        {"event": "billing-collect.create-payment-supplement.created.out", "data": {}}
+        
     ],
     "billing-collect.payment-customer.add.in": [
         "billing-collect.payment-customer.added.out"
@@ -82,6 +84,10 @@ DOMAIN_EVENTS = {
     
     "billing-collect.payment-record.create.in": [
         {"event": "billing-collect.payment-record.created", "data": {}}
+    ],
+    
+    "billing-collect.create-payment-supplement.create.in": [
+        {"event": "billing-collect.create-payment-supplement.created.out", "data": []}
     ],
     "billing-collect.split-payment.create.in": [
         {"event": "billing-collect.payment.created.out", "data": []}

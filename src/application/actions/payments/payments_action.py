@@ -64,6 +64,9 @@ from domain.utils.validations_requests import (
     parse_request_payment_invoice_list)
 from infrastructure.session_manager import SessionManager
 from infrastructure.session_transaction import session_transaction
+from domain.utils.validatium.src.handle_flag import handle_flag
+from domain.utils.constants import Features
+from application.actions.payment_supplement.payment_supplement_action import create_payment_supplement
 
 logger = logging.getLogger(__name__)
 
@@ -1278,6 +1281,21 @@ def create_relationship_payment_invoice(payload_data, context, session_manager):
                     DOMAIN_EVENTS[context["event"]] = domain_events
 
                     relationship_payment_invoice.store_data()
+
+                    create_payment_supplement(
+                        {
+                            "customer_id": payload_data.get("customer_id", None),
+                            "company_id": payload_data.get("company_id", None),
+                            "subsidiary_id": payload_data.get("subsidiary_id", None),
+                            "payments": [
+                                {
+                                    "payment_id": report_data_final.get("payment_id", None),
+                                    "invoices_ids": payload_data.get("invoices_list", []),
+                                }
+                            ]
+                        },
+                        context
+                    )
 
                     return Ok(
                         {
