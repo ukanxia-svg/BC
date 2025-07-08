@@ -145,7 +145,6 @@ def invoice_request_update(data, context):
         cat_tax_repository = CatTaxesRepository(model=None, session=session_manager)
 
         customer_data = invoice_repo.verify_customer_id(data.get("customer_id"))
-
         invoice_data_id = customer_data.invoice_request_id
         rfc = customer_data.rfc
         zip = customer_data.zip
