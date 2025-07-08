@@ -849,7 +849,7 @@ def create_data_set_send(
         print("------------------------")
         logger.info(f"{xml_data}")
         print("------------------------")
-        print(f"header_set: {header_set}")
+
         DOMAIN_EVENTS[context["event"]][0]["data"] = xml_set.model_dump()
 
         if IS_PYTEST:
