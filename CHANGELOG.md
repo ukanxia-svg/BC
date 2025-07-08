@@ -1,3 +1,14 @@
+## 0.179.0 (2025-07-08)
+
+### Feat
+
+- integracion de pagos batch con evento propio
+
+### Fix
+
+- actuallizacion ds protobus 5.2.0
+- Pagos batch: Correccion de rollback en caso de errores de aplicacion de pagos
+
 ## 0.178.2 (2025-07-07)
 
 ### Fix
