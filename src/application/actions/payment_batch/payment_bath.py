@@ -361,7 +361,7 @@ def payment_batch_application(data, context, tools):
             else: 
                 found_folios = [inv.formatted_folio for inv in invoices ]
                 expected_folios = [inv['formatted_folio'] for inv in data['payment_invoice']]
-                not_found_invoices_set = expected_folios - found_folios
+                not_found_invoices_set = set(expected_folios) - set(found_folios)
                 return Err(str([build_error_group(
                     ErrorMessage.INVOICE_NO_FOUND.value,
                     'invoice.formatted_folio',
@@ -407,7 +407,7 @@ def payment_batch_application(data, context, tools):
                 new_payment["serial_number"] = data["payment"]["serial_number"]
                 new_payment["total_amount"] = data["payment"]["amount"]
                 new_payment["reference_bankfeed"] = data["payment"]["reference"]
-                new_payment["financial_expense"] = data["payment"].get("financial_expense", "")
+                new_payment["financial_expense"] = data["payment"].get("financial_expense", "0")
                 new_payment["subsidiary_id"] = invoices[0][0].subsidiary_id
                 new_payment["cat_tax_id"] = invoices[0][0].iva_cat_taxes_id
 
@@ -423,22 +423,6 @@ def payment_batch_application(data, context, tools):
                 }                                  
                 new_data = fill_data_relationship(session_manager, data_fill)
 
-                domain_event = {
-                    "event": "billing-collect.payment.created.out",
-                    "data": {
-                        "payment": [fill_domain_payment(_payment)],
-                        "bank_deposit": fill_domain_bank_deposit(_bank_deposit)
-                    },
-                }                     
-                new_request_id = uuid7()
-                logger.debug(f"# Nuevo Request ID para pago Manual: {new_request_id}")
-                message_handler = tools["message_handler"]
-                new_context = {"event":"billing-collect.payment.created.out",
-                              "request_id": str(new_request_id)}
-                '''Parámetros  set_domain_events_in_kafka: request_id, message_api, domain_event, context '''
-                message_handler.set_domain_events_in_kafka(new_request_id, None,  domain_event, new_context)
-        
-        time.sleep(5)            
         try:
             logger.info(f"# Aplicacion de pago {new_data}")
             session_manager = SessionManager()
@@ -469,7 +453,13 @@ def payment_batch_application(data, context, tools):
                         [data['payment']['reference'], result.err_value]
                     )]))
             else:
-                
+                DOMAIN_EVENTS[context['event']] = [
+                    {
+                        "event": "billing-collect.payment-batch-application.create.out",
+                        "data": {
+                            "bank_deposit_id": str(bank_deposit_id)
+                        }
+                    }]
                 return Ok({"message": OkMessage.SUCCESSFUL_OPERATION.value})
 
         except Exception as e:
@@ -563,7 +553,7 @@ def apply_partial_payments (data, partials_data, context, tools):
                 "payment_date": datetime.strptime(data["payment"]["payment_date"], '%d/%m/%Y').date(),
                 "total_amount": Decimal(data["payment"]["amount"]),
                 "balance": Decimal(data["payment"]["amount"]),
-                "financial_expense": Decimal(data["payment"].get("financial_expense", '0')),
+                "financial_expense": data["payment"].get("financial_expense", '0'),
                 "description": data["payment"].get("description", ""),
                 "bank_account": data["payment"]["bank_account"],
                 "bank_link": data["payment"]["bank_link"],
@@ -628,8 +618,6 @@ def apply_partial_payments (data, partials_data, context, tools):
                     "is_partial": True,
                     }, session_manager)
                 
-                session_manager.session.commit()
-                
                 data_fill = {
                         "payments": payment,
                         "invoices": invoices,
@@ -639,22 +627,6 @@ def apply_partial_payments (data, partials_data, context, tools):
                 }                                  
                 new_data = fill_data_relationship(session_manager, data_fill)
                 new_payment_invoice_filled_data.append(new_data)
-
-                domain_event = {
-                    "event": "billing-collect.payment.created.out",
-                    "data": {
-                        "payment": [fill_domain_payment(payment)],
-                        "bank_deposit": fill_domain_bank_deposit(bank_deposit)
-                    },
-                }             
-
-                new_request_id = uuid7()
-                logger.debug(f"# Nuevo Request ID para pago Manual: {new_request_id}")
-                message_handler = tools["message_handler"]
-                new_context = {"event":"billing-collect.payment.created.out",
-                              "request_id": str(new_request_id)}
-                '''Parámetros  set_domain_events_in_kafka: request_id, message_api, domain_event, context '''
-                message_handler.set_domain_events_in_kafka(new_request_id, None,  domain_event, new_context)
                 
         try:
             if not new_payment_invoice_filled_data:
@@ -728,7 +700,12 @@ def apply_partial_payments (data, partials_data, context, tools):
                         session_manager.session.rollback()
                         raise
                 else:
-                    
+                    DOMAIN_EVENTS[context['event']] = {
+                        "event": "billing-collect.payment-batch-application.create.out",
+                        "data": {
+                            "bank_deposit_id": str(bank_deposit_id)
+                        },
+                    }
                     logger.info("# Todas las parcialidades se aplicaron correctamente")
                     return Ok({"message": OkMessage.SUCCESSFUL_OPERATION.value})
 
