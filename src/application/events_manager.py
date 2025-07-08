@@ -8,7 +8,7 @@ DOMAIN_EVENTS = {
     ],
     "billing-collect.credit-note.create.in": [
         {"event": "billing-collect.credit-note.created.out", "data": ""},
-        {"event": "billing-collect.credit-note.created", "data": ""},   
+        "billing-collect.credit-note.created",
     ],
     "billing-collect.payment.create.in": [
         {"event": "billing-collect.payment.created.out", "data": []}
