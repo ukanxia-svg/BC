@@ -1,3 +1,40 @@
+## 0.179.0 (2025-07-08)
+
+### Feat
+
+- integracion de pagos batch con evento propio
+
+### Fix
+
+- actuallizacion ds protobus 5.2.0
+- Pagos batch: Correccion de rollback en caso de errores de aplicacion de pagos
+
+## 0.178.2 (2025-07-07)
+
+### Fix
+
+- cambios de pago corporativo
+- cambios de pago corporativo
+- cambios de pago corporativo
+- agregar condicion a bank deposit
+- cambio en transferencias
+- quitar validacion cat_fomrapago
+- agregar estado no asociado a busqueda
+- validar bank_deposit origen
+- correccion obtner bank_deposit
+- Validaciones al editar pago
+- nueva transferencia con evento de salida
+- nueva transferencia con evento de salida
+- Edit y debug bank deposit con evento de salida
+- se crea pago en evnto bank-deposit.update.in
+- dividir pago completo
+- Correcciones en transferencia de pagos
+- agregar eventos de salida a pago corporativo
+- correccion al dividir pago
+- Enviar datos de bank deposit para crear payment
+- se agrega flujo para crear pago
+- quitar evento repetido
+
 ## 0.178.1 (2025-07-04)
 
 ### Fix

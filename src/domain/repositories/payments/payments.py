@@ -2405,6 +2405,14 @@ class RelationshipPaymentInvoiceRepository:
             return result
         except Exception as e:
             raise Exception(f"{e}")
+    
+    def get_all_relationships_payment_id(self, payment_id=None):
+        try:
+            query = select(PaymentInvoice).where(PaymentInvoice.payment_id == payment_id)
+            return self.session.exec(query).all()
+        except Exception as e:
+            raise Exception(f"{e}")
+
 
     def store_data(self):
         self.session.commit()

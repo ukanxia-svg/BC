@@ -16,13 +16,14 @@ from domain.entities.catalogs.cat_formapago_sat import CatFormaPagoSat
 from domain.entities.catalogs.cat_moneda_sat import CatMonedaSat
 from domain.entities.companies.company import Company
 from domain.entities.filter import FilterBilling
+from domain.entities.models import PaymentInvoice
 from domain.entities.payments.bank_deposit import BankDeposit
 from domain.entities.payments.payments import Payment
 from domain.repositories.base_repository import BaseRepository
 from domain.repositories.companies.company import CompanyRepository
 from domain.repositories.customer.customers import CustomerRepository
 from domain.repositories.invoice.invoice_repository import InvoiceBalanceRepository
-from domain.repositories.payments.payments import BankDepositRepository, CatTaxesRepository, PaymentRepository
+from domain.repositories.payments.payments import BankDepositRepository, CatTaxesRepository, PaymentRepository, RelationshipPaymentInvoiceRepository
 from domain.utils.constants import TZ, Subsidiaries
 from domain.utils.response_message import ErrorMessage, OkMessage
 from domain.utils.status_enums import PagosCopan
@@ -122,7 +123,7 @@ def payment_batch_validate(data, context):
                             if conversion_type.get('error', False):
                                 return Err(str([build_error_group(
                                     conversion_type['data'],
-                                    payment.reference,
+                                    'payment.reference',
                                     [payment['reference']]
                                 )]))
 
@@ -306,7 +307,7 @@ def payment_batch_application(data, context, tools):
         '''
         partials_data = get_partial_payments(data)
         if len(partials_data) > 0 and 'error_key' in partials_data[0]:
-            raise ValueError(str(partials_data))
+            return Err(str(partials_data))
         if partials_data:
             logger.info("# Se detectaron pagos parciales")
             return apply_partial_payments(data, partials_data, context, tools)
@@ -360,7 +361,7 @@ def payment_batch_application(data, context, tools):
             else: 
                 found_folios = [inv.formatted_folio for inv in invoices ]
                 expected_folios = [inv['formatted_folio'] for inv in data['payment_invoice']]
-                not_found_invoices_set = expected_folios - found_folios
+                not_found_invoices_set = set(expected_folios) - set(found_folios)
                 return Err(str([build_error_group(
                     ErrorMessage.INVOICE_NO_FOUND.value,
                     'invoice.formatted_folio',
@@ -406,11 +407,12 @@ def payment_batch_application(data, context, tools):
                 new_payment["serial_number"] = data["payment"]["serial_number"]
                 new_payment["total_amount"] = data["payment"]["amount"]
                 new_payment["reference_bankfeed"] = data["payment"]["reference"]
-                new_payment["financial_expense"] = data["payment"].get("financial_expense", "")
+                new_payment["financial_expense"] = data["payment"].get("financial_expense", "0")
                 new_payment["subsidiary_id"] = invoices[0][0].subsidiary_id
                 new_payment["cat_tax_id"] = invoices[0][0].iva_cat_taxes_id
 
                 _payment, _bank_deposit = create_payment(new_payment, session_manager)
+                bank_deposit_id = _bank_deposit.bank_deposit_id
 
                 data_fill = {
                         "payments": _payment,
@@ -421,46 +423,50 @@ def payment_batch_application(data, context, tools):
                 }                                  
                 new_data = fill_data_relationship(session_manager, data_fill)
 
-                domain_event = {
-                    "event": "billing-collect.payment.created.out",
-                    "data": {
-                        "payment": [fill_domain_payment(_payment)],
-                        "bank_deposit": fill_domain_bank_deposit(_bank_deposit)
-                    },
-                }                     
-                new_request_id = uuid7()
-                logger.debug(f"# Nuevo Request ID para pago Manual: {new_request_id}")
-                message_handler = tools["message_handler"]
-                new_context = {"event":"billing-collect.payment.created.out",
-                              "request_id": str(new_request_id)}
-                '''Parámetros  set_domain_events_in_kafka: request_id, message_api, domain_event, context '''
-                message_handler.set_domain_events_in_kafka(new_request_id, None,  domain_event, new_context)
-        
-        time.sleep(5)            
         try:
             logger.info(f"# Aplicacion de pago {new_data}")
             session_manager = SessionManager()
-            result =  create_relationship_payment_invoice(new_data, context, session_manager) 
+            result =  create_relationship_payment_invoice(new_data, context, session_manager)
+            session_manager.session.close()
 
             if isinstance(result, Err):
-                logger.error(f"# Error en la Aplicación Pago Factura {result}")
-                logger.info(f" Se Elimina el Pago Registrado en la Aplicación Bank_deposit_id: {str(_bank_deposit.bank_deposit_id)}")
-                repository_payment = BaseRepository(Payment, session_manager.session)
-                repository_payment.delete_by(bank_deposit_id=_bank_deposit.bank_deposit_id)
+                with SessionManager() as session_manager:
+                    logger.error(f"# Error en la Aplicación Pago Factura {result}")
+                    logger.info(f" Se Elimina el Pago Registrado en la Aplicación Bank_deposit_id: {str(bank_deposit_id)}")
+                    payment_invoice_repo = RelationshipPaymentInvoiceRepository(session_manager.session)
+                    relationships = payment_invoice_repo.get_all_relationships_payment_id(payment_id=new_data['payments_list'][0]['payment_id'])
+                    if relationships:
+                        for rel_payment_invoice in relationships:
+                            payment_invoice_repo.payment_invoice_delete(payment_invoice_id=rel_payment_invoice.payment_invoice_id)
+                    session_manager.session.flush()
 
-                repository_bank_deposit = BaseRepository(BankDeposit, session_manager.session)
-                repository_bank_deposit.delete_by(bank_deposit_id=_bank_deposit.bank_deposit_id)
-                return Err(str([build_error_group(
-                'PAYMENT_APPLICATION_ERROR',
-                [data['payment']['reference'], str(e)]
-            )]))
-            
-            return result
+                with SessionManager() as session_manager:
+                    repository_payment = BaseRepository(Payment, session_manager.session)
+                    repository_payment.delete_by(bank_deposit_id=bank_deposit_id)
+
+                    repository_bank_deposit = BaseRepository(BankDeposit, session_manager.session)
+                    repository_bank_deposit.delete_by(bank_deposit_id=bank_deposit_id)
+                    logger.debug("se completo la limpieza de aplicaciones debido a errores, recopilando informacion")
+                    return Err(str([build_error_group(
+                        'PAYMENT_APPLICATION_ERROR',
+                        'payment.reference',
+                        [data['payment']['reference'], result.err_value]
+                    )]))
+            else:
+                DOMAIN_EVENTS[context['event']] = [
+                    {
+                        "event": "billing-collect.payment-batch-application.create.out",
+                        "data": {
+                            "bank_deposit_id": str(bank_deposit_id)
+                        }
+                    }]
+                return Ok({"message": OkMessage.SUCCESSFUL_OPERATION.value})
 
         except Exception as e:
             logger.error(f"# Error en la Aplicación Pago Factura: {e}") 
             return Err(str([build_error_group(
                 'PAYMENT_APPLICATION_ERROR',
+                'payment.reference',
                 [data['payment']['reference'], str(e)]
             )]))
 
@@ -547,7 +553,7 @@ def apply_partial_payments (data, partials_data, context, tools):
                 "payment_date": datetime.strptime(data["payment"]["payment_date"], '%d/%m/%Y').date(),
                 "total_amount": Decimal(data["payment"]["amount"]),
                 "balance": Decimal(data["payment"]["amount"]),
-                "financial_expense": Decimal(data["payment"].get("financial_expense", '0')),
+                "financial_expense": data["payment"].get("financial_expense", '0'),
                 "description": data["payment"].get("description", ""),
                 "bank_account": data["payment"]["bank_account"],
                 "bank_link": data["payment"]["bank_link"],
@@ -621,68 +627,96 @@ def apply_partial_payments (data, partials_data, context, tools):
                 }                                  
                 new_data = fill_data_relationship(session_manager, data_fill)
                 new_payment_invoice_filled_data.append(new_data)
-
-                domain_event = {
-                    "event": "billing-collect.payment.created.out",
-                    "data": {
-                        "payment": [fill_domain_payment(payment)],
-                        "bank_deposit": fill_domain_bank_deposit(bank_deposit)
-                    },
-                }             
-
-                new_request_id = uuid7()
-                logger.debug(f"# Nuevo Request ID para pago Manual: {new_request_id}")
-                message_handler = tools["message_handler"]
-                new_context = {"event":"billing-collect.payment.created.out",
-                              "request_id": str(new_request_id)}
-                '''Parámetros  set_domain_events_in_kafka: request_id, message_api, domain_event, context '''
-                message_handler.set_domain_events_in_kafka(new_request_id, None,  domain_event, new_context)
                 
         try:
             if not new_payment_invoice_filled_data:
                 raise  ErrorMessage.EMPTY_DATA.value
             else:
-                results = []
+                ok_results = []
+                error_results = []
+                
                 for new_data in new_payment_invoice_filled_data:
                     logger.info(f"# Aplicación de Pago Parcialidades: {new_data}")
                     session_manager = SessionManager()
                     result = create_relationship_payment_invoice(new_data, context, session_manager)
-                    results.append(result)
+                    session_manager.session.close()
 
                     if isinstance(result, Err):
-                        logger.info(f"# Error en la Aplicación Pago Factura {result}")
-                        logger.info("se hace rollback de la aplicación de pagos parciales")
+                        error_results.append({
+                            'result': result.err_value, 
+                            'payment_id': new_data['payments_list'][0]['payment_id'],
+                        })
+                    else:
+                        ok_results.append({
+                            'payment_id': new_data['payments_list'][0]['payment_id'],
+                        })
+
+                if error_results:
+                    invoice_id_to_folio_parcialidad = {}
+                    for parcialidad in partials_data:
+                        for inv in parcialidad["payment_invoice"]:
+                            invoice_id_to_folio_parcialidad[inv["invoice_id"]] = (
+                                inv.get("formatted_folio"),
+                                inv.get("num_parcialidad")
+                            )
+                    try: 
+                        with SessionManager() as session_manager:
+                            logger.error("# Error en la Aplicación Pago Factura")
+                            logger.info("# Se eliminan las aplicaciones de parcialidades")
+                            for result in ok_results:
+                                payment_invoice_repo = RelationshipPaymentInvoiceRepository(session_manager.session)
+                                relationships = payment_invoice_repo.get_all_relationships_payment_id(payment_id=result['payment_id'])
+                                if relationships:
+                                    for rel_payment_invoice in relationships:
+                                        payment_invoice_repo.payment_invoice_delete(payment_invoice_id=rel_payment_invoice.payment_invoice_id)
+                            session_manager.session.flush()
+
+                        with SessionManager() as session_manager:
+                            repository_payment = BaseRepository(Payment, session_manager.session)
+                            repository_payment.delete_by(bank_deposit_id=bank_deposit_id)
+
+                            repository_bank_deposit = BaseRepository(BankDeposit, session_manager.session)
+                            repository_bank_deposit.delete_by(bank_deposit_id=bank_deposit_id)
+                            session_manager.session.commit()
+                            logger.debug("se completo la limpieza de aplicaciones debido a errores, recopilando informacion")
+                        errors = []
+                        for err, new_data in zip(error_results, new_payment_invoice_filled_data):
+                            invoice_id = new_data['invoices_list'][0]['invoice_id']
+                            formatted_folio, num_parcialidad = invoice_id_to_folio_parcialidad.get(invoice_id, (None, None))
+                            errors.append(
+                                build_error_group(
+                                    "PAYMENT_APPLICATION_ERROR",
+                                    "invoice.formatted_folio",
+                                    [
+                                        err['result'],
+                                        formatted_folio,
+                                        num_parcialidad
+                                    ]
+                                )
+                            )
+                        return Err(str(errors))
+                    except Exception as ex: 
+                        logger.error(f"Ocurrio un error durante la limpieza de datos: {str(ex)}")
                         session_manager.session.rollback()
-                        logger.info(f" Se Elimina el Pago Registrado en la Aplicación Bank_deposit_id: {bank_deposit_id}")
-                        repository_payment = BaseRepository(Payment, session_manager.session)
-                        repository_payment.delete_by(bank_deposit_id=bank_deposit_id)
-                        repository_bank_deposit = BaseRepository(BankDeposit, session_manager.session)
-                        repository_bank_deposit.delete_by(bank_deposit_id=bank_deposit_id)
-                        session_manager.session.commit()
+                        raise
+                else:
+                    DOMAIN_EVENTS[context['event']] = {
+                        "event": "billing-collect.payment-batch-application.create.out",
+                        "data": {
+                            "bank_deposit_id": str(bank_deposit_id)
+                        },
+                    }
+                    logger.info("# Todas las parcialidades se aplicaron correctamente")
+                    return Ok({"message": OkMessage.SUCCESSFUL_OPERATION.value})
 
         except Exception as e:
             logger.error(f"# Error en la Aplicación Pago Factura: {e}") 
             return Err(str([build_error_group(
                 'PAYMENT_APPLICATION_ERROR',
+                'payment.reference',
                 [data['payment']['reference'], str(e)]
             )]))
-
-        if all(isinstance(res, Ok) for res in results):
-            logger.info("# Todas las parcialidades se aplicaron correctamente")
-            return Ok({"message": OkMessage.SUCCESSFUL_OPERATION.value})
-        else:
-            logger.error("# No se pudieron aplicar todas las parcialidades")
-            logger.info(f"# resultados de aplicación: {results}")
-            partial_payment_application_errors = []
-            for result in results:
-                if isinstance(result, Err):
-                    partial_payment_application_errors.append(
-                        'PAYMENT_APPLICATION_ERROR',
-                        'payment.reference',
-                        [result.err_value]
-                    )
-            return Err(str(partial_payment_application_errors))
-    
+        
     except Exception as e:
         logger.error(f"# Error en apply_partial_payments: {e}")
         return Err(str([build_error_group(
