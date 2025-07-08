@@ -80,7 +80,7 @@ DOMAIN_EVENTS = {
     ],
     "billing-collect.payment-batch.application.in": [
         {
-            "event": "billing-collect.relationship-payment-invoice.created.out",
+            "event": "billing-collect.payment-batch-application.create.out",
             "data": [],
         }
     ],
