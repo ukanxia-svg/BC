@@ -2,10 +2,9 @@ DOMAIN_EVENTS = {
     "billing-collect.invoice.create.in": [
         {"event": "billing-collect.invoice.created.out", "data": ""},
         {"event": "billing-collect.invoice.created", "data": ""},
-        
     ],
     "negotiation.customers.created":[
-        {"event": "billing-collect.invoice-request.update.in", "data": ""}
+        {"event": "billing-collect.invoice-request.update.in", "data": ""},
     ],
     "billing-collect.credit-note.create.in": [
         {"event": "billing-collect.credit-note.created.out", "data": ""},
@@ -18,7 +17,9 @@ DOMAIN_EVENTS = {
         {
             "event": "billing-collect.relationship-payment-invoice.created.out",
             "data": [],
-        }
+        },
+        {"event": "billing-collect.create-payment-supplement.created.out", "data": {}}
+        
     ],
     "billing-collect.payment-customer.add.in": [
         "billing-collect.payment-customer.added.out"
@@ -54,10 +55,10 @@ DOMAIN_EVENTS = {
         "billing-collect.invoice-changes.updated.out"
     ],
     "billing-collect.contracts-changes.update.in": [
-       { "event":"billing-collect.contracts-changes.updated.out", "data": ""}
+        {"event": "billing-collect.contracts-changes.updated.out", "data": ""}
     ],
     "billing-collect.document.set-uncollectible.in": [
-        {"event":"billing-collect.document.set-uncollectible.out","data":[]}
+        {"event": "billing-collect.document.set-uncollectible.out", "data": []}
     ],
     "billing-collect.postmarked.out": [
         {"event": "billing-collect.document.cancellation.out", "data": ""}
@@ -67,10 +68,10 @@ DOMAIN_EVENTS = {
     ],
     "billing-collect.invoices-batch.create.in": [
         {"event": "billing-collect.invoice.created.out", "data": ""},
-        {"event": "billing-collect.invoice.created", "data": ""}
+        {"event": "billing-collect.invoice.created", "data": ""},
     ],
-    "accounting.bankfeed-payment.created.out":[],
-    "billing-collect.notification-identified-payments.create.in":[],
+    "accounting.bankfeed-payment.created.out": [],
+    "billing-collect.notification-identified-payments.create.in": [],
     "billing-collect.identified-payments.create.in": [
         {"event": "billing-collect.partial-payment.created.out", "data": []}
     ],
@@ -88,5 +89,25 @@ DOMAIN_EVENTS = {
         {"event": "billing-collect.invoice.created", "data": ""},
         {"event": "negotiation.customers.create.in"}
     ],  
+    "billing-collect.payment-record.create.in": [
+        {"event": "billing-collect.payment-record.created", "data": {}}
+    ],
+    
+    "billing-collect.create-payment-supplement.create.in": [
+        {"event": "billing-collect.create-payment-supplement.created.out", "data": []}
+    ],
+    "billing-collect.split-payment.create.in": [
+        {"event": "billing-collect.payment.created.out", "data": []}
+    ],
+    "billing-collect.bank-deposit.update.in": [
+        {"event": "billing-collect.new-transfer.created.out", "data": []},
+        {"event": "billing-collect.bank-deposit.update.out", "data": []},
+    ],
+    "billing-collect.debug-payment.update.in": [
+        {"event": "billing-collect.bank-deposit.update.out", "data": []}
+    ],
+    "billing-collect.edit-payment.update.in": [
+        {"event": "billing-collect.payment.created.out", "data": []},
+        {"event": "billing-collect.bank-deposit.update.out", "data": []},
+    ],
 }
-

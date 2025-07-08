@@ -126,6 +126,7 @@ class Header(BaseModel):
     retencion_local : Optional[ImpuestoRetencionLocal] = Field(default={}, alias="impuesto_local")
     manual_send: bool = Field(default=False, alias="manual_send")
     condicion_pago: str = Field(None, alias="condicion_pago")
+    format_stamp: bool = Field(default=False, alias="format_stamp")
 
 class ElectronicPostmarkSend(BaseModel):
     electronic_postmark_id: str = Field(None, alias="electronic_postmark_id")

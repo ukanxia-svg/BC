@@ -15,8 +15,13 @@ class InvoiceRequestRepository:
             select(InvoiceRequestCustomer).where(InvoiceRequestCustomer.customer_id == customer_id)
         ).first()
         return customer_query
-        
-        
+
+    def verify_invoice_id(self, invoice_id):
+        invoice_query = self.session.exec(
+            select(InvoiceRequest).where(InvoiceRequest.invoice_id == invoice_id)
+        ).first()
+        return invoice_query
+
     def update_invoice_request_with_customer(self, invoice_request_id, customer: dict):
         now = pendulum.now(TZ)
         customer_record = self.session.exec(

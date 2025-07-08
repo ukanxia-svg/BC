@@ -48,10 +48,13 @@ def create_bank_deposit_payment(data, context):
                     customer_short_name = customer_short_names.pop()
                     customer_id = customer_repo.exist_customer_by_short_name(customer_short_name)
                     cat_tax_id = cat_tax_repository.get_cat_tax_id_by_tax_percentage(existing_payments[0].tax_percentage)
+
+                    user_email = context.get("email")
                     
                     identified_payment_repo.assign_payment_id_to_first_identified(
                         payment.payment_id,
-                        existing_payments
+                        existing_payments,
+                        user_email
                     )
 
             if customer_id:
@@ -64,6 +67,10 @@ def create_bank_deposit_payment(data, context):
                 payment.subtotal_amount = round(subtotal, 2)
                 payment.tax_amount = round(iva_amount, 2)
                 payment.balance = round(Decimal(payment.total_amount), 2)
+                payment.cat_formapago_sat_id = cat_formapago_sat_id
+                payment.cat_concept_payment_id = cat_concept_payment_id
+                payment.updated_at = datetime.datetime.now()
+                payment.updated_by = context.get("email")
 
             if not payment.balance or Decimal(str(payment.balance).strip() or '0') == 0:
                 payment.balance = round(Decimal(payment.total_amount), 2)

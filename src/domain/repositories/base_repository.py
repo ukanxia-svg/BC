@@ -31,6 +31,8 @@ class   BaseRepository:
     def __init__(self, model, session):
         self.session = session
         self.model = model
+        self.UPDATE_DATA = (lambda new_data, data_to_update: 
+            map(lambda key: setattr(data_to_update, key, new_data[key]), new_data))
 
     def insert(self, obj):
         self.session.add(obj)

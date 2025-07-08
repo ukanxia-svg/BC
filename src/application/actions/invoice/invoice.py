@@ -414,8 +414,7 @@ def process_invoice_data(data, context):
                         invoice_outer_repository,
                         manual_send,
                         context
-                        )
-                    
+                    )
                     data = data_send(data, data_invoice, data_invoice_details, data_invoice_fixed, tasa_iva)
                     logger.info(f"request_id: {context['request_id']} - sending response: {deep_type_to_string(data)}")
                     DOMAIN_EVENTS[context["event"]][1]["data"] = deep_type_to_string(data)
@@ -490,15 +489,16 @@ def validate_balance_contract(contract_id, amount_to_bill, pSession_manager, rel
         overbill_authorization = contract_data.get("overbill_authorization", False)
         overbill_amount = Decimal(contract_data.get("overbill_amount", 0))
 
-        available_amount = contract_amount - invoiced_amount
+        saldo_disponible = contract_amount - invoiced_amount
+        total_permitido = saldo_disponible + Decimal(releasable_amount)
 
         if overbill_authorization:
-            available_amount += overbill_amount
+            total_permitido += overbill_amount
 
-        if releasable_amount:
-            available_amount += Decimal(releasable_amount)
+        if saldo_disponible < 0 and not overbill_authorization:
+            total_permitido = Decimal(releasable_amount)
 
-        has_balance = Decimal(amount_to_bill) <= available_amount
+        has_balance = Decimal(amount_to_bill) <= total_permitido
 
     return has_balance, contract_name
 
@@ -535,7 +535,7 @@ def create_data_set_send(
         subsidiary_repository,
         invoice_outer_repository,
         manual_send, 
-        context
+        context,
 ):
     try:
         is_exento = data.get("iva_cat_taxes_id", "") == Taxes.EXENTO.value
@@ -593,6 +593,7 @@ def create_data_set_send(
             num_reg_id_trib=replace_none(data_invoice.identificacion_trib, ""),
             manual_send= manual_send,
             condicion_pago=replace_none(data_invoice.payment_condition, ""),
+            format_stamp=replace_none(data.get("format_stamp", False), False),
         )
 
         general_public_set = {}
@@ -848,7 +849,7 @@ def create_data_set_send(
         print("------------------------")
         logger.info(f"{xml_data}")
         print("------------------------")
-
+        print(f"header_set: {header_set}")
         DOMAIN_EVENTS[context["event"]][0]["data"] = xml_set.model_dump()
 
         if IS_PYTEST:

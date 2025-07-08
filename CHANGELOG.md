@@ -1,3 +1,261 @@
+## 0.178.2 (2025-07-07)
+
+### Fix
+
+- cambios de pago corporativo
+- cambios de pago corporativo
+- cambios de pago corporativo
+- agregar condicion a bank deposit
+- cambio en transferencias
+- quitar validacion cat_fomrapago
+- agregar estado no asociado a busqueda
+- validar bank_deposit origen
+- correccion obtner bank_deposit
+- Validaciones al editar pago
+- nueva transferencia con evento de salida
+- nueva transferencia con evento de salida
+- Edit y debug bank deposit con evento de salida
+- se crea pago en evnto bank-deposit.update.in
+- dividir pago completo
+- Correcciones en transferencia de pagos
+- agregar eventos de salida a pago corporativo
+- correccion al dividir pago
+- Enviar datos de bank deposit para crear payment
+- se agrega flujo para crear pago
+- quitar evento repetido
+
+## 0.178.1 (2025-07-04)
+
+### Fix
+
+- add payment supplement creation logic and improve logging for empty results
+
+## 0.178.0 (2025-07-04)
+
+### Feat
+
+- administración de catalogos
+- forma de pago, método de pago, unidad de medida, tipo de factura y motivo de cancelación
+
+### Refactor
+
+- coma
+- coma
+- ds-protobus version
+
+## 0.177.1 (2025-07-04)
+
+### Fix
+
+- enable feature flag for creating payment supplements and clean up commented code
+- update payment supplement event handling logic
+- to make testing changes
+
+## 0.177.0 (2025-07-03)
+
+### Feat
+
+- update ds-protobus version to 4.130.0
+- enable feature flag for creating payment supplements and update event handling
+- create its own files for payment supplement functions
+- update payment supplement instances with multipac response
+- add the out event for payment supplement to multipac
+- create supplement event added
+- payment supplement services added
+- enhanced supplement paymetn module
+- adicion de eventos y servicios para sincronizar invoice
+- adicion de endpoints y actions de complemento de pago
+
+### Fix
+
+- remove commented-out payment supplement creation code and unused imports
+- **rep**: rep
+- correct handling for domain events to multipac
+- **ajuste-evento-de-dominio**: evento
+- reasigned amounts for supplement taxes
+- switched properties for payment supplement amounts
+
+## 0.176.0 (2025-07-01)
+
+### Feat
+
+- add created invoice handler to sync into dynamodb
+
+### Fix
+
+- remove invoice.created event because we need to sync invoice from pending payment status and beyond
+
+## 0.175.1 (2025-06-30)
+
+### Fix
+
+- se regresa el long name de customer names
+
+## 0.175.0 (2025-06-30)
+
+### Feat
+
+- mejora de mensajes de error para el frontend
+
+### Fix
+
+- correcciones en mensajes de error para usuario: la respuesta siempre debe ser una lista
+- fix en respuesta de error
+- correcciones en respuestas de mensajes de error
+
+## 0.174.2 (2025-06-26)
+
+### Fix
+
+- se corrige el mapeo del iva para hacer calculos
+
+## 0.174.1 (2025-06-26)
+
+### Fix
+
+- split payment records synchronization to dynamo into in and out events
+
+## 0.174.0 (2025-06-23)
+
+### Feat
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se agrega la limpieza de 0 y espacios en referencia y en la cuenta bancaria
+
+## 0.173.11 (2025-06-23)
+
+### Fix
+
+- **U-86dx3au66_Fix-Aplicacion-Factura-Pagare@SAMP**: Se cambia el formato de floats y redondeo de decimales / calculo de saldo factura
+
+## 0.173.10 (2025-06-20)
+
+### Fix
+
+- **nuevo-modulo**: reenvio de documentos
+
+## 0.173.9 (2025-06-20)
+
+### Fix
+
+- se agrega mensaje de error para evitar mensajes largos del worker
+
+## 0.173.8 (2025-06-20)
+
+### Fix
+
+- **CU_timer_batch@SAMP**: fix timer
+
+## 0.173.7 (2025-06-20)
+
+### Fix
+
+- **CU_timer_batch@SAMP**: Timer peticion / ajuste busqueda search_entity
+
+## 0.173.6 (2025-06-19)
+
+### Fix
+
+- **CU-86dwgrm5p_Paymet-batch-validations_ExchangeRate_Partila@SAMP**: Validacion forma de pago SAT, completar info payment
+- **CU-86dwgrm5p_Paymet-batch-validations_ExchangeRate_Partila@SAMP**: Tipo de cambio en Parcialidades
+
+## 0.173.5 (2025-06-18)
+
+### Fix
+
+- Se recupera lafuncionalidad de depuraciion de pagos
+
+## 0.173.4 (2025-06-17)
+
+### Fix
+
+- **CU-86dwgrm5p_Paymet-batch-validations_ExchangeRate@SAMP**: Merge a DEV
+- **CU-86dwgrm5p_Paymet-batch-validations_ExchangeRate@SAMP**: Se añade el tipo de cambio para flujo sin parcialidades
+- **CU-86dwgrm5p_Paymet-batch-validations_ExchangeRate@SAMP**: Nueva validacion tipo de Cambio
+
+## 0.173.3 (2025-06-17)
+
+### Fix
+
+- se cambia el campo que se regresa al front, account_sap_final por account_sap
+
+## 0.173.2 (2025-06-17)
+
+### Fix
+
+- **correccion**: sessiones de shared customer
+
+## 0.173.1 (2025-06-17)
+
+### Fix
+
+- **sessiones**: referenciaS a las llaves foraneas
+
+## 0.173.0 (2025-06-17)
+
+### Feat
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se manda informacion de UUID para la forma y conepto de pago en las propuestas
+
+## 0.172.4 (2025-06-16)
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se corrige validacion de la referencia en la carga del excel
+
+## 0.172.3 (2025-06-16)
+
+### Fix
+
+- **se-agrega-nuevo-modulo**: request-integration para shared customers
+
+## 0.172.2 (2025-06-16)
+
+### Fix
+
+- se cambia regla en contratos en montos negativos para permitir facturar siempre y cuando se relacione una factura con el mismo contrato y relacion 04
+
+## 0.172.1 (2025-06-16)
+
+### Fix
+
+- se corrige obtencion de nombre de archivo batch que causa comportamiento inestable
+
+## 0.172.0 (2025-06-16)
+
+### Feat
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se agrega nuevo metodo para buscar la referencia sap correctamente
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se quita una libreria que ya no se usara
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se agrega nuevo requerimiento para la parte de descripcion del pago
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se agrega cambio para la parte de comparativa de ciertos caracteres en la referencia
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se agrega una libreria y se prueba con los diferentes casos de uso para la carga de excel
+
+## 0.171.8 (2025-06-13)
+
+### Fix
+
+- **correccion**: session manager
+- **se-añade-log**: numero de eventos
+
+## 0.171.7 (2025-06-13)
+
+### Fix
+
+- Related mount se devuelve en respuesta de validacion de parcialidades
+- Se agrega nombre de archivo batch a data recibida desde el front
+
+## 0.171.6 (2025-06-13)
+
+### Fix
+
+- **parametros**: segundo hilo
+- **quitar**: bandera
+- **estructura**: notificaciones
+- **envio-de-datos**: dominio de eventos
+
 ## 0.171.5 (2025-06-13)
 
 ### Fix

@@ -141,6 +141,8 @@ class CatalogsRepository:
             return query.order_by(model_class.description.asc())
         elif model_class_name == 'CatProductosServiciosSat':
             return query.order_by(model_class.descripcion.asc())
+        elif model_class_name == "CatMotivocancelacionSat":
+            return query.order_by(model_class.description.asc())
         else:
             return query.order_by(model_class.name.asc())
         

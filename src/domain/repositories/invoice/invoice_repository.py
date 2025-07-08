@@ -507,7 +507,7 @@ class  InvoiceRepository(BaseRepository):
                         "cat_invoicing_types", func.json_build_object(
                             "cat_invoice_type_id", InvoiceClassification.cat_invoice_type_id,
                             "name", CatInvoicingTypes.name,
-                            "short_name", CatInvoicingTypes.short_name,
+                            "short_name", CatInvoicingTypes.short_name, #short_name
                             "long_name", CatInvoicingTypes.long_name
                         ).label("cat_invoicing_types"),
                         "cat_invoice_subtypes", func.json_build_object(
@@ -1495,42 +1495,59 @@ class  InvoiceRepository(BaseRepository):
             return {"error": str(e)}
 
     def get_invoice_sync_data(self, invoice_id) -> dict:
-        invoice = self.session_manager.session.get(Invoices, invoice_id)
+        invoice = self.session_manager.session.exec(
+            select(Invoices)
+            .where(Invoices.invoice_id == invoice_id)
+            .options(
+                selectinload(Invoices.link_invoices_detail),
+                selectinload(Invoices.link_invoices_fix_data)
+                    .selectinload(InvoiceFixData.customer_address)
+                    .selectinload(CustomerAddress.link_region),
+                selectinload(Invoices.link_invoices_fix_data)
+                    .selectinload(InvoiceFixData.customer_address)
+                    .selectinload(CustomerAddress.link_country),
+                selectinload(Invoices.link_invoices_fix_data)
+                    .selectinload(InvoiceFixData.customer_names),
+                selectinload(Invoices.customer).selectinload(Customers.link_customer_name),
+                selectinload(Invoices.company),
+                selectinload(Invoices.status).selectinload(ObjectStatus.cat_status),
+                selectinload(Invoices.cat_moneda_sat),
+                selectinload(Invoices.subsidiary),
+                selectinload(Invoices.cat_tax),
+            )
+        ).first()
+        
         if invoice is None:
             return None
 
         data = invoice.model_dump()
-
-        data['invoice_details'] = [d.model_dump() for d in invoice.link_invoices_detail or []]
-        data['invoice_fixed_data'] = invoice.link_invoices_fix_data.model_dump() if invoice.link_invoices_fix_data else {}
-        data['customer'] = invoice.customer.model_dump() if invoice.customer else {}
-        data['customer_names'] = [cn.model_dump() for cn in (invoice.customer.link_customer_name or [])]
-        data['company'] = invoice.company.model_dump() if invoice.company else {}
-        data['status'] = invoice.status.model_dump() if invoice.status else {}
-        data['cat_status'] = invoice.status.cat_status.model_dump() if invoice.status and invoice.status.cat_status else {}
-        data['moneda'] = invoice.cat_moneda_sat.model_dump() if invoice.cat_moneda_sat else {}
-        data['subsidiary'] = {
-            'subsidiary_id': str(invoice.subsidiary_id),
-            'name': invoice.subsidiary.name,
-            'short_name': invoice.subsidiary.short_name,
-            'long_name': invoice.subsidiary.long_name,
+        data["invoice_details"] = [d.model_dump() for d in invoice.link_invoices_detail or []]
+        data["invoice_fixed_data"] = invoice.link_invoices_fix_data.model_dump() if invoice.link_invoices_fix_data else {}
+        data["customer"] = invoice.customer.model_dump() if invoice.customer else {}
+        data["customer_name"] = invoice.link_invoices_fix_data.customer_names.model_dump() if invoice.link_invoices_fix_data and invoice.link_invoices_fix_data.customer_names else {}
+        data["company"] = invoice.company.model_dump() if invoice.company else {}
+        data["status"] = invoice.status.model_dump() if invoice.status else {}
+        data["cat_status"] = invoice.status.cat_status.model_dump() if invoice.status and invoice.status.cat_status else {}
+        data["moneda"] = invoice.cat_moneda_sat.model_dump() if invoice.cat_moneda_sat else {}
+        
+        data["subsidiary"] = {
+            "subsidiary_id": str(invoice.subsidiary_id),
+            "name": invoice.subsidiary.name,
+            "short_name": invoice.subsidiary.short_name,
+            "long_name": invoice.subsidiary.long_name,
         } if invoice.subsidiary else {}
-
-        data['iva_cat_taxes'] = invoice.cat_tax.model_dump() if invoice.cat_tax else {}
+        
+        data["iva_cat_taxes"] = invoice.cat_tax.model_dump() if invoice.cat_tax else {}
 
         if invoice.link_invoices_fix_data and invoice.link_invoices_fix_data.customer_address:
             addr = invoice.link_invoices_fix_data.customer_address
-            data['customer_address'] = addr.model_dump()
-
-            region = addr.link_region
-            data['region'] = region.model_dump() if region else {}
-
-            country = addr.link_country
-            data['country'] = country.model_dump() if country else {}
+            data["customer_address"] = addr.model_dump()
+            data["region"] = addr.link_region.model_dump() if addr.link_region else {}
+            data["country"] = addr.link_country.model_dump() if addr.link_country else {}
         else:
-            data['customer_address'] = {}
-            data['region'] = {}
-            data['country'] = {}
+            data["customer_address"] = {}
+            data["region"] = {}
+            data["country"] = {}
 
         return data
     
@@ -1891,7 +1908,8 @@ class InvoiceBalanceRepository:
                          Invoices.cat_moneda_sat_id,
                          CatMonedaSat.c_moneda,
                          Company.society,
-                         InvoiceFixData.rfc
+                         InvoiceFixData.rfc,
+                         Invoices.customer_id
                          )
             .join(InvoiceFixData, InvoiceFixData.invoice_id == Invoices.invoice_id)
             .join(Company, Company.company_id == Invoices.company_id)

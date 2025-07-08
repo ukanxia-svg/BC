@@ -304,6 +304,7 @@ def build_regrouped_data_from_db(
         "serie": invoice.serie,
         "serial_number": invoice.serial_number,
         "invoicedetail": invoice_detail,
+        "format_stamp": True,
     }
     if customer.rfc == 'XAXX010101000':
         general_public = {
@@ -415,14 +416,14 @@ def data_client_new(
         "long_name": customer_name,
         "rfc": rfc,
         "zip_code": zip,
-        "cat_customer_type_id": "0190603b-315b-7eb6-9072-0fcf1af323f4", #Revisar con Horacio que valor se va a usar
+        "cat_customer_type_id": "",
         "cat_region_id": str(countries_data.cat_region_id),
         "cat_country_id": str(countries_data.cat_country_id),
         "cat_state_id": str(state_data.cat_state_id),
         "cat_language_id": "",
-        "cat_customer_category_id": "01906035-1a3c-7659-8ae8-5dd4a1b2f4ac", #revisar con Horacio
-        "cat_inventory_type_id": "01906030-2287-7a0e-9d34-e063d79a0c0a", #revisar con Horacio
-        "cat_customer_classification_id": "01906048-5451-73ec-a11e-edd2491cbbeb", #revisar con Horacio
+        "cat_customer_category_id": "",
+        "cat_inventory_type_id": "",
+        "cat_customer_classification_id": "",
         "customer_email_1": context["email"],
         "customer_email_2": "",
         "customer_phone_1": "",
@@ -435,9 +436,9 @@ def data_client_new(
         "customer_diamond": 0,
         "is_national": 1,
         "cat_industry_id": "",
-        "cat_commercial_type_id": "null", #se envian vacios oi null
-        "cat_scope_type_id": "null", #se envian vacios oi null
-        "sales_name": customer_name, #campo "customer_name" de la solicitud
+        "cat_commercial_type_id": "",
+        "cat_scope_type_id": "",
+        "sales_name": customer_name,
         "tax_id": ""
     }
 

@@ -141,6 +141,7 @@ def build_invoice_summary(req, inv, repository, catalog_repo, usocfdi_repo, invo
             "subTotal": inv.get("subtotal") if inv.get("subtotal") else "0",
             "total": inv.get("total") if inv.get("total") else "0",
             "discount": inv.get("discount","") if inv.get("discount","") else "0",
+            "format_stamp": inv.get("format_stamp", False) if inv.get("format_stamp", False) else False
         }
 
         if related_cfdis:

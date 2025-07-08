@@ -279,16 +279,14 @@ class PromissoryNoteRepository:
                 if result.related_amount_payment is not None
                 else 0.0
             )
-            promissory_note = (
+            promissory_note_related = (
                 float(result.related_amount_promissory_note)
                 if result.related_amount_promissory_note is not None
                 else 0.0
             )
 
-            total_related = credit_note + payment + promissory_note
-            balance = subtotal - total_related
-            related_amount = float(related_amount)
-
+            balance = round(Decimal((credit_note + payment) - promissory_note_related), 2)
+            related_amount = round(Decimal(related_amount), 2)
             if related_amount > balance:
                 return Err(ErrorMessage.AMOUNT_TO_RELATE_EXCEED.value)
 
