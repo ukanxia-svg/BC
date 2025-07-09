@@ -1,3 +1,9 @@
+## 0.179.1 (2025-07-09)
+
+### Fix
+
+- **CU_Fix-Application-Payment@SAMP**: Fix Variable noid eclarada notificaion aplicaion de pagos
+
 ## 0.179.0 (2025-07-08)
 
 ### Feat
