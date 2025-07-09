@@ -1,3 +1,9 @@
+## 0.182.0 (2025-07-09)
+
+### Feat
+
+- add logging for payment supplement creation and updates
+
 ## 0.181.1 (2025-07-09)
 
 ### Fix
