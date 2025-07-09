@@ -27,3 +27,10 @@ class CatZipsRepository:
             self.session_manager.session.flush()
         else:
             raise Exception(f"Codigo postal {zip_data} no encontrado")
+        
+    def get_cat_zip_invoice_request(self, zip_code):
+        query = select(CatZips).where(CatZips.zip_code == zip_code)
+        result = self.session_manager.session.exec(query).first()
+        if not result:
+            raise ValueError(f"No se encontro resultado con ese zip_code")
+        return result

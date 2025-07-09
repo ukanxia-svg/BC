@@ -1269,7 +1269,7 @@ def create_relationship_payment_invoice(payload_data, context, session_manager):
                             ):
                                 seen_notification_names.add(name)
                                 # Ejecuta el proceso de notificación para pagarés
-                                invoice_promissory_note_notification(
+                                invoice_notifications = invoice_promissory_note_notification(
                                     promissory_notes_ids,  # Lista de pagarés asociados
                                     item_notification,  # Configuración específica de la notificación
                                     session,  # Sesión de base de datos
@@ -1282,6 +1282,8 @@ def create_relationship_payment_invoice(payload_data, context, session_manager):
                     DOMAIN_EVENTS[context["event"]] = domain_events
 
                     relationship_payment_invoice.store_data()
+
+                    logger.debug("Before create_payment_supplement")
 
                     create_payment_supplement(
                         {
@@ -3223,7 +3225,9 @@ def generate_payment_invoice_proposal(data, context):
                         "payment_amount": round(float(row.payment_amount or 0), 2),
                         "payment_balance": float(row.payment_balance or 0),
                         "payment_tax_id": str(row.payment_tax_id),
+                        "cat_formapago_sat_id": str(row.cat_formapago_sat_id),
                         "forma_pago": row.forma_pago,
+                        "cat_concept_payment_id": str(row.cat_concept_payment_id),
                         "concept_payment": row.concept_payment,
                         "moneda": row.moneda,
                         "moneda_short_name": row.moneda_short_name,

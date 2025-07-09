@@ -1,3 +1,55 @@
+## 0.182.0 (2025-07-09)
+
+### Feat
+
+- add logging for payment supplement creation and updates
+
+## 0.181.1 (2025-07-09)
+
+### Fix
+
+- **CU-86dx6n1mt-PCO-Suport-Payment-SAP-@JESS**: Se corrigen errores de merge con dev anteriores
+- **CU-86dx6n1mt-PCO-Suport-Payment-SAP-@JESS**: Se agrega id e la forma y conepto de pago
+
+## 0.181.0 (2025-07-09)
+
+### Feat
+
+- **Implementacion-Estacionamiento**: Implementacion servicio de estacionamiento
+- **Implementacion-estacionamiento**: Implementacion de servicio de estacionamiento
+- **Implementacion-estacionamiento**: Implementacion servicio estacionamiento
+
+## 0.180.0 (2025-07-09)
+
+### Feat
+
+- **Implementacion-servicio-estacionamiento**: Implementacion de servicio de estacionamiento e intercambio
+- **Implementacion-estacionamiento**: Implementacion de servicio de estacionamiento
+- **Implementacion-estacionamiento**: Implementacion de servicio de estacionamiento
+- **Implementacion-estacionamiento**: Implementacion de servicio de estacionamiento
+- **Implementacion-estacionamiento**: Implementacion servicio de estacionamiento
+- **Implementacion-servicio-estacionamiento**: Implementacion de servicio de estacionamiento e intercambio
+- **Implementacion-servicio-estacionamiento**: Implementacion de servicio para estacionamiento e intercambio
+- **Implementacion-servicio-estacionamiento**: Implementacion de servicio de estacionamiento e intercambio
+- **Implementacion-servicio-estacionamiento**: Implementacion del servicio de estacionamiento e intercambio
+- **Implementacion-estacionamiento**: Implementacion de servicio de estacionamiento e intercambio
+- **Implementacion-Estacionamiento**: Implementacion de estacionamiento y builder general
+- **Implementacion-servicio-estacinamiento**: Implementacion de servicio de estacionamiento, intercambio y builder general
+- **Implementacion-estacionamiento**: Implementacion de seervicio de estacionamiento y intercambio
+- **Implementacion-de-Estacionamientos**: Implementacion de estacionamientos y bulder general para todos los servicios
+- **Eliminacion-de-evento-en-testing**: se elimina un evento en testing para evitar errores
+- **Implementacion-servicio-de-estacionamientos**: Se implementa servicio de estacionamientos y builder para creacion de json general
+
+### Fix
+
+- **Implementacion-estacionamientos**: Implementacion deservicio de estacionamiento
+
+## 0.179.1 (2025-07-09)
+
+### Fix
+
+- **CU_Fix-Application-Payment@SAMP**: Fix Variable noid eclarada notificaion aplicaion de pagos
+
 ## 0.179.0 (2025-07-08)
 
 ### Feat

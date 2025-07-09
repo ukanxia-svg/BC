@@ -32,3 +32,10 @@ class CatStatesRepository:
             self.session_manager.session.flush()
         else:
             raise Exception(f"Estado cat_state_id={state_data.cat_state_id} no encontrado")
+        
+    def get_cat_state_invoice_request(self, state):
+        query = select(CatStates).where(CatStates.name == state)
+        result = self.session_manager.session.exec(query).first()
+        if not result:
+            raise ValueError(f"No se encontro un estado que coincida")
+        return result

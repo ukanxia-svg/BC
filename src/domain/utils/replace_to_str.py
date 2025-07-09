@@ -19,3 +19,30 @@ def replace_to_str(data):
 def replace_none(data, replace=""):
     """Replace None or empty string values with a specified value."""
     return replace if data is None or data == "" else data
+
+#Funcion para convertir valores en UUID
+def to_uuid(value):
+    if value and not isinstance(value, uuid.UUID):
+        try:
+            return uuid.UUID(str(value))
+        except ValueError:
+            pass
+    return value 
+
+#Funcion para convertitr UUID en String
+def convert_uuids_to_str(obj):
+    if isinstance(obj, dict):
+        return {k: convert_uuids_to_str(v) for k, v in obj.items()}
+    elif isinstance(obj, list):
+        return [convert_uuids_to_str(i) for i in obj]
+    elif isinstance(obj, uuid.UUID):
+        return str(obj)
+    else:
+        return obj
+
+def transform_result(results):
+    result_list = [
+        replace_to_str({column: getattr(result, column) for column in result._fields})
+        for result in results
+    ]
+    return next(iter(result_list), None)

@@ -269,6 +269,146 @@ class CustomerRepository:
             })
 
         return formatted_results
+        
+    def get_customers_complete_data_by_filters(
+        self,
+        rfc: str = None,
+        zip_code: str = None,
+        customer_name: str = None,
+    ):
+        try:
+            stmt = (
+                select(
+                    SharedCustomers.object_status_id,
+                    SharedCustomers.reference_key,
+                    Customers.name,
+                    Customers.customer_id,
+                    Customers.short_name,
+                    Customers.cie_sap,
+                    CustomerNames.customer_name_id,
+                    CustomerNames.customer_name,
+                    CustomerNames.rfc,
+                    CustomerAddress.street,
+                    CustomerAddress.indoor_number,
+                    CustomerAddress.customer_address_id,
+                    CustomerAddress.outdoor_number,
+                    CatCountries.short_name.label("country"),
+                    CatCountries.sat_key,
+                    CatStates.name.label("state"),
+                    CatCities.name.label("city"),
+                    CatMunicipalities.name.label("municipality"),
+                    CatZips.zip_code,
+                    CatNeighborhoods.name.label("neighborhood"),
+                    CatRegimenfiscalSat.regimenfiscal_sat.label("regimen_fiscal"),
+                    CatRegimenfiscalSat.cat_regimenfiscal_sat_id,
+                    CatRegimenfiscalSat.regimenfiscal_sat,
+                    CustomerAccounts.account_sap_final.label("account_sap"),
+                    CustomerAccounts.associated_account,
+                    SharedCustomers.subsidiary_id
+                )
+                .join(SharedCustomers, Customers.customer_id == SharedCustomers.customer_id)
+                .join(CustomerNames, Customers.customer_id == CustomerNames.customer_id)
+                .join(CustomerAddress, CustomerNames.customer_name_id == CustomerAddress.customer_name_id)
+                .join(CustomerNameRegimenFiscal, CustomerNames.customer_name_id == CustomerNameRegimenFiscal.customer_name_id)
+                .join(CatRegimenfiscalSat, CustomerNameRegimenFiscal.cat_regimenfiscal_sat_id == CatRegimenfiscalSat.cat_regimenfiscal_sat_id, isouter=True)
+                .join(CatCountries, CustomerAddress.cat_country_id == CatCountries.cat_country_id, isouter=True)
+                .join(CatStates, CustomerAddress.cat_state_id == CatStates.cat_state_id, isouter=True)
+                .join(CatCities, CustomerAddress.cat_city_id == CatCities.cat_city_id, isouter=True)
+                .join(CatMunicipalities, CustomerAddress.cat_municipality_id == CatMunicipalities.cat_municipality_id, isouter=True)
+                .join(CatZips, CustomerAddress.cat_zip_id == CatZips.cat_zip_id, isouter=True)
+                .join(CatNeighborhoods, CustomerAddress.cat_neighborhood_id == CatNeighborhoods.cat_neighborhood_id, isouter=True)
+                .join(CustomerAccounts, Customers.customer_id == CustomerAccounts.customer_id, isouter=True)
+            )
+
+            filters = []
+
+            if rfc:
+                filters.append(func.lower(CustomerNames.rfc) == rfc.lower())
+            if zip_code:
+                filters.append(CatZips.zip_code == zip_code)
+            if customer_name:
+                filters.append(func.lower(CustomerNames.customer_name) == customer_name.lower())
+
+            if filters:
+                stmt = stmt.where(and_(*filters))
+
+            stmt = stmt.order_by(Customers.customer_id.asc())
+
+            result = self.session_manager.session.exec(stmt).mappings().first()
+            return dict(result) if result else None
+
+        except Exception as e:
+            return []
+
+    def get_customers_complete_data_by_filters(
+        self,
+        rfc: str = None,
+        zip_code: str = None,
+        customer_name: str = None,
+    ):
+        try:
+            stmt = (
+                select(
+                    SharedCustomers.object_status_id,
+                    SharedCustomers.reference_key,
+                    Customers.name,
+                    Customers.customer_id,
+                    Customers.short_name,
+                    Customers.cie_sap,
+                    CustomerNames.customer_name_id,
+                    CustomerNames.customer_name,
+                    CustomerNames.rfc,
+                    CustomerAddress.street,
+                    CustomerAddress.indoor_number,
+                    CustomerAddress.customer_address_id,
+                    CustomerAddress.outdoor_number,
+                    CatCountries.short_name.label("country"),
+                    CatCountries.sat_key,
+                    CatStates.name.label("state"),
+                    CatCities.name.label("city"),
+                    CatMunicipalities.name.label("municipality"),
+                    CatZips.zip_code,
+                    CatNeighborhoods.name.label("neighborhood"),
+                    CatRegimenfiscalSat.regimenfiscal_sat.label("regimen_fiscal"),
+                    CatRegimenfiscalSat.cat_regimenfiscal_sat_id,
+                    CatRegimenfiscalSat.regimenfiscal_sat,
+                    CustomerAccounts.account_sap_final.label("account_sap"),
+                    CustomerAccounts.associated_account,
+                    SharedCustomers.subsidiary_id
+                )
+                .join(SharedCustomers, Customers.customer_id == SharedCustomers.customer_id)
+                .join(CustomerNames, Customers.customer_id == CustomerNames.customer_id)
+                .join(CustomerAddress, CustomerNames.customer_name_id == CustomerAddress.customer_name_id)
+                .join(CustomerNameRegimenFiscal, CustomerNames.customer_name_id == CustomerNameRegimenFiscal.customer_name_id)
+                .join(CatRegimenfiscalSat, CustomerNameRegimenFiscal.cat_regimenfiscal_sat_id == CatRegimenfiscalSat.cat_regimenfiscal_sat_id, isouter=True)
+                .join(CatCountries, CustomerAddress.cat_country_id == CatCountries.cat_country_id, isouter=True)
+                .join(CatStates, CustomerAddress.cat_state_id == CatStates.cat_state_id, isouter=True)
+                .join(CatCities, CustomerAddress.cat_city_id == CatCities.cat_city_id, isouter=True)
+                .join(CatMunicipalities, CustomerAddress.cat_municipality_id == CatMunicipalities.cat_municipality_id, isouter=True)
+                .join(CatZips, CustomerAddress.cat_zip_id == CatZips.cat_zip_id, isouter=True)
+                .join(CatNeighborhoods, CustomerAddress.cat_neighborhood_id == CatNeighborhoods.cat_neighborhood_id, isouter=True)
+                .join(CustomerAccounts, Customers.customer_id == CustomerAccounts.customer_id, isouter=True)
+            )
+
+            filters = []
+
+            if rfc:
+                filters.append(func.lower(CustomerNames.rfc) == rfc.lower())
+            if zip_code:
+                filters.append(CatZips.zip_code == zip_code)
+            if customer_name:
+                filters.append(func.lower(CustomerNames.customer_name) == customer_name.lower())
+
+            if filters:
+                stmt = stmt.where(and_(*filters))
+
+            stmt = stmt.order_by(Customers.customer_id.asc())
+
+            result = self.session_manager.session.exec(stmt).mappings().first()
+            return dict(result) if result else None
+
+        except Exception as e:
+            return []
 
     def get_customer_by_id(self, customer_id: str):
         query = select(Customers).where(Customers.customer_id == customer_id)

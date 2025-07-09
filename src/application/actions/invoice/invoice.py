@@ -148,7 +148,6 @@ def process_invoice_data(data, context):
             subsidiary_repository = SubsidiariesRepository(Invoices, session_manager)
             invoice_outer_repository = CatInvoicesOuterIdRepository(session_manager)
             email = context["email"]
-
             for global_invoice in data.get("invoice", []):
                 try:
                     data_invoice = Invoices(**global_invoice)
@@ -242,7 +241,7 @@ def process_invoice_data(data, context):
 
                                 subtotal += Decimal(detail_subtotal)
                                 discount += Decimal(round_up(detail_discount,4))
-
+                    
                     subtotal = float(subtotal)
 
                     if import_retained or invoice_calculated_tax_withheld:
@@ -274,7 +273,7 @@ def process_invoice_data(data, context):
                     repository.insert(data_invoice)
 
                     if global_invoice.get("contracts"):
-
+                    
                         releasable_amount = 0
                         if global_invoice.get("related_cfdis") and global_invoice.get("related_cfdis", [])[0].get("cat_tiporelacion_sat_id") == CatTipoRelacionSat.REPLACE_CFDI_04.value:
                             releasable_amount = get_releasable_subtotal_invoice(global_invoice.get("related_cfdis"), 
@@ -415,20 +414,16 @@ def process_invoice_data(data, context):
                         invoice_outer_repository,
                         manual_send,
                         context
-                        )
-                    
+                    )
                     data = data_send(data, data_invoice, data_invoice_details, data_invoice_fixed, tasa_iva)
                     logger.info(f"request_id: {context['request_id']} - sending response: {deep_type_to_string(data)}")
                     DOMAIN_EVENTS[context["event"]][1]["data"] = deep_type_to_string(data)
                     results.append(f"Invoice created successfully: {str(tracking)}")
-
                 except Exception as e:
                     raise Exception(e)
-
     except Exception as e:
         results.append(f"Error processing invoice data: {str(e)}")
         raise Exception(e)
-
 
     return results
 
@@ -540,11 +535,10 @@ def create_data_set_send(
         subsidiary_repository,
         invoice_outer_repository,
         manual_send, 
-        context
+        context,
 ):
     try:
         is_exento = data.get("iva_cat_taxes_id", "") == Taxes.EXENTO.value
-
         fixed_data_set = FixedData(
             estado=data.get("invoice_fixed_data").get("state", ""),
             colonia=data.get("invoice_fixed_data").get("locality", ""),
@@ -599,6 +593,7 @@ def create_data_set_send(
             num_reg_id_trib=replace_none(data_invoice.identificacion_trib, ""),
             manual_send= manual_send,
             condicion_pago=replace_none(data_invoice.payment_condition, ""),
+            format_stamp=replace_none(data.get("format_stamp", False), False),
         )
 
         general_public_set = {}

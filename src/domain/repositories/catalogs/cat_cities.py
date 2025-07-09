@@ -29,3 +29,10 @@ class CatCitiesRepository:
             self.session_manager.session.flush()
         else:
             raise Exception(f"Ciudad {city.cat_city_id} no encontrada")
+    
+    def get_city_invoice_request(self, city):
+        query = select(CatCities).where(CatCities.name == city)
+        result = self.session_manager.session.exec(query).first()
+        if not result:
+            raise ValueError(f"No se encontro relacion con la ciudad")
+        return result
