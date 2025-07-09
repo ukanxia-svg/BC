@@ -553,4 +553,3 @@ def build_data_customer(customer_data, customer_info):
         "subsidiary_id": customer_names["subsidiary_id"],
     }
     return result
-
