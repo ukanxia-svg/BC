@@ -1,3 +1,10 @@
+## 0.182.1 (2025-07-09)
+
+### Fix
+
+- rename external user fields to set previous names with prefixes
+- rename external user fields to set previous names with prefixes
+
 ## 0.182.0 (2025-07-09)
 
 ### Feat
