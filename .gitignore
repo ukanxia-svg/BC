@@ -44,5 +44,3 @@ egg-info/
 .pytest_cache/
 .coverage
 htmlcov/
-
-src/infrastructure/session_manager.py

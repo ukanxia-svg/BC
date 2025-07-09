@@ -450,3 +450,18 @@ class ContractRepository:
             return results
         
         return str(results.contract_id)
+    
+    def get_contract_for_request(self, filters: FilterContract):
+        query = select(Contract).where(
+            and_(Contract.object_status_id == StatusContracts.ACTIVO.value,
+                 Contract.subsidiary_id == Subsidiaries.NACIONAL.value))
+        
+        if  filters.short_name:
+            query = query.where(Contract.short_name == filters.short_name)
+
+        results = self.session_manager.session.exec(query).first()
+
+        if not results:
+            logger.info("No se encontro contrato.")
+            return results
+        return str(results.contract_id)

@@ -11,6 +11,7 @@ from domain.entities.customers.customer_names_preference import CustomerNamesPre
 from domain.entities.customers.shared_customers import SharedCustomers
 from domain.repositories.invoice.invoice_repository import InvoiceRepository
 from domain.utils.constants import TZ, OkCode
+from application.events_manager import DOMAIN_EVENTS
 from domain.utils.constants import ErrorCode
 from domain.entities.customers.customers import (
     CustomerAccounts,
@@ -36,6 +37,7 @@ from domain.repositories.customer.customers import (
     CustomerAddressRepository,
     SharedCustomerRepository,
 )
+from domain.repositories.invoice.invoice_request_repository import InvoiceRequestRepository
 from domain.utils.replace_to_str import replace_to_str
 from domain.entities.filter import FilterBilling, UpdateCustomer
 from application.actions.custom_action import register_action
@@ -125,6 +127,7 @@ def customer_create_in(information, context):
 
         with SessionManager() as session_manager:
             customer_repository = CustomerRepository(session_manager)
+            invoice_repo = InvoiceRequestRepository(session=session_manager.session)
             customer.created_by = usuario
             customer.created_at = creation_date
             
@@ -201,6 +204,9 @@ def customer_create_in(information, context):
             
             response = "Customer created"
             logger.info(f"request_id: {context['request_id']} - sending response: SUCCESS: {response}")
+            verify = invoice_repo.verify_customer_id(customer.customer_id)
+            if verify:
+                DOMAIN_EVENTS[context["event"]][0]["data"] = deep_type_to_string(verify.customer_id)
             return Ok(response)
     except Exception as e:
         logger.error(f"request_id: {context['request_id']} - sending response: {e}")
