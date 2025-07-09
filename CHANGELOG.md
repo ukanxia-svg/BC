@@ -1,3 +1,28 @@
+## 0.180.0 (2025-07-09)
+
+### Feat
+
+- **Implementacion-servicio-estacionamiento**: Implementacion de servicio de estacionamiento e intercambio
+- **Implementacion-estacionamiento**: Implementacion de servicio de estacionamiento
+- **Implementacion-estacionamiento**: Implementacion de servicio de estacionamiento
+- **Implementacion-estacionamiento**: Implementacion de servicio de estacionamiento
+- **Implementacion-estacionamiento**: Implementacion servicio de estacionamiento
+- **Implementacion-servicio-estacionamiento**: Implementacion de servicio de estacionamiento e intercambio
+- **Implementacion-servicio-estacionamiento**: Implementacion de servicio para estacionamiento e intercambio
+- **Implementacion-servicio-estacionamiento**: Implementacion de servicio de estacionamiento e intercambio
+- **Implementacion-servicio-estacionamiento**: Implementacion del servicio de estacionamiento e intercambio
+- **Implementacion-estacionamiento**: Implementacion de servicio de estacionamiento e intercambio
+- **Implementacion-Estacionamiento**: Implementacion de estacionamiento y builder general
+- **Implementacion-servicio-estacinamiento**: Implementacion de servicio de estacionamiento, intercambio y builder general
+- **Implementacion-estacionamiento**: Implementacion de seervicio de estacionamiento y intercambio
+- **Implementacion-de-Estacionamientos**: Implementacion de estacionamientos y bulder general para todos los servicios
+- **Eliminacion-de-evento-en-testing**: se elimina un evento en testing para evitar errores
+- **Implementacion-servicio-de-estacionamientos**: Se implementa servicio de estacionamientos y builder para creacion de json general
+
+### Fix
+
+- **Implementacion-estacionamientos**: Implementacion deservicio de estacionamiento
+
 ## 0.179.1 (2025-07-09)
 
 ### Fix
