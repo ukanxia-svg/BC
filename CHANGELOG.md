@@ -1,3 +1,10 @@
+## 0.181.1 (2025-07-09)
+
+### Fix
+
+- **CU-86dx6n1mt-PCO-Suport-Payment-SAP-@JESS**: Se corrigen errores de merge con dev anteriores
+- **CU-86dx6n1mt-PCO-Suport-Payment-SAP-@JESS**: Se agrega id e la forma y conepto de pago
+
 ## 0.181.0 (2025-07-09)
 
 ### Feat
