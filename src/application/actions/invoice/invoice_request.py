@@ -377,7 +377,7 @@ def build_regrouped_data_from_db(
             }
         ]
     }
-    return regrouped_data 
+    return regrouped_data
 
 def data_client_new(
         context, 
