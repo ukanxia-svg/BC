@@ -138,9 +138,11 @@ def get_supplements_for_cancelation_with_substitution(data, context):
 def create_payment_supplement(data, context):
     try:
         with SessionManager() as session_manager:
+            logger.info(f"REP: Creating payment supplement")
             flag = handle_flag(Features.FEATURE_FLAG_CREATE_PAYMENT_SUPPLEMENT.value)
             if not flag:
                 raise Exception("Feature flag for create_payment_supplement is disabled") 
+            logger.info(f"REP: Feature flag for create_payment_supplement is enabled")
             repository = PaymentComplementRepository(session_manager)
             payments = data.get("payments", None)
             customer_id = data.get("customer_id", None)
@@ -161,6 +163,7 @@ def create_payment_supplement(data, context):
             if result.get("error") is not None:
                 raise Exception(result["error"])
             if context["event"] == "billing-collect.create-payment-supplement.create.in":
+                logger.info("REP: Sending payment supplement info to multipac")
                 DOMAIN_EVENTS[context["event"]][0]["data"] = result
             else:
                 domain_events_includes_payment_supplement_event = False
@@ -171,8 +174,10 @@ def create_payment_supplement(data, context):
                         index_of_event = i
                         break
                 if domain_events_includes_payment_supplement_event:
+                    logger.info("REP: Sending payment supplement info to multipac")
                     DOMAIN_EVENTS[context["event"]][index_of_event]["data"] = result
                 else:
+                    logger.info("REP: Sending payment supplement info to multipac")
                     DOMAIN_EVENTS[context["event"]].append(
                         {"event": "billing-collect.create-payment-supplement.created.out", "data": result}
                     )

@@ -1508,6 +1508,7 @@ class PaymentComplementRepository:
 
     def update_payment_supplement_by_postmark(self, data, folio, email):
         try:
+            logger.info("REP: Updating Payment Supplement by Postmark")
             payment_supplement_id = data.get("cfdi_id", None)
             if payment_supplement_id is None:
                 return {"error": "CFDI ID not found in data"}
