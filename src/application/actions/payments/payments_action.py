@@ -1282,6 +1282,8 @@ def create_relationship_payment_invoice(payload_data, context, session_manager):
 
                     relationship_payment_invoice.store_data()
 
+                    logger.debug("Before create_payment_supplement")
+
                     create_payment_supplement(
                         {
                             "customer_id": payload_data.get("customer_id", None),
