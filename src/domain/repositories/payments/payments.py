@@ -3531,7 +3531,7 @@ class IdentifiedPaymentsRepository:
     def assign_payment_id_to_first_identified(self, payment_id, identified_payments_list, updated_by_email: str):
         for identified in identified_payments_list:
             if not identified.payment_id:
-                identified.payment_id = payment_id,
+                identified.payment_id = payment_id
                 identified.updated_by = updated_by_email
                 identified.updated_at = datetime.now()
                 self.session.add(identified)
