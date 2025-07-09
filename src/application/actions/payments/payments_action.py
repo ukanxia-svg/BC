@@ -1268,7 +1268,7 @@ def create_relationship_payment_invoice(payload_data, context, session_manager):
                             ):
                                 seen_notification_names.add(name)
                                 # Ejecuta el proceso de notificación para pagarés
-                                invoice_promissory_note_notification(
+                                invoice_notifications = invoice_promissory_note_notification(
                                     promissory_notes_ids,  # Lista de pagarés asociados
                                     item_notification,  # Configuración específica de la notificación
                                     session,  # Sesión de base de datos

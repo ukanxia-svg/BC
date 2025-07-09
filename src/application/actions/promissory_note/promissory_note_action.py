@@ -742,3 +742,4 @@ def invoice_promissory_note_notification(data, structure, session, event, invoic
 
     except Exception as e:
         logger.error(f"invoice_promissory_note_notification: {e}")
+        return {}
