@@ -166,6 +166,7 @@ class PaymentComplementRepository:
                     ElectronicPostmark.electronic_postmark_id,
                     ElectronicPostmark.tracking_folio.label("complement_if_folio"),
                     ElectronicPostmark.uuid_postmark.label("complement_uuid_sat"),
+                    ElectronicPostmark.document_name,
                     ElectronicPostmarkInvoice.uuid_postmark.label("bill_uuid_sat"),
                     InvoiceFixData.formatted_folio.label("bill_if_folio"),
                     RelatedPaymentSupplementFixedData.formatted_folio.label("related_payment_supplement_formated_folio"),
@@ -688,6 +689,7 @@ class PaymentComplementRepository:
                     Invoice.total,
                     Invoice.date_invoice,
                     Invoice.exchange_rate,
+                    Invoice.cat_moneda_sat_id,
                     Customers.name.label("customer_name"),
                     Customers.short_name.label("customer_short_name"),
                     Invoice.iva_amount,
@@ -702,6 +704,8 @@ class PaymentComplementRepository:
                     ObjectStatus, ObjectStatus.object_status_id == Invoice.object_status_id, isouter=True
                 ).join(
                     CatStatus, CatStatus.cat_status_id == ObjectStatus.cat_status_id, isouter=True
+                ).join(
+                    CatMonedaSat, CatMonedaSat.cat_moneda_sat_id == Invoice.cat_moneda_sat_id, isouter=True
                 ).join(
                     Subsidiaries, Subsidiaries.subsidiary_id == Invoice.subsidiary_id, isouter=True
                 ).join(
@@ -1415,8 +1419,12 @@ class PaymentComplementRepository:
 
                     equivalencia = 1
 
-                    if foundInvoice.cat_moneda_sat_id != foundPayment.cat_moneda_sat_id and foundInvoice.currency_short_name != "MXN":
-                        equivalencia = Decimal(foundPaymentInvoice.exchange_rate)
+                    if foundInvoice.cat_moneda_sat_id != foundPayment.cat_moneda_sat_id and foundInvoice.currency_short_name != "MXN" and foundPaymentInvoice.exchange_rate is not None:
+                        equivalencia_srt = str(foundPaymentInvoice.exchange_rate)
+                        if "." in equivalencia_srt:
+                            equivalencia = Decimal(foundPaymentInvoice.exchange_rate)
+                        else:
+                            equivalencia = int(foundPaymentInvoice.exchange_rate)
 
                     new_payment_supplement_doctorel_taxes = PaymentSupplementTaxes(
                         payment_supplement_tax_id=uuid7(),
@@ -1551,4 +1559,20 @@ class PaymentComplementRepository:
             return 1
         except Exception as e:
             self.logger.error(f"\nError at update_payment_supplement_by_postmark: {str(e)}\n")
+            return {"error": str(e)}
+
+    def update_payment_supplement_to_pending(self, payment_supplement_id):
+        try:
+            foundPaymentSupplement = self.session_manager.session.query(PaymentSupplement).filter(PaymentSupplement.payment_supplement_id == payment_supplement_id).one_or_none()
+
+            if foundPaymentSupplement is None:
+                return {"error": f"Payment Supplement with id {payment_supplement_id} not found"}
+
+            foundPaymentSupplement.object_status_id = PaymentSupplementStatus.PENDIENTE_DE_TIMBRAR.value
+            foundPaymentSupplement.updated_at = pendulum.now(TZ)
+
+            self.session_manager.session.add(foundPaymentSupplement)
+            self.session_manager.session.commit()
+        except Exception as e:
+            self.logger.error(f"\nError at update_payment_supplement_to_pending: {str(e)}\n")
             return {"error": str(e)}

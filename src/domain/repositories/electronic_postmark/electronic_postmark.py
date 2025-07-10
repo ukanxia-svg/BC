@@ -44,6 +44,7 @@ class ElectronicPostmarkRepository:
         self.session_manager = session_manager
     
     def electronic_postmark_update(self, data: ElectronicPostmark, folio, user, status_container):
+        logger.info(f"Updating electronic postmark with data: {deep_type_to_string(data)}")
         table = ElectronicPostmark
         query_builder = QueryBuilder(table)
         
@@ -130,6 +131,8 @@ class ElectronicPostmarkRepository:
                 result = PaymentComplementRepository.update_payment_supplement_by_postmark(data.as_dict(), folio, user)
                 if result["error"]:
                     raise Exception(result["error"])
+            case default:
+                logger.error(f"Unsupported document type: {default}")
 
     def get_postmarked_document(self, electronic_postmark_id):
         try:

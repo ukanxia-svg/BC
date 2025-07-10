@@ -141,8 +141,8 @@ def create_payment_supplement(data, context):
             logger.info(f"REP: Creating payment supplement")
             flag = handle_flag(Features.FEATURE_FLAG_CREATE_PAYMENT_SUPPLEMENT.value)
             if not flag:
-                raise Exception("Feature flag for create_payment_supplement is disabled") 
-            logger.info(f"REP: Feature flag for create_payment_supplement is enabled")
+                raise Exception("REP: Feature flag for create_payment_supplement is disabled") 
+            logger.info("REP: Feature flag for create_payment_supplement is enabled")
             repository = PaymentComplementRepository(session_manager)
             payments = data.get("payments", None)
             customer_id = data.get("customer_id", None)
@@ -162,9 +162,11 @@ def create_payment_supplement(data, context):
             result = repository.create_payment_supplement(payments, customer_id, subsidiary_id, company_id, context)
             if result.get("error") is not None:
                 raise Exception(result["error"])
+            payment_supplement_id = result.get("payment_supplement", {}).get("payment_supplement_id", None)
             if context["event"] == "billing-collect.create-payment-supplement.create.in":
                 logger.info("REP: Sending payment supplement info to multipac")
                 DOMAIN_EVENTS[context["event"]][0]["data"] = result
+                repository.update_payment_supplement_to_pending(payment_supplement_id)
             else:
                 domain_events_includes_payment_supplement_event = False
                 index_of_event = -1
@@ -176,11 +178,13 @@ def create_payment_supplement(data, context):
                 if domain_events_includes_payment_supplement_event:
                     logger.info("REP: Sending payment supplement info to multipac")
                     DOMAIN_EVENTS[context["event"]][index_of_event]["data"] = result
+                    repository.update_payment_supplement_to_pending(payment_supplement_id)
                 else:
                     logger.info("REP: Sending payment supplement info to multipac")
                     DOMAIN_EVENTS[context["event"]].append(
                         {"event": "billing-collect.create-payment-supplement.created.out", "data": result}
                     )
+                    repository.update_payment_supplement_to_pending(payment_supplement_id)
         return Ok(result)
     except Exception as e:
         logger.error(
