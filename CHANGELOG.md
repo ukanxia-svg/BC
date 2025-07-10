@@ -1,3 +1,9 @@
+## 0.183.1 (2025-07-10)
+
+### Fix
+
+- **Cambio-tipo-de-dato-discount**: Cambio tipo de dato Discount
+
 ## 0.183.0 (2025-07-10)
 
 ### Feat
