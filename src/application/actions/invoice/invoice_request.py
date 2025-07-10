@@ -269,7 +269,7 @@ def build_regrouped_data_from_db(
         invoice_detail_data = {
                 "quantity": detail.quantity or "",
                 "unit_price": detail.unit_price or "",
-                "discount": detail.discount or "",
+                "discount": detail.discount if detail.discount else "0.0",
                 "producto": detail.producto or "",
                 "medida":detail.medida or "",
                 "concept": detail.concept or "",
