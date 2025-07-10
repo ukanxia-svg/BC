@@ -1,3 +1,9 @@
+## 0.184.0 (2025-07-10)
+
+### Feat
+
+- enhance payment supplement processing with logging and status updates
+
 ## 0.183.1 (2025-07-10)
 
 ### Fix
