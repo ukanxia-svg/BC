@@ -125,6 +125,8 @@ def normalize_invoice_request_input(data: dict, context, type_process) -> dict:
         #Se desestructura para que pueda ser leido por el invoice.py
         for entry in json_result_des.get("data", []):
             json_result = entry
+            logger.debug(f"dentro del get json_result_des  billing-collect_batch-builder") 
+            logger.debug(json_result) 
         #Se manda a timbrar y guardar al invoice.py    
         try:      
             response = process_invoice_data(json_result, context)
