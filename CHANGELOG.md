@@ -1,3 +1,9 @@
+## 0.184.1 (2025-07-10)
+
+### Fix
+
+- **Cambio-decimal-discount**: Cambio decimal discount
+
 ## 0.184.0 (2025-07-10)
 
 ### Feat
