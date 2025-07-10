@@ -268,8 +268,8 @@ def build_regrouped_data_from_db(
         withheld_data = transform_result(withheld_result)
         invoice_detail_data = {
                 "quantity": detail.quantity or "",
-                "unit_price": detail.unit_price or "",
-                "discount": detail.discount if detail.discount else "0.0",
+                "unit_price": str(detail.unit_price) if detail.unit_price else "0",
+                "discount": str(detail.discount) if detail.discount else "0",
                 "producto": detail.producto or "",
                 "medida":detail.medida or "",
                 "concept": detail.concept or "",
@@ -310,9 +310,9 @@ def build_regrouped_data_from_db(
         "requesting_user": invoice.requesting_user,
         "usocfdi": invoice.usocfdi,
         "metodopago": invoice.metodopago,
-        "subtotal":invoice.subtotal,
-        "total": invoice.total,
-        "discount": invoice.discount,
+        "subtotal": str(invoice.subtotal),
+        "total": str(invoice.total),
+        "discount": str(invoice.discount),
         "gp_year": invoice.gp_year,
         "gp_periodicidad_sat": invoice.gp_periodicidad_sat,
         "gp_meses_sat": invoice.gp_meses_sat,
