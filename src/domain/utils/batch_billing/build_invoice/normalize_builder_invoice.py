@@ -4,9 +4,13 @@ from application.actions.invoice.invoice import process_invoice_data, invoice_cr
 from domain.utils.replace_to_str import to_uuid
 from result import Err
 from domain.utils.constants import ErrorCode
+import logging
+logger = logging.getLogger(__name__)
 
 def normalize_invoice_request_input(data: dict, context, type_process) -> dict:
     #-----------------------------PROCESO ESTACIONAMIENTOS--------------------------------
+    logger.error(f"dentro del normalize billing-collect.invoice-request.create.in") 
+
     if type_process == "02":
         #aqui se manda a formar el jspon usando el Builder
         json_result_des = build_invoice_json(data)
@@ -18,7 +22,10 @@ def normalize_invoice_request_input(data: dict, context, type_process) -> dict:
             json_result = entry
         #Se manda a timbrar y guardar al invoice.py    
         try:      
+            logger.error(f"antes de invocar  invoice_created billing-collect.invoice-request.create.in") 
             response = invoice_created(json_result, context)
+            logger.error(f"despues de invocar  invoice_created billing-collect.invoice-request.create.in") 
+            logger.error(f"despues de invocar  invoice_created billing-collect.invoice-request.create.in  {str(response)} ") 
         except Exception as e:
             return Err(ErrorCode.UNEXPECTED_ERROR.value)   
         

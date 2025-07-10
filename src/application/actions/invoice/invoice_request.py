@@ -30,10 +30,13 @@ from domain.repositories.catalogs.cat_states import CatStatesRepository
 from domain.entities.filter import FilterContract, FilterInvoicesBatch
 from domain.utils.batch_billing.build_invoice.normalize_builder_invoice import normalize_invoice_request_input
 from result import Err, Ok
+import logging
+logger = logging.getLogger(__name__)
 
 @register_action("billing-collect.invoice-request.create.in")
 def invoice_request_create(data, context):
     with SessionManager() as session_manager:
+        logger.debug(f"entrada a proceso billing-collect.invoice-request.create.in")
         customer_repo = CustomerRepository(session_manager=session_manager)
         cat_repository = CatalogsRepository(session_manager=session_manager)
         postmark_repository = ElectronicPostmarkRepository(session_manager=session_manager)
@@ -48,8 +51,13 @@ def invoice_request_create(data, context):
         cities_repo = CatCitiesRepository(session_manager)
         neighborhood_repo = CatNighborhoodsRepository(session_manager)
 
+        logger.debug(f"antes de la primera iteracion billing-collect.invoice-request.create.in")
+
         for request in data.get("invoice_request", []):
             for invoice in request.get("invoice", []):
+
+                logger.error(f"data: {str(invoice)}") 
+
                 customer_info = invoice.get("customer", [{}])[0]
 
                 rfc = customer_info.get("rfc", "").upper()
@@ -65,12 +73,19 @@ def invoice_request_create(data, context):
                 regimen_fiscal = customer_info.get("regimen_fiscal", "").upper()
                 
                 #Comprueba que exsista el cliente conforme a los criterios y trae todos sus datos
+                
+                logger.error(f"antes de existing_customer billing-collect.invoice-request.create.in") 
+
                 existing_customer = customer_repo.get_customers_complete_data_by_filters(
                     rfc, 
                     zip, 
                     customer_name
                 )
+                logger.error(f"despues de existing_customer billing-collect.invoice-request.create.in") 
+
                 invoice_data_id = None
+                logger.error(f"antes de if not existing_customer billing-collect.invoice-request.create.in") 
+
                 if not existing_customer:
                     #Si no existe el cliente, manda a crear un nuevo cliente
                     client_new = data_client_new(
@@ -93,14 +108,20 @@ def invoice_request_create(data, context):
                         cities_repo,
                         neighborhood_repo
                     )
+                    logger.error(f"despues de if not existing_customer billing-collect.invoice-request.create.in") 
+
                     customer_data = client_new[0]
                     customer_buld = build_data_customer(customer_data, customer_info)
                     invoice_data_id = invoice_repo.save_invoice_request_to_db(request, invoice, customer_buld, session_manager)
+                    logger.error(f"antes del domains events de alta cliente billing-collect.invoice-request.create.in") 
                     DOMAIN_EVENTS[context["event"]][2]["data"] = deep_type_to_string(client_new)
+                    logger.error(f"despues del domains events de alta cliente billing-collect.invoice-request.create.in") 
                     continue
                 else:
                     #guarda los datos del cliente existente
+                    logger.error(f"antes de guardar la solicitud billing-collect.invoice-request.create.in") 
                     invoice_data_id = invoice_repo.save_invoice_request_to_db(request, invoice, existing_customer, session_manager)
+                    logger.error(f"despues de guardar la solicitud billing-collect.invoice-request.create.in") 
                     #trae todos los datos de la Base  de Datos
                     invoice_complete = invoice_repo.get_full_invoice_request_data(invoice_data_id)
                     if invoice_complete:
@@ -118,7 +139,9 @@ def invoice_request_create(data, context):
                             cat_tax_repository
                         )
                         #se manda a crear el json y a timbrar la factura 
+                        logger.error(f"antes del normalize billing-collect.invoice-request.create.in") 
                         enriched_invoice = normalize_invoice_request_input(regrouped_data, context, type_process= "02")
+                        logger.error(f"despues del normalize billing-collect.invoice-request.create.in") 
                         if isinstance(enriched_invoice, Err):
                             error_info = {
                                 "error": f"Error al construir la factura para el RFC {rfc}",
