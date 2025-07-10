@@ -11,7 +11,7 @@ def normalize_invoice_request_input(data: dict, context, type_process) -> dict:
     #-----------------------------PROCESO ESTACIONAMIENTOS--------------------------------
     
     logger.debug(f"dentro del normalize billing-collect.invoice-request.create.in") 
-    print(f"data: {data}")
+
     if type_process == "02":
         #aqui se manda a formar el jspon usando el Builder
         json_result_des = build_invoice_json(data)
