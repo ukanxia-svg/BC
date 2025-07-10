@@ -9,6 +9,7 @@ logger = logging.getLogger(__name__)
 
 def normalize_invoice_request_input(data: dict, context, type_process) -> dict:
     #-----------------------------PROCESO ESTACIONAMIENTOS--------------------------------
+    
     logger.debug(f"dentro del normalize billing-collect.invoice-request.create.in") 
 
     if type_process == "02":
