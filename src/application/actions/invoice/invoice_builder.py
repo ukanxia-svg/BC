@@ -112,8 +112,8 @@ def build_invoice_summary(req, inv, repository, catalog_repo, usocfdi_repo, invo
             "manual_send": inv.get("manual_send", False) if inv.get("manual_send", False) else False,
             "serie_value": inv.get("serie_value", "") if inv.get("serie_value", "") else "",
             "iva_cat_taxes_id": str(iva_data["cat_tax_id"]) if iva_data else None,
-            "IVA": str(iva_data["tax_percentage"]) if iva_data else "0",
-            "tax_value": str(iva_data["tax_number"] )if iva_data else "0.0",
+            "IVA": str(iva_data["tax_percentage"]) if iva_data else "0.0",
+            "tax_value": str(iva_data["tax_number"]) if iva_data else "0.0",
             "tax_number": iva_number,
             "cat_metodopago_sat_id": str(getattr(metodopago, "cat_metodopago_sat_id", None)) if metodopago else None,
             "metodo_pago_value": metodo_pago if metodo_pago else "",
@@ -127,9 +127,9 @@ def build_invoice_summary(req, inv, repository, catalog_repo, usocfdi_repo, invo
             "sender_address_id": str(inv.get("sender_address_id", None)) if inv.get("sender_address_id", None) else None,
             "cat_formapago_sat_id": str(getattr(formapago, "cat_formapago_sat_id", None)) if formapago else None,
             "forma_pago_value": str(getattr(formapago, "formapago_sat", None)) if formapago else None,
-            "subTotal": inv.get("subtotal") if inv.get("subtotal") else "0",
-            "total": inv.get("total") if inv.get("total") else "0",
-            "discount": inv.get("discount","") if inv.get("discount","") else "0",
+            "subTotal": inv.get("subtotal") if inv.get("subtotal") else 0,
+            "total": inv.get("total") if inv.get("total") else 0,
+            "discount": float(inv.get("discount", 0)) if inv.get("discount") else 0,
             "format_stamp": inv.get("format_stamp", False) if inv.get("format_stamp", False) else False
         }
 
@@ -251,7 +251,7 @@ def build_invoice_details(detail_data_list, catalog_repo):
             "decimals": detail_data.get("decimals", "4"),
             "quantity": detail_data.get("quantity", ""),
             "clave_unidad_value": unidad.claveunidad_sat if unidad else "",
-            "discount": detail_data.get("discount", ""),
+            "discount": float(detail_data.get("discount", 0)) if detail_data.get("discount") else 0,
             "producto_servicio_value": producto.cat_producto_servicio if producto else detail_data.get("producto_servicio_value",""),
             "unit_price": str(detail_data.get("unit_price", "")),
             "description": detail_data.get("description", "") if detail_data.get("description") else "",
