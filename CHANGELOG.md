@@ -1,3 +1,9 @@
+## 0.183.0 (2025-07-10)
+
+### Feat
+
+- **Cambio-typo-de-dato-json**: Cambio de tipos de datos json
+
 ## 0.182.3 (2025-07-10)
 
 ### Fix
