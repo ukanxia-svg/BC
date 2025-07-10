@@ -1,3 +1,10 @@
+## 0.184.2 (2025-07-10)
+
+### Fix
+
+- **borrado-de-logs**: borrado de logs
+- **Cambio-Tipo-de-dato-en-discount**: Cambio del tipo de dato en Discount
+
 ## 0.184.1 (2025-07-10)
 
 ### Fix
