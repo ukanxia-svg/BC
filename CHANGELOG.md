@@ -1,3 +1,41 @@
+## 0.183.1 (2025-07-10)
+
+### Fix
+
+- **Cambio-tipo-de-dato-discount**: Cambio tipo de dato Discount
+
+## 0.183.0 (2025-07-10)
+
+### Feat
+
+- **Cambio-typo-de-dato-json**: Cambio de tipos de datos json
+
+## 0.182.3 (2025-07-10)
+
+### Fix
+
+- **prnt**: prnt
+- **print**: print
+
+## 0.182.2 (2025-07-10)
+
+### Fix
+
+- **se-agregan-logs**: log nuevos
+
+## 0.182.1 (2025-07-09)
+
+### Fix
+
+- rename external user fields to set previous names with prefixes
+- rename external user fields to set previous names with prefixes
+
+## 0.182.0 (2025-07-09)
+
+### Feat
+
+- add logging for payment supplement creation and updates
+
 ## 0.181.1 (2025-07-09)
 
 ### Fix
