@@ -93,7 +93,7 @@ def invoice_promissory_note_add(data, context):
                 return result
 
             try:
-
+                domain_events = []
                 data_promissory_note = InvoicePromissoryNoteRepository(
                     session_manager.session
                 ).get_promissory_note_id(data["promissory_note_id"])
@@ -116,8 +116,8 @@ def invoice_promissory_note_add(data, context):
                         for item in [data_invoice_promissory_note]
                     ],
                 }
-
-                DOMAIN_EVENTS[context["event"]][0]["data"] = data_domain
+                
+                domain_events.append(data_domain)
                 
                 # Obtiene la configuración de notificaciones estructuradas según el evento y la sesión actual
                 notifications = get_struct_config_notification(
@@ -146,12 +146,16 @@ def invoice_promissory_note_add(data, context):
                             seen_notification_names.add(name)
                             
                             # Ejecuta el proceso de notificación para pagarés
-                            invoice_promissory_note_notification(
+                            invoice_promissory_notification = invoice_promissory_note_notification(
                                 invoice_promissory_notes_ids,  # Lista de pagarés asociados
                                 item_notification,             # Configuración específica de la notificación
                                 session_manager.session,       # Sesión de base de datos
                                 context["event"],              # Evento actual que disparó la lógica
                             )
+                            
+                            domain_events.extend(invoice_promissory_notification)
+                            
+                DOMAIN_EVENTS[context["event"]] = domain_events
 
                 return Ok(OkMessage.SUCCESSFUL_OPERATION.value)
 
