@@ -117,7 +117,10 @@ def invoice_promissory_note_add(data, context):
                     ],
                 }
                 
-                domain_events.append(data_domain)
+                domain_events.append({
+                    "event": "billing-collect.invoice-promissory-note.created.out",
+                    "data": data_domain
+                })
                 
                 # Obtiene la configuración de notificaciones estructuradas según el evento y la sesión actual
                 notifications = get_struct_config_notification(
@@ -352,11 +355,18 @@ def selected_promisory_note_delete(data, context, session_manager):
                 "promissory_note_id": data_promissory_note.promissory_note_id,
                 "object_status_id": data_promissory_note.object_status_id,
             }
-
-            domain_events.append({
+            
+            data_domain = {
                 "promissory_notes": [replace_to_str(data_domain_promissory_note)],
                 "relationship": data_domain_invoice_promissory_note
+            }
+
+            domain_events.append({
+                "event": "billing-collect.invoice-promissory-note.deleted.out",
+                "data": data_domain
             })
+            
+            
             
             DOMAIN_EVENTS[context["event"]] = domain_events
 
@@ -453,7 +463,10 @@ def promisory_note_delete(data, context):
                             "relationship": data_domain_invoice_promissory_note,
                         }
                         
-                        domain_events.append(data_domain)
+                        domain_events.append({
+                            "event": "billing-collect.invoice-promissory-note.deleted.out",
+                            "data":data_domain
+                        })
                         
                         DOMAIN_EVENTS[context["event"]] = domain_events
                         
@@ -545,7 +558,10 @@ def invoice_promissory_note_update(data, context):
                     "relationship": [replace_to_str(item.model_dump()) for item in data_invoice_promissory_note],
                 }
 
-                domain_events.append(data_domain)
+                domain_events.append({
+                    "event": "billing-collect.invoice-promissory-note.updated.out",
+                    "data": data_domain
+                })
                 
                 # Obtiene la configuración de notificaciones estructuradas según el evento y la sesión actual
                 notifications = get_struct_config_notification(
