@@ -140,6 +140,8 @@ def build_invoice_summary(req, inv, repository, catalog_repo, usocfdi_repo, invo
             else:
                 errors[f"Error en el armado de Related_cfdis: {invoice_related_cfdis}"]
                 raise ValueError(errors)
+        else:
+            invoice_data["related_cfdis"] = []
         if general_public:
             invoice_geneal_public = build_invoce_general_public(general_public)
             if invoice_geneal_public:
@@ -185,7 +187,7 @@ def build_invoice_fixed_data(customer, invoice_id, usocfdi):
         "street": customer.get("street", ""),
         "neighborhood": customer.get("neighborhood", ""),
         "usocfdi_sat": getattr(usocfdi, "usocfdi_sat", ""),
-        "cp": customer.get("cp", ""),
+        "cp": customer.get("zip_code", ""),
         "outdoor_number": customer.get("outdoor_number", ""),
         "indoor_number": customer.get("indoor_number", ""),
         "country": customer.get("country", ""),
