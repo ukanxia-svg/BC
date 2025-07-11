@@ -1,3 +1,9 @@
+## 0.184.4 (2025-07-11)
+
+### Fix
+
+- **CU-Application-Batch@SAMP**: Se corrige el Domain-event en las parcialidades
+
 ## 0.184.3 (2025-07-11)
 
 ### Fix
