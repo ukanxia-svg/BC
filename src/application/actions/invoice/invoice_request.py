@@ -57,7 +57,6 @@ def invoice_request_create(data, context):
             for invoice in request.get("invoice", []):
 
                 logger.error(f"data: {str(invoice)}") 
-
                 customer_info = invoice.get("customer", [{}])[0]
 
                 rfc = customer_info.get("rfc", "").upper()
