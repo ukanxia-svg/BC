@@ -52,12 +52,11 @@ def invoice_request_create(data, context):
         neighborhood_repo = CatNighborhoodsRepository(session_manager)
 
         logger.debug(f"antes de la primera iteracion billing-collect.invoice-request.create.in")
-
+    
         for request in data.get("invoice_request", []):
             for invoice in request.get("invoice", []):
 
                 logger.error(f"data: {str(invoice)}") 
-
                 customer_info = invoice.get("customer", [{}])[0]
 
                 rfc = customer_info.get("rfc", "").upper()
@@ -250,8 +249,8 @@ def build_regrouped_data_from_db(
         "country_sat_key": customer.country_sat_key or "",
         "city": customer.city or "",
         "municipality": customer.municipality or "",
-        "regimen_fiscal": customer.regimenfiscal_sat or "",
-        "regimenfiscal_sat": customer.regimenfiscal_sat or "",
+        "regimen_fiscal": customer.regimenfiscal_sat,
+        "regimenfiscal_sat": customer.regimenfiscal_sat,
         "cat_regimenfiscal_sat_id": to_uuid(customer.cat_regimenfiscal_sat_id) if customer.cat_regimenfiscal_sat_id else None,
         "account_sap": customer.account_sap or "",
         "associated_account": customer.associated_account or "",

@@ -723,12 +723,12 @@ def apply_partial_payments (data, partials_data, context, tools):
                         session_manager.session.rollback()
                         raise
                 else:
-                    DOMAIN_EVENTS[context['event']] = {
+                    DOMAIN_EVENTS[context['event']] = [{
                         "event": "billing-collect.payment-batch-application.create.out",
                         "data": {
                             "bank_deposit_id": str(bank_deposit_id)
                         },
-                    }
+                    }]
                     logger.info("# Todas las parcialidades se aplicaron correctamente")
                     return Ok({"message": OkMessage.SUCCESSFUL_OPERATION.value})
 
