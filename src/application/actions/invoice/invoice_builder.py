@@ -129,7 +129,7 @@ def build_invoice_summary(req, inv, repository, catalog_repo, usocfdi_repo, invo
             "forma_pago_value": str(getattr(formapago, "formapago_sat", None)) if formapago else None,
             "subTotal": inv.get("subtotal") if inv.get("subtotal") else 0,
             "total": inv.get("total") if inv.get("total") else 0,
-            "discount": inv.get("discount", "0.0") if inv.get("discount") else "0.0",
+            "discount": inv.get("discount", "0") if inv.get("discount") else "0",
             "format_stamp": inv.get("format_stamp", False) if inv.get("format_stamp", False) else False
         }
 
@@ -251,7 +251,7 @@ def build_invoice_details(detail_data_list, catalog_repo):
             "decimals": detail_data.get("decimals", "4"),
             "quantity": detail_data.get("quantity", ""),
             "clave_unidad_value": unidad.claveunidad_sat if unidad else "",
-            "discount": detail_data.get("discount", "0.0") if detail_data.get("discount") else "0.0",
+            "discount": detail_data.get("discount", "0") if detail_data.get("discount") else "0",
             "producto_servicio_value": producto.cat_producto_servicio if producto else detail_data.get("producto_servicio_value",""),
             "unit_price": str(detail_data.get("unit_price", "")),
             "description": detail_data.get("description", "") if detail_data.get("description") else "",
