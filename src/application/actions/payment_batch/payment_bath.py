@@ -16,13 +16,14 @@ from domain.entities.catalogs.cat_formapago_sat import CatFormaPagoSat
 from domain.entities.catalogs.cat_moneda_sat import CatMonedaSat
 from domain.entities.companies.company import Company
 from domain.entities.filter import FilterBilling
+from domain.entities.invoice.invoices import Invoices
 from domain.entities.models import PaymentInvoice
 from domain.entities.payments.bank_deposit import BankDeposit
 from domain.entities.payments.payments import Payment
 from domain.repositories.base_repository import BaseRepository
 from domain.repositories.companies.company import CompanyRepository
 from domain.repositories.customer.customers import CustomerRepository
-from domain.repositories.invoice.invoice_repository import InvoiceBalanceRepository
+from domain.repositories.invoice.invoice_repository import InvoiceBalanceRepository, InvoiceRepository
 from domain.repositories.payments.payments import BankDepositRepository, CatTaxesRepository, PaymentRepository, RelationshipPaymentInvoiceRepository
 from domain.utils.constants import TZ, Subsidiaries
 from domain.utils.response_message import ErrorMessage, OkMessage
@@ -102,6 +103,11 @@ def payment_batch_validate(data, context):
                 logger.error(f"# Error en la compañia: {exist_company}")
                 return Err(str([exist_company]))
             
+            valid_payment = validate_payment(data["payment"], session_manager)
+            if isinstance(valid_payment, list):
+                logger.error(f"# Errores en datos del Pago: {valid_payment}")
+                return Err(str(valid_payment))
+                
             if partials_switch: 
                 _error_partial = validate_partials_info(filled_partials_data, customer_info, exist_company)
                 _invoices = []
@@ -434,9 +440,17 @@ def payment_batch_application(data, context, tools):
                     logger.error(f"# Error en la Aplicación Pago Factura {result}")
                     logger.info(f" Se Elimina el Pago Registrado en la Aplicación Bank_deposit_id: {str(bank_deposit_id)}")
                     payment_invoice_repo = RelationshipPaymentInvoiceRepository(session_manager.session)
+                    invoice_repo = InvoiceRepository(Invoices, session_manager)
                     relationships = payment_invoice_repo.get_all_relationships_payment_id(payment_id=new_data['payments_list'][0]['payment_id'])
                     if relationships:
                         for rel_payment_invoice in relationships:
+                            new_invoice_balance = payment_invoice_repo.calc_invoice_balance_on_payment_disapply(rel_payment_invoice.payment_invoice_id)
+                            logger.debug(
+                                f"payment batch: desaplicacion de pago: invoice_balance: {new_invoice_balance}"
+                            )
+                            invoice_repo.update_balance_column(
+                                rel_payment_invoice.invoice_id, new_invoice_balance
+                            )
                             payment_invoice_repo.payment_invoice_delete(payment_invoice_id=rel_payment_invoice.payment_invoice_id)
                     session_manager.session.flush()
 
@@ -452,6 +466,7 @@ def payment_batch_application(data, context, tools):
                         'payment.reference',
                         [data['payment']['reference'], result.err_value]
                     )]))
+                
             else:
                 DOMAIN_EVENTS[context['event']] = [
                     {
@@ -665,9 +680,17 @@ def apply_partial_payments (data, partials_data, context, tools):
                             logger.info("# Se eliminan las aplicaciones de parcialidades")
                             for result in ok_results:
                                 payment_invoice_repo = RelationshipPaymentInvoiceRepository(session_manager.session)
+                                invoice_repo = InvoiceRepository(Invoices, session_manager)
                                 relationships = payment_invoice_repo.get_all_relationships_payment_id(payment_id=result['payment_id'])
                                 if relationships:
                                     for rel_payment_invoice in relationships:
+                                        new_invoice_balance = payment_invoice_repo.calc_invoice_balance_on_payment_disapply(rel_payment_invoice.payment_invoice_id)
+                                        logger.debug(
+                                            f"payment batch: desaplicacion de pago: invoice_balance: {new_invoice_balance}"
+                                        )
+                                        invoice_repo.update_balance_column(
+                                            rel_payment_invoice.invoice_id, new_invoice_balance
+                                        )
                                         payment_invoice_repo.payment_invoice_delete(payment_invoice_id=rel_payment_invoice.payment_invoice_id)
                             session_manager.session.flush()
 
