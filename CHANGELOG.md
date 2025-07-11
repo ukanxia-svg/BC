@@ -1,3 +1,14 @@
+## 0.184.5 (2025-07-11)
+
+### Fix
+
+- parametro
+
+### Refactor
+
+- notificaciones
+- notificaciones
+
 ## 0.184.4 (2025-07-11)
 
 ### Fix
