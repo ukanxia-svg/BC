@@ -1,3 +1,10 @@
+## 0.184.7 (2025-07-11)
+
+### Fix
+
+- **Refresh-invoice**: Refresh invoice
+- **domicilio-fiscal-invoice**: domicilio fiscal reseptor invoice
+
 ## 0.184.6 (2025-07-11)
 
 ### Fix
