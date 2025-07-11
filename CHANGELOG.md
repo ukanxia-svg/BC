@@ -1,3 +1,9 @@
+## 0.184.8 (2025-07-11)
+
+### Fix
+
+- se vuelve a calcular el balance de als facturas al hacer el rollback
+
 ## 0.184.7 (2025-07-11)
 
 ### Fix
