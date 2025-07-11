@@ -371,7 +371,7 @@ def promisory_note_delete(data, context):
         with SessionManager() as session_manager:
             domain_events = []
             if data.get("invoice_promissory_notes", None):
-                return selected_promisory_note_delete(data, context, session_manager, domain_events)
+                return selected_promisory_note_delete(data, context, session_manager)
 
             promissory_note_id = data["promissory_note_id"]
 
