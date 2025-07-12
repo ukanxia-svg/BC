@@ -1,3 +1,52 @@
+## 0.184.8 (2025-07-11)
+
+### Fix
+
+- se vuelve a calcular el balance de als facturas al hacer el rollback
+
+## 0.184.7 (2025-07-11)
+
+### Fix
+
+- **Refresh-invoice**: Refresh invoice
+- **domicilio-fiscal-invoice**: domicilio fiscal reseptor invoice
+
+## 0.184.6 (2025-07-11)
+
+### Fix
+
+- agregar event
+
+## 0.184.5 (2025-07-11)
+
+### Fix
+
+- parametro
+
+### Refactor
+
+- notificaciones
+- notificaciones
+
+## 0.184.4 (2025-07-11)
+
+### Fix
+
+- **CU-Application-Batch@SAMP**: Se corrige el Domain-event en las parcialidades
+
+## 0.184.3 (2025-07-11)
+
+### Fix
+
+- **Cambio-de-version-Protobus**: Cambio de version de protobus
+
+## 0.184.2 (2025-07-10)
+
+### Fix
+
+- **borrado-de-logs**: borrado de logs
+- **Cambio-Tipo-de-dato-en-discount**: Cambio del tipo de dato en Discount
+
 ## 0.184.1 (2025-07-10)
 
 ### Fix

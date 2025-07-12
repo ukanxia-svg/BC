@@ -52,12 +52,11 @@ def invoice_request_create(data, context):
         neighborhood_repo = CatNighborhoodsRepository(session_manager)
 
         logger.debug(f"antes de la primera iteracion billing-collect.invoice-request.create.in")
-
+    
         for request in data.get("invoice_request", []):
             for invoice in request.get("invoice", []):
 
                 logger.error(f"data: {str(invoice)}") 
-
                 customer_info = invoice.get("customer", [{}])[0]
 
                 rfc = customer_info.get("rfc", "").upper()
@@ -250,8 +249,8 @@ def build_regrouped_data_from_db(
         "country_sat_key": customer.country_sat_key or "",
         "city": customer.city or "",
         "municipality": customer.municipality or "",
-        "regimen_fiscal": customer.regimenfiscal_sat or "",
-        "regimenfiscal_sat": customer.regimenfiscal_sat or "",
+        "regimen_fiscal": customer.regimenfiscal_sat,
+        "regimenfiscal_sat": customer.regimenfiscal_sat,
         "cat_regimenfiscal_sat_id": to_uuid(customer.cat_regimenfiscal_sat_id) if customer.cat_regimenfiscal_sat_id else None,
         "account_sap": customer.account_sap or "",
         "associated_account": customer.associated_account or "",
@@ -268,8 +267,8 @@ def build_regrouped_data_from_db(
         withheld_data = transform_result(withheld_result)
         invoice_detail_data = {
                 "quantity": detail.quantity or "",
-                "unit_price": detail.unit_price or "",
-                "discount": detail.discount if detail.discount else "0.0",
+                "unit_price": str(detail.unit_price) if detail.unit_price else "0",
+                "discount": str(detail.discount) if detail.discount else "0",
                 "producto": detail.producto or "",
                 "medida":detail.medida or "",
                 "concept": detail.concept or "",
@@ -310,9 +309,9 @@ def build_regrouped_data_from_db(
         "requesting_user": invoice.requesting_user,
         "usocfdi": invoice.usocfdi,
         "metodopago": invoice.metodopago,
-        "subtotal":invoice.subtotal,
-        "total": invoice.total,
-        "discount": invoice.discount,
+        "subtotal": str(invoice.subtotal),
+        "total": str(invoice.total),
+        "discount": str(invoice.discount),
         "gp_year": invoice.gp_year,
         "gp_periodicidad_sat": invoice.gp_periodicidad_sat,
         "gp_meses_sat": invoice.gp_meses_sat,
