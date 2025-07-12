@@ -1,3 +1,9 @@
+## 0.185.0 (2025-07-12)
+
+### Feat
+
+- add validation event for payment batch processing
+
 ## 0.184.8 (2025-07-11)
 
 ### Fix
