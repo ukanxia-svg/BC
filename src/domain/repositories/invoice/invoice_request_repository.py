@@ -190,7 +190,7 @@ class InvoiceRequestRepository:
             cat_regimenfiscal_sat_id=customer.get("cat_regimenfiscal_sat_id",None),
             rfc=customer.get("rfc",""),
             short_name=customer.get("short_name",""),
-            name=customer.get("name",""),
+            name=customer.get("customer_name",""),
             zip=customer.get("zip_code",""),
             street=customer.get("street",""),
             indoor_number=customer.get("indoor_number",""),
