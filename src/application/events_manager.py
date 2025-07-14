@@ -115,5 +115,9 @@ DOMAIN_EVENTS = {
     "billing-collect.payment-batch.validate.in": [
         {"event": "billing-collect.create-payment-supplement.created.out", "data": []}
     ],
-  
+
+    "billing-collect.payment-record.notify.in": [
+        {"event": "notifications.notification.send.in", "data": {}},
+    ],
+    
 }
