@@ -88,7 +88,8 @@ DOMAIN_EVENTS = {
         {"event": "negotiation.customers.create.in", "data": {}}
     ],
     "billing-collect.payment-record.create.in": [
-        {"event": "billing-collect.payment-record.created", "data": {}}
+        {"event": "billing-collect.payment-record.created", "data": {}},
+        {"event": "billing-collect.payment-record.notify.in", "data": []},
     ],
     
     "billing-collect.create-payment-supplement.create.in": [
@@ -110,5 +111,8 @@ DOMAIN_EVENTS = {
     ],
     "billing-collect.payment-batch.validate.in": [
         {"event": "billing-collect.create-payment-supplement.created.out", "data": []}
-    ]
+    ],
+    "billing-collect.payment-record.notify.in": [
+        {"event": "notifications.notification.send.in", "data": {}},
+    ],
 }
