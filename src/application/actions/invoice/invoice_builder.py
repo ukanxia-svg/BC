@@ -205,7 +205,7 @@ def build_invoice_classification(inv, repository, invoice_opclass_repo, req):
     classification = inv.get("clasification", [{}])[0]
 
     if not classification:
-        payment_invoice = repository.find_by_short_name(CatPaymentInvoice, inv["payment_invoice"])
+        payment_invoice = repository.find_data_by_name(CatPaymentInvoice, inv["payment_invoice"])
         invoice_type = repository.find_by_short_name(CatInvoicingTypes, inv["invoice_type"]) 
         invoice_subcategory = repository.find_by_short_name(CatInvoiceSubTypes, inv["invoice_subcat"])
 

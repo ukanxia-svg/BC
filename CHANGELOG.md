@@ -1,3 +1,16 @@
+## 0.185.2 (2025-07-14)
+
+### Fix
+
+- **CU-86dx8fnkq_PaymentBatch-DomainEvent@SAMP**: Salida de eventos de dominio Pagos batch
+
+## 0.185.1 (2025-07-14)
+
+### Fix
+
+- **Cambio-datos-entrada-para-estacionamiento**: Cambio en datos de entrada para servicio de estacionamiento
+- **Cambios-en-datos-de-estrada-estacionamiento**: Cambios en datos de entrada para estacionamiento
+
 ## 0.185.0 (2025-07-12)
 
 ### Feat

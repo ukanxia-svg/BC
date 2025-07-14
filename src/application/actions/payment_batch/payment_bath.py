@@ -25,7 +25,7 @@ from domain.repositories.companies.company import CompanyRepository
 from domain.repositories.customer.customers import CustomerRepository
 from domain.repositories.invoice.invoice_repository import InvoiceBalanceRepository, InvoiceRepository
 from domain.repositories.payments.payments import BankDepositRepository, CatTaxesRepository, PaymentRepository, RelationshipPaymentInvoiceRepository
-from domain.utils.constants import TZ, Subsidiaries
+from domain.utils.constants import APPLICATION_PAYMENT_OUT, TZ, Subsidiaries
 from domain.utils.response_message import ErrorMessage, OkMessage
 from domain.utils.status_enums import PagosCopan
 from infrastructure.session_manager import SessionManager
@@ -481,13 +481,14 @@ def payment_batch_application(data, context, tools):
                     )]))
                 
             else:
-                DOMAIN_EVENTS[context['event']] = [
-                    {
+                filtered_domain_event = [item for item in DOMAIN_EVENTS[context['event']] if item['event'] not in [APPLICATION_PAYMENT_OUT]]
+                filtered_domain_event.append({
                         "event": "billing-collect.payment-batch-application.create.out",
                         "data": {
                             "bank_deposit_id": str(bank_deposit_id)
                         }
-                    }]
+                })
+                DOMAIN_EVENTS[context['event']] = filtered_domain_event
                 return Ok({"message": OkMessage.SUCCESSFUL_OPERATION.value})
 
         except Exception as e:
@@ -736,12 +737,14 @@ def apply_partial_payments (data, partials_data, context, tools):
                         session_manager.session.rollback()
                         raise
                 else:
-                    DOMAIN_EVENTS[context['event']] = [{
-                        "event": "billing-collect.payment-batch-application.create.out",
-                        "data": {
-                            "bank_deposit_id": str(bank_deposit_id)
-                        },
-                    }]
+                    filtered_domain_event = [item for item in DOMAIN_EVENTS[context['event']] if item['event'] not in [APPLICATION_PAYMENT_OUT]]
+                    filtered_domain_event.append({
+                            "event": "billing-collect.payment-batch-application.create.out",
+                            "data": {
+                                "bank_deposit_id": str(bank_deposit_id)
+                            }
+                    })
+                    DOMAIN_EVENTS[context['event']] = filtered_domain_event
                     logger.info("# Todas las parcialidades se aplicaron correctamente")
                     return Ok({"message": OkMessage.SUCCESSFUL_OPERATION.value})
 
