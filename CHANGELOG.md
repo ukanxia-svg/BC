@@ -1,3 +1,10 @@
+## 0.185.3 (2025-07-14)
+
+### Fix
+
+- typos
+- Correccion de respuestas de error para mayor detalle en mensajes
+
 ## 0.185.2 (2025-07-14)
 
 ### Fix
