@@ -81,10 +81,6 @@ def invoice_request_create(data, context):
                     zip, 
                     customer_name
                 )
-                #if existing_customer:
-                #    #Si el cliente existe, comprueba que el regimen fiscal coincida con el proporcionado
-                #    if existing_customer.regimenfiscal_sat != regimen_fiscal:
-                #        raise ValueError(f"El regimen fiscal del cliente {existing_customer.customer_name} no coincide con el proporcionado en la solicitud")
                 invoice_data_id = None
                 if not existing_customer:
                     #Si no existe el cliente, manda a crear un nuevo cliente
