@@ -2,7 +2,6 @@ import logging
 from application.actions.high_level_functions import Ok
 from application.actions.payments.payment_records_action import make_payload_serializable
 from application.actions.payments_ext.payments_ext_action import register_action
-from application.actions.notifications.notificactions import get_struct_config_notification, send_notification, get_struct_config_payment_notification
 from infrastructure.session_manager import SessionManager
 from result import Err, Ok
 
