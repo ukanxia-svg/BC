@@ -37,6 +37,7 @@ def create_payment_record_action(data, context):
             serializable_payload = make_payload_serializable(payload)
             DOMAIN_EVENTS[context["event"]][0]["data"] = serializable_payload
             
+            DOMAIN_EVENTS[context["event"]][1]["data"] = serializable_payload
         return Ok({
             "message": "Payment record created successfully"
         })
