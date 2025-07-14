@@ -49,7 +49,7 @@ def payment_batch_validate(data, context):
         if _error:
             logger.error(f"# Validación de Campos nulos: {_error}")
             return Err(str(_error))
-        
+
         subsidiary = context.get("subsidiary")
         logger.debug(f"# Validación de Subsidiaria: {subsidiary}")
         if  subsidiary in ['*', None]:
@@ -59,7 +59,7 @@ def payment_batch_validate(data, context):
                 "context.subsidiary",
                 [subsidiary]
             )]))
-                        
+
         '''
         Detección de parcialidades
         '''
@@ -85,7 +85,7 @@ def payment_batch_validate(data, context):
                 if filled_partials_data_errs:
                     logger.error(f"# Error en la validación de los pagos parciales: {filled_partials_data_errs}")
                     return Err(str(filled_partials_data_errs))
-                
+
                 logger.info(f"# Datos de la parcialidad: {filled_partials_data}")
             '''
             Termina validación de pagos parciales
@@ -97,17 +97,17 @@ def payment_batch_validate(data, context):
             if customer_error:
                 logger.error(f"# Error en la validación del cliente {customer_error}")
                 return Err(str([customer_error]))
-            
+
             exist_company = validate_company (data["payment_invoice"][0]["rfc_factura"], session_manager)
             if 'error_key' in exist_company:
                 logger.error(f"# Error en la compañia: {exist_company}")
                 return Err(str([exist_company]))
-            
+
             valid_payment = validate_payment(data["payment"], session_manager)
             if isinstance(valid_payment, list):
                 logger.error(f"# Errores en datos del Pago: {valid_payment}")
                 return Err(str(valid_payment))
-                
+
             if partials_switch: 
                 _error_partial = validate_partials_info(filled_partials_data, customer_info, exist_company)
                 _invoices = []
@@ -149,31 +149,33 @@ def payment_batch_validate(data, context):
 
                             if conversion_type_exist:                                                        
                                 match conversion_type['data'][0].operation:
-                                    case '*':
-                                        related_amount_invoice = Decimal(item_invoice.get("related_amount")) * Decimal(item_invoice.get("exchange_rate"))
+                                    case "*":
+                                        related_amount_invoice = Decimal(
+                                            item_invoice.get("related_amount")
+                                        ) * Decimal(item_invoice.get("exchange_rate"))
                                     case '/': 
                                         related_amount_invoice = Decimal(item_invoice.get("related_amount")) / Decimal(item_invoice.get("exchange_rate")) 
-                                
+
                                 payment_invoice_amount_total += related_amount_invoice 
                                 payment_total_amount += related_amount_invoice                                 
-                                                          
+
                             else: 
                                 payment_invoice_amount_total += Decimal(item_invoice.get('related_amount'))
 
                         payment['amount'] = str(payment_total_amount) if payment_total_amount > 0 else payment['amount']
-                                                                                                                                                                                                           
+
                         result.append({
                             "payment": payment,
                             "payment_invoice": _invoices,
                         })
-                    
+
                     payment_amount = Decimal(data['payment']['amount'])                        
                     if payment_invoice_amount_total > payment_amount:
                         logger.error(f"# Monto a relacionar excede el pago [Relación: {payment_invoice_amount_total} --> Pago: {payment_amount}]")
                         return Err(str([build_error_group(
                             ErrorMessage.INCOM_AMOUNT_EXCEED_PAYMENT.value,
                             'payment.reference',
-                            [payment_invoice_amount_total, payment_amount]
+                            [f"PAYMENT-TOTAL_{payment_invoice_amount_total}", f"PAYMENT-AMOUNT_{payment_amount}"]
                         )]))
             else:
                 payment_invoice_amount_total = 0
@@ -184,7 +186,7 @@ def payment_batch_validate(data, context):
                                                         customer_info[0].get("customer_id"), 
                                                         context.get("subsidiary"),
                                                         session_manager)
-                    
+
                     if exist_invoice:
                         invoices.append({
                             "formatted_folio":exist_invoice[0].formatted_folio,
@@ -207,7 +209,7 @@ def payment_batch_validate(data, context):
                         'invoice.formatted_folio',
                         invoice_errs
                     )]))
-                
+
                 error_invoice = validate_invoice(invoices,exist_company.society,customer_info[0].get("customer_id"))
                 if error_invoice:
                     return Err(str([build_error_group(
@@ -215,7 +217,7 @@ def payment_batch_validate(data, context):
                         'payment.reference',
                         [data['payment']['reference']]
                     )]))
-                
+
                 payment_amount = Decimal(data.get("payment",[{"amount": 0}])["amount"])
 
                 if data["payment"]["moneda"] != invoices[0]["moneda"]:
@@ -228,24 +230,26 @@ def payment_batch_validate(data, context):
                                     'payment.moneda',
                                     [data['payment']['moneda']]
                         )]))
-                    
+
                     for item_invoice in data.get("payment_invoice"):       
                         match conversion_type['data'][0].operation:
-                            case '*':
-                                related_amount_invoice = Decimal(item_invoice.get("related_amount")) * Decimal(item_invoice.get("exchange_rate"))
+                            case "*":
+                                related_amount_invoice = Decimal(
+                                    item_invoice.get("related_amount")
+                                ) * Decimal(item_invoice.get("exchange_rate"))
                             case '/': 
                                 related_amount_invoice = Decimal(item_invoice.get("related_amount")) / Decimal(item_invoice.get("exchange_rate")) 
 
                         payment_invoice_amount_total += related_amount_invoice
-                    
+
                     if payment_invoice_amount_total > payment_amount:
                         logger.error(f"# Monto a relacionar excede el pago [Relación: {payment_invoice_amount_total} --> Pago: {payment_amount}]")
                         return Err(str([build_error_group(
                             ErrorMessage.INCOM_AMOUNT_EXCEED_PAYMENT.value,
                             'payment.amount',
-                            [payment_invoice_amount_total, payment_amount]
+                            [f"PAYMENT-TOTAL_{payment_invoice_amount_total}", f"PAYMENT_AMOUNT_{payment_amount}"]
                         )])) 
-                                    
+
                 else:                
                     '''Se valida que el monto de pago es igual o menor a la suma de los montos relacionados '''
                     payment_invoice_amount_total = sum(
@@ -253,11 +257,20 @@ def payment_batch_validate(data, context):
                     )
                     if payment_invoice_amount_total > payment_amount:
                         logger.error(f"# Monto a relacionar excede el pago [Relación: {payment_invoice_amount_total} --> Pago: {payment_amount}]")
-                        return Err(str([build_error_group(
-                            ErrorMessage.INCOM_AMOUNT_EXCEED_PAYMENT.value,
-                            'payment.amount',
-                            [payment_invoice_amount_total, payment_amount]
-                        )])) 
+                        return Err(
+                            str(
+                                [
+                                    build_error_group(
+                                        ErrorMessage.INCOM_AMOUNT_EXCEED_PAYMENT.value,
+                                        "payment.amount",
+                                        [
+                                            f"PAYMENT-TOTAL_{payment_invoice_amount_total}",
+                                            f"PAYMENTR-_AMOUNT_{payment_amount}",
+                                        ],
+                                    )
+                                ]
+                            )
+                        )
 
                 result_payment = data.get("payment").copy()
                 result_payment["name"] = customer_info[0].get("customer_name")
@@ -712,8 +725,8 @@ def apply_partial_payments (data, partials_data, context, tools):
                                     "invoice.formatted_folio",
                                     [
                                         err['result'],
-                                        formatted_folio,
-                                        num_parcialidad
+                                        f"FORMATTED-FOLIO_{formatted_folio}",
+                                        f"PARTIAL_{num_parcialidad}"
                                     ]
                                 )
                             )
