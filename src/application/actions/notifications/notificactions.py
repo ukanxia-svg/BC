@@ -144,7 +144,8 @@ def get_struct_config_notification(event, session):
     except Exception as e:
         logger.error(f"get_struct_config_notification: {e}")
         return Err(f"get_struct_config_notification: {e}")
-    
+
+
 def send_notification(structure_notification, event):
     try:
         logger.info('-------------------')
