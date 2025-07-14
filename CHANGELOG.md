@@ -1,3 +1,9 @@
+## 0.185.2 (2025-07-14)
+
+### Fix
+
+- **CU-86dx8fnkq_PaymentBatch-DomainEvent@SAMP**: Salida de eventos de dominio Pagos batch
+
 ## 0.185.1 (2025-07-14)
 
 ### Fix
