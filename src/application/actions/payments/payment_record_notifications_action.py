@@ -18,16 +18,10 @@ def payment_record_notify_in(data, context):
     logger.info(f"Data received for notification: {data}")
 
     try:
-        notification = data.get("notification_data")
-        if not notification:
-            logger.warning("Missing notification_data in payload")
-            return Err("Invalid payload")
-
-        domain_events= DOMAIN_EVENTS[context["event"]][0]["data"] = {"notification_data": notification}
+        DOMAIN_EVENTS[context["event"]][0]["data"] = {"notification_data": data}
 
         return Ok({
             "message": "Payment notification structured successfully",
-            "domain_events": domain_events,
         })
 
     except Exception as e:

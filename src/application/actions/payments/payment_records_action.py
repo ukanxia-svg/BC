@@ -68,7 +68,7 @@ def create_payment_record_action(data, context):
                 content_list.append({
                     "notification_content_id": str(uuid7()),
                     "template_content_id": str("0196d5f3-4091-73d1-b423-c2b315014757"),
-                    "value": "Prueba desde Postman" 
+                    "value": "Payment exitoso" 
                 })
 
             notification_payload = {
@@ -77,7 +77,7 @@ def create_payment_record_action(data, context):
                 "account_id": str(notification_config.account_id),
                 "distribution_list_id": str(notification_config.distribution_list_id),
                 "template_id": str("0196d9e7-a3b1-7498-a51a-469f0a8a383b"),
-                "sent_message": "quedo chido",
+                "sent_message": "Payment exitoso",
                 "content": content_list
             }
             
