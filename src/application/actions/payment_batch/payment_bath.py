@@ -247,7 +247,7 @@ def payment_batch_validate(data, context):
                         return Err(str([build_error_group(
                             ErrorMessage.INCOM_AMOUNT_EXCEED_PAYMENT.value,
                             'payment.amount',
-                            [f"PAYMENT-TOTAL_{payment_invoice_amount_total}", f"PAYMENT_AMOUNT_{payment_amount}"]
+                            [f"PAYMENT-TOTAL_{payment_invoice_amount_total}", f"PAYMENT-AMOUNT_{payment_amount}"]
                         )])) 
 
                 else:                
@@ -265,7 +265,7 @@ def payment_batch_validate(data, context):
                                         "payment.amount",
                                         [
                                             f"PAYMENT-TOTAL_{payment_invoice_amount_total}",
-                                            f"PAYMENTR-_AMOUNT_{payment_amount}",
+                                            f"PAYMENT-AMOUNT_{payment_amount}",
                                         ],
                                     )
                                 ]
