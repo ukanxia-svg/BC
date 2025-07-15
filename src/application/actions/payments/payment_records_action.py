@@ -7,6 +7,7 @@ from uuid_extensions import uuid7
 
 from application.actions.custom_action import register_action
 from application.events_manager import DOMAIN_EVENTS
+from application.actions.notifications.notificactions import build_notification_payload
 from domain.entities.catalogs.cat_formapago_sat import CatFormaPagoSat
 from domain.entities.catalogs.cat_moneda_sat import CatMonedaSat
 from domain.entities.catalogs.cat_taxes import CatTaxes
@@ -42,45 +43,7 @@ def create_payment_record_action(data, context):
             serializable_payload = make_payload_serializable(payload)
             DOMAIN_EVENTS[context["event"]][0]["data"] = serializable_payload
 
-            session = session_manager.session
-            notification_event_results = BaseRepository(NotificationEvent, session).find_by(event=context["event"])
-
-            if not notification_event_results:
-                raise Exception("No notification_event found")
-
-            item_notification_event = notification_event_results[0]
-            notification_config = BaseRepository(NotificationConfig, session).get_by_id(
-                item_notification_event.config_id, 'config_id'
-            )
-            if not notification_config:
-                raise Exception("No notification_config found")
-
-            template_content_results = BaseRepository(TemplateContent, session).find_by(
-                template_id=notification_config.template_id
-            )
-
-            if not template_content_results:
-                raise Exception("No template_content found")
-
-  
-            content_list = []
-            for item in template_content_results:
-                content_list.append({
-                    "notification_content_id": str(uuid7()),
-                    "template_content_id": str("0196d5f3-4091-73d1-b423-c2b315014757"),
-                    "value": "Payment exitoso" 
-                })
-
-            notification_payload = {
-                "notification_id": str(uuid7()),
-                "domain_id": str(notification_config.domain_id),
-                "account_id": str(notification_config.account_id),
-                "distribution_list_id": str(notification_config.distribution_list_id),
-                "template_id": str("0196d9e7-a3b1-7498-a51a-469f0a8a383b"),
-                "sent_message": "Payment exitoso",
-                "content": content_list
-            }
-            
+            notification_payload = build_notification_payload(session_manager, context)
             domain_events= DOMAIN_EVENTS[context["event"]][1]["data"] = {"notification_data": notification_payload}
 
         return Ok({

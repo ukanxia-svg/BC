@@ -144,6 +144,51 @@ def get_struct_config_notification(event, session):
     except Exception as e:
         logger.error(f"get_struct_config_notification: {e}")
         return Err(f"get_struct_config_notification: {e}")
+    
+
+def build_notification_payload(session_manager, context):
+
+    session = session_manager.session
+    notification_event_results = BaseRepository(NotificationEvent, session).find_by(event=context["event"])
+
+    if not notification_event_results:
+        raise Exception("No notification_event found")
+
+    item_notification_event = notification_event_results[0]
+    notification_config = BaseRepository(NotificationConfig, session).get_by_id(
+        item_notification_event.config_id, 'config_id'
+    )
+    if not notification_config:
+        raise Exception("No notification_config found")
+
+    template_content_results = BaseRepository(TemplateContent, session).find_by(
+        template_id=notification_config.template_id
+    )
+
+    if not template_content_results:
+        raise Exception("No template_content found")
+
+    content_list = []
+    for item in template_content_results:
+        content_list.append({
+            "notification_content_id": str(uuid7()),
+            "template_content_id": str("0196d5f3-4091-73d1-b423-c2b315014757"),
+            "value": "Payment exitoso"
+        })
+
+    notification_payload = {
+        "notification_id": str(uuid7()),
+        "domain_id": str(notification_config.domain_id),
+        "account_id": str(notification_config.account_id),
+        "distribution_list_id": str(notification_config.distribution_list_id),
+        "template_id": str("0196d9e7-a3b1-7498-a51a-469f0a8a383b"),
+        "sent_message": "Payment exitoso",
+        "content": content_list
+    }
+
+    return notification_payload
+
+
 
 
 def send_notification(structure_notification, event):

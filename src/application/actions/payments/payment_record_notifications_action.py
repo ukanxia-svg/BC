@@ -21,7 +21,8 @@ def payment_record_notify_in(data, context):
         DOMAIN_EVENTS[context["event"]][0]["data"] = {"notification_data": data}
 
         return Ok({
-            "message": "Payment notification structured successfully",
+            "message": "Payment record created successfully",
+            "domain_events": data,
         })
 
     except Exception as e:
