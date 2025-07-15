@@ -1514,12 +1514,13 @@ class PaymentComplementRepository:
             self.logger.error(f"\nError at create_payment_supplement: {str(e)}\n")
             return {"error": str(e)}
 
-    def update_payment_supplement_by_postmark(self, data, folio):
+    def update_payment_supplement_by_postmark(self, data):
         try:
             logger.info("REP: Updating Payment Supplement by Postmark")
             payment_supplement_id = data.get("cfdi_id", None)
             if payment_supplement_id is None:
                 return {"error": "CFDI ID not found in data"}
+            folio = data.get("tracking_folio", None)
             if folio is None:
                 return {"error": "Folio not found in data"}
             error_postmark = data.get("error", None)
@@ -1530,9 +1531,14 @@ class PaymentComplementRepository:
             ).join(
                 PaymentSupplementFixedData, PaymentSupplementFixedData.payment_supplement_id == PaymentSupplement.payment_supplement_id, isouter=True
             ).filter(PaymentSupplement.payment_supplement_id == payment_supplement_id).one_or_none()
-
             if foundPaymentSupplementInstances is None:
                 return {"error": f"Payment Supplement instances not found with payment supplement id {payment_supplement_id}"}
+
+            foundElectronicPostmark = self.session_manager.session.query(
+                ElectronicPostmark
+            ).filter(ElectronicPostmark.cfdi_id == payment_supplement_id).one_or_none()
+            if foundElectronicPostmark is None:
+                return {"error": f"Electronic Postmark with cfdi_id {payment_supplement_id} not found"}
 
             [foundPaymentSupplement, foundPaymentSupplementFixedData] = foundPaymentSupplementInstances
 
@@ -1550,8 +1556,12 @@ class PaymentComplementRepository:
             foundPaymentSupplementFixedData.updated_at = pendulum.now(TZ)
             foundPaymentSupplementFixedData.updated_by = "MULTIPAC" #PENDIENTE CAMBIARLO
 
+            updatedElectronicPostmark = ElectronicPostmark(**data)
+            updatedElectronicPostmark.electronic_postmark_id = foundElectronicPostmark.electronic_postmark_id
+
             self.session_manager.session.add(foundPaymentSupplement)
             self.session_manager.session.add(foundPaymentSupplementFixedData)
+            self.session_manager.session.add(updatedElectronicPostmark)
             self.session_manager.session.commit()
 
             return 1
