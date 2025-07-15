@@ -1514,7 +1514,7 @@ class PaymentComplementRepository:
             self.logger.error(f"\nError at create_payment_supplement: {str(e)}\n")
             return {"error": str(e)}
 
-    def update_payment_supplement_by_postmark(self, data, folio, email):
+    def update_payment_supplement_by_postmark(self, data, folio):
         try:
             logger.info("REP: Updating Payment Supplement by Postmark")
             payment_supplement_id = data.get("cfdi_id", None)
@@ -1522,8 +1522,6 @@ class PaymentComplementRepository:
                 return {"error": "CFDI ID not found in data"}
             if folio is None:
                 return {"error": "Folio not found in data"}
-            if email is None:
-                return {"error": "User/Email not found in data"}
             error_postmark = data.get("error", None)
 
             foundPaymentSupplementInstances = self.session_manager.session.query(
@@ -1546,11 +1544,11 @@ class PaymentComplementRepository:
             foundPaymentSupplement.folio = folio
             foundPaymentSupplement.object_status_id = PaymentSupplementStatus.TIMBRADO if error_postmark is None else PaymentSupplementStatus.ERROR.value
             foundPaymentSupplement.updated_at = pendulum.now(TZ)
-            foundPaymentSupplement.updated_by = email
+            foundPaymentSupplement.updated_by = "MULTIPAC" #PENDIENTE CAMBIARLO 
 
             foundPaymentSupplementFixedData.formatted_folio = f"CPAZ-{folio}"
             foundPaymentSupplementFixedData.updated_at = pendulum.now(TZ)
-            foundPaymentSupplementFixedData.updated_by = email
+            foundPaymentSupplementFixedData.updated_by = "MULTIPAC" #PENDIENTE CAMBIARLO
 
             self.session_manager.session.add(foundPaymentSupplement)
             self.session_manager.session.add(foundPaymentSupplementFixedData)
