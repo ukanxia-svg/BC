@@ -1,3 +1,9 @@
+## 0.185.5 (2025-07-15)
+
+### Fix
+
+- update payment supplement repository to remove folio parameter and retrieve it from data
+
 ## 0.185.4 (2025-07-15)
 
 ### Fix
