@@ -322,11 +322,11 @@ class BankDepositRepository:
 
             if filters.name and int(filters.name):
                 query = query.where(
-                    Subsidiaries.subsidiary_id == SubsidiariesConstants.NACIONAL.value
+                    Subsidiaries.subsidiary_id != SubsidiariesConstants.NACIONAL.value
                 )
             else:
                 query = query.where(
-                    Subsidiaries.subsidiary_id != SubsidiariesConstants.NACIONAL.value
+                    Subsidiaries.subsidiary_id == SubsidiariesConstants.NACIONAL.value
                 )
 
             count_query = select(
@@ -357,8 +357,8 @@ class BankDepositRepository:
             result_dict = {row["status"]: row["count"] for row in result_subquey}
 
             results = [
-                {"status": "Local", "count": result_dict.get("Local", 0)},
                 {"status": "Nacional", "count": result_dict.get("Nacional", 0)},
+                {"status": "Local", "count": result_dict.get("Local", 0)},
             ]
 
             count_subquery = count_query.subquery()
