@@ -1,3 +1,9 @@
+## 0.185.4 (2025-07-15)
+
+### Fix
+
+- update payment supplement repository to remove email parameter and instantiate repository within method
+
 ## 0.185.3 (2025-07-14)
 
 ### Fix
