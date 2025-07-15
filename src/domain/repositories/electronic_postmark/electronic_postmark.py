@@ -131,7 +131,7 @@ class ElectronicPostmarkRepository:
                 payment_complement_repository = PaymentComplementRepository(self.session_manager)
                 result = payment_complement_repository.update_payment_supplement_by_postmark(data.as_dict(), folio)
                 if result["error"]:
-                    raise Exception(result["error"])
+                    raise Exception(f"REP: {result['error']}")
             case default:
                 logger.error(f"Unsupported document type: {default}")
 
