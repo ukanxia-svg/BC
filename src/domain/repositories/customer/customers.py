@@ -416,13 +416,13 @@ class CustomerRepository:
 
     def search_or_list_customers(self, filters: FilterBilling) -> List[dict]:
         query = (
-            select(SharedCustomers.object_status_id, SharedCustomers.reference_key, Customers.name, Customers.customer_id, Customers.short_name, Customers.cie_sap, CustomerNames.customer_name_id, CustomerNames.long_name.label("customer_name"), CustomerNames.rfc, CustomerAddress.street, CustomerAddress.indoor_number, CustomerAddress.customer_address_id, CustomerAddress.outdoor_number, CatCountries.name.label("country"), CatCountries.sat_key, CatStates.name.label("state"), CatCities.name.label("city"), CatMunicipalities.name.label("municipality"), CatZips.zip_code, CatNeighborhoods.name.label("neighborhood"), CatRegimenfiscalSat.name.label("regimen_fiscal"), CatRegimenfiscalSat.cat_regimenfiscal_sat_id, CatRegimenfiscalSat.regimenfiscal_sat, CustomerAccounts.account_sap.label("account_sap"), CustomerAccounts.associated_account)
+            select(SharedCustomers.object_status_id, SharedCustomers.reference_key, Customers.name, Customers.customer_id, Customers.short_name, CustomerAccounts.account_sap.label("cie_sap"), CustomerNames.customer_name_id, CustomerNames.long_name.label("customer_name"), CustomerNames.rfc, CustomerAddress.street, CustomerAddress.indoor_number, CustomerAddress.customer_address_id, CustomerAddress.outdoor_number, CatCountries.name.label("country"), CatCountries.sat_key, CatStates.name.label("state"), CatCities.name.label("city"), CatMunicipalities.name.label("municipality"), CatZips.zip_code, CatNeighborhoods.name.label("neighborhood"), CatRegimenfiscalSat.name.label("regimen_fiscal"), CatRegimenfiscalSat.cat_regimenfiscal_sat_id, CatRegimenfiscalSat.regimenfiscal_sat, CustomerAccounts.account_sap.label("account_sap"), CustomerAccounts.associated_account)
             .join(SharedCustomers, Customers.customer_id == SharedCustomers.customer_id)
             .join(CustomerNames, (Customers.customer_id == CustomerNames.customer_id) & (CustomerNames.subsidiary_id == SharedCustomers.subsidiary_id) & (CustomerNames.object_status_id == StatusCustomerNames.ACTIVO.value), isouter=True)
             .join(CustomerNamesPreferences, (CustomerNames.customer_name_id == CustomerNamesPreferences.customer_name_id) & (CustomerNamesPreferences.subsidiary_id == SharedCustomers.subsidiary_id), isouter=True)
             .join(CustomerAddress, (CustomerNames.customer_name_id == CustomerAddress.customer_name_id) & (CustomerAddress.object_status_id == CustomerAddressStatus.ACTIVO.value), isouter=True)
             .join(CustomerAddressPreference, (CustomerAddress.customer_address_id == CustomerAddressPreference.customer_address_id) & (CustomerAddressPreference.subsidiary_id == SharedCustomers.subsidiary_id), isouter=True)
-            .join(CustomerNameRegimenFiscal, (CustomerNames.customer_name_id == CustomerNameRegimenFiscal.customer_name_id) & (CustomerNameRegimenFiscal.is_preference == True) & (CustomerNameRegimenFiscal.object_status_id == Generico.ACTIVO.value), isouter=True)
+            .join(CustomerNameRegimenFiscal, (CustomerNames.customer_name_id == CustomerNameRegimenFiscal.customer_name_id) & (CustomerNameRegimenFiscal.is_preference == "1") & (CustomerNameRegimenFiscal.object_status_id == Generico.ACTIVO.value), isouter=True)
             .join(CatRegimenfiscalSat, CustomerNameRegimenFiscal.cat_regimenfiscal_sat_id == CatRegimenfiscalSat.cat_regimenfiscal_sat_id, isouter=True)
             .join(CatCountries, CustomerAddress.cat_country_id == CatCountries.cat_country_id, isouter=True)
             .join(CatStates, CustomerAddress.cat_state_id == CatStates.cat_state_id, isouter=True)
@@ -867,34 +867,6 @@ class CustomerRepository:
         if not final_result:
             return final_result
 
-        formatted_companies = []
-        for column in final_result:
-            if column:
-                formatted_companies.append({
-                    "clave_corta": column[0],
-                    "customer_principal": str(column[1]),
-                    "customer_id": str(column[2]),
-                    "customer_name": column[5],
-                    "rfc": column[6],
-                    "customer_address_id": str(column[7]),
-                    "street": column[8],
-                    "indoor_number": str(column[9]),
-                    "outdoor_number": str(column[10]),
-                    "country": column[11],
-                    "sat_key": column[12],
-                    "state": column[13],
-                    "city": column[14],
-                    "municipality": column[15],
-                    "zip_code": column[16],
-                    "neighborhood": column[17],
-                    "regimen_fiscal": column[18],
-                    "cat_regimenfiscal_sat_id": str(column[19]),
-                    "regimenfiscal_sat": column[20],
-                    "locality": column[20],
-                    "cie_sap": column[20],
-                    "borough": column[21]
-                })
-
         return final_result[0]
 
     def get_customers_for_batch(self):
@@ -969,7 +941,7 @@ class CustomerRepository:
                 Customers.customer_id.label("customer_principal"),
                 Customers.customer_id,
                 razon_social.c.customer_name_id,
-                razon_social.c.customer_name,
+                razon_social.c.name.label("customer_name"),
                 razon_social.c.rfc,
                 direcciones_con_prioridad.c.customer_address_id,
                 direcciones_con_prioridad.c.street,
@@ -986,8 +958,8 @@ class CustomerRepository:
                 CatRegimenfiscalSat.cat_regimenfiscal_sat_id,
                 CatRegimenfiscalSat.regimenfiscal_sat,
                 direcciones_con_prioridad.c.locality,
-                Customers.cie_sap,
-                direcciones_con_prioridad.c.borough
+                direcciones_con_prioridad.c.borough,
+                CustomerAccounts.account_sap.label("cie_sap")
             )
             .join(SharedCustomers, SharedCustomers.customer_id == Customers.customer_id)
             .join(razon_social, 
@@ -1002,7 +974,7 @@ class CustomerRepository:
             .join(CustomerNameRegimenFiscal, 
                 and_(
                     CustomerNameRegimenFiscal.customer_name_id == razon_social.c.customer_name_id,
-                    CustomerNameRegimenFiscal.is_preference == True,
+                    CustomerNameRegimenFiscal.is_preference == "1",
                     CustomerNameRegimenFiscal.object_status_id == Generico.ACTIVO.value
                 ), isouter=True
             )

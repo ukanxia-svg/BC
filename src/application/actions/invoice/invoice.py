@@ -487,7 +487,7 @@ def validate_balance_contract(contract_id, amount_to_bill, pSession_manager, rel
         contract_amount = Decimal(contract_data.get("contract_amount", 0))
         invoiced_amount = Decimal(contract_data.get("invoiced_amount", 0))
         overbill_authorization = contract_data.get("overbill_authorization", False)
-        overbill_amount = Decimal(contract_data.get("overbill_amount", 0))
+        overbill_amount = Decimal(contract_data.get("overbill_amount") or 0)
 
         saldo_disponible = contract_amount - invoiced_amount
         total_permitido = saldo_disponible + Decimal(releasable_amount)
