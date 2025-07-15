@@ -43,8 +43,14 @@ def create_payment_record_action(data, context):
             serializable_payload = make_payload_serializable(payload)
             DOMAIN_EVENTS[context["event"]][0]["data"] = serializable_payload
 
-            notification_payload = build_notification_payload(session_manager, context)
-            domain_events= DOMAIN_EVENTS[context["event"]][1]["data"] = {"notification_data": notification_payload}
+            serializable_payload = make_payload_serializable(payload)
+            domain_events = DOMAIN_EVENTS[context["event"]][0]["data"] = serializable_payload
+
+            if DOMAIN_EVENTS[context["event"]][0]["data"]:
+                notification_payload = build_notification_payload(session_manager, context)
+                DOMAIN_EVENTS[context["event"]][1]["data"] = {"notification_data": notification_payload}
+            else:
+                logger.warning("Primer evento no generado, se omite notificación.")
 
         return Ok({
             "message": "Payment record created successfully",
