@@ -1556,12 +1556,21 @@ class PaymentComplementRepository:
             foundPaymentSupplementFixedData.updated_at = pendulum.now(TZ)
             foundPaymentSupplementFixedData.updated_by = "MULTIPAC" #PENDIENTE CAMBIARLO
 
-            updatedElectronicPostmark = ElectronicPostmark(**data)
-            updatedElectronicPostmark.electronic_postmark_id = foundElectronicPostmark.electronic_postmark_id
+            foundElectronicPostmark.document_name = data.get("document_name", foundElectronicPostmark.document_name)
+            foundElectronicPostmark.send_date = data.get("send_date", foundElectronicPostmark.send_date)
+            foundElectronicPostmark.last_answer_date = data.get("last_answer_date", foundElectronicPostmark.last_answer_date)
+            foundElectronicPostmark.error = error_postmark
+            foundElectronicPostmark.tracking_folio = folio
+            foundElectronicPostmark.uuid_postmark = data.get("uuid_postmark", foundElectronicPostmark.uuid_postmark)
+            foundElectronicPostmark.postmark = data.get("postmark", foundElectronicPostmark.postmark)
+            foundElectronicPostmark.postmark_date = data.get("postmark_date", foundElectronicPostmark.postmark_date)
+            foundElectronicPostmark.country = data.get("country", foundElectronicPostmark.country)
+            foundElectronicPostmark.updated_at = pendulum.now(TZ)
+            foundElectronicPostmark.updated_by = "MULTIPAC" #PENDIENTE CAMBIARLO
 
             self.session_manager.session.add(foundPaymentSupplement)
             self.session_manager.session.add(foundPaymentSupplementFixedData)
-            self.session_manager.session.add(updatedElectronicPostmark)
+            self.session_manager.session.add(foundElectronicPostmark)
             self.session_manager.session.commit()
 
             return 1
