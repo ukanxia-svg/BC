@@ -1,3 +1,9 @@
+## 0.185.9 (2025-07-15)
+
+### Fix
+
+- improve error handling for missing formatted folio in payment supplement updates
+
 ## 0.185.8 (2025-07-15)
 
 ### Fix
