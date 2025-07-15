@@ -1,3 +1,9 @@
+## 0.185.6 (2025-07-15)
+
+### Fix
+
+- update payment complement repository to modify electronic postmark fields directly from data
+
 ## 0.185.5 (2025-07-15)
 
 ### Fix
