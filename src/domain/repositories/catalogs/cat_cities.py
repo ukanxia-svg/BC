@@ -1,5 +1,5 @@
 from sqlalchemy import update
-from sqlmodel import select
+from sqlmodel import select, or_
 from domain.entities.catalogs.cat_cities import CatCities
 from infrastructure.session_manager import SessionManager
 
@@ -31,7 +31,12 @@ class CatCitiesRepository:
             raise Exception(f"Ciudad {city.cat_city_id} no encontrada")
     
     def get_city_invoice_request(self, city):
-        query = select(CatCities).where(CatCities.name == city)
+        query = select(CatCities).where(
+            or_(
+                CatCities.name == city,
+                CatCities.short_name == city,
+            )
+        )
         result = self.session_manager.session.exec(query).first()
         if not result:
             raise ValueError(f"No se encontro relacion con la ciudad")

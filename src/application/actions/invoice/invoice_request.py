@@ -28,12 +28,16 @@ from domain.repositories.catalogs.cat_neighborhoods import CatNighborhoodsReposi
 from domain.repositories.catalogs.cat_zips import CatZipsRepository
 from domain.repositories.catalogs.cat_states import CatStatesRepository
 from domain.entities.filter import FilterContract, FilterInvoicesBatch
+from domain.entities.catalogs.cat_payment_invoice import CatPaymentInvoice
 from domain.utils.batch_billing.build_invoice.normalize_builder_invoice import normalize_invoice_request_input
 from result import Err, Ok
+import logging
+logger = logging.getLogger(__name__)
 
 @register_action("billing-collect.invoice-request.create.in")
 def invoice_request_create(data, context):
     with SessionManager() as session_manager:
+        logger.debug(f"entrada a proceso billing-collect.invoice-request.create.in")
         customer_repo = CustomerRepository(session_manager=session_manager)
         cat_repository = CatalogsRepository(session_manager=session_manager)
         postmark_repository = ElectronicPostmarkRepository(session_manager=session_manager)
@@ -48,8 +52,12 @@ def invoice_request_create(data, context):
         cities_repo = CatCitiesRepository(session_manager)
         neighborhood_repo = CatNighborhoodsRepository(session_manager)
 
+        logger.debug(f"antes de la primera iteracion billing-collect.invoice-request.create.in")
+    
         for request in data.get("invoice_request", []):
             for invoice in request.get("invoice", []):
+
+                logger.error(f"data: {str(invoice)}") 
                 customer_info = invoice.get("customer", [{}])[0]
 
                 rfc = customer_info.get("rfc", "").upper()
@@ -60,11 +68,14 @@ def invoice_request_create(data, context):
                 indoor_number = customer_info.get("indoor_number", "").upper()
                 country = customer_info.get("country", "").upper()
                 state = customer_info.get("estate", "").upper()
-                city = customer_info.get("city" "").upper()
+                city = customer_info.get("city", "").upper()
                 neighborhood = customer_info.get("neigborhood", "").upper()
                 regimen_fiscal = customer_info.get("regimen_fiscal", "").upper()
                 
                 #Comprueba que exsista el cliente conforme a los criterios y trae todos sus datos
+                
+                logger.error(f"antes de existing_customer billing-collect.invoice-request.create.in") 
+
                 existing_customer = customer_repo.get_customers_complete_data_by_filters(
                     rfc, 
                     zip, 
@@ -86,17 +97,18 @@ def invoice_request_create(data, context):
                         indoor_number,
                         neighborhood,
                         regimen_fiscal,
-                        countries_repo,
                         states_repo,
                         repository,
                         zips_repo,
                         cities_repo,
                         neighborhood_repo
                     )
+
                     customer_data = client_new[0]
                     customer_buld = build_data_customer(customer_data, customer_info)
                     invoice_data_id = invoice_repo.save_invoice_request_to_db(request, invoice, customer_buld, session_manager)
                     DOMAIN_EVENTS[context["event"]][2]["data"] = deep_type_to_string(client_new)
+                    logger.error(f"despues del domains events de alta cliente billing-collect.invoice-request.create.in") 
                     continue
                 else:
                     #guarda los datos del cliente existente
@@ -115,10 +127,15 @@ def invoice_request_create(data, context):
                             repository,
                             contract_repository,
                             company_repository,
-                            cat_tax_repository
+                            cat_tax_repository,
+                            cities_repo,
+                            neighborhood_repo,
+                            countries_repo,
+                            states_repo
                         )
                         #se manda a crear el json y a timbrar la factura 
-                        enriched_invoice = normalize_invoice_request_input(regrouped_data, context, type_process= "02")
+                        enriched_invoice = normalize_invoice_request_input(regrouped_data, context, type_process="02")
+                        logger.error(f"despues del normalize billing-collect.invoice-request.create.in")
                         if isinstance(enriched_invoice, Err):
                             error_info = {
                                 "error": f"Error al construir la factura para el RFC {rfc}",
@@ -143,6 +160,10 @@ def invoice_request_update(data, context):
         contract_repository = ContractRepository(session_manager=session_manager)
         company_repository = CompanyRepository(model=None, session=session_manager)
         cat_tax_repository = CatTaxesRepository(model=None, session=session_manager)
+        countries_repo = CatCountriesRepository(session_manager)
+        states_repo = CatStatesRepository(session_manager)
+        cities_repo = CatCitiesRepository(session_manager)
+        neighborhood_repo = CatNighborhoodsRepository(session_manager)
 
         customer_data = invoice_repo.verify_customer_id(data.get("customer_id"))
         invoice_data_id = customer_data.invoice_request_id
@@ -171,7 +192,11 @@ def invoice_request_update(data, context):
                     repository,
                     contract_repository,
                     company_repository,
-                    cat_tax_repository
+                    cat_tax_repository,
+                    cities_repo,
+                    neighborhood_repo,
+                    countries_repo,
+                    states_repo
                 )
             enriched_invoice = normalize_invoice_request_input(regrouped_data, context, type_process= "02")
             if isinstance(enriched_invoice, Err):
@@ -197,20 +222,30 @@ def build_regrouped_data_from_db(
         repository,
         contract_repository, 
         company_repository, 
-        cat_tax_repository
+        cat_tax_repository,
+        cities_repo,
+        neighborhood_repo,
+        countries_repo,
+        states_repo
     ):
     periodicidad_data = cat_repository.get_cat_periodicidad_data_by_periodicidad_sat(invoice.gp_periodicidad_sat)
     meses_data = cat_repository.get_cat_meses_data_by_meses_sat(invoice.gp_meses_sat)
     regimenfiscal_id = repository.get_data_by_regimenfiscal(CatRegimenfiscalSat, details[0].ct_regimenfiscal)
+    payment_invoice_data = repository.find_data_by_name(CatPaymentInvoice, invoice.payment_invoice)
     filter_company = FilterInvoicesBatch(short_name=invoice.business_area, cat_series=invoice.serie ,ri=invoice.ri)
     company_data = company_repository.get_company_by_invoice_batch(filter_company)
+    state_data = states_repo.get_cat_state_invoice_request(customer.state)
+    cities_data = cities_repo.get_city_invoice_request(customer.city)
+    neighborhood_data = neighborhood_repo.get_cat_neighborhood_invoice_request(customer.neighborhood)
+    countries_data = countries_repo.get_cat_countries_invoice_request(customer.country)
+
     existing_customer = {
         "customer_id": to_uuid(customer.customer_id),
         "customer_name_id": to_uuid(customer.customer_name_id),
         "customer_address_id": to_uuid(customer.customer_address_id),
         "invoice_id":invoice.invoice_id,
         "reference_key": customer.reference_key or "",
-        "name": customer.name or "",
+        "name": customer.customer_name or "",
         "short_name": customer.short_name or "",
         "customer_name": customer.customer_name or "",
         "rfc": customer.rfc,
@@ -218,17 +253,17 @@ def build_regrouped_data_from_db(
         "street": customer.street or "",
         "outdoor_number": customer.outdoor_number or "",
         "indoor_number": customer.indoor_number or "",
-        "neighborhood": customer.neighborhood or "",
+        "neighborhood": neighborhood_data.name if neighborhood_data else customer.neighborhood or "",
         "borough": customer.municipality or "",
-        "locality": customer.city or "",          
-        "state": customer.state or "",
+        "locality": cities_data.name if cities_data else customer.city,
+        "state": state_data.name if state_data else customer.state,
         "zip_code": customer.zip or "",
-        "country": customer.country or "",
+        "country": countries_data.name if countries_data else customer.country,
         "country_sat_key": customer.country_sat_key or "",
-        "city": customer.city or "",
+        "city": cities_data.name if cities_data else customer.city,
         "municipality": customer.municipality or "",
-        "regimen_fiscal": customer.regimenfiscal_sat or "",
-        "regimenfiscal_sat": customer.regimenfiscal_sat or "",
+        "regimen_fiscal": customer.regimenfiscal_sat,
+        "regimenfiscal_sat": customer.regimenfiscal_sat,
         "cat_regimenfiscal_sat_id": to_uuid(customer.cat_regimenfiscal_sat_id) if customer.cat_regimenfiscal_sat_id else None,
         "account_sap": customer.account_sap or "",
         "associated_account": customer.associated_account or "",
@@ -245,8 +280,8 @@ def build_regrouped_data_from_db(
         withheld_data = transform_result(withheld_result)
         invoice_detail_data = {
                 "quantity": detail.quantity or "",
-                "unit_price": detail.unit_price or "",
-                "discount": detail.discount or "",
+                "unit_price": str(detail.unit_price) if detail.unit_price else "0",
+                "discount": str(detail.discount) if detail.discount else "0",
                 "producto": detail.producto or "",
                 "medida":detail.medida or "",
                 "concept": detail.concept or "",
@@ -280,16 +315,16 @@ def build_regrouped_data_from_db(
         "ri": invoice.ri,
         "contract": invoice.contract,
         "exchange_rate": invoice.exchange_rate,
-        "payment_invoice": invoice.payment_invoice,
+        "payment_invoice": payment_invoice_data.name if payment_invoice_data else "",
         "invoice_type": invoice.invoice_type,
         "invoice_subcat": invoice.invoice_subcat,
         "operation_class": invoice.operation_class,
         "requesting_user": invoice.requesting_user,
         "usocfdi": invoice.usocfdi,
         "metodopago": invoice.metodopago,
-        "subtotal":invoice.subtotal,
-        "total": invoice.total,
-        "discount": invoice.discount,
+        "subtotal": str(invoice.subtotal),
+        "total": str(invoice.total),
+        "discount": str(invoice.discount),
         "gp_year": invoice.gp_year,
         "gp_periodicidad_sat": invoice.gp_periodicidad_sat,
         "gp_meses_sat": invoice.gp_meses_sat,

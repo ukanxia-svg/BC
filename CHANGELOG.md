@@ -1,3 +1,140 @@
+## 0.185.6 (2025-07-15)
+
+### Fix
+
+- update payment complement repository to modify electronic postmark fields directly from data
+
+## 0.185.5 (2025-07-15)
+
+### Fix
+
+- update payment supplement repository to remove folio parameter and retrieve it from data
+
+## 0.185.4 (2025-07-15)
+
+### Fix
+
+- update payment supplement repository to remove email parameter and instantiate repository within method
+
+## 0.185.3 (2025-07-14)
+
+### Fix
+
+- typos
+- Correccion de respuestas de error para mayor detalle en mensajes
+
+## 0.185.2 (2025-07-14)
+
+### Fix
+
+- **CU-86dx8fnkq_PaymentBatch-DomainEvent@SAMP**: Salida de eventos de dominio Pagos batch
+
+## 0.185.1 (2025-07-14)
+
+### Fix
+
+- **Cambio-datos-entrada-para-estacionamiento**: Cambio en datos de entrada para servicio de estacionamiento
+- **Cambios-en-datos-de-estrada-estacionamiento**: Cambios en datos de entrada para estacionamiento
+
+## 0.185.0 (2025-07-12)
+
+### Feat
+
+- add validation event for payment batch processing
+
+## 0.184.8 (2025-07-11)
+
+### Fix
+
+- se vuelve a calcular el balance de als facturas al hacer el rollback
+
+## 0.184.7 (2025-07-11)
+
+### Fix
+
+- **Refresh-invoice**: Refresh invoice
+- **domicilio-fiscal-invoice**: domicilio fiscal reseptor invoice
+
+## 0.184.6 (2025-07-11)
+
+### Fix
+
+- agregar event
+
+## 0.184.5 (2025-07-11)
+
+### Fix
+
+- parametro
+
+### Refactor
+
+- notificaciones
+- notificaciones
+
+## 0.184.4 (2025-07-11)
+
+### Fix
+
+- **CU-Application-Batch@SAMP**: Se corrige el Domain-event en las parcialidades
+
+## 0.184.3 (2025-07-11)
+
+### Fix
+
+- **Cambio-de-version-Protobus**: Cambio de version de protobus
+
+## 0.184.2 (2025-07-10)
+
+### Fix
+
+- **borrado-de-logs**: borrado de logs
+- **Cambio-Tipo-de-dato-en-discount**: Cambio del tipo de dato en Discount
+
+## 0.184.1 (2025-07-10)
+
+### Fix
+
+- **Cambio-decimal-discount**: Cambio decimal discount
+
+## 0.184.0 (2025-07-10)
+
+### Feat
+
+- enhance payment supplement processing with logging and status updates
+
+## 0.183.1 (2025-07-10)
+
+### Fix
+
+- **Cambio-tipo-de-dato-discount**: Cambio tipo de dato Discount
+
+## 0.183.0 (2025-07-10)
+
+### Feat
+
+- **Cambio-typo-de-dato-json**: Cambio de tipos de datos json
+
+## 0.182.3 (2025-07-10)
+
+### Fix
+
+- **prnt**: prnt
+- **print**: print
+
+## 0.182.2 (2025-07-10)
+
+### Fix
+
+- **se-agregan-logs**: log nuevos
+
+## 0.182.1 (2025-07-09)
+
+### Fix
+
+- rename external user fields to set previous names with prefixes
+- rename external user fields to set previous names with prefixes
+
 ## 0.182.0 (2025-07-09)
 
 ### Feat

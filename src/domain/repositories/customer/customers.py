@@ -274,19 +274,19 @@ class CustomerRepository:
         self,
         rfc: str = None,
         zip_code: str = None,
-        customer_name: str = None,
+        customer_name: str = None
     ):
         try:
             stmt = (
                 select(
                     SharedCustomers.object_status_id,
                     SharedCustomers.reference_key,
-                    Customers.name,
+                    CustomerNames.customer_name.label("name"),
                     Customers.customer_id,
                     Customers.short_name,
                     Customers.cie_sap,
                     CustomerNames.customer_name_id,
-                    CustomerNames.customer_name,
+                    CustomerNames.customer_name.label("customer_name"),
                     CustomerNames.rfc,
                     CustomerAddress.street,
                     CustomerAddress.indoor_number,
@@ -322,12 +322,20 @@ class CustomerRepository:
 
             filters = []
 
-            if rfc:
+            if rfc and customer_name:
+                 filters.append(
+                    and_(
+                        func.lower(CustomerNames.rfc) == rfc.lower(),
+                        func.lower(CustomerNames.customer_name) == customer_name.lower()
+                    )
+                )
+            elif rfc:   
                 filters.append(func.lower(CustomerNames.rfc) == rfc.lower())
+            elif customer_name:
+                filters.append(func.lower(CustomerNames.customer_name) == customer_name.lower())
+
             if zip_code:
                 filters.append(CatZips.zip_code == zip_code)
-            if customer_name:
-                filters.append(func.lower(CustomerNames.customer_name) == customer_name.lower())
 
             if filters:
                 stmt = stmt.where(and_(*filters))
@@ -392,12 +400,19 @@ class CustomerRepository:
 
             filters = []
 
-            if rfc:
+            if rfc and customer_name:
+                filters.append(
+                    and_(
+                        func.lower(CustomerNames.rfc) == rfc.lower(),
+                        func.lower(CustomerNames.customer_name) == customer_name.lower()
+                    )
+                )
+            elif rfc:
                 filters.append(func.lower(CustomerNames.rfc) == rfc.lower())
+            elif customer_name:
+                filters.append(func.lower(CustomerNames.customer_name) == customer_name.lower())
             if zip_code:
                 filters.append(CatZips.zip_code == zip_code)
-            if customer_name:
-                filters.append(func.lower(CustomerNames.customer_name) == customer_name.lower())
 
             if filters:
                 stmt = stmt.where(and_(*filters))

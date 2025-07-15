@@ -255,3 +255,5 @@ class CatMetodoPagoSatIds(Enum):
         obj._value_ = id
         obj.descripcion = descripcion
         return obj
+
+APPLICATION_PAYMENT_OUT = "billing-collect.relationship-payment-invoice.created.out"
