@@ -1,3 +1,9 @@
+## 0.185.8 (2025-07-15)
+
+### Fix
+
+- update payment supplement repository to include formatted folio in postmark updates
+
 ## 0.185.7 (2025-07-15)
 
 ### Fix
