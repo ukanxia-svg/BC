@@ -1514,7 +1514,7 @@ class PaymentComplementRepository:
             self.logger.error(f"\nError at create_payment_supplement: {str(e)}\n")
             return {"error": str(e)}
 
-    def update_payment_supplement_by_postmark(self, data):
+    def update_payment_supplement_by_postmark(self, data, formatted_folio=None):
         try:
             logger.info("REP: Updating Payment Supplement by Postmark")
             payment_supplement_id = data.get("cfdi_id", None)
@@ -1547,14 +1547,16 @@ class PaymentComplementRepository:
             if foundPaymentSupplementFixedData is None:
                 return {"error": f"Payment Supplement Fixed Data with payment supplement id {payment_supplement_id} not found"}
 
-            foundPaymentSupplement.folio = folio
-            foundPaymentSupplement.object_status_id = PaymentSupplementStatus.TIMBRADO if error_postmark is None else PaymentSupplementStatus.ERROR.value
+            if not error_postmark:
+                foundPaymentSupplement.folio = formatted_folio
+            foundPaymentSupplement.object_status_id = PaymentSupplementStatus.TIMBRADO if not error_postmark else PaymentSupplementStatus.ERROR.value
             foundPaymentSupplement.updated_at = pendulum.now(TZ)
             foundPaymentSupplement.updated_by = "MULTIPAC" #PENDIENTE CAMBIARLO 
 
-            foundPaymentSupplementFixedData.formatted_folio = f"CPAZ-{folio}"
-            foundPaymentSupplementFixedData.updated_at = pendulum.now(TZ)
-            foundPaymentSupplementFixedData.updated_by = "MULTIPAC" #PENDIENTE CAMBIARLO
+            if not error_postmark:
+                foundPaymentSupplementFixedData.formatted_folio = f"CPAZ-{formatted_folio}"
+                foundPaymentSupplementFixedData.updated_at = pendulum.now(TZ)
+                foundPaymentSupplementFixedData.updated_by = "MULTIPAC" #PENDIENTE CAMBIARLO
 
             foundElectronicPostmark.document_name = data.get("document_name", foundElectronicPostmark.document_name)
             foundElectronicPostmark.send_date = data.get("send_date", foundElectronicPostmark.send_date)
