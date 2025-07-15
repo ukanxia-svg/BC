@@ -1,3 +1,9 @@
+## 0.185.7 (2025-07-15)
+
+### Fix
+
+- **Implementacion-filtro-de-direccion-cliente-nuevo-y-cambio-request_id**: Implemetacion Filtro de direccion para cliente nuevos y cambio de request_id
+
 ## 0.185.6 (2025-07-15)
 
 ### Fix
