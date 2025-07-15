@@ -1,5 +1,5 @@
 from sqlalchemy import update
-from sqlmodel import select
+from sqlmodel import select, or_
 from domain.entities.catalogs.cat_states import CatStates
 from infrastructure.session_manager import SessionManager
 
@@ -34,7 +34,12 @@ class CatStatesRepository:
             raise Exception(f"Estado cat_state_id={state_data.cat_state_id} no encontrado")
         
     def get_cat_state_invoice_request(self, state):
-        query = select(CatStates).where(CatStates.name == state)
+        query = select(CatStates).where(
+            or_(
+                CatStates.name == state,
+                CatStates.short_name == state
+            )
+        )
         result = self.session_manager.session.exec(query).first()
         if not result:
             raise ValueError(f"No se encontro un estado que coincida")

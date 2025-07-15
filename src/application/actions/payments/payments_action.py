@@ -1283,7 +1283,7 @@ def create_relationship_payment_invoice(payload_data, context, session_manager):
 
                     relationship_payment_invoice.store_data()
 
-                    logger.debug("Before create_payment_supplement")
+                    logger.info("REP: Before create_payment_supplement")
 
                     create_payment_supplement(
                         {

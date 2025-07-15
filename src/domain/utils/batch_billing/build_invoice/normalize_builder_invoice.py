@@ -4,9 +4,14 @@ from application.actions.invoice.invoice import process_invoice_data, invoice_cr
 from domain.utils.replace_to_str import to_uuid
 from result import Err
 from domain.utils.constants import ErrorCode
+import logging
+logger = logging.getLogger(__name__)
 
 def normalize_invoice_request_input(data: dict, context, type_process) -> dict:
     #-----------------------------PROCESO ESTACIONAMIENTOS--------------------------------
+    
+    logger.debug(f"dentro del normalize billing-collect.invoice-request.create.in") 
+
     if type_process == "02":
         #aqui se manda a formar el jspon usando el Builder
         json_result_des = build_invoice_json(data)
@@ -14,11 +19,19 @@ def normalize_invoice_request_input(data: dict, context, type_process) -> dict:
             raise ValueError("No se pudo construir el JSON de la factura. Verifique los datos de entrada.")
         
         #Se desestructura para que pueda ser leido por el invoice.py
+        logger.debug(f"antes del for  get json_result_des  billing-collect.invoice-request.create.in") 
+
         for entry in json_result_des.get("data", []):
             json_result = entry
+            logger.debug(f"dentro del get json_result_des  billing-collect.invoice-request.create.in") 
+            logger.debug(json_result) 
+
         #Se manda a timbrar y guardar al invoice.py    
         try:      
+            logger.debug(f"antes de invocar  invoice_created billing-collect.invoice-request.create.in") 
             response = invoice_created(json_result, context)
+            logger.debug(f"despues de invocar  invoice_created billing-collect.invoice-request.create.in") 
+            logger.debug(f"despues de invocar  invoice_created billing-collect.invoice-request.create.in  {str(response)} ") 
         except Exception as e:
             return Err(ErrorCode.UNEXPECTED_ERROR.value)   
         
@@ -112,6 +125,8 @@ def normalize_invoice_request_input(data: dict, context, type_process) -> dict:
         #Se desestructura para que pueda ser leido por el invoice.py
         for entry in json_result_des.get("data", []):
             json_result = entry
+            logger.debug(f"dentro del get json_result_des  billing-collect_batch-builder") 
+            logger.debug(json_result) 
         #Se manda a timbrar y guardar al invoice.py    
         try:      
             response = process_invoice_data(json_result, context)
