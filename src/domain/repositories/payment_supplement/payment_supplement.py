@@ -51,6 +51,7 @@ from domain.entities.catalogs.cat_regimenfiscal_sat import CatRegimenfiscalSat
 from domain.entities.customers.customer_names_preference import CustomerNamesPreferences
 from domain.entities.customers.customer_name_regimenfiscal import CustomerNameRegimenFiscal
 from domain.utils.constants import CatMetodoPagoSatIds
+import re
 
 def precise_round(value, *args, **kwargs):
     if value is None:
@@ -61,6 +62,11 @@ def precise_round(value, *args, **kwargs):
         return Decimal(decimal_value.quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)) # 45.456 -> 45.46
     else:
         return Decimal(decimal_value.quantize(Decimal('0.01'), rounding=ROUND_DOWN)) # 45.454 -> 45.454
+
+def sanitize_alphanumeric(value):
+    if value is None:
+        return None
+    return re.sub(r'[^a-zA-Z0-9]', '', str(value))
 
 class PaymentComplementRepository:
 
@@ -1067,8 +1073,8 @@ class PaymentComplementRepository:
             new_payment_supplement_data_banking = PaymentSupplementDataBanking(
                 payment_supplement_data_banking_id=uuid7(),
                 cat_banking_institution_id=foundLastPayment.cat_banking_institution_id or None,
-                pago_cta_ordenante=foundLastPayment.bank_link or None,
-                pago_cta_beneficiario=foundLastPayment.bank_account or None,
+                pago_cta_ordenante=sanitize_alphanumeric(foundLastPayment.bank_link or None),
+                pago_cta_beneficiario=sanitize_alphanumeric(foundLastPayment.bank_account or None),
                 created_by=created_by_email,
                 created_at=pendulum.now(TZ)
                 # PROPIEDADES PENDIENTES
