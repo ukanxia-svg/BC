@@ -10,7 +10,7 @@ if TYPE_CHECKING:
 
 
 class CustomerNameRegimenFiscal(ModelBase, table=True):
-    __tablename__ = "customer_name_regimenfiscal"
+    __tablename__ = "customer_names_regimen"
     __table_args__ = {"schema": SCHEMA_BILLING, "extend_existing": True}
     customer_name_regimenfiscal_id: uuid.UUID = Field(primary_key=True, default=None)
     customer_name_id: uuid.UUID = Field(default=None, foreign_key=f"{SCHEMA_BILLING}.customer_names.customer_name_id")
