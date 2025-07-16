@@ -8,6 +8,7 @@ from domain.entities.customers.customer_name_regimenfiscal import CustomerNameRe
 from domain.entities.customers.customer_names import CustomerNames
 from domain.entities.customers.customer_names_integration import CustomerNamesIntegration, CustomerNamesRegimenIntergation
 from domain.entities.customers.customer_names_integration_preference import CustomerNamesIntegrationPreferences
+from domain.entities.customers.customers import Customers
 from domain.entities.customers.customers_integration import CustomerAccountsIntegration, CustomerIntegrationRegister, CustomersIntegration, SharedCustomersIntegration
 from domain.repositories.customer.customer_integration import CustomerAccountsIntegrationRepository, CustomerAddressIntegrationPreferenceRepository, CustomerAddressIntegrationRepository, CustomerIntegrationRepository, CustomerNameRegimenIntegrationRepository, CustomerNamesIntegrationPreferencesRepository, CustomerNamesIntegrationRepository, SharedCustomerIntegrationRepository
 from domain.repositories.customer.customers import CustomerNameRegimenRepository, CustomerNameRepository, SharedCustomerRepository
@@ -426,27 +427,63 @@ def customer_address_update(information, context):
     logger.info(f"request_id: {context['request_id']} - sending response: SUCCESS: {response}")
     return Ok(response)
 
+def convert_fields_to_dict(fields):
+    result = {}
+    for field in fields:
+        key = field.get("key")
+        value = field.get("value", {})
+        result[key] = value.get("string_value")
+    return result
 
 @register_action("negotiation.integration-request.response.out")
 def update_shared_customer(data, context):
-    
-    if "reference_key" not in data or "customer_id" not in data:
+    if isinstance(data, dict) and "data" in data and "fields" in data["data"]:
+        dataEvent = convert_fields_to_dict(data["data"]["fields"])
+    else:
+        dataEvent = data.get("data", {})  
+
+    if not dataEvent:
+        logger.info("No se pudo extraer dataEvent del mensaje")
+        return Err("Invalid data format")
+
+    if "reference_key" not in dataEvent or "customer_id" not in dataEvent:
         return Err("Not enough data to update the shared customer")
-    
+
     new_data = {
-        "reference_key": data["reference_key"],
-        "updated_at":pendulum.now(TZ)
-        }
-    
-    new_data.update({"updated_by":context["email"]}) if context.get("email") else None
-    
+        "reference_key": dataEvent["reference_key"],
+        "updated_at": pendulum.now(TZ)
+    }
+    if context.get("email"):
+        new_data["updated_by"] = context["email"]
+        
     with SessionManager() as session_manager:
         repository = SharedCustomerRepository(session_manager)
-        
-        customer_id = data["customer_id"]
-        
+        customer_id = dataEvent["customer_id"]
         data_to_update = repository.get_by_id(customer_id, "customer_id")
-
         list(repository.UPDATE_DATA(new_data, data_to_update))
 
-    return Ok("Update successful")
+        customer_name_id = dataEvent["customer_name_id"]
+        short_name = dataEvent["short_name"]
+
+        if customer_name_id and short_name:
+            data_customers = session_manager.session.get(Customers, customer_id)
+            if data_customers:
+                data_customers.short_name = short_name
+                data_customers.updated_by = context["email"]
+                data_customers.updated_at = pendulum.now(TZ)
+                session_manager.session.add(data_customers)
+            else:
+                logger.info(f"No se encontró el cliente con ID: {customer_id}")
+
+            data_customer_names = session_manager.session.get(CustomerNames, customer_name_id)
+            if data_customer_names:
+                data_customer_names.short_name = short_name
+                data_customer_names.updated_by = context["email"]
+                data_customer_names.updated_at = pendulum.now(TZ)
+                session_manager.session.add(data_customer_names)
+            else:
+                logger.info(f"No se encontró el customer_name con ID: {customer_name_id}")
+        else:
+            logger.info("No se actualizó el short_name correctamente por falta de datos")
+
+    return Ok("It was updated correctly")
