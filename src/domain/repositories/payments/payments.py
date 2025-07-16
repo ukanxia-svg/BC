@@ -208,6 +208,8 @@ class BankDepositRepository:
             else:
                 object_status_ids = [PagosCopan.CREADO.value]
 
+            object_payment = aliased(ObjectStatus, name="object_payment")
+            cat_payment = aliased(CatStatus, name="cat_payment")
             query = (
                 select(
                     BankDeposit.bank_deposit_id.label("id"),
@@ -242,6 +244,7 @@ class BankDepositRepository:
                     Subsidiaries.name.label("sucursal"),
                     Subsidiaries.subsidiary_id,
                     CatStatus.name.label("bank_deposit_status"),
+                    cat_payment.name.label("payment_status"),
                 )
                 .join(Company, BankDeposit.company_id == Company.company_id)
                 .join(
@@ -262,11 +265,11 @@ class BankDepositRepository:
                     BankDeposit.object_status_id == ObjectStatus.object_status_id,
                 )
                 .join(CatStatus, ObjectStatus.cat_status_id == CatStatus.cat_status_id)
-                .order_by(BankDeposit.bank_deposit_date.desc())
-            ).where(BankDeposit.object_status_id.in_(object_status_ids))
-
-            if filters.object_status_ids is None:
-                query = query.where(BankDeposit.bank_deposit_id_origin.is_(None))
+                .join(Payment, Payment.bank_deposit_id == BankDeposit.bank_deposit_id, isouter=True)
+                .join(object_payment, object_payment.object_status_id == Payment.object_status_id, isouter=True)
+                .join(cat_payment, cat_payment.cat_status_id == object_payment.cat_status_id, isouter=True)
+                .order_by(BankDeposit.bank_deposit_date.desc(), BankDeposit.reference_bankfeed.asc())
+            ).where(and_(BankDeposit.object_status_id.in_(object_status_ids), BankDeposit.bank_deposit_id_origin.is_(None)))
 
             if filters.subsidiary_ids:
                 query = query.where(
