@@ -1,3 +1,9 @@
+## 0.187.1 (2025-07-16)
+
+### Fix
+
+- log warning when no exchange rate is found for payment or payment invoice complement
+
 ## 0.187.0 (2025-07-16)
 
 ### Feat
