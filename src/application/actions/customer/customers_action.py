@@ -641,17 +641,17 @@ def get_customer_integration_short_list(data, context):
 
         return Ok(customers_list)
 
-@register_action("billing-collect.customer-account.list.in")
-def get_customer_integration_list(data, context):
-    with SessionManager() as session_manager:
-        filters = FilterBilling(**data)
-        customers_list = CustomerRepository(session_manager).get_customer_integration_list(
-            filters
-        )
+# @register_action("billing-collect.customer-account.list.in")
+# def get_customer_integration_list(data, context):
+#     with SessionManager() as session_manager:
+#         filters = FilterBilling(**data)
+#         customers_list = CustomerRepository(session_manager).get_customer_integration_list(
+#             filters
+#         )
 
-        customers_list = [replace_to_str(item) for item in customers_list]
+#         customers_list = [replace_to_str(item) for item in customers_list]
 
-        return Ok(customers_list)
+#         return Ok(customers_list)
     
     
 @register_action("billing-collect.search-customer-invoice.list.in")

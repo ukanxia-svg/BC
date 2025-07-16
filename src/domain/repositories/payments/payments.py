@@ -1221,12 +1221,12 @@ class PaymentRepository:
             is_outer=True,
         )
 
-        query_builder.add_join(
-            CustomersIntegration,
-            payment_table.customer_integration_id
-            == CustomersIntegration.customer_integration_id,
-            is_outer=True,
-        )
+        # query_builder.add_join(
+        #     CustomersIntegration,
+        #     payment_table.customer_integration_id
+        #     == CustomersIntegration.customer_integration_id,
+        #     is_outer=True,
+        # )
 
         if filter_billing.date_init or filter_billing.date_end:
             query_builder.add_date_range_condition(
@@ -1245,11 +1245,14 @@ class PaymentRepository:
         query_builder.add_select_columns(
             Payment.payment_id,
             Payment.customer_id,
-            func.coalesce(CustomersIntegration.name, customers_table.c.name).label(
+            func.coalesce(
+                # CustomersIntegration.name, 
+                customers_table.c.name).label(
                 "customer_name"
             ),
             func.coalesce(
-                CustomersIntegration.short_name, customers_table.c.short_name
+                # CustomersIntegration.short_name, 
+                customers_table.c.short_name
             ).label("short_name"),
             Payment.subsidiary_id,
             subsidiaries_table.c.name.label("subsidiary_name"),

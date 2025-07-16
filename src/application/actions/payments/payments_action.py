@@ -487,103 +487,72 @@ def debug_payment(payment_info, context):
             logger.error(f"debug_payment: {e}")
             return Err(ErrorMessage.PAYMENT_NO_FOUND.value)
 
-
 @register_action("billing-collect.payment.disassociate.in")
 def disassociate_payment(payment_info, context):
     logger.debug(
         f"Mensaje de Debug: Iniciando disassociate_payment con data: {payment_info}"
     )
 
-    with SessionManager() as session_manager:
-        session = session_manager.session
-        payment_repository = PaymentRepository(session)
-        bank_deposit_repository = BankDepositRepository(session_manager)
-        payment_dict = payment_info.copy()
-        payment_dict.update(
-            {
-                "customer_id": None,
-                "subtotal_amount": 0,
-                "cat_tax_id": None,
-                "tax_amount": 0,
-                "object_status_id": Pagos.CREADO_COPAN.value,
-                "customer_integration_id": None,
-            }
-        )
-
-        payment_result = payment_repository.get_payment_id(
-            payment_dict.get("payment_id")
-        )
-
-        if not payment_result:
-            logger.warning(
-                "Mensaje de Advertencia: No se encontró el payment_id proporcionado."
-            )
-            return Err(ErrorMessage.PAYMENT_NO_FOUND.value)
-
-        for field, value in payment_dict.items():
-            setattr(payment_result, field, value)
-        payment_result.updated_at = pendulum.now(TZ)
-
-        logger.debug("Mensaje de Debug: Actualizando datos del payment.")
-        payment_repository.update_payment(payment_result)
-        logger.info("Mensaje Informativo: Payment actualizado correctamente.")
-
-        bank_deposit = bank_deposit_repository.get_payment_id(
-            payment_result.bank_deposit_id
-        )
-
-        if bank_deposit:
-            bank_deposit.customer_id = None
-            bank_deposit.customer_integration_id = None
-            bank_deposit.object_status_id = PagosCopan.NO_ASOCIADO.value
-
-            logger.debug("Mensaje de Debug: Actualizando bank_deposit.")
-            bank_deposit_repository.deposit_add(bank_deposit)
-            logger.info("Mensaje Informativo: Bank deposit actualizado correctamente.")
-        else:
-            logger.warning(
-                "Mensaje de Advertencia: No se encontró bank_deposit relacionado."
+    try:
+        with SessionManager() as session_manager:
+            session = session_manager.session
+            payment_repository = PaymentRepository(session)
+            bank_deposit_repository = BankDepositRepository(session_manager)
+            payment_dict = payment_info.copy()
+            payment_dict.update(
+                {
+                    "customer_id": None,
+                    "subtotal_amount": 0,
+                    "cat_tax_id": None,
+                    "tax_amount": 0,
+                    "object_status_id": Pagos.CREADO_COPAN.value,
+                    "customer_integration_id": None,
+                }
             )
 
-        try:
-
-            def normalize_payment_numeric_fields(payment):
-                numeric_fields = ["subtotal_amount", "tax_amount"]
-                for field in numeric_fields:
-                    value = getattr(payment, field, None)
-                    if isinstance(value, str):
-                        try:
-                            setattr(payment, field, float(value))
-                        except ValueError:
-                            logger.error(
-                                f"Mensaje de Error: El campo '{field}' no es convertible a float."
-                            )
-                            raise ValueError(f"{field} inválido.")
-
-            normalize_payment_numeric_fields(payment_result)
-
-            logger.debug(
-                "Mensaje de Debug: Transformando datos de payment y bank_deposit a dominio."
+            payment_result = payment_repository.get_payment_id(
+                payment_dict.get("payment_id")
             )
-            payment_result = fill_domain_payment(payment_result)
-            bank_deposit = fill_domain_bank_deposit(bank_deposit)
 
-            DOMAIN_EVENTS[context["event"]][0]["data"] = {
-                "payment": [payment_result],
-                "bank_deposit": bank_deposit,
-            }
+            if not payment_result:
+                logger.warning(
+                    "Mensaje de Advertencia: No se encontró el payment_id proporcionado."
+                )
+                return Err(ErrorMessage.PAYMENT_NO_FOUND.value)
 
-            logger.info(
-                "Mensaje Informativo: Evento DOMAIN_EVENTS registrado correctamente."
+            for field, value in payment_dict.items():
+                setattr(payment_result, field, value)
+            payment_result.updated_at = pendulum.now(TZ)
+
+            logger.debug("Mensaje de Debug: Actualizando datos del payment.")
+            payment_repository.update_payment(payment_result)
+            logger.info("Mensaje Informativo: Payment actualizado correctamente.")
+
+            bank_deposit = bank_deposit_repository.get_payment_id(
+                payment_result.bank_deposit_id
             )
+
+            if bank_deposit:
+                bank_deposit.customer_id = None
+                bank_deposit.customer_integration_id = None
+                bank_deposit.object_status_id = PagosCopan.NO_ASOCIADO.value
+
+                logger.debug("Mensaje de Debug: Actualizando bank_deposit.")
+                bank_deposit_repository.deposit_add(bank_deposit)
+                logger.info("Mensaje Informativo: Bank deposit actualizado correctamente.")
+            else:
+                logger.warning(
+                    "Mensaje de Advertencia: No se encontró bank_deposit relacionado."
+                )
+
+            
             return Ok("Debug created")
 
-        except Exception as e:
-            logger.critical(
-                f"Mensaje Crítico: Fallo grave en disassociate_payment: {e}"
-            )
-            return Err(ErrorMessage.PAYMENT_NO_FOUND.value)
-
+    except Exception as e:
+        logger.critical(
+            f"Mensaje Crítico: Fallo grave en disassociate_payment: {e}"
+        )
+        return Err(ErrorMessage.PAYMENT_NO_FOUND.value)
 
 @register_action("billing-collect.relate-invoices.list.in")
 def get_invoices_to_relate(_filterspaymentinvoice, context):
