@@ -148,6 +148,8 @@ def invoice_promissory_note_add(data, context):
                         if name == NOTIFICATION_PROMISSORY_CREATE and name not in seen_notification_names:
                             seen_notification_names.add(name)
                             
+                            logger.info(f"----- Inicia Notificación -----: {invoice_promissory_notes_ids}") 
+                            
                             # Ejecuta el proceso de notificación para pagarés
                             invoice_promissory_notification = invoice_promissory_note_notification(
                                 invoice_promissory_notes_ids,  # Lista de pagarés asociados
@@ -155,6 +157,8 @@ def invoice_promissory_note_add(data, context):
                                 session_manager.session,       # Sesión de base de datos
                                 context["event"],              # Evento actual que disparó la lógica
                             )
+                            
+                            logger.info(f" ----- fin de Notificación -----{len(invoice_promissory_notification)} para el evento: {context['event']}") 
                             
                             domain_events.extend(invoice_promissory_notification)
                             
@@ -299,6 +303,7 @@ def selected_promisory_note_delete(data, context, session_manager):
                 if name == NOTIFICATION_PROMISSORY_DELETE and name not in seen_notification_names:
                     seen_notification_names.add(name)
                     
+                    logger.info(f"----- Inicia Notificación -----: {invoice_promissory_notes_ids}") 
                     # Ejecuta el proceso de notificación para pagarés
                     invoice_promissory_notification = invoice_promissory_note_notification(
                         invoice_promissory_notes_ids,  # Lista de pagarés asociados
@@ -307,6 +312,8 @@ def selected_promisory_note_delete(data, context, session_manager):
                         context["event"],              # Evento actual que disparó la lógica
                         invoice_ids                    # Lista de invoice_ids asociados
                     )
+                    
+                    logger.info(f" ----- fin de Notificación -----{len(invoice_promissory_notification)} para el evento: {context['event']}") 
                     
                     domain_events.extend(invoice_promissory_notification)
 
@@ -421,12 +428,16 @@ def promisory_note_delete(data, context):
                     if name == NOTIFICATION_PROMISSORY_DELETE and name not in seen_notification_names:
                         seen_notification_names.add(name)
                         
+                        logger.info(f"----- Inicia Notificación -----: {invoice_promissory_notes_ids}") 
+                        
                         invoice_promissory_notification = invoice_promissory_note_notification(
                             invoice_promissory_notes_ids,  # Lista de pagarés asociados
                             item_notification,             # Configuración específica de la notificación
                             session_manager.session,       # Sesión de base de datos
                             context["event"],              # Evento actual que disparó la lógica
                         )
+                        
+                        logger.info(f" ----- fin de Notificación -----{len(invoice_promissory_notification)} para el evento: {context['event']}") 
                         
                         domain_events.extend(invoice_promissory_notification)
 
@@ -590,6 +601,8 @@ def invoice_promissory_note_update(data, context):
                             if name == NOTIFICATION_PROMISSORY_UPDATE and name not in seen_notification_names:
                                 seen_notification_names.add(name)
                                 
+                                logger.info(f"----- Inicia Notificación -----: {invoice_promissory_notes_ids}") 
+                                
                                 # Ejecuta el proceso de notificación para pagarés
                                 invoice_promissory_notification = invoice_promissory_note_notification(
                                     invoice_promissory_notes_ids, # Lista de pagarés asociados
@@ -597,6 +610,8 @@ def invoice_promissory_note_update(data, context):
                                     session_manager.session,      # Sesión de base de datos
                                     context["event"],             # Evento actual que disparó la lógica
                                 )
+                                
+                                logger.info(f" ----- fin de Notificación -----{len(invoice_promissory_notification)} para el evento: {context['event']}") 
                                 
                                 domain_events.extend(invoice_promissory_notification)
                                 
