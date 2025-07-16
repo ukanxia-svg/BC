@@ -1,3 +1,9 @@
+## 0.185.10 (2025-07-15)
+
+### Fix
+
+- remove check for formatted folio in payment complement repository
+
 ## 0.185.9 (2025-07-15)
 
 ### Fix

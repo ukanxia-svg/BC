@@ -1523,8 +1523,6 @@ class PaymentComplementRepository:
             folio = data.get("tracking_folio", None)
             if folio is None:
                 return {"error": "Folio not found in data"}
-            if formatted_folio is None:
-                return {"error": "Formatted Folio not provided"}
             error_postmark = data.get("error", None)
 
             foundPaymentSupplementInstances = self.session_manager.session.query(
