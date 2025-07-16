@@ -1070,11 +1070,13 @@ class PaymentComplementRepository:
 
             PaymentSupplementDocumentType = CatDocumentTypes.COMPLEMENTO_DE_PAGO.value
 
+            pago_rfc_emisor_cta_ben = "" # DE MOMENTO NO HAY REFERENCIA DE DONDE SACARLO
+
             new_payment_supplement_data_banking = PaymentSupplementDataBanking(
                 payment_supplement_data_banking_id=uuid7(),
                 cat_banking_institution_id=foundLastPayment.cat_banking_institution_id or None,
                 pago_cta_ordenante=sanitize_alphanumeric(foundLastPayment.bank_link or None),
-                pago_cta_beneficiario=sanitize_alphanumeric(foundLastPayment.bank_account or None),
+                pago_cta_beneficiario=sanitize_alphanumeric(foundLastPayment.bank_account or None) if pago_rfc_emisor_cta_ben else None,
                 created_by=created_by_email,
                 created_at=pendulum.now(TZ)
                 # PROPIEDADES PENDIENTES
@@ -1090,7 +1092,7 @@ class PaymentComplementRepository:
                 payment_supplement_year=pendulum.now(TZ).year,
                 payment_operation_number=foundLastPayment.operation_number or None,
                 payment_amount=foundLastPayment.total_amount,
-                payment_exchange_rate=foundLastPayment.exchange_type,
+                payment_exchange_rate=foundLastPayment.exchange_type or foundLastPaymentInvoice.exchange_rate,
                 payment_currency=foundLastPayment.currency_short_name or None,
                 cat_moneda_sat_id=foundLastPayment.curreny_id or None,
                 payment_forma_pago=foundLastPayment.forma_pago or None,
