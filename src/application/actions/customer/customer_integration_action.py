@@ -446,7 +446,7 @@ def update_shared_customer(data, context):
         logger.info("No se pudo extraer dataEvent del mensaje")
         return Err("Invalid data format")
 
-    if "reference_key" not in dataEvent or "customer_id" not in dataEvent:
+    if "reference_key" not in dataEvent or not dataEvent["reference_key"] or "customer_id" not in dataEvent or not dataEvent["customer_id"]:
         return Err("Not enough data to update the shared customer")
 
     new_data = {
@@ -458,7 +458,8 @@ def update_shared_customer(data, context):
         
     with SessionManager() as session_manager:
         repository = SharedCustomerRepository(session_manager)
-        customer_id = dataEvent["customer_id"]
+        customer_id = dataEvent.get("customer_id", "")
+        
         data_to_update = repository.get_by_id(customer_id, "customer_id")
         list(repository.UPDATE_DATA(new_data, data_to_update))
 
