@@ -1,3 +1,17 @@
+## 0.187.0 (2025-07-16)
+
+### Feat
+
+- variables
+- short_name
+
+## 0.186.1 (2025-07-16)
+
+### Fix
+
+- log warning when no exchange rate is found for last payment or invoice
+- handle conditional assignment for beneficiary account and exchange rate
+
 ## 0.186.0 (2025-07-16)
 
 ### Feat
