@@ -1070,6 +1070,9 @@ class PaymentComplementRepository:
 
             PaymentSupplementDocumentType = CatDocumentTypes.COMPLEMENTO_DE_PAGO.value
 
+            if not foundLastPayment.exchange_type and not foundLastPaymentInvoice.exchange_rate:
+                logger.warning(f"REP: No exchange rate found for LastPayment with id {foundLastPayment.payment_id} or LastPaymentInvoice with id {foundLastPaymentInvoice.payment_invoice_id}")
+
             pago_rfc_emisor_cta_ben = "" # DE MOMENTO NO HAY REFERENCIA DE DONDE SACARLO
 
             new_payment_supplement_data_banking = PaymentSupplementDataBanking(
