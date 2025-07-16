@@ -462,8 +462,8 @@ def update_shared_customer(data, context):
         data_to_update = repository.get_by_id(customer_id, "customer_id")
         list(repository.UPDATE_DATA(new_data, data_to_update))
 
-        customer_name_id = dataEvent["customer_name_id"]
-        short_name = dataEvent["short_name"]
+        customer_name_id = dataEvent.get("customer_name_id", "")
+        short_name = dataEvent.get("short_name", "")
 
         if customer_name_id and short_name:
             data_customers = session_manager.session.get(Customers, customer_id)
