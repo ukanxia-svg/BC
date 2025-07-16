@@ -37,7 +37,6 @@ logger = logging.getLogger(__name__)
 @register_action("billing-collect.invoice-request.create.in")
 def invoice_request_create(data, context):
     with SessionManager() as session_manager:
-        logger.debug(f"entrada a proceso billing-collect.invoice-request.create.in")
         customer_repo = CustomerRepository(session_manager=session_manager)
         cat_repository = CatalogsRepository(session_manager=session_manager)
         postmark_repository = ElectronicPostmarkRepository(session_manager=session_manager)
@@ -48,11 +47,8 @@ def invoice_request_create(data, context):
         cat_tax_repository = CatTaxesRepository(model=None, session=session_manager)
         countries_repo = CatCountriesRepository(session_manager)
         states_repo = CatStatesRepository(session_manager)
-        zips_repo = CatZipsRepository(session_manager)
         cities_repo = CatCitiesRepository(session_manager)
         neighborhood_repo = CatNighborhoodsRepository(session_manager)
-
-        logger.debug(f"antes de la primera iteracion billing-collect.invoice-request.create.in")
     
         for request in data.get("invoice_request", []):
             for invoice in request.get("invoice", []):
@@ -73,13 +69,10 @@ def invoice_request_create(data, context):
                 regimen_fiscal = customer_info.get("regimen_fiscal", "").upper()
                 
                 #Comprueba que exsista el cliente conforme a los criterios y trae todos sus datos
-                
-                logger.error(f"antes de existing_customer billing-collect.invoice-request.create.in") 
-
                 existing_customer = customer_repo.get_customers_complete_data_by_filters(
                     rfc, 
                     zip, 
-                    customer_name
+                    customer_name 
                 )
                 invoice_data_id = None
                 if not existing_customer:
@@ -92,27 +85,23 @@ def invoice_request_create(data, context):
                         country,
                         state,
                         street,
-                        city,
                         outdoor_number,
                         indoor_number,
+                        city,
                         neighborhood,
                         regimen_fiscal,
-                        states_repo,
                         repository,
-                        zips_repo,
-                        cities_repo,
-                        neighborhood_repo
+                        invoice_repo
                     )
 
                     customer_data = client_new[0]
                     customer_buld = build_data_customer(customer_data, customer_info)
-                    invoice_data_id = invoice_repo.save_invoice_request_to_db(request, invoice, customer_buld, session_manager)
+                    invoice_data_id = invoice_repo.save_invoice_request_to_db(request, invoice, customer_buld, session_manager, context)
                     DOMAIN_EVENTS[context["event"]][2]["data"] = deep_type_to_string(client_new)
-                    logger.error(f"despues del domains events de alta cliente billing-collect.invoice-request.create.in") 
                     continue
                 else:
                     #guarda los datos del cliente existente
-                    invoice_data_id = invoice_repo.save_invoice_request_to_db(request, invoice, existing_customer, session_manager)
+                    invoice_data_id = invoice_repo.save_invoice_request_to_db(request, invoice, existing_customer, session_manager, context)
                     #trae todos los datos de la Base  de Datos
                     invoice_complete = invoice_repo.get_full_invoice_request_data(invoice_data_id)
                     if invoice_complete:
@@ -427,21 +416,13 @@ def data_client_new(
         city,
         neighborhood,
         regimen_fiscal,
-        countries_repo,
-        states_repo,
         repository,
-        zips_repo,
-        cities_repo,
-        neighborhood_repo
-        ):
+        invoice_repo
+    ):
     data_result = []
     date = pendulum.now(tz=TZ)
-    countries_data = countries_repo.get_cat_countries_invoice_request(country)
-    state_data = states_repo.get_cat_state_invoice_request(state)
     regimenfiscal_data = repository.get_data_by_regimenfiscal(CatRegimenfiscalSat, regimen_fiscal)
-    zip_code_data = zips_repo.get_cat_zip_invoice_request(zip)
-    cities_data = cities_repo.get_city_invoice_request(city)
-    neighborhood_data = neighborhood_repo.get_cat_neighborhood_invoice_request(neighborhood)
+    address_data = invoice_repo.get_address_customer_ids(country, state, zip, city, neighborhood)
 
     customer = {
         "customer_id": str(uuid7()),
@@ -451,9 +432,9 @@ def data_client_new(
         "rfc": rfc,
         "zip_code": zip,
         "cat_customer_type_id": "",
-        "cat_region_id": str(countries_data.cat_region_id),
-        "cat_country_id": str(countries_data.cat_country_id),
-        "cat_state_id": str(state_data.cat_state_id),
+        "cat_region_id": str(address_data["country"]["cat_region_id"]),
+        "cat_country_id": str(address_data["country"]["id"]),
+        "cat_state_id": str(address_data["state"]["id"]),
         "cat_language_id": "",
         "cat_customer_category_id": "",
         "cat_inventory_type_id": "",
@@ -525,13 +506,13 @@ def data_client_new(
         "numoutside": outdoor_number,
         "numinside": indoor_number,
         "subsidiary_id": Subsidiaries.NACIONAL.value,
-        "cat_zip_id": str(zip_code_data.cat_zip_id),
-        "cat_city_id": str(cities_data.cat_city_id),
-        "cat_state_id": str(state_data.cat_state_id),
-        "cat_country_id": str(countries_data.cat_country_id),
-        "cat_municipality_id": str(zip_code_data.cat_municipality_id),
-        "cat_neighborhood_id": str(neighborhood_data.cat_neighborhood_id),
-        "cat_region_id": str(countries_data.cat_region_id)
+        "cat_zip_id": str(address_data["zip_code"]["id"]),
+        "cat_city_id": str(address_data["city"]["id"]),
+        "cat_state_id": str(address_data["state"]["id"]),
+        "cat_country_id": str(address_data["country"]["id"]),
+        "cat_municipality_id": str(address_data["municipality"]["id"]),
+        "cat_neighborhood_id": str(address_data["neighborhood"]["id"]),
+        "cat_region_id": str(address_data["country"]["cat_region_id"]),
     }
 
     data_result.append ({

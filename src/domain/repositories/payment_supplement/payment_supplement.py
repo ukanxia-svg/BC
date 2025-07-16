@@ -51,6 +51,7 @@ from domain.entities.catalogs.cat_regimenfiscal_sat import CatRegimenfiscalSat
 from domain.entities.customers.customer_names_preference import CustomerNamesPreferences
 from domain.entities.customers.customer_name_regimenfiscal import CustomerNameRegimenFiscal
 from domain.utils.constants import CatMetodoPagoSatIds
+import re
 
 def precise_round(value, *args, **kwargs):
     if value is None:
@@ -61,6 +62,11 @@ def precise_round(value, *args, **kwargs):
         return Decimal(decimal_value.quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)) # 45.456 -> 45.46
     else:
         return Decimal(decimal_value.quantize(Decimal('0.01'), rounding=ROUND_DOWN)) # 45.454 -> 45.454
+
+def sanitize_alphanumeric(value):
+    if value is None:
+        return None
+    return re.sub(r'[^a-zA-Z0-9]', '', str(value))
 
 class PaymentComplementRepository:
 
@@ -1067,8 +1073,8 @@ class PaymentComplementRepository:
             new_payment_supplement_data_banking = PaymentSupplementDataBanking(
                 payment_supplement_data_banking_id=uuid7(),
                 cat_banking_institution_id=foundLastPayment.cat_banking_institution_id or None,
-                pago_cta_ordenante=foundLastPayment.bank_link or None,
-                pago_cta_beneficiario=foundLastPayment.bank_account or None,
+                pago_cta_ordenante=sanitize_alphanumeric(foundLastPayment.bank_link or None),
+                pago_cta_beneficiario=sanitize_alphanumeric(foundLastPayment.bank_account or None),
                 created_by=created_by_email,
                 created_at=pendulum.now(TZ)
                 # PROPIEDADES PENDIENTES
@@ -1514,7 +1520,7 @@ class PaymentComplementRepository:
             self.logger.error(f"\nError at create_payment_supplement: {str(e)}\n")
             return {"error": str(e)}
 
-    def update_payment_supplement_by_postmark(self, data):
+    def update_payment_supplement_by_postmark(self, data, formatted_folio=None):
         try:
             logger.info("REP: Updating Payment Supplement by Postmark")
             payment_supplement_id = data.get("cfdi_id", None)
@@ -1547,14 +1553,16 @@ class PaymentComplementRepository:
             if foundPaymentSupplementFixedData is None:
                 return {"error": f"Payment Supplement Fixed Data with payment supplement id {payment_supplement_id} not found"}
 
-            foundPaymentSupplement.folio = folio
-            foundPaymentSupplement.object_status_id = PaymentSupplementStatus.TIMBRADO if error_postmark is None else PaymentSupplementStatus.ERROR.value
+            if not error_postmark:
+                foundPaymentSupplement.folio = formatted_folio
+            foundPaymentSupplement.object_status_id = PaymentSupplementStatus.TIMBRADO if not error_postmark else PaymentSupplementStatus.ERROR.value
             foundPaymentSupplement.updated_at = pendulum.now(TZ)
             foundPaymentSupplement.updated_by = "MULTIPAC" #PENDIENTE CAMBIARLO 
 
-            foundPaymentSupplementFixedData.formatted_folio = f"CPAZ-{folio}"
-            foundPaymentSupplementFixedData.updated_at = pendulum.now(TZ)
-            foundPaymentSupplementFixedData.updated_by = "MULTIPAC" #PENDIENTE CAMBIARLO
+            if not error_postmark:
+                foundPaymentSupplementFixedData.formatted_folio = f"CPAZ-{formatted_folio}"
+                foundPaymentSupplementFixedData.updated_at = pendulum.now(TZ)
+                foundPaymentSupplementFixedData.updated_by = "MULTIPAC" #PENDIENTE CAMBIARLO
 
             foundElectronicPostmark.document_name = data.get("document_name", foundElectronicPostmark.document_name)
             foundElectronicPostmark.send_date = data.get("send_date", foundElectronicPostmark.send_date)

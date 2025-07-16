@@ -357,8 +357,8 @@ def process_invoice_data(data, context):
                             relationship["object_status_id"] = Generico.ACTIVO.value
                             cfdi_rel =CfdisRelationship(**relationship)
                             cfdi_rel.created_by =  email
-                            if relationship["cat_tiporelacion_sat_id"] != CatTipoRelacionSat.REPLACE_CFDI_04.value:
-                                cfdi_rel.is_cancellation = False                           
+                            if relationship["cat_tiporelacion_sat_id"] == CatTipoRelacionSat.REPLACE_CFDI_04.value:
+                                cfdi_rel.is_cancellation = True                           
                             cfdi_repository.cfdi_add_relationship(cfdi_rel)
                             
                             # Sustitucion sin cancelacion

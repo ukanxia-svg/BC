@@ -1,3 +1,39 @@
+## 0.186.0 (2025-07-16)
+
+### Feat
+
+- add sanitize_alphanumeric function to clean input values in PaymentComplementRepository
+
+## 0.185.11 (2025-07-16)
+
+### Fix
+
+- **CU-86dx8ycbj_InvioceCancelation@SAMP**: Se cambia la validacion para la bandera de cancelación
+
+## 0.185.10 (2025-07-15)
+
+### Fix
+
+- remove check for formatted folio in payment complement repository
+
+## 0.185.9 (2025-07-15)
+
+### Fix
+
+- improve error handling for missing formatted folio in payment supplement updates
+
+## 0.185.8 (2025-07-15)
+
+### Fix
+
+- update payment supplement repository to include formatted folio in postmark updates
+
+## 0.185.7 (2025-07-15)
+
+### Fix
+
+- **Implementacion-filtro-de-direccion-cliente-nuevo-y-cambio-request_id**: Implemetacion Filtro de direccion para cliente nuevos y cambio de request_id
+
 ## 0.185.6 (2025-07-15)
 
 ### Fix
