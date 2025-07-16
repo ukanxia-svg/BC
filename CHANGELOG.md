@@ -1,3 +1,9 @@
+## 0.185.11 (2025-07-16)
+
+### Fix
+
+- **CU-86dx8ycbj_InvioceCancelation@SAMP**: Se cambia la validacion para la bandera de cancelación
+
 ## 0.185.10 (2025-07-15)
 
 ### Fix
