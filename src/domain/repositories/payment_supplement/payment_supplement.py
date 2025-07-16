@@ -1278,6 +1278,9 @@ class PaymentComplementRepository:
                 ).one_or_none()
                 if foundPaymentInvoiceComplement is None:
                     raise Exception(f"Payment Invoice with payment_id {payment_id} and invoice_id {lastInvoiceId} not found")
+                
+                if not foundPayment.exchange_type and not foundPaymentInvoiceComplement.exchange_rate:
+                    logger.warning(f"REP: No exchange rate found for Payment with id {foundPayment.payment_id} or Payment Invoice Complement with id {foundPaymentInvoiceComplement.payment_invoice_id}")
 
                 new_payment_supplement_complement_taxes = PaymentSupplementTaxes(
                     payment_supplement_tax_id=uuid7(),
@@ -1300,7 +1303,7 @@ class PaymentComplementRepository:
                     cat_formapago_sat_id=foundPayment.cat_formapago_sat_id or None,
                     pago_fecha_pago=foundPayment.bank_deposit_date or foundPayment.payment_date,
                     payment_currency=foundPayment.bank_deposit_currency_short_name if foundSubsidiary.name == "NACIONAL" else foundPayment.currency_short_name,
-                    payment_exchange_rate=foundPayment.exchange_type or None,
+                    payment_exchange_rate=foundPayment.exchange_type or foundPaymentInvoiceComplement.exchange_rate,
                     payment_pago_monto=foundPayment.total_amount,
                     payment_operation_number=foundPayment.operation_number or None,
                     payment_objeto_imp_dr=foundLastInvoice.objeto_impuesto or None,
