@@ -1,3 +1,9 @@
+## 0.186.0 (2025-07-16)
+
+### Feat
+
+- add sanitize_alphanumeric function to clean input values in PaymentComplementRepository
+
 ## 0.185.11 (2025-07-16)
 
 ### Fix
