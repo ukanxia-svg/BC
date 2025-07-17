@@ -593,8 +593,8 @@ def create_data_set_send(
             num_reg_id_trib=replace_none(data_invoice.identificacion_trib, ""),
             manual_send= manual_send,
             condicion_pago=replace_none(data_invoice.payment_condition, ""),
-            format_stamp=replace_none(data.get("format_stamp", False), False),
-            request_input_id=replace_none(data.get("request_input_id", ""), ""),
+            format_stamp=data.get("format_stamp", False) if data.get("format_stamp") else False,
+            request_input_id=data.get("request_input_id", "") if data.get("request_input_id") else "",
         )
 
         general_public_set = {}
