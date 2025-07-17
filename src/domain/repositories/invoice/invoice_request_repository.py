@@ -4,7 +4,7 @@ from uuid_extensions import uuid7
 from uuid_extensions import uuid7
 from sqlmodel import update
 import pendulum
-from domain.utils.constants import TZ
+from domain.utils.constants import TZ, ErrorCodesAddress
 from domain.entities.invoice.invoice_request import InvoiceRequestCustomer, InvoiceRequest, InvoiceRequestDetail, InvoiceRequestRelation
 from domain.entities.catalogs.cat_countries import CatCountries
 from domain.entities.catalogs.cat_states import CatStates
@@ -226,13 +226,13 @@ class InvoiceRequestRepository:
 
         return invoice_request_id
 
-    def get_address_customer_ids(self, country: str, state: str, zip: str, city: str, neighborhood: str):
+    def get_address_customer_ids(self, country: str, state: str, zip: str, city: str, municipality: str, neighborhood: str):
         country_obj = self.session.exec(
             select(CatCountries).where(CatCountries.short_name == country)
         ).first()
         if not country_obj:
-            raise ValueError(f"País no encontrado: {country}")
-        
+            raise ValueError(f"{ErrorCodesAddress.COUNTRY_ERROR}: {country}")
+
         state_obj = self.session.exec(
             select(CatStates).where(
                 CatStates.cat_country_id == country_obj.cat_country_id,
@@ -240,7 +240,7 @@ class InvoiceRequestRepository:
             )
         ).first()
         if not state_obj:
-            raise ValueError(f"Estado no encontrado: {state} en país {country}")
+            raise ValueError(f"{ErrorCodesAddress.STATE_ERROR}: {state} en país {country}")
 
         city_obj = self.session.exec(
             select(CatCities).where(
@@ -249,24 +249,25 @@ class InvoiceRequestRepository:
             )
         ).first()
         if not city_obj:
-            raise ValueError(f"Ciudad no encontrada: {city} en estado {state}")
+            raise ValueError(f"{ErrorCodesAddress.CITY_ERROR}: {city} en estado {state}")
 
-        zip_obj = self.session.exec(
-            select(CatZips).where(
-                CatZips.zip_code == zip,
-            )
-        ).first()
-        if not zip_obj:
-            raise ValueError(f"Zip no encontrado: {zip} en municipio {municipality_obj.name}")
-        
         municipality_obj = self.session.exec(
             select(CatMunicipalities).where(
                 CatMunicipalities.cat_city_id == city_obj.cat_city_id,
-                CatMunicipalities.cat_municipality_id == zip_obj.cat_municipality_id,
+                CatMunicipalities.short_name == municipality,
             )
         ).first()  
         if not municipality_obj:
-            raise ValueError(f"Municipio no encontrado en ciudad {city}")
+            raise ValueError(f"{ErrorCodesAddress.MUNICIPALITY_ERROR}: {municipality} en ciudad {city}")
+        
+        zip_obj = self.session.exec(
+            select(CatZips).where(
+                CatZips.zip_code == zip,
+                CatZips.cat_municipality_id == municipality_obj.cat_municipality_id
+            )
+        ).first()
+        if not zip_obj:
+            raise ValueError(f"{ErrorCodesAddress.ZIP_ERROR}: {zip} en municipio {municipality}")
 
         neighborhood_obj = self.session.exec(
             select(CatNeighborhoods).where(
