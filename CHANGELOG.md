@@ -1,3 +1,12 @@
+## 0.188.1 (2025-07-17)
+
+### Fix
+
+- **Se-quitan-loggers**: Se quitan loggers
+- **Se-quitan-logger-en-normalie**: Se quitan logger en normalize
+- **Se-quitan-prints-y-remplace_none-de-invoice**: Se quitan prints y remplace_none de invoice
+- **se-quita-remplace_none-en-campos-invoice**: se quita remplace_none en campos de invoice
+
 ## 0.188.0 (2025-07-17)
 
 ### Feat
