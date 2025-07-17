@@ -30,7 +30,6 @@ def normalize_invoice_request_input(data: dict, context, type_process) -> dict:
         try:      
             logger.debug(f"antes de invocar  invoice_created billing-collect.invoice-request.create.in") 
             response = invoice_created(json_result, context)
-            logger.debug(f"despues de invocar  invoice_created billing-collect.invoice-request.create.in") 
             logger.debug(f"despues de invocar  invoice_created billing-collect.invoice-request.create.in  {str(response)} ") 
         except Exception as e:
             return Err(ErrorCode.UNEXPECTED_ERROR.value)   
