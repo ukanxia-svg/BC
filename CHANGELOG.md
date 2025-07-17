@@ -1,3 +1,9 @@
+## 0.188.0 (2025-07-17)
+
+### Feat
+
+- add logic to conditionally send payment supplements to multipac
+
 ## 0.187.3 (2025-07-17)
 
 ### Fix
