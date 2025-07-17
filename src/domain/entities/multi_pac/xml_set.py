@@ -127,6 +127,7 @@ class Header(BaseModel):
     manual_send: bool = Field(default=False, alias="manual_send")
     condicion_pago: str = Field(None, alias="condicion_pago")
     format_stamp: bool = Field(default=False, alias="format_stamp")
+    request_input_id: str = Field(None, alias="request_input_id")
 
 class ElectronicPostmarkSend(BaseModel):
     electronic_postmark_id: str = Field(None, alias="electronic_postmark_id")
