@@ -1,3 +1,9 @@
+## 0.187.3 (2025-07-17)
+
+### Fix
+
+- **Campo-nuevo-invoice_input_id-y-municipality-para-invoice_request**: Campo nuevo invoice_input_id y municipality para invoice_request
+
 ## 0.187.2 (2025-07-16)
 
 ### Refactor
