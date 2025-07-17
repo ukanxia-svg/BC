@@ -71,7 +71,7 @@ class ContractsInvoiceRepository(BaseRepository):
         
         rfc_origin = rfc_origin[0].replace("-", "") if rfc_origin and rfc_origin[0] else None
 
-        if accountDestination:
+        if accountDestination and False:
             destination_field = CustomerNamesIntegration.customer_integration_id
             destination_value = accountDestination
             destination_table = CustomerNamesIntegration.rfc
