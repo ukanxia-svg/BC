@@ -19,8 +19,6 @@ def normalize_invoice_request_input(data: dict, context, type_process) -> dict:
             raise ValueError("No se pudo construir el JSON de la factura. Verifique los datos de entrada.")
         
         #Se desestructura para que pueda ser leido por el invoice.py
-        logger.debug(f"antes del for  get json_result_des  billing-collect.invoice-request.create.in") 
-
         for entry in json_result_des.get("data", []):
             json_result = entry
             logger.debug(f"dentro del get json_result_des  billing-collect.invoice-request.create.in") 
