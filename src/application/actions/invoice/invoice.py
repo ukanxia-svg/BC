@@ -594,6 +594,7 @@ def create_data_set_send(
             manual_send= manual_send,
             condicion_pago=replace_none(data_invoice.payment_condition, ""),
             format_stamp=replace_none(data.get("format_stamp", False), False),
+            request_input_id=replace_none(data.get("request_input_id", ""), ""),
         )
 
         general_public_set = {}
@@ -831,7 +832,7 @@ def create_data_set_send(
                 id, document_type_id
             )
         )
-
+        
         electronic_postmark_transfer = ElectronicPostmarkSend(
             cfdi_id=data_electronic_postmark["cfdi_id"],
             electronic_postmark_id=data_electronic_postmark["electronic_postmark_id"],

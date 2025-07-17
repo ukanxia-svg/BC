@@ -65,6 +65,7 @@ def invoice_request_create(data, context):
                 country = customer_info.get("country", "").upper()
                 state = customer_info.get("estate", "").upper()
                 city = customer_info.get("city", "").upper()
+                municipality = customer_info.get("municipality", "").upper()
                 neighborhood = customer_info.get("neigborhood", "").upper()
                 regimen_fiscal = customer_info.get("regimen_fiscal", "").upper()
                 
@@ -88,6 +89,7 @@ def invoice_request_create(data, context):
                         outdoor_number,
                         indoor_number,
                         city,
+                        municipality,
                         neighborhood,
                         regimen_fiscal,
                         repository,
@@ -120,7 +122,8 @@ def invoice_request_create(data, context):
                             cities_repo,
                             neighborhood_repo,
                             countries_repo,
-                            states_repo
+                            states_repo,
+                            context
                         )
                         #se manda a crear el json y a timbrar la factura 
                         enriched_invoice = normalize_invoice_request_input(regrouped_data, context, type_process="02")
@@ -185,7 +188,8 @@ def invoice_request_update(data, context):
                     cities_repo,
                     neighborhood_repo,
                     countries_repo,
-                    states_repo
+                    states_repo,
+                    context
                 )
             enriched_invoice = normalize_invoice_request_input(regrouped_data, context, type_process= "02")
             if isinstance(enriched_invoice, Err):
@@ -215,7 +219,8 @@ def build_regrouped_data_from_db(
         cities_repo,
         neighborhood_repo,
         countries_repo,
-        states_repo
+        states_repo,
+        context
     ):
     periodicidad_data = cat_repository.get_cat_periodicidad_data_by_periodicidad_sat(invoice.gp_periodicidad_sat)
     meses_data = cat_repository.get_cat_meses_data_by_meses_sat(invoice.gp_meses_sat)
@@ -227,6 +232,7 @@ def build_regrouped_data_from_db(
     cities_data = cities_repo.get_city_invoice_request(customer.city)
     neighborhood_data = neighborhood_repo.get_cat_neighborhood_invoice_request(customer.neighborhood)
     countries_data = countries_repo.get_cat_countries_invoice_request(customer.country)
+    
 
     existing_customer = {
         "customer_id": to_uuid(customer.customer_id),
@@ -328,6 +334,7 @@ def build_regrouped_data_from_db(
         "serial_number": invoice.serial_number,
         "invoicedetail": invoice_detail,
         "format_stamp": True,
+        "request_input_id": context["request_id"] if context.get("request_id") else None,
     }
     if customer.rfc == 'XAXX010101000':
         general_public = {
@@ -414,6 +421,7 @@ def data_client_new(
         outdoor_number,
         indoor_number,
         city,
+        municipality,
         neighborhood,
         regimen_fiscal,
         repository,
@@ -422,7 +430,7 @@ def data_client_new(
     data_result = []
     date = pendulum.now(tz=TZ)
     regimenfiscal_data = repository.get_data_by_regimenfiscal(CatRegimenfiscalSat, regimen_fiscal)
-    address_data = invoice_repo.get_address_customer_ids(country, state, zip, city, neighborhood)
+    address_data = invoice_repo.get_address_customer_ids(country, state, zip, city, municipality, neighborhood)
 
     customer = {
         "customer_id": str(uuid7()),
