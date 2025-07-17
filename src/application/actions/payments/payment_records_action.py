@@ -39,9 +39,6 @@ def create_payment_record_action(data, context):
         with SessionManager() as session_manager:                        
             payment_repository = PaymentRecordRepository(session_manager)
             payment_repository.create(payload)
-            
-            serializable_payload = make_payload_serializable(payload)
-            DOMAIN_EVENTS[context["event"]][0]["data"] = serializable_payload
 
             serializable_payload = make_payload_serializable(payload)
             domain_events = DOMAIN_EVENTS[context["event"]][0]["data"] = serializable_payload
