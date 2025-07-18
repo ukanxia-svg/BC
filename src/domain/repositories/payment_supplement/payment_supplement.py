@@ -1578,7 +1578,7 @@ class PaymentComplementRepository:
 
             if not error_postmark:
                 foundPaymentSupplement.folio = formatted_folio
-            foundPaymentSupplement.object_status_id = PaymentSupplementStatus.TIMBRADO if not error_postmark else PaymentSupplementStatus.ERROR.value
+            foundPaymentSupplement.object_status_id = PaymentSupplementStatus.TIMBRADO.value if not error_postmark else PaymentSupplementStatus.ERROR.value
             foundPaymentSupplement.updated_at = pendulum.now(TZ)
             foundPaymentSupplement.updated_by = "MULTIPAC" #PENDIENTE CAMBIARLO 
 
