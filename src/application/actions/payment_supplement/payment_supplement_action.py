@@ -160,9 +160,9 @@ def create_payment_supplement(data, context):
                 if payment.get("invoices_ids", None) is None:
                     return Ok({"error": "Invoices ids not provided at one or more payments"})
             result = repository.create_payment_supplement(payments, customer_id, subsidiary_id, company_id, context)
-            dont_send_to_multipac = result.get("dont_send_to_multipac", False)
             if result.get("error") is not None:
                 raise Exception(result["error"])
+            dont_send_to_multipac = result.pop("dont_send_to_multipac", False)
             payment_supplement_id = result.get("payment_supplement", {}).get("payment_supplement_id", None)
             if context["event"] == "billing-collect.create-payment-supplement.create.in" and not dont_send_to_multipac:
                 logger.info("REP: Sending payment supplement info to multipac")
