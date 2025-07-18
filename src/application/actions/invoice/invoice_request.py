@@ -99,7 +99,7 @@ def invoice_request_create(data, context):
                     customer_data = client_new[0]
                     customer_buld = build_data_customer(customer_data, customer_info)
                     invoice_data_id = invoice_repo.save_invoice_request_to_db(request, invoice, customer_buld, session_manager, context)
-                    DOMAIN_EVENTS[context["event"]][2]["data"] = deep_type_to_string(client_new)
+                    DOMAIN_EVENTS[context["event"]][2]["data"] = deep_type_to_string(client_new[0])
                     continue
                 else:
                     #guarda los datos del cliente existente
@@ -411,29 +411,32 @@ def build_regrouped_data_from_db(
     return regrouped_data 
 
 def data_client_new(
-        context, 
-        rfc,
-        zip,
-        customer_name,
-        country,
-        state,
-        street,
-        outdoor_number,
-        indoor_number,
-        city,
-        municipality,
-        neighborhood,
-        regimen_fiscal,
-        repository,
-        invoice_repo
-    ):
-    data_result = []
+    context, 
+    rfc,
+    zip,
+    customer_name,
+    country,
+    state,
+    street,
+    outdoor_number,
+    indoor_number,
+    city,
+    municipality,
+    neighborhood,
+    regimen_fiscal,
+    repository,
+    invoice_repo
+):
     date = pendulum.now(tz=TZ)
     regimenfiscal_data = repository.get_data_by_regimenfiscal(CatRegimenfiscalSat, regimen_fiscal)
     address_data = invoice_repo.get_address_customer_ids(country, state, zip, city, municipality, neighborhood)
 
+    customer_id = str(uuid7())
+    customer_name_id = str(uuid7())
+    customer_address_id = str(uuid7())
+
     customer = {
-        "customer_id": str(uuid7()),
+        "customer_id": customer_id,
         "name": customer_name,
         "short_name": "",
         "long_name": customer_name,
@@ -467,82 +470,106 @@ def data_client_new(
 
     shared_customer = {
         "shared_customer_id": str(uuid7()),
-        "customer_id": customer["customer_id"],
+        "customer_id": customer_id,
         "subsidiary_id": Subsidiaries.NACIONAL.value,
         "reference_key": "",
         "object_status_id": Generico.ACTIVO.value,
+        "cat_customer_type_id": "",
         "corporative": 0
     }
 
     customer_names = {
-        "customer_name_id": str(uuid7()),
-        "customer_id": customer["customer_id"],
+        "customer_name_id": customer_name_id,
+        "customer_id": customer_id,
         "name": customer_name,
         "short_name": "",
         "long_name": customer_name,
         "rfc": rfc,
         "subsidiary_id": Subsidiaries.NACIONAL.value,
-        "object_status_id": Generico.ACTIVO.value
-    }
-
-    regimes = {
-        "created_by": context["email"],
-        "updated_by": context["email"],
-        "created_at": date, 
-        "updated_at": date,
-        "name": customer_name,
-        "short_name": "",
-        "long_name": customer_name,
-        "cat_regimenfiscal_sat_id": str(regimenfiscal_data.cat_regimenfiscal_sat_id),
-        "regimenfiscal_sat": regimen_fiscal,
-        "object_status_id": str(regimenfiscal_data.object_status_id),
-        "external_id": ""
+        "object_status_id": Generico.ACTIVO.value,
+        "external_id": "",
+        "capital_regime": ""
     }
 
     customer_names_preference = {
         "customer_names_preference_id": str(uuid7()),
-        "customer_name_id": customer_names["customer_name_id"],
-        "customer_id": customer["customer_id"],
-        "subsidiary_id": Subsidiaries.NACIONAL.value 
+        "customer_name_id": customer_name_id,
+        "customer_id": customer_id,
+        "subsidiary_id": Subsidiaries.NACIONAL.value
     }
+
+    customer_names_regimen = [{
+        "created_by": context["email"],
+        "updated_by": context["email"],
+        "created_at": date.isoformat(),
+        "updated_at": date.isoformat(),
+        "customer_names_regimen_id": str(uuid7()),
+        "customer_name_id": customer_name_id,
+        "cat_regimenfiscal_sat_id": str(regimenfiscal_data.cat_regimenfiscal_sat_id)
+    }]
 
     customer_address = {
-        "customer_address_id": str(uuid7()),
-        "customer_name_id": customer_names["customer_name_id"],
+        "created_by": context["email"],
+        "updated_by": context["email"],
+        "created_at": date.isoformat(),
+        "updated_at": date.isoformat(),
         "name": customer_name,
-        "street": street,
-        "numoutside": outdoor_number,
-        "numinside": indoor_number,
-        "subsidiary_id": Subsidiaries.NACIONAL.value,
-        "cat_zip_id": str(address_data["zip_code"]["id"]),
-        "cat_city_id": str(address_data["city"]["id"]),
-        "cat_state_id": str(address_data["state"]["id"]),
-        "cat_country_id": str(address_data["country"]["id"]),
-        "cat_municipality_id": str(address_data["municipality"]["id"]),
-        "cat_neighborhood_id": str(address_data["neighborhood"]["id"]),
+        "short_name": "",
+        "long_name": "",
+        "customer_address_id": customer_address_id,
+        "cat_customer_address_type_id": "0190603f-7e15-7e9e-962a-198d495f33ea",
+        "object_status_id": Generico.ACTIVO.value,
+        "customer_name_id": customer_name_id,
         "cat_region_id": str(address_data["country"]["cat_region_id"]),
+        "cat_country_id": str(address_data["country"]["id"]),
+        "cat_state_id": str(address_data["state"]["id"]),
+        "cat_city_id": str(address_data["city"]["id"]),
+        "cat_municipality_id": str(address_data["municipality"]["id"]),
+        "cat_zip_id": str(address_data["zip_code"]["id"]),
+        "cat_neighborhood_id": str(address_data["neighborhood"]["id"]),
+        "subsidiary_id": Subsidiaries.NACIONAL.value,
+        "numinside": indoor_number,
+        "numoutside": outdoor_number,
+        "street": street,
+        "phone_1": "",
+        "phone_2": "",
+        "email_1": "",
+        "email_2": "",
+        "external_id": ""
     }
 
-    data_result.append ({
+    customer_address_preference = {
+        "created_by": context["email"],
+        "updated_by": context["email"],
+        "created_at": date.isoformat(),
+        "updated_at": date.isoformat(),
+        "customer_address_preference_id": str(uuid7()),
+        "customer_name_id": customer_name_id,
+        "customer_address_id": customer_address_id,
+        "subsidiary_id": Subsidiaries.NACIONAL.value
+    }
+
+    result = {
         "customer": customer,
+        "shared_customer": shared_customer,
         "contacts": [],
         "customer_contacts": [],
-        "contact_documents_checklist": [],
         "customer_accounts": [],
-        "shared_customer": shared_customer,
-        "customer_documents_checklist": [],
         "customer_names": customer_names,
-        "regimes":[regimes],
         "customer_names_preference": customer_names_preference,
+        "customer_names_regimen": customer_names_regimen,
+        "customer_documents_checklist": [],
+        "contact_documents_checklist": [],
         "customer_address": customer_address,
+        "customer_address_preference": customer_address_preference,
         "customer_hierarchy_subsidiary": "",
         "legal_representative_customer": "",
-        "customer_document_csf": {},
-    })
+        "customer_document_csf": {}
+    }
 
-    if not data_result:
-        raise ValueError(f"Faltan datos para registrar un cliente nuevo")
-    return data_result
+    if not result:
+        raise ValueError("No se pudo construir el JSON del cliente. Verifique los datos de entrada.")
+    return [result]
 
 def build_data_customer(customer_data, customer_info):
     customer = customer_data["customer"]
