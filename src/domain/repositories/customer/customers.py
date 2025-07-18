@@ -1013,8 +1013,7 @@ class CustomerRepository:
             .join(CustomerNameRegimenFiscal, 
                 and_(
                     CustomerNameRegimenFiscal.customer_name_id == razon_social.c.customer_name_id,
-                    CustomerNameRegimenFiscal.is_preference == "1",
-                    CustomerNameRegimenFiscal.object_status_id == Generico.ACTIVO.value
+                    CustomerNameRegimenFiscal.is_preference == "1"
                 ), isouter=True
             )
             .join(CatRegimenfiscalSat, CustomerNameRegimenFiscal.cat_regimenfiscal_sat_id == CatRegimenfiscalSat.cat_regimenfiscal_sat_id, isouter=True)
