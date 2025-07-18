@@ -1476,6 +1476,16 @@ class CustomerAccountRepository:
         query = delete(CustomerAccounts).where(CustomerAccounts.customer_id == uuid.UUID(customer_id))
         self.session_manager.session.execute(query)
         self.session_manager.session.flush()
+        
+    def customer_accounts_update(self, customer_id: str, account_sap: str):
+        query = (
+            update(CustomerAccounts)
+            .where(CustomerAccounts.customer_id == uuid.UUID(customer_id))
+            .values(account_sap=account_sap, account_sap_final=account_sap)
+        )
+        self.session_manager.session.execute(query)
+        self.session_manager.session.flush()
+
 
 class SharedCustomerRepository(BaseRepository):
     def __init__(self, session_manager) -> None:
