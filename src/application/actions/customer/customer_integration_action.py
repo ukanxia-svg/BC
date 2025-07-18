@@ -11,7 +11,7 @@ from domain.entities.customers.customer_names_integration_preference import Cust
 from domain.entities.customers.customers import Customers
 from domain.entities.customers.customers_integration import CustomerAccountsIntegration, CustomerIntegrationRegister, CustomersIntegration, SharedCustomersIntegration
 from domain.repositories.customer.customer_integration import CustomerAccountsIntegrationRepository, CustomerAddressIntegrationPreferenceRepository, CustomerAddressIntegrationRepository, CustomerIntegrationRepository, CustomerNameRegimenIntegrationRepository, CustomerNamesIntegrationPreferencesRepository, CustomerNamesIntegrationRepository, SharedCustomerIntegrationRepository
-from domain.repositories.customer.customers import CustomerNameRegimenRepository, CustomerNameRepository, SharedCustomerRepository
+from domain.repositories.customer.customers import CustomerAccountRepository, CustomerNameRegimenRepository, CustomerNameRepository, SharedCustomerRepository
 from domain.utils.constants import TZ, ErrorCode
 from domain.utils.status_enums import StatusCustomerNames
 from infrastructure.session_manager import SessionManager
@@ -465,7 +465,6 @@ def update_shared_customer(data, context):
 
         customer_name_id = dataEvent.get("customer_name_id", "")
         short_name = dataEvent.get("short_name", "")
-
         if customer_name_id and short_name:
             data_customers = session_manager.session.get(Customers, customer_id)
             if data_customers:
@@ -486,5 +485,13 @@ def update_shared_customer(data, context):
                 logger.info(f"No se encontró el customer_name con ID: {customer_name_id}")
         else:
             logger.info("No se actualizó el short_name correctamente por falta de datos")
+        
+        account_sap = dataEvent.get("account_sap", "")
+        if account_sap:
+            customer_account_repository = CustomerAccountRepository(session_manager)
+            customer_account_repository.customer_accounts_update(customer_id, account_sap)
+        else:
+            logger.info(f"No se proporcionó account_sap para el id: {customer_id}")
 
+            
     return Ok("It was updated correctly")
