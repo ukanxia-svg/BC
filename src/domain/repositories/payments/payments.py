@@ -1001,6 +1001,7 @@ class BankDepositRepository:
                                 "cat_tax_id",
                                 payment.get("cat_tax_id", None),
                             )
+                            setattr( foundPayment, "tax_amount", 0)
                             setattr(
                                 foundPayment,
                                 "cat_formapago_sat_id",
