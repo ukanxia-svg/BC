@@ -43,21 +43,18 @@ def create_payment_record_action(data, context):
             serializable_payload = make_payload_serializable(payload)
             domain_events = DOMAIN_EVENTS[context["event"]][0]["data"] = serializable_payload
 
-            if DOMAIN_EVENTS[context["event"]][0]["data"]:
-                notification_payload = build_notification_payload(session_manager, context)
-                DOMAIN_EVENTS[context["event"]][1]["data"] = {"notification_data": notification_payload}
-            else:
-                logger.warning("Primer evento no generado, se omite notificación.")
+            notification_payload = build_notification_payload(session_manager, context)
+            DOMAIN_EVENTS[context["event"]][1]["data"] = {"notification_data": notification_payload}
 
         return Ok({
             "message": "Payment record created successfully",
             "domain_events": domain_events,
         })
-    
 
     except Exception as e:
         logger.error(f"Error creating payment_record : {e}")
         return Err(f"Error creating payment_record in external db: {str(e)}")
+
     
 
 @register_action("billing-collect.payment-record.update.in")
