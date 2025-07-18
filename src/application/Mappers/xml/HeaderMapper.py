@@ -51,6 +51,8 @@ def map_to_header_xml(aggregate: InvoiceAggregate) -> Header:
         manual_send=aggregate.data.get("manual_send", False),
         condicion_pago=aggregate.invoice.payment_condition,
         serie=aggregate.data.get("serie_value", ""),
+        format_stamp=aggregate.data.get("format_stamp", False) if aggregate.data.get("format_stamp") else False,
+        request_input_id=aggregate.data.get("request_input_id", "") if aggregate.data.get("request_input_id") else "",
     )
     header.traslado.append(traslado_header_set)
     
