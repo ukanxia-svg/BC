@@ -1,3 +1,9 @@
+## 0.189.1 (2025-07-18)
+
+### Fix
+
+- update handling of 'dont_send_to_multipac' in create_payment_supplement action
+
 ## 0.189.0 (2025-07-18)
 
 ### Feat
