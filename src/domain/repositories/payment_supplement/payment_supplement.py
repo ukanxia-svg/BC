@@ -892,6 +892,8 @@ class PaymentComplementRepository:
 
     def create_payment_supplement(self, payments, customer_id, subsidiary_id, company_id, context):
         try:
+            dont_send_to_multipac = False
+
             foundCustomer = self.session_manager.session.query(
                 Customers.customer_id,
                 Customers.short_name,
@@ -1070,11 +1072,16 @@ class PaymentComplementRepository:
 
             PaymentSupplementDocumentType = CatDocumentTypes.COMPLEMENTO_DE_PAGO.value
 
+            if not foundLastPayment.exchange_type and not foundLastPaymentInvoice.exchange_rate:
+                logger.warning(f"REP: No exchange rate found for LastPayment with id {foundLastPayment.payment_id} or LastPaymentInvoice with id {foundLastPaymentInvoice.payment_invoice_id}")
+
+            pago_rfc_emisor_cta_ben = "" # DE MOMENTO NO HAY REFERENCIA DE DONDE SACARLO
+
             new_payment_supplement_data_banking = PaymentSupplementDataBanking(
                 payment_supplement_data_banking_id=uuid7(),
                 cat_banking_institution_id=foundLastPayment.cat_banking_institution_id or None,
                 pago_cta_ordenante=sanitize_alphanumeric(foundLastPayment.bank_link or None),
-                pago_cta_beneficiario=sanitize_alphanumeric(foundLastPayment.bank_account or None),
+                pago_cta_beneficiario=sanitize_alphanumeric(foundLastPayment.bank_account or None) if pago_rfc_emisor_cta_ben else None,
                 created_by=created_by_email,
                 created_at=pendulum.now(TZ)
                 # PROPIEDADES PENDIENTES
@@ -1090,7 +1097,7 @@ class PaymentComplementRepository:
                 payment_supplement_year=pendulum.now(TZ).year,
                 payment_operation_number=foundLastPayment.operation_number or None,
                 payment_amount=foundLastPayment.total_amount,
-                payment_exchange_rate=foundLastPayment.exchange_type,
+                payment_exchange_rate=foundLastPayment.exchange_type or foundLastPaymentInvoice.exchange_rate,
                 payment_currency=foundLastPayment.currency_short_name or None,
                 cat_moneda_sat_id=foundLastPayment.curreny_id or None,
                 payment_forma_pago=foundLastPayment.forma_pago or None,
@@ -1228,6 +1235,7 @@ class PaymentComplementRepository:
                         Payment.financial_expense_apply,
                         Payment.bank_deposit_id,
                         Payment.cat_concept_payment_id,
+                        Payment.balance,
                         BankDeposit.total_amount.label("bank_deposit_total_amount"),
                         BankDeposit.cat_moneda_sat_id.label("bank_deposit_cat_moneda_sat_id"), 
                         BankDeposit.exchange_type,
@@ -1273,6 +1281,16 @@ class PaymentComplementRepository:
                 ).one_or_none()
                 if foundPaymentInvoiceComplement is None:
                     raise Exception(f"Payment Invoice with payment_id {payment_id} and invoice_id {lastInvoiceId} not found")
+                
+                if not foundPayment.exchange_type and not foundPaymentInvoiceComplement.exchange_rate:
+                    logger.warning(f"REP: No exchange rate found for Payment with id {foundPayment.payment_id} or Payment Invoice Complement with id {foundPaymentInvoiceComplement.payment_invoice_id}")
+
+                if not foundPayment.forma_pago:
+                    logger.warning(f"REP: No formapago_sat found for CatFormaPagoSat with id {foundPayment.cat_formapago_sat_id} in Payment with id {foundPayment.payment_id}")
+
+                if len(payments) == 1 and len(payment_invoices) == 1 and foundPayment.balance > 0:
+                    logger.warning(f"Payment with id {payment_id} has a balance greater than 0, and it's an 1 to 1 application, it will create the DB instances but will not send to Multipac")
+                    dont_send_to_multipac = True
 
                 new_payment_supplement_complement_taxes = PaymentSupplementTaxes(
                     payment_supplement_tax_id=uuid7(),
@@ -1295,7 +1313,7 @@ class PaymentComplementRepository:
                     cat_formapago_sat_id=foundPayment.cat_formapago_sat_id or None,
                     pago_fecha_pago=foundPayment.bank_deposit_date or foundPayment.payment_date,
                     payment_currency=foundPayment.bank_deposit_currency_short_name if foundSubsidiary.name == "NACIONAL" else foundPayment.currency_short_name,
-                    payment_exchange_rate=foundPayment.exchange_type or None,
+                    payment_exchange_rate=foundPayment.exchange_type or foundPaymentInvoiceComplement.exchange_rate,
                     payment_pago_monto=foundPayment.total_amount,
                     payment_operation_number=foundPayment.operation_number or None,
                     payment_objeto_imp_dr=foundLastInvoice.objeto_impuesto or None,
@@ -1515,6 +1533,11 @@ class PaymentComplementRepository:
 
             json_data_final = self.stringify_dict_items(formatted_json_data)
 
+            json_data_final = {
+                **json_data_final,
+                "dont_send_to_multipac": dont_send_to_multipac,
+            }
+
             return json_data_final
         except Exception as e:
             self.logger.error(f"\nError at create_payment_supplement: {str(e)}\n")
@@ -1555,7 +1578,7 @@ class PaymentComplementRepository:
 
             if not error_postmark:
                 foundPaymentSupplement.folio = formatted_folio
-            foundPaymentSupplement.object_status_id = PaymentSupplementStatus.TIMBRADO if not error_postmark else PaymentSupplementStatus.ERROR.value
+            foundPaymentSupplement.object_status_id = PaymentSupplementStatus.TIMBRADO.value if not error_postmark else PaymentSupplementStatus.ERROR.value
             foundPaymentSupplement.updated_at = pendulum.now(TZ)
             foundPaymentSupplement.updated_by = "MULTIPAC" #PENDIENTE CAMBIARLO 
 

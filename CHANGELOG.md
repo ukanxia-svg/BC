@@ -1,3 +1,75 @@
+## 0.189.1 (2025-07-18)
+
+### Fix
+
+- update handling of 'dont_send_to_multipac' in create_payment_supplement action
+
+## 0.189.0 (2025-07-18)
+
+### Feat
+
+- account_sap
+
+## 0.188.3 (2025-07-18)
+
+### Fix
+
+- **campos-nuevos-para-invoice**: campos nuevos para invoice
+- **cambio-de-formato-data-cliente-nuevo-y-nuevos-campos-nuevo-servicio-invoices**: cambio de formato data cliente nuevo y nuevos campos nuevo servicio invoices
+
+## 0.188.2 (2025-07-18)
+
+### Fix
+
+- update handling of 'dont_send_to_multipac' in create_payment_supplement action
+
+## 0.188.1 (2025-07-17)
+
+### Fix
+
+- **Se-quitan-loggers**: Se quitan loggers
+- **Se-quitan-logger-en-normalie**: Se quitan logger en normalize
+- **Se-quitan-prints-y-remplace_none-de-invoice**: Se quitan prints y remplace_none de invoice
+- **se-quita-remplace_none-en-campos-invoice**: se quita remplace_none en campos de invoice
+
+## 0.188.0 (2025-07-17)
+
+### Feat
+
+- add logic to conditionally send payment supplements to multipac
+
+## 0.187.3 (2025-07-17)
+
+### Fix
+
+- **Campo-nuevo-invoice_input_id-y-municipality-para-invoice_request**: Campo nuevo invoice_input_id y municipality para invoice_request
+
+## 0.187.2 (2025-07-16)
+
+### Refactor
+
+- customer
+
+## 0.187.1 (2025-07-16)
+
+### Fix
+
+- log warning when no exchange rate is found for payment or payment invoice complement
+
+## 0.187.0 (2025-07-16)
+
+### Feat
+
+- variables
+- short_name
+
+## 0.186.1 (2025-07-16)
+
+### Fix
+
+- log warning when no exchange rate is found for last payment or invoice
+- handle conditional assignment for beneficiary account and exchange rate
+
 ## 0.186.0 (2025-07-16)
 
 ### Feat
