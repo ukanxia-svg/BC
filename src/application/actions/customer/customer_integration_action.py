@@ -115,7 +115,7 @@ def customer_clone_create_in(information, context):
                     regimen.created_by = usuario
                     regimen.created_at = creation_time
                     parent_regimen = CustomerNameRegimenFiscal(
-                        customer_name_regimenfiscal_id=regimen.customer_name_regimen_integration_id,
+                        customer_name_regimen_id=regimen.customer_name_regimen_integration_id,
                         customer_name_id=regimen.customer_name_integration_id,
                         cat_regimenfiscal_sat_id=regimen.cat_regimenfiscal_sat_id,
                         created_by=regimen.created_by,
@@ -255,7 +255,7 @@ def customer_name_clone_create(information, context):
                 regimen.created_at = creation_time
                 regimen_fiscal_repo.customer_name_regimen_integration_add(regimen)
                 parent_regimen = CustomerNameRegimenFiscal(
-                    customer_name_regimenfiscal_id=regimen.customer_name_regimen_integration_id,
+                    customer_name_regimen_id=regimen.customer_name_regimen_integration_id,
                     customer_name_id=regimen.customer_name_integration_id,
                     cat_regimenfiscal_sat_id=regimen.cat_regimenfiscal_sat_id,
                     created_by=regimen.created_by,
@@ -330,7 +330,7 @@ def customer_name_clone_update(information, context):
                 regimen.updated_at = update_time
                 regimen_fiscal_repo.customer_name_regimen_integration_add(regimen)
                 parent_regimen = CustomerNameRegimenFiscal(
-                    customer_name_regimenfiscal_id=regimen.customer_name_regimen_integration_id,
+                    customer_name_regimen_id=regimen.customer_name_regimen_integration_id,
                     customer_name_id=regimen.customer_name_integration_id,
                     cat_regimenfiscal_sat_id=regimen.cat_regimenfiscal_sat_id,
                     updated_by=regimen.updated_by,
