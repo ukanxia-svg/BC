@@ -1,3 +1,11 @@
+## 0.190.0 (2025-07-19)
+
+### Feat
+
+- payments notifications
+- stable version of payment notification
+- payment notification success
+
 ## 0.189.1 (2025-07-18)
 
 ### Fix
