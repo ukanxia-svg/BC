@@ -162,8 +162,9 @@ def create_payment_supplement(data, context):
             result = repository.create_payment_supplement(payments, customer_id, subsidiary_id, company_id, context)
             if result.get("error") is not None:
                 raise Exception(result["error"])
+            dont_send_to_multipac = result.pop("dont_send_to_multipac", False)
             payment_supplement_id = result.get("payment_supplement", {}).get("payment_supplement_id", None)
-            if context["event"] == "billing-collect.create-payment-supplement.create.in":
+            if context["event"] == "billing-collect.create-payment-supplement.create.in" and not dont_send_to_multipac:
                 logger.info("REP: Sending payment supplement info to multipac")
                 DOMAIN_EVENTS[context["event"]][0]["data"] = result
                 repository.update_payment_supplement_to_pending(payment_supplement_id)
@@ -185,6 +186,10 @@ def create_payment_supplement(data, context):
                         {"event": "billing-collect.create-payment-supplement.created.out", "data": result}
                     )
                     repository.update_payment_supplement_to_pending(payment_supplement_id)
+            if dont_send_to_multipac:
+                logger.info(f"REP: Payment Supplement with id {payment_supplement_id} will not be sent to multipac")
+            else:
+                logger.info(f"REP: Payment Supplement with id {payment_supplement_id} has been sent to multipac")
         return Ok(result)
     except Exception as e:
         logger.error(

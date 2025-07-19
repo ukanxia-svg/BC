@@ -357,8 +357,8 @@ def process_invoice_data(data, context):
                             relationship["object_status_id"] = Generico.ACTIVO.value
                             cfdi_rel =CfdisRelationship(**relationship)
                             cfdi_rel.created_by =  email
-                            if relationship["cat_tiporelacion_sat_id"] != CatTipoRelacionSat.REPLACE_CFDI_04.value:
-                                cfdi_rel.is_cancellation = False                           
+                            if relationship["cat_tiporelacion_sat_id"] == CatTipoRelacionSat.REPLACE_CFDI_04.value:
+                                cfdi_rel.is_cancellation = True                           
                             cfdi_repository.cfdi_add_relationship(cfdi_rel)
                             
                             # Sustitucion sin cancelacion
@@ -593,7 +593,8 @@ def create_data_set_send(
             num_reg_id_trib=replace_none(data_invoice.identificacion_trib, ""),
             manual_send= manual_send,
             condicion_pago=replace_none(data_invoice.payment_condition, ""),
-            format_stamp=replace_none(data.get("format_stamp", False), False),
+            format_stamp=data.get("format_stamp", False) if data.get("format_stamp") else False,
+            request_input_id=data.get("request_input_id", "") if data.get("request_input_id") else "",
         )
 
         general_public_set = {}
@@ -831,7 +832,7 @@ def create_data_set_send(
                 id, document_type_id
             )
         )
-
+        
         electronic_postmark_transfer = ElectronicPostmarkSend(
             cfdi_id=data_electronic_postmark["cfdi_id"],
             electronic_postmark_id=data_electronic_postmark["electronic_postmark_id"],

@@ -1,3 +1,142 @@
+## 0.189.1 (2025-07-18)
+
+### Fix
+
+- update handling of 'dont_send_to_multipac' in create_payment_supplement action
+
+## 0.189.0 (2025-07-18)
+
+### Feat
+
+- account_sap
+
+## 0.188.3 (2025-07-18)
+
+### Fix
+
+- **campos-nuevos-para-invoice**: campos nuevos para invoice
+- **cambio-de-formato-data-cliente-nuevo-y-nuevos-campos-nuevo-servicio-invoices**: cambio de formato data cliente nuevo y nuevos campos nuevo servicio invoices
+
+## 0.188.2 (2025-07-18)
+
+### Fix
+
+- update handling of 'dont_send_to_multipac' in create_payment_supplement action
+
+## 0.188.1 (2025-07-17)
+
+### Fix
+
+- **Se-quitan-loggers**: Se quitan loggers
+- **Se-quitan-logger-en-normalie**: Se quitan logger en normalize
+- **Se-quitan-prints-y-remplace_none-de-invoice**: Se quitan prints y remplace_none de invoice
+- **se-quita-remplace_none-en-campos-invoice**: se quita remplace_none en campos de invoice
+
+## 0.188.0 (2025-07-17)
+
+### Feat
+
+- add logic to conditionally send payment supplements to multipac
+
+## 0.187.3 (2025-07-17)
+
+### Fix
+
+- **Campo-nuevo-invoice_input_id-y-municipality-para-invoice_request**: Campo nuevo invoice_input_id y municipality para invoice_request
+
+## 0.187.2 (2025-07-16)
+
+### Refactor
+
+- customer
+
+## 0.187.1 (2025-07-16)
+
+### Fix
+
+- log warning when no exchange rate is found for payment or payment invoice complement
+
+## 0.187.0 (2025-07-16)
+
+### Feat
+
+- variables
+- short_name
+
+## 0.186.1 (2025-07-16)
+
+### Fix
+
+- log warning when no exchange rate is found for last payment or invoice
+- handle conditional assignment for beneficiary account and exchange rate
+
+## 0.186.0 (2025-07-16)
+
+### Feat
+
+- add sanitize_alphanumeric function to clean input values in PaymentComplementRepository
+
+## 0.185.11 (2025-07-16)
+
+### Fix
+
+- **CU-86dx8ycbj_InvioceCancelation@SAMP**: Se cambia la validacion para la bandera de cancelación
+
+## 0.185.10 (2025-07-15)
+
+### Fix
+
+- remove check for formatted folio in payment complement repository
+
+## 0.185.9 (2025-07-15)
+
+### Fix
+
+- improve error handling for missing formatted folio in payment supplement updates
+
+## 0.185.8 (2025-07-15)
+
+### Fix
+
+- update payment supplement repository to include formatted folio in postmark updates
+
+## 0.185.7 (2025-07-15)
+
+### Fix
+
+- **Implementacion-filtro-de-direccion-cliente-nuevo-y-cambio-request_id**: Implemetacion Filtro de direccion para cliente nuevos y cambio de request_id
+
+## 0.185.6 (2025-07-15)
+
+### Fix
+
+- update payment complement repository to modify electronic postmark fields directly from data
+
+## 0.185.5 (2025-07-15)
+
+### Fix
+
+- update payment supplement repository to remove folio parameter and retrieve it from data
+
+## 0.185.4 (2025-07-15)
+
+### Fix
+
+- update payment supplement repository to remove email parameter and instantiate repository within method
+
+## 0.185.3 (2025-07-14)
+
+### Fix
+
+- typos
+- Correccion de respuestas de error para mayor detalle en mensajes
+
+## 0.185.2 (2025-07-14)
+
+### Fix
+
+- **CU-86dx8fnkq_PaymentBatch-DomainEvent@SAMP**: Salida de eventos de dominio Pagos batch
+
 ## 0.185.1 (2025-07-14)
 
 ### Fix

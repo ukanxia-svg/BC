@@ -4,8 +4,14 @@ from uuid_extensions import uuid7
 from uuid_extensions import uuid7
 from sqlmodel import update
 import pendulum
-from domain.utils.constants import TZ
+from domain.utils.constants import TZ, ErrorCodesAddress
 from domain.entities.invoice.invoice_request import InvoiceRequestCustomer, InvoiceRequest, InvoiceRequestDetail, InvoiceRequestRelation
+from domain.entities.catalogs.cat_countries import CatCountries
+from domain.entities.catalogs.cat_states import CatStates
+from domain.entities.catalogs.cat_cities import CatCities
+from domain.entities.catalogs.cat_municipalities import CatMunicipalities
+from domain.entities.catalogs.cat_zips import CatZips
+from domain.entities.catalogs.cat_neighborhoods import CatNeighborhoods
 class InvoiceRequestRepository:
     def __init__(self, session: Session):
         self.session = session
@@ -101,7 +107,7 @@ class InvoiceRequestRepository:
         }
 
     #Funcion que se encarga de Guardar la data en BD
-    def save_invoice_request_to_db(self, request, invoice, exist_customer,session_manager):
+    def save_invoice_request_to_db(self, request, invoice, exist_customer,session_manager, context):
         now = pendulum.now(TZ)
         invoice_request_id = str(uuid7())
         invoice_id = str(uuid7())
@@ -109,7 +115,7 @@ class InvoiceRequestRepository:
         invoice_request = InvoiceRequest(
             invoice_request_id=invoice_request_id,
             invoice_id=invoice_id,
-            request_id=request["request_id"],
+            request_id=context.get("request_id"),
             subsidiary=request.get("subsidiary"),
             date_request=request.get("date_request"),
             process_type=request.get("process_type", "00"),
@@ -219,3 +225,88 @@ class InvoiceRequestRepository:
         ))
 
         return invoice_request_id
+
+    def get_address_customer_ids(self, country: str, state: str, zip: str, city: str, municipality: str, neighborhood: str):
+        country_obj = self.session.exec(
+            select(CatCountries).where(CatCountries.short_name == country)
+        ).first()
+        if not country_obj:
+            raise ValueError(f"{ErrorCodesAddress.COUNTRY_ERROR}: {country}")
+
+        state_obj = self.session.exec(
+            select(CatStates).where(
+                CatStates.cat_country_id == country_obj.cat_country_id,
+                CatStates.short_name == state
+            )
+        ).first()
+        if not state_obj:
+            raise ValueError(f"{ErrorCodesAddress.STATE_ERROR}: {state} en país {country}")
+
+        city_obj = self.session.exec(
+            select(CatCities).where(
+                CatCities.cat_state_id == state_obj.cat_state_id,
+                CatCities.short_name == city
+            )
+        ).first()
+        if not city_obj:
+            raise ValueError(f"{ErrorCodesAddress.CITY_ERROR}: {city} en estado {state}")
+
+        municipality_obj = self.session.exec(
+            select(CatMunicipalities).where(
+                CatMunicipalities.cat_city_id == city_obj.cat_city_id,
+                CatMunicipalities.short_name == municipality,
+            )
+        ).first()  
+        if not municipality_obj:
+            raise ValueError(f"{ErrorCodesAddress.MUNICIPALITY_ERROR}: {municipality} en ciudad {city}")
+        
+        zip_obj = self.session.exec(
+            select(CatZips).where(
+                CatZips.zip_code == zip,
+                CatZips.cat_municipality_id == municipality_obj.cat_municipality_id
+            )
+        ).first()
+        if not zip_obj:
+            raise ValueError(f"{ErrorCodesAddress.ZIP_ERROR}: {zip} en municipio {municipality}")
+
+        neighborhood_obj = self.session.exec(
+            select(CatNeighborhoods).where(
+                CatNeighborhoods.cat_zip_id == zip_obj.cat_zip_id,
+                CatNeighborhoods.short_name == neighborhood
+            )
+        ).first()
+        if not neighborhood_obj:
+            raise ValueError(f"Colonia no encontrada: {neighborhood} en ZIP {zip}")
+
+        return {
+            "country": {
+                "id": country_obj.cat_country_id,
+                "name": country_obj.name,
+                "short_name": country_obj.short_name,
+                "cat_region_id": country_obj.cat_region_id
+            },
+            "state": {
+                "id": state_obj.cat_state_id,
+                "name": state_obj.name,
+                "short_name": state_obj.short_name
+            },
+            "city": {
+                "id": city_obj.cat_city_id,
+                "name": city_obj.name,
+                "short_name": city_obj.short_name
+            },
+            "municipality": {
+                "id": municipality_obj.cat_municipality_id,
+                "name": municipality_obj.name,
+                "short_name": municipality_obj.short_name
+            },
+            "zip_code": {
+                "id": zip_obj.cat_zip_id,
+                "code": zip_obj.zip_code
+            },
+            "neighborhood": {
+                "id": neighborhood_obj.cat_neighborhood_id,
+                "name": neighborhood_obj.name,
+                "short_name": neighborhood_obj.short_name
+            },
+        }

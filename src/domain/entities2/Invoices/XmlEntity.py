@@ -131,6 +131,8 @@ class Header:
     retencion_local: Optional[ImpuestoRetencionLocal] = field(default_factory=ImpuestoRetencionLocal)
     manual_send: bool = False
     condicion_pago: Optional[str] = None
+    format_stamp: bool = False
+    request_input_id: Optional[str] = None
 
 
 @dataclass

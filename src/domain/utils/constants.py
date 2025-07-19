@@ -255,3 +255,13 @@ class CatMetodoPagoSatIds(Enum):
         obj._value_ = id
         obj.descripcion = descripcion
         return obj
+
+class ErrorCodesAddress(Enum):
+    COUNTRY_ERROR = "País no encontrado"
+    STATE_ERROR = "Estado no encontrado"
+    CITY_ERROR = "Ciudad no encontrada"
+    MUNICIPALITY_ERROR = "Municipio no encontrado"
+    ZIP_ERROR = "Código postal no encontrado"
+    NEIGHBORHOOD_ERROR = "Colonia no encontrada"
+
+APPLICATION_PAYMENT_OUT = "billing-collect.relationship-payment-invoice.created.out"
