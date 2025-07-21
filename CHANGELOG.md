@@ -1,3 +1,10 @@
+## 0.190.1 (2025-07-21)
+
+### Fix
+
+- **Logger-data-nuevo-cliente-estacionamiento**: Logger data nuevo cliente estacionamiento
+- **Cambio-estructura-data-nuevo-ciente-estacionamiento**: cambio estructura nuevo evento estacionamiento y cambios en cfdi relacionados
+
 ## 0.190.0 (2025-07-19)
 
 ### Feat
