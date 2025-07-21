@@ -428,7 +428,7 @@ class  InvoiceRepository(BaseRepository):
                     "fix_data", func.json_build_object(
                         "customer", func.json_build_object(
                             "customer_id", InvoiceFixData.customer_id,
-                            "customer_name", CustomerNames.customer_name,
+                            "customer_name", CustomerNames.name,
                             "account_sap", InvoiceFixData.cie_sap,
                             "city", InvoiceFixData.borough,
                             "country", InvoiceFixData.country,
@@ -481,7 +481,7 @@ class  InvoiceRepository(BaseRepository):
                         # Información de customer names
                         "customer_names", func.json_build_object(
                             "customer_name_id", InvoiceFixData.customer_name_id,
-                            "name", CustomerNames.customer_name,
+                            "name", CustomerNames.name,
                             "rfc", CustomerNames.rfc
                         ),
 
@@ -904,7 +904,7 @@ class  InvoiceRepository(BaseRepository):
             .group_by(
                 Invoices.invoice_id,
                 InvoiceFixData.invoice_fixed_data_id,
-                CustomerNames.customer_name,
+                CustomerNames.name,
                 Customers.customer_id,
                 CatStatus.name,
                 CatMonedaSat.name,

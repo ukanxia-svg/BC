@@ -1112,7 +1112,7 @@ class InvoicePromissoryNoteRepository:
         query =  (
             select(
                 Contract.short_name,
-                func.coalesce(CustomerNames.customer_name, InvoiceFixData.name).label('customer_name'),
+                func.coalesce(CustomerNames.name, InvoiceFixData.name).label('customer_name'),
                 Customers.name,
                 ePromissoryNote.reference,
                 PromissoryNoteType.name.label('promissory_note_type'),

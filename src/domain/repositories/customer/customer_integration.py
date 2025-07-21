@@ -74,7 +74,7 @@ class CustomerAccountsIntegrationRepository:
     def __init__(self, session_manager) -> None:
         self.session_manager = session_manager
     
-    def customer_account_integration_add(self, customer_account: CustomerAccountsIntegration):
+    def customer_account_integration_add(self, customer_account):
         self.session_manager.session.add(customer_account)
         self.session_manager.session.flush()
     
