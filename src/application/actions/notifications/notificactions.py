@@ -5,6 +5,7 @@ import pendulum
 from result import Ok, Err
 from application.actions.custom_action import register_action
 from application.events_manager import DOMAIN_EVENTS
+from domain.entities.notification.notification_config_content import NotificationConfigContent
 from domain.entities.notification.notification_configurations import NotificationConfig
 from domain.entities.notification.notification_event import NotificationEvent
 from domain.entities.notification.template_contents import TemplateContent
@@ -112,9 +113,9 @@ def get_struct_config_notification(event, session):
         notification_event_results =  BaseRepository(NotificationEvent, session).find_by(event = event)
         if notification_event_results:
             for item_notification_event in notification_event_results:
-                notification_config_results = BaseRepository(NotificationConfig, session).get_by_id(item_notification_event.config_id, 'config_id')
+                notification_config_results = BaseRepository(NotificationConfigContent, session).get_by_id(item_notification_event.config_id, 'config_id')
                 if notification_config_results:
-                    template_content_result = BaseRepository(TemplateContent, session).find_by(template_id = notification_config_results.template_id)
+                    template_content_result = BaseRepository(TemplateContent, session).find_by(template_content_id = notification_config_results.template_content_id)
                     if template_content_result:
                         template_content =[]
                         for item_template_content_result in template_content_result:
@@ -130,10 +131,10 @@ def get_struct_config_notification(event, session):
                             {
                                 'name': item_notification_event.name,
                                 'notification_id': '',
-                                'cat_domain_id': notification_config_results.cat_domain_id,
+                                'domain_id': notification_config_results.domain_id,
                                 'distribution_list_id': notification_config_results.distribution_list_id,
                                 'account_id': notification_config_results.account_id,
-                                'template_id': notification_config_results.template_id,
+                                'template_id': template_content_result.template_id,
                                 'content': template_content
                             }
                         )
@@ -143,8 +144,7 @@ def get_struct_config_notification(event, session):
                     
     except Exception as e:
         logger.error(f"get_struct_config_notification: {e}")
-        return Err(f"get_struct_config_notification: {e}")
-    
+        return Err(f"get_struct_config_notification: {e}")    
 
 def build_notification_payload(session_manager, context):
     session = session_manager.session
