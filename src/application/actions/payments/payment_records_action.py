@@ -3,9 +3,11 @@ import logging
 from decimal import Decimal
 from datetime import datetime
 from result import Err, Ok
+from uuid_extensions import uuid7
 
 from application.actions.custom_action import register_action
 from application.events_manager import DOMAIN_EVENTS
+from application.actions.notifications.notificactions import build_notification_payload
 from domain.entities.catalogs.cat_formapago_sat import CatFormaPagoSat
 from domain.entities.catalogs.cat_moneda_sat import CatMonedaSat
 from domain.entities.catalogs.cat_taxes import CatTaxes
@@ -18,6 +20,10 @@ from domain.repositories.companies.subsidiary import SubsidiariesRepository
 from domain.repositories.customer.customers import CustomerRepository
 from domain.repositories.payments.payment_record import PaymentRecordRepository
 from domain.repositories.payments.payment_record_external_repository import PaymentRecordExternalRepository
+from domain.entities.notification.notification_event import NotificationEvent
+from domain.entities.notification.template_contents import TemplateContent
+from domain.entities.notification.notification_configurations import NotificationConfig
+
 from domain.utils.constants import TZ
 from domain.utils.payload import make_payload_serializable
 from infrastructure.session_manager import SessionManager
@@ -33,17 +39,22 @@ def create_payment_record_action(data, context):
         with SessionManager() as session_manager:                        
             payment_repository = PaymentRecordRepository(session_manager)
             payment_repository.create(payload)
-            
+
             serializable_payload = make_payload_serializable(payload)
-            DOMAIN_EVENTS[context["event"]][0]["data"] = serializable_payload
-            
+            domain_events = DOMAIN_EVENTS[context["event"]][0]["data"] = serializable_payload
+
+            notification_payload = build_notification_payload(session_manager, context)
+            DOMAIN_EVENTS[context["event"]][1]["data"] = {"notification_data": notification_payload}
+
         return Ok({
-            "message": "Payment record created successfully"
+            "message": "Payment record created successfully",
+            "domain_events": domain_events,
         })
 
     except Exception as e:
         logger.error(f"Error creating payment_record : {e}")
         return Err(f"Error creating payment_record in external db: {str(e)}")
+
     
 
 @register_action("billing-collect.payment-record.update.in")
