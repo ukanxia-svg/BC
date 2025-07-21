@@ -287,7 +287,6 @@ def build_invoice_related_cfdis(related_cfdis_data):
                 "is_cancellation": relation.get("is_cancellation", ""),
                 "clave_tipo_relacion_sat": str(relation.get("clave_tipo_relacion_sat")),
                 "uuid_postmark_related": str(relation.get("uuid_postmark_related"))
-                
             })
     else:
         result.append(related_cfdis_data)
