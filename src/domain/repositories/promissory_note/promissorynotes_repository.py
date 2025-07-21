@@ -320,8 +320,10 @@ class PromissoryNoteRepository:
                         ePromissoryNote.amount
                         - amount_related_promissory_note.c.related_amount
                     ).label("balance"),
-                    func.coalesce(CustomersIntegration.customer_integration_id, Customers.customer_id).label("customer_id"),
-                    func.coalesce(CustomersIntegration.short_name, Customers.short_name).label("customer_short_name"),
+                    # func.coalesce(CustomersIntegration.customer_integration_id, Customers.customer_id).label("customer_id"),
+                    # func.coalesce(CustomersIntegration.short_name, Customers.short_name).label("customer_short_name"),+
+                    Customers.customer_id,
+                    Customers.short_name.label("customer_short_name"),
                     Contract.contract_id,
                     Contract.short_name.label("contract_short_name"),
                     ePromissoryNote.settled,
@@ -341,10 +343,10 @@ class PromissoryNoteRepository:
                 )
                 .join(Contract, Contract.contract_id == ePromissoryNote.contract_id)
                 .join(Customers, Customers.customer_id == Contract.customer_id)
-                .join(CustomersIntegration, 
-                      CustomersIntegration.customer_integration_id == Contract.customer_integration_id, 
-                      isouter=True
-                )
+                # .join(CustomersIntegration, 
+                #       CustomersIntegration.customer_integration_id == Contract.customer_integration_id, 
+                #       isouter=True
+                # )
                 .join(
                     CatTaxes,
                     CatTaxes.cat_tax_id == ePromissoryNote.tax_id,
@@ -372,10 +374,10 @@ class PromissoryNoteRepository:
                     Contract.company_id == _filterPromissory_note.company_id
                 )
             
-            if _filterPromissory_note.customer_integration_id:
-                query = query.where(
-                    CustomersIntegration.customer_integration_id == _filterPromissory_note.customer_integration_id
-                )
+            # if _filterPromissory_note.customer_integration_id:
+            #     query = query.where(
+            #         CustomersIntegration.customer_integration_id == _filterPromissory_note.customer_integration_id
+            #     )
             if _filterPromissory_note.customer_id:
                 query = query.where(
                     and_(Contract.customer_id == _filterPromissory_note.customer_id,
