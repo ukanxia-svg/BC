@@ -97,6 +97,7 @@ from domain.utils.constants import SCHEMA_BILLING
 from domain.utils.rounder import round_up, to_fixed, round_up_total_sat
 import uuid
 from application.actions.invoice.invoice_mongo import insert_xml_into_mongo
+from domain.utils.flags import handle_flag
 
 USER_ACTIONS = "MJTH"
 IS_PYTEST = "PYTEST_CURRENT_TEST" in os.environ
@@ -114,14 +115,20 @@ def invoice_created(data, context):
         flag_repo = FeatureFlagRepository(session.db)
         use_case_flag = FeatureUseCase(flag_repo)
         use_refactored = use_case_flag.is_enabled(Features.FEATURE_FLAG_KEY.value)
+        new_service_flag = handle_flag(Features.FEATURE_FLAG_NEW_SERVICE.value)
 
         handler = (
             invoice_create if use_refactored
             else process_invoice_data
         )
 
-        response = handler(data, context)
-        return response if isinstance(response, Err) else Ok(response)
+        for invoice in data.get("invoice", []):
+            format_stamp = invoice.get("format_stamp", None)
+            if not format_stamp:
+                if new_service_flag:
+                    invoice["format_stamp"] = True
+            response = handler(data, context)
+            return response if isinstance(response, Err) else Ok(response)
 
 def invoice_create(data, context):
     try:
