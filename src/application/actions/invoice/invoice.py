@@ -154,9 +154,15 @@ def process_invoice_data(data, context):
             electronic_postmark_repository = ElectronicPostmarkRepository(session_manager)
             subsidiary_repository = SubsidiariesRepository(Invoices, session_manager)
             invoice_outer_repository = CatInvoicesOuterIdRepository(session_manager)
+            new_service_flag = handle_flag(Features.FEATURE_FLAG_NEW_SERVICE.value)
             email = context["email"]
             for global_invoice in data.get("invoice", []):
                 try:
+                    format_stamp = global_invoice.get("format_stamp", None)
+                    if not format_stamp:
+                        if new_service_flag:
+                            global_invoice["format_stamp"] = True
+
                     data_invoice = Invoices(**global_invoice)
                     data_invoice_fixed = InvoiceFixData(
                         **global_invoice.get("invoice_fixed_data")

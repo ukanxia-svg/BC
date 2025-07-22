@@ -41,6 +41,7 @@ from domain.repositories.invoice.invoice_request_repository import InvoiceReques
 from domain.utils.replace_to_str import replace_to_str
 from domain.entities.filter import FilterBilling, UpdateCustomer
 from application.actions.custom_action import register_action
+from application.actions.invoice.invoice_request import invoice_request_update
 
 logger = logging.getLogger(__name__)
 
@@ -75,6 +76,7 @@ def fix_customer_name(customer_names):
 @register_action("negotiation.customers.created")
 def customer_create_in(information, context):
     try: 
+        logger.info(f"Informacion nuevo cliente: {information}")
         customer = information["customer"]
         usuario = customer.get("created_by", context["email"])
         creation_date = customer.get("created_at", pendulum.now(tz=TZ))
@@ -205,8 +207,8 @@ def customer_create_in(information, context):
             response = "Customer created"
             logger.info(f"request_id: {context['request_id']} - sending response: SUCCESS: {response}")
             verify = invoice_repo.verify_customer_id(customer.customer_id)
-            if verify:
-                DOMAIN_EVENTS[context["event"]][0]["data"] = deep_type_to_string(verify.customer_id)
+            if verify:        
+                invoice_request_update(verify.customer_id)
             return Ok(response)
     except Exception as e:
         logger.error(f"request_id: {context['request_id']} - sending response: {e}")
