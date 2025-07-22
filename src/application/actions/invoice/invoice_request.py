@@ -99,7 +99,7 @@ def invoice_request_create(data, context):
                     customer_buld = build_data_customer(customer_data, customer_info)
                     invoice_data_id = invoice_repo.save_invoice_request_to_db(request, invoice, customer_buld, session_manager, context)
                     logger.info(f"estructura data para nuvo cliente: {deep_type_to_string(client_new[0])}")
-                    DOMAIN_EVENTS["billing-collect.invoice-request.update.in"][2]["data"] = deep_type_to_string(client_new[0])
+                    DOMAIN_EVENTS[context["event"]][2]["data"] = deep_type_to_string(client_new[0])
                     continue
                 else:
                     #guarda los datos del cliente existente
