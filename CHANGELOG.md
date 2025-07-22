@@ -1,3 +1,9 @@
+## 0.190.2 (2025-07-22)
+
+### Fix
+
+- **Nueva-Flag-flujo-nuevo-batch,-notas,-facturas-front**: Nueva Flag flujo nuevo batch, notas, facturas front y cambios en estructura cliente nuevo
+
 ## 0.190.1 (2025-07-21)
 
 ### Fix
