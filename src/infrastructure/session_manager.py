@@ -5,14 +5,14 @@ from ds_security_validation.utils import Utils
 CONNECTION_STRING = None
 class SessionManager:
     def __init__(self) -> None:
-        # global CONNECTION_STRING
-        # if CONNECTION_STRING is None:
-        #     utils = Utils("secretsmanager", "us-east-1")
-        #     DB_SECRET = json.loads(utils.get_secret(os.environ["DB_SECRET_NAME"]))
-        #     CONNECTION_STRING = DB_SECRET["connection_string"]
+        global CONNECTION_STRING
+        if CONNECTION_STRING is None:
+            utils = Utils("secretsmanager", "us-east-1")
+            DB_SECRET = json.loads(utils.get_secret(os.environ["DB_SECRET_NAME"]))
+            CONNECTION_STRING = DB_SECRET["connection_string"]
             
         self.engine = create_engine(
-            "postgresql://dbbillingcollect:OBF8664UuswiQ7Wy@localhost:1053/postgres",
+            CONNECTION_STRING,
             pool_size=5,  # Número máximo de conexiones que se pueden mantener en el pool.
             max_overflow=5,  # Número máximo de conexiones adicionales si el pool está lleno.
             pool_timeout=30,  # Tiempo máximo de espera para obtener una conexión (en segundos).

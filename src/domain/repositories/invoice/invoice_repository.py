@@ -747,7 +747,7 @@ class  InvoiceRepository(BaseRepository):
                 func.string_agg(Contract.short_name, ", ").label(
                     "contracts"
                 ),  # Concatenar contratos separados por coma
-                CustomerNames.customer_name,
+                CustomerNames.name,
                 InvoiceFixData.short_name,
                 InvoiceFixData.customer_id,
                 InvoiceFixData.rfc,
