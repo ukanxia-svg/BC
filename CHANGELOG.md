@@ -1,3 +1,22 @@
+## 0.190.3 (2025-07-22)
+
+### Fix
+
+- **Implementa-campo-de-industry_id-"sin-industria"-cliente-nuevo-estacionamiento**: Implementa campo de industry_id "sin industria" para cliente nuevo estacionamiento
+
+## 0.190.2 (2025-07-22)
+
+### Fix
+
+- **Nueva-Flag-flujo-nuevo-batch,-notas,-facturas-front**: Nueva Flag flujo nuevo batch, notas, facturas front y cambios en estructura cliente nuevo
+
+## 0.190.1 (2025-07-21)
+
+### Fix
+
+- **Logger-data-nuevo-cliente-estacionamiento**: Logger data nuevo cliente estacionamiento
+- **Cambio-estructura-data-nuevo-ciente-estacionamiento**: cambio estructura nuevo evento estacionamiento y cambios en cfdi relacionados
+
 ## 0.190.0 (2025-07-19)
 
 ### Feat

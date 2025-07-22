@@ -309,3 +309,13 @@ class PaymentSupplementStatus(Enum):
         obj._value_ = id
         obj.descripcion = descripcion
         return obj
+    
+@unique
+class Industry(Enum):
+    SIN_INDUSTRIA = ("01905ffa-87f3-740f-ba21-095cef56f402", "SIN_INDUSTRIA")
+
+    def __new__(cls, id, descripcion):
+        obj = object.__new__(cls)
+        obj._value_ = id
+        obj.descripcion = descripcion
+        return obj

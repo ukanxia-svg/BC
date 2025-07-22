@@ -86,6 +86,7 @@ class InvoiceRequestRelation(ModelBase, table=True):
         default=None, alias="invoice_request_id",
         foreign_key=f"{SCHEMA_BILLING}.invoice_request.invoice_request_id"
     )
+    invoice_id: uuid.UUID = Field(default=None, alias="invoice_id")
     relation_type: str = Field(default=None, alias="relation_type")
     related_invoice: uuid.UUID = Field(default=None, alias="related_invoice")
     created_by: str = Field(default=None, alias="created_by")
