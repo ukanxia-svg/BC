@@ -1,3 +1,9 @@
+## 0.190.5 (2025-07-22)
+
+### Fix
+
+- **Cambio-customer_action-funcion-estacionamiento**: Cambio customer_action funcion estacionamiento
+
 ## 0.190.4 (2025-07-22)
 
 ### Fix
