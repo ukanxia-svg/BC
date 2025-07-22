@@ -162,7 +162,6 @@ def process_invoice_data(data, context):
                     if not format_stamp:
                         if new_service_flag:
                             global_invoice["format_stamp"] = True
-
                     data_invoice = Invoices(**global_invoice)
                     data_invoice_fixed = InvoiceFixData(
                         **global_invoice.get("invoice_fixed_data")
