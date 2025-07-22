@@ -1,3 +1,9 @@
+## 0.190.3 (2025-07-22)
+
+### Fix
+
+- **Implementa-campo-de-industry_id-"sin-industria"-cliente-nuevo-estacionamiento**: Implementa campo de industry_id "sin industria" para cliente nuevo estacionamiento
+
 ## 0.190.2 (2025-07-22)
 
 ### Fix
