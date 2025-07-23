@@ -208,6 +208,8 @@ class BankDepositRepository:
             else:
                 object_status_ids = [PagosCopan.CREADO.value]
 
+            object_payment = aliased(ObjectStatus, name="object_payment")
+            cat_payment = aliased(CatStatus, name="cat_payment")
             query = (
                 select(
                     BankDeposit.bank_deposit_id.label("id"),
@@ -242,6 +244,7 @@ class BankDepositRepository:
                     Subsidiaries.name.label("sucursal"),
                     Subsidiaries.subsidiary_id,
                     CatStatus.name.label("bank_deposit_status"),
+                    cat_payment.name.label("payment_status"),
                 )
                 .join(Company, BankDeposit.company_id == Company.company_id)
                 .join(
@@ -262,11 +265,11 @@ class BankDepositRepository:
                     BankDeposit.object_status_id == ObjectStatus.object_status_id,
                 )
                 .join(CatStatus, ObjectStatus.cat_status_id == CatStatus.cat_status_id)
-                .order_by(BankDeposit.bank_deposit_date.desc())
-            ).where(BankDeposit.object_status_id.in_(object_status_ids))
-
-            if filters.object_status_ids is None:
-                query = query.where(BankDeposit.bank_deposit_id_origin.is_(None))
+                .join(Payment, Payment.bank_deposit_id == BankDeposit.bank_deposit_id, isouter=True)
+                .join(object_payment, object_payment.object_status_id == Payment.object_status_id, isouter=True)
+                .join(cat_payment, cat_payment.cat_status_id == object_payment.cat_status_id, isouter=True)
+                .order_by(BankDeposit.bank_deposit_date.desc(), BankDeposit.reference_bankfeed.asc())
+            ).where(and_(BankDeposit.object_status_id.in_(object_status_ids), BankDeposit.bank_deposit_id_origin.is_(None)))
 
             if filters.subsidiary_ids:
                 query = query.where(
@@ -322,11 +325,11 @@ class BankDepositRepository:
 
             if filters.name and int(filters.name):
                 query = query.where(
-                    Subsidiaries.subsidiary_id == SubsidiariesConstants.NACIONAL.value
+                    Subsidiaries.subsidiary_id != SubsidiariesConstants.NACIONAL.value
                 )
             else:
                 query = query.where(
-                    Subsidiaries.subsidiary_id != SubsidiariesConstants.NACIONAL.value
+                    Subsidiaries.subsidiary_id == SubsidiariesConstants.NACIONAL.value
                 )
 
             count_query = select(
@@ -357,8 +360,8 @@ class BankDepositRepository:
             result_dict = {row["status"]: row["count"] for row in result_subquey}
 
             results = [
-                {"status": "Local", "count": result_dict.get("Local", 0)},
                 {"status": "Nacional", "count": result_dict.get("Nacional", 0)},
+                {"status": "Local", "count": result_dict.get("Local", 0)},
             ]
 
             count_subquery = count_query.subquery()
@@ -778,7 +781,7 @@ class BankDepositRepository:
                 .first()
             )
 
-            new_bank_deposit = None
+            new_bank_deposits = []
 
             deposit_id = ''
             payment_related = None
@@ -845,6 +848,8 @@ class BankDepositRepository:
                 new_bank_deposit["bank_deposit_id_origin"] = new_origin_payment.get(
                     "id"
                 )
+
+                new_bank_deposits.append(new_bank_deposit)
 
             elif original_origin_payment is not None:
                 if new_total_amount == 0:
@@ -972,47 +977,23 @@ class BankDepositRepository:
                                 if payment.get("customer_id", None)
                                 else created_state
                             )
-                            setattr(foundPayment, "updated_at", pendulum.now(TZ))
-                            setattr(foundPayment, "updated_by", email)
-                            setattr(foundBankDeposit, "object_status_id", objectStatusPayment)
-                            setattr(
-                                foundPayment,
-                                "total_amount",
-                                payment.get("total_amount"),
-                            )
-                            setattr(
-                                foundPayment, "balance", payment.get("total_amount")
-                            )
-                            setattr(
-                                foundPayment,
-                                "subtotal_amount",
-                                payment.get("total_amount"),
-                            )
-                            setattr(
-                                foundPayment,
-                                "customer_id",
-                                payment.get("customer_id", None),
-                            )
-                            setattr(
-                                foundPayment,
-                                "cat_tax_id",
-                                payment.get("cat_tax_id", None),
-                            )
-                            setattr(
-                                foundPayment,
-                                "cat_formapago_sat_id",
-                                payment.get("cat_formapago_sat_id", None),
-                            )
-                            setattr(
-                                foundPayment,
-                                "object_status_id",
-                                objectStatusPayment,
-                            )
-                            setattr(
-                                foundPayment,
-                                "cat_concept_payment_id",
-                                payment.get("cat_concept_payment_id", None),
-                            )
+                            attrs_to_set = {
+                                "updated_at": pendulum.now(TZ),
+                                "updated_by": email,
+                                "object_status_id": objectStatusPayment,
+                                "total_amount": payment.get("total_amount"),
+                                "balance": payment.get("total_amount"),
+                                "subtotal_amount": payment.get("total_amount"),
+                                "customer_id": payment.get("customer_id", None),
+                                "cat_tax_id": payment.get("cat_tax_id", None),
+                                "tax_amount": 0,
+                                "cat_formapago_sat_id": payment.get("cat_formapago_sat_id", None),
+                                "cat_concept_payment_id": payment.get("cat_concept_payment_id", None),
+                            }
+
+                            for attr, value in attrs_to_set.items():
+                                setattr(foundPayment, attr, value)
+
                             paymentOut = {
                                 "payment_id": foundPayment.payment_id,
                                 "total_amount": str(payment.get("total_amount")),
@@ -1052,7 +1033,13 @@ class BankDepositRepository:
                             paymentsOut.append(paymentOut)
                             self.session_manager.session.add(foundPayment)
                     else:
-                        return {"error": f"Payment with {payment_id} not found"}
+                        if payment_id:
+                            new_bank_deposit = payment.copy()
+                            new_bank_deposit["bank_deposit_id"] = payment_id
+                            new_bank_deposit.pop("id", None)
+                            new_bank_deposits.append(new_bank_deposit)
+                        else:
+                            return {"error": "Bank Deposit ID not provided"}
                 else:
                     return {"error": "Payment ID not provided"}
             self.session_manager.session.commit()
@@ -1065,8 +1052,8 @@ class BankDepositRepository:
             logger.info(
                 f"request_id: {kwargs.get('request_id')} - Finish update bank deposit in repository"
             )
-            new_bank_deposit = [new_bank_deposit] if new_bank_deposit else None
-            return result_data, new_bank_deposit
+            new_bank_deposits = new_bank_deposits if bool(new_bank_deposits) else None
+            return result_data, new_bank_deposits
         except Exception as e:
             self.logger.error(f"\nError at edit_payment: {str(e)}\n")
             return {"error": str(e)}

@@ -76,7 +76,6 @@ def fix_customer_name(customer_names):
 @register_action("negotiation.customers.created")
 def customer_create_in(information, context):
     try: 
-        logger.info(f"Informacion nuevo cliente: {information}")
         customer = information["customer"]
         usuario = customer.get("created_by", context["email"])
         creation_date = customer.get("created_at", pendulum.now(tz=TZ))
@@ -208,7 +207,8 @@ def customer_create_in(information, context):
             logger.info(f"request_id: {context['request_id']} - sending response: SUCCESS: {response}")
             verify = invoice_repo.verify_customer_id(customer.customer_id)
             if verify:        
-                invoice_request_update(verify.customer_id)
+                UpdateCustomer = invoice_request_update(verify.customer_id, context)
+                return Ok(UpdateCustomer)
             return Ok(response)
     except Exception as e:
         logger.error(f"request_id: {context['request_id']} - sending response: {e}")

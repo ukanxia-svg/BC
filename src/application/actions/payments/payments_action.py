@@ -182,6 +182,7 @@ def payment_create_in(information, context):
         data_payment.created_at = pendulum.now(tz=TZ)
         data_payment.updated_at = pendulum.now(tz=TZ)
 
+        data_bank_deposit.total_amount = round(_total_amount, 2)
         data_bank_deposit.concept = data_payment.description
         data_bank_deposit.bank_deposit_date = datetime.strptime(
             (data_payment.payment_date + "00"), "%Y-%m-%dT%H:%M:%S.%f%z"
