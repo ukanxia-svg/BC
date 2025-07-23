@@ -155,7 +155,8 @@ def invoice_request_update(data, context):
         states_repo = CatStatesRepository(session_manager)
         cities_repo = CatCitiesRepository(session_manager)
         neighborhood_repo = CatNighborhoodsRepository(session_manager)
-
+        
+        logger.info(f"Data recibida de negociation.created: {data}")
         customer_data = invoice_repo.verify_customer_id(data.get("customer_id"))
         invoice_data_id = customer_data.invoice_request_id
         rfc = customer_data.rfc
@@ -231,7 +232,6 @@ def build_regrouped_data_from_db(
     cities_data = cities_repo.get_city_invoice_request(customer.city)
     neighborhood_data = neighborhood_repo.get_cat_neighborhood_invoice_request(customer.neighborhood)
     countries_data = countries_repo.get_cat_countries_invoice_request(customer.country)
-    
 
     existing_customer = {
         "customer_id": to_uuid(customer.customer_id),

@@ -1,3 +1,9 @@
+## 0.190.7 (2025-07-23)
+
+### Fix
+
+- **Implementacion-evento-nuevo-cliente-estacionamiento**: Implementacion evento nuevo cliente estacionamiento
+
 ## 0.190.6 (2025-07-23)
 
 ### Fix
