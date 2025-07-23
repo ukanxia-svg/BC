@@ -1,3 +1,13 @@
+## 0.190.6 (2025-07-23)
+
+### Fix
+
+- nuevos requerimientos
+- quitar condicion en batch
+- agregar estado de pago a listado de bank_deposit
+- cambio de lugar de tabs
+- agregar toal a bank_deposit
+
 ## 0.190.5 (2025-07-22)
 
 ### Fix
