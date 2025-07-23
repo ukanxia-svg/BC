@@ -97,6 +97,7 @@ from domain.utils.constants import SCHEMA_BILLING
 from domain.utils.rounder import round_up, to_fixed, round_up_total_sat
 import uuid
 from application.actions.invoice.invoice_mongo import insert_xml_into_mongo
+from domain.utils.flags import handle_flag
 
 USER_ACTIONS = "MJTH"
 IS_PYTEST = "PYTEST_CURRENT_TEST" in os.environ
@@ -114,14 +115,20 @@ def invoice_created(data, context):
         flag_repo = FeatureFlagRepository(session.db)
         use_case_flag = FeatureUseCase(flag_repo)
         use_refactored = use_case_flag.is_enabled(Features.FEATURE_FLAG_KEY.value)
+        new_service_flag = handle_flag(Features.FEATURE_FLAG_NEW_SERVICE.value)
 
         handler = (
             invoice_create if use_refactored
             else process_invoice_data
         )
 
-        response = handler(data, context)
-        return response if isinstance(response, Err) else Ok(response)
+        for invoice in data.get("invoice", []):
+            format_stamp = invoice.get("format_stamp", None)
+            if not format_stamp:
+                if new_service_flag:
+                    invoice["format_stamp"] = True
+            response = handler(data, context)
+            return response if isinstance(response, Err) else Ok(response)
 
 def invoice_create(data, context):
     try:
@@ -147,9 +154,14 @@ def process_invoice_data(data, context):
             electronic_postmark_repository = ElectronicPostmarkRepository(session_manager)
             subsidiary_repository = SubsidiariesRepository(Invoices, session_manager)
             invoice_outer_repository = CatInvoicesOuterIdRepository(session_manager)
+            new_service_flag = handle_flag(Features.FEATURE_FLAG_NEW_SERVICE.value)
             email = context["email"]
             for global_invoice in data.get("invoice", []):
                 try:
+                    format_stamp = global_invoice.get("format_stamp", None)
+                    if not format_stamp:
+                        if new_service_flag:
+                            global_invoice["format_stamp"] = True
                     data_invoice = Invoices(**global_invoice)
                     data_invoice_fixed = InvoiceFixData(
                         **global_invoice.get("invoice_fixed_data")
@@ -357,8 +369,8 @@ def process_invoice_data(data, context):
                             relationship["object_status_id"] = Generico.ACTIVO.value
                             cfdi_rel =CfdisRelationship(**relationship)
                             cfdi_rel.created_by =  email
-                            if relationship["cat_tiporelacion_sat_id"] != CatTipoRelacionSat.REPLACE_CFDI_04.value:
-                                cfdi_rel.is_cancellation = False                           
+                            if relationship["cat_tiporelacion_sat_id"] == CatTipoRelacionSat.REPLACE_CFDI_04.value:
+                                cfdi_rel.is_cancellation = True                           
                             cfdi_repository.cfdi_add_relationship(cfdi_rel)
                             
                             # Sustitucion sin cancelacion
@@ -593,7 +605,8 @@ def create_data_set_send(
             num_reg_id_trib=replace_none(data_invoice.identificacion_trib, ""),
             manual_send= manual_send,
             condicion_pago=replace_none(data_invoice.payment_condition, ""),
-            format_stamp=replace_none(data.get("format_stamp", False), False),
+            format_stamp=data.get("format_stamp", False) if data.get("format_stamp") else False,
+            request_input_id=data.get("request_input_id", "") if data.get("request_input_id") else "",
         )
 
         general_public_set = {}
@@ -831,7 +844,7 @@ def create_data_set_send(
                 id, document_type_id
             )
         )
-
+        
         electronic_postmark_transfer = ElectronicPostmarkSend(
             cfdi_id=data_electronic_postmark["cfdi_id"],
             electronic_postmark_id=data_electronic_postmark["electronic_postmark_id"],

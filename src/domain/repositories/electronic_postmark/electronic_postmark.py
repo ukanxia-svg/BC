@@ -129,9 +129,9 @@ class ElectronicPostmarkRepository:
                     status_container["object_status_id"] = credit_note_repository.get_credit_note_status(result_dict["cfdi_id"])
             case DocumentTypes.COMPLEMENTO_DE_PAGO.value:
                 payment_complement_repository = PaymentComplementRepository(self.session_manager)
-                result = payment_complement_repository.update_payment_supplement_by_postmark(data.as_dict())
+                result = payment_complement_repository.update_payment_supplement_by_postmark(data.as_dict(), folio)
                 if result["error"]:
-                    raise Exception(result["error"])
+                    raise Exception(f"REP: {result['error']}")
             case default:
                 logger.error(f"Unsupported document type: {default}")
 

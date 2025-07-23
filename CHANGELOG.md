@@ -1,3 +1,151 @@
+## 0.190.5 (2025-07-22)
+
+### Fix
+
+- **Cambio-customer_action-funcion-estacionamiento**: Cambio customer_action funcion estacionamiento
+
+## 0.190.4 (2025-07-22)
+
+### Fix
+
+- **Cambio-de-evento-invoice_request**: Cambio de evento Invoice_request
+- **Cambio-update_invoice-y-flag-en-bach-para-nuevo-flujo**: Cambio update_invoice y flag en bach para nuevo flujo
+
+## 0.190.3 (2025-07-22)
+
+### Fix
+
+- **Implementa-campo-de-industry_id-"sin-industria"-cliente-nuevo-estacionamiento**: Implementa campo de industry_id "sin industria" para cliente nuevo estacionamiento
+
+## 0.190.2 (2025-07-22)
+
+### Fix
+
+- **Nueva-Flag-flujo-nuevo-batch,-notas,-facturas-front**: Nueva Flag flujo nuevo batch, notas, facturas front y cambios en estructura cliente nuevo
+
+## 0.190.1 (2025-07-21)
+
+### Fix
+
+- **Logger-data-nuevo-cliente-estacionamiento**: Logger data nuevo cliente estacionamiento
+- **Cambio-estructura-data-nuevo-ciente-estacionamiento**: cambio estructura nuevo evento estacionamiento y cambios en cfdi relacionados
+
+## 0.190.0 (2025-07-19)
+
+### Feat
+
+- payments notifications
+- stable version of payment notification
+- payment notification success
+
+## 0.189.1 (2025-07-18)
+
+### Fix
+
+- update handling of 'dont_send_to_multipac' in create_payment_supplement action
+
+## 0.189.0 (2025-07-18)
+
+### Feat
+
+- account_sap
+
+## 0.188.3 (2025-07-18)
+
+### Fix
+
+- **campos-nuevos-para-invoice**: campos nuevos para invoice
+- **cambio-de-formato-data-cliente-nuevo-y-nuevos-campos-nuevo-servicio-invoices**: cambio de formato data cliente nuevo y nuevos campos nuevo servicio invoices
+
+## 0.188.2 (2025-07-18)
+
+### Fix
+
+- update handling of 'dont_send_to_multipac' in create_payment_supplement action
+
+## 0.188.1 (2025-07-17)
+
+### Fix
+
+- **Se-quitan-loggers**: Se quitan loggers
+- **Se-quitan-logger-en-normalie**: Se quitan logger en normalize
+- **Se-quitan-prints-y-remplace_none-de-invoice**: Se quitan prints y remplace_none de invoice
+- **se-quita-remplace_none-en-campos-invoice**: se quita remplace_none en campos de invoice
+
+## 0.188.0 (2025-07-17)
+
+### Feat
+
+- add logic to conditionally send payment supplements to multipac
+
+## 0.187.3 (2025-07-17)
+
+### Fix
+
+- **Campo-nuevo-invoice_input_id-y-municipality-para-invoice_request**: Campo nuevo invoice_input_id y municipality para invoice_request
+
+## 0.187.2 (2025-07-16)
+
+### Refactor
+
+- customer
+
+## 0.187.1 (2025-07-16)
+
+### Fix
+
+- log warning when no exchange rate is found for payment or payment invoice complement
+
+## 0.187.0 (2025-07-16)
+
+### Feat
+
+- variables
+- short_name
+
+## 0.186.1 (2025-07-16)
+
+### Fix
+
+- log warning when no exchange rate is found for last payment or invoice
+- handle conditional assignment for beneficiary account and exchange rate
+
+## 0.186.0 (2025-07-16)
+
+### Feat
+
+- add sanitize_alphanumeric function to clean input values in PaymentComplementRepository
+
+## 0.185.11 (2025-07-16)
+
+### Fix
+
+- **CU-86dx8ycbj_InvioceCancelation@SAMP**: Se cambia la validacion para la bandera de cancelación
+
+## 0.185.10 (2025-07-15)
+
+### Fix
+
+- remove check for formatted folio in payment complement repository
+
+## 0.185.9 (2025-07-15)
+
+### Fix
+
+- improve error handling for missing formatted folio in payment supplement updates
+
+## 0.185.8 (2025-07-15)
+
+### Fix
+
+- update payment supplement repository to include formatted folio in postmark updates
+
+## 0.185.7 (2025-07-15)
+
+### Fix
+
+- **Implementacion-filtro-de-direccion-cliente-nuevo-y-cambio-request_id**: Implemetacion Filtro de direccion para cliente nuevos y cambio de request_id
+
 ## 0.185.6 (2025-07-15)
 
 ### Fix

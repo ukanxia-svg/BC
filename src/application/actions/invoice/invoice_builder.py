@@ -130,7 +130,8 @@ def build_invoice_summary(req, inv, repository, catalog_repo, usocfdi_repo, invo
             "subTotal": inv.get("subtotal") if inv.get("subtotal") else 0,
             "total": inv.get("total") if inv.get("total") else 0,
             "discount": inv.get("discount", "0") if inv.get("discount") else "0",
-            "format_stamp": inv.get("format_stamp", False) if inv.get("format_stamp", False) else False
+            "format_stamp": inv.get("format_stamp", False) if inv.get("format_stamp", False) else False,
+            "request_input_id": inv.get("request_input_id", None) if inv.get("request_input_id", None) else None,
         }
 
         if related_cfdis:
@@ -284,6 +285,8 @@ def build_invoice_related_cfdis(related_cfdis_data):
                 "cat_tiporelacion_sat_id": str(relation.get("cat_tiporelacion_sat_id", None)),
                 "object_status_id": str(relation.get("object_status_id", None)),
                 "is_cancellation": relation.get("is_cancellation", ""),
+                "clave_tipo_relacion_sat": str(relation.get("clave_tipo_relacion_sat")),
+                "uuid_postmark_related": str(relation.get("uuid_postmark_related"))
             })
     else:
         result.append(related_cfdis_data)

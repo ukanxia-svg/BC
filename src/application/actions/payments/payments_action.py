@@ -1268,6 +1268,8 @@ def create_relationship_payment_invoice(payload_data, context, session_manager):
                                 and name not in seen_notification_names
                             ):
                                 seen_notification_names.add(name)
+                                
+                                logger.info(f"----- Inicia Notificación -----: {promissory_notes_ids}") 
                                 # Ejecuta el proceso de notificación para pagarés
                                 invoice_notifications = invoice_promissory_note_notification(
                                     promissory_notes_ids,  # Lista de pagarés asociados
@@ -1277,6 +1279,9 @@ def create_relationship_payment_invoice(payload_data, context, session_manager):
                                         "event"
                                     ],  # Evento actual que disparó la lógica
                                 )
+                                
+                                logger.info(f" ----- fin de Notificación -----{len(invoice_notifications)} para el evento: {context['event']}")
+                                
                                 domain_events.extend(invoice_notifications)
                         
                     DOMAIN_EVENTS[context["event"]] = domain_events
