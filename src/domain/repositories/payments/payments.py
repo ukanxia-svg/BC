@@ -781,7 +781,7 @@ class BankDepositRepository:
                 .first()
             )
 
-            new_bank_deposit = None
+            new_bank_deposits = []
 
             deposit_id = ''
             payment_related = None
@@ -848,6 +848,8 @@ class BankDepositRepository:
                 new_bank_deposit["bank_deposit_id_origin"] = new_origin_payment.get(
                     "id"
                 )
+
+                new_bank_deposits.append(new_bank_deposit)
 
             elif original_origin_payment is not None:
                 if new_total_amount == 0:
@@ -975,48 +977,23 @@ class BankDepositRepository:
                                 if payment.get("customer_id", None)
                                 else created_state
                             )
-                            setattr(foundPayment, "updated_at", pendulum.now(TZ))
-                            setattr(foundPayment, "updated_by", email)
-                            setattr(foundBankDeposit, "object_status_id", objectStatusPayment)
-                            setattr(
-                                foundPayment,
-                                "total_amount",
-                                payment.get("total_amount"),
-                            )
-                            setattr(
-                                foundPayment, "balance", payment.get("total_amount")
-                            )
-                            setattr(
-                                foundPayment,
-                                "subtotal_amount",
-                                payment.get("total_amount"),
-                            )
-                            setattr(
-                                foundPayment,
-                                "customer_id",
-                                payment.get("customer_id", None),
-                            )
-                            setattr(
-                                foundPayment,
-                                "cat_tax_id",
-                                payment.get("cat_tax_id", None),
-                            )
-                            setattr( foundPayment, "tax_amount", 0)
-                            setattr(
-                                foundPayment,
-                                "cat_formapago_sat_id",
-                                payment.get("cat_formapago_sat_id", None),
-                            )
-                            setattr(
-                                foundPayment,
-                                "object_status_id",
-                                objectStatusPayment,
-                            )
-                            setattr(
-                                foundPayment,
-                                "cat_concept_payment_id",
-                                payment.get("cat_concept_payment_id", None),
-                            )
+                            attrs_to_set = {
+                                "updated_at": pendulum.now(TZ),
+                                "updated_by": email,
+                                "object_status_id": objectStatusPayment,
+                                "total_amount": payment.get("total_amount"),
+                                "balance": payment.get("total_amount"),
+                                "subtotal_amount": payment.get("total_amount"),
+                                "customer_id": payment.get("customer_id", None),
+                                "cat_tax_id": payment.get("cat_tax_id", None),
+                                "tax_amount": 0,
+                                "cat_formapago_sat_id": payment.get("cat_formapago_sat_id", None),
+                                "cat_concept_payment_id": payment.get("cat_concept_payment_id", None),
+                            }
+
+                            for attr, value in attrs_to_set.items():
+                                setattr(foundPayment, attr, value)
+
                             paymentOut = {
                                 "payment_id": foundPayment.payment_id,
                                 "total_amount": str(payment.get("total_amount")),
@@ -1056,7 +1033,13 @@ class BankDepositRepository:
                             paymentsOut.append(paymentOut)
                             self.session_manager.session.add(foundPayment)
                     else:
-                        return {"error": f"Payment with {payment_id} not found"}
+                        if payment_id:
+                            new_bank_deposit = payment.copy()
+                            new_bank_deposit["bank_deposit_id"] = payment_id
+                            new_bank_deposit.pop("id", None)
+                            new_bank_deposits.append(new_bank_deposit)
+                        else:
+                            return {"error": "Bank Deposit ID not provided"}
                 else:
                     return {"error": "Payment ID not provided"}
             self.session_manager.session.commit()
@@ -1069,8 +1052,8 @@ class BankDepositRepository:
             logger.info(
                 f"request_id: {kwargs.get('request_id')} - Finish update bank deposit in repository"
             )
-            new_bank_deposit = [new_bank_deposit] if new_bank_deposit else None
-            return result_data, new_bank_deposit
+            new_bank_deposits = new_bank_deposits if bool(new_bank_deposits) else None
+            return result_data, new_bank_deposits
         except Exception as e:
             self.logger.error(f"\nError at edit_payment: {str(e)}\n")
             return {"error": str(e)}
