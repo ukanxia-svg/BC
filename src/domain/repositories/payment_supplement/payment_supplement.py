@@ -51,6 +51,10 @@ from domain.entities.catalogs.cat_regimenfiscal_sat import CatRegimenfiscalSat
 from domain.entities.customers.customer_names_preference import CustomerNamesPreferences
 from domain.entities.customers.customer_name_regimenfiscal import CustomerNameRegimenFiscal
 from domain.utils.constants import CatMetodoPagoSatIds
+from domain.utils.validatium.src.handle_flag import handle_flag
+from application.events_manager import DOMAIN_EVENTS
+from domain.utils.constants import Features
+from domain.entities.credit.credit import CreditNoteInvoice
 import re
 
 def precise_round(value, *args, **kwargs):
@@ -115,6 +119,82 @@ class PaymentComplementRepository:
             logger.error(f"Unexpected error at get_next_tracking_folio_electronic_postmark: {str(e)}")
             return None
 
+    def _create_payment_supplement_internal(self, payments, customer_id, subsidiary_id, company_id, context, dont_create_supplement_group=False):
+        try:
+            self.logger.info("REP: Creating payment supplement internally")
+            flag = handle_flag(Features.FEATURE_FLAG_CREATE_PAYMENT_SUPPLEMENT.value)
+            if not flag:
+                raise Exception("REP: Feature flag for create_payment_supplement is disabled") 
+            self.logger.info("REP: Feature flag for create_payment_supplement is enabled")
+            
+            if customer_id is None:
+                return {"error": "Customer id not provided"}
+            if subsidiary_id is None:
+                return {"error": "Subsidiary id not provided"}
+            if company_id is None:
+                return {"error": "Company id not provided"}
+            if payments is None:
+                return {"error": "Payments not provided"}
+            for payment in payments:
+                if payment.get("invoices_ids", None) is None:
+                    return {"error": "Invoices ids not provided at one or more payments"}
+            
+            result = self.create_payment_supplement(
+                payments, customer_id, subsidiary_id, company_id, context, 
+                dont_create_supplement_group=dont_create_supplement_group
+            )
+            
+            if result.get("error") is not None:
+                raise Exception(result["error"])
+            
+            if not dont_create_supplement_group:
+                self._process_domain_events_internal(result, context)
+            
+            return result
+        except Exception as e:
+            self.logger.error(f"\nError at _create_payment_supplement_internal: {str(e)}\n")
+            return {"error": str(e)}
+
+    def _process_domain_events_internal(self, result, context):
+        try:
+            dont_send_to_multipac = result.pop("dont_send_to_multipac", False)
+            payment_supplement_id = result.get("payment_supplement", {}).get("payment_supplement_id", None)
+            payment_supplement_group = result.get("payment_supplement_group", None)
+            
+            if not payment_supplement_group:
+                self.logger.warning("REP: Payment supplement group not created, will not be sent to multipac")
+            
+            if not dont_send_to_multipac and payment_supplement_group is not None:
+                if context["event"] == "billing-collect.create-payment-supplement.create.in":
+                    self.logger.info("REP: Sending payment supplement info to multipac")
+                    DOMAIN_EVENTS[context["event"]][0]["data"] = result
+                    self.update_payment_supplement_to_pending(payment_supplement_id)
+                else:
+                    domain_events_includes_payment_supplement_event = False
+                    index_of_event = -1
+                    for i, event in enumerate(DOMAIN_EVENTS[context["event"]]):
+                        if event["event"] == "billing-collect.create-payment-supplement.created.out":
+                            domain_events_includes_payment_supplement_event = True
+                            index_of_event = i
+                            break
+                    if domain_events_includes_payment_supplement_event:
+                        self.logger.info("REP: Sending payment supplement info to multipac")
+                        DOMAIN_EVENTS[context["event"]][index_of_event]["data"] = result
+                        self.update_payment_supplement_to_pending(payment_supplement_id)
+                    else:
+                        self.logger.info("REP: Sending payment supplement info to multipac")
+                        DOMAIN_EVENTS[context["event"]].append(
+                            {"event": "billing-collect.create-payment-supplement.created.out", "data": result}
+                        )
+                        self.update_payment_supplement_to_pending(payment_supplement_id)
+            
+            if dont_send_to_multipac or not payment_supplement_group:
+                self.logger.info(f"REP: Payment Supplement with id {payment_supplement_id} will not be sent to multipac")
+            else:
+                self.logger.info(f"REP: Payment Supplement with id {payment_supplement_id} has been sent to multipac")
+        except Exception as e:
+            self.logger.error(f"\nError at _process_domain_events_internal: {str(e)}\n")
+
     def get_payments_complement(self, filters):
         try:
             companies = filters.get("companies", None)
@@ -173,6 +253,7 @@ class PaymentComplementRepository:
                     ElectronicPostmark.tracking_folio.label("complement_if_folio"),
                     ElectronicPostmark.uuid_postmark.label("complement_uuid_sat"),
                     ElectronicPostmark.document_name,
+                    ElectronicPostmark.error.label("electronic_postmark_error"),
                     ElectronicPostmarkInvoice.uuid_postmark.label("bill_uuid_sat"),
                     InvoiceFixData.formatted_folio.label("bill_if_folio"),
                     RelatedPaymentSupplementFixedData.formatted_folio.label("related_payment_supplement_formated_folio"),
@@ -324,15 +405,9 @@ class PaymentComplementRepository:
             self.logger.error(f"\nError at get_pue_invoices: {str(e)}\n")
             return {"error": str(e)}
 
-    def update_invoices_ppd(self, invoice_ids):
+    def update_invoices_ppd(self, invoice_ids, context):
         try:
-            PPD_cat_metodopago_sat_id = self.session_manager.session.query(CatMetodoPagoSat.cat_metodopago_sat_id).where(CatMetodoPagoSat.short_name == "PPD").first()
-            if PPD_cat_metodopago_sat_id is None:
-                raise Exception("PPD cat_metodopago_sat_id not found")
-            PPD_cat_metodopago_sat_id = PPD_cat_metodopago_sat_id[0]
-
-            paymentSupplementCanceladoStatus = PaymentSupplementStatus.CANCELADO.value
-            paymentSupplementEnvCancelacionStatus = PaymentSupplementStatus.ENV_CANCELACION.value
+            PPD_cat_metodopago_sat_id = CatMetodoPagoSatIds.PUE.value
 
             for invoice_id in invoice_ids:
                 foundInvoice = self.session_manager.session.query(Invoice).filter(Invoice.invoice_id == invoice_id).one_or_none()
@@ -340,22 +415,52 @@ class PaymentComplementRepository:
                     return {"error": f"Invoice with id {invoice_id} not found"}
                 foundInvoice.cat_metodopago_sat_id = PPD_cat_metodopago_sat_id
                 foundInvoice.updated_at = pendulum.now(TZ)
-
-                # foundPaymentSupplementDoctoRel = self.session_manager.session.query(
-                #     PaymentSupplementDoctoRel.payment_supplement_docto_rel_id,
-                #     PaymentSupplementDoctoRel.payment_supplement_complement_id,
-                #     PaymentSupplementDoctoRel.payment_supplement_id,
-                #     PaymentSupplementDoctoRel.invoice_id,
-                #     PaymentSupplement.object_status_id.label("payment_supplement_object_status_id"),
-                # ).join(
-                #     PaymentSupplement, PaymentSupplement.payment_supplement_id == PaymentSupplementDoctoRel.payment_supplement_id, isouter=True
-                # ).filter(PaymentSupplementDoctoRel.invoice_id == invoice_id).one_or_none()
-
-                # if foundPaymentSupplementDoctoRel.payment_supplement_id is not None:
-                #     return {"error": f"Invoice with id {invoice_id} is already related to a Payment Supplement"}
+                foundInvoice.updated_by = context.get("email")
 
                 self.session_manager.session.add(foundInvoice)
-            return random.randint(1, 1000)
+                self.session_manager.session.commit()
+
+                foundPaymentInvoices = self.session_manager.session.query(
+                    PaymentInvoice
+                ).filter(PaymentInvoice.invoice_id == invoice_id).all()
+
+                if not foundPaymentInvoices:
+                    foundCreditNoteInvoice = self.session_manager.session.query(
+                        CreditNoteInvoice
+                    ).filter(
+                        CreditNoteInvoice.invoice_id == invoice_id,
+                    ).all()
+
+                    if foundCreditNoteInvoice:
+                        logger.warning(f"REP: Payment Supplement will not be created, because the Invoice with id {invoice_id} has {len(foundCreditNoteInvoice)} Credit Note Invoice instance(s) associated")
+                    else:
+                        logger.warning(f"REP: Couldn't find any Credit Note Invoice or Payment Invoice instance for the Invoice with id {invoice_id}, the Payment Supplement wont be created but Invoice will be updated to PPD")
+                    return random.randint(1, 1000)
+                
+                for paymentInvoice in foundPaymentInvoices:
+                    result = self._create_payment_supplement_internal(
+                        payments=[
+                            {
+                                "payment_id": paymentInvoice.payment_id,
+                                "invoices_ids": [
+                                    {
+                                        "invoice_id": paymentInvoice.invoice_id,
+                                    }
+                                ]
+                            }
+                        ],
+                        customer_id=paymentInvoice.customer_id,
+                        subsidiary_id=paymentInvoice.subsidiary_id,
+                        company_id=paymentInvoice.company_id,
+                        context=context,
+                        dont_create_supplement_group=True
+                    )
+                    if result.get("error") is not None:
+                        self.logger.error(f"REP: Could not create payment supplement for Payment with id {paymentInvoice.payment_id} and Invoice with id {paymentInvoice.invoice_id} and PaymentInvoice with id {paymentInvoice.payment_invoice_id} - {result['error']}")
+                    else:
+                        self.logger.info(f"REP: Successfully created payment supplement for Payment with id {paymentInvoice.payment_id} and Invoice with id {paymentInvoice.invoice_id} and PaymentInvoice with id {paymentInvoice.payment_invoice_id}")
+                return random.randint(1, 1000)
+
         except Exception as e:
             self.logger.error(f"\nError at update_invoices_ppd: {str(e)}\n")
             return {"error": str(e)}
@@ -890,7 +995,7 @@ class PaymentComplementRepository:
             self.logger.error(f"\nError at cancelation_request_with_substitution: {str(e)}\n")
             return {"error": str(e)}
 
-    def create_payment_supplement(self, payments, customer_id, subsidiary_id, company_id, context):
+    def create_payment_supplement(self, payments, customer_id, subsidiary_id, company_id, context, dont_create_supplement_group=False):
         try:
             dont_send_to_multipac = False
 
@@ -977,6 +1082,9 @@ class PaymentComplementRepository:
 
             if foundLastPayment.bank_deposit_total_amount is None:
                 return {"error": f"Bank Deposit Total Amount is zero or missing in Last Payment with id {lastPaymentId}"}
+
+            if foundLastPayment.cat_banking_institution_id is None:
+                return {"error": f"Cat Banking Institution ID is missing in Last Payment with id {lastPaymentId}"}
 
             lastPaymentInvoices = payments[len(payments) - 1].get("invoices_ids", None)
             if lastPaymentInvoices is None:
@@ -1075,6 +1183,9 @@ class PaymentComplementRepository:
             if not foundLastPayment.exchange_type and not foundLastPaymentInvoice.exchange_rate:
                 logger.warning(f"REP: No exchange rate found for LastPayment with id {foundLastPayment.payment_id} or LastPaymentInvoice with id {foundLastPaymentInvoice.payment_invoice_id}")
 
+            if not foundLastPayment.forma_pago:
+                raise Exception(f"REP: Forma Pago not found in Last Payment with id {foundLastPayment.payment_id}")
+
             pago_rfc_emisor_cta_ben = "" # DE MOMENTO NO HAY REFERENCIA DE DONDE SACARLO
 
             new_payment_supplement_data_banking = PaymentSupplementDataBanking(
@@ -1147,14 +1258,16 @@ class PaymentComplementRepository:
                 total_retenciones_iva=0,
             )
 
-            new_payment_supplement_group = PaymentSupplementGroup(
-                payment_supplement_group_id=uuid7(),
-                payment_supplement_id=new_payment_supplement_id,
-                group_number=self.get_next_payment_supplement_group_number(),
-                payment_id=foundLastPayment.payment_id or None,
-                created_at=pendulum.now(TZ),
-                created_by=created_by_email,
-            )
+            new_payment_supplement_group = None
+            if not dont_create_supplement_group:
+                new_payment_supplement_group = PaymentSupplementGroup(
+                    payment_supplement_group_id=uuid7(),
+                    payment_supplement_id=new_payment_supplement_id,
+                    group_number=self.get_next_payment_supplement_group_number(),
+                    payment_id=foundLastPayment.payment_id or None,
+                    created_at=pendulum.now(TZ),
+                    created_by=created_by_email,
+                )
 
             def addToTotalTaxes(cat_taxes_id, base, importe):
                 str_cat_taxes_id = str(cat_taxes_id)
@@ -1196,12 +1309,14 @@ class PaymentComplementRepository:
             self.session_manager.session.add(new_payment_supplement)
             self.session_manager.session.add(new_payment_supplement_fixed_data)
             self.session_manager.session.flush()
-            self.session_manager.session.add(new_payment_supplement_group)
+            if new_payment_supplement_group is not None:
+                self.session_manager.session.add(new_payment_supplement_group)
 
             json_data["payment_supplement"] = new_payment_supplement.model_dump(mode="json")
             json_data["payment_supplement_fixed_data"] = new_payment_supplement_fixed_data.model_dump(mode="json")
             json_data["payment_supplement_data_banking"] = new_payment_supplement_data_banking.model_dump(mode="json")
-            json_data["payment_supplement_group"] = new_payment_supplement_group.model_dump(mode="json")
+            if new_payment_supplement_group is not None:
+                json_data["payment_supplement_group"] = new_payment_supplement_group.model_dump(mode="json")
 
             for payment in payments:
                 payment_id = payment.get("payment_id", None)
@@ -1258,6 +1373,9 @@ class PaymentComplementRepository:
                 if foundPayment is None:
                     raise Exception(f"Payment with id {payment_id} not found")
 
+                if not foundPayment.forma_pago:
+                    raise Exception(f"Forma Pago not found in Payment with id {foundPayment.payment_id}")
+
                 payment_invoices = payment.get("invoices_ids")
 
                 lastInvoiceId = payment_invoices[len(payment_invoices) - 1].get("invoice_id", None)
@@ -1280,8 +1398,8 @@ class PaymentComplementRepository:
                     PaymentInvoice.invoice_id == lastInvoiceId,
                 ).one_or_none()
                 if foundPaymentInvoiceComplement is None:
-                    raise Exception(f"Payment Invoice with payment_id {payment_id} and invoice_id {lastInvoiceId} not found")
-                
+                    raise Exception(f"REP: Payment Invoice with payment_id {payment_id} and invoice_id {lastInvoiceId} not found")
+
                 if not foundPayment.exchange_type and not foundPaymentInvoiceComplement.exchange_rate:
                     logger.warning(f"REP: No exchange rate found for Payment with id {foundPayment.payment_id} or Payment Invoice Complement with id {foundPaymentInvoiceComplement.payment_invoice_id}")
 
@@ -1389,7 +1507,7 @@ class PaymentComplementRepository:
                         raise Exception(f"Invoice with id {invoice_id} not found")
 
                     # VALIDACIONES DE LA FACTURA
-                    if str(foundInvoice.cat_metodopago_sat_id) != CatMetodoPagoSatIds.PPD.value:
+                    if str(foundInvoice.cat_metodopago_sat_id) != CatMetodoPagoSatIds.PPD.value and not dont_create_supplement_group:
                         logger.info(f"Invoice with id {invoice_id} has a payment method different from PPD, skipping...")
                         continue
 
@@ -1540,7 +1658,7 @@ class PaymentComplementRepository:
 
             return json_data_final
         except Exception as e:
-            self.logger.error(f"\nError at create_payment_supplement: {str(e)}\n")
+            self.logger.error(f"\nError at create_payment_supplement REP: {str(e)}\n")
             return {"error": str(e)}
 
     def update_payment_supplement_by_postmark(self, data, formatted_folio=None):
