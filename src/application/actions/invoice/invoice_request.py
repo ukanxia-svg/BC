@@ -446,7 +446,7 @@ def data_client_new(
         "cat_state_id": str(address_data["state"]["id"]),
         "cat_language_id": "",
         "cat_customer_category_id": "",
-        "cat_inventory_type_id": "",
+        "cat_inventory_type_id": "01906030-2287-7a0e-9d34-e063d79a0c0a",
         "cat_customer_classification_id": "",
         "customer_email_1": context["email"],
         "customer_email_2": "",
@@ -463,7 +463,8 @@ def data_client_new(
         "cat_commercial_type_id": "",
         "cat_scope_type_id": "",
         "sales_name": customer_name,
-        "tax_id": ""
+        "tax_id": "",
+        "fiscal_name": customer_name,
     }
 
     shared_customer = {
