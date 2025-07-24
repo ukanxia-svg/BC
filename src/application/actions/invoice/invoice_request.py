@@ -155,7 +155,8 @@ def invoice_request_update(data, context):
         states_repo = CatStatesRepository(session_manager)
         cities_repo = CatCitiesRepository(session_manager)
         neighborhood_repo = CatNighborhoodsRepository(session_manager)
-
+        
+        logger.info(f"Data recibida de negociation.created: {data}")
         customer_data = invoice_repo.verify_customer_id(data.get("customer_id"))
         invoice_data_id = customer_data.invoice_request_id
         rfc = customer_data.rfc
@@ -231,7 +232,6 @@ def build_regrouped_data_from_db(
     cities_data = cities_repo.get_city_invoice_request(customer.city)
     neighborhood_data = neighborhood_repo.get_cat_neighborhood_invoice_request(customer.neighborhood)
     countries_data = countries_repo.get_cat_countries_invoice_request(customer.country)
-    
 
     existing_customer = {
         "customer_id": to_uuid(customer.customer_id),
@@ -446,7 +446,7 @@ def data_client_new(
         "cat_state_id": str(address_data["state"]["id"]),
         "cat_language_id": "",
         "cat_customer_category_id": "",
-        "cat_inventory_type_id": "",
+        "cat_inventory_type_id": "01906030-2287-7a0e-9d34-e063d79a0c0a",
         "cat_customer_classification_id": "",
         "customer_email_1": context["email"],
         "customer_email_2": "",
@@ -463,7 +463,8 @@ def data_client_new(
         "cat_commercial_type_id": "",
         "cat_scope_type_id": "",
         "sales_name": customer_name,
-        "tax_id": ""
+        "tax_id": "",
+        "fiscal_name": customer_name,
     }
 
     shared_customer = {

@@ -206,9 +206,9 @@ def customer_create_in(information, context):
             response = "Customer created"
             logger.info(f"request_id: {context['request_id']} - sending response: SUCCESS: {response}")
             verify = invoice_repo.verify_customer_id(customer.customer_id)
-            if verify:        
-                UpdateCustomer = invoice_request_update(verify.customer_id, context)
-                return Ok(UpdateCustomer)
+            if verify:
+                DOMAIN_EVENTS[context["event"]][0]["data"] = {"customer_id": verify.customer_id}
+                return Ok(response)
             return Ok(response)
     except Exception as e:
         logger.error(f"request_id: {context['request_id']} - sending response: {e}")
