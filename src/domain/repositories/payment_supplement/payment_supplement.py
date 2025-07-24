@@ -37,7 +37,7 @@ from domain.entities.payments.payment_supplement_taxes import PaymentSupplementT
 from domain.entities.payments.payment_supplement_total_taxes import PaymentSupplementTotalTaxes
 from domain.entities.payments.payment_supplement_complement import PaymentSupplementComplement
 from domain.utils.status_enums import PaymentSupplementStatus
-from domain.utils.constants import CatDocumentTypes
+from domain.utils.constants import CatDocumentTypes, SCHEMA_BILLING
 from domain.entities.credit.credit import CfdisRelationship
 from domain.entities.catalogs.cat_series import CatSeries
 from domain.entities.companies.company import CompanyNames
@@ -85,7 +85,7 @@ class PaymentComplementRepository:
     def get_next_payment_supplement_complement_pay_id(self):
         try:
             result = self.session_manager.session.execute(
-                text('SELECT nextval(\'"BILLING-COLLECT"."PAYMENT_SUPPLEMENT_COMPLEMENT_COUNTER"\');')
+                text(f'SELECT nextval(\'{SCHEMA_BILLING}."PAYMENT_SUPPLEMENT_COMPLEMENT_COUNTER"\');')
             )
             next_val = result.fetchone()[0]
             return next_val
@@ -96,7 +96,7 @@ class PaymentComplementRepository:
     def get_next_payment_supplement_group_number(self):
         try:
             result = self.session_manager.session.execute(
-                text('SELECT nextval(\'"BILLING-COLLECT"."PAYMENT_SUPPLEMENT_GROUP_COUNTER"\');')
+                text(f'SELECT nextval(\'{SCHEMA_BILLING}."PAYMENT_SUPPLEMENT_GROUP_COUNTER"\');')
             )
             next_val = result.fetchone()[0]
             return next_val
