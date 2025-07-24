@@ -440,31 +440,41 @@ def data_client_new(
         "long_name": customer_name,
         "rfc": rfc,
         "zip_code": zip,
-        "cat_customer_type_id": "",
+        "cat_customer_type_id": "0190603b-315b-72a2-a2b7-655f1f832dec", #
         "cat_region_id": str(address_data["country"]["cat_region_id"]),
         "cat_country_id": str(address_data["country"]["id"]),
         "cat_state_id": str(address_data["state"]["id"]),
-        "cat_language_id": "",
-        "cat_customer_category_id": "",
-        "cat_inventory_type_id": "01906030-2287-7a0e-9d34-e063d79a0c0a",
-        "cat_customer_classification_id": "",
+        "cat_language_id": "", 
+        "cat_customer_category_id": "01906035-1a3c-7659-8ae8-5dd4a1b2f4ac", #
+        "cat_inventory_type_id": "01906030-2287-7a0e-9d34-e063d79a0c0a", #
+        "cat_customer_classification_id": "01906048-5451-75b1-8300-f67a50c78fce", #
         "customer_email_1": context["email"],
         "customer_email_2": "",
         "customer_phone_1": "",
         "customer_phone_2": "",
         "fundation_date": "",
-        "cat_cofepris_area_id": "",
+        "cat_cofepris_area_id": "", 
         "cofepris_permission_number": 0, 
-        "customer_parent_id": "",
+        "customer_parent_id": "", 
         "customer_special": 0,
         "customer_diamond": 0,
-        "is_national": 1,
-        "cat_industry_id": Industry.SIN_INDUSTRIA.value,
+        "is_national": 1, 
+        "cat_industry_id": Industry.SIN_INDUSTRIA.value, 
         "cat_commercial_type_id": "",
         "cat_scope_type_id": "",
         "sales_name": customer_name,
         "tax_id": "",
         "fiscal_name": customer_name,
+    }
+
+    customer_accounts = {
+        "customer_account_id": str(uuid7()),
+        "customer_id": customer_id,
+        "account_group_sap_id": "01907fb2-75ab-705c-8d33-4314d65aafd5", #
+        "account_sap": "0",
+        "associated_account": "1006700105", #
+        "account_sap_final":"",
+        "object_status_id":""
     }
 
     shared_customer = {
@@ -530,7 +540,7 @@ def data_client_new(
         "contacts": [],
         "customer_contacts": [],
         "contact_documents_checklist": [],
-        "customer_accounts": [],
+        "customer_accounts": [customer_accounts],
         "shared_customer": shared_customer,
         "customer_documents_checklist": [],
         "customer_names": customer_names,
