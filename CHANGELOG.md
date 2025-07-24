@@ -1,3 +1,77 @@
+## 0.191.1 (2025-07-24)
+
+### Fix
+
+- **Nuevos-campos-en-data-para-cliente-nuevo-estacionamiento**: Nuevos campos en data para cliente nuevo estacionamiento
+
+## 0.191.0 (2025-07-23)
+
+### Feat
+
+- version de notificacion test dev
+
+## 0.190.7 (2025-07-23)
+
+### Fix
+
+- **Implementacion-evento-nuevo-cliente-estacionamiento**: Implementacion evento nuevo cliente estacionamiento
+
+## 0.190.6 (2025-07-23)
+
+### Fix
+
+- nuevos requerimientos
+- quitar condicion en batch
+- agregar estado de pago a listado de bank_deposit
+- cambio de lugar de tabs
+- agregar toal a bank_deposit
+
+## 0.190.5 (2025-07-22)
+
+### Fix
+
+- **Cambio-customer_action-funcion-estacionamiento**: Cambio customer_action funcion estacionamiento
+
+## 0.190.4 (2025-07-22)
+
+### Fix
+
+- **Cambio-de-evento-invoice_request**: Cambio de evento Invoice_request
+- **Cambio-update_invoice-y-flag-en-bach-para-nuevo-flujo**: Cambio update_invoice y flag en bach para nuevo flujo
+
+## 0.190.3 (2025-07-22)
+
+### Fix
+
+- **Implementa-campo-de-industry_id-"sin-industria"-cliente-nuevo-estacionamiento**: Implementa campo de industry_id "sin industria" para cliente nuevo estacionamiento
+
+## 0.190.2 (2025-07-22)
+
+### Fix
+
+- **Nueva-Flag-flujo-nuevo-batch,-notas,-facturas-front**: Nueva Flag flujo nuevo batch, notas, facturas front y cambios en estructura cliente nuevo
+
+## 0.190.1 (2025-07-21)
+
+### Fix
+
+- **Logger-data-nuevo-cliente-estacionamiento**: Logger data nuevo cliente estacionamiento
+- **Cambio-estructura-data-nuevo-ciente-estacionamiento**: cambio estructura nuevo evento estacionamiento y cambios en cfdi relacionados
+
+## 0.190.0 (2025-07-19)
+
+### Feat
+
+- payments notifications
+- stable version of payment notification
+- payment notification success
+
+## 0.189.1 (2025-07-18)
+
+### Fix
+
+- update handling of 'dont_send_to_multipac' in create_payment_supplement action
+
 ## 0.189.0 (2025-07-18)
 
 ### Feat

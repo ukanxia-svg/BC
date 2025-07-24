@@ -177,6 +177,7 @@ class InvoiceRequestRepository:
             session_manager.session.add(InvoiceRequestRelation(
                 invoice_request_relation_id=str(uuid7()),
                 invoice_request_id=invoice_request_id,
+                invoice_id=invoice_id,
                 relation_type=relation.get("tiporelacion_sat"),
                 related_invoice=relation.get("related_invoice"),
                 created_by="system",

@@ -10,7 +10,7 @@ from domain.repositories.electronic_postmark.electronic_postmark import (
 from domain.utils.constants import SCHEMA_BILLING
 from application.events_manager import DOMAIN_EVENTS
 from infrastructure.no_sql_session import NoSQLSessionManager
-from domain.utils.status_enums import Generico, Taxes
+from domain.utils.status_enums import Generico, Taxes, Industry
 from domain.utils.constants import CatRegimenfiscalSat, CatDocumentTypes, ErrorCode, Subsidiaries, TZ
 from domain.entities.catalogs.cat_regimenfiscal_sat import CatRegimenfiscalSat
 from domain.repositories.customer.customers import CustomerRepository
@@ -155,7 +155,8 @@ def invoice_request_update(data, context):
         states_repo = CatStatesRepository(session_manager)
         cities_repo = CatCitiesRepository(session_manager)
         neighborhood_repo = CatNighborhoodsRepository(session_manager)
-
+        
+        logger.info(f"Data recibida de negociation.created: {data}")
         customer_data = invoice_repo.verify_customer_id(data.get("customer_id"))
         invoice_data_id = customer_data.invoice_request_id
         rfc = customer_data.rfc
@@ -231,7 +232,6 @@ def build_regrouped_data_from_db(
     cities_data = cities_repo.get_city_invoice_request(customer.city)
     neighborhood_data = neighborhood_repo.get_cat_neighborhood_invoice_request(customer.neighborhood)
     countries_data = countries_repo.get_cat_countries_invoice_request(customer.country)
-    
 
     existing_customer = {
         "customer_id": to_uuid(customer.customer_id),
@@ -426,7 +426,6 @@ def data_client_new(
     repository,
     invoice_repo
 ):
-    date = pendulum.now(tz=TZ)
     regimenfiscal_data = repository.get_data_by_regimenfiscal(CatRegimenfiscalSat, regimen_fiscal)
     address_data = invoice_repo.get_address_customer_ids(country, state, zip, city, municipality, neighborhood)
 
@@ -447,7 +446,7 @@ def data_client_new(
         "cat_state_id": str(address_data["state"]["id"]),
         "cat_language_id": "",
         "cat_customer_category_id": "",
-        "cat_inventory_type_id": "",
+        "cat_inventory_type_id": "01906030-2287-7a0e-9d34-e063d79a0c0a",
         "cat_customer_classification_id": "",
         "customer_email_1": context["email"],
         "customer_email_2": "",
@@ -460,11 +459,12 @@ def data_client_new(
         "customer_special": 0,
         "customer_diamond": 0,
         "is_national": 1,
-        "cat_industry_id": "",
+        "cat_industry_id": Industry.SIN_INDUSTRIA.value,
         "cat_commercial_type_id": "",
         "cat_scope_type_id": "",
         "sales_name": customer_name,
-        "tax_id": ""
+        "tax_id": "",
+        "fiscal_name": customer_name,
     }
 
     shared_customer = {
@@ -473,7 +473,6 @@ def data_client_new(
         "subsidiary_id": Subsidiaries.NACIONAL.value,
         "reference_key": "",
         "object_status_id": Generico.ACTIVO.value,
-        "cat_customer_type_id": "",
         "corporative": 0
     }
 
@@ -485,85 +484,59 @@ def data_client_new(
         "long_name": customer_name,
         "rfc": rfc,
         "subsidiary_id": Subsidiaries.NACIONAL.value,
-        "object_status_id": Generico.ACTIVO.value,
-        "external_id": "",
-        "capital_regime": ""
+        "object_status_id": Generico.ACTIVO.value
+    }
+
+    regimes = {
+        "created_by": context["email"],
+        "updated_by": context["email"],
+        "created_at": "", 
+        "updated_at": "",
+        "name": customer_name,
+        "short_name": "",
+        "long_name": customer_name,
+        "cat_regimenfiscal_sat_id": str(regimenfiscal_data.cat_regimenfiscal_sat_id),
+        "regimenfiscal_sat": regimen_fiscal,
+        "object_status_id": str(regimenfiscal_data.object_status_id),
+        "external_id": ""
     }
 
     customer_names_preference = {
         "customer_names_preference_id": str(uuid7()),
         "customer_name_id": customer_name_id,
         "customer_id": customer_id,
-        "subsidiary_id": Subsidiaries.NACIONAL.value
+        "subsidiary_id": Subsidiaries.NACIONAL.value 
     }
-
-    customer_names_regimen = [{
-        "created_by": context["email"],
-        "updated_by": context["email"],
-        "created_at": date.isoformat(),
-        "updated_at": date.isoformat(),
-        "customer_names_regimen_id": str(uuid7()),
-        "customer_name_id": customer_name_id,
-        "cat_regimenfiscal_sat_id": str(regimenfiscal_data.cat_regimenfiscal_sat_id)
-    }]
 
     customer_address = {
-        "created_by": context["email"],
-        "updated_by": context["email"],
-        "created_at": date.isoformat(),
-        "updated_at": date.isoformat(),
+        "customer_address_id": customer_address_id,
+        "customer_name_id": customer_name_id,
         "name": customer_name,
-        "short_name": "",
-        "long_name": "",
-        "customer_address_id": customer_address_id,
-        "cat_customer_address_type_id": "0190603f-7e15-7e9e-962a-198d495f33ea",
-        "object_status_id": Generico.ACTIVO.value,
-        "customer_name_id": customer_name_id,
-        "cat_region_id": str(address_data["country"]["cat_region_id"]),
-        "cat_country_id": str(address_data["country"]["id"]),
-        "cat_state_id": str(address_data["state"]["id"]),
-        "cat_city_id": str(address_data["city"]["id"]),
-        "cat_municipality_id": str(address_data["municipality"]["id"]),
-        "cat_zip_id": str(address_data["zip_code"]["id"]),
-        "cat_neighborhood_id": str(address_data["neighborhood"]["id"]),
-        "subsidiary_id": Subsidiaries.NACIONAL.value,
-        "numinside": indoor_number,
-        "numoutside": outdoor_number,
         "street": street,
-        "phone_1": "",
-        "phone_2": "",
-        "email_1": "",
-        "email_2": "",
-        "external_id": ""
-    }
-
-    customer_address_preference = {
-        "created_by": context["email"],
-        "updated_by": context["email"],
-        "created_at": date.isoformat(),
-        "updated_at": date.isoformat(),
-        "customer_address_preference_id": str(uuid7()),
-        "customer_name_id": customer_name_id,
-        "customer_address_id": customer_address_id,
-        "subsidiary_id": Subsidiaries.NACIONAL.value
+        "numoutside": outdoor_number,
+        "numinside": indoor_number,
+        "subsidiary_id": Subsidiaries.NACIONAL.value,
+        "cat_zip_id": str(address_data["zip_code"]["id"]),
+        "cat_city_id": str(address_data["city"]["id"]),
+        "cat_state_id": str(address_data["state"]["id"]),
+        "cat_country_id": str(address_data["country"]["id"]),
+        "cat_municipality_id": str(address_data["municipality"]["id"]),
+        "cat_neighborhood_id": str(address_data["neighborhood"]["id"]),
+        "cat_region_id": str(address_data["country"]["cat_region_id"]),
     }
 
     result = {
         "customer": customer,
-        "shared_customer": shared_customer,
         "contacts": [],
         "customer_contacts": [],
-        "customer_accounts": [],
-        "customer_names": customer_names,
-        "customer_names_preference": customer_names_preference,
-        "customer_names_regimen": customer_names_regimen,
-        "customer_documents_checklist": [],
         "contact_documents_checklist": [],
+        "customer_accounts": [],
+        "shared_customer": shared_customer,
+        "customer_documents_checklist": [],
+        "customer_names": customer_names,
+        "regimes":[regimes],
+        "customer_names_preference": customer_names_preference,
         "customer_address": customer_address,
-        "customer_address_preference": customer_address_preference,
-        "customer_hierarchy_subsidiary": "",
-        "legal_representative_customer": "",
-        "customer_document_csf": {}
     }
 
     if not result:

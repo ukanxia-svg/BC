@@ -3,9 +3,15 @@ import logging
 from decimal import Decimal
 from datetime import datetime
 from result import Err, Ok
+from uuid_extensions import uuid7
+from sqlmodel import select
+import traceback
+import json
+
 
 from application.actions.custom_action import register_action
 from application.events_manager import DOMAIN_EVENTS
+from application.actions.payments.payment_record_notifications import generate_payment_record_notification, get_notification_payment_record 
 from domain.entities.catalogs.cat_formapago_sat import CatFormaPagoSat
 from domain.entities.catalogs.cat_moneda_sat import CatMonedaSat
 from domain.entities.catalogs.cat_taxes import CatTaxes
@@ -18,32 +24,59 @@ from domain.repositories.companies.subsidiary import SubsidiariesRepository
 from domain.repositories.customer.customers import CustomerRepository
 from domain.repositories.payments.payment_record import PaymentRecordRepository
 from domain.repositories.payments.payment_record_external_repository import PaymentRecordExternalRepository
+from domain.entities.notification.notification_event import NotificationEvent
+from domain.entities.notification.template_contents import TemplateContent
+from domain.entities.notification.notification_configurations import NotificationConfig
+
 from domain.utils.constants import TZ
 from domain.utils.payload import make_payload_serializable
+from domain.utils.replace_to_str import replace_to_str
 from infrastructure.session_manager import SessionManager
 
 logger = logging.getLogger(__name__)
+
 
 @register_action("billing-collect.payment-record.create.in")
 def create_payment_record_action(data, context):
     logger.info("Creating payment record %s", context["request_id"])
     payload = _build_payload(data, parse_date=False)
-    
+
     try:
-        with SessionManager() as session_manager:                        
+        with SessionManager() as session_manager:
             payment_repository = PaymentRecordRepository(session_manager)
             payment_repository.create(payload)
-            
+
             serializable_payload = make_payload_serializable(payload)
-            DOMAIN_EVENTS[context["event"]][0]["data"] = serializable_payload
-            
+            domain_events = DOMAIN_EVENTS[context["event"]][0]["data"] = serializable_payload
+
+            try:
+                logger.info("Entrando a bloque de notificación para payment record...")  
+                notifications = get_notification_payment_record(session_manager.session)
+                if not notifications:
+                    logger.warning("No hay notificaciones configuradas para payment record.")
+                else:
+                    for item_notification in notifications:
+                        if item_notification.get("name") == "application_payment_successfull":
+                            generate_payment_record_notification(
+                                serializable_payload,
+                                item_notification,
+                                session_manager.session,
+                                context["event"],
+                            )
+                            logger.info("Notificación de payment record enviada correctamente.")
+            except Exception as notify_error:
+                logger.error(f"Error generando notificación para payment_record: {notify_error}")
+
         return Ok({
-            "message": "Payment record created successfully"
+            "message": "Payment record created successfully",
+            "domain_events": domain_events,
         })
 
     except Exception as e:
         logger.error(f"Error creating payment_record : {e}")
         return Err(f"Error creating payment_record in external db: {str(e)}")
+
+
     
 
 @register_action("billing-collect.payment-record.update.in")
@@ -199,3 +232,5 @@ def payment_record_created_action(data, context):
     except Exception as e:
         logger.error(f"Error creating payment_record in external db: {e}")
         return Err(f"Error creating payment_record in external db: {str(e)}")
+
+

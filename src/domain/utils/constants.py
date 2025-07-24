@@ -199,6 +199,7 @@ class Features(Enum):
     FEATURE_FLAG_KEY = "use_refactored_invoice_flow"
     FEATURE_FLAG_CREATE_PAYMENT_SUPPLEMENT = "use_create_payment_supplement"
     FEATURE_FLAG_BATCH_KEY = "use_builder_invoice_batch"
+    FEATURE_FLAG_NEW_SERVICE = "use_new_service_invoice"
     
 class TaxFlow(Enum):
     """Flujo del impuesto: se transfiere al cliente o se retiene."""
