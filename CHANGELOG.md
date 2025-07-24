@@ -1,3 +1,9 @@
+## 0.191.1 (2025-07-24)
+
+### Fix
+
+- **Nuevos-campos-en-data-para-cliente-nuevo-estacionamiento**: Nuevos campos en data para cliente nuevo estacionamiento
+
 ## 0.191.0 (2025-07-23)
 
 ### Feat
