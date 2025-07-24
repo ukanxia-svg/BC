@@ -119,7 +119,7 @@ class PaymentComplementRepository:
             logger.error(f"Unexpected error at get_next_tracking_folio_electronic_postmark: {str(e)}")
             return None
 
-    def _create_payment_supplement_internal(self, payments, customer_id, subsidiary_id, company_id, context, dont_create_supplement_group=False):
+    def create_payment_supplement_internal(self, payments, customer_id, subsidiary_id, company_id, context, dont_create_supplement_group=False):
         try:
             self.logger.info("REP: Creating payment supplement internally")
             flag = handle_flag(Features.FEATURE_FLAG_CREATE_PAYMENT_SUPPLEMENT.value)
@@ -148,14 +148,14 @@ class PaymentComplementRepository:
                 raise Exception(result["error"])
             
             if not dont_create_supplement_group:
-                self._process_domain_events_internal(result, context)
+                self.process_domain_events_internal(result, context)
             
             return result
         except Exception as e:
-            self.logger.error(f"\nError at _create_payment_supplement_internal: {str(e)}\n")
+            self.logger.error(f"\nError at create_payment_supplement_internal: {str(e)}\n")
             return {"error": str(e)}
 
-    def _process_domain_events_internal(self, result, context):
+    def process_domain_events_internal(self, result, context):
         try:
             dont_send_to_multipac = result.pop("dont_send_to_multipac", False)
             payment_supplement_id = result.get("payment_supplement", {}).get("payment_supplement_id", None)
@@ -193,7 +193,7 @@ class PaymentComplementRepository:
             else:
                 self.logger.info(f"REP: Payment Supplement with id {payment_supplement_id} has been sent to multipac")
         except Exception as e:
-            self.logger.error(f"\nError at _process_domain_events_internal: {str(e)}\n")
+            self.logger.error(f"\nError at process_domain_events_internal: {str(e)}\n")
 
     def get_payments_complement(self, filters):
         try:
@@ -438,7 +438,7 @@ class PaymentComplementRepository:
                     return random.randint(1, 1000)
                 
                 for paymentInvoice in foundPaymentInvoices:
-                    result = self._create_payment_supplement_internal(
+                    result = self.create_payment_supplement_internal(
                         payments=[
                             {
                                 "payment_id": paymentInvoice.payment_id,
