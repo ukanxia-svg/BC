@@ -75,7 +75,6 @@ def invoice_request_create(data, context):
                         zip, 
                         customer_name
                     )
-                print(existing_customer)
                 invoice_data_id = None
                 if not existing_customer:
                     #Si no existe el cliente, manda a crear un nuevo cliente
