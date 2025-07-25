@@ -1,3 +1,19 @@
+## 0.192.1 (2025-07-25)
+
+### Fix
+
+- uso de datagrid premium
+
+## 0.192.0 (2025-07-24)
+
+### Feat
+
+- enhance payment supplement creation and update logic for PPD invoice with context handling
+
+### Fix
+
+- rename internal methods without underscore
+
 ## 0.191.1 (2025-07-24)
 
 ### Fix
