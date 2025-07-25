@@ -1,3 +1,41 @@
+## 0.192.0 (2025-07-24)
+
+### Feat
+
+- enhance payment supplement creation and update logic for PPD invoice with context handling
+
+### Fix
+
+- rename internal methods without underscore
+
+## 0.191.1 (2025-07-24)
+
+### Fix
+
+- **Nuevos-campos-en-data-para-cliente-nuevo-estacionamiento**: Nuevos campos en data para cliente nuevo estacionamiento
+
+## 0.191.0 (2025-07-23)
+
+### Feat
+
+- version de notificacion test dev
+
+## 0.190.7 (2025-07-23)
+
+### Fix
+
+- **Implementacion-evento-nuevo-cliente-estacionamiento**: Implementacion evento nuevo cliente estacionamiento
+
+## 0.190.6 (2025-07-23)
+
+### Fix
+
+- nuevos requerimientos
+- quitar condicion en batch
+- agregar estado de pago a listado de bank_deposit
+- cambio de lugar de tabs
+- agregar toal a bank_deposit
+
 ## 0.190.5 (2025-07-22)
 
 ### Fix
