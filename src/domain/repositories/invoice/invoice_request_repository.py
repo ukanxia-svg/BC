@@ -4,7 +4,7 @@ from uuid_extensions import uuid7
 from uuid_extensions import uuid7
 from sqlmodel import update
 import pendulum
-from domain.utils.constants import TZ, ErrorCodesAddress
+from domain.utils.constants import TZ
 from domain.entities.invoice.invoice_request import InvoiceRequestCustomer, InvoiceRequest, InvoiceRequestDetail, InvoiceRequestRelation
 from domain.entities.catalogs.cat_countries import CatCountries
 from domain.entities.catalogs.cat_states import CatStates
@@ -227,57 +227,53 @@ class InvoiceRequestRepository:
 
         return invoice_request_id
 
-    def get_address_customer_ids(self, country: str, state: str, zip: str, city: str, municipality: str, neighborhood: str):
-        country_obj = self.session.exec(
-            select(CatCountries).where(CatCountries.short_name == country)
+    def get_address_from_zip(
+            self, 
+            zip_code: str, 
+            neighborhood: str = None
+        ):
+        zip_obj = self.session.exec(
+            select(CatZips).where(CatZips.zip_code == zip_code)
         ).first()
-        if not country_obj:
-            raise ValueError(f"{ErrorCodesAddress.COUNTRY_ERROR}: {country}")
-
-        state_obj = self.session.exec(
-            select(CatStates).where(
-                CatStates.cat_country_id == country_obj.cat_country_id,
-                CatStates.short_name == state
-            )
-        ).first()
-        if not state_obj:
-            raise ValueError(f"{ErrorCodesAddress.STATE_ERROR}: {state} en país {country}")
-
-        city_obj = self.session.exec(
-            select(CatCities).where(
-                CatCities.cat_state_id == state_obj.cat_state_id,
-                CatCities.short_name == city
-            )
-        ).first()
-        if not city_obj:
-            raise ValueError(f"{ErrorCodesAddress.CITY_ERROR}: {city} en estado {state}")
-
         municipality_obj = self.session.exec(
             select(CatMunicipalities).where(
-                CatMunicipalities.cat_city_id == city_obj.cat_city_id,
-                CatMunicipalities.short_name == municipality,
-            )
-        ).first()  
-        if not municipality_obj:
-            raise ValueError(f"{ErrorCodesAddress.MUNICIPALITY_ERROR}: {municipality} en ciudad {city}")
-        
-        zip_obj = self.session.exec(
-            select(CatZips).where(
-                CatZips.zip_code == zip,
-                CatZips.cat_municipality_id == municipality_obj.cat_municipality_id
+                CatMunicipalities.cat_municipality_id == zip_obj.cat_municipality_id
             )
         ).first()
-        if not zip_obj:
-            raise ValueError(f"{ErrorCodesAddress.ZIP_ERROR}: {zip} en municipio {municipality}")
-
-        neighborhood_obj = self.session.exec(
+        city_obj = self.session.exec(
+            select(CatCities).where(
+                CatCities.cat_city_id == municipality_obj.cat_city_id
+            )
+        ).first()
+        state_obj = self.session.exec(
+            select(CatStates).where(
+                CatStates.cat_state_id == city_obj.cat_state_id
+            )
+        ).first()
+        country_obj = self.session.exec(
+            select(CatCountries).where(
+                CatCountries.cat_country_id == state_obj.cat_country_id
+            )
+        ).first()
+        neighborhoods = self.session.exec(
             select(CatNeighborhoods).where(
-                CatNeighborhoods.cat_zip_id == zip_obj.cat_zip_id,
-                CatNeighborhoods.short_name == neighborhood
+                CatNeighborhoods.cat_zip_id == zip_obj.cat_zip_id
             )
-        ).first()
-        if not neighborhood_obj:
-            raise ValueError(f"Colonia no encontrada: {neighborhood} en ZIP {zip}")
+        ).all()
+
+        selected_neighborhood = None
+        if neighborhood:
+            for neighborhood_unique in neighborhoods:
+                if neighborhood_unique.short_name.strip().lower() == neighborhood.strip().lower():
+                    selected_neighborhood = neighborhood_unique
+                    break
+            if not selected_neighborhood:
+                selected_neighborhood = neighborhoods[0] if neighborhoods else None
+        else:
+            selected_neighborhood = neighborhoods[0] if neighborhoods else None
+
+        if not selected_neighborhood:
+            raise ValueError(f"Colonia no encontrada para ZIP {zip_code}")
 
         return {
             "country": {
@@ -306,8 +302,10 @@ class InvoiceRequestRepository:
                 "code": zip_obj.zip_code
             },
             "neighborhood": {
-                "id": neighborhood_obj.cat_neighborhood_id,
-                "name": neighborhood_obj.name,
-                "short_name": neighborhood_obj.short_name
-            },
+                "id": selected_neighborhood.cat_neighborhood_id,
+                "name": selected_neighborhood.name,
+                "short_name": selected_neighborhood.short_name
+            }
         }
+
+
