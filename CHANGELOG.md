@@ -1,3 +1,9 @@
+## 0.192.2 (2025-07-25)
+
+### Fix
+
+- **CU-86dxbm9qg_PagosBatch-PaymentExist@SAMP**: Cambia la validación para pagis existentes
+
 ## 0.192.1 (2025-07-25)
 
 ### Fix
