@@ -1,3 +1,11 @@
+## 0.192.3 (2025-07-25)
+
+### Fix
+
+- **Envio-de-request_id-a-billing-int,-variables-nuevo-cliente-estacionamiento**: Envio de request_id a billing int, variables nuevo cliente estacionamiento
+- **Envio-de-request_id-a-billing-int,-variables-nuevo-cliente-estacionamiento**: Envio de request_id a billing int, variables nuevo cliente estacionamiento
+- **Campos-requerdos-para-alta-de-cliente-estacionamiento**: Campos requerdos para alta de cliente estacionamiento
+
 ## 0.192.2 (2025-07-25)
 
 ### Fix
