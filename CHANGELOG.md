@@ -1,3 +1,9 @@
+## 0.192.4 (2025-07-26)
+
+### Fix
+
+- **Cambio-de-verificacion-en-repositorio-electronic-postmark**: Cambio de verificacion en repositorio electronic postmark
+
 ## 0.192.3 (2025-07-25)
 
 ### Fix
