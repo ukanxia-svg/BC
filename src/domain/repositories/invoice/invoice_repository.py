@@ -1056,6 +1056,7 @@ class  InvoiceRepository(BaseRepository):
                 Invoices.cat_invoice_outer_id_id,
                 Invoices.type_retained,
                 Invoices.amount_retained,
+                Contract.short_name.label("contrato"),
                 Customers.short_name,
                 CatMonedaSat.short_name.label("cat_moneda_sat_name"),
                 CatTaxesIva.tax_number.label("iva_number"),
@@ -1076,6 +1077,8 @@ class  InvoiceRepository(BaseRepository):
                 Invoices.invoice_id == ElectronicPostmark.cfdi_id, 
                 isouter=True
             )
+            .outerjoin(ContractsInvoice, Invoices.invoice_id == ContractsInvoice.invoice_id)
+            .outerjoin(Contract, ContractsInvoice.contract_id == Contract.contract_id)
             .where(
                 ElectronicPostmark.operation_type == "ALTA",
                 ElectronicPostmark.uuid_postmark != None,
@@ -1094,7 +1097,6 @@ class  InvoiceRepository(BaseRepository):
         if filter.date_init:
             date_init = datetime.strptime(filter.date_init, "%d/%m/%Y")
             query = query.where(Invoices.date_invoice >= date_init)
-
         if filter.date_end:
             date_end = datetime.strptime(filter.date_end, "%d/%m/%Y") 
             query = query.where(Invoices.date_invoice <= date_end)
@@ -1104,6 +1106,8 @@ class  InvoiceRepository(BaseRepository):
             query = query.where(Invoices.customer_id == filter.customer_id)
         if filter.customer_integration_id:
             query = query.where(InvoiceFixData.customer_integration_id == filter.customer_integration_id)
+        if filter.subsidiary_id is not None:
+            query = query.where(Invoices.subsidiary_id == filter.subsidiary_id)
         
         per_page = int(filter.page_size) if filter.page_size > 0 else 40
         page = int(filter.page) if filter.page > 0 else 1
@@ -1616,6 +1620,16 @@ class  InvoiceRepository(BaseRepository):
             results.append(data)
 
         return results
+    
+    
+    def get_invoice_types(self, invoice_id: str):
+        query = (
+            select(CatInvoicingTypes.name)
+            .join(InvoiceClassification, InvoiceClassification.cat_invoice_type_id == CatInvoicingTypes.cat_invoice_type_id)
+            .where(InvoiceClassification.invoice_id == invoice_id)
+        )
+        result = self.session.exec(query)
+        return result.all()
         
 
 

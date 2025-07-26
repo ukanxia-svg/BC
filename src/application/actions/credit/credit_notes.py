@@ -18,6 +18,7 @@ from domain.entities.catalogs.cat_taxes import CatTaxes
 from domain.entities.catalogs.cat_tiporelacion_sat import CatTiporelacionSat
 from domain.entities.companies.company import Company
 from domain.entities.invoice.electronic_postmark import ElectronicPostmark
+from domain.entities.invoice.flat_fee import FlatFeeInvoices, FlatFees
 from domain.entities.invoice.general_public import GeneralPublic
 from domain.entities.invoice.invoices import Invoices
 from domain.entities.multi_pac.xml_set_credit_notes import (
@@ -46,7 +47,7 @@ from domain.utils.get_zip_code import get_zipcode
 from domain.utils.replace_to_str import replace_none, replace_to_str
 from domain.utils.response_message import OkMessage
 from domain.utils.rounder import round_up, round_up_totals, safe_decimal, to_decimal_with_two_places
-from domain.utils.status_enums import DocumentTypes, Facturas, Generico, NotasDeCredito, Taxes
+from domain.utils.status_enums import CatInvoiceTypes, DocumentTypes, Facturas, FlatFee, Generico, NotasDeCredito, Taxes
 from infrastructure.session_manager import SessionManager
 from application.actions.custom_action import register_action
 from domain.entities.filter import FilterBillingCreditNotes, FilterCreditNotes
@@ -207,6 +208,13 @@ def create_credit_note(data, context):
                                     )
                                     invoice_id = invoice_data.get("invoice_id")
                                     selected_invoice = session_manager.session.get(Invoices, invoice_id)
+                                    credit_notes_invoice = credit_note_invoice_repository.invoice_be_paid_only_with_credit_notes(invoice_id)
+                                    stmt = select(FlatFeeInvoices).where(FlatFeeInvoices.invoice_id == invoice_id)
+                                    flat_fee_invoice_relation = session_manager.session.exec(stmt).first()
+                                    flat_fee_data = session_manager.session.get(FlatFees, flat_fee_invoice_relation.flat_fee_id)
+                                    invoiceRepository = InvoiceRepository(Invoices, session_manager.session)
+                                    invoice_type = invoiceRepository.get_invoice_types(invoice_id)
+                                    type_invoice = invoice_type[0] if invoice_type else None
                                     
                                     if selected_invoice:
                                         invoice_balance = InvoiceBalanceRepository(
@@ -228,8 +236,22 @@ def create_credit_note(data, context):
 
                                         if balance <= 0:
                                             selected_invoice.object_status_id = Facturas.PAGADA.value
+                                            if selected_invoice.subtotal == credit_notes_invoice:
+                                                flat_fee_invoice_relation.object_status_id = Generico.INACTIVO.value
+                                                flat_fee_data.object_status_id = FlatFee.ACTIVO.value
+                                            
+                                            if type_invoice == CatInvoiceTypes.OTROS_INGRESOS.value:
+                                                print(type_invoice)
+                                                
                                         elif balance == subtotal_related:
                                             selected_invoice.object_status_id = Facturas.PAGADA.value
+                                            if selected_invoice.subtotal == credit_notes_invoice:
+                                                flat_fee_invoice_relation.object_status_id = Generico.INACTIVO.value
+                                                flat_fee_data.object_status_id = FlatFee.ACTIVO.value
+                                            
+                                            if type_invoice == CatInvoiceTypes.OTROS_INGRESOS.value:
+                                                print(type_invoice)
+                                                
                                         elif balance == total_related:
                                             selected_invoice.object_status_id = Facturas.PENDIENTE_DE_PAGO.value
                                         elif total_related < total:

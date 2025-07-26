@@ -752,3 +752,15 @@ class CreditNoteInvoiceRepository:
             )
 
         return total_related
+    
+    def invoice_be_paid_only_with_credit_notes(self, invoice_id: str):
+        query = (
+            select(func.coalesce(func.sum(CreditNoteInvoice.subtotal_related), 0))
+            .join(CreditNote, CreditNoteInvoice.credit_note_id == CreditNote.credit_note_id)
+            .where(CreditNoteInvoice.invoice_id == invoice_id)
+        )
+
+        result = self.session_manager.session.execute(query)
+        total_nc_related = result.scalar()  
+
+        return Decimal(total_nc_related)
