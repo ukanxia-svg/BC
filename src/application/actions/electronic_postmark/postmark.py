@@ -9,7 +9,6 @@ from domain.utils.constants import CatDocumentTypes, ErrorCode, OperationType
 from domain.utils.data_sanitization_utils import deep_type_to_string
 from infrastructure.session_manager import SessionManager
 from domain.entities.invoice.electronic_postmark import ElectronicPostmark
-from domain.repositories.invoice.invoice_request_repository import InvoiceRequestRepository
 from result import Ok, Err
 import os
 
@@ -86,11 +85,10 @@ def data_for_event_domain(data, session_manager):
         if electronic_postmark_id != None and electronic_postmark_id != '' and uuid_postmark != None and uuid_postmark != '':
             
             electronic_postmark_repository = ElectronicPostmarkRepository(session_manager)
-            invoice_repository = InvoiceRequestRepository(session_manager)
             formatted_folio, error = electronic_postmark_repository.get_postmarked_document(electronic_postmark_id)
-            invoice_data = invoice_repository.verify_invoice_id(cfdi_id)
-            if invoice_data:
-                request_input = invoice_data.request_id
+            logger.info(f"antes de invoice_data")
+            invoice_data = electronic_postmark_repository.verify_invoice_id(cfdi_id)
+            logger.info(f"invoice_data: {invoice_data}")
 
             if error is None or error == '' or uuid_postmark is None or uuid_postmark == '':
                 logger.info(f"postmarked:{data}")
@@ -113,7 +111,7 @@ def data_for_event_domain(data, session_manager):
                         operation_type = data.get("operation_type"),
                         formatted_folio = formatted_folio['formatted_folio'],
                         object_status_id = object_status_id,
-                        request_input_id = request_input if request_input else None
+                        request_input_id = invoice_data if invoice_data else None
                 )
                 logger.info(f"Event name: billing-collect.postmarked.out -response :{data_to_send.model_dump()}")
 

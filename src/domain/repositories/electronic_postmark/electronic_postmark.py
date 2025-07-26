@@ -30,6 +30,7 @@ from domain.repositories.invoice.invoice_repository import (
 from domain.entities.customers.shared_customers import SharedCustomers
 from domain.utils.constants import Subsidiaries
 from domain.repositories.payment_supplement.payment_supplement import PaymentComplementRepository
+from domain.entities.invoice.invoice_request import InvoiceRequest
 
 logger = logging.getLogger(__name__)
 class ElectronicPostmarkRepository:
@@ -42,6 +43,14 @@ class ElectronicPostmarkRepository:
     
     def __init__(self, session_manager) -> None:
         self.session_manager = session_manager
+
+
+    def verify_invoice_id(self, cfdi_id):
+        invoice_query = self.session.exec(
+            select(InvoiceRequest).where(InvoiceRequest.invoice_id == cfdi_id)
+        ).first()
+        request_id = str(invoice_query.request_id)
+        return request_id
     
     def electronic_postmark_update(self, data: ElectronicPostmark, folio, user, status_container):
         logger.info(f"Updating electronic postmark with data: {deep_type_to_string(data)}")

@@ -262,7 +262,7 @@ def build_regrouped_data_from_db(
                 "medida":detail.medida or "",
                 "concept": detail.concept or "",
                 "cost_center": detail.cost_center or "",
-                "ieps_amount": detail.ieps_tax_number or "",
+                "ieps_amount": detail.ieps_tax_number or "0",
                 "ieps_cat_taxes_id": ieps_data["cat_tax_id"] if ieps_data else "",
                 "iva_amount_withheld": "0",
                 "withheld_iva_cat_taxes_id": withheld_data["cat_tax_id"] if withheld_data else "",

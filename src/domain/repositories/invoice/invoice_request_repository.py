@@ -22,12 +22,6 @@ class InvoiceRequestRepository:
         ).first()
         return customer_query
 
-    def verify_invoice_id(self, invoice_id):
-        invoice_query = self.session.exec(
-            select(InvoiceRequest).where(InvoiceRequest.invoice_id == invoice_id)
-        ).first()
-        return invoice_query
-
     def update_invoice_request_with_customer(self, invoice_request_id, customer: dict):
         now = pendulum.now(TZ)
         customer_record = self.session.exec(
@@ -161,7 +155,7 @@ class InvoiceRequestRepository:
                 medida=detail.get("medida"),
                 concept=detail.get("concept"),
                 cost_center_id=detail.get("cost_center"),
-                ieps_tax_number=detail.get("ieps_tax_number",""),
+                ieps_tax_number=detail.get("ieps_tax_number","0"),
                 cuenta_predial_numero=detail.get("cuenta_predial_numero",""),
                 ct_rfc=detail.get("ct_rfc",""),
                 ct_name=detail.get("ct_name", ""),
