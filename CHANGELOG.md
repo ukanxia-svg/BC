@@ -1,3 +1,9 @@
+## 0.192.5 (2025-07-26)
+
+### Fix
+
+- **Nueva-variable-cat_inventory-nuevo-cliente**: Nueva variable cat_inventory nuevo cliente
+
 ## 0.192.4 (2025-07-26)
 
 ### Fix
