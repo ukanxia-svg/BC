@@ -409,6 +409,7 @@ def data_client_new(
     customer_industry = varibles["cat_industry_id"].get("id", "")
     customer_account_group = varibles["account_group_sap_id"].get("id", "")
     customer_associated_account = varibles["associated_account"].get("id", "")
+    customer_inventory = varibles["cat_inventory_type_id"].get("id", "")
 
     customer_id = str(uuid7())
     customer_name_id = str(uuid7())
@@ -421,15 +422,15 @@ def data_client_new(
         "long_name": customer_name,
         "rfc": rfc,
         "zip_code": zip,
-        "cat_customer_type_id": customer_type, #
+        "cat_customer_type_id": customer_type,
         "cat_region_id": str(address_data["country"]["cat_region_id"]),
         "cat_country_id": str(address_data["country"]["id"]),
         "cat_state_id": str(address_data["state"]["id"]),
         "subsidiary_id": Subsidiaries.NACIONAL.value,
         "cat_language_id": "", 
-        "cat_customer_category_id": customer_categoty, #
-        "cat_inventory_type_id": "",
-        "cat_customer_classification_id": customer_classification, #
+        "cat_customer_category_id": customer_categoty,
+        "cat_inventory_type_id": customer_inventory,
+        "cat_customer_classification_id": customer_classification,
         "customer_email_1": context["email"],
         "customer_email_2": "",
         "customer_phone_1": "",
@@ -461,9 +462,9 @@ def data_client_new(
     customer_accounts = {
         "customer_account_id": str(uuid7()),
         "customer_id": customer_id,
-        "account_group_sap_id": customer_account_group, #
+        "account_group_sap_id": customer_account_group,
         "account_sap": "0",
-        "associated_account": customer_associated_account, #
+        "associated_account": customer_associated_account,
         "account_sap_final":"",
         "object_status_id":""
     }
