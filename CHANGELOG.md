@@ -1,3 +1,9 @@
+## 0.192.6 (2025-07-27)
+
+### Fix
+
+- **Implementacion-customer_id-en-context-estacionamiento**: Implementacion customer_id en context estacionamiento
+
 ## 0.192.5 (2025-07-26)
 
 ### Fix
