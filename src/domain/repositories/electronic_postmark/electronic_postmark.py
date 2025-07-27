@@ -46,7 +46,7 @@ class ElectronicPostmarkRepository:
 
 
     def verify_invoice_id(self, cfdi_id):
-        invoice_query = self.session.exec(
+        invoice_query = self.session_manager.exec(
             select(InvoiceRequest).where(InvoiceRequest.invoice_id == cfdi_id)
         ).first()
         request_id = str(invoice_query.request_id)

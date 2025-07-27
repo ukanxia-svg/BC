@@ -46,6 +46,7 @@ def invoice_request_create(data, context):
         contract_repository = ContractRepository(session_manager=session_manager)
         company_repository = CompanyRepository(model=None, session=session_manager)
         cat_tax_repository = CatTaxesRepository(model=None, session=session_manager)
+
     
         for request in data.get("invoice_request", []):
             for invoice in request.get("invoice", []):
@@ -146,9 +147,12 @@ def invoice_request_update(data, context):
         contract_repository = ContractRepository(session_manager=session_manager)
         company_repository = CompanyRepository(model=None, session=session_manager)
         cat_tax_repository = CatTaxesRepository(model=None, session=session_manager)
-        
-        logger.info(f"Data recibida de negociation.created: {data}")
-        customer_data = invoice_repo.verify_customer_id(data.get("customer_id"))
+
+        customer_id = context.get("customer_id")
+        if not customer_id:
+            logger.info(f"No se guardo correctamente el customer_id en el context")
+        logger.info(f"Data recibida de negociation.created: {customer_id}")
+        customer_data = invoice_repo.verify_customer_id(customer_id)
         invoice_data_id = customer_data.invoice_request_id
         rfc = customer_data.rfc
         zip = customer_data.zip
