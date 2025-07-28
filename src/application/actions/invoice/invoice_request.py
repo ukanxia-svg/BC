@@ -25,7 +25,6 @@ from domain.repositories.companies.company import CompanyRepository
 from domain.entities.filter import FilterContract, FilterInvoicesBatch
 from domain.entities.catalogs.cat_payment_invoice import CatPaymentInvoice
 from domain.utils.batch_billing.build_invoice.normalize_builder_invoice import normalize_invoice_request_input
-from application.actions.electronic_postmark.postmark import data_for_event_domain
 from domain.utils.flags import handle_variables
 from result import Err, Ok
 import logging
@@ -45,8 +44,6 @@ def invoice_request_create(data, context):
         
         for request in data.get("invoice_request", []):
             for invoice in request.get("invoice", []):
-
-                logger.error(f"data: {str(invoice)}") 
                 customer_info = invoice.get("customer", [{}])[0]
 
                 rfc = customer_info.get("rfc", "").upper()
@@ -144,7 +141,6 @@ def invoice_request_create(data, context):
                                 mongo_repo.save_json_into_mongo(data_type="json", data=enriched_invoice["data"])
         return Ok(OkMessage.SUCCESSFUL_OPERATION.value)
 
-@register_action("billing-collect.invoice-request.update.in")
 def invoice_request_update(data):
     with SessionManager() as session_manager:
         customer_repo = CustomerRepository(session_manager=session_manager)

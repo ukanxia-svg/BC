@@ -5,7 +5,7 @@ from application.events_manager import DOMAIN_EVENTS
 from domain.entities.electronic_postmark.electronic_postmark_entities import ElectronicDocumentPostmarked
 from domain.repositories.Contract.contract import ContractRepository
 from domain.repositories.electronic_postmark.electronic_postmark import ElectronicPostmarkRepository
-from domain.utils.constants import CatDocumentTypes, ErrorCode, OperationType, SCHEMA_BILLING
+from domain.utils.constants import CatDocumentTypes, ErrorCode, OperationType
 from domain.utils.data_sanitization_utils import deep_type_to_string
 from infrastructure.session_manager import SessionManager
 from domain.entities.invoice.electronic_postmark import ElectronicPostmark
@@ -68,7 +68,7 @@ def update_electronic_postmark(data, context):
                                                     }
                                                 )
 
-                return data_for_event_domain(data, session_manager)
+                return data_for_event_domain(data)
             
             else:
                 return Err(ErrorCode.MISSING_ARGUMENTS.value)
@@ -77,55 +77,53 @@ def update_electronic_postmark(data, context):
         return Err(ErrorCode.INTERNAL_ERROR.value)
         
     
-def data_for_event_domain(data, session_manager):
+def data_for_event_domain(data):
     try:
         electronic_postmark_id = data.get("electronic_postmark_id") if data.get("electronic_postmark_id") else None
         uuid_postmark = data.get("uuid_postmark") if data.get("uuid_postmark") else None
         cfdi_id = data.get("cfdi_id") if data.get("cfdi_id") else None
 
-        if electronic_postmark_id != None and electronic_postmark_id != '' and uuid_postmark != None and uuid_postmark != '':
-            
-            electronic_postmark_repository = ElectronicPostmarkRepository(session_manager)
-            formatted_folio, error = electronic_postmark_repository.get_postmarked_document(electronic_postmark_id)
+        with SessionManager() as session_manager:
+            invoice_repo = InvoiceRequestRepository(session=session_manager.session)
             logger.info(f"antes de invoice_data")
-            invoice_data = None
-            with SessionManager() as session_manager:
-                invoice_repo = InvoiceRequestRepository(session=session_manager.session)
-                invoice_data = invoice_repo.verify_invoice_id(cfdi_id)
-                logger.info(f"invoice_data: {invoice_data}")
+            invoice_data = invoice_repo.verify_invoice_id(cfdi_id)
+            logger.info(f"invoice_data: {invoice_data}")
 
-            if error is None or error == '' or uuid_postmark is None or uuid_postmark == '':
-                logger.info(f"postmarked:{data}")
-                if electronic_postmark_id:
-                    object_status_id = data.get("object_status_id", "")              
+            if electronic_postmark_id != None and electronic_postmark_id != '' and uuid_postmark != None and uuid_postmark != '':           
+                electronic_postmark_repository = ElectronicPostmarkRepository(session_manager)
+                formatted_folio, error = electronic_postmark_repository.get_postmarked_document(electronic_postmark_id)
 
-                    data_to_send = ElectronicDocumentPostmarked(
-                        electronic_postmark_id = data.get("electronic_postmark_id"),
-                        document_name = data.get("document_name"),
-                        folio = data.get("folio"),
-                        serie = data.get("serie"),
-                        document_type = data.get("serie"),
-                        send_date = data.get("send_date"),
-                        last_answer_date = data.get("last_answer_date"),
-                        cfdi_id = data.get("cfdi_id"),
-                        cat_document_type_id = data.get("cat_document_type_id"),
-                        uuid_postmark = data.get("uuid_postmark"),
-                        tracking_folio = data.get("tracking_folio"),
-                        country = data.get("country"),
-                        operation_type = data.get("operation_type"),
-                        formatted_folio = formatted_folio['formatted_folio'],
-                        object_status_id = object_status_id,
-                        request_input_id = invoice_data if invoice_data else None
-                )
-                logger.info(f"Event name: billing-collect.postmarked.out -response :{data_to_send.model_dump()}")
+                if error is None or error == '' or uuid_postmark is None or uuid_postmark == '':
+                    logger.info(f"postmarked:{data}")
+                    if electronic_postmark_id:
+                        object_status_id = data.get("object_status_id", "")              
 
-                DOMAIN_EVENTS["ds-multipac.electronic-document.answer.out"][0]["data"] = (deep_type_to_string(data_to_send.model_dump()))
-                return Ok("Postmark updated successfully")
+                        data_to_send = ElectronicDocumentPostmarked(
+                            electronic_postmark_id = data.get("electronic_postmark_id"),
+                            document_name = data.get("document_name"),
+                            folio = data.get("folio"),
+                            serie = data.get("serie"),
+                            document_type = data.get("serie"),
+                            send_date = data.get("send_date"),
+                            last_answer_date = data.get("last_answer_date"),
+                            cfdi_id = data.get("cfdi_id"),
+                            cat_document_type_id = data.get("cat_document_type_id"),
+                            uuid_postmark = data.get("uuid_postmark"),
+                            tracking_folio = data.get("tracking_folio"),
+                            country = data.get("country"),
+                            operation_type = data.get("operation_type"),
+                            formatted_folio = formatted_folio['formatted_folio'],
+                            object_status_id = object_status_id,
+                            request_input_id = invoice_data if invoice_data else None
+                    )
+                    logger.info(f"Event name: billing-collect.postmarked.out -response :{data_to_send.model_dump()}")
+
+                    DOMAIN_EVENTS["ds-multipac.electronic-document.answer.out"][0]["data"] = (deep_type_to_string(data_to_send.model_dump()))
+                    return Ok("Postmark updated successfully")
+                else:
+                    raise Exception(f"{ErrorCode.ERROR_MESSAGE_POSTMARK_STAMPED.value}")
             else:
                 raise Exception(f"{ErrorCode.ERROR_MESSAGE_POSTMARK_STAMPED.value}")
-        else:
-            raise Exception(f"{ErrorCode.ERROR_MESSAGE_POSTMARK_STAMPED.value}")
-    
     except Exception as e:
         logger.error(f"Event name: billing-collect.postmarked.out -error :{str(e)}")
         return Err(f"{ErrorCode.UNEXPECTED_ERROR.value}: {str(e)}")
