@@ -1,3 +1,9 @@
+## 0.192.7 (2025-07-28)
+
+### Fix
+
+- **Cambio-en-sincronizacion-con-integracion-y-update-estacionamiento**: Cambio en sincronizacion con integracion y update estacionamiento
+
 ## 0.192.6 (2025-07-27)
 
 ### Fix
