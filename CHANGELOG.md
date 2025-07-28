@@ -1,3 +1,124 @@
+## 0.192.8 (2025-07-28)
+
+### Fix
+
+- **Cambio-en-campo-Outdoor-ya-no-es-requerido-para-alta-de-cliente**: Cambio en campo Outdoor ya no es requerido para alta de cliente
+- **Nuevo-campo-modelo-Electronic-posmark**: Nuevo campo modelo Electronic posmark
+
+## 0.192.7 (2025-07-28)
+
+### Fix
+
+- **Cambio-en-sincronizacion-con-integracion-y-update-estacionamiento**: Cambio en sincronizacion con integracion y update estacionamiento
+
+## 0.192.6 (2025-07-27)
+
+### Fix
+
+- **Implementacion-customer_id-en-context-estacionamiento**: Implementacion customer_id en context estacionamiento
+
+## 0.192.5 (2025-07-26)
+
+### Fix
+
+- **Nueva-variable-cat_inventory-nuevo-cliente**: Nueva variable cat_inventory nuevo cliente
+
+## 0.192.4 (2025-07-26)
+
+### Fix
+
+- **Cambio-de-verificacion-en-repositorio-electronic-postmark**: Cambio de verificacion en repositorio electronic postmark
+
+## 0.192.3 (2025-07-25)
+
+### Fix
+
+- **Envio-de-request_id-a-billing-int,-variables-nuevo-cliente-estacionamiento**: Envio de request_id a billing int, variables nuevo cliente estacionamiento
+- **Envio-de-request_id-a-billing-int,-variables-nuevo-cliente-estacionamiento**: Envio de request_id a billing int, variables nuevo cliente estacionamiento
+- **Campos-requerdos-para-alta-de-cliente-estacionamiento**: Campos requerdos para alta de cliente estacionamiento
+
+## 0.192.2 (2025-07-25)
+
+### Fix
+
+- **CU-86dxbm9qg_PagosBatch-PaymentExist@SAMP**: Cambia la validación para pagis existentes
+
+## 0.192.1 (2025-07-25)
+
+### Fix
+
+- uso de datagrid premium
+
+## 0.192.0 (2025-07-24)
+
+### Feat
+
+- enhance payment supplement creation and update logic for PPD invoice with context handling
+
+### Fix
+
+- rename internal methods without underscore
+
+## 0.191.1 (2025-07-24)
+
+### Fix
+
+- **Nuevos-campos-en-data-para-cliente-nuevo-estacionamiento**: Nuevos campos en data para cliente nuevo estacionamiento
+
+## 0.191.0 (2025-07-23)
+
+### Feat
+
+- version de notificacion test dev
+
+## 0.190.7 (2025-07-23)
+
+### Fix
+
+- **Implementacion-evento-nuevo-cliente-estacionamiento**: Implementacion evento nuevo cliente estacionamiento
+
+## 0.190.6 (2025-07-23)
+
+### Fix
+
+- nuevos requerimientos
+- quitar condicion en batch
+- agregar estado de pago a listado de bank_deposit
+- cambio de lugar de tabs
+- agregar toal a bank_deposit
+
+## 0.190.5 (2025-07-22)
+
+### Fix
+
+- **Cambio-customer_action-funcion-estacionamiento**: Cambio customer_action funcion estacionamiento
+
+## 0.190.4 (2025-07-22)
+
+### Fix
+
+- **Cambio-de-evento-invoice_request**: Cambio de evento Invoice_request
+- **Cambio-update_invoice-y-flag-en-bach-para-nuevo-flujo**: Cambio update_invoice y flag en bach para nuevo flujo
+
+## 0.190.3 (2025-07-22)
+
+### Fix
+
+- **Implementa-campo-de-industry_id-"sin-industria"-cliente-nuevo-estacionamiento**: Implementa campo de industry_id "sin industria" para cliente nuevo estacionamiento
+
+## 0.190.2 (2025-07-22)
+
+### Fix
+
+- **Nueva-Flag-flujo-nuevo-batch,-notas,-facturas-front**: Nueva Flag flujo nuevo batch, notas, facturas front y cambios en estructura cliente nuevo
+
+## 0.190.1 (2025-07-21)
+
+### Fix
+
+- **Logger-data-nuevo-cliente-estacionamiento**: Logger data nuevo cliente estacionamiento
+- **Cambio-estructura-data-nuevo-ciente-estacionamiento**: cambio estructura nuevo evento estacionamiento y cambios en cfdi relacionados
+
 ## 0.190.0 (2025-07-19)
 
 ### Feat

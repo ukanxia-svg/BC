@@ -44,7 +44,7 @@ def update_invoices_ppd(data, context):
         with SessionManager() as session_manager:
             repository = PaymentComplementRepository(session_manager)
             invoice_ids = data.get("invoice_ids", [])
-            result = repository.update_invoices_ppd(invoice_ids)
+            result = repository.update_invoices_ppd(invoice_ids, context)
             return Ok(result)
     except Exception as e:
         logger.error(
@@ -135,7 +135,7 @@ def get_supplements_for_cancelation_with_substitution(data, context):
         return {"error": str(e)}
 
 @register_action("billing-collect.create-payment-supplement.create.in")
-def create_payment_supplement(data, context):
+def create_payment_supplement(data, context, dont_create_supplement_group=False):
     try:
         with SessionManager() as session_manager:
             logger.info(f"REP: Creating payment supplement")
@@ -159,34 +159,38 @@ def create_payment_supplement(data, context):
             for payment in payments:
                 if payment.get("invoices_ids", None) is None:
                     return Ok({"error": "Invoices ids not provided at one or more payments"})
-            result = repository.create_payment_supplement(payments, customer_id, subsidiary_id, company_id, context)
+            result = repository.create_payment_supplement(payments, customer_id, subsidiary_id, company_id, context, dont_create_supplement_group=dont_create_supplement_group)
             if result.get("error") is not None:
                 raise Exception(result["error"])
             dont_send_to_multipac = result.pop("dont_send_to_multipac", False)
             payment_supplement_id = result.get("payment_supplement", {}).get("payment_supplement_id", None)
-            if context["event"] == "billing-collect.create-payment-supplement.create.in" and not dont_send_to_multipac:
-                logger.info("REP: Sending payment supplement info to multipac")
-                DOMAIN_EVENTS[context["event"]][0]["data"] = result
-                repository.update_payment_supplement_to_pending(payment_supplement_id)
-            else:
-                domain_events_includes_payment_supplement_event = False
-                index_of_event = -1
-                for i, event in enumerate(DOMAIN_EVENTS[context["event"]]):
-                    if event["event"] == "billing-collect.create-payment-supplement.created.out":
-                        domain_events_includes_payment_supplement_event = True
-                        index_of_event = i
-                        break
-                if domain_events_includes_payment_supplement_event:
+            payment_supplement_group = result.get("payment_supplement_group", None)
+            if not payment_supplement_group:
+                logger.warning("REP: Payment supplement group not created, will not be sent to multipac")
+            if not dont_send_to_multipac and payment_supplement_group is not None:
+                if context["event"] == "billing-collect.create-payment-supplement.create.in":
                     logger.info("REP: Sending payment supplement info to multipac")
-                    DOMAIN_EVENTS[context["event"]][index_of_event]["data"] = result
+                    DOMAIN_EVENTS[context["event"]][0]["data"] = result
                     repository.update_payment_supplement_to_pending(payment_supplement_id)
                 else:
-                    logger.info("REP: Sending payment supplement info to multipac")
-                    DOMAIN_EVENTS[context["event"]].append(
-                        {"event": "billing-collect.create-payment-supplement.created.out", "data": result}
-                    )
-                    repository.update_payment_supplement_to_pending(payment_supplement_id)
-            if dont_send_to_multipac:
+                    domain_events_includes_payment_supplement_event = False
+                    index_of_event = -1
+                    for i, event in enumerate(DOMAIN_EVENTS[context["event"]]):
+                        if event["event"] == "billing-collect.create-payment-supplement.created.out":
+                            domain_events_includes_payment_supplement_event = True
+                            index_of_event = i
+                            break
+                    if domain_events_includes_payment_supplement_event:
+                        logger.info("REP: Sending payment supplement info to multipac")
+                        DOMAIN_EVENTS[context["event"]][index_of_event]["data"] = result
+                        repository.update_payment_supplement_to_pending(payment_supplement_id)
+                    else:
+                        logger.info("REP: Sending payment supplement info to multipac")
+                        DOMAIN_EVENTS[context["event"]].append(
+                            {"event": "billing-collect.create-payment-supplement.created.out", "data": result}
+                        )
+                        repository.update_payment_supplement_to_pending(payment_supplement_id)
+            if dont_send_to_multipac or not payment_supplement_group:
                 logger.info(f"REP: Payment Supplement with id {payment_supplement_id} will not be sent to multipac")
             else:
                 logger.info(f"REP: Payment Supplement with id {payment_supplement_id} has been sent to multipac")

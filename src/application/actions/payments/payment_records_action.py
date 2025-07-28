@@ -4,10 +4,14 @@ from decimal import Decimal
 from datetime import datetime
 from result import Err, Ok
 from uuid_extensions import uuid7
+from sqlmodel import select
+import traceback
+import json
+
 
 from application.actions.custom_action import register_action
 from application.events_manager import DOMAIN_EVENTS
-from application.actions.notifications.notificactions import build_notification_payload
+from application.actions.payments.payment_record_notifications import generate_payment_record_notification, get_notification_payment_record 
 from domain.entities.catalogs.cat_formapago_sat import CatFormaPagoSat
 from domain.entities.catalogs.cat_moneda_sat import CatMonedaSat
 from domain.entities.catalogs.cat_taxes import CatTaxes
@@ -26,25 +30,42 @@ from domain.entities.notification.notification_configurations import Notificatio
 
 from domain.utils.constants import TZ
 from domain.utils.payload import make_payload_serializable
+from domain.utils.replace_to_str import replace_to_str
 from infrastructure.session_manager import SessionManager
 
 logger = logging.getLogger(__name__)
+
 
 @register_action("billing-collect.payment-record.create.in")
 def create_payment_record_action(data, context):
     logger.info("Creating payment record %s", context["request_id"])
     payload = _build_payload(data, parse_date=False)
-    
+
     try:
-        with SessionManager() as session_manager:                        
+        with SessionManager() as session_manager:
             payment_repository = PaymentRecordRepository(session_manager)
             payment_repository.create(payload)
 
             serializable_payload = make_payload_serializable(payload)
             domain_events = DOMAIN_EVENTS[context["event"]][0]["data"] = serializable_payload
 
-            notification_payload = build_notification_payload(session_manager, context)
-            DOMAIN_EVENTS[context["event"]][1]["data"] = {"notification_data": notification_payload}
+            try:
+                logger.info("Entrando a bloque de notificación para payment record...")  
+                notifications = get_notification_payment_record(session_manager.session)
+                if not notifications:
+                    logger.warning("No hay notificaciones configuradas para payment record.")
+                else:
+                    for item_notification in notifications:
+                        if item_notification.get("name") == "application_payment_successfull":
+                            generate_payment_record_notification(
+                                serializable_payload,
+                                item_notification,
+                                session_manager.session,
+                                context["event"],
+                            )
+                            logger.info("Notificación de payment record enviada correctamente.")
+            except Exception as notify_error:
+                logger.error(f"Error generando notificación para payment_record: {notify_error}")
 
         return Ok({
             "message": "Payment record created successfully",
@@ -54,6 +75,7 @@ def create_payment_record_action(data, context):
     except Exception as e:
         logger.error(f"Error creating payment_record : {e}")
         return Err(f"Error creating payment_record in external db: {str(e)}")
+
 
     
 
@@ -210,3 +232,5 @@ def payment_record_created_action(data, context):
     except Exception as e:
         logger.error(f"Error creating payment_record in external db: {e}")
         return Err(f"Error creating payment_record in external db: {str(e)}")
+
+
