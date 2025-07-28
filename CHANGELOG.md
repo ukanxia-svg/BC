@@ -1,3 +1,10 @@
+## 0.192.8 (2025-07-28)
+
+### Fix
+
+- **Cambio-en-campo-Outdoor-ya-no-es-requerido-para-alta-de-cliente**: Cambio en campo Outdoor ya no es requerido para alta de cliente
+- **Nuevo-campo-modelo-Electronic-posmark**: Nuevo campo modelo Electronic posmark
+
 ## 0.192.7 (2025-07-28)
 
 ### Fix
