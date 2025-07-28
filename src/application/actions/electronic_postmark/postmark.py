@@ -5,10 +5,11 @@ from application.events_manager import DOMAIN_EVENTS
 from domain.entities.electronic_postmark.electronic_postmark_entities import ElectronicDocumentPostmarked
 from domain.repositories.Contract.contract import ContractRepository
 from domain.repositories.electronic_postmark.electronic_postmark import ElectronicPostmarkRepository
-from domain.utils.constants import CatDocumentTypes, ErrorCode, OperationType
+from domain.utils.constants import CatDocumentTypes, ErrorCode, OperationType, SCHEMA_BILLING
 from domain.utils.data_sanitization_utils import deep_type_to_string
 from infrastructure.session_manager import SessionManager
 from domain.entities.invoice.electronic_postmark import ElectronicPostmark
+from domain.repositories.invoice.invoice_request_repository import InvoiceRequestRepository
 from result import Ok, Err
 import os
 
@@ -87,12 +88,15 @@ def data_for_event_domain(data, session_manager):
             electronic_postmark_repository = ElectronicPostmarkRepository(session_manager)
             formatted_folio, error = electronic_postmark_repository.get_postmarked_document(electronic_postmark_id)
             logger.info(f"antes de invoice_data")
-            invoice_data = electronic_postmark_repository.verify_invoice_id(cfdi_id)
-            logger.info(f"invoice_data: {invoice_data}")
+            invoice_data = None
+            with SessionManager() as session_manager:
+                invoice_repo = InvoiceRequestRepository(session=session_manager.session)
+                invoice_data = invoice_repo.verify_invoice_id(cfdi_id)
+                logger.info(f"invoice_data: {invoice_data}")
 
             if error is None or error == '' or uuid_postmark is None or uuid_postmark == '':
                 logger.info(f"postmarked:{data}")
-                if electronic_postmark_id:       
+                if electronic_postmark_id:
                     object_status_id = data.get("object_status_id", "")              
 
                     data_to_send = ElectronicDocumentPostmarked(

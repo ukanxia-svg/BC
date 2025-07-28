@@ -267,8 +267,7 @@ def customer_update(information, context):
         logger.info(f"request_id: {context['request_id']} - sending response: SUCCESS: {response}")
         verify = invoice_repo.verify_customer_id(customer.customer_id)
         if verify:
-            context["customer_id"] = verify.customer_id
-            DOMAIN_EVENTS[context["event"]][0]["data"] = {"customer_id": verify.customer_id}
+            response = invoice_request_update(verify.customer_id)
             return Ok(response)
         return Ok(response)
     except Exception as e:

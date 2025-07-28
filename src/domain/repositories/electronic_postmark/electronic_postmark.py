@@ -43,14 +43,6 @@ class ElectronicPostmarkRepository:
     
     def __init__(self, session_manager) -> None:
         self.session_manager = session_manager
-
-
-    def verify_invoice_id(self, cfdi_id):
-        invoice_query = self.session_manager.exec(
-            select(InvoiceRequest).where(InvoiceRequest.invoice_id == cfdi_id)
-        ).first()
-        request_id = str(invoice_query.request_id)
-        return request_id
     
     def electronic_postmark_update(self, data: ElectronicPostmark, folio, user, status_container):
         logger.info(f"Updating electronic postmark with data: {deep_type_to_string(data)}")

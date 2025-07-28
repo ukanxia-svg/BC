@@ -17,6 +17,9 @@ class MongoManger:
     
     def insert_many(self, collection_name, data):
         self.db[collection_name].insert_many(data)
+
+    def find_one(self, collection_name, data):
+        self.db[collection_name].find_one(data)
     
     def find_list_by_filter(self, filter, collection_name, projection=None):
         return list(self.db[collection_name].find(filter, projection))
@@ -76,9 +79,39 @@ class MongoManger:
         return list
     
     #Funcion para guardar el Json en MongoDB
-    def save_json_into_mongo(self, data_result):
-        invoice_id = to_uuid(data_result[0]["invoice"][0]["invoice_id"]) 
-        document = convert_uuids_to_str(data_result[0])
-        document["_id"] = Binary.from_uuid(invoice_id, uuid_representation=STANDARD)
+    def save_json_into_mongo(self, data_type, data):
+        data_id = None
+        if data_type == "context":
+            data_id = to_uuid(data["context"]["request_id"])
+            document = convert_uuids_to_str(data)
+        else:
+            data_id = to_uuid(data[0]["invoice"][0]["invoice_id"]) 
+            document = convert_uuids_to_str(data[0])
+        document["_id"] = Binary.from_uuid(data_id, uuid_representation=STANDARD)
         self.insert_one("invoice_request", document)   
         return Ok(OkMessage.SUCCESSFUL_OPERATION.value)
+    
+    def get_context_into_mongo(self, customer_id: str) -> dict | None:
+        """
+        Busca un documento por customer_id y actualiza el campo 'completed' a True.
+        """
+        collection = self.db["invoice_request"]
+
+        result = collection.find_one_and_update(
+            {"customer_id": customer_id},
+            {"$set": {"completed": True}},
+            return_document=True
+        )
+        return result
+    
+    def delete_context_mongo(self, customer_id: str) -> dict | None:
+        """
+        Elimina un documento con customer_id y completed=True.
+        """
+        collection = self.db["invoice_request"]
+        result = collection.find_one_and_delete({
+            "customer_id": customer_id,
+            "completed": True
+        })
+        
+        return result 

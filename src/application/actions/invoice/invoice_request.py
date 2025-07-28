@@ -22,14 +22,10 @@ from domain.repositories.catalogs.cat_tax_repository import CatTaxesRepository
 from domain.repositories.base_repository import BaseRepository
 from domain.utils.response_message import OkMessage
 from domain.repositories.companies.company import CompanyRepository
-from domain.repositories.catalogs.cat_countries import CatCountriesRepository
-from domain.repositories.catalogs.cat_cities import CatCitiesRepository
-from domain.repositories.catalogs.cat_neighborhoods import CatNighborhoodsRepository
-from domain.repositories.catalogs.cat_zips import CatZipsRepository
-from domain.repositories.catalogs.cat_states import CatStatesRepository
 from domain.entities.filter import FilterContract, FilterInvoicesBatch
 from domain.entities.catalogs.cat_payment_invoice import CatPaymentInvoice
 from domain.utils.batch_billing.build_invoice.normalize_builder_invoice import normalize_invoice_request_input
+from application.actions.electronic_postmark.postmark import data_for_event_domain
 from domain.utils.flags import handle_variables
 from result import Err, Ok
 import logging
@@ -46,8 +42,7 @@ def invoice_request_create(data, context):
         contract_repository = ContractRepository(session_manager=session_manager)
         company_repository = CompanyRepository(model=None, session=session_manager)
         cat_tax_repository = CatTaxesRepository(model=None, session=session_manager)
-
-    
+        
         for request in data.get("invoice_request", []):
             for invoice in request.get("invoice", []):
 
@@ -97,6 +92,19 @@ def invoice_request_create(data, context):
                     customer_data = client_new[0]
                     customer_buld = build_data_customer(customer_data, customer_info)
                     invoice_data_id = invoice_repo.save_invoice_request_to_db(request, invoice, customer_buld, session_manager, context)
+                    with NoSQLSessionManager(SCHEMA_BILLING) as session:
+                        mongo_repo = MongoManger(session)
+                        data_context = {
+                            "context": {
+                                "email": context["email"],
+                                "event": context["event"],
+                                "request_id": context["request_id"],
+                                "tag": context["tag"]   
+                            },
+                            "customer_id": customer_buld["customer_id"],
+                            "completed": bool(False)
+                        }
+                        mongo_repo.save_json_into_mongo(data_type = "context" , data=data_context)
                     DOMAIN_EVENTS[context["event"]][2]["data"] = deep_type_to_string(client_new[0])
                     continue
                 else:
@@ -133,11 +141,11 @@ def invoice_request_create(data, context):
                             #Guarda el json proveniente del normalize en MongoDB    
                             with NoSQLSessionManager(SCHEMA_BILLING) as session:
                                 mongo_repo = MongoManger(session)
-                                mongo_repo.save_json_into_mongo(enriched_invoice["data"])
+                                mongo_repo.save_json_into_mongo(data_type="json", data=enriched_invoice["data"])
         return Ok(OkMessage.SUCCESSFUL_OPERATION.value)
 
 @register_action("billing-collect.invoice-request.update.in")
-def invoice_request_update(data, context):
+def invoice_request_update(data):
     with SessionManager() as session_manager:
         customer_repo = CustomerRepository(session_manager=session_manager)
         invoice_repo = InvoiceRequestRepository(session=session_manager.session)
@@ -148,11 +156,13 @@ def invoice_request_update(data, context):
         company_repository = CompanyRepository(model=None, session=session_manager)
         cat_tax_repository = CatTaxesRepository(model=None, session=session_manager)
 
-        customer_id = context.get("customer_id")
-        if not customer_id:
-            logger.info(f"No se guardo correctamente el customer_id en el context")
-        logger.info(f"Data recibida de negociation.created: {customer_id}")
-        customer_data = invoice_repo.verify_customer_id(customer_id)
+        with NoSQLSessionManager(SCHEMA_BILLING) as session:
+            mongo_repo = MongoManger(session)
+            context_data = mongo_repo.get_context_into_mongo(data)
+            logger.info(f"Contexto de mongo: {context_data}")
+
+        context = context_data["context"]
+        customer_data = invoice_repo.verify_customer_id(data)
         invoice_data_id = customer_data.invoice_request_id
         rfc = customer_data.rfc
         zip = customer_data.zip
@@ -193,7 +203,10 @@ def invoice_request_update(data, context):
             else:
                 with NoSQLSessionManager(SCHEMA_BILLING) as session:
                     mongo_repo = MongoManger(session)
-                    mongo_repo.save_json_into_mongo(enriched_invoice["data"])
+                    mongo_repo.save_json_into_mongo(data_type="json", data=enriched_invoice["data"])
+                    mongo_repo.delete_context_mongo(customer_data.customer_id)
+                    logger.info(f"Se elimino correctamente el registro de context en mongo")
+
         return Ok(OkMessage.SUCCESSFUL_OPERATION.value)
 
 #Funcion que se encarga de reagrupar los datos de la BD para que lo pueda interpretar la build
