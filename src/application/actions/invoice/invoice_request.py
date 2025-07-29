@@ -160,10 +160,10 @@ def invoice_request_update(data):
         context = context_data["context"]
         logger.info(f"request_id: {context['request_id']} - context: {context}")
         customer_data = invoice_repo.verify_customer_id(str(data))
-        invoice_data_id = customer_data.invoice_request_id
-        rfc = customer_data.rfc
-        zip = customer_data.zip
-        customer_name = customer_data.customer_name
+        invoice_data_id = customer_data.get("invoice_request_id")
+        rfc = customer_data.get("rfc")
+        zip = customer_data.get("zip")
+        customer_name = customer_data.get("customer_name")
 
         existing_customer = customer_repo.get_customers_complete_data_by_filters(
             rfc, 
@@ -318,14 +318,14 @@ def build_regrouped_data_from_db(
         "gp_periodicidad_sat": invoice.gp_periodicidad_sat,
         "gp_meses_sat": invoice.gp_meses_sat,
         "business_area": invoice.business_area,
-        "business_area_id": company_data["business_area_id"],
-        "sender_address_id": company_data["sender_address_id"],
-        "serie_value": company_data["series_short_name"],
-        "zip_code_company": company_data["zip_code"],
-        "company_id": company_data["company_id"],
-        "cat_serie_id": company_data["cat_serie_id"],
-        "serie": invoice.serie,
-        "serial_number": invoice.serial_number,
+        "business_area_id": str(company_data["business_area_id"]),
+        "sender_address_id": str(company_data["sender_address_id"]) if company_data.get("sender_address_id") else "",
+        "serie_value": str(company_data["series_short_name"]) if company_data.get("series_short_name") else "",
+        "zip_code_company": str(company_data["zip_code"]) if company_data.get("zip_code") else "",
+        "company_id": str(company_data["company_id"]) if company_data.get("company_id") else "",
+        "cat_serie_id": str(company_data["cat_serie_id"]) if company_data.get("cat_serie_id") else "",
+        "serie": str(invoice.serie),
+        "serial_number": str(invoice.serial_number),
         "invoicedetail": invoice_detail,
         "format_stamp": True,
         "request_input_id": context["request_id"] if context.get("request_id") else None,

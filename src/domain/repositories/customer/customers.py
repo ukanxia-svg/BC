@@ -282,7 +282,6 @@ class CustomerRepository:
                     CustomerNames.name.label("name"),
                     Customers.customer_id,
                     Customers.short_name,
-                    Customers.cie_sap,
                     CustomerNames.customer_name_id,
                     CustomerNames.name.label("customer_name"),
                     CustomerNames.rfc,
@@ -326,13 +325,13 @@ class CustomerRepository:
                     filters.append(
                         and_(
                             func.lower(CustomerNames.rfc) == rfc.lower(),
-                            func.lower(CustomerNames.customer_name) == customer_name.lower()
+                            func.lower(CustomerNames.name) == customer_name.lower()
                         )
                     )
                 elif rfc:
                     filters.append(func.lower(CustomerNames.rfc) == rfc.lower())
                 elif customer_name:
-                    filters.append(func.lower(CustomerNames.customer_name) == customer_name.lower())
+                    filters.append(func.lower(CustomerNames.name) == customer_name.lower())
 
                 if zip_code:
                     filters.append(CatZips.zip_code == zip_code)
