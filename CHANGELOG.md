@@ -1,3 +1,9 @@
+## 0.193.4 (2025-07-29)
+
+### Fix
+
+- **Adaptacion-a-BD-core-cientes-y-build-estacionamiento**: Adaptacion a BD core cientes y build estacionamiento
+
 ## 0.193.3 (2025-07-29)
 
 ### Fix
