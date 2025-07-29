@@ -196,25 +196,25 @@ class ElectronicPostmarkRepository:
         next_val: str | None = None
         new_postmark = None
 
-        # 3. En alta y baja, generar folio y objeto base
-        if operation_type in {OperationType.ALTA.value, OperationType.BAJA.value}:
-            next_val = self.get_tracking_folio_next()
-            if not next_val:
-                raise ValueError("Failed to get the next tracking folio value")
+        # # 3. En alta y baja, generar folio y objeto base
+        # if operation_type in {OperationType.ALTA.value, OperationType.BAJA.value}:
+        #     next_val = self.get_tracking_folio_next()
+        #     if not next_val:
+        #         raise ValueError("Failed to get the next tracking folio value")
 
-            tracking_folio = int(next_val)
-            generated_id = uuid7()
-            postmark_data = {
-                "electronic_postmark_id": str(generated_id),
-                "cfdi_id": cfdi_id,
-                "tracking_folio": str(tracking_folio),
-                "cat_document_type_id": document_type_id
-            }
-            new_postmark = ElectronicPostmark(
-                **postmark_data,
-                operation_type=operation_type,
-                object_status_id=Generico.ACTIVO.value,
-            )
+        #     tracking_folio = int(next_val)
+        #     generated_id = uuid7()
+        #     postmark_data = {
+        #         "electronic_postmark_id": str(generated_id),
+        #         "cfdi_id": cfdi_id,
+        #         "tracking_folio": str(tracking_folio),
+        #         "cat_document_type_id": document_type_id
+        #     }
+        #     new_postmark = ElectronicPostmark(
+        #         **postmark_data,
+        #         operation_type=operation_type,
+        #         object_status_id=Generico.ACTIVO.value,
+        #     )
 
         # 4. Lógica por tipo
         match operation_type:
