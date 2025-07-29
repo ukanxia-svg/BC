@@ -26,8 +26,10 @@ class InvoiceRequestRepository:
         invoice_query = self.session.exec(
             select(InvoiceRequest).where(InvoiceRequest.invoice_id == cfdi_id)
         ).first()
-        request_id = str(invoice_query.request_id)
-        return request_id
+        if invoice_query:
+            request_id = str(invoice_query.request_id)
+            return request_id
+        return None
 
     def update_invoice_request_with_customer(self, invoice_request_id, customer: dict):
         now = pendulum.now(TZ)
