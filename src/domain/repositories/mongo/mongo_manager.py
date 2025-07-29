@@ -1,4 +1,5 @@
 import json
+import uuid
 from domain.utils.constants import PAGINATIONS_FIELDS, OPERATIONS, SCHEMA_BILLING
 from infrastructure.no_sql_session import NoSQLSessionManager
 from domain.utils.replace_to_str import to_uuid, convert_uuids_to_str
@@ -96,22 +97,29 @@ class MongoManger:
         Busca un documento por customer_id y actualiza el campo 'completed' a True.
         """
         collection = self.db["invoice_request"]
+        if isinstance(customer_id, str):
+            customer_id = uuid.UUID(customer_id)
+        binary_customer_id = Binary.from_uuid(customer_id, uuid_representation=STANDARD)
 
         result = collection.find_one_and_update(
-            {"customer_id": customer_id},
+            {"customer_id": binary_customer_id},
             {"$set": {"completed": True}},
-            return_document=True
+            return_document=True  # Esto regresa el documento ya actualizado
         )
         return result
     
     def delete_context_mongo(self, customer_id: str) -> dict | None:
         """
-        Elimina un documento con customer_id y completed=True.
+        Elimina un documento con customer_id (UUID binario) y completed=True.
         """
         collection = self.db["invoice_request"]
+
+        if isinstance(customer_id, str):
+            customer_id = uuid.UUID(customer_id)
+        binary_customer_id = Binary.from_uuid(customer_id, uuid_representation=STANDARD)
+
         result = collection.find_one_and_delete({
-            "customer_id": customer_id,
+            "customer_id": binary_customer_id,
             "completed": True
         })
-        
-        return result 
+        return result

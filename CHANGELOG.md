@@ -1,3 +1,15 @@
+## 0.192.10 (2025-07-29)
+
+### Fix
+
+- **Cambio-de-verificacion-cliente-nuevo-de-update-a-create-estacionamiento**: Cambio de verificacion cliente nuevo de update a create estacionamiento
+
+## 0.192.9 (2025-07-29)
+
+### Fix
+
+- **ajuste-session**: session
+
 ## 0.192.8 (2025-07-28)
 
 ### Fix
