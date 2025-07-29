@@ -1,3 +1,10 @@
+## 0.193.5 (2025-07-29)
+
+### Fix
+
+- **correccion**: postmark
+- **correccion**: repositorio
+
 ## 0.193.4 (2025-07-29)
 
 ### Fix
