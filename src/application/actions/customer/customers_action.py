@@ -3,7 +3,6 @@ import uuid_extensions.uuid7 as uuid7
 import logging
 from sqlalchemy.exc import IntegrityError
 import pendulum
-import json
 from domain.entities.customers.customer_address_preference import (
     CustomerAddressPreference,
 )
