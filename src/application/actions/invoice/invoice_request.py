@@ -102,8 +102,6 @@ def invoice_request_create(data, context):
                             "completed": bool(False)
                         }
                         mongo_repo.save_json_into_mongo(data_type="context" , data=data_context)
-                        test = invoice_request_update(customer_buld["customer_id"])
-                        print(f"test: {test}")
                     DOMAIN_EVENTS[context["event"]][2]["data"] = deep_type_to_string(client_new[0])
                     continue
                 else:
