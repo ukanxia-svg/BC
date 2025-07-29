@@ -196,50 +196,50 @@ class ElectronicPostmarkRepository:
         next_val: str | None = None
         new_postmark = None
 
-        # # 3. En alta y baja, generar folio y objeto base
-        # if operation_type in {OperationType.ALTA.value, OperationType.BAJA.value}:
-        #     next_val = self.get_tracking_folio_next()
-        #     if not next_val:
-        #         raise ValueError("Failed to get the next tracking folio value")
+        # 3. En alta y baja, generar folio y objeto base
+        if operation_type in {OperationType.ALTA.value, OperationType.BAJA.value}:
+            next_val = self.get_tracking_folio_next()
+            if not next_val:
+                raise ValueError("Failed to get the next tracking folio value")
 
-        #     tracking_folio = int(next_val)
-        #     generated_id = uuid7()
-        #     postmark_data = {
-        #         "electronic_postmark_id": str(generated_id),
-        #         "cfdi_id": cfdi_id,
-        #         "tracking_folio": str(tracking_folio),
-        #         "cat_document_type_id": document_type_id
-        #     }
-        #     new_postmark = ElectronicPostmark(
-        #         **postmark_data,
-        #         operation_type=operation_type,
-        #         object_status_id=Generico.ACTIVO.value,
-        #     )
+            tracking_folio = int(next_val)
+            generated_id = uuid7()
+            postmark_data = {
+                "electronic_postmark_id": str(generated_id),
+                "cfdi_id": cfdi_id,
+                "tracking_folio": str(tracking_folio),
+                "cat_document_type_id": document_type_id
+            }
+            # new_postmark = ElectronicPostmark(
+            #     **postmark_data,
+            #     operation_type=operation_type,
+            #     object_status_id=Generico.ACTIVO.value,
+            # )
 
-        # 4. Lógica por tipo
-        match operation_type:
-            case OperationType.ALTA.value:
-                # Inactivar ALTA previa y persistir nueva ALTA
-                self.session_manager.session.add(new_postmark)
+        # # 4. Lógica por tipo
+        # match operation_type:
+        #     case OperationType.ALTA.value:
+        #         # Inactivar ALTA previa y persistir nueva ALTA
+        #         self.session_manager.session.add(new_postmark)
 
-            case OperationType.BAJA.value:
-                # BAJA: inactivar ALTA, copiar datos de ALTA a BAJA y persistir
-                alt = self.session_manager.session.exec(
-                    select(ElectronicPostmark).where(
-                        and_(ElectronicPostmark.cfdi_id == cfdi_id,
-                              ElectronicPostmark.operation_type == OperationType.ALTA.value)
-                    )
-                ).one()
-                alt.object_status_id = Generico.INACTIVO.value
+        #     case OperationType.BAJA.value:
+        #         # BAJA: inactivar ALTA, copiar datos de ALTA a BAJA y persistir
+        #         alt = self.session_manager.session.exec(
+        #             select(ElectronicPostmark).where(
+        #                 and_(ElectronicPostmark.cfdi_id == cfdi_id,
+        #                       ElectronicPostmark.operation_type == OperationType.ALTA.value)
+        #             )
+        #         ).one()
+        #         alt.object_status_id = Generico.INACTIVO.value
 
-                new_postmark.uuid_postmark = alt.uuid_postmark
-                new_postmark.document_name = alt.document_name
-                self.session_manager.session.add(new_postmark)
+        #         new_postmark.uuid_postmark = alt.uuid_postmark
+        #         new_postmark.document_name = alt.document_name
+        #         self.session_manager.session.add(new_postmark)
 
-            case OperationType.REVIVIR.value:
-                # REVIVIR: inactiva BAJA activa y reactiva ALTA
-                self._deactivate_postmark(cfdi_id, OperationType.BAJA.value)
-                self._activate_postmark(cfdi_id)
+        #     case OperationType.REVIVIR.value:
+        #         # REVIVIR: inactiva BAJA activa y reactiva ALTA
+        #         self._deactivate_postmark(cfdi_id, OperationType.BAJA.value)
+        #         self._activate_postmark(cfdi_id)
 
         return postmark_data, next_val
     
