@@ -151,13 +151,14 @@ def invoice_request_update(data):
         contract_repository = ContractRepository(session_manager=session_manager)
         company_repository = CompanyRepository(model=None, session=session_manager)
         cat_tax_repository = CatTaxesRepository(model=None, session=session_manager)
-
+        logger.info(f"data recibida de customer_action: {data}")
         with NoSQLSessionManager(SCHEMA_BILLING) as session:
             mongo_repo = MongoManger(session)
             context_data = mongo_repo.get_context_into_mongo(data)
             logger.info(f"Contexto de mongo: {context_data}")
 
         context = context_data["context"]
+        logger.info(f"request_id: {context['request_id']} - context: {context}")
         customer_data = invoice_repo.verify_customer_id(data)
         invoice_data_id = customer_data.invoice_request_id
         rfc = customer_data.rfc
@@ -202,7 +203,6 @@ def invoice_request_update(data):
                     mongo_repo.save_json_into_mongo(data_type="json", data=enriched_invoice["data"])
                     mongo_repo.delete_context_mongo(customer_data.customer_id)
                     logger.info(f"Se elimino correctamente el registro de context en mongo")
-
         return Ok(OkMessage.SUCCESSFUL_OPERATION.value)
 
 #Funcion que se encarga de reagrupar los datos de la BD para que lo pueda interpretar la build

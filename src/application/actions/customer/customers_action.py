@@ -204,11 +204,22 @@ def customer_create_in(information, context):
             
             response = "Customer created"
             logger.info(f"request_id: {context['request_id']} - sending response: SUCCESS: {response}")
-            return Ok(response)
     except Exception as e:
         logger.error(f"request_id: {context['request_id']} - sending response: {e}")
         return Err(ErrorCode.ERROR_INTEGRITY.value)
-
+    try:
+        customer = information["customer"]
+        with SessionManager() as session_manager:
+            invoice_repo = InvoiceRequestRepository(session=session_manager.session)
+            verify = invoice_repo.verify_customer_id(customer["customer_id"])
+            if verify:
+                response = invoice_request_update(verify.customer_id)
+                return Ok(response)
+        logger.info(f"request_id: {context['request_id']} - sending response: SUCCESS: {response}")
+        return Ok(response)
+    except Exception as e:
+        logger.error(f"request_id: {context['request_id']} - sending response: {e}")
+        return Err(ErrorCode.ERROR_INTEGRITY.value)
 
 @register_action("negotiation.customers.updated")
 def customer_update(information, context):
@@ -265,10 +276,6 @@ def customer_update(information, context):
             
         response = "Customer updated"
         logger.info(f"request_id: {context['request_id']} - sending response: SUCCESS: {response}")
-        verify = invoice_repo.verify_customer_id(customer.customer_id)
-        if verify:
-            response = invoice_request_update(verify.customer_id)
-            return Ok(response)
         return Ok(response)
     except Exception as e:
         logger.error(f"request_id: {context['request_id']} - sending response: {e}")
