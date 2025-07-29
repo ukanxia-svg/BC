@@ -12,6 +12,7 @@ JWT_SECRET_NAME = os.environ.get("JWT_SECRET_NAME", "")
 TZ = os.environ.get("TZ", "America/Mexico_City")
 MAX_ROWS = int(os.environ.get("MAX_ROWS", 50))
 
+SCHEMA_BILLING_MONGO = "BILLING-COLLECT"
 SCHEMA_BILLING = "core"
 
 DOMAIN_BILLING_UUID = '06736565-d281-7f74-8000-3db5bf2e9707'

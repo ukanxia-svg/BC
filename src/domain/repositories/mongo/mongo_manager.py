@@ -85,6 +85,8 @@ class MongoManger:
         if data_type == "context":
             data_id = to_uuid(data["context"]["request_id"])
             document = convert_uuids_to_str(data)
+            if "customer_id" in document and isinstance(document["customer_id"], str):
+                document["customer_id"] = Binary.from_uuid(uuid.UUID(document["customer_id"]), uuid_representation=STANDARD)
         else:
             data_id = to_uuid(data[0]["invoice"][0]["invoice_id"]) 
             document = convert_uuids_to_str(data[0])

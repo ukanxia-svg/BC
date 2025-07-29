@@ -7,7 +7,7 @@ import pendulum
 from domain.repositories.electronic_postmark.electronic_postmark import (
     ElectronicPostmarkRepository,
 )
-from domain.utils.constants import SCHEMA_BILLING
+from domain.utils.constants import SCHEMA_BILLING_MONGO
 from application.events_manager import DOMAIN_EVENTS
 from infrastructure.no_sql_session import NoSQLSessionManager
 from domain.utils.status_enums import Generico, Taxes
@@ -89,7 +89,7 @@ def invoice_request_create(data, context):
                     customer_data = client_new[0]
                     customer_buld = build_data_customer(customer_data, customer_info)
                     invoice_data_id = invoice_repo.save_invoice_request_to_db(request, invoice, customer_buld, session_manager, context)
-                    with NoSQLSessionManager(SCHEMA_BILLING) as session:
+                    with NoSQLSessionManager(SCHEMA_BILLING_MONGO) as session:
                         mongo_repo = MongoManger(session)
                         data_context = {
                             "context": {
@@ -101,7 +101,7 @@ def invoice_request_create(data, context):
                             "customer_id": customer_buld["customer_id"],
                             "completed": bool(False)
                         }
-                        mongo_repo.save_json_into_mongo(data_type = "context" , data=data_context)
+                        mongo_repo.save_json_into_mongo(data_type="context" , data=data_context)
                     DOMAIN_EVENTS[context["event"]][2]["data"] = deep_type_to_string(client_new[0])
                     continue
                 else:
@@ -136,7 +136,7 @@ def invoice_request_create(data, context):
                             raise ValueError(f"Error: {error_info}")
                         else:
                             #Guarda el json proveniente del normalize en MongoDB    
-                            with NoSQLSessionManager(SCHEMA_BILLING) as session:
+                            with NoSQLSessionManager(SCHEMA_BILLING_MONGO) as session:
                                 mongo_repo = MongoManger(session)
                                 mongo_repo.save_json_into_mongo(data_type="json", data=enriched_invoice["data"])
         return Ok(OkMessage.SUCCESSFUL_OPERATION.value)
@@ -152,14 +152,14 @@ def invoice_request_update(data):
         company_repository = CompanyRepository(model=None, session=session_manager)
         cat_tax_repository = CatTaxesRepository(model=None, session=session_manager)
         logger.info(f"data recibida de customer_action: {data}")
-        with NoSQLSessionManager(SCHEMA_BILLING) as session:
+        with NoSQLSessionManager(SCHEMA_BILLING_MONGO) as session:
             mongo_repo = MongoManger(session)
             context_data = mongo_repo.get_context_into_mongo(data)
             logger.info(f"Contexto de mongo: {context_data}")
 
         context = context_data["context"]
         logger.info(f"request_id: {context['request_id']} - context: {context}")
-        customer_data = invoice_repo.verify_customer_id(data)
+        customer_data = invoice_repo.verify_customer_id(str(data))
         invoice_data_id = customer_data.invoice_request_id
         rfc = customer_data.rfc
         zip = customer_data.zip
@@ -198,7 +198,7 @@ def invoice_request_update(data):
                 }
                 raise ValueError(f"Error: {error_info}")
             else:
-                with NoSQLSessionManager(SCHEMA_BILLING) as session:
+                with NoSQLSessionManager(SCHEMA_BILLING_MONGO) as session:
                     mongo_repo = MongoManger(session)
                     mongo_repo.save_json_into_mongo(data_type="json", data=enriched_invoice["data"])
                     mongo_repo.delete_context_mongo(customer_data.customer_id)
