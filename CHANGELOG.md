@@ -1,3 +1,111 @@
+## 0.193.2 (2025-07-29)
+
+### Fix
+
+- **correccion**: schema
+
+## 0.193.1 (2025-07-29)
+
+### Fix
+
+- **librerria**: json borrada
+
+## 0.193.0 (2025-07-29)
+
+### Feat
+
+- stable version of payment notification
+- payment notification success
+- account_sap
+- add logic to conditionally send payment supplements to multipac
+- variables
+- short_name
+- **CU_86dx5ze6a_merge-db-domains-into-core@JESS**: Se agrega cambio de la base de datos de core
+- **CU_86dx5ze6a_merge-db-domains-into-core@JESS**: Se agrega evento para subir cambios
+
+### Fix
+
+- **merge**: rama dev
+- **merge**: nuevos cambios
+- **correccion-schema**: secuencias
+- **correccion**: query-customer
+- **correccion**: session
+- **nombre**: schema
+- **campos-nuevos-para-invoice**: campos nuevos para invoice
+- **cambio-de-formato-data-cliente-nuevo-y-nuevos-campos-nuevo-servicio-invoices**: cambio de formato data cliente nuevo y nuevos campos nuevo servicio invoices
+- update handling of 'dont_send_to_multipac' in create_payment_supplement action
+- **Se-quitan-loggers**: Se quitan loggers
+- **Se-quitan-logger-en-normalie**: Se quitan logger en normalize
+- **Se-quitan-prints-y-remplace_none-de-invoice**: Se quitan prints y remplace_none de invoice
+- **se-quita-remplace_none-en-campos-invoice**: se quita remplace_none en campos de invoice
+- update handling of 'dont_send_to_multipac' in create_payment_supplement action
+- **Campo-nuevo-invoice_input_id-y-municipality-para-invoice_request**: Campo nuevo invoice_input_id y municipality para invoice_request
+- log warning when no exchange rate is found for payment or payment invoice complement
+- log warning when no exchange rate is found for last payment or invoice
+- handle conditional assignment for beneficiary account and exchange rate
+- **se-renombran-entidades**: se renombraN QUERYS
+- quitar condicion en batch
+- Quitar uso de tabla customerNameIntegration en movimiento de factura
+- quitar uso de customerNameIntegration en movimiento de factura
+- **CU-86dx9tqg8-PCO-Pagos-@JESS**: Se corrige problema con las notificaciones
+- **CU-86dx9tqg8-PCO-Pagos-@JESS**: Se corrige cambio para poder l8istr pagares
+- **CU-86dx9tqg8-PCO-Pagos-@JESS**: Se agrega cambio en el listado de la aplicacion pago factura
+
+### Refactor
+
+- customer
+
+## 0.192.11 (2025-07-29)
+
+### Fix
+
+- **Cambio-de-Shema-de-mongo-y-tipo-de-dato-customer_id-stacionamiento**: Cambio de Shema de mongo y tipo de dato customer_id stacionamiento
+- **Cambio-de-Shema-de-mongo-y-tipo-de-dato-customer_id-stacionamiento**: Cambio de Shema de mongo y tipo de dato customer_id stacionamiento
+- **Cambio-de-Shema-de-mongo-y-tipo-de-dato-customer_id-stacionamiento**: Cambio de Shema de mongo y tipo de dato customer_id stacionamiento
+
+## 0.192.10 (2025-07-29)
+
+### Fix
+
+- **Cambio-de-verificacion-cliente-nuevo-de-update-a-create-estacionamiento**: Cambio de verificacion cliente nuevo de update a create estacionamiento
+
+## 0.192.9 (2025-07-29)
+
+### Fix
+
+- **ajuste-session**: session
+
+## 0.192.8 (2025-07-28)
+
+### Fix
+
+- **Cambio-en-campo-Outdoor-ya-no-es-requerido-para-alta-de-cliente**: Cambio en campo Outdoor ya no es requerido para alta de cliente
+- **Nuevo-campo-modelo-Electronic-posmark**: Nuevo campo modelo Electronic posmark
+
+## 0.192.7 (2025-07-28)
+
+### Fix
+
+- **Cambio-en-sincronizacion-con-integracion-y-update-estacionamiento**: Cambio en sincronizacion con integracion y update estacionamiento
+
+## 0.192.6 (2025-07-27)
+
+### Fix
+
+- **Implementacion-customer_id-en-context-estacionamiento**: Implementacion customer_id en context estacionamiento
+
+## 0.192.5 (2025-07-26)
+
+### Fix
+
+- **Nueva-variable-cat_inventory-nuevo-cliente**: Nueva variable cat_inventory nuevo cliente
+
+## 0.192.4 (2025-07-26)
+
+### Fix
+
+- **Cambio-de-verificacion-en-repositorio-electronic-postmark**: Cambio de verificacion en repositorio electronic postmark
+
 ## 0.192.3 (2025-07-25)
 
 ### Fix

@@ -374,7 +374,8 @@ def invoice_batch_get_ids(data, context):
                         "gp_periodicidad_sat",
                         "gp_meses_sat", "contract_short_name",
                         "related_invoice","tiporelacion_sat",
-                        "amount_retained", "updated_at", "updated_by"
+                        "amount_retained", "updated_at", "updated_by",
+                        "format_stamp"
                     ]
                     for field in fields_to_remove:
                         new_row.pop(field, None)
@@ -618,7 +619,7 @@ def customerData(context, row, new_row, customer_entity):
         new_row["invoice_fixed_data"]["rfc"] = customer_entity.rfc
         new_row["invoice_fixed_data"]["short_name"] = customer_entity.clave_corta
         new_row["invoice_fixed_data"]["locality"] = customer_entity.locality
-        new_row["invoice_fixed_data"]["cie_sap"] = customer_entity.cie_sap
+        new_row["invoice_fixed_data"]["cie_sap"] = getattr(customer_entity, "cie_sap", "") or ""
         new_row["invoice_fixed_data"]["borough"] = customer_entity.borough
         new_row["invoice_fixed_data"]["state"] = customer_entity.state
         new_row["invoice_fixed_data"]["street"] = customer_entity.street

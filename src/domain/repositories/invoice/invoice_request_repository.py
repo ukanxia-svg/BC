@@ -21,12 +21,15 @@ class InvoiceRequestRepository:
             select(InvoiceRequestCustomer).where(InvoiceRequestCustomer.customer_id == customer_id)
         ).first()
         return customer_query
-
-    def verify_invoice_id(self, invoice_id):
+    
+    def verify_invoice_id(self, cfdi_id):
         invoice_query = self.session.exec(
-            select(InvoiceRequest).where(InvoiceRequest.invoice_id == invoice_id)
+            select(InvoiceRequest).where(InvoiceRequest.invoice_id == cfdi_id)
         ).first()
-        return invoice_query
+        if invoice_query:
+            request_id = str(invoice_query.request_id)
+            return request_id
+        return None
 
     def update_invoice_request_with_customer(self, invoice_request_id, customer: dict):
         now = pendulum.now(TZ)
@@ -119,7 +122,7 @@ class InvoiceRequestRepository:
             subsidiary=request.get("subsidiary"),
             date_request=request.get("date_request"),
             process_type=request.get("process_type", "00"),
-            iva_tax_number=invoice.get("iva_tax_number"),
+            iva_tax_number=invoice.get("iva_tax_number", "0.16"),
             cost_center=invoice.get("cost_center"),
             currency=invoice.get("currency"),
             formapago=invoice.get("formapago"),
@@ -139,7 +142,7 @@ class InvoiceRequestRepository:
             business_area=invoice.get("business_area"),
             serie=invoice.get("serie"),
             serial_number=invoice.get("serial_number"),
-            subtotal=invoice.get("subtotal"),
+            subtotal=invoice.get("subtotal",""),
             total=invoice.get("total",""),
             discount=invoice.get("discount","0"),
             created_by="system",
@@ -161,7 +164,7 @@ class InvoiceRequestRepository:
                 medida=detail.get("medida"),
                 concept=detail.get("concept"),
                 cost_center_id=detail.get("cost_center"),
-                ieps_tax_number=detail.get("ieps_tax_number",""),
+                ieps_tax_number=detail.get("ieps_tax_number","0"),
                 cuenta_predial_numero=detail.get("cuenta_predial_numero",""),
                 ct_rfc=detail.get("ct_rfc",""),
                 ct_name=detail.get("ct_name", ""),
@@ -201,7 +204,7 @@ class InvoiceRequestRepository:
             zip=customer.get("zip_code",""),
             street=customer.get("street",""),
             indoor_number=customer.get("indoor_number",""),
-            outdoor_number=customer.get("outdoor_number",""),
+            outdoor_number=customer.get("outdoor_number","S/N"),
             country=customer.get("country",""),
             state=customer.get("state",""),
             locality=customer.get("locality",""),
