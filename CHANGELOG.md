@@ -1,3 +1,11 @@
+## 0.192.11 (2025-07-29)
+
+### Fix
+
+- **Cambio-de-Shema-de-mongo-y-tipo-de-dato-customer_id-stacionamiento**: Cambio de Shema de mongo y tipo de dato customer_id stacionamiento
+- **Cambio-de-Shema-de-mongo-y-tipo-de-dato-customer_id-stacionamiento**: Cambio de Shema de mongo y tipo de dato customer_id stacionamiento
+- **Cambio-de-Shema-de-mongo-y-tipo-de-dato-customer_id-stacionamiento**: Cambio de Shema de mongo y tipo de dato customer_id stacionamiento
+
 ## 0.192.10 (2025-07-29)
 
 ### Fix
