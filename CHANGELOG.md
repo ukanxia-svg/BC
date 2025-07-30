@@ -1,3 +1,10 @@
+## 0.193.6 (2025-07-30)
+
+### Fix
+
+- **Loggers-flujo-estacionamiento**: Loggers flujo estacionamiento
+- **Loggers-flujo-estacionamiento-y-resolucion-conflicto-cliente-nuevo**: Loggers flujo estacionamiento y resolucion conflicto cliente nuevo
+
 ## 0.193.5 (2025-07-29)
 
 ### Fix
