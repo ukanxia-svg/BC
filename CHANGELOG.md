@@ -1,3 +1,10 @@
+## 0.193.10 (2025-07-30)
+
+### Fix
+
+- **Gurdado-de-customer_address-en-BD**: Gurdado de customer_address en BD
+- **Gurdado-de-customer_address-en-BD**: Gurdado de customer_address en BD
+
 ## 0.193.9 (2025-07-30)
 
 ### Fix
