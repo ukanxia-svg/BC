@@ -11,7 +11,7 @@ from domain.utils.constants import SCHEMA_BILLING_MONGO
 from application.events_manager import DOMAIN_EVENTS
 from infrastructure.no_sql_session import NoSQLSessionManager
 from domain.utils.status_enums import Generico, Taxes
-from domain.utils.constants import CatRegimenfiscalSat, CatDocumentTypes, ErrorCode, Subsidiaries, TZ, Features
+from domain.utils.constants import CatDocumentTypes, ErrorCode, Subsidiaries, TZ, Features
 from domain.entities.catalogs.cat_regimenfiscal_sat import CatRegimenfiscalSat
 from domain.repositories.customer.customers import CustomerRepository
 from domain.repositories.catalogs.catalogs_repository import CatalogsRepository
