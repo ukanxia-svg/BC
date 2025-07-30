@@ -115,5 +115,7 @@ DOMAIN_EVENTS = {
     ],
 
     "billing-collect.payment-record.notify.in": [],
-    
+    "billing-collect.send-payment-supplement-from-pue-invoice.create.in": [
+        {"event": "billing-collect.create-payment-supplement.created.out", "data": []}
+    ],
 }
