@@ -189,7 +189,6 @@ def customer_create_in(information, context):
             if isinstance(customer_address, dict) and customer_address:
                 customer_address_repository = CustomerAddressRepository(session_manager)
                 customer_address.pop("name", None)
-                
                 cust_address = CustomerAddress(**customer_address)
                 cust_address.created_by = usuario
                 customer_address_repository.customer_address_created_add(cust_address)
