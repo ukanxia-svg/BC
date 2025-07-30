@@ -155,21 +155,23 @@ def invoice_request_update(data):
         with NoSQLSessionManager(SCHEMA_BILLING_MONGO) as session:
             mongo_repo = MongoManger(session)
             context_data = mongo_repo.get_context_into_mongo(data)
-            logger.info(f"Contexto de mongo: {context_data}")
+            logger.info(f"context_data: {context_data}")
 
         context = context_data["context"]
-        logger.info(f"request_id: {context['request_id']} - context: {context}")
+        logger.info(f"context de mongo: {context}")
         customer_data = invoice_repo.verify_customer_id(str(data))
-        invoice_data_id = customer_data.get("invoice_request_id")
-        rfc = customer_data.get("rfc")
-        zip = customer_data.get("zip")
-        customer_name = customer_data.get("customer_name")
-
+        logger.info(f"customer_data: {customer_data}")
+        invoice_data_id = customer_data.invoice_request_id
+        rfc = customer_data.rfc
+        zip = customer_data.zip
+        customer_name = customer_data.customer_name
+            
         existing_customer = customer_repo.get_customers_complete_data_by_filters(
             rfc, 
             zip, 
             customer_name
         )
+        logger.info(f"existing_customer: {existing_customer}")
         if not existing_customer:
             raise ValueError(f"Cliente aun no registrado o no registrado correctamente")
         else:
@@ -319,7 +321,7 @@ def build_regrouped_data_from_db(
         "gp_meses_sat": invoice.gp_meses_sat,
         "business_area": invoice.business_area,
         "business_area_id": str(company_data["business_area_id"]),
-        "sender_address_id": str(company_data["sender_address_id"]) if company_data.get("sender_address_id") else "",
+        "sender_address_id": str(company_data["sender_address_id"]) if company_data.get("sender_address_id") else "31",
         "serie_value": str(company_data["series_short_name"]) if company_data.get("series_short_name") else "",
         "zip_code_company": str(company_data["zip_code"]) if company_data.get("zip_code") else "",
         "company_id": str(company_data["company_id"]) if company_data.get("company_id") else "",
