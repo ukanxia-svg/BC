@@ -399,8 +399,8 @@ class PaymentComplementRepository:
             if start_date is not None and end_date is None:
                 query = query.where(Invoice.date_invoice >= start_date)
 
-            # Add pagination - limit to first 100 results
-            query = query.limit(100)
+            if end_date is not None and start_date is None and company is None and customer is None:
+                query = query.limit(100)
 
             allPUEInvoices = self.session_manager.session.exec(query).all()
             return allPUEInvoices
