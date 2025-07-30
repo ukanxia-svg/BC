@@ -1,3 +1,22 @@
+## 0.193.10 (2025-07-30)
+
+### Fix
+
+- **Gurdado-de-customer_address-en-BD**: Gurdado de customer_address en BD
+- **Gurdado-de-customer_address-en-BD**: Gurdado de customer_address en BD
+
+## 0.193.9 (2025-07-30)
+
+### Fix
+
+- **Cambio-en-tabla-customers_address-por-customer_address**: Cambio en tabla customers_address por customer_address
+
+## 0.193.8 (2025-07-30)
+
+### Fix
+
+- **Cambio-de-nombres-consulta-de-cliente-existente-estacionamiento**: Cambio de nombres consulta de cliente existente estacionamiento
+
 ## 0.193.7 (2025-07-30)
 
 ### Fix

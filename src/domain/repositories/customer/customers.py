@@ -272,7 +272,8 @@ class CustomerRepository:
         rfc: str = None,
         zip_code: str = None,
         customer_name: str = None,
-        short_name: str = None
+        short_name: str = None,
+        customer_id: str = None
     ):
         try:
             stmt = (
@@ -286,11 +287,10 @@ class CustomerRepository:
                     CustomerNames.name.label("customer_name"),
                     CustomerNames.rfc,
                     CustomerAddress.street,
-                    CustomerAddress.indoor_number,
+                    CustomerAddress.numoutside,
                     CustomerAddress.customer_address_id,
-                    CustomerAddress.outdoor_number,
+                    CustomerAddress.numinside,
                     CatCountries.short_name.label("country"),
-                    CatCountries.sat_key,
                     CatStates.name.label("state"),
                     CatCities.name.label("city"),
                     CatMunicipalities.name.label("municipality"),
@@ -320,6 +320,8 @@ class CustomerRepository:
             filters = []
             if short_name:
                 filters.append(func.lower(Customers.short_name) == short_name.lower())
+            elif customer_id:
+                filters.append(Customers.customer_id == customer_id)
             else:
                 if rfc and customer_name:
                     filters.append(
