@@ -1,3 +1,9 @@
+## 0.193.9 (2025-07-30)
+
+### Fix
+
+- **Cambio-en-tabla-customers_address-por-customer_address**: Cambio en tabla customers_address por customer_address
+
 ## 0.193.8 (2025-07-30)
 
 ### Fix
