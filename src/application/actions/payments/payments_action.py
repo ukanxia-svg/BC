@@ -456,14 +456,11 @@ def debug_payment(payment_info, context):
             logger.debug(f"Payment with id {payment_id} has invoices associated")
             return Err(f"Unexpected error: Payment has invoices")
 
-        payment_dict = payment_info.copy()
-        payment_dict.update(
-            {
-                "object_status_id": PagosCopan.CANCELADO.value,
-                "updated_by": context["email"],
-            }
-        )
-        PaymentRepository(session_manager.session).update_payment(payment_dict)
+        exist_payment.object_status_id = PagosCopan.CANCELADO.value
+        exist_payment.updated_by = context["email"]
+        exist_payment.updated_at = pendulum.now(TZ)
+
+        PaymentRepository(session_manager.session).update_payment(exist_payment)
 
         payment_result = PaymentRepository(session_manager.session).get_payment_id(
             payment_id
@@ -487,7 +484,6 @@ def debug_payment(payment_info, context):
         except Exception as e:
             logger.error(f"debug_payment: {e}")
             return Err(ErrorMessage.PAYMENT_NO_FOUND.value)
-
 
 @register_action("billing-collect.payment.disassociate.in")
 def disassociate_payment(payment_info, context):
@@ -630,7 +626,7 @@ def get_invoices_to_relate(_filterspaymentinvoice, context):
                     object_status_id=invoice.object_status_id,
                     invoice_date=str(invoice.invoice_date),
                     contract_name=invoice.contract_name,
-                    customer_integration_id=invoice.customer_integration_id,
+                    # customer_integration_id=invoice.customer_integration_id,
                     short_name=invoice.short_name,
                 )
             )
@@ -713,7 +709,7 @@ def get_payments_to_relate(_filterspaymentinvoice, context):
                     financial_expense_apply=payment.financial_expense_apply,
                     cat_banking_institution_id=payment.cat_banking_institution_id,
                     cat_banking_name=payment.cat_banking_name,
-                    customer_integration_id=payment.customer_integration_id,
+                    # customer_integration_id=payment.customer_integration_id,
                     short_name=payment.short_name,
                     payment_method=payment.payment_method,
                 )
@@ -1268,8 +1264,6 @@ def create_relationship_payment_invoice(payload_data, context, session_manager):
                                 and name not in seen_notification_names
                             ):
                                 seen_notification_names.add(name)
-                                
-                                logger.info(f"----- Inicia Notificación -----: {promissory_notes_ids}") 
                                 # Ejecuta el proceso de notificación para pagarés
                                 invoice_notifications = invoice_promissory_note_notification(
                                     promissory_notes_ids,  # Lista de pagarés asociados
@@ -1279,9 +1273,6 @@ def create_relationship_payment_invoice(payload_data, context, session_manager):
                                         "event"
                                     ],  # Evento actual que disparó la lógica
                                 )
-                                
-                                logger.info(f" ----- fin de Notificación -----{len(invoice_notifications)} para el evento: {context['event']}")
-                                
                                 domain_events.extend(invoice_notifications)
                         
                     DOMAIN_EVENTS[context["event"]] = domain_events
@@ -1846,7 +1837,6 @@ def create_relationship_payment_invoice(payload_data, context, session_manager):
             logger.error(f"# Error Aplicación Pago-Factura: {e}")
             relationship_payment_invoice.apply_rollback()
             return Err(f"{e}")
-
 
 def conversion_application_exchange_rate(valor, tipo_cambio, operador):
     if operador == "/":

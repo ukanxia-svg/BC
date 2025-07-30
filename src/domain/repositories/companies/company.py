@@ -257,15 +257,9 @@ class CompanyRepository(BaseRepository):
 
         if filters.object_status_id:
             statement = statement.where(Company.object_status_id == filters.object_status_id)
-
-        results = self.session_manager.session.exec(statement).all()
         
-        companies = []
-        for result in results:
-            companies.append({ "name": result.name, "company_id": result.company_id, "object_status_id": result.object_status_id, "regimenfiscal_sat": result.regimenfiscal_sat, "cat_regimenfiscal_sat_id": result.cat_regimenfiscal_sat_id, "ri": result.ri, "zip_code": result.zip_code, "society": result.society, "issuing_company_id": result.issuing_company_id })
-
-        return companies
-
+        return [item._asdict() for item in self.session_manager.session.exec(statement).all()]
+    
     def get_series_by_company(self, filters: FilterCompanySeries):
         if not filters.cat_document_type_id:
             raise ValueError("cat_document_type_id is required")
