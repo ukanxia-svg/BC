@@ -111,7 +111,7 @@ class PaymentComplementRepository:
     def get_next_tracking_folio_electronic_postmark(self):
         try:
             result = self.session_manager.session.execute(
-                text('SELECT nextval(\'"BILLING-COLLECT"."SEQ_ELECTRONIC_POSTMARK"\');')
+                text(f'SELECT nextval(\'{SCHEMA_BILLING}."SEQ_ELECTRONIC_POSTMARK"\');')
             )
             next_val = result.fetchone()[0]
             return next_val
@@ -123,8 +123,8 @@ class PaymentComplementRepository:
         try:
             self.logger.info("REP: Creating payment supplement internally")
             flag = handle_flag(Features.FEATURE_FLAG_CREATE_PAYMENT_SUPPLEMENT.value)
-            # if not flag:
-            #     raise Exception("REP: Feature flag for create_payment_supplement is disabled") 
+            if not flag:
+                raise Exception("REP: Feature flag for create_payment_supplement is disabled") 
             self.logger.info("REP: Feature flag for create_payment_supplement is enabled")
             
             if customer_id is None:
