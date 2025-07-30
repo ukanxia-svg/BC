@@ -163,13 +163,9 @@ def invoice_request_update(data):
         logger.info(f"customer_data: {customer_data}")
         invoice_data_id = customer_data.invoice_request_id
         rfc = customer_data.rfc
-        zip = customer_data.zip
-        customer_name = customer_data.customer_name
             
         existing_customer = customer_repo.get_customers_complete_data_by_filters(
-            rfc, 
-            zip, 
-            customer_name
+            customer_id=str(customer_data.customer_id)
         )
         logger.info(f"existing_customer: {existing_customer}")
         if not existing_customer:
