@@ -1,3 +1,9 @@
+## 0.193.8 (2025-07-30)
+
+### Fix
+
+- **Cambio-de-nombres-consulta-de-cliente-existente-estacionamiento**: Cambio de nombres consulta de cliente existente estacionamiento
+
 ## 0.193.7 (2025-07-30)
 
 ### Fix
