@@ -321,7 +321,7 @@ def build_regrouped_data_from_db(
         "gp_meses_sat": invoice.gp_meses_sat,
         "business_area": invoice.business_area,
         "business_area_id": str(company_data["business_area_id"]),
-        "sender_address_id": str(company_data["sender_address_id"]) if company_data.get("sender_address_id") else "31",
+        "sender_address_id": str(company_data["sender_address_id"]) if company_data.get("sender_address_id") else "",
         "serie_value": str(company_data["series_short_name"]) if company_data.get("series_short_name") else "",
         "zip_code_company": str(company_data["zip_code"]) if company_data.get("zip_code") else "",
         "company_id": str(company_data["company_id"]) if company_data.get("company_id") else "",
