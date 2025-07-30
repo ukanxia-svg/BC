@@ -12,7 +12,7 @@ if TYPE_CHECKING:
 
 
 class CustomerAddress(ModelBase, table=True):
-    __tablename__ = "customer_address"
+    __tablename__ = "customers_address"
     __table_args__ = {"schema": SCHEMA_BILLING, "extend_existing": True}
     customer_address_id: uuid.UUID = Field(primary_key=True, default=None)
     cat_customer_address_type_id: uuid.UUID = Field(default=None)
@@ -30,8 +30,8 @@ class CustomerAddress(ModelBase, table=True):
     borough: str = Field(default=None)
     state: str = Field(default=None)
     street: str = Field(default=None)
-    numoutside: str = Field(default=None)
-    numinside: str = Field(default=None)
+    outdoor_number: str = Field(default=None)
+    indoor_number: str = Field(default=None)
     neighborhood: str = Field(default=None)
     zip_code: str = Field(default=None)
     country: str = Field(default=None)
