@@ -1,3 +1,9 @@
+## 0.193.7 (2025-07-30)
+
+### Fix
+
+- **Campo-opcional-en-electronic-posmark-request_input_id**: Campo opcional en electronic posmark request_input_id
+
 ## 0.193.6 (2025-07-30)
 
 ### Fix
