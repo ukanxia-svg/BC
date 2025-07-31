@@ -1,3 +1,9 @@
+## 0.194.4 (2025-07-31)
+
+### Fix
+
+- **CU-86dx9tqg8-PCO-Pagos-@JESS**: Se corrige un fix en el repo de pagares
+
 ## 0.194.3 (2025-07-31)
 
 ### Fix
