@@ -1,3 +1,14 @@
+## 0.194.0 (2025-07-31)
+
+### Feat
+
+- add action to send payment supplement from PUE invoice and update event handling
+
+### Fix
+
+- adjust pagination logic for invoice query
+- update SQL query to use schema constant for electronic postmark sequence
+
 ## 0.193.10 (2025-07-30)
 
 ### Fix
