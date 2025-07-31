@@ -31,3 +31,13 @@ class FeatureUseCase:
     def reload(self):
         """Limpia el cache para recargar en la próxima llamada."""
         self._cache.clear()
+
+    def get_flag_data(self, flag_key: str) -> dict:
+        """
+        Recupera el documento completo de una flag desde el repositorio.
+        No utiliza cache.
+        """
+        flag_data = self._repo.get_flag(flag_key)
+        if not flag_data:
+            raise ValueError(f"Flag '{flag_key}' no encontrada.")
+        return flag_data

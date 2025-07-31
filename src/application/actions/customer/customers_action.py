@@ -3,7 +3,6 @@ import uuid_extensions.uuid7 as uuid7
 import logging
 from sqlalchemy.exc import IntegrityError
 import pendulum
-import json
 from domain.entities.customers.customer_address_preference import (
     CustomerAddressPreference,
 )
@@ -75,145 +74,149 @@ def fix_customer_name(customer_names):
 
 @register_action("negotiation.customers.created")
 def customer_create_in(information, context):
-    try: 
+    #try: 
+    #   customer = information["customer"]
+    #   usuario = customer.get("created_by", context["email"])
+    #    creation_date = customer.get("created_at", pendulum.now(tz=TZ))
+    #    customer_accounts = information.get("customer_accounts", [])
+    #    shared_customer = information.get("shared_customer", SharedCustomers())
+    #    customer_names = information.get("customer_names", CustomerNames())
+    #    customer_names_regimen = information.get("customer_names_regimen", [])
+    #    customer_names_preference = information.get("customer_names_preference")
+    #   customer_address = information.get("customer_address")
+    #    customer_address_preference = information.get("customer_address_preference")
+    #    
+    #    if len(customer_names_regimen) > 0:
+    #        for regimen in customer_names_regimen:
+    #            regimen["is_preference"] = True
+    #            if "customer_names_regimen_id" in regimen:
+    #                regimen["customer_name_regimenfiscal_id"] = regimen.pop(
+    #                    "customer_names_regimen_id"
+    #                )
+    #    
+    #    customer_names_list = information.get("customer_names_list", [])
+    #    shared_customer_list = information.get("shared_customer_list", [])
+#
+    #    data_customer = {
+    #        "customer": customer,
+    #        "customer_accounts": customer_accounts,
+    #        "shared_customer": shared_customer,
+    #        "customer_names": customer_names,
+    #        "customer_names_regimen": customer_names_regimen,
+    #        "customer_names_preference": customer_names_preference,
+    #        "customer_address": customer_address,
+    #        "customer_address_preference": customer_address_preference,
+    #        "customer_names_list": customer_names_list,
+    #        "shared_customer_list": shared_customer_list,
+    #    }
+    #    customer_names = (
+    #        [customer_names] 
+    #        if customer_names_list == [] 
+    #        else customer_names_list
+    #    )
+    #    fix_customer_name(customer_names)
+    #    json = CustomerRegister(**data_customer)
+#
+    #    customer = json.customer
+    #    customer_accounts = json.customer_accounts
+    #    shared_customer = json.shared_customer 
+    #    customer_names = json.customer_names
+    #    customer_names_regimen = json.customer_names_regimen
+    #    customer_names_list = json.customer_names_list
+    #    shared_customer_list = json.shared_customer_list
+#
+    #   with SessionManager() as session_manager:
+    #       customer_repository = CustomerRepository(session_manager)
+    #       customer.created_by = usuario
+    #        customer.created_at = creation_date
+            
+    #        shared_customers = (
+    #            [shared_customer]
+    #            if shared_customer_list == [] 
+    #            else shared_customer_list
+    #        )
+    #        customer. link_shared_customers = shared_customers
+    #        
+    #        customer_repository.customer_add(customer)
+#
+    #        if customer_accounts:
+    #            customer_account_repository = CustomerAccountRepository(session_manager)
+    #            for account in customer_accounts:
+    #                account.account_sap_final = account.account_sap
+    #                account.created_by = usuario
+    #                account.created_at = creation_date
+    #                
+    #                if not getattr(account, "object_status_id", None):
+    #                    account.object_status_id = Generico.ACTIVO.value
+    #        
+    #                customer_account_repository.customer_accounts_add(account)
+    #        else: 
+    #            logger.warning(f"request_id: {context['request_id']} - sending response: El cliente no tiene cuentas asociadas")
+    #        
+    #        customer_names = (
+    #            [customer_names] 
+    #            if customer_names_list == [] 
+    #            else customer_names_list
+    #        )
+    #        customer_name_repository = CustomerNameRepository(session_manager)
+#
+    #        for customer_name in customer_names:
+    #            customer_name.created_by = usuario
+    #            customer_name.created_at = creation_date
+#
+    #            customer_name_repository.customer_name_add(customer_name)
+#
+    #        if isinstance(customer_names_preference, dict) and customer_names_preference:
+    #            customer_name_preference_repo = CustomerNamesPreferencesRepository(session_manager)
+    #            
+    #            data_preference = CustomerNamesPreferences(**customer_names_preference)
+    #            data_preference.created_by = usuario
+    #            customer_name_preference_repo.customer_name_preference_created_add(data_preference)
+    #        
+    #        if isinstance(customer_names_regimen, list) and customer_names_regimen:
+    #            customer_name_regimen_repo = CustomerNameRegimenRepository(
+    #                session_manager
+    #            )
+    #            for regimen in customer_names_regimen:
+    #                regimen.created_by = usuario
+    #                regimen.created_at = creation_date
+    #                
+    #                if not getattr(regimen, "object_status_id", None):
+    #                    regimen.object_status_id = Generico.ACTIVO.value
+    #        
+    #                customer_name_regimen_repo.customer_regimen_add(regimen)
+    #            
+    #       if isinstance(customer_address, dict) and customer_address:
+    #            customer_address_repository = CustomerAddressRepository(session_manager)
+    #            customer_address.pop("name", None)
+    #            cust_address = CustomerAddress(**customer_address)
+    #            cust_address.created_by = usuario
+    #            customer_address_repository.customer_address_created_add(cust_address)
+    #        
+    #        if isinstance(customer_address_preference, dict) and customer_address_preference:
+    #            customer_address_repository = CustomerAddressPreferenceRepository(session_manager)
+    #            
+    #            cust_address_preference = CustomerAddressPreference(**customer_address_preference)
+    #            cust_address_preference.created_by = usuario
+    #            customer_address_repository.customer_address_preference_created_add(cust_address_preference)
+    #        
+    #        response = "Customer created"
+    #        logger.info(f"request_id: {context['request_id']} - sending response: SUCCESS: {response}")
+    #    except Exception as e:
+    #        logger.error(f"request_id: {context['request_id']} - sending response: {e}")
+    try:
         customer = information["customer"]
-        usuario = customer.get("created_by", context["email"])
-        creation_date = customer.get("created_at", pendulum.now(tz=TZ))
-        customer_accounts = information.get("customer_accounts", [])
-        shared_customer = information.get("shared_customer", SharedCustomers())
-        customer_names = information.get("customer_names", CustomerNames())
-        customer_names_regimen = information.get("customer_names_regimen", [])
-        customer_names_preference = information.get("customer_names_preference")
-        customer_address = information.get("customer_address")
-        customer_address_preference = information.get("customer_address_preference")
-        
-        if len(customer_names_regimen) > 0:
-            for regimen in customer_names_regimen:
-                regimen["is_preference"] = True
-                if "customer_names_regimen_id" in regimen:
-                    regimen["customer_name_regimenfiscal_id"] = regimen.pop(
-                        "customer_names_regimen_id"
-                    )
-        
-        customer_names_list = information.get("customer_names_list", [])
-        shared_customer_list = information.get("shared_customer_list", [])
-
-        data_customer = {
-            "customer": customer,
-            "customer_accounts": customer_accounts,
-            "shared_customer": shared_customer,
-            "customer_names": customer_names,
-            "customer_names_regimen": customer_names_regimen,
-            "customer_names_preference": customer_names_preference,
-            "customer_address": customer_address,
-            "customer_address_preference": customer_address_preference,
-            "customer_names_list": customer_names_list,
-            "shared_customer_list": shared_customer_list,
-        }
-        customer_names = (
-            [customer_names] 
-            if customer_names_list == [] 
-            else customer_names_list
-        )
-        fix_customer_name(customer_names)
-        json = CustomerRegister(**data_customer)
-
-        customer = json.customer
-        customer_accounts = json.customer_accounts
-        shared_customer = json.shared_customer 
-        customer_names = json.customer_names
-        customer_names_regimen = json.customer_names_regimen
-        customer_names_list = json.customer_names_list
-        shared_customer_list = json.shared_customer_list
-
         with SessionManager() as session_manager:
-            customer_repository = CustomerRepository(session_manager)
             invoice_repo = InvoiceRequestRepository(session=session_manager.session)
-            customer.created_by = usuario
-            customer.created_at = creation_date
-            
-            shared_customers = (
-                [shared_customer]
-                if shared_customer_list == [] 
-                else shared_customer_list
-            )
-            customer. link_shared_customers = shared_customers
-            
-            customer_repository.customer_add(customer)
-
-            if customer_accounts:
-                customer_account_repository = CustomerAccountRepository(session_manager)
-                for account in customer_accounts:
-                    account.account_sap_final = account.account_sap
-                    account.created_by = usuario
-                    account.created_at = creation_date
-                    
-                    if not getattr(account, "object_status_id", None):
-                        account.object_status_id = Generico.ACTIVO.value
-            
-                    customer_account_repository.customer_accounts_add(account)
-            else: 
-                logger.warning(f"request_id: {context['request_id']} - sending response: El cliente no tiene cuentas asociadas")
-            
-            customer_names = (
-                [customer_names] 
-                if customer_names_list == [] 
-                else customer_names_list
-            )
-            customer_name_repository = CustomerNameRepository(session_manager)
-
-            for customer_name in customer_names:
-                customer_name.created_by = usuario
-                customer_name.created_at = creation_date
-
-                customer_name_repository.customer_name_add(customer_name)
-
-            if isinstance(customer_names_preference, dict) and customer_names_preference:
-                customer_name_preference_repo = CustomerNamesPreferencesRepository(session_manager)
-                
-                data_preference = CustomerNamesPreferences(**customer_names_preference)
-                data_preference.created_by = usuario
-                customer_name_preference_repo.customer_name_preference_created_add(data_preference)
-            
-            if isinstance(customer_names_regimen, list) and customer_names_regimen:
-                customer_name_regimen_repo = CustomerNameRegimenRepository(
-                    session_manager
-                )
-                for regimen in customer_names_regimen:
-                    regimen.created_by = usuario
-                    regimen.created_at = creation_date
-                    
-                    if not getattr(regimen, "object_status_id", None):
-                        regimen.object_status_id = Generico.ACTIVO.value
-            
-                    customer_name_regimen_repo.customer_regimen_add(regimen)
-                
-            if isinstance(customer_address, dict) and customer_address:
-                customer_address_repository = CustomerAddressRepository(session_manager)
-                customer_address.pop("name", None)
-                
-                cust_address = CustomerAddress(**customer_address)
-                cust_address.created_by = usuario
-                customer_address_repository.customer_address_created_add(cust_address)
-            
-            if isinstance(customer_address_preference, dict) and customer_address_preference:
-                customer_address_repository = CustomerAddressPreferenceRepository(session_manager)
-                
-                cust_address_preference = CustomerAddressPreference(**customer_address_preference)
-                cust_address_preference.created_by = usuario
-                customer_address_repository.customer_address_preference_created_add(cust_address_preference)
-            
-            response = "Customer created"
-            logger.info(f"request_id: {context['request_id']} - sending response: SUCCESS: {response}")
-            verify = invoice_repo.verify_customer_id(customer.customer_id)
+            verify = invoice_repo.verify_customer_id(customer["customer_id"])
             if verify:
-                DOMAIN_EVENTS[context["event"]][0]["data"] = {"customer_id": verify.customer_id}
+                response = invoice_request_update(verify.customer_id)
                 return Ok(response)
-            return Ok(response)
+        logger.info(f"request_id: {context['request_id']} - sending response: SUCCESS: {response}")
+        return Ok(response)
     except Exception as e:
         logger.error(f"request_id: {context['request_id']} - sending response: {e}")
         return Err(ErrorCode.ERROR_INTEGRITY.value)
-
 
 @register_action("negotiation.customers.updated")
 def customer_update(information, context):
@@ -242,6 +245,7 @@ def customer_update(information, context):
             customer.updated_by = usuario
             customer.updated_at = update_time
             customer_repository.update_customer(customer)
+            invoice_repo = InvoiceRequestRepository(session=session_manager.session)
 
             if customer_accounts:
                 customer_accounts = [CustomerAccounts(**account) for account in customer_accounts]

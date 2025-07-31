@@ -1,7 +1,7 @@
 from json import loads
 from result import Ok, Err
 
-from domain.utils.constants import SCHEMA_BILLING
+from domain.utils.constants import SCHEMA_BILLING_MONGO
 from application.actions.custom_action import register_action
 from infrastructure.no_sql_session import NoSQLSessionManager
 from domain.repositories.mongo.mongo_manager import MongoManger
@@ -13,7 +13,7 @@ def get_list_of_catalogs(data, context):
     pagination = context["pagination"]
     query = loads(context["query"])
     
-    with NoSQLSessionManager(SCHEMA_BILLING) as sessiondb:
+    with NoSQLSessionManager(SCHEMA_BILLING_MONGO) as sessiondb:
         repository_nosql = MongoManger(sessiondb)
 
         catalog_name = query.get("table")

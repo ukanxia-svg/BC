@@ -1,3 +1,4 @@
+from typing import Optional
 from sqlmodel import Field
 from pydantic import BaseModel
 
@@ -21,3 +22,4 @@ class ElectronicDocumentPostmarked(BaseModel):
     document_type: str = Field(None, alias='document_type')
     formatted_folio: str | None = Field(None, alias='formatted_folio')
     object_status_id: str = Field(None, alias='object_status_id')
+    request_input_id:  Optional[str] = Field(default=None, alias='request_input_id')

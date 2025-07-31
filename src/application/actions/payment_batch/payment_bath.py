@@ -394,9 +394,10 @@ def payment_batch_application(data, context, tools):
             Existe la Moneda
             Existe la Forma de Pago
             '''
-            _payment_data =  BaseRepository(Payment, session_manager.session).find_by(customer_id=customer[0].get("customer_id"), 
+            reference_bankfeed = data["payment"]["reference"].zfill(10)
+            _payment_data =  BaseRepository(Payment, session_manager.session).find_by( 
                                     payment_date=datetime.strptime(data["payment"]["payment_date"], '%d/%m/%Y').date(), 
-                                    reference_bankfeed=data["payment"]["reference"],
+                                    reference_bankfeed=reference_bankfeed,
                                     company_id=company.company_id)
 
             excluded_ids = [PagosCopan.CANCELADO.value, PagosCopan.DEPURADO.value, PagosCopan.CANCELADO_POR_OTRO_DOCUMENTO.value]
@@ -531,9 +532,10 @@ def apply_partial_payments (data, partials_data, context, tools):
             if 'error_key' in company:
                 return Err(str([company]))
             
-            _payment_data =  BaseRepository(Payment, session_manager.session).find_by(customer_id=customer[0].get("customer_id"), 
+            reference_bankfeed = data["payment"]["reference"].zfill(10)
+            _payment_data =  BaseRepository(Payment, session_manager.session).find_by(
                                     payment_date=datetime.strptime(data["payment"]["payment_date"], '%d/%m/%Y').date(), 
-                                    reference_bankfeed=data["payment"]["reference"],
+                                    reference_bankfeed=reference_bankfeed,
                                     company_id=company.company_id)
 
             excluded_ids = [PagosCopan.CANCELADO.value, PagosCopan.DEPURADO.value, PagosCopan.CANCELADO_POR_OTRO_DOCUMENTO.value]

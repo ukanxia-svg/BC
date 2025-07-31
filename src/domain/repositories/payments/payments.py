@@ -70,7 +70,7 @@ from domain.utils.requests import RequestRPaymentInvoice
 from domain.utils.response_message import ErrorMessage
 from domain.utils.responses import PaginationTest
 from domain.utils.status_enums import Facturas, Generico, Pagos, PagosCopan
-
+from collections import defaultdict
 
 class CatStatusNotFoundError(Exception):
     def __init__(self, status_name):
@@ -203,14 +203,16 @@ class BankDepositRepository:
     def get_list_corporate_payments(self, filters, kwargs):
         try:
 
-            if filters.object_status_ids:
+            showTrasfers = bool(filters.object_status_ids)
+
+            if showTrasfers:
                 object_status_ids = filters.object_status_ids
             else:
                 object_status_ids = [PagosCopan.CREADO.value]
 
             object_payment = aliased(ObjectStatus, name="object_payment")
             cat_payment = aliased(CatStatus, name="cat_payment")
-            query = (
+            query_origin = (
                 select(
                     BankDeposit.bank_deposit_id.label("id"),
                     BankDeposit.bankfeed_payment_id,
@@ -269,7 +271,9 @@ class BankDepositRepository:
                 .join(object_payment, object_payment.object_status_id == Payment.object_status_id, isouter=True)
                 .join(cat_payment, cat_payment.cat_status_id == object_payment.cat_status_id, isouter=True)
                 .order_by(BankDeposit.bank_deposit_date.desc(), BankDeposit.reference_bankfeed.asc())
-            ).where(and_(BankDeposit.object_status_id.in_(object_status_ids), BankDeposit.bank_deposit_id_origin.is_(None)))
+            )
+
+            query = query_origin.where(and_(BankDeposit.object_status_id.in_(object_status_ids), BankDeposit.bank_deposit_id_origin.is_(None)))
 
             if filters.subsidiary_ids:
                 query = query.where(
@@ -382,6 +386,20 @@ class BankDepositRepository:
 
             payments = [item._asdict() for item in pagination.items]
 
+            children_by_parent = None
+            if showTrasfers:
+                parent_ids = [row.id for row in pagination.items]
+    
+                children_query = query_origin.where(
+                    BankDeposit.bank_deposit_id_origin.in_(parent_ids)
+                )
+    
+                children_results = self.session_manager.session.execute(children_query).fetchall()
+    
+                children_by_parent = defaultdict(list)
+                for row in children_results:
+                    children_by_parent[str(row.bank_deposit_id_origin)].append(row)
+
             return {
                 "total_records": pagination.total_records,
                 "page": pagination.page,
@@ -394,6 +412,7 @@ class BankDepositRepository:
                 "data": payments,
                 "count": results,
                 "all_records": total_count,
+                "childs": children_by_parent,
             }
         except Exception as e:
             self.logger.error(f"\nError at get_list_corporate_items: {str(e)}\n")
