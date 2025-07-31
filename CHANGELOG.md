@@ -1,3 +1,9 @@
+## 0.194.2 (2025-07-31)
+
+### Fix
+
+- **Cambio-de-apuntado-secuencia-en-electronic_posmark**: Cambio de apuntado secuencia en electronic_posmark
+
 ## 0.194.1 (2025-07-31)
 
 ### Fix
