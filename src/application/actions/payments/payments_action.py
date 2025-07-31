@@ -2719,6 +2719,7 @@ def payment_transfer(data, context):
         payments_to_update = data.get("modified_payment", [])
         if not payments_to_update:
             return {"error": "payments_to_update not provided"}
+        isLocal = 0
         for payment in payments_to_update:
             if "total_amount" in payment and payment["total_amount"]:
                 try:
@@ -2739,12 +2740,13 @@ def payment_transfer(data, context):
                     if is_valid_int(payment["exchange_type"])
                     else "0"
                 )
+            isLocal = 1 if payment.get("sucursal_destino", None) != Subsidiaries.NACIONAL.value else 0
 
         payments = execute_action(
             "payment_transfer", "payment_transfer", payments_to_update, context
         )
 
-        dataPayment, dataEditOut = payments.value
+        dataPayment = payments.value
 
         result = ""
         if isinstance(payments, Ok) and not (
@@ -2752,7 +2754,18 @@ def payment_transfer(data, context):
         ):
             result = build_payment_data(context, dataPayment)
             if isinstance(result, Ok):
-                DOMAIN_EVENTS[context["event"]][0]["data"] = result.value
+                if isLocal:
+                    DOMAIN_EVENTS[context["event"]][0]["data"] = None
+                    DOMAIN_EVENTS[context["event"]][1]["data"] = result.value
+                else:
+                    DOMAIN_EVENTS[context["event"]][0]["data"] = deep_type_to_string(
+                        result.value
+                    )
+                    DOMAIN_EVENTS[context["event"]][1]["data"] = None
+
+                logger.info(
+                    f"New transfer data OUT: {json.dumps(dataPayment, indent=4, default=str)}"
+                )
         else:
             logger.error(
                 f"\nError at create Bank_repository: {payments.value.get('error', '')}\n"
@@ -2760,11 +2773,6 @@ def payment_transfer(data, context):
             return Err(
                 f"Problema con datos del pago: {payments.value.get('error', '')}"
             )
-
-        logger.info(
-            f"New transfer Deposit data OUT: {json.dumps(dataEditOut, indent=4, default=str)}"
-        )
-        DOMAIN_EVENTS[context["event"]][1]["data"] = deep_type_to_string(dataEditOut)
 
         return Ok("Pagos creados correctamente")
     except Exception as e:
@@ -3916,7 +3924,7 @@ def filter_bank_deposit_fields(bank_deposit_dict):
 
 def build_payment_data(context, bank_deposit):
     payments = []
-    bank_deposits = []
+    bank_deposit_out = []
     logger.info("Building payment and bank deposit to save")
 
     try:
@@ -4004,7 +4012,7 @@ def build_payment_data(context, bank_deposit):
                     bank_deposit_result = fill_domain_bank_deposit(bank_deposit_result)
 
                     payments.append(payment_result)
-                    bank_deposits.append(bank_deposit_result)
+                    bank_deposit_out = bank_deposit_result
 
                     logger.info(f" new payment: {json.dumps(payment_result, indent=4, default=str)}")
                 except Exception as e:
@@ -4018,7 +4026,7 @@ def build_payment_data(context, bank_deposit):
            
     result_data = {
         "payment": payments,
-        "bank_deposit": bank_deposits,
+        "bank_deposit": bank_deposit_out,
     }
 
     logger.info("Data OUT:%s", json.dumps(result_data, indent=4, ensure_ascii=False))
