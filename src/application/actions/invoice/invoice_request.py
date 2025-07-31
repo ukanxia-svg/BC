@@ -87,6 +87,7 @@ def invoice_request_create(data, context):
                         variables_customer
                     )
                     customer_data = client_new[0]
+                    logger.info(f"Se va a crear este cliente nuevo: {customer_data}")
                     customer_buld = build_data_customer(customer_data, customer_info)
                     invoice_data_id = invoice_repo.save_invoice_request_to_db(request, invoice, customer_buld, session_manager, context)
                     with NoSQLSessionManager(SCHEMA_BILLING_MONGO) as session:
@@ -163,6 +164,7 @@ def invoice_request_update(data):
         logger.info(f"customer_data: {customer_data}")
         invoice_data_id = customer_data.invoice_request_id
         rfc = customer_data.rfc
+        zip = customer_data.zip
             
         existing_customer = customer_repo.get_customers_complete_data_by_filters(
             customer_id=str(customer_data.customer_id)
@@ -186,7 +188,8 @@ def invoice_request_update(data):
                     company_repository,
                     cat_tax_repository,
                     context,
-                    invoice_repo
+                    invoice_repo,
+                    zip=zip
                 )
             enriched_invoice = normalize_invoice_request_input(regrouped_data, context, type_process= "02")
             if isinstance(enriched_invoice, Err):
@@ -216,9 +219,10 @@ def build_regrouped_data_from_db(
         company_repository, 
         cat_tax_repository,
         context,
-        invoice_repo
+        invoice_repo,
+        zip=None
     ):
-    address_data = invoice_repo.get_address_from_zip(customer.zip)
+    address_data = invoice_repo.get_address_from_zip(zip if zip else customer.zip)
     periodicidad_data = cat_repository.get_cat_periodicidad_data_by_periodicidad_sat(invoice.gp_periodicidad_sat)
     meses_data = cat_repository.get_cat_meses_data_by_meses_sat(invoice.gp_meses_sat)
     regimenfiscal_id = repository.get_data_by_regimenfiscal(CatRegimenfiscalSat, details[0].ct_regimenfiscal)
