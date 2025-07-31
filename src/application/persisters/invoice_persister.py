@@ -63,7 +63,7 @@ class InvoicePersister:
             
             self.repositories.get("Invoice").create(fixed_data_model)
             self.repositories.get("Invoice").create(invoice_classification)
-            self.repositories.get("Invoice").create(electronic_postmark)
+            #self.repositories.get("Invoice").create(electronic_postmark)
 
         except Exception as e:
             logger.error(f"Error persisting invoice: {aggregate.invoice.invoice_id}; {e}")
