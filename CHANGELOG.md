@@ -1,3 +1,9 @@
+## 0.194.1 (2025-07-31)
+
+### Fix
+
+- **Adaptacion-para-tabla-customer_address**: Adaptacion para tabla customer_address
+
 ## 0.194.0 (2025-07-31)
 
 ### Feat
