@@ -17,6 +17,7 @@ from domain.entities.catalogs.cat_moneda_sat import CatMonedaSat
 from domain.entities.catalogs.cat_invoicing_types import CatInvoicingTypes
 from domain.entities.catalogs.cat_payment_invoice import CatPaymentInvoice
 from domain.repositories.base_repository import BaseRepository
+from domain.repositories.invoice.invoice_request_repository import InvoiceRequestRepository
 
 import logging
 logger = logging.getLogger(__name__)
@@ -30,6 +31,7 @@ def build_invoice_json(data):
             usocfdi_repo = Cat_usocfdi_filter_tax_regime_repository(session_manager=session_manager)
             invoice_opclass_repo = CatInvoiceOperationClassRepository(model=None, session=session_manager)
             repository = BaseRepository(model=None, session=session_manager.session)
+            invoice_repo = InvoiceRequestRepository(session=session_manager.session)
 
             for req in data.get("invoice_request", []) or data.get("data",[]):    
                 invoice_list = req.get("invoice")
@@ -43,7 +45,7 @@ def build_invoice_json(data):
                     repository, 
                     catalog_repo,
                     usocfdi_repo,
-                    invoice_opclass_repo,
+                    invoice_repo,
                     cat_tax_repository
                 )
                 result.append({
@@ -54,7 +56,7 @@ def build_invoice_json(data):
         logger.error(e, exc_info=True, stack_info=True)
         raise Err(e)
     
-def build_invoice_summary(req, inv, repository, catalog_repo, usocfdi_repo, invoice_opclass_repo, cat_tax_repository):
+def build_invoice_summary(req, inv, repository, catalog_repo, usocfdi_repo, invoice_repo, cat_tax_repository):
     result = []
     errors = []
     invoice_id = inv.get("invoice_id")
@@ -91,8 +93,8 @@ def build_invoice_summary(req, inv, repository, catalog_repo, usocfdi_repo, invo
         if not invoice_fixed_data:
             errors[f"Error en el armado del fix_data: {invoice_fixed_data}"]
             raise ValueError(f"Error: {errors}")
-        
-        invoice_classification = build_invoice_classification(inv, repository, invoice_opclass_repo, req)
+
+        invoice_classification = build_invoice_classification(inv, invoice_repo, req)
         if not invoice_classification:
             errors[f"Error en el armado de Clasificacion: {invoice_classification}"]
             raise ValueError(errors)
@@ -200,38 +202,32 @@ def build_invoice_fixed_data(customer, invoice_id, usocfdi):
         return("Faltan datos en 'invoice_fixed_data'.")
     return result[0]
 
-def build_invoice_classification(inv, repository, invoice_opclass_repo, req):
+def build_invoice_classification(inv, invoice_repo, req):
     
     result = []   
     classification = inv.get("clasification", [{}])[0]
 
     if not classification:
-        payment_invoice = repository.find_data_by_name(CatPaymentInvoice, inv["payment_invoice"])
-        invoice_type = repository.find_by_short_name(CatInvoicingTypes, inv["invoice_type"]) 
-        invoice_subcategory = repository.find_by_short_name(CatInvoiceSubTypes, inv["invoice_subcat"])
-
-        filter_operation = FilterInvoicesBatch(
-            subcategory_id=invoice_subcategory.cat_invoice_subcategory_id,
-            short_name=inv["operation_class"],
+        classification_data = invoice_repo.get_classification_Invoice_request(
+            inv["payment_invoice"],
+            inv["invoice_type"],
+            inv["invoice_subcat"],
+            inv["operation_class"]
         )
-        operation_result = invoice_opclass_repo.get_invoice_opration_class_by_filters(
-            filter_operation
-        )
-        operation_data = transform_result(operation_result)
 
         result.append({
             "invoice_classification_id": str(uuid7()),
-            "cat_invoice_type_id": str(invoice_type.cat_invoice_type_id),
-            "cat_invoice_subcategory_id": str(invoice_subcategory.cat_invoice_subcategory_id),
-            "cat_invoice_operation_class_id": str(operation_data["cat_invoice_operation_class_id"]),
-            "cat_payment_invoice_id": str(payment_invoice.cat_payment_invoice_id),
+            "cat_invoice_type_id": str(classification_data["cat_invoice_type_id"]),
+            "cat_invoice_subcategory_id": str(classification_data["cat_invoice_subcategory_id"]),
+            "cat_invoice_operation_class_id": str(classification_data["cat_invoice_operation_class_id"]) if classification_data.get("cat_invoice_operation_class_id") else None,
+            "cat_payment_invoice_id": str(classification_data["cat_payment_invoice_id"]),
         })
     else:
         result.append({
             "invoice_classification_id": str(classification.get("invoice_classification_id")),
             "cat_invoice_type_id": str(classification.get("cat_invoice_type_id")),
             "cat_invoice_subcategory_id": str(classification.get("cat_invoice_subcategory_id")),
-            "cat_invoice_operation_class_id": str(classification.get("cat_invoice_operation_class_id")),
+            "cat_invoice_operation_class_id": str(classification.get("cat_invoice_operation_class_id")) if classification.get("cat_invoice_operation_class_id") else None,
             "cat_payment_invoice_id": str(classification.get("cat_payment_invoice_id")),
         })
     if not result:
@@ -256,7 +252,7 @@ def build_invoice_details(detail_data_list, catalog_repo):
             "clave_unidad_value": unidad.claveunidad_sat if unidad else "",
             "discount": detail_data.get("discount", "0") if detail_data.get("discount") else "0",
             "producto_servicio_value": producto.cat_producto_servicio if producto else detail_data.get("producto_servicio_value",""),
-            "unit_price": str(detail_data.get("unit_price", "")),
+            "unit_price": str(detail_data.get("unit_price")),
             "description": detail_data.get("description", "") if detail_data.get("description") else "",
             "cuenta_predial_numero": detail_data.get("cuenta_predial_numero", ""),
             "objeto_impuesto": detail_data.get("objeto_impuesto", "02"),
