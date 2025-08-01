@@ -1222,12 +1222,12 @@ class PaymentRepository:
             is_outer=True,
         )
 
-        query_builder.add_join(
-            CustomersIntegration,
-            payment_table.customer_integration_id
-            == CustomersIntegration.customer_integration_id,
-            is_outer=True,
-        )
+        # query_builder.add_join(
+        #     CustomersIntegration,
+        #     payment_table.customer_integration_id
+        #     == CustomersIntegration.customer_integration_id,
+        #     is_outer=True,
+        # )
 
         if filter_billing.date_init or filter_billing.date_end:
             query_builder.add_date_range_condition(
@@ -1246,11 +1246,14 @@ class PaymentRepository:
         query_builder.add_select_columns(
             Payment.payment_id,
             Payment.customer_id,
-            func.coalesce(CustomersIntegration.name, customers_table.c.name).label(
+            func.coalesce(
+                # CustomersIntegration.name, 
+                customers_table.c.name).label(
                 "customer_name"
             ),
             func.coalesce(
-                CustomersIntegration.short_name, customers_table.c.short_name
+                # CustomersIntegration.short_name, 
+                customers_table.c.short_name
             ).label("short_name"),
             Payment.subsidiary_id,
             subsidiaries_table.c.name.label("subsidiary_name"),
@@ -1723,10 +1726,12 @@ class RelationshipPaymentInvoiceRepository:
                 Invoice.observations,
                 Invoice.exchange_rate,
                 Invoice.customer_id,
-                InvoiceFixData.customer_integration_id,
-                func.coalesce(
-                    CustomersIntegration.short_name, Customers.short_name
-                ).label("short_name"),
+                # InvoiceFixData.customer_integration_id,
+                # func.coalesce(
+                #     # CustomersIntegration.short_name, 
+                #     Customers.short_name
+                # ).label("short_name"),
+                Customers.short_name.label("short_name"),
                 Invoice.object_status_id,
                 Invoice.date_invoice.label("invoice_date"),
                 CatMonedaSat.c_moneda.label("currency_symbol"),
@@ -1792,12 +1797,12 @@ class RelationshipPaymentInvoiceRepository:
                 isouter=True,
             )
             .join(Customers, Customers.customer_id == InvoiceFixData.customer_id)
-            .join(
-                CustomersIntegration,
-                CustomersIntegration.customer_integration_id
-                == InvoiceFixData.customer_integration_id,
-                isouter=True,
-            )
+            # .join(
+            #     CustomersIntegration,
+            #     CustomersIntegration.customer_integration_id
+            #     == InvoiceFixData.customer_integration_id,
+            #     isouter=True,
+            # )
         )
 
         stmt_invoices = stmt_invoices.join(
@@ -1822,16 +1827,16 @@ class RelationshipPaymentInvoiceRepository:
                     Invoice.company_id == _filterpaymentinvoice.company_id
                 )
 
-        if _filterpaymentinvoice.customer_integration_id:
-            stmt_invoices = stmt_invoices.where(
-                InvoiceFixData.customer_integration_id
-                == _filterpaymentinvoice.customer_integration_id
-            )
+        # if _filterpaymentinvoice.customer_integration_id:
+        #     stmt_invoices = stmt_invoices.where(
+        #         InvoiceFixData.customer_integration_id
+        #         == _filterpaymentinvoice.customer_integration_id
+        #     )
         elif _filterpaymentinvoice.customer_id:
             stmt_invoices = stmt_invoices.where(
                 and_(
                     Invoice.customer_id == _filterpaymentinvoice.customer_id,
-                    InvoiceFixData.customer_integration_id.is_(None),
+                    # InvoiceFixData.customer_integration_id.is_(None),
                 )
             )
 
@@ -1923,10 +1928,11 @@ class RelationshipPaymentInvoiceRepository:
                 Payment.company_id,
                 Payment.payment_date,
                 Payment.customer_id,
-                Payment.customer_integration_id,
-                func.coalesce(
-                    CustomersIntegration.short_name, Customers.short_name
-                ).label("short_name"),
+                # Payment.customer_integration_id,
+                # func.coalesce(
+                #     CustomersIntegration.short_name, Customers.short_name
+                # ).label("short_name"),
+                Customers.short_name.label("short_name"),
                 Payment.object_status_id,
                 Payment.reference_bankfeed,
                 Payment.bank_account,
@@ -1976,12 +1982,12 @@ class RelationshipPaymentInvoiceRepository:
                 isouter=True,
             )
             .join(Customers, Customers.customer_id == Payment.customer_id)
-            .join(
-                CustomersIntegration,
-                CustomersIntegration.customer_integration_id
-                == Payment.customer_integration_id,
-                isouter=True,
-            )
+            # .join(
+            #     CustomersIntegration,
+            #     CustomersIntegration.customer_integration_id
+            #     == Payment.customer_integration_id,
+            #     isouter=True,
+            # )
             .join(
                 CatFormaPagoSat,
                 Payment.cat_formapago_sat_id == CatFormaPagoSat.cat_formapago_sat_id,
@@ -2004,16 +2010,16 @@ class RelationshipPaymentInvoiceRepository:
                 Payment.company_id == _filterpaymentinvoice.company_id
             )
 
-        if _filterpaymentinvoice.customer_integration_id:
-            stmt_payments = stmt_payments.where(
-                Payment.customer_integration_id
-                == _filterpaymentinvoice.customer_integration_id
-            )
+        # if _filterpaymentinvoice.customer_integration_id:
+        #     stmt_payments = stmt_payments.where(
+        #         Payment.customer_integration_id
+        #         == _filterpaymentinvoice.customer_integration_id
+        #     )
         elif _filterpaymentinvoice.customer_id:
             stmt_payments = stmt_payments.where(
                 and_(
                     Payment.customer_id == _filterpaymentinvoice.customer_id,
-                    Payment.customer_integration_id.is_(None),
+                    # Payment.customer_integration_id.is_(None),
                 )
             )
 
@@ -2512,9 +2518,10 @@ class RelationshipPaymentInvoiceRepository:
                 select(
                     PaymentInvoice.payment_invoice_id.label("payment_invoice_id"),
                     InvoiceFixData.formatted_folio.label("formatted_folio"),
-                    func.coalesce(
-                        CustomersIntegration.short_name, Customers.short_name
-                    ).label("short_name"),
+                    # func.coalesce(
+                    #     CustomersIntegration.short_name, Customers.short_name
+                    # ).label("short_name"),
+                    Customers.short_name.label("short_name"),
                     Invoice.date_invoice.label("date_invoice"),
                     Contract.short_name.label("contract_short_name"),
                     PaymentInvoice.reference_bankfeed.label("reference_bankfeed"),
@@ -2534,12 +2541,12 @@ class RelationshipPaymentInvoiceRepository:
                 .join(PaymentInvoice, PaymentInvoice.invoice_id == Invoice.invoice_id)
                 .join(InvoiceFixData, Invoice.invoice_id == InvoiceFixData.invoice_id)
                 .join(Customers, Customers.customer_id == InvoiceFixData.customer_id)
-                .join(
-                    CustomersIntegration,
-                    CustomersIntegration.customer_integration_id
-                    == InvoiceFixData.customer_integration_id,
-                    isouter=True,
-                )
+                # .join(
+                #     CustomersIntegration,
+                #     CustomersIntegration.customer_integration_id
+                #     == InvoiceFixData.customer_integration_id,
+                #     isouter=True,
+                # )
                 .join(CatTaxes, CatTaxes.cat_tax_id == Invoice.iva_cat_taxes_id)
                 .join(
                     ContractInvoice,

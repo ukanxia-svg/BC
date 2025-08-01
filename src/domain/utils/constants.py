@@ -12,9 +12,13 @@ JWT_SECRET_NAME = os.environ.get("JWT_SECRET_NAME", "")
 TZ = os.environ.get("TZ", "America/Mexico_City")
 MAX_ROWS = int(os.environ.get("MAX_ROWS", 50))
 
-SCHEMA_BILLING = "BILLING-COLLECT"
+SCHEMA_BILLING_MONGO = "BILLING-COLLECT"
+SCHEMA_BILLING = "core"
 
 DOMAIN_BILLING_UUID = '06736565-d281-7f74-8000-3db5bf2e9707'
+
+class FormatDate(Enum):
+    RFC = "01922bd5-20ad-721c-a4ba-b4c3c0b40987"
 
 class Order(Enum):
     ASC = 1
@@ -200,6 +204,7 @@ class Features(Enum):
     FEATURE_FLAG_CREATE_PAYMENT_SUPPLEMENT = "use_create_payment_supplement"
     FEATURE_FLAG_BATCH_KEY = "use_builder_invoice_batch"
     FEATURE_FLAG_NEW_SERVICE = "use_new_service_invoice"
+    FEATURE_VARIABLE_CUSTOMER = "use_variables_customer"
     
 class TaxFlow(Enum):
     """Flujo del impuesto: se transfiere al cliente o se retiene."""
@@ -256,13 +261,5 @@ class CatMetodoPagoSatIds(Enum):
         obj._value_ = id
         obj.descripcion = descripcion
         return obj
-
-class ErrorCodesAddress(Enum):
-    COUNTRY_ERROR = "País no encontrado"
-    STATE_ERROR = "Estado no encontrado"
-    CITY_ERROR = "Ciudad no encontrada"
-    MUNICIPALITY_ERROR = "Municipio no encontrado"
-    ZIP_ERROR = "Código postal no encontrado"
-    NEIGHBORHOOD_ERROR = "Colonia no encontrada"
 
 APPLICATION_PAYMENT_OUT = "billing-collect.relationship-payment-invoice.created.out"

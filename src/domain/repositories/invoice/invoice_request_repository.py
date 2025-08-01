@@ -1,10 +1,10 @@
-from sqlmodel import Session, select
+from sqlmodel import Session, and_, select
 from datetime import datetime
-from uuid_extensions import uuid7
 from uuid_extensions import uuid7
 from sqlmodel import update
 import pendulum
-from domain.utils.constants import TZ, ErrorCodesAddress
+import re
+from domain.utils.constants import TZ, FormatDate
 from domain.entities.invoice.invoice_request import InvoiceRequestCustomer, InvoiceRequest, InvoiceRequestDetail, InvoiceRequestRelation
 from domain.entities.catalogs.cat_countries import CatCountries
 from domain.entities.catalogs.cat_states import CatStates
@@ -12,6 +12,11 @@ from domain.entities.catalogs.cat_cities import CatCities
 from domain.entities.catalogs.cat_municipalities import CatMunicipalities
 from domain.entities.catalogs.cat_zips import CatZips
 from domain.entities.catalogs.cat_neighborhoods import CatNeighborhoods
+from domain.entities.catalogs.cat_invoicing_types import CatInvoicingTypes
+from domain.entities.catalogs.cat_payment_invoice import CatPaymentInvoice
+from domain.entities.catalogs.cat_invoice_subcategories import CatInvoiceSubTypes
+from domain.entities.catalogs.cat_invoice_operation_class import CatInvoiceOperationClass
+from domain.entities.catalogs.cat_tax_identification import CatTaxIdentification
 class InvoiceRequestRepository:
     def __init__(self, session: Session):
         self.session = session
@@ -21,12 +26,15 @@ class InvoiceRequestRepository:
             select(InvoiceRequestCustomer).where(InvoiceRequestCustomer.customer_id == customer_id)
         ).first()
         return customer_query
-
-    def verify_invoice_id(self, invoice_id):
+    
+    def verify_invoice_id(self, cfdi_id):
         invoice_query = self.session.exec(
-            select(InvoiceRequest).where(InvoiceRequest.invoice_id == invoice_id)
+            select(InvoiceRequest).where(InvoiceRequest.invoice_id == cfdi_id)
         ).first()
-        return invoice_query
+        if invoice_query:
+            request_id = str(invoice_query.request_id)
+            return request_id
+        return None
 
     def update_invoice_request_with_customer(self, invoice_request_id, customer: dict):
         now = pendulum.now(TZ)
@@ -119,7 +127,7 @@ class InvoiceRequestRepository:
             subsidiary=request.get("subsidiary"),
             date_request=request.get("date_request"),
             process_type=request.get("process_type", "00"),
-            iva_tax_number=invoice.get("iva_tax_number"),
+            iva_tax_number=invoice.get("iva_tax_number", "0.16"),
             cost_center=invoice.get("cost_center"),
             currency=invoice.get("currency"),
             formapago=invoice.get("formapago"),
@@ -139,7 +147,7 @@ class InvoiceRequestRepository:
             business_area=invoice.get("business_area"),
             serie=invoice.get("serie"),
             serial_number=invoice.get("serial_number"),
-            subtotal=invoice.get("subtotal"),
+            subtotal=invoice.get("subtotal",""),
             total=invoice.get("total",""),
             discount=invoice.get("discount","0"),
             created_by="system",
@@ -161,7 +169,7 @@ class InvoiceRequestRepository:
                 medida=detail.get("medida"),
                 concept=detail.get("concept"),
                 cost_center_id=detail.get("cost_center"),
-                ieps_tax_number=detail.get("ieps_tax_number",""),
+                ieps_tax_number=detail.get("ieps_tax_number","0"),
                 cuenta_predial_numero=detail.get("cuenta_predial_numero",""),
                 ct_rfc=detail.get("ct_rfc",""),
                 ct_name=detail.get("ct_name", ""),
@@ -201,7 +209,7 @@ class InvoiceRequestRepository:
             zip=customer.get("zip_code",""),
             street=customer.get("street",""),
             indoor_number=customer.get("indoor_number",""),
-            outdoor_number=customer.get("outdoor_number",""),
+            outdoor_number=customer.get("outdoor_number","S/N"),
             country=customer.get("country",""),
             state=customer.get("state",""),
             locality=customer.get("locality",""),
@@ -227,57 +235,53 @@ class InvoiceRequestRepository:
 
         return invoice_request_id
 
-    def get_address_customer_ids(self, country: str, state: str, zip: str, city: str, municipality: str, neighborhood: str):
-        country_obj = self.session.exec(
-            select(CatCountries).where(CatCountries.short_name == country)
+    def get_address_from_zip(
+            self, 
+            zip_code: str, 
+            neighborhood: str = None
+        ):
+        zip_obj = self.session.exec(
+            select(CatZips).where(CatZips.zip_code == zip_code)
         ).first()
-        if not country_obj:
-            raise ValueError(f"{ErrorCodesAddress.COUNTRY_ERROR}: {country}")
-
-        state_obj = self.session.exec(
-            select(CatStates).where(
-                CatStates.cat_country_id == country_obj.cat_country_id,
-                CatStates.short_name == state
-            )
-        ).first()
-        if not state_obj:
-            raise ValueError(f"{ErrorCodesAddress.STATE_ERROR}: {state} en país {country}")
-
-        city_obj = self.session.exec(
-            select(CatCities).where(
-                CatCities.cat_state_id == state_obj.cat_state_id,
-                CatCities.short_name == city
-            )
-        ).first()
-        if not city_obj:
-            raise ValueError(f"{ErrorCodesAddress.CITY_ERROR}: {city} en estado {state}")
-
         municipality_obj = self.session.exec(
             select(CatMunicipalities).where(
-                CatMunicipalities.cat_city_id == city_obj.cat_city_id,
-                CatMunicipalities.short_name == municipality,
-            )
-        ).first()  
-        if not municipality_obj:
-            raise ValueError(f"{ErrorCodesAddress.MUNICIPALITY_ERROR}: {municipality} en ciudad {city}")
-        
-        zip_obj = self.session.exec(
-            select(CatZips).where(
-                CatZips.zip_code == zip,
-                CatZips.cat_municipality_id == municipality_obj.cat_municipality_id
+                CatMunicipalities.cat_municipality_id == zip_obj.cat_municipality_id
             )
         ).first()
-        if not zip_obj:
-            raise ValueError(f"{ErrorCodesAddress.ZIP_ERROR}: {zip} en municipio {municipality}")
-
-        neighborhood_obj = self.session.exec(
+        city_obj = self.session.exec(
+            select(CatCities).where(
+                CatCities.cat_city_id == municipality_obj.cat_city_id
+            )
+        ).first()
+        state_obj = self.session.exec(
+            select(CatStates).where(
+                CatStates.cat_state_id == city_obj.cat_state_id
+            )
+        ).first()
+        country_obj = self.session.exec(
+            select(CatCountries).where(
+                CatCountries.cat_country_id == state_obj.cat_country_id
+            )
+        ).first()
+        neighborhoods = self.session.exec(
             select(CatNeighborhoods).where(
-                CatNeighborhoods.cat_zip_id == zip_obj.cat_zip_id,
-                CatNeighborhoods.short_name == neighborhood
+                CatNeighborhoods.cat_zip_id == zip_obj.cat_zip_id
             )
-        ).first()
-        if not neighborhood_obj:
-            raise ValueError(f"Colonia no encontrada: {neighborhood} en ZIP {zip}")
+        ).all()
+
+        selected_neighborhood = None
+        if neighborhood:
+            for neighborhood_unique in neighborhoods:
+                if neighborhood_unique.short_name.strip().lower() == neighborhood.strip().lower():
+                    selected_neighborhood = neighborhood_unique
+                    break
+            if not selected_neighborhood:
+                selected_neighborhood = neighborhoods[0] if neighborhoods else None
+        else:
+            selected_neighborhood = neighborhoods[0] if neighborhoods else None
+
+        if not selected_neighborhood:
+            raise ValueError(f"Colonia no encontrada para ZIP {zip_code}")
 
         return {
             "country": {
@@ -306,8 +310,66 @@ class InvoiceRequestRepository:
                 "code": zip_obj.zip_code
             },
             "neighborhood": {
-                "id": neighborhood_obj.cat_neighborhood_id,
-                "name": neighborhood_obj.name,
-                "short_name": neighborhood_obj.short_name
-            },
+                "id": selected_neighborhood.cat_neighborhood_id,
+                "name": selected_neighborhood.name,
+                "short_name": selected_neighborhood.short_name
+            }
         }
+    
+    def get_classification_Invoice_request(self, payment_invoice: str, invoice_type: str, invoice_subcat: str, operation_class: str = None):
+        payment_inv = self.session.exec(
+            select(CatPaymentInvoice).where(
+                CatPaymentInvoice.name == payment_invoice,
+            )
+        ).first()
+        if not payment_inv:
+            raise ValueError(f"No se encontró {payment_invoice} relacionado en el catalogo")
+        invoice_type_obj = self.session.exec(
+            select(CatInvoicingTypes).where(
+                CatInvoicingTypes.short_name == invoice_type,
+            )
+        ).first()
+        if not invoice_type_obj:
+            raise ValueError(f"No se encontró {invoice_type} relacionado en el catalogo")
+        invoice_subcat_obj = self.session.exec(
+            select(CatInvoiceSubTypes).where(
+                and_(
+                    invoice_type_obj.cat_invoice_type_id == CatInvoiceSubTypes.cat_invoice_type_id,
+                    CatInvoiceSubTypes.short_name == invoice_subcat
+                )
+            )
+        ).first()
+        if not invoice_subcat_obj:
+            raise ValueError(f"No se encontró {invoice_subcat} relacionado con {invoice_type}")
+        if operation_class:
+            operation_class_obj = self.session.exec(
+                select(CatInvoiceOperationClass).where(
+                    and_(
+                        invoice_subcat_obj.cat_invoice_subcategory_id == CatInvoiceOperationClass.cat_invoice_subcategory_id,
+                        CatInvoiceOperationClass.short_name == operation_class
+                    )
+                )
+            ).first()
+            if not operation_class_obj:
+                raise ValueError(f"No se encontró {operation_class} relacionado con {invoice_subcat}")
+
+        return {
+            "cat_payment_invoice_id": payment_inv.cat_payment_invoice_id,
+            "cat_invoice_type_id": invoice_type_obj.cat_invoice_type_id,
+            "cat_invoice_subcategory_id": invoice_subcat_obj.cat_invoice_subcategory_id,
+            "cat_invoice_operation_class_id": operation_class_obj.cat_invoice_operation_class_id if operation_class else None
+        }
+    
+    def get_tax_identification(self, rfc: str):
+        tax_identification = FormatDate.RFC.value
+        tax_identification_obj = self.session.exec(
+            select(CatTaxIdentification).where(
+                CatTaxIdentification.cat_tax_identification_key_id == tax_identification
+            )
+        ).first()
+        if not tax_identification_obj:
+            raise ValueError(f"No se encontró {tax_identification} relacionado en el catalogo de identificaciones fiscales")
+        
+        if not re.fullmatch(tax_identification_obj.format, rfc.upper()):
+            return False
+        return True
