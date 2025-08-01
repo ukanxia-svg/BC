@@ -220,6 +220,17 @@ class BankDepositRepository:
             )
 
             payment_alias = aliased(Payment, payment_subq)
+
+            payment_status_subq = (
+                select(
+                    Payment.bank_deposit_id,
+                    func.string_agg(func.distinct(cat_payment.name), ',').label("all_payment_statuses")
+                )
+                .join(object_payment, object_payment.object_status_id == Payment.object_status_id)
+                .join(cat_payment, cat_payment.cat_status_id == object_payment.cat_status_id)
+                .group_by(Payment.bank_deposit_id)
+                .subquery()
+            )
             
             query_origin = (
                 select(
@@ -255,7 +266,7 @@ class BankDepositRepository:
                     Subsidiaries.name.label("sucursal"),
                     Subsidiaries.subsidiary_id,
                     CatStatus.name.label("bank_deposit_status"),
-                    cat_payment.name.label("payment_status"),
+                    payment_status_subq.c.all_payment_statuses.label("payment_status"),
                 )
                 .join(Company, BankDeposit.company_id == Company.company_id)
                 .join(
@@ -276,9 +287,7 @@ class BankDepositRepository:
                     BankDeposit.object_status_id == ObjectStatus.object_status_id,
                 )
                 .join(CatStatus, ObjectStatus.cat_status_id == CatStatus.cat_status_id)
-                .join(payment_alias, payment_alias.bank_deposit_id == BankDeposit.bank_deposit_id, isouter=True)
-                .join(object_payment, object_payment.object_status_id == payment_alias.object_status_id, isouter=True)
-                .join(cat_payment, cat_payment.cat_status_id == object_payment.cat_status_id, isouter=True)
+                .outerjoin(payment_status_subq, payment_status_subq.c.bank_deposit_id == BankDeposit.bank_deposit_id)
                 .order_by(BankDeposit.bank_deposit_date.desc(), BankDeposit.reference_bankfeed.asc())
                 .distinct()
             )
