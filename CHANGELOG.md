@@ -1,3 +1,9 @@
+## 0.195.2 (2025-08-01)
+
+### Fix
+
+- **Implemetan-nuevas-validaciones-estacionamiento-y-formato-de-RFC**: Implemetan nuevas validaciones estacionamiento y formato de RFC
+
 ## 0.195.1 (2025-08-01)
 
 ### Fix
