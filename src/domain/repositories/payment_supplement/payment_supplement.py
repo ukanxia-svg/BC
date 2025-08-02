@@ -55,6 +55,7 @@ from domain.utils.validatium.src.handle_flag import handle_flag
 from application.events_manager import DOMAIN_EVENTS
 from domain.utils.constants import Features
 from domain.entities.credit.credit import CreditNoteInvoice
+from domain.entities.customers.customers import CustomerAccounts
 import re
 
 def precise_round(value, *args, **kwargs):
@@ -1012,10 +1013,10 @@ class PaymentComplementRepository:
                 Customers.long_name,
                 Customers.rfc,
                 Customers.zip_code,
-                Customers.cie_sap,
                 Customers.subsidiary_id,
                 Customers.object_status_id,
                 CatRegimenfiscalSat.regimenfiscal_sat,
+                CustomerAccounts.account_sap.label("cie_sap")
             ).join(
                 CustomerNamesPreferences, CustomerNamesPreferences.customer_id == Customers.customer_id, isouter=True
             ).join(
@@ -1024,6 +1025,8 @@ class PaymentComplementRepository:
                 CustomerNameRegimenFiscal, CustomerNameRegimenFiscal.customer_name_id == CustomerNames.customer_name_id, isouter=True
             ).join(
                 CatRegimenfiscalSat, CatRegimenfiscalSat.cat_regimenfiscal_sat_id == CustomerNameRegimenFiscal.cat_regimenfiscal_sat_id, isouter=True
+            ).join(
+                CustomerAccounts, CustomerAccounts.customer_id == Customers.customer_id, isouter=True
             ).filter(Customers.customer_id == customer_id,CustomerNamesPreferences.subsidiary_id == subsidiary_id, )
 
             foundCustomer = foundCustomer.one_or_none()
