@@ -1,3 +1,9 @@
+## 0.195.6 (2025-08-02)
+
+### Fix
+
+- add CustomerAccounts join to PaymentComplementRepository for cie_sap field
+
 ## 0.195.5 (2025-08-02)
 
 ### Fix
