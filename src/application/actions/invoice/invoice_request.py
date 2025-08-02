@@ -75,7 +75,7 @@ def invoice_request_create(data, context):
                     #Si no existe el cliente, manda a crear un nuevo cliente
                     format_rfc = invoice_repo.get_tax_identification(rfc)
                     if format_rfc is not True:
-                        raise ValueError(f"El RFC {rfc} no cumple con el formato requerido")
+                        return Err(f"El RFC {rfc} no cumple con el formato requerido")
                     client_new = data_client_new(
                         context, 
                         rfc,
@@ -131,6 +131,10 @@ def invoice_request_create(data, context):
                             context,
                             invoice_repo
                         )
+                        if isinstance(regrouped_data, Err):
+                            error_info = {
+                                "error": str(regrouped_data.value),
+                            }
                         #se manda a crear el json y a timbrar la factura 
                         enriched_invoice = normalize_invoice_request_input(regrouped_data, context, type_process="02")
                         logger.error(f"despues del normalize billing-collect.invoice-request.create.in")
@@ -196,6 +200,10 @@ def invoice_request_update(data):
                     invoice_repo,
                     zip=zip
                 )
+                if isinstance(regrouped_data, Err):
+                    error_info = {
+                        "error": str(regrouped_data.value),
+                    }
             enriched_invoice = normalize_invoice_request_input(regrouped_data, context, type_process= "02")
             if isinstance(enriched_invoice, Err):
                 error_info = {
@@ -223,7 +231,7 @@ def build_regrouped_data_from_db(
         contract_repository, 
         company_repository, 
         cat_tax_repository,
-        context,
+        context,    
         invoice_repo,
         zip=None
     ):
@@ -233,13 +241,12 @@ def build_regrouped_data_from_db(
     regimenfiscal_id = repository.get_data_by_regimenfiscal(CatRegimenfiscalSat, details[0].ct_regimenfiscal)
     payment_invoice_data = repository.find_data_by_name(CatPaymentInvoice, invoice.payment_invoice)
     if not payment_invoice_data:
-        raise ValueError(f"Forma de pago {invoice.payment_invoice} no encontrada en el catálogo de pago facturas")
+        return Err(f"Error en tipo de ingreso: {invoice.payment_invoice} no encontrada en el catálogo")
     filter_company = FilterInvoicesBatch(short_name=invoice.business_area, cat_series=invoice.serie ,ri=invoice.ri)
     company_data = company_repository.get_company_by_invoice_batch(filter_company)
     moneda_data = repository.find_by_short_name(CatMonedaSat, invoice.currency)
     if not moneda_data:
-        raise ValueError(f"Moneda {invoice.currency} no encontrada en el catálogo de monedas SAT")
-
+        return Err(f"Error en tipo de ingreso: {invoice.currency} no encontrada en el catálogo de monedas SAT")
     existing_customer = {
         "customer_id": to_uuid(customer.customer_id),
         "customer_name_id": to_uuid(customer.customer_name_id),
@@ -281,9 +288,9 @@ def build_regrouped_data_from_db(
         withheld_data = transform_result(withheld_result)
         if detail.unit_price:
             if not is_positive_numeric(detail.unit_price):
-                raise ValueError(f"El precio unitario no puede ser cero")
+                return Err(f"El precio unitario no puede ser cero")
         else:
-            raise ValueError(f"El precio unitario es requerido")
+            return Err(f"El precio unitario es requerido")
 
         invoice_detail_data = {
                 "quantity": detail.quantity,
@@ -310,8 +317,8 @@ def build_regrouped_data_from_db(
             }
             invoice_detail_data["invoice_cuenta_terceros"] = data_cuenta_terceros
         if not invoice_detail_data:
-            raise ValueError(f"Detalle de factura incompleto")
-        invoice_detail.append(invoice_detail_data)    
+            return Err(f"Detalle de factura incompleto")
+        invoice_detail.append(invoice_detail_data)
 
     invoice_data = {
         "subsidiary_id": to_uuid(invoice.subsidiary),
@@ -385,12 +392,12 @@ def build_regrouped_data_from_db(
                     })
                 invoice_data["related_cfdis"] = invoice_relation
             else:
-                raise Exception (f"{ErrorCode.INVALID_RELATION.value}")
+                return Err(f"{ErrorCode.INVALID_RELATION.value}")
         else:
-            raise Exception (f"{ErrorCode.DIFFERENT_CLIENT.value}")
+            return Err(f"{ErrorCode.DIFFERENT_CLIENT.value}")
     if invoice.contract:
-        if not invoice.cost_center:
-            raise ValueError(f"El contrato {invoice.contract} requiere un centro de costo")
+        if invoice.cost_center:
+            return Err(f"El contrato {invoice.contract} no requiere un centro de costo")
         filter_contract = FilterContract(customer_id=customer.customer_id ,short_name=invoice.contract)
         contract_id = contract_repository.get_contract_for_request(filter_contract)
         if contract_id:
@@ -405,7 +412,7 @@ def build_regrouped_data_from_db(
                 "object_status_id": Generico.ACTIVO.value
             })  
         else:
-            raise Exception(f"No se encontro un Contrato Id")     
+            return Err(f"No se encontro un Contrato Id")     
         invoice_data["contracts"] = contracts
     regrouped_data = {
         "invoice_request": [
@@ -587,13 +594,13 @@ def build_data_customer(customer_data, customer_info):
         "indoor_number": customer_info["indoor_number"] if "indoor_number" in customer_info else "",
         "customer_address_id": customer_address["customer_address_id"],
         "outdoor_number": customer_info["outdoor_number"] if "outdoor_number" in customer_info else "S/N",
-        "country": customer_info["country"],
+        "country": customer_info["country"] if "country" in customer_info else "",
         "sat_key": customer_info["country_sat_key"] if "country_sat_key" in customer_info else "",
-        "state": customer_info["estate"],
-        "city": customer_info["city"],
+        "state": customer_info["estate"] if "estate" in customer_info else "",
+        "city": customer_info["city"] if "city" in customer_info else "",
         "municipality": customer_info["municipality"] if "municipality" in customer_info else "",
-        "zip_code": customer["zip_code"],
-        "neighborhood": customer_info["neigborhood"],
+        "zip_code": customer["zip_code"] if "zip_code" in customer_info else "",
+        "neighborhood": customer_info["neighborhood"] if "neighborhood" in customer_info else "",
         "regimen_fiscal": customer_info["regimen_fiscal"],
         "cat_regimenfiscal_sat_id": customer_names["cat_regimenfiscal_sat_id"] if "cat_regimenfiscal_sat_id" in customer_names else None,
         "regimenfiscal_sat": customer_info["regimen_fiscal"],
