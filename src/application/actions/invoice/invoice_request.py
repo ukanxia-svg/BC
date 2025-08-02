@@ -247,7 +247,6 @@ def build_regrouped_data_from_db(
     moneda_data = repository.find_by_short_name(CatMonedaSat, invoice.currency)
     if not moneda_data:
         return Err(f"Error en tipo de ingreso: {invoice.currency} no encontrada en el catálogo de monedas SAT")
-
     existing_customer = {
         "customer_id": to_uuid(customer.customer_id),
         "customer_name_id": to_uuid(customer.customer_name_id),
