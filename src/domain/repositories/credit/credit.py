@@ -32,7 +32,7 @@ from domain.entities.invoice.invoices import Invoices
 from domain.entities.credit.credit import CreditNoteFixedData, CreditNoteInvoice
 from domain.entities.catalogs.cat_tiporelacion_sat import CatTiporelacionSat
 from domain.entities.credit.tiporelacion_document_type import TiporelacionDocumentType
-from sqlmodel import select, func, and_, String
+from sqlmodel import case, select, func, and_, String
 from datetime import datetime
 from domain.entities.catalogs.cat_moneda_sat import CatMonedaSat
 from domain.utils.constants import TZ
@@ -233,9 +233,9 @@ class CreditNoteRepository:
         if filter.total != None:
             query = query.where(CreditNote.total == filter.total)
         if filter.uuid_postmark != None:
-            query = query.where(
-                ElectronicPostmark.uuid_postmark == filter.uuid_postmark
-            )
+            query = query.where(ElectronicPostmark.uuid_postmark == filter.uuid_postmark)
+        if filter.subsidiary_id != None:
+            query = query.where(CreditNote.subsidiary_id == filter.subsidiary_id)
         
         pagination = PaginationTest(
             session=self.session_manager.session,
@@ -754,9 +754,19 @@ class CreditNoteInvoiceRepository:
         return total_related
     
     def invoice_be_paid_only_with_credit_notes(self, invoice_id: str):
+        sub_ep = (
+            select(ElectronicPostmark.cfdi_id)
+            .group_by(ElectronicPostmark.cfdi_id)
+            .having(func.sum(
+                case((ElectronicPostmark.operation_type == "BAJA", 1), else_=0)
+            ) == 0)
+            .subquery()
+        )
+
         query = (
             select(func.coalesce(func.sum(CreditNoteInvoice.subtotal_related), 0))
             .join(CreditNote, CreditNoteInvoice.credit_note_id == CreditNote.credit_note_id)
+            .join(sub_ep, CreditNote.credit_note_id == sub_ep.c.cfdi_id)  
             .where(CreditNoteInvoice.invoice_id == invoice_id)
         )
 

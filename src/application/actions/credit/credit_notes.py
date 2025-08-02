@@ -233,24 +233,29 @@ def create_credit_note(data, context):
                                         invoice_balance_column = invoice_balance - Decimal(total_related)
                                         selected_invoice.balance = invoice_balance_column
                                         logger.debug(f"Create Credit note: invoice balance: {balance}")
-
+                                        logger.info(f'cubierto con notas de crédito es: {credit_notes_invoice}')
+                                        logger.info(f'subtotal de la factura es: {selected_invoice.subtotal}')
                                         if balance <= 0:
                                             selected_invoice.object_status_id = Facturas.PAGADA.value
                                             if selected_invoice.subtotal == credit_notes_invoice:
                                                 flat_fee_invoice_relation.object_status_id = Generico.INACTIVO.value
                                                 flat_fee_data.object_status_id = FlatFee.ACTIVO.value
+                                                session_manager.session.add(flat_fee_invoice_relation)
+                                                session_manager.session.add(flat_fee_data)
                                             
                                             if type_invoice == CatInvoiceTypes.OTROS_INGRESOS.value:
-                                                print(type_invoice)
+                                                logger.info(type_invoice, '<<< AFECTACION DE INGRESOS >>>')
                                                 
                                         elif balance == subtotal_related:
                                             selected_invoice.object_status_id = Facturas.PAGADA.value
                                             if selected_invoice.subtotal == credit_notes_invoice:
                                                 flat_fee_invoice_relation.object_status_id = Generico.INACTIVO.value
                                                 flat_fee_data.object_status_id = FlatFee.ACTIVO.value
+                                                session_manager.session.add(flat_fee_invoice_relation)
+                                                session_manager.session.add(flat_fee_data)
                                             
                                             if type_invoice == CatInvoiceTypes.OTROS_INGRESOS.value:
-                                                print(type_invoice)
+                                                logger.info(type_invoice, '<<< AFECTACION DE INGRESOS >>>')
                                                 
                                         elif balance == total_related:
                                             selected_invoice.object_status_id = Facturas.PENDIENTE_DE_PAGO.value

@@ -1,12 +1,17 @@
 from venv import logger
 
+from sqlmodel import select
+
 from application.actions.custom_action import register_action
 from application.events_manager import DOMAIN_EVENTS
 from domain.entities.electronic_postmark.electronic_postmark_entities import ElectronicDocumentPostmarked
+from domain.entities.invoice.flat_fee import FlatFees
 from domain.repositories.Contract.contract import ContractRepository
 from domain.repositories.electronic_postmark.electronic_postmark import ElectronicPostmarkRepository
+from domain.repositories.flat_fees.flat_fee import FlatFeeRepository
 from domain.utils.constants import CatDocumentTypes, ErrorCode, OperationType
 from domain.utils.data_sanitization_utils import deep_type_to_string
+from domain.utils.status_enums import FlatFee, Generico
 from infrastructure.session_manager import SessionManager
 from domain.entities.invoice.electronic_postmark import ElectronicPostmark
 from domain.repositories.invoice.invoice_request_repository import InvoiceRequestRepository
@@ -67,6 +72,12 @@ def update_electronic_postmark(data, context):
                                                         "user": context.get("email")
                                                     }
                                                 )
+
+                                try:
+                                    flat_fee_repository = FlatFeeRepository(FlatFees, session_manager)
+                                    flat_fee_repository.update_flat_fee_and_invoice(contract_id[0])
+                                except Exception as e:
+                                    logger.error(f"Error updating flat fee and invoice status: {e}")
 
                 return data_for_event_domain(data, session_manager)
             
