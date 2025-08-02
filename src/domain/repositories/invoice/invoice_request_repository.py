@@ -1,10 +1,10 @@
-from sqlmodel import Session, select
+from sqlmodel import Session, and_, select
 from datetime import datetime
-from uuid_extensions import uuid7
 from uuid_extensions import uuid7
 from sqlmodel import update
 import pendulum
-from domain.utils.constants import TZ
+import re
+from domain.utils.constants import TZ, FormatDate
 from domain.entities.invoice.invoice_request import InvoiceRequestCustomer, InvoiceRequest, InvoiceRequestDetail, InvoiceRequestRelation
 from domain.entities.catalogs.cat_countries import CatCountries
 from domain.entities.catalogs.cat_states import CatStates
@@ -12,6 +12,11 @@ from domain.entities.catalogs.cat_cities import CatCities
 from domain.entities.catalogs.cat_municipalities import CatMunicipalities
 from domain.entities.catalogs.cat_zips import CatZips
 from domain.entities.catalogs.cat_neighborhoods import CatNeighborhoods
+from domain.entities.catalogs.cat_invoicing_types import CatInvoicingTypes
+from domain.entities.catalogs.cat_payment_invoice import CatPaymentInvoice
+from domain.entities.catalogs.cat_invoice_subcategories import CatInvoiceSubTypes
+from domain.entities.catalogs.cat_invoice_operation_class import CatInvoiceOperationClass
+from domain.entities.catalogs.cat_tax_identification import CatTaxIdentification
 class InvoiceRequestRepository:
     def __init__(self, session: Session):
         self.session = session
@@ -310,5 +315,61 @@ class InvoiceRequestRepository:
                 "short_name": selected_neighborhood.short_name
             }
         }
+    
+    def get_classification_Invoice_request(self, payment_invoice: str, invoice_type: str, invoice_subcat: str, operation_class: str = None):
+        payment_inv = self.session.exec(
+            select(CatPaymentInvoice).where(
+                CatPaymentInvoice.name == payment_invoice,
+            )
+        ).first()
+        if not payment_inv:
+            raise ValueError(f"No se encontró {payment_invoice} relacionado en el catalogo")
+        invoice_type_obj = self.session.exec(
+            select(CatInvoicingTypes).where(
+                CatInvoicingTypes.short_name == invoice_type,
+            )
+        ).first()
+        if not invoice_type_obj:
+            raise ValueError(f"No se encontró {invoice_type} relacionado en el catalogo")
+        invoice_subcat_obj = self.session.exec(
+            select(CatInvoiceSubTypes).where(
+                and_(
+                    invoice_type_obj.cat_invoice_type_id == CatInvoiceSubTypes.cat_invoice_type_id,
+                    CatInvoiceSubTypes.short_name == invoice_subcat
+                )
+            )
+        ).first()
+        if not invoice_subcat_obj:
+            raise ValueError(f"No se encontró {invoice_subcat} relacionado con {invoice_type}")
+        if operation_class:
+            operation_class_obj = self.session.exec(
+                select(CatInvoiceOperationClass).where(
+                    and_(
+                        invoice_subcat_obj.cat_invoice_subcategory_id == CatInvoiceOperationClass.cat_invoice_subcategory_id,
+                        CatInvoiceOperationClass.short_name == operation_class
+                    )
+                )
+            ).first()
+            if not operation_class_obj:
+                raise ValueError(f"No se encontró {operation_class} relacionado con {invoice_subcat}")
 
-
+        return {
+            "cat_payment_invoice_id": payment_inv.cat_payment_invoice_id,
+            "cat_invoice_type_id": invoice_type_obj.cat_invoice_type_id,
+            "cat_invoice_subcategory_id": invoice_subcat_obj.cat_invoice_subcategory_id,
+            "cat_invoice_operation_class_id": operation_class_obj.cat_invoice_operation_class_id if operation_class else None
+        }
+    
+    def get_tax_identification(self, rfc: str):
+        tax_identification = FormatDate.RFC.value
+        tax_identification_obj = self.session.exec(
+            select(CatTaxIdentification).where(
+                CatTaxIdentification.cat_tax_identification_key_id == tax_identification
+            )
+        ).first()
+        if not tax_identification_obj:
+            raise ValueError(f"No se encontró {tax_identification} relacionado en el catalogo de identificaciones fiscales")
+        
+        if not re.fullmatch(tax_identification_obj.format, rfc.upper()):
+            return False
+        return True

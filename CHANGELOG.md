@@ -1,3 +1,22 @@
+## 0.195.2 (2025-08-01)
+
+### Fix
+
+- **Implemetan-nuevas-validaciones-estacionamiento-y-formato-de-RFC**: Implemetan nuevas validaciones estacionamiento y formato de RFC
+
+## 0.195.1 (2025-08-01)
+
+### Fix
+
+- incorporacion refactorizacion a core
+- **electronick-postmark**: correccion
+
+## 0.195.0 (2025-08-01)
+
+### Feat
+
+- update ds-protobus to version 5.26.0
+
 ## 0.194.4 (2025-07-31)
 
 ### Fix
