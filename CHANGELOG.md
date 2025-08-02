@@ -1,3 +1,9 @@
+## 0.195.3 (2025-08-02)
+
+### Fix
+
+- remove unused customer and payment fields from PaymentComplementRepository
+
 ## 0.195.2 (2025-08-01)
 
 ### Fix
