@@ -1,6 +1,7 @@
 from application.actions.custom_action import register_action
 from domain.utils.replace_to_str import to_uuid, transform_result
 from domain.utils.data_sanitization_utils import deep_type_to_string
+from domain.utils.invoice_request_utils import is_positive_numeric
 from infrastructure.session_manager import SessionManager
 from uuid_extensions import uuid7
 import pendulum
@@ -11,7 +12,7 @@ from domain.utils.constants import SCHEMA_BILLING_MONGO
 from application.events_manager import DOMAIN_EVENTS
 from infrastructure.no_sql_session import NoSQLSessionManager
 from domain.utils.status_enums import Generico, Taxes
-from domain.utils.constants import CatRegimenfiscalSat, CatDocumentTypes, ErrorCode, Subsidiaries, TZ, Features
+from domain.utils.constants import CatDocumentTypes, ErrorCode, Subsidiaries, TZ, Features
 from domain.entities.catalogs.cat_regimenfiscal_sat import CatRegimenfiscalSat
 from domain.repositories.customer.customers import CustomerRepository
 from domain.repositories.catalogs.catalogs_repository import CatalogsRepository
@@ -19,6 +20,7 @@ from domain.repositories.invoice.invoice_request_repository import InvoiceReques
 from domain.repositories.Contract.contract import ContractRepository
 from domain.repositories.mongo.mongo_manager import MongoManger
 from domain.repositories.catalogs.cat_tax_repository import CatTaxesRepository
+from domain.entities.catalogs.cat_moneda_sat import CatMonedaSat
 from domain.repositories.base_repository import BaseRepository
 from domain.utils.response_message import OkMessage
 from domain.repositories.companies.company import CompanyRepository
@@ -71,6 +73,9 @@ def invoice_request_create(data, context):
                 invoice_data_id = None
                 if not existing_customer:
                     #Si no existe el cliente, manda a crear un nuevo cliente
+                    format_rfc = invoice_repo.get_tax_identification(rfc)
+                    if format_rfc is not True:
+                        raise ValueError(f"El RFC {rfc} no cumple con el formato requerido")
                     client_new = data_client_new(
                         context, 
                         rfc,
@@ -87,6 +92,7 @@ def invoice_request_create(data, context):
                         variables_customer
                     )
                     customer_data = client_new[0]
+                    logger.info(f"Se va a crear este cliente nuevo: {customer_data}")
                     customer_buld = build_data_customer(customer_data, customer_info)
                     invoice_data_id = invoice_repo.save_invoice_request_to_db(request, invoice, customer_buld, session_manager, context)
                     with NoSQLSessionManager(SCHEMA_BILLING_MONGO) as session:
@@ -155,21 +161,20 @@ def invoice_request_update(data):
         with NoSQLSessionManager(SCHEMA_BILLING_MONGO) as session:
             mongo_repo = MongoManger(session)
             context_data = mongo_repo.get_context_into_mongo(data)
-            logger.info(f"Contexto de mongo: {context_data}")
+            logger.info(f"context_data: {context_data}")
 
         context = context_data["context"]
-        logger.info(f"request_id: {context['request_id']} - context: {context}")
+        logger.info(f"context de mongo: {context}")
         customer_data = invoice_repo.verify_customer_id(str(data))
+        logger.info(f"customer_data: {customer_data}")
         invoice_data_id = customer_data.invoice_request_id
         rfc = customer_data.rfc
         zip = customer_data.zip
-        customer_name = customer_data.customer_name
-
+            
         existing_customer = customer_repo.get_customers_complete_data_by_filters(
-            rfc, 
-            zip, 
-            customer_name
+            customer_id=str(customer_data.customer_id)
         )
+        logger.info(f"existing_customer: {existing_customer}")
         if not existing_customer:
             raise ValueError(f"Cliente aun no registrado o no registrado correctamente")
         else:
@@ -188,7 +193,8 @@ def invoice_request_update(data):
                     company_repository,
                     cat_tax_repository,
                     context,
-                    invoice_repo
+                    invoice_repo,
+                    zip=zip
                 )
             enriched_invoice = normalize_invoice_request_input(regrouped_data, context, type_process= "02")
             if isinstance(enriched_invoice, Err):
@@ -218,15 +224,21 @@ def build_regrouped_data_from_db(
         company_repository, 
         cat_tax_repository,
         context,
-        invoice_repo
+        invoice_repo,
+        zip=None
     ):
-    address_data = invoice_repo.get_address_from_zip(customer.zip)
+    address_data = invoice_repo.get_address_from_zip(zip if zip else customer.zip)
     periodicidad_data = cat_repository.get_cat_periodicidad_data_by_periodicidad_sat(invoice.gp_periodicidad_sat)
     meses_data = cat_repository.get_cat_meses_data_by_meses_sat(invoice.gp_meses_sat)
     regimenfiscal_id = repository.get_data_by_regimenfiscal(CatRegimenfiscalSat, details[0].ct_regimenfiscal)
     payment_invoice_data = repository.find_data_by_name(CatPaymentInvoice, invoice.payment_invoice)
+    if not payment_invoice_data:
+        raise ValueError(f"Forma de pago {invoice.payment_invoice} no encontrada en el catálogo de pago facturas")
     filter_company = FilterInvoicesBatch(short_name=invoice.business_area, cat_series=invoice.serie ,ri=invoice.ri)
     company_data = company_repository.get_company_by_invoice_batch(filter_company)
+    moneda_data = repository.find_by_short_name(CatMonedaSat, invoice.currency)
+    if not moneda_data:
+        raise ValueError(f"Moneda {invoice.currency} no encontrada en el catálogo de monedas SAT")
 
     existing_customer = {
         "customer_id": to_uuid(customer.customer_id),
@@ -267,20 +279,27 @@ def build_regrouped_data_from_db(
         filter_tax = FilterInvoicesBatch(subsidiary_id=Subsidiaries.NACIONAL.value,cat_type_tax_id=Taxes.IEPS.value,tax_number="0")
         withheld_result = cat_tax_repository.get_tax_by_subsidiary(filter_tax)
         withheld_data = transform_result(withheld_result)
+        if detail.unit_price:
+            if not is_positive_numeric(detail.unit_price):
+                raise ValueError(f"El precio unitario no puede ser cero")
+        else:
+            raise ValueError(f"El precio unitario es requerido")
+
         invoice_detail_data = {
-                "quantity": detail.quantity or "",
+                "quantity": detail.quantity,
                 "unit_price": str(detail.unit_price) if detail.unit_price else "0",
                 "discount": str(detail.discount) if detail.discount else "0",
-                "producto": detail.producto or "",
-                "medida":detail.medida or "",
-                "concept": detail.concept or "",
-                "cost_center": detail.cost_center or "",
-                "ieps_amount": detail.ieps_tax_number or "0",
+                "producto": detail.producto,
+                "medida":detail.medida,
+                "concept": detail.concept,
+                "cost_center": detail.cost_center if detail.cost_center else "",
+                "ieps_amount": detail.ieps_tax_number if detail.ieps_tax_number else "0",
                 "ieps_cat_taxes_id": ieps_data["cat_tax_id"] if ieps_data else "",
                 "iva_amount_withheld": "0",
                 "withheld_iva_cat_taxes_id": withheld_data["cat_tax_id"] if withheld_data else "",
-                "cuenta_predial_numero": detail.cuenta_predial_numero or "",
+                "cuenta_predial_numero": detail.cuenta_predial_numero if detail.cuenta_predial_numero else "",
             }
+        
         if detail.ct_rfc and detail.ct_name and detail.ct_regimenfiscal and detail.ct_cp:
             data_cuenta_terceros = {
                 "invoice_cuenta_terceros_id": uuid7(),
@@ -290,7 +309,10 @@ def build_regrouped_data_from_db(
                 "cat_regimenfiscal_sat_id": regimenfiscal_id.cat_regimenfiscal_sat_id,
             }
             invoice_detail_data["invoice_cuenta_terceros"] = data_cuenta_terceros
-        invoice_detail.append(invoice_detail_data)       
+        if not invoice_detail_data:
+            raise ValueError(f"Detalle de factura incompleto")
+        invoice_detail.append(invoice_detail_data)    
+
     invoice_data = {
         "subsidiary_id": to_uuid(invoice.subsidiary),
         "date_request": invoice.date_request.isoformat(),
@@ -299,7 +321,7 @@ def build_regrouped_data_from_db(
         "customer": [existing_customer],
         "iva_tax_number": invoice.iva_tax_number,
         "cost_center": invoice.cost_center,
-        "currency": invoice.currency,
+        "currency": str(moneda_data.c_moneda) if moneda_data else "",
         "formapago": invoice.formapago,
         "ri": invoice.ri,
         "contract": invoice.contract,
@@ -318,14 +340,14 @@ def build_regrouped_data_from_db(
         "gp_periodicidad_sat": invoice.gp_periodicidad_sat,
         "gp_meses_sat": invoice.gp_meses_sat,
         "business_area": invoice.business_area,
-        "business_area_id": company_data["business_area_id"],
-        "sender_address_id": company_data["sender_address_id"],
-        "serie_value": company_data["series_short_name"],
-        "zip_code_company": company_data["zip_code"],
-        "company_id": company_data["company_id"],
-        "cat_serie_id": company_data["cat_serie_id"],
-        "serie": invoice.serie,
-        "serial_number": invoice.serial_number,
+        "business_area_id": str(company_data["business_area_id"]),
+        "sender_address_id": str(company_data["sender_address_id"]) if company_data.get("sender_address_id") else "",
+        "serie_value": str(company_data["series_short_name"]) if company_data.get("series_short_name") else "",
+        "zip_code_company": str(company_data["zip_code"]) if company_data.get("zip_code") else "",
+        "company_id": str(company_data["company_id"]) if company_data.get("company_id") else "",
+        "cat_serie_id": str(company_data["cat_serie_id"]) if company_data.get("cat_serie_id") else "",
+        "serie": str(invoice.serie),
+        "serial_number": str(invoice.serial_number),
         "invoicedetail": invoice_detail,
         "format_stamp": True,
         "request_input_id": context["request_id"] if context.get("request_id") else None,
@@ -367,6 +389,8 @@ def build_regrouped_data_from_db(
         else:
             raise Exception (f"{ErrorCode.DIFFERENT_CLIENT.value}")
     if invoice.contract:
+        if not invoice.cost_center:
+            raise ValueError(f"El contrato {invoice.contract} requiere un centro de costo")
         filter_contract = FilterContract(customer_id=customer.customer_id ,short_name=invoice.contract)
         contract_id = contract_repository.get_contract_for_request(filter_contract)
         if contract_id:

@@ -200,3 +200,23 @@ def create_payment_supplement(data, context, dont_create_supplement_group=False)
             f"\nError at create_payment_supplement action: {str(e)}, data: {data}\n"
         )
         return {"error": str(e)}
+
+@register_action("billing-collect.send-payment-supplement-from-pue-invoice.create.in")
+def send_payment_supplement_from_pue_invoice(data, context):
+    try:
+        with SessionManager() as session_manager:
+            repository = PaymentComplementRepository(session_manager)
+            payment_supplement_ids = data.get("payment_supplement_ids", [])
+            if not payment_supplement_ids:
+                raise Exception("No payment supplement IDs provided")
+            for payment_supplement_id in payment_supplement_ids:
+                result = repository.send_payment_supplement_from_pue_invoice(payment_supplement_id, context)
+                if result.get("error") is not None:
+                    continue
+                DOMAIN_EVENTS[context["event"]][0]["data"] = result
+            return Ok("Payment supplements sent successfully")
+    except Exception as e:
+        logger.error(
+            f"\nError at send_payment_supplement_from_pue_invoice action: {str(e)}, data: {data}\n"
+        )
+        return {"error": str(e)}

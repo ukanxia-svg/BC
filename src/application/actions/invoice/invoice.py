@@ -93,7 +93,7 @@ from domain.repositories.mongo.mongo_manager import MongoManger
 from domain.repositories.mongo.mongo_parce_uuid import is_valid_uuid
 from datetime import datetime
 from bson.binary import Binary
-from domain.utils.constants import SCHEMA_BILLING
+from domain.utils.constants import SCHEMA_BILLING, SCHEMA_BILLING_MONGO
 from domain.utils.rounder import round_up, to_fixed, round_up_total_sat
 import uuid
 from application.actions.invoice.invoice_mongo import insert_xml_into_mongo
@@ -111,7 +111,7 @@ def invoice_created(data, context):
     Selecciona dinámicamente entre el flujo refactorizado o el legacy
     según el feature-flag, llama al handler y envuelve en Ok/Err.
     """
-    with NoSQLSessionManager(SCHEMA_BILLING) as session:
+    with NoSQLSessionManager(SCHEMA_BILLING_MONGO) as session:
         flag_repo = FeatureFlagRepository(session.db)
         use_case_flag = FeatureUseCase(flag_repo)
         use_refactored = use_case_flag.is_enabled(Features.FEATURE_FLAG_KEY.value)
@@ -1167,7 +1167,7 @@ def invoice_external_created(data, context):
             "relations": relation_data,
         }
 
-        with NoSQLSessionManager(SCHEMA_BILLING) as session_manager:
+        with NoSQLSessionManager(SCHEMA_BILLING_MONGO) as session_manager:
             repository = MongoManger(session_manager)
 
             repository.insert_one(

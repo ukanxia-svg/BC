@@ -1,3 +1,108 @@
+## 0.195.2 (2025-08-01)
+
+### Fix
+
+- **Implemetan-nuevas-validaciones-estacionamiento-y-formato-de-RFC**: Implemetan nuevas validaciones estacionamiento y formato de RFC
+
+## 0.195.1 (2025-08-01)
+
+### Fix
+
+- incorporacion refactorizacion a core
+- **electronick-postmark**: correccion
+
+## 0.195.0 (2025-08-01)
+
+### Feat
+
+- update ds-protobus to version 5.26.0
+
+## 0.194.4 (2025-07-31)
+
+### Fix
+
+- **CU-86dx9tqg8-PCO-Pagos-@JESS**: Se corrige un fix en el repo de pagares
+
+## 0.194.3 (2025-07-31)
+
+### Fix
+
+- **correccion**: ambiente core
+
+## 0.194.2 (2025-07-31)
+
+### Fix
+
+- **Cambio-de-apuntado-secuencia-en-electronic_posmark**: Cambio de apuntado secuencia en electronic_posmark
+
+## 0.194.1 (2025-07-31)
+
+### Fix
+
+- **Adaptacion-para-tabla-customer_address**: Adaptacion para tabla customer_address
+
+## 0.194.0 (2025-07-31)
+
+### Feat
+
+- add action to send payment supplement from PUE invoice and update event handling
+
+### Fix
+
+- adjust pagination logic for invoice query
+- update SQL query to use schema constant for electronic postmark sequence
+
+## 0.193.10 (2025-07-30)
+
+### Fix
+
+- **Gurdado-de-customer_address-en-BD**: Gurdado de customer_address en BD
+- **Gurdado-de-customer_address-en-BD**: Gurdado de customer_address en BD
+
+## 0.193.9 (2025-07-30)
+
+### Fix
+
+- **Cambio-en-tabla-customers_address-por-customer_address**: Cambio en tabla customers_address por customer_address
+
+## 0.193.8 (2025-07-30)
+
+### Fix
+
+- **Cambio-de-nombres-consulta-de-cliente-existente-estacionamiento**: Cambio de nombres consulta de cliente existente estacionamiento
+
+## 0.193.7 (2025-07-30)
+
+### Fix
+
+- **Campo-opcional-en-electronic-posmark-request_input_id**: Campo opcional en electronic posmark request_input_id
+
+## 0.193.6 (2025-07-30)
+
+### Fix
+
+- **Loggers-flujo-estacionamiento**: Loggers flujo estacionamiento
+- **Loggers-flujo-estacionamiento-y-resolucion-conflicto-cliente-nuevo**: Loggers flujo estacionamiento y resolucion conflicto cliente nuevo
+
+## 0.193.5 (2025-07-29)
+
+### Fix
+
+- **correccion**: postmark
+- **correccion**: repositorio
+
+## 0.193.4 (2025-07-29)
+
+### Fix
+
+- **Adaptacion-a-BD-core-cientes-y-build-estacionamiento**: Adaptacion a BD core cientes y build estacionamiento
+
+## 0.193.3 (2025-07-29)
+
+### Fix
+
+- **correcciones**: schemas a mongo
+
 ## 0.193.2 (2025-07-29)
 
 ### Fix

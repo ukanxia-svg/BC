@@ -9,7 +9,7 @@ from uuid_extensions import uuid7
 from domain.utils.status_enums import Generico, StatusClient
 from domain.entities.invoice.electronic_postmark import ElectronicPostmark
 from domain.entities.credit.credit import CreditNote, CreditNoteFixedData
-from domain.utils.constants import TZ, ErrorCode
+from domain.utils.constants import TZ, ErrorCode, SCHEMA_BILLING
 from domain.utils.data_sanitization_utils import deep_type_to_string
 from domain.utils.query_builder import QueryBuilder, apply_strategies
 from domain.entities.invoice.invoices import Invoices
@@ -161,7 +161,7 @@ class ElectronicPostmarkRepository:
     def get_tracking_folio_next(self):
         try:
             result = self.session.exec(
-                text('SELECT nextval(\'"BILLING-COLLECT"."SEQ_ELECTRONIC_POSTMARK"\');')
+                text(f'SELECT nextval(\'{SCHEMA_BILLING}."SEQ_ELECTRONIC_POSTMARK"\');')
             )
             next_val = result.fetchone()[0]
             return next_val
@@ -184,48 +184,48 @@ class ElectronicPostmarkRepository:
             "cat_document_type_id": str(document_type_id),
         }
 
-        electronic_postmark = ElectronicPostmark(
-            electronic_postmark_id=data_electronic_postmark["electronic_postmark_id"],
-            cfdi_id=data_electronic_postmark["cfdi_id"],
-            tracking_folio=data_electronic_postmark["tracking_folio"],
-            cat_document_type_id=data_electronic_postmark["cat_document_type_id"],
-            operation_type=operation_type
-        )
+        # electronic_postmark = ElectronicPostmark(
+        #     electronic_postmark_id=data_electronic_postmark["electronic_postmark_id"],
+        #     cfdi_id=data_electronic_postmark["cfdi_id"],
+        #     tracking_folio=data_electronic_postmark["tracking_folio"],
+        #     cat_document_type_id=data_electronic_postmark["cat_document_type_id"],
+        #     operation_type=operation_type
+        # )
 
-        if(operation_type == "BAJA"):
-            query = select(ElectronicPostmark).where(
-                and_(
-                    ElectronicPostmark.cfdi_id == id,
-                    ElectronicPostmark.operation_type == "ALTA"
-                )
-            )
-            creation_register = self.session_manager.session.exec(query).one()
-            creation_register.object_status_id = Generico.INACTIVO.value
-            electronic_postmark.object_status_id = Generico.ACTIVO.value
-            electronic_postmark.uuid_postmark = creation_register.uuid_postmark
-            electronic_postmark.document_name = creation_register.document_name
-            self.session_manager.session.add(electronic_postmark)
-        elif(operation_type == "REVIVIR"):
-            query = select(ElectronicPostmark).where(
-                and_(
-                    ElectronicPostmark.cfdi_id == id,
-                    ElectronicPostmark.operation_type == "BAJA",
-                    ElectronicPostmark.object_status_id == Generico.ACTIVO.value
-                )
-            )
-            cancellation_register = self.session_manager.session.exec(query).one()
-            cancellation_register.object_status_id = Generico.INACTIVO.value
-            query = select(ElectronicPostmark).where(
-                and_(
-                    ElectronicPostmark.cfdi_id == id,
-                    ElectronicPostmark.operation_type == "ALTA"
-                )
-            )
-            creation_register = self.session_manager.session.exec(query).one()
-            creation_register.object_status_id = Generico.ACTIVO.value
-        else:
-            electronic_postmark.object_status_id = Generico.ACTIVO.value
-            self.session.add(electronic_postmark)
+        # if(operation_type == "BAJA"):
+        #     query = select(ElectronicPostmark).where(
+        #         and_(
+        #             ElectronicPostmark.cfdi_id == id,
+        #             ElectronicPostmark.operation_type == "ALTA"
+        #         )
+        #     )
+        #     creation_register = self.session_manager.session.exec(query).one()
+        #     creation_register.object_status_id = Generico.INACTIVO.value
+        #     electronic_postmark.object_status_id = Generico.ACTIVO.value
+        #     electronic_postmark.uuid_postmark = creation_register.uuid_postmark
+        #     electronic_postmark.document_name = creation_register.document_name
+        #     self.session_manager.session.add(electronic_postmark)
+        # elif(operation_type == "REVIVIR"):
+        #     query = select(ElectronicPostmark).where(
+        #         and_(
+        #             ElectronicPostmark.cfdi_id == id,
+        #             ElectronicPostmark.operation_type == "BAJA",
+        #             ElectronicPostmark.object_status_id == Generico.ACTIVO.value
+        #         )
+        #     )
+        #     cancellation_register = self.session_manager.session.exec(query).one()
+        #     cancellation_register.object_status_id = Generico.INACTIVO.value
+        #     query = select(ElectronicPostmark).where(
+        #         and_(
+        #             ElectronicPostmark.cfdi_id == id,
+        #             ElectronicPostmark.operation_type == "ALTA"
+        #         )
+        #     )
+        #     creation_register = self.session_manager.session.exec(query).one()
+        #     creation_register.object_status_id = Generico.ACTIVO.value
+        # else:
+        #     electronic_postmark.object_status_id = Generico.ACTIVO.value
+        #     self.session.add(electronic_postmark)
         # self.session_manager.session.commit()
 
         return data_electronic_postmark, electronic_next_val

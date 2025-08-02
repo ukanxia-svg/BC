@@ -38,7 +38,7 @@ class InvoiceFixData(ModelBase, table=True):
     country : str = Field(default=None)
     cie_sap : str = Field(default="")
     customer_name_id : uuid.UUID = Field(default=None, foreign_key=f"{SCHEMA_BILLING}.customer_names.customer_name_id")
-    customer_address_id : uuid.UUID = Field(default=None, foreign_key=f"{SCHEMA_BILLING}.customers_address.customer_address_id")
+    customer_address_id : uuid.UUID = Field(default=None, foreign_key=f"{SCHEMA_BILLING}.customer_address.customer_address_id")
     formatted_folio: str = Field(default=None)
     country_sat_key: str = Field(default=None)
     customer_integration_id: uuid.UUID = Field(default=None)
