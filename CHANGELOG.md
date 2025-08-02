@@ -1,3 +1,10 @@
+## 0.195.5 (2025-08-02)
+
+### Fix
+
+- **Mejor-manejo-de-errores-y-cambio-de-tabla-customer_address**: Mejor manejo de errores y cambio de tabla customer_address
+- **Mejor-manejo-de-errores-y-cambio-de-tabla-customer_address**: Mejor manejo de errores y cambio de tabla customer_address
+
 ## 0.195.4 (2025-08-02)
 
 ### Fix
