@@ -1,3 +1,9 @@
+## 0.195.4 (2025-08-02)
+
+### Fix
+
+- cambio de campos locality y borough
+
 ## 0.195.3 (2025-08-02)
 
 ### Fix
