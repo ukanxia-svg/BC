@@ -132,9 +132,7 @@ def invoice_request_create(data, context):
                             invoice_repo
                         )
                         if isinstance(regrouped_data, Err):
-                            error_info = {
-                                "error": str(regrouped_data.value),
-                            }
+                            raise ValueError(f"Error: {str(regrouped_data.value)}")
                         #se manda a crear el json y a timbrar la factura 
                         enriched_invoice = normalize_invoice_request_input(regrouped_data, context, type_process="02")
                         logger.error(f"despues del normalize billing-collect.invoice-request.create.in")
@@ -196,7 +194,8 @@ def invoice_request_update(data):
                     company_repository,
                     cat_tax_repository,
                     context,
-                    invoice_repo
+                    invoice_repo,
+                    zip=existing_customer["zip_code"] if existing_customer.get("zip_code") else customer_data.zip,
                 )
                 if isinstance(regrouped_data, Err):
                     error_info = {
@@ -230,9 +229,12 @@ def build_regrouped_data_from_db(
         company_repository, 
         cat_tax_repository,
         context,    
-        invoice_repo
+        invoice_repo,
+        zip=None
     ):
-    address_data = invoice_repo.get_address_from_zip(customer.zip)
+    address_data = invoice_repo.get_address_from_zip(customer.zip if customer.zip else zip)
+    if not address_data:
+        return Err(f"Error al obtener los datos de la dirección del cliente con ZIP: {customer.zip if customer.zip else zip}")
     periodicidad_data = cat_repository.get_cat_periodicidad_data_by_periodicidad_sat(invoice.gp_periodicidad_sat)
     meses_data = cat_repository.get_cat_meses_data_by_meses_sat(invoice.gp_meses_sat)
     regimenfiscal_id = repository.get_data_by_regimenfiscal(CatRegimenfiscalSat, details[0].ct_regimenfiscal)
