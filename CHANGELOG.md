@@ -1,3 +1,9 @@
+## 0.195.7 (2025-08-04)
+
+### Fix
+
+- **CU-86dx9tqg8-PCO-Pagos-@JESS**: Se corrige problema en la parte de listado de facturas en aplicacion de pago
+
 ## 0.195.6 (2025-08-02)
 
 ### Fix
