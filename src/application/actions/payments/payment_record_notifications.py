@@ -37,18 +37,18 @@ def get_notification_payment_record(session):
         event = notification_event_results[0]
         config_id = event.config_id
 
+       
         config = session.exec(
             select(NotificationConfig).where(NotificationConfig.config_id == config_id)
         ).first()
-
         if not config:
             logger.warning(f"No se encontró configuración para config_id={config_id}")
             return notifications_struct
 
+       
         config_account = session.exec(
             select(NotificationConfigAccount).where(NotificationConfigAccount.config_id == config_id)
         ).first()
-
         if not config_account:
             logger.warning(f"No se encontró relación account-template para config_id={config_id}")
             return notifications_struct
@@ -56,25 +56,27 @@ def get_notification_payment_record(session):
         template_id = config_account.template_id
         account_id = config_account.account_id
 
-
         template_contents = session.exec(
             select(TemplateContent).where(TemplateContent.template_id == template_id)
         ).all()
-
         if not template_contents:
             logger.warning(f"No se encontraron contenidos para template_id={template_id}")
             return notifications_struct
 
-        content_list = [{
-            "notification_content_id": uuid7(),
-            "template_content_id": template_contents[0].template_content_id,
-            "key": template_contents[0].key
-        }]
+       
+        content_list = [
+            {
+                "notification_content_id": uuid7(),
+                "template_content_id": item.template_content_id,
+                "key": item.key
+            }
+            for item in template_contents
+        ]
 
         notifications_struct.append({
             "name": event.name,
             "notification_id": '',
-            "domain_id": str(config.domain_id),
+            "domain_id": str(config.cat_domain_id),
             "distribution_list_id": str(config.distribution_list_id),
             "account_id": str(account_id),
             "template_id": str(template_id),
@@ -88,6 +90,7 @@ def get_notification_payment_record(session):
     except Exception as e:
         logger.error(f"get_notification_payment_record: {e}")
         return []
+
 
 
 def generate_payment_record_table_html(payment_data):

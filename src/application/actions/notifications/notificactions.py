@@ -46,11 +46,11 @@ def notification_configuration_action(data, context):
         if not notification_config_data or not services_config:
             logger.error(f"notification_configuration_create: {ErrorMessage.DATA_NECESSARY.value}")
             return Err(ErrorMessage.DATA_NECESSARY.value)
-        
-        if notification_config_data.get("domain_id") != DOMAIN_BILLING_UUID:
+
+        if notification_config_data.get("cat_domain_id") != DOMAIN_BILLING_UUID:
             logger.error(f"notification_configuration_create: {ErrorMessage.DATA_NECESSARY.value} NO DOMAIN_BILLING_UUID")
             return Err(ErrorMessage.DATA_NECESSARY.value)
-        
+
         with SessionManager() as session_manager:
             session = session_manager.session
 
@@ -64,7 +64,7 @@ def notification_configuration_action(data, context):
 
             exist_notification_config = repo_config.get_by_id(notification_config.config_id, 'config_id')
             if exist_notification_config:
-                exist_notification_config.domain_id = notification_config.domain_id
+                exist_notification_config.cat_domain_id = notification_config.cat_domain_id
                 exist_notification_config.workflow_name = notification_config.workflow_name
                 exist_notification_config.object_status_id = notification_config.object_status_id
                 exist_notification_config.description = notification_config.description
@@ -107,10 +107,11 @@ def notification_configuration_action(data, context):
                     repo_content.add(new_template)
 
             return Ok(OkMessage.SUCCESSFUL_OPERATION.value)
-    
+
     except Exception as e:
         logger.error(f"{context['event']}: {e}")
         return Err(f"{ErrorMessage.UNEXPECTED_ERROR.value}, {e}")
+
 
 
 
@@ -122,49 +123,66 @@ def get_struct_config_notification(event, session):
             session = session.session
 
         notification_event_results = BaseRepository(NotificationEvent, session).find_by(event=event)
-        if notification_event_results:
-            for item_notification_event in notification_event_results:
-                notification_config_result = BaseRepository(NotificationConfigContent, session).get_by_id(
-                    item_notification_event.config_id, 'config_id'
-                )
+        if not notification_event_results:
+            return struct_notification
 
-                if not notification_config_result:
+        for item_notification_event in notification_event_results:
+          
+            config_contents = BaseRepository(NotificationConfigContent, session).find_by(
+                config_id=item_notification_event.config_id
+            )
+            if not config_contents:
+                continue
+
+         
+            accounts = {}
+            for content in config_contents:
+                accounts.setdefault(content.account_id, []).append(content)
+
+            for account_id, contents in accounts.items():
+               
+                notification_config = BaseRepository(NotificationConfig, session).get_by_id(
+                    item_notification_event.config_id, "config_id"
+                )
+                if not notification_config:
                     continue
 
-                template_content_records = BaseRepository(TemplateContent, session).find_by(
-                    template_content_id=notification_config_result.template_content_id
+                template_content_id = contents[0].template_content_id
+                template_content_record = BaseRepository(TemplateContent, session).get_by_id(
+                    template_content_id, "template_content_id"
                 )
-
-                if not template_content_records:
+                if not template_content_record:
                     continue
 
-                template_id = template_content_records[0].template_id
-                template_content = [
-                    {
+                template_id = template_content_record.template_id
+
+               
+                template_content = []
+                for content in contents:
+                    template_content.append({
                         'notification_content_id': uuid7(),
-                        'template_content_id': item.template_content_id,
-                        'key': item.key
-                    }
-                    for item in template_content_records
-                ]
+                        'template_content_id': content.template_content_id,
+                        'key': template_content_record.key,  
+                        'value': content.value
+                    })
 
                 struct_notification.append({
                     'name': item_notification_event.name,
                     'notification_id': '',
-                    'domain_id': notification_config_result.domain_id,
-                    'distribution_list_id': notification_config_result.distribution_list_id,
-                    'account_id': notification_config_result.account_id,
+                    'domain_id': notification_config.cat_domain_id,
+                    'distribution_list_id': notification_config.distribution_list_id,
+                    'account_id': account_id,
                     'template_id': template_id,
                     'content': template_content
                 })
-
-            return struct_notification
 
         return struct_notification
 
     except Exception as e:
         logger.error(f"get_struct_config_notification: {e}")
         return Err(f"get_struct_config_notification: {e}")
+
+
 
 
 
@@ -203,41 +221,42 @@ def get_notification_portal_payments_invoices(session):
         event = notification_event_results[0]
         config_id = event.config_id
 
+       
         config = session.exec(
             select(NotificationConfig).where(NotificationConfig.config_id == config_id)
         ).first()
-
         if not config:
             return notifications_struct
 
         config_account = session.exec(
             select(NotificationConfigAccount).where(NotificationConfigAccount.config_id == config_id)
         ).first()
-
         if not config_account:
             return notifications_struct
 
         template_id = config_account.template_id
         account_id = config_account.account_id
 
-
         template_contents = session.exec(
             select(TemplateContent).where(TemplateContent.template_id == template_id)
         ).all()
-
         if not template_contents:
             return notifications_struct
 
-        content_list = [{
-            "notification_content_id": uuid7(),
-            "template_content_id": template_contents[0].template_content_id,
-            "key": template_contents[0].key
-        }]
+       
+        content_list = [
+            {
+                "notification_content_id": uuid7(),
+                "template_content_id": item.template_content_id,
+                "key": item.key
+            }
+            for item in template_contents
+        ]
 
         notifications_struct.append({
             "name": event.name,
             "notification_id": '',
-            "domain_id": str(config.domain_id),
+            "domain_id": str(config.cat_domain_id),
             "distribution_list_id": str(config.distribution_list_id),
             "account_id": str(account_id),
             "template_id": str(template_id),
@@ -249,3 +268,4 @@ def get_notification_portal_payments_invoices(session):
     except Exception as e:
         logger.error(f"get_notification_portal_payments_invoices: {e}")
         return Err(f"get_notification_portal_payments_invoices: {e}")
+
