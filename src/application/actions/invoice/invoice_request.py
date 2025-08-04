@@ -303,7 +303,6 @@ def build_regrouped_data_from_db(
                 "withheld_iva_cat_taxes_id": withheld_data["cat_tax_id"] if withheld_data else "",
                 "cuenta_predial_numero": detail.cuenta_predial_numero if detail.cuenta_predial_numero else "",
             }
-        
         if detail.ct_rfc and detail.ct_name and detail.ct_regimenfiscal and detail.ct_cp:
             data_cuenta_terceros = {
                 "invoice_cuenta_terceros_id": uuid7(),
