@@ -1,3 +1,9 @@
+## 0.195.10 (2025-08-04)
+
+### Fix
+
+- correccion de flujo de notificaciones
+
 ## 0.195.9 (2025-08-04)
 
 ### Fix
