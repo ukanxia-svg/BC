@@ -173,14 +173,13 @@ def invoice_request_update(data):
         logger.info(f"customer_data: {customer_data}")
         invoice_data_id = customer_data.invoice_request_id
         rfc = customer_data.rfc
-        zip = customer_data.zip
             
         existing_customer = customer_repo.get_customers_complete_data_by_filters(
             customer_id=str(customer_data.customer_id)
         )
         logger.info(f"existing_customer: {existing_customer}")
         if not existing_customer:
-            raise ValueError(f"Cliente aun no registrado o no registrado correctamente")
+            return ValueError(f"Cliente aun no registrado o no registrado correctamente")
         else:
             invoice_repo.update_invoice_request_with_customer(invoice_data_id, existing_customer)
             invoice_complete = invoice_repo.get_full_invoice_request_data(invoice_data_id)
@@ -197,8 +196,7 @@ def invoice_request_update(data):
                     company_repository,
                     cat_tax_repository,
                     context,
-                    invoice_repo,
-                    zip=zip
+                    invoice_repo
                 )
                 if isinstance(regrouped_data, Err):
                     error_info = {
@@ -210,7 +208,7 @@ def invoice_request_update(data):
                     "error": f"Error al construir la factura para el RFC {rfc}",
                     "details": str(enriched_invoice.value)
                 }
-                raise ValueError(f"Error: {error_info}")
+                return ValueError(f"Error: {error_info}")
             else:
                 with NoSQLSessionManager(SCHEMA_BILLING_MONGO) as session:
                     mongo_repo = MongoManger(session)
@@ -232,10 +230,9 @@ def build_regrouped_data_from_db(
         company_repository, 
         cat_tax_repository,
         context,    
-        invoice_repo,
-        zip=None
+        invoice_repo
     ):
-    address_data = invoice_repo.get_address_from_zip(zip if zip else customer.zip)
+    address_data = invoice_repo.get_address_from_zip(customer.zip)
     periodicidad_data = cat_repository.get_cat_periodicidad_data_by_periodicidad_sat(invoice.gp_periodicidad_sat)
     meses_data = cat_repository.get_cat_meses_data_by_meses_sat(invoice.gp_meses_sat)
     regimenfiscal_id = repository.get_data_by_regimenfiscal(CatRegimenfiscalSat, details[0].ct_regimenfiscal)
@@ -599,7 +596,7 @@ def build_data_customer(customer_data, customer_info):
         "state": customer_info["estate"] if "estate" in customer_info else "",
         "city": customer_info["city"] if "city" in customer_info else "",
         "municipality": customer_info["municipality"] if "municipality" in customer_info else "",
-        "zip_code": customer["zip_code"] if "zip_code" in customer_info else "",
+        "zip_code": customer["zip_code"] if "zip_code" in customer else customer_info["zip"],
         "neighborhood": customer_info["neighborhood"] if "neighborhood" in customer_info else "",
         "regimen_fiscal": customer_info["regimen_fiscal"],
         "cat_regimenfiscal_sat_id": customer_names["cat_regimenfiscal_sat_id"] if "cat_regimenfiscal_sat_id" in customer_names else None,
