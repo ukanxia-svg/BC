@@ -29,14 +29,13 @@ def build_invoice_json(data):
             catalog_repo = CatalogsRepository(session_manager=session_manager)
             cat_tax_repository = CatTaxesRepository(model=None, session=session_manager)
             usocfdi_repo = Cat_usocfdi_filter_tax_regime_repository(session_manager=session_manager)
-            invoice_opclass_repo = CatInvoiceOperationClassRepository(model=None, session=session_manager)
             repository = BaseRepository(model=None, session=session_manager.session)
             invoice_repo = InvoiceRequestRepository(session=session_manager.session)
 
             for req in data.get("invoice_request", []) or data.get("data",[]):    
                 invoice_list = req.get("invoice")
                 if not invoice_list or not isinstance(invoice_list, list) or len(invoice_list) == 0:
-                    raise ValueError(f"Faltan datos de factura")
+                    return ValueError(f"Faltan datos de factura")
     
                 inv = invoice_list[0]
                 invoice = build_invoice_summary(
@@ -54,7 +53,7 @@ def build_invoice_json(data):
             return {"data": result}
     except Exception as e:
         logger.error(e, exc_info=True, stack_info=True)
-        raise Err(e)
+        return Err(e)
     
 def build_invoice_summary(req, inv, repository, catalog_repo, usocfdi_repo, invoice_repo, cat_tax_repository):
     result = []
@@ -87,17 +86,17 @@ def build_invoice_summary(req, inv, repository, catalog_repo, usocfdi_repo, invo
         invoice_details = build_invoice_details(detail_data_list, catalog_repo)
         if not invoice_details:
             errors[f"Error en el armado del detalle: {invoice_details}"]
-            raise ValueError(f"Error: {errors}")
+            return ValueError(f"Error: {errors}")
         
         invoice_fixed_data = build_invoice_fixed_data(customer_data,invoice_id, usocfdi)
         if not invoice_fixed_data:
             errors[f"Error en el armado del fix_data: {invoice_fixed_data}"]
-            raise ValueError(f"Error: {errors}")
+            return ValueError(f"Error: {errors}")
 
         invoice_classification = build_invoice_classification(inv, invoice_repo, req)
         if not invoice_classification:
             errors[f"Error en el armado de Clasificacion: {invoice_classification}"]
-            raise ValueError(errors)
+            return ValueError(errors)
 
         invoice_data = {
             "observations": inv.get("observations", ""),
@@ -142,7 +141,7 @@ def build_invoice_summary(req, inv, repository, catalog_repo, usocfdi_repo, invo
                 invoice_data["related_cfdis"] = invoice_related_cfdis
             else:
                 errors[f"Error en el armado de Related_cfdis: {invoice_related_cfdis}"]
-                raise ValueError(errors)
+                return ValueError(errors)
         else:
             invoice_data["related_cfdis"] = []
         if general_public:
@@ -151,22 +150,22 @@ def build_invoice_summary(req, inv, repository, catalog_repo, usocfdi_repo, invo
                 invoice_data["general_public"] = invoice_geneal_public
             else:
                 errors[f"Error en el armado de Genaral_public: {invoice_geneal_public}"]
-                raise ValueError(errors)
+                return ValueError(errors)
         if contracts:
             invoice_contract = build_invoice_contracts(contracts)
             if invoice_contract:
                 invoice_data["contracts"] = invoice_contract
             else:
                 errors[f"Error en el armado de Contracts: {invoice_contract}"]
-                raise ValueError(errors)
+                return ValueError(errors)
         result.append(invoice_data)
     except Exception as row_exception:
         errors.append({
             "message": f"Excepción inesperada: {str(row_exception)}"
         })
         return errors
-    if not result:  
-        raise ValueError(f"Faltan datos en 'invoice_summary': {errors}")
+    if not result:
+        return ValueError(f"Faltan datos en 'invoice_summary': {errors}")
     return result
 
 def build_invoice_fixed_data(customer, invoice_id, usocfdi):

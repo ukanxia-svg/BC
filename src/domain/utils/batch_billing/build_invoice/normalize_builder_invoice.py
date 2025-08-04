@@ -16,7 +16,7 @@ def normalize_invoice_request_input(data: dict, context, type_process) -> dict:
         #aqui se manda a formar el jspon usando el Builder
         json_result_des = build_invoice_json(data)
         if not json_result_des:
-            raise ValueError("No se pudo construir el JSON de la factura. Verifique los datos de entrada.")
+            return ValueError("No se pudo construir el JSON de la factura. Verifique los datos de entrada.")
         
         #Se desestructura para que pueda ser leido por el invoice.py
         for entry in json_result_des.get("data", []):
@@ -33,7 +33,7 @@ def normalize_invoice_request_input(data: dict, context, type_process) -> dict:
             return Err(ErrorCode.UNEXPECTED_ERROR.value)   
         
         if isinstance( response, Err):
-            raise ValueError("No se pudo procesar la solicitud de factura. Verifique los datos de entrada.")
+            return ValueError("No se pudo procesar la solicitud de factura. Verifique los datos de entrada.")
         else:
             #Retorna el Json formado para guardar en mongo DB solo si se timbro correctamente la factura
             return json_result_des
