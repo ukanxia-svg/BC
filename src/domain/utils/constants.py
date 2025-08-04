@@ -17,6 +17,9 @@ SCHEMA_BILLING = "core"
 
 DOMAIN_BILLING_UUID = '06736565-d281-7f74-8000-3db5bf2e9707'
 
+class FormatDate(Enum):
+    RFC = "01922bd5-20ad-721c-a4ba-b4c3c0b40987"
+
 class Order(Enum):
     ASC = 1
     DESC = 0

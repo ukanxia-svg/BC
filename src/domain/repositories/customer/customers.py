@@ -854,8 +854,6 @@ class CustomerRepository:
             CustomerAddress.street,
             CustomerAddress.indoor_number,
             CustomerAddress.outdoor_number,
-            CustomerAddress.locality,
-            CustomerAddress.borough,
             CustomerAddress.cat_country_id,
             CustomerAddress.cat_state_id,
             CustomerAddress.cat_city_id,
@@ -894,15 +892,15 @@ class CustomerRepository:
                 CatCountries.short_name.label("country"),
                 CatCountries.sat_key,
                 CatStates.name.label("state"),
-                CatCities.name.label("city"),
+                CatCities.name.label("city"), 
+                CatCities.name.label("borough"), 
+                CatMunicipalities.name.label("locality"),
                 CatMunicipalities.name.label("municipality"),
                 CatZips.zip_code,
                 CatNeighborhoods.name.label("neighborhood"),
                 CatRegimenfiscalSat.name.label("regimen_fiscal"),
                 CatRegimenfiscalSat.cat_regimenfiscal_sat_id,
                 CatRegimenfiscalSat.regimenfiscal_sat,
-                direcciones_con_prioridad.c.locality,
-                direcciones_con_prioridad.c.borough,
                 CustomerAccounts.account_sap.label("cie_sap")
             )
             .join(SharedCustomers, SharedCustomers.customer_id == Customers.customer_id)

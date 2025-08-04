@@ -1,3 +1,53 @@
+## 0.195.6 (2025-08-02)
+
+### Fix
+
+- add CustomerAccounts join to PaymentComplementRepository for cie_sap field
+
+## 0.195.5 (2025-08-02)
+
+### Fix
+
+- **Mejor-manejo-de-errores-y-cambio-de-tabla-customer_address**: Mejor manejo de errores y cambio de tabla customer_address
+- **Mejor-manejo-de-errores-y-cambio-de-tabla-customer_address**: Mejor manejo de errores y cambio de tabla customer_address
+
+## 0.195.4 (2025-08-02)
+
+### Fix
+
+- cambio de campos locality y borough
+
+## 0.195.3 (2025-08-02)
+
+### Fix
+
+- remove unused customer and payment fields from PaymentComplementRepository
+
+## 0.195.2 (2025-08-01)
+
+### Fix
+
+- **Implemetan-nuevas-validaciones-estacionamiento-y-formato-de-RFC**: Implemetan nuevas validaciones estacionamiento y formato de RFC
+
+## 0.195.1 (2025-08-01)
+
+### Fix
+
+- incorporacion refactorizacion a core
+- **electronick-postmark**: correccion
+
+## 0.195.0 (2025-08-01)
+
+### Feat
+
+- update ds-protobus to version 5.26.0
+
+## 0.194.4 (2025-07-31)
+
+### Fix
+
+- **CU-86dx9tqg8-PCO-Pagos-@JESS**: Se corrige un fix en el repo de pagares
+
 ## 0.194.3 (2025-07-31)
 
 ### Fix
