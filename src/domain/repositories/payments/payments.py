@@ -213,14 +213,6 @@ class BankDepositRepository:
             object_payment = aliased(ObjectStatus, name="object_payment")
             cat_payment = aliased(CatStatus, name="cat_payment")
 
-            payment_subq = (
-                select(Payment)
-                .distinct(Payment.bank_deposit_id)
-                .subquery()
-            )
-
-            payment_alias = aliased(Payment, payment_subq)
-
             payment_status_subq = (
                 select(
                     Payment.bank_deposit_id,
