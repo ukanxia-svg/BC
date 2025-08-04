@@ -1,3 +1,9 @@
+## 0.195.12 (2025-08-04)
+
+### Fix
+
+- **Resolucion-error-cat_municipy_id-nulo**: Resolucion error cat_municipy_id nulo
+
 ## 0.195.11 (2025-08-04)
 
 ### Fix
