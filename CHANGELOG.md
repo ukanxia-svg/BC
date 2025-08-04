@@ -1,3 +1,16 @@
+## 0.195.9 (2025-08-04)
+
+### Fix
+
+- **CU-86dx9tqg8-PCO-Pagos-@JESS**: Se corrige fix para el listado de las pagos en aplicacion de pagos
+
+## 0.195.8 (2025-08-04)
+
+### Fix
+
+- **Mensajes-de-error-estacionamiento**: Mensajes de error estacionamiento
+- **Mensajes-de-error-estacionamiento**: Mensajes de error estacionamiento
+
 ## 0.195.7 (2025-08-04)
 
 ### Fix
