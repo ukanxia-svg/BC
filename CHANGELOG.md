@@ -1,3 +1,9 @@
+## 0.195.19 (2025-08-05)
+
+### Fix
+
+- **cambio-consulta**: cambio consulta
+
 ## 0.195.18 (2025-08-05)
 
 ### Fix
