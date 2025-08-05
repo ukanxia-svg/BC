@@ -1014,7 +1014,6 @@ class PaymentComplementRepository:
                 Customers.rfc,
                 Customers.zip_code,
                 Customers.subsidiary_id,
-                Customers.object_status_id,
                 CatRegimenfiscalSat.regimenfiscal_sat,
                 CustomerAccounts.account_sap.label("cie_sap")
             ).join(
