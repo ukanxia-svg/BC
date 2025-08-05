@@ -12,7 +12,7 @@ if TYPE_CHECKING:
 
 
 class CustomerAddress(ModelBase, table=True):
-    __tablename__ = "customers_address"
+    __tablename__ = "customer_address"
     __table_args__ = {"schema": SCHEMA_BILLING, "extend_existing": True}
     customer_address_id: uuid.UUID = Field(primary_key=True, default=None)
     cat_customer_address_type_id: uuid.UUID = Field(default=None)
@@ -38,7 +38,6 @@ class CustomerAddress(ModelBase, table=True):
     object_status_id: uuid.UUID = Field(default=None)
     subsidiary_id: uuid.UUID = Field(default=None)
     
-
     customer_name_data_customer_address: List["CustomerNames"] = Relationship(
         back_populates="link_customer_address"
     )

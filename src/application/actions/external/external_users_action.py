@@ -23,9 +23,9 @@ def list_external_users(data, context):
             {"$contains": {"fields": ["email"], "value": search}},
         ]
     
-    if "cat_external_user_type_id" in data:
-        filters["cat_external_user_type_id"] = {
-            "$in": data["cat_external_user_type_id"]
+    if "user_type_id" in data:
+        filters["user_type_id"] = {
+            "$in": data["user_type_id"]
         }
         
     raw_has_customers = data.get("has_customers")
@@ -48,8 +48,8 @@ def list_external_users(data, context):
         "given_name",
         "created_at",
         "created_by",
-        "cat_external_user_type_id",
-        "external_user_id",
+        "user_type_id",
+        "user_id",
         "object_status_id",
         "customer_id",
         "can_write",
@@ -104,8 +104,8 @@ def get_external_users_stats(data, context):
                 has_customers = False
             filters["has_customers"] = has_customers
             
-    if "cat_external_user_type_id" not in data:
-        filters["cat_external_user_type_id"] = {
+    if "user_type_id" not in data:
+        filters["user_type_id"] = {
             "$in": [
                     ExternalUserTypes.CUSTOMER.value,
                     ExternalUserTypes.REPRESENTATIVE.value,
@@ -141,7 +141,7 @@ def get_external_user(data, context):
     external_users_repository = ExternalUsersRepository()
         
     result = external_users_repository.find_one({
-        "external_user_id": data["external_user_id"]
+        "user_id": data["user_id"]
     })
 
     return Ok(result)

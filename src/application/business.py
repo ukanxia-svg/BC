@@ -24,7 +24,7 @@ def business_logic(data, context, tools) -> dict:
         action_response = call(features)
         logger.debug(f"invoke action: {action_response}")
     except Exception as e:
-        logger.error(e)
+        logger.error(f"Error executing action {event}: {e}", exc_info=True)
         action_response = Err(ErrorCode.UNEXPECTED_ERROR.value)
 
     match action_response:

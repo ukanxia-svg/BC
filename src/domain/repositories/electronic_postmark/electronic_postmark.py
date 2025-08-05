@@ -9,7 +9,7 @@ from uuid_extensions import uuid7
 from domain.utils.status_enums import Generico, StatusClient
 from domain.entities.invoice.electronic_postmark import ElectronicPostmark
 from domain.entities.credit.credit import CreditNote, CreditNoteFixedData
-from domain.utils.constants import TZ, ErrorCode, OperationType
+from domain.utils.constants import TZ, ErrorCode, OperationType, SCHEMA_BILLING
 from domain.utils.data_sanitization_utils import deep_type_to_string
 from domain.utils.query_builder import QueryBuilder, apply_strategies
 from domain.entities.invoice.invoices import Invoices
@@ -30,6 +30,7 @@ from domain.repositories.invoice.invoice_repository import (
 from domain.entities.customers.shared_customers import SharedCustomers
 from domain.utils.constants import Subsidiaries
 from domain.repositories.payment_supplement.payment_supplement import PaymentComplementRepository
+from domain.entities.invoice.invoice_request import InvoiceRequest
 
 logger = logging.getLogger(__name__)
 class ElectronicPostmarkRepository:
@@ -44,6 +45,7 @@ class ElectronicPostmarkRepository:
         self.session_manager = session_manager
     
     def electronic_postmark_update(self, data: ElectronicPostmark, folio, user, status_container):
+        logger.info(f"Updating electronic postmark with data: {deep_type_to_string(data)}")
         table = ElectronicPostmark
         query_builder = QueryBuilder(table)
         
@@ -127,9 +129,12 @@ class ElectronicPostmarkRepository:
                     
                     status_container["object_status_id"] = credit_note_repository.get_credit_note_status(result_dict["cfdi_id"])
             case DocumentTypes.COMPLEMENTO_DE_PAGO.value:
-                result = PaymentComplementRepository.update_payment_supplement_by_postmark(data.as_dict(), folio, user)
+                payment_complement_repository = PaymentComplementRepository(self.session_manager)
+                result = payment_complement_repository.update_payment_supplement_by_postmark(data.as_dict(), folio)
                 if result["error"]:
-                    raise Exception(result["error"])
+                    raise Exception(f"REP: {result['error']}")
+            case default:
+                logger.error(f"Unsupported document type: {default}")
 
     def get_postmarked_document(self, electronic_postmark_id):
         try:
@@ -173,7 +178,7 @@ class ElectronicPostmarkRepository:
     def get_tracking_folio_next(self):
         try:
             result = self.session_manager.session.execute(
-                text('SELECT nextval(\'"BILLING-COLLECT"."SEQ_ELECTRONIC_POSTMARK"\');')
+                text(f'SELECT nextval(\'{SCHEMA_BILLING}."SEQ_ELECTRONIC_POSTMARK"\');')
             )
             next_val = result.fetchone()[0]
             return next_val
@@ -205,36 +210,36 @@ class ElectronicPostmarkRepository:
                 "tracking_folio": str(tracking_folio),
                 "cat_document_type_id": document_type_id
             }
-            new_postmark = ElectronicPostmark(
-                **postmark_data,
-                operation_type=operation_type,
-                object_status_id=Generico.ACTIVO.value,
-            )
+            # new_postmark = ElectronicPostmark(
+            #     **postmark_data,
+            #     operation_type=operation_type,
+            #     object_status_id=Generico.ACTIVO.value,
+            # )
 
-        # 4. Lógica por tipo
-        match operation_type:
-            case OperationType.ALTA.value:
-                # Inactivar ALTA previa y persistir nueva ALTA
-                self.session_manager.session.add(new_postmark)
+        # # 4. Lógica por tipo
+        # match operation_type:
+        #     case OperationType.ALTA.value:
+        #         # Inactivar ALTA previa y persistir nueva ALTA
+        #         self.session_manager.session.add(new_postmark)
 
-            case OperationType.BAJA.value:
-                # BAJA: inactivar ALTA, copiar datos de ALTA a BAJA y persistir
-                alt = self.session_manager.session.exec(
-                    select(ElectronicPostmark).where(
-                        and_(ElectronicPostmark.cfdi_id == cfdi_id,
-                              ElectronicPostmark.operation_type == OperationType.ALTA.value)
-                    )
-                ).one()
-                alt.object_status_id = Generico.INACTIVO.value
+        #     case OperationType.BAJA.value:
+        #         # BAJA: inactivar ALTA, copiar datos de ALTA a BAJA y persistir
+        #         alt = self.session_manager.session.exec(
+        #             select(ElectronicPostmark).where(
+        #                 and_(ElectronicPostmark.cfdi_id == cfdi_id,
+        #                       ElectronicPostmark.operation_type == OperationType.ALTA.value)
+        #             )
+        #         ).one()
+        #         alt.object_status_id = Generico.INACTIVO.value
 
-                new_postmark.uuid_postmark = alt.uuid_postmark
-                new_postmark.document_name = alt.document_name
-                self.session_manager.session.add(new_postmark)
+        #         new_postmark.uuid_postmark = alt.uuid_postmark
+        #         new_postmark.document_name = alt.document_name
+        #         self.session_manager.session.add(new_postmark)
 
-            case OperationType.REVIVIR.value:
-                # REVIVIR: inactiva BAJA activa y reactiva ALTA
-                self._deactivate_postmark(cfdi_id, OperationType.BAJA.value)
-                self._activate_postmark(cfdi_id)
+        #     case OperationType.REVIVIR.value:
+        #         # REVIVIR: inactiva BAJA activa y reactiva ALTA
+        #         self._deactivate_postmark(cfdi_id, OperationType.BAJA.value)
+        #         self._activate_postmark(cfdi_id)
 
         return postmark_data, next_val
     

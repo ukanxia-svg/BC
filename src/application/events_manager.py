@@ -1,14 +1,12 @@
 DOMAIN_EVENTS = {
     "billing-collect.invoice.create.in": [
-        {"event": "billing-collect.invoice.created.out", "data": ""},
-        {"event": "billing-collect.invoice.created", "data": ""},
+        {"event": "billing-collect.invoice.created.out", "data": ""},"billing-collect.invoice.created"
     ],
     "negotiation.customers.created":[
         {"event": "billing-collect.invoice-request.update.in", "data": ""},
     ],
     "billing-collect.credit-note.create.in": [
-        {"event": "billing-collect.credit-note.created.out", "data": ""},
-        "billing-collect.credit-note.created",
+        {"event": "billing-collect.credit-note.created.out", "data": ""},"billing-collect.credit-note.created"
     ],
     "billing-collect.payment.create.in": [
         {"event": "billing-collect.payment.created.out", "data": []}
@@ -87,10 +85,10 @@ DOMAIN_EVENTS = {
     "billing-collect.invoice-request.create.in": [
         {"event": "billing-collect.invoice.created.out", "data": ""},
         {"event": "billing-collect.invoice.created", "data": ""},
-        {"event": "negotiation.customers.create.in"}
-    ],  
+        {"event": "negotiation.customers.create.in", "data": {}}
+    ],
     "billing-collect.payment-record.create.in": [
-        {"event": "billing-collect.payment-record.created", "data": {}}
+        {"event": "billing-collect.payment-record.created", "data": {}},
     ],
     
     "billing-collect.create-payment-supplement.create.in": [
@@ -109,5 +107,13 @@ DOMAIN_EVENTS = {
     "billing-collect.edit-payment.update.in": [
         {"event": "billing-collect.payment.created.out", "data": []},
         {"event": "billing-collect.bank-deposit.update.out", "data": []},
+    ],
+    "billing-collect.payment-batch.validate.in": [
+        {"event": "billing-collect.create-payment-supplement.created.out", "data": []}
+    ],
+
+    "billing-collect.payment-record.notify.in": [],
+    "billing-collect.send-payment-supplement-from-pue-invoice.create.in": [
+        {"event": "billing-collect.create-payment-supplement.created.out", "data": []}
     ],
 }

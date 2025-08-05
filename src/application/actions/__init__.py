@@ -84,41 +84,36 @@ def call(information):
         enable_pagination = isinstance(data.get("data"), dict) and data["data"].get("pagination_enabled", False)
 
     if func:
-        try:
-            if enable_pagination:
-                page = data.get("data", {}).get("page", 1)
-                page_size = data.get("data", {}).get("page_size", 40)
-                
-                if event in EVENT_TOOLS:
-                    data =  func(data, context, information.tools)
-                else: 
-                    data = func(data, context)
-                
-                if hasattr(data, "__iter__") and not isinstance(data, (str, bytes, dict, list)):
-                    data = make_serializable(data)
-                
-                if not isinstance(data, (list, dict)):
-                    try:
-                        data = list(data)
-                    except TypeError:
-                        return Err(ErrorCode.UNSUPPORTED_EVENT.value)
-                
-                serializable_data = make_serializable(data)
-                
-                paginated_result = paginateCatalogs(serializable_data, page, page_size)
-                return Ok(paginated_result)
-
+        if enable_pagination:
+            page = data.get("data", {}).get("page", 1)
+            page_size = data.get("data", {}).get("page_size", 40)
+            
+            if event in EVENT_TOOLS:
+                data =  func(data, context, information.tools)
+            else: 
+                data = func(data, context)
+            
+            if hasattr(data, "__iter__") and not isinstance(data, (str, bytes, dict, list)):
+                data = make_serializable(data)
+            
+            if not isinstance(data, (list, dict)):
+                try:
+                    data = list(data)
+                except TypeError:
+                    return Err(ErrorCode.UNSUPPORTED_EVENT.value)
+            
+            serializable_data = make_serializable(data)
+            
+            paginated_result = paginateCatalogs(serializable_data, page, page_size)
+            return Ok(paginated_result)
+        else:
+            logger.debug(f"Executing action {event}")
+            if event in EVENT_TOOLS:
+                response =  func(data, context, information.tools)
             else:
-                logger.debug(f"Executing action {event}")
-                if event in EVENT_TOOLS:
-                    response =  func(data, context, information.tools)
-                else:
-                    response = func(data, context)
-                logger.debug(f"Response action: {response}")
-                return response
-        except Exception as e:
-            logger.error(f"Error executing action {event}: {e}", exc_info=True)
-            return Err(f"Error: {e}")
+                response = func(data, context)
+            logger.debug(f"Response action: {response}")
+            return response
     else:
         logger.warning(f"Unsupported event: {event}")
         return Err(ErrorCode.UNSUPPORTED_EVENT.value)

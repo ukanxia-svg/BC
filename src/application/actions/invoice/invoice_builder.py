@@ -1,4 +1,3 @@
-from decimal import Decimal
 from result import Err
 import uuid
 from uuid_extensions import uuid7
@@ -9,21 +8,16 @@ from decimal import ROUND_DOWN
 from domain.utils.constants import Subsidiaries, TZ
 from domain.utils.status_enums import Taxes
 from domain.repositories.catalogs.cat_tax_repository import CatTaxesRepository
-from domain.repositories.catalogs.cat_invoice_subcategories_repository import CatInvoiceSubTypesRepository
 from domain.entities.catalogs.cat_invoice_subcategories import CatInvoiceSubTypes
 from domain.repositories.catalogs.cat_invoice_operation_class_repository import CatInvoiceOperationClassRepository
 from domain.repositories.catalogs.cat_usocfdi_filter_tax_regime import Cat_usocfdi_filter_tax_regime_repository
-from domain.repositories.customer.customers import CustomerRepository
 from domain.entities.filter import FilterInvoicesBatch, FilterInvoiceBuilder
-from domain.repositories.companies.company import CompanyRepository
 from domain.entities.catalogs.cat_metodopago_sat import CatMetodoPagoSat
 from domain.entities.catalogs.cat_moneda_sat import CatMonedaSat
 from domain.entities.catalogs.cat_invoicing_types import CatInvoicingTypes
 from domain.entities.catalogs.cat_payment_invoice import CatPaymentInvoice
 from domain.repositories.base_repository import BaseRepository
-from domain.repositories.electronic_postmark.electronic_postmark import (
-    ElectronicPostmarkRepository,
-)
+from domain.repositories.invoice.invoice_request_repository import InvoiceRequestRepository
 
 import logging
 logger = logging.getLogger(__name__)
@@ -33,19 +27,15 @@ def build_invoice_json(data):
     try:
         with SessionManager() as session_manager:
             catalog_repo = CatalogsRepository(session_manager=session_manager)
-            postmark_repository = ElectronicPostmarkRepository(session_manager=session_manager)
-            customer_repo = CustomerRepository(session_manager=session_manager)
-            company_repo = CompanyRepository(model=None, session=session_manager.session)
             cat_tax_repository = CatTaxesRepository(model=None, session=session_manager)
             usocfdi_repo = Cat_usocfdi_filter_tax_regime_repository(session_manager=session_manager)
-            invoice_subcat_repo = CatInvoiceSubTypesRepository(model=None, session=session_manager)
-            invoice_opclass_repo = CatInvoiceOperationClassRepository(model=None, session=session_manager)
             repository = BaseRepository(model=None, session=session_manager.session)
+            invoice_repo = InvoiceRequestRepository(session=session_manager.session)
 
             for req in data.get("invoice_request", []) or data.get("data",[]):    
                 invoice_list = req.get("invoice")
                 if not invoice_list or not isinstance(invoice_list, list) or len(invoice_list) == 0:
-                    raise ValueError(f"Faltan datos de factura")
+                    return ValueError(f"Faltan datos de factura")
     
                 inv = invoice_list[0]
                 invoice = build_invoice_summary(
@@ -54,7 +44,7 @@ def build_invoice_json(data):
                     repository, 
                     catalog_repo,
                     usocfdi_repo,
-                    invoice_opclass_repo,
+                    invoice_repo,
                     cat_tax_repository
                 )
                 result.append({
@@ -63,9 +53,9 @@ def build_invoice_json(data):
             return {"data": result}
     except Exception as e:
         logger.error(e, exc_info=True, stack_info=True)
-        raise Err(e)
+        return Err(e)
     
-def build_invoice_summary(req, inv, repository, catalog_repo, usocfdi_repo, invoice_opclass_repo, cat_tax_repository):
+def build_invoice_summary(req, inv, repository, catalog_repo, usocfdi_repo, invoice_repo, cat_tax_repository):
     result = []
     errors = []
     invoice_id = inv.get("invoice_id")
@@ -96,17 +86,17 @@ def build_invoice_summary(req, inv, repository, catalog_repo, usocfdi_repo, invo
         invoice_details = build_invoice_details(detail_data_list, catalog_repo)
         if not invoice_details:
             errors[f"Error en el armado del detalle: {invoice_details}"]
-            raise ValueError(f"Error: {errors}")
+            return ValueError(f"Error: {errors}")
         
         invoice_fixed_data = build_invoice_fixed_data(customer_data,invoice_id, usocfdi)
         if not invoice_fixed_data:
             errors[f"Error en el armado del fix_data: {invoice_fixed_data}"]
-            raise ValueError(f"Error: {errors}")
-        
-        invoice_classification = build_invoice_classification(inv, repository, invoice_opclass_repo, req)
+            return ValueError(f"Error: {errors}")
+
+        invoice_classification = build_invoice_classification(inv, invoice_repo, req)
         if not invoice_classification:
             errors[f"Error en el armado de Clasificacion: {invoice_classification}"]
-            raise ValueError(errors)
+            return ValueError(errors)
 
         invoice_data = {
             "observations": inv.get("observations", ""),
@@ -114,7 +104,7 @@ def build_invoice_summary(req, inv, repository, catalog_repo, usocfdi_repo, invo
             "ri": inv.get("ri", ""),
             "exchange_rate": inv.get("exchange_rate", ""),
             "requesting_user": inv.get("requesting_user", ""),
-            "subsidiary_id": subsidiary_id,
+            "subsidiary_id": str(subsidiary_id),
             "invoice_details": invoice_details,
             "invoice_fixed_data": invoice_fixed_data,
             "invoice_classification": invoice_classification,
@@ -123,25 +113,26 @@ def build_invoice_summary(req, inv, repository, catalog_repo, usocfdi_repo, invo
             "manual_send": inv.get("manual_send", False) if inv.get("manual_send", False) else False,
             "serie_value": inv.get("serie_value", "") if inv.get("serie_value", "") else "",
             "iva_cat_taxes_id": str(iva_data["cat_tax_id"]) if iva_data else None,
-            "IVA": str(iva_data["tax_percentage"]) if iva_data else "0",
-            "tax_value": str(iva_data["tax_number"] )if iva_data else "0.0",
+            "IVA": str(iva_data["tax_percentage"]) if iva_data else "0.0",
+            "tax_value": str(iva_data["tax_number"]) if iva_data else "0.0",
             "tax_number": iva_number,
             "cat_metodopago_sat_id": str(getattr(metodopago, "cat_metodopago_sat_id", None)) if metodopago else None,
             "metodo_pago_value": metodo_pago if metodo_pago else "",
             "cat_moneda_sat_id": str(getattr(moneda, "cat_moneda_sat_id", None)) if moneda else None,
             "moneda_value": str(getattr(moneda, "c_moneda", "")) if moneda else "",
-            "company_id": inv.get("company_id", None) if inv.get("company_id", None) else customer_data.get("company_id", None),
+            "company_id": str(inv.get("company_id", None)) if inv.get("company_id", None) else customer_data.get("company_id", None),
             "cat_serie_id": inv.get("cat_serie_id", None) if inv.get("cat_serie_id", None) else None,
-            "business_area_id": inv.get("business_area_id", None) if inv.get("business_area_id", None) else None,
+            "business_area_id": str(inv.get("business_area_id", None)) if inv.get("business_area_id", None) else None,
             "zip_code_company": inv.get("zip_code_company", "") if inv.get("zip_code_company", "") else customer_data.get("zip_code", ""),
             "regimen_fiscal_emisor_value": inv.get("regimen_fiscal_emisor_value", "") if inv.get("regimen_fiscal_emisor_value", "") else customer_data.get("regimenfiscal_sat", ""),
-            "sender_address_id": inv.get("sender_address_id", None) if inv.get("sender_address_id", None) else None,
+            "sender_address_id": str(inv.get("sender_address_id", None)) if inv.get("sender_address_id", None) else None,
             "cat_formapago_sat_id": str(getattr(formapago, "cat_formapago_sat_id", None)) if formapago else None,
             "forma_pago_value": str(getattr(formapago, "formapago_sat", None)) if formapago else None,
-            "subTotal": inv.get("subtotal") if inv.get("subtotal") else "0",
-            "total": inv.get("total") if inv.get("total") else "0",
-            "discount": inv.get("discount","") if inv.get("discount","") else "0",
-            "format_stamp": inv.get("format_stamp", False) if inv.get("format_stamp", False) else False
+            "subTotal": inv.get("subtotal") if inv.get("subtotal") else 0,
+            "total": inv.get("total") if inv.get("total") else 0,
+            "discount": inv.get("discount", "0") if inv.get("discount") else "0",
+            "format_stamp": inv.get("format_stamp", False) if inv.get("format_stamp", False) else False,
+            "request_input_id": inv.get("request_input_id", None) if inv.get("request_input_id", None) else None,
         }
 
         if related_cfdis:
@@ -150,29 +141,31 @@ def build_invoice_summary(req, inv, repository, catalog_repo, usocfdi_repo, invo
                 invoice_data["related_cfdis"] = invoice_related_cfdis
             else:
                 errors[f"Error en el armado de Related_cfdis: {invoice_related_cfdis}"]
-                raise ValueError(errors)
+                return ValueError(errors)
+        else:
+            invoice_data["related_cfdis"] = []
         if general_public:
             invoice_geneal_public = build_invoce_general_public(general_public)
             if invoice_geneal_public:
                 invoice_data["general_public"] = invoice_geneal_public
             else:
                 errors[f"Error en el armado de Genaral_public: {invoice_geneal_public}"]
-                raise ValueError(errors)
+                return ValueError(errors)
         if contracts:
             invoice_contract = build_invoice_contracts(contracts)
             if invoice_contract:
                 invoice_data["contracts"] = invoice_contract
             else:
                 errors[f"Error en el armado de Contracts: {invoice_contract}"]
-                raise ValueError(errors)
+                return ValueError(errors)
         result.append(invoice_data)
     except Exception as row_exception:
         errors.append({
             "message": f"Excepción inesperada: {str(row_exception)}"
         })
         return errors
-    if not result:  
-        raise ValueError(f"Faltan datos en 'invoice_summary': {errors}")
+    if not result:
+        return ValueError(f"Faltan datos en 'invoice_summary': {errors}")
     return result
 
 def build_invoice_fixed_data(customer, invoice_id, usocfdi):
@@ -180,11 +173,11 @@ def build_invoice_fixed_data(customer, invoice_id, usocfdi):
     result.append({
         "invoice_fixed_data_id": str(uuid7()),
         "invoice_id": invoice_id,
-        "cat_usocfdi_sat_id": getattr(usocfdi, "cat_usocfdi_sat_id", None),
-        "customer_id": customer.get("customer_id"),
-        "customer_name_id": customer.get("customer_name_id"),
-        "customer_address_id": customer.get("customer_address_id"),
-        "cat_regimenfiscal_sat_id": customer.get("cat_regimenfiscal_sat_id", None),
+        "cat_usocfdi_sat_id": str(getattr(usocfdi, "cat_usocfdi_sat_id", None)),
+        "customer_id": str(customer.get("customer_id")),
+        "customer_name_id": str(customer.get("customer_name_id")),
+        "customer_address_id": str(customer.get("customer_address_id")),
+        "cat_regimenfiscal_sat_id": str(customer.get("cat_regimenfiscal_sat_id", None)),
         "regimen_fiscal_value": customer.get("regimen_fiscal", "") if customer.get("regimen_fiscal") else customer.get("regimenfiscal_sat", ""),
         "name": customer.get("name", ""),
         "rfc": customer.get("rfc", ""),
@@ -196,7 +189,7 @@ def build_invoice_fixed_data(customer, invoice_id, usocfdi):
         "street": customer.get("street", ""),
         "neighborhood": customer.get("neighborhood", ""),
         "usocfdi_sat": getattr(usocfdi, "usocfdi_sat", ""),
-        "cp": customer.get("cp", ""),
+        "cp": customer.get("zip_code", ""),
         "outdoor_number": customer.get("outdoor_number", ""),
         "indoor_number": customer.get("indoor_number", ""),
         "country": customer.get("country", ""),
@@ -208,39 +201,33 @@ def build_invoice_fixed_data(customer, invoice_id, usocfdi):
         return("Faltan datos en 'invoice_fixed_data'.")
     return result[0]
 
-def build_invoice_classification(inv, repository, invoice_opclass_repo, req):
+def build_invoice_classification(inv, invoice_repo, req):
     
     result = []   
     classification = inv.get("clasification", [{}])[0]
 
     if not classification:
-        payment_invoice = repository.find_by_short_name(CatPaymentInvoice, inv["payment_invoice"])
-        invoice_type = repository.find_by_short_name(CatInvoicingTypes, inv["invoice_type"]) 
-        invoice_subcategory = repository.find_by_short_name(CatInvoiceSubTypes, inv["invoice_subcat"])
-
-        filter_operation = FilterInvoicesBatch(
-            subcategory_id=invoice_subcategory.cat_invoice_subcategory_id,
-            short_name=inv["operation_class"],
+        classification_data = invoice_repo.get_classification_Invoice_request(
+            inv["payment_invoice"],
+            inv["invoice_type"],
+            inv["invoice_subcat"],
+            inv["operation_class"]
         )
-        operation_result = invoice_opclass_repo.get_invoice_opration_class_by_filters(
-            filter_operation
-        )
-        operation_data = transform_result(operation_result)
 
         result.append({
             "invoice_classification_id": str(uuid7()),
-            "cat_invoice_type_id": invoice_type.cat_invoice_type_id,
-            "cat_invoice_subcategory_id": invoice_subcategory.cat_invoice_subcategory_id,
-            "cat_invoice_operation_class_id": operation_data["cat_invoice_operation_class_id"] ,
-            "cat_payment_invoice_id": payment_invoice.cat_payment_invoice_id,
+            "cat_invoice_type_id": str(classification_data["cat_invoice_type_id"]),
+            "cat_invoice_subcategory_id": str(classification_data["cat_invoice_subcategory_id"]),
+            "cat_invoice_operation_class_id": str(classification_data["cat_invoice_operation_class_id"]) if classification_data.get("cat_invoice_operation_class_id") else None,
+            "cat_payment_invoice_id": str(classification_data["cat_payment_invoice_id"]),
         })
     else:
         result.append({
-            "invoice_classification_id": classification.get("invoice_classification_id"),
-            "cat_invoice_type_id": classification.get("cat_invoice_type_id"),
-            "cat_invoice_subcategory_id": classification.get("cat_invoice_subcategory_id"),
-            "cat_invoice_operation_class_id": classification.get("cat_invoice_operation_class_id"),
-            "cat_payment_invoice_id": classification.get("cat_payment_invoice_id"),
+            "invoice_classification_id": str(classification.get("invoice_classification_id")),
+            "cat_invoice_type_id": str(classification.get("cat_invoice_type_id")),
+            "cat_invoice_subcategory_id": str(classification.get("cat_invoice_subcategory_id")),
+            "cat_invoice_operation_class_id": str(classification.get("cat_invoice_operation_class_id")) if classification.get("cat_invoice_operation_class_id") else None,
+            "cat_payment_invoice_id": str(classification.get("cat_payment_invoice_id")),
         })
     if not result:
         return("Faltan datos en 'invoice_classification'.")
@@ -255,16 +242,16 @@ def build_invoice_details(detail_data_list, catalog_repo):
         cuenta_terceros = detail_data.get("invoice_cuenta_terceros", {})
 
         cuenta_data = {
-            "cat_claveunidad_sat_id": unidad.cat_claveunidad_sat_id if unidad else None,
+            "cat_claveunidad_sat_id": str(unidad.cat_claveunidad_sat_id) if unidad else None,
             "unidad_medida_m_u": unidad.description if unidad else "",
-            "cat_producto_servicio_id": producto.cat_producto_servicio_id if producto else detail_data.get("cat_producto_servicio_id", None),
-            "invoice_detail_id": uuid7(),
+            "cat_producto_servicio_id": str(producto.cat_producto_servicio_id) if producto else detail_data.get("cat_producto_servicio_id", None),
+            "invoice_detail_id": str(uuid7()),
             "decimals": detail_data.get("decimals", "4"),
             "quantity": detail_data.get("quantity", ""),
             "clave_unidad_value": unidad.claveunidad_sat if unidad else "",
-            "discount": detail_data.get("discount", ""),
+            "discount": detail_data.get("discount", "0") if detail_data.get("discount") else "0",
             "producto_servicio_value": producto.cat_producto_servicio if producto else detail_data.get("producto_servicio_value",""),
-            "unit_price": str(detail_data.get("unit_price", "")),
+            "unit_price": str(detail_data.get("unit_price")),
             "description": detail_data.get("description", "") if detail_data.get("description") else "",
             "cuenta_predial_numero": detail_data.get("cuenta_predial_numero", ""),
             "objeto_impuesto": detail_data.get("objeto_impuesto", "02"),
@@ -285,14 +272,16 @@ def build_invoice_related_cfdis(related_cfdis_data):
     if isinstance(related_cfdis_data, list):
         for relation in related_cfdis_data:
             result.append({
-                "cfdi_relationship_id": relation.get("cfdi_relationship_id"),
-                "document_id": relation.get("document_id", None),
-                "related_document_id": relation.get("related_document_id", None),
-                "cat_document_type_id": to_uuid(relation.get("cat_document_type_id", None)),
+                "cfdi_relationship_id": str(relation.get("cfdi_relationship_id")),
+                "document_id": str(relation.get("document_id", None)),
+                "related_document_id": str(relation.get("related_document_id", None)),
+                "cat_document_type_id": str(relation.get("cat_document_type_id", None)),
                 "date": relation.get("date", None),
-                "cat_tiporelacion_sat_id": relation.get("cat_tiporelacion_sat_id", None),
-                "object_status_id": relation.get("object_status_id", None),
+                "cat_tiporelacion_sat_id": str(relation.get("cat_tiporelacion_sat_id", None)),
+                "object_status_id": str(relation.get("object_status_id", None)),
                 "is_cancellation": relation.get("is_cancellation", ""),
+                "clave_tipo_relacion_sat": str(relation.get("clave_tipo_relacion_sat")),
+                "uuid_postmark_related": str(relation.get("uuid_postmark_related"))
             })
     else:
         result.append(related_cfdis_data)
@@ -305,11 +294,11 @@ def build_invoice_cuenta_terceros(cuenta_terceros_data):
     if isinstance(cuenta_terceros_data, list):
         for cuenta_data in cuenta_terceros_data:
             result.append({
-                "invoice_cuenta_terceros_id":cuenta_data.get("invoice_cuenta_terceros_id"),
+                "invoice_cuenta_terceros_id": str(cuenta_data.get("invoice_cuenta_terceros_id")),
                 "rfc": cuenta_data.get("rfc", ""),
                 "name": cuenta_data.get("name", ""),
                 "cp": cuenta_data.get("cp", ""),
-                "cat_regimenfiscal_sat_id": cuenta_data.get("cat_regimenfiscal_sat_id")
+                "cat_regimenfiscal_sat_id": str(cuenta_data.get("cat_regimenfiscal_sat_id"))
             })
     else:
         result.append(cuenta_terceros_data)

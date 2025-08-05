@@ -36,7 +36,7 @@ class PaymentSupplementFixedData(ModelBase, table=True):
         default=None, foreign_key=f"{SCHEMA_BILLING}.customer_names.customer_name_id"
     )
     customer_address_id: uuid.UUID = Field(
-        default=None, foreign_key=f"{SCHEMA_BILLING}.customers_address.customer_address_id"
+        default=None, foreign_key=f"{SCHEMA_BILLING}.customer_address.customer_address_id"
     )
     id_externo_receptor: str = Field(max_length=250)
     receptor_short_name: str = Field(max_length=250)

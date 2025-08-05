@@ -94,10 +94,11 @@ from domain.repositories.mongo.mongo_manager import MongoManger
 from domain.repositories.mongo.mongo_parce_uuid import is_valid_uuid
 from datetime import datetime
 from bson.binary import Binary
-from domain.utils.constants import SCHEMA_BILLING
+from domain.utils.constants import SCHEMA_BILLING, SCHEMA_BILLING_MONGO
 from domain.utils.rounder import round_up, to_fixed, round_up_total_sat
 import uuid
 from application.actions.invoice.invoice_mongo import insert_xml_into_mongo
+from domain.utils.flags import handle_flag
 
 USER_ACTIONS = "MJTH"
 IS_PYTEST = "PYTEST_CURRENT_TEST" in os.environ
@@ -111,18 +112,24 @@ def invoice_created(data, context):
     Selecciona dinámicamente entre el flujo refactorizado o el legacy
     según el feature-flag, llama al handler y envuelve en Ok/Err.
     """
-    with NoSQLSessionManager(SCHEMA_BILLING) as session:
+    with NoSQLSessionManager(SCHEMA_BILLING_MONGO) as session:
         flag_repo = FeatureFlagRepository(session.db)
         use_case_flag = FeatureUseCase(flag_repo)
         use_refactored = use_case_flag.is_enabled(Features.FEATURE_FLAG_KEY.value)
+        new_service_flag = handle_flag(Features.FEATURE_FLAG_NEW_SERVICE.value)
 
         handler = (
             invoice_create if use_refactored
             else process_invoice_data
         )
 
-        response = handler(data, context)
-        return response if isinstance(response, Err) else Ok(response)
+        for invoice in data.get("invoice", []):
+            format_stamp = invoice.get("format_stamp", None)
+            if not format_stamp:
+                if new_service_flag:
+                    invoice["format_stamp"] = True
+            response = handler(data, context)
+            return response if isinstance(response, Err) else Ok(response)
 
 def invoice_create(data, context):
     try:
@@ -148,9 +155,14 @@ def process_invoice_data(data, context):
             electronic_postmark_repository = ElectronicPostmarkRepository(session_manager)
             subsidiary_repository = SubsidiariesRepository(Invoices, session_manager)
             invoice_outer_repository = CatInvoicesOuterIdRepository(session_manager)
+            new_service_flag = handle_flag(Features.FEATURE_FLAG_NEW_SERVICE.value)
             email = context["email"]
             for global_invoice in data.get("invoice", []):
                 try:
+                    format_stamp = global_invoice.get("format_stamp", None)
+                    if not format_stamp:
+                        if new_service_flag:
+                            global_invoice["format_stamp"] = True
                     data_invoice = Invoices(**global_invoice)
                     data_invoice_fixed = InvoiceFixData(
                         **global_invoice.get("invoice_fixed_data")
@@ -358,8 +370,8 @@ def process_invoice_data(data, context):
                             relationship["object_status_id"] = Generico.ACTIVO.value
                             cfdi_rel =CfdisRelationship(**relationship)
                             cfdi_rel.created_by =  email
-                            if relationship["cat_tiporelacion_sat_id"] != CatTipoRelacionSat.REPLACE_CFDI_04.value:
-                                cfdi_rel.is_cancellation = False                           
+                            if relationship["cat_tiporelacion_sat_id"] == CatTipoRelacionSat.REPLACE_CFDI_04.value:
+                                cfdi_rel.is_cancellation = True                           
                             cfdi_repository.cfdi_add_relationship(cfdi_rel)
                             
                             # Sustitucion sin cancelacion
@@ -416,9 +428,7 @@ def process_invoice_data(data, context):
                         manual_send,
                         context
                     )
-                    data = data_send(data, data_invoice, data_invoice_details, data_invoice_fixed, tasa_iva)
-                    logger.info(f"request_id: {context['request_id']} - sending response: {deep_type_to_string(data)}")
-                    DOMAIN_EVENTS[context["event"]][1]["data"] = deep_type_to_string(data)
+                    
                     results.append(f"Invoice created successfully: {str(tracking)}")
                 except Exception as e:
                     raise Exception(e)
@@ -427,53 +437,6 @@ def process_invoice_data(data, context):
         raise Exception(e)
 
     return results
-
-def data_send(data, data_invoice, data_invoice_details, data_invoice_fixed, tasa_iva):
-    for output_data in data.get('invoice'):
-        output_data['object_status_id'] = data_invoice.object_status_id
-        output_data['date_create'] = data_invoice.date_create
-        output_data['date_invoice'] = data_invoice.date_invoice
-        output_data['date_upgrade'] = data_invoice.date_upgrade
-        output_data["iva_amount"] = data_invoice.iva_amount
-        output_data["ieps_amount"] = data_invoice.ieps_amount
-        output_data["iva_amount_withheld"] = data_invoice.iva_amount_withheld
-        output_data["amount_retained"] = data_invoice.amount_retained
-        output_data["payment_condition"] = data_invoice.payment_condition
-        output_data["is_electronic"] = str(data_invoice.is_electronic)
-        output_data["days_antiquity"] = data_invoice.days_antiquity
-        output_data["cat_invoice_outer_id_id"] = None
-        output_data['date_maturity'] = data_invoice.date_maturity
-        output_data['date_block_customer'] = data_invoice.date_block_customer
-        output_data["discount"] = str(data_invoice.discount)
-        output_data["cost_center"] = str(data_invoice.cost_center)
-
-    for out_put_detail in output_data.get('invoice_details'):
-        for details in data_invoice_details:
-            out_put_detail["quantity"] = details.get("quantity")
-            out_put_detail["unit_price"]  = details.get("unit_price")
-            out_put_detail["discount"] = float(round_up(to_fixed(details.get("discount","0")),4))
-            out_put_detail["subtotal"] = round_up(to_fixed(float(out_put_detail["quantity"]) * float(out_put_detail["unit_price"])),4)
-            out_put_detail["iva_amount"] = round_up(to_fixed(float(out_put_detail["subtotal"]) * float(tasa_iva)),4)
-            out_put_detail["iva_amount_withheld"] = details.get("iva_amount_withheld", '0')
-            out_put_detail["ieps_amount"] = details.get("ieps_amount", '0')
-            iva_ieps = float(out_put_detail["subtotal"]) * float(out_put_detail["ieps_amount"])
-            iva_witheld = float(out_put_detail["iva_amount_withheld"]) * float(out_put_detail["subtotal"])
-            out_put_detail["total"] = (((float(out_put_detail["subtotal"]) + float(out_put_detail["iva_amount"])) -  float(out_put_detail["discount"])) - float(iva_witheld)) + float(iva_ieps)
-            out_put_detail["ieps_amount"] =  iva_ieps
-            out_put_detail["ieps_cat_taxes_id"] = details.get("ieps_cat_taxes_id")
-            out_put_detail["withheld_iva_cat_taxes_id"] = details.get("withheld_iva_cat_taxes_id")
-            out_put_detail["numero_identificacion"] = details.get("no_identificacion","0")
-            out_put_detail["cost_center"] = details.get("cost_center","0")
-            out_put_detail["discount"] = str(out_put_detail["discount"])
-            out_put_detail["subtotal"] = str(out_put_detail["subtotal"])
-            out_put_detail["iva_amount"] = str(out_put_detail["iva_amount"])
-            out_put_detail["ieps_amount"] = str(out_put_detail["ieps_amount"])
-            out_put_detail["total"] = str(out_put_detail["total"])
-            
-    out_put_fixed_data = output_data.get('invoice_fixed_data')
-    out_put_fixed_data['indoor_number'] = data_invoice_fixed.indoor_number
-
-    return data
 
 
 def validate_balance_contract(contract_id, amount_to_bill, pSession_manager, releasable_amount=0):
@@ -488,7 +451,7 @@ def validate_balance_contract(contract_id, amount_to_bill, pSession_manager, rel
         contract_amount = Decimal(contract_data.get("contract_amount", 0))
         invoiced_amount = Decimal(contract_data.get("invoiced_amount", 0))
         overbill_authorization = contract_data.get("overbill_authorization", False)
-        overbill_amount = Decimal(contract_data.get("overbill_amount", 0))
+        overbill_amount = Decimal(contract_data.get("overbill_amount") or 0)
 
         saldo_disponible = contract_amount - invoiced_amount
         total_permitido = saldo_disponible + Decimal(releasable_amount)
@@ -594,7 +557,8 @@ def create_data_set_send(
             num_reg_id_trib=replace_none(data_invoice.identificacion_trib, ""),
             manual_send= manual_send,
             condicion_pago=replace_none(data_invoice.payment_condition, ""),
-            format_stamp=replace_none(data.get("format_stamp", False), False),
+            format_stamp=data.get("format_stamp", False) if data.get("format_stamp") else False,
+            request_input_id=data.get("request_input_id", "") if data.get("request_input_id") else "",
         )
 
         general_public_set = {}
@@ -832,13 +796,13 @@ def create_data_set_send(
                 id, document_type_id
             )
         )
-
+        
         electronic_postmark_transfer = ElectronicPostmarkSend(
             cfdi_id=data_electronic_postmark["cfdi_id"],
             electronic_postmark_id=data_electronic_postmark["electronic_postmark_id"],
             tracking_folio=data_electronic_postmark["tracking_folio"],
         )
-
+        
         xml_set = XmlSet(
             header=header_set,
             body=body_set,
@@ -846,7 +810,7 @@ def create_data_set_send(
         )
         
         xml_data = deep_type_to_string(xml_set.model_dump())
-        
+
         print("------------------------")
         logger.info(f"{xml_data}")
         print("------------------------")
@@ -1204,7 +1168,7 @@ def invoice_external_created(data, context):
             "relations": relation_data,
         }
 
-        with NoSQLSessionManager(SCHEMA_BILLING) as session_manager:
+        with NoSQLSessionManager(SCHEMA_BILLING_MONGO) as session_manager:
             repository = MongoManger(session_manager)
 
             repository.insert_one(

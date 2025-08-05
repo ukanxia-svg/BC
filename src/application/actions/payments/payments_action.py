@@ -17,6 +17,7 @@ from application.actions.notifications.notificactions import (
 from application.actions.promissory_note.promissory_note_action import \
     invoice_promissory_note_notification
 from application.events_manager import DOMAIN_EVENTS
+from domain.entities.catalogs import cat_payment_invoice
 from domain.entities.catalogs.cat_banking_institutions import \
     CatBankingInstitution
 from domain.entities.catalogs.cat_taxes import CatTaxes
@@ -182,6 +183,7 @@ def payment_create_in(information, context):
         data_payment.created_at = pendulum.now(tz=TZ)
         data_payment.updated_at = pendulum.now(tz=TZ)
 
+        data_bank_deposit.total_amount = round(_total_amount, 2)
         data_bank_deposit.concept = data_payment.description
         data_bank_deposit.bank_deposit_date = datetime.strptime(
             (data_payment.payment_date + "00"), "%Y-%m-%dT%H:%M:%S.%f%z"
@@ -455,14 +457,11 @@ def debug_payment(payment_info, context):
             logger.debug(f"Payment with id {payment_id} has invoices associated")
             return Err(f"Unexpected error: Payment has invoices")
 
-        payment_dict = payment_info.copy()
-        payment_dict.update(
-            {
-                "object_status_id": PagosCopan.CANCELADO.value,
-                "updated_by": context["email"],
-            }
-        )
-        PaymentRepository(session_manager.session).update_payment(payment_dict)
+        exist_payment.object_status_id = PagosCopan.CANCELADO.value
+        exist_payment.updated_by = context["email"]
+        exist_payment.updated_at = pendulum.now(TZ)
+
+        PaymentRepository(session_manager.session).update_payment(exist_payment)
 
         payment_result = PaymentRepository(session_manager.session).get_payment_id(
             payment_id
@@ -486,7 +485,6 @@ def debug_payment(payment_info, context):
         except Exception as e:
             logger.error(f"debug_payment: {e}")
             return Err(ErrorMessage.PAYMENT_NO_FOUND.value)
-
 
 @register_action("billing-collect.payment.disassociate.in")
 def disassociate_payment(payment_info, context):
@@ -629,7 +627,7 @@ def get_invoices_to_relate(_filterspaymentinvoice, context):
                     object_status_id=invoice.object_status_id,
                     invoice_date=str(invoice.invoice_date),
                     contract_name=invoice.contract_name,
-                    customer_integration_id=invoice.customer_integration_id,
+                    # customer_integration_id=invoice.customer_integration_id,
                     short_name=invoice.short_name,
                 )
             )
@@ -712,7 +710,7 @@ def get_payments_to_relate(_filterspaymentinvoice, context):
                     financial_expense_apply=payment.financial_expense_apply,
                     cat_banking_institution_id=payment.cat_banking_institution_id,
                     cat_banking_name=payment.cat_banking_name,
-                    customer_integration_id=payment.customer_integration_id,
+                    # customer_integration_id=payment.customer_integration_id,
                     short_name=payment.short_name,
                     payment_method=payment.payment_method,
                 )
@@ -1252,7 +1250,7 @@ def create_relationship_payment_invoice(payload_data, context, session_manager):
                         context["event"], session
                     )
                     # Verifica si hay notificaciones configuradas
-                    if len(notifications) > 0:
+                    if isinstance(cat_payment_invoice, Ok) and len(cat_payment_invoice.value) > 0:
                         logger.info(notifications)
 
                         # Evita notificaciones duplicadas por name
@@ -1281,6 +1279,8 @@ def create_relationship_payment_invoice(payload_data, context, session_manager):
                     DOMAIN_EVENTS[context["event"]] = domain_events
 
                     relationship_payment_invoice.store_data()
+
+                    logger.info("REP: Before create_payment_supplement")
 
                     create_payment_supplement(
                         {
@@ -1838,7 +1838,6 @@ def create_relationship_payment_invoice(payload_data, context, session_manager):
             logger.error(f"# Error Aplicación Pago-Factura: {e}")
             relationship_payment_invoice.apply_rollback()
             return Err(f"{e}")
-
 
 def conversion_application_exchange_rate(valor, tipo_cambio, operador):
     if operador == "/":
@@ -3222,7 +3221,9 @@ def generate_payment_invoice_proposal(data, context):
                         "payment_amount": round(float(row.payment_amount or 0), 2),
                         "payment_balance": float(row.payment_balance or 0),
                         "payment_tax_id": str(row.payment_tax_id),
+                        "cat_formapago_sat_id": str(row.cat_formapago_sat_id),
                         "forma_pago": row.forma_pago,
+                        "cat_concept_payment_id": str(row.cat_concept_payment_id),
                         "concept_payment": row.concept_payment,
                         "moneda": row.moneda,
                         "moneda_short_name": row.moneda_short_name,

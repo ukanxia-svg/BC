@@ -1,3 +1,701 @@
+## 0.195.23 (2025-08-05)
+
+### Fix
+
+- **Error-exec**: Error exec
+
+## 0.195.22 (2025-08-05)
+
+### Fix
+
+- **Logger-de-informacion-data-cliente-nuevo**: Logger de informacion data cliente nuevo
+
+## 0.195.21 (2025-08-05)
+
+### Fix
+
+- **Update-despues-de-short_name**: Update despues de short_name
+
+## 0.195.20 (2025-08-05)
+
+### Fix
+
+- **ajuste-estacionamientos**: ajuste estacionamientos
+
+## 0.195.19 (2025-08-05)
+
+### Fix
+
+- **cambio-consulta**: cambio consulta
+
+## 0.195.18 (2025-08-05)
+
+### Fix
+
+- **add-time**: add time
+
+## 0.195.17 (2025-08-05)
+
+### Fix
+
+- **fix**: fix
+
+## 0.195.16 (2025-08-05)
+
+### Fix
+
+- **logs-add**: logs add
+
+## 0.195.15 (2025-08-05)
+
+### Fix
+
+- **Renombrar-campos-update_invoice_request-tabla**: Renombrar campos update_invoice_request tabla
+- **ajuste-return**: return ajuste
+
+## 0.195.14 (2025-08-05)
+
+### Fix
+
+- **ajuste-zip-code**: zip code ajuste
+
+## 0.195.13 (2025-08-05)
+
+### Fix
+
+- **CU-86dx9tqg8-PCO-Pagos-@JESS**: Se corrige problema con el envio de notificaciones en la parte de apliacion de pagos
+
+## 0.195.12 (2025-08-04)
+
+### Fix
+
+- **Resolucion-error-cat_municipy_id-nulo**: Resolucion error cat_municipy_id nulo
+
+## 0.195.11 (2025-08-04)
+
+### Fix
+
+- notifications funtional
+
+## 0.195.10 (2025-08-04)
+
+### Fix
+
+- correccion de flujo de notificaciones
+
+## 0.195.9 (2025-08-04)
+
+### Fix
+
+- **CU-86dx9tqg8-PCO-Pagos-@JESS**: Se corrige fix para el listado de las pagos en aplicacion de pagos
+
+## 0.195.8 (2025-08-04)
+
+### Fix
+
+- **Mensajes-de-error-estacionamiento**: Mensajes de error estacionamiento
+- **Mensajes-de-error-estacionamiento**: Mensajes de error estacionamiento
+
+## 0.195.7 (2025-08-04)
+
+### Fix
+
+- **CU-86dx9tqg8-PCO-Pagos-@JESS**: Se corrige problema en la parte de listado de facturas en aplicacion de pago
+
+## 0.195.6 (2025-08-02)
+
+### Fix
+
+- add CustomerAccounts join to PaymentComplementRepository for cie_sap field
+
+## 0.195.5 (2025-08-02)
+
+### Fix
+
+- **Mejor-manejo-de-errores-y-cambio-de-tabla-customer_address**: Mejor manejo de errores y cambio de tabla customer_address
+- **Mejor-manejo-de-errores-y-cambio-de-tabla-customer_address**: Mejor manejo de errores y cambio de tabla customer_address
+
+## 0.195.4 (2025-08-02)
+
+### Fix
+
+- cambio de campos locality y borough
+
+## 0.195.3 (2025-08-02)
+
+### Fix
+
+- remove unused customer and payment fields from PaymentComplementRepository
+
+## 0.195.2 (2025-08-01)
+
+### Fix
+
+- **Implemetan-nuevas-validaciones-estacionamiento-y-formato-de-RFC**: Implemetan nuevas validaciones estacionamiento y formato de RFC
+
+## 0.195.1 (2025-08-01)
+
+### Fix
+
+- incorporacion refactorizacion a core
+- **electronick-postmark**: correccion
+
+## 0.195.0 (2025-08-01)
+
+### Feat
+
+- update ds-protobus to version 5.26.0
+
+## 0.194.4 (2025-07-31)
+
+### Fix
+
+- **CU-86dx9tqg8-PCO-Pagos-@JESS**: Se corrige un fix en el repo de pagares
+
+## 0.194.3 (2025-07-31)
+
+### Fix
+
+- **correccion**: ambiente core
+
+## 0.194.2 (2025-07-31)
+
+### Fix
+
+- **Cambio-de-apuntado-secuencia-en-electronic_posmark**: Cambio de apuntado secuencia en electronic_posmark
+
+## 0.194.1 (2025-07-31)
+
+### Fix
+
+- **Adaptacion-para-tabla-customer_address**: Adaptacion para tabla customer_address
+
+## 0.194.0 (2025-07-31)
+
+### Feat
+
+- add action to send payment supplement from PUE invoice and update event handling
+
+### Fix
+
+- adjust pagination logic for invoice query
+- update SQL query to use schema constant for electronic postmark sequence
+
+## 0.193.10 (2025-07-30)
+
+### Fix
+
+- **Gurdado-de-customer_address-en-BD**: Gurdado de customer_address en BD
+- **Gurdado-de-customer_address-en-BD**: Gurdado de customer_address en BD
+
+## 0.193.9 (2025-07-30)
+
+### Fix
+
+- **Cambio-en-tabla-customers_address-por-customer_address**: Cambio en tabla customers_address por customer_address
+
+## 0.193.8 (2025-07-30)
+
+### Fix
+
+- **Cambio-de-nombres-consulta-de-cliente-existente-estacionamiento**: Cambio de nombres consulta de cliente existente estacionamiento
+
+## 0.193.7 (2025-07-30)
+
+### Fix
+
+- **Campo-opcional-en-electronic-posmark-request_input_id**: Campo opcional en electronic posmark request_input_id
+
+## 0.193.6 (2025-07-30)
+
+### Fix
+
+- **Loggers-flujo-estacionamiento**: Loggers flujo estacionamiento
+- **Loggers-flujo-estacionamiento-y-resolucion-conflicto-cliente-nuevo**: Loggers flujo estacionamiento y resolucion conflicto cliente nuevo
+
+## 0.193.5 (2025-07-29)
+
+### Fix
+
+- **correccion**: postmark
+- **correccion**: repositorio
+
+## 0.193.4 (2025-07-29)
+
+### Fix
+
+- **Adaptacion-a-BD-core-cientes-y-build-estacionamiento**: Adaptacion a BD core cientes y build estacionamiento
+
+## 0.193.3 (2025-07-29)
+
+### Fix
+
+- **correcciones**: schemas a mongo
+
+## 0.193.2 (2025-07-29)
+
+### Fix
+
+- **correccion**: schema
+
+## 0.193.1 (2025-07-29)
+
+### Fix
+
+- **librerria**: json borrada
+
+## 0.193.0 (2025-07-29)
+
+### Feat
+
+- stable version of payment notification
+- payment notification success
+- account_sap
+- add logic to conditionally send payment supplements to multipac
+- variables
+- short_name
+- **CU_86dx5ze6a_merge-db-domains-into-core@JESS**: Se agrega cambio de la base de datos de core
+- **CU_86dx5ze6a_merge-db-domains-into-core@JESS**: Se agrega evento para subir cambios
+
+### Fix
+
+- **merge**: rama dev
+- **merge**: nuevos cambios
+- **correccion-schema**: secuencias
+- **correccion**: query-customer
+- **correccion**: session
+- **nombre**: schema
+- **campos-nuevos-para-invoice**: campos nuevos para invoice
+- **cambio-de-formato-data-cliente-nuevo-y-nuevos-campos-nuevo-servicio-invoices**: cambio de formato data cliente nuevo y nuevos campos nuevo servicio invoices
+- update handling of 'dont_send_to_multipac' in create_payment_supplement action
+- **Se-quitan-loggers**: Se quitan loggers
+- **Se-quitan-logger-en-normalie**: Se quitan logger en normalize
+- **Se-quitan-prints-y-remplace_none-de-invoice**: Se quitan prints y remplace_none de invoice
+- **se-quita-remplace_none-en-campos-invoice**: se quita remplace_none en campos de invoice
+- update handling of 'dont_send_to_multipac' in create_payment_supplement action
+- **Campo-nuevo-invoice_input_id-y-municipality-para-invoice_request**: Campo nuevo invoice_input_id y municipality para invoice_request
+- log warning when no exchange rate is found for payment or payment invoice complement
+- log warning when no exchange rate is found for last payment or invoice
+- handle conditional assignment for beneficiary account and exchange rate
+- **se-renombran-entidades**: se renombraN QUERYS
+- quitar condicion en batch
+- Quitar uso de tabla customerNameIntegration en movimiento de factura
+- quitar uso de customerNameIntegration en movimiento de factura
+- **CU-86dx9tqg8-PCO-Pagos-@JESS**: Se corrige problema con las notificaciones
+- **CU-86dx9tqg8-PCO-Pagos-@JESS**: Se corrige cambio para poder l8istr pagares
+- **CU-86dx9tqg8-PCO-Pagos-@JESS**: Se agrega cambio en el listado de la aplicacion pago factura
+
+### Refactor
+
+- customer
+
+## 0.192.11 (2025-07-29)
+
+### Fix
+
+- **Cambio-de-Shema-de-mongo-y-tipo-de-dato-customer_id-stacionamiento**: Cambio de Shema de mongo y tipo de dato customer_id stacionamiento
+- **Cambio-de-Shema-de-mongo-y-tipo-de-dato-customer_id-stacionamiento**: Cambio de Shema de mongo y tipo de dato customer_id stacionamiento
+- **Cambio-de-Shema-de-mongo-y-tipo-de-dato-customer_id-stacionamiento**: Cambio de Shema de mongo y tipo de dato customer_id stacionamiento
+
+## 0.192.10 (2025-07-29)
+
+### Fix
+
+- **Cambio-de-verificacion-cliente-nuevo-de-update-a-create-estacionamiento**: Cambio de verificacion cliente nuevo de update a create estacionamiento
+
+## 0.192.9 (2025-07-29)
+
+### Fix
+
+- **ajuste-session**: session
+
+## 0.192.8 (2025-07-28)
+
+### Fix
+
+- **Cambio-en-campo-Outdoor-ya-no-es-requerido-para-alta-de-cliente**: Cambio en campo Outdoor ya no es requerido para alta de cliente
+- **Nuevo-campo-modelo-Electronic-posmark**: Nuevo campo modelo Electronic posmark
+
+## 0.192.7 (2025-07-28)
+
+### Fix
+
+- **Cambio-en-sincronizacion-con-integracion-y-update-estacionamiento**: Cambio en sincronizacion con integracion y update estacionamiento
+
+## 0.192.6 (2025-07-27)
+
+### Fix
+
+- **Implementacion-customer_id-en-context-estacionamiento**: Implementacion customer_id en context estacionamiento
+
+## 0.192.5 (2025-07-26)
+
+### Fix
+
+- **Nueva-variable-cat_inventory-nuevo-cliente**: Nueva variable cat_inventory nuevo cliente
+
+## 0.192.4 (2025-07-26)
+
+### Fix
+
+- **Cambio-de-verificacion-en-repositorio-electronic-postmark**: Cambio de verificacion en repositorio electronic postmark
+
+## 0.192.3 (2025-07-25)
+
+### Fix
+
+- **Envio-de-request_id-a-billing-int,-variables-nuevo-cliente-estacionamiento**: Envio de request_id a billing int, variables nuevo cliente estacionamiento
+- **Envio-de-request_id-a-billing-int,-variables-nuevo-cliente-estacionamiento**: Envio de request_id a billing int, variables nuevo cliente estacionamiento
+- **Campos-requerdos-para-alta-de-cliente-estacionamiento**: Campos requerdos para alta de cliente estacionamiento
+
+## 0.192.2 (2025-07-25)
+
+### Fix
+
+- **CU-86dxbm9qg_PagosBatch-PaymentExist@SAMP**: Cambia la validación para pagis existentes
+
+## 0.192.1 (2025-07-25)
+
+### Fix
+
+- uso de datagrid premium
+
+## 0.192.0 (2025-07-24)
+
+### Feat
+
+- enhance payment supplement creation and update logic for PPD invoice with context handling
+
+### Fix
+
+- rename internal methods without underscore
+
+## 0.191.1 (2025-07-24)
+
+### Fix
+
+- **Nuevos-campos-en-data-para-cliente-nuevo-estacionamiento**: Nuevos campos en data para cliente nuevo estacionamiento
+
+## 0.191.0 (2025-07-23)
+
+### Feat
+
+- version de notificacion test dev
+
+## 0.190.7 (2025-07-23)
+
+### Fix
+
+- **Implementacion-evento-nuevo-cliente-estacionamiento**: Implementacion evento nuevo cliente estacionamiento
+
+## 0.190.6 (2025-07-23)
+
+### Fix
+
+- nuevos requerimientos
+- quitar condicion en batch
+- agregar estado de pago a listado de bank_deposit
+- cambio de lugar de tabs
+- agregar toal a bank_deposit
+
+## 0.190.5 (2025-07-22)
+
+### Fix
+
+- **Cambio-customer_action-funcion-estacionamiento**: Cambio customer_action funcion estacionamiento
+
+## 0.190.4 (2025-07-22)
+
+### Fix
+
+- **Cambio-de-evento-invoice_request**: Cambio de evento Invoice_request
+- **Cambio-update_invoice-y-flag-en-bach-para-nuevo-flujo**: Cambio update_invoice y flag en bach para nuevo flujo
+
+## 0.190.3 (2025-07-22)
+
+### Fix
+
+- **Implementa-campo-de-industry_id-"sin-industria"-cliente-nuevo-estacionamiento**: Implementa campo de industry_id "sin industria" para cliente nuevo estacionamiento
+
+## 0.190.2 (2025-07-22)
+
+### Fix
+
+- **Nueva-Flag-flujo-nuevo-batch,-notas,-facturas-front**: Nueva Flag flujo nuevo batch, notas, facturas front y cambios en estructura cliente nuevo
+
+## 0.190.1 (2025-07-21)
+
+### Fix
+
+- **Logger-data-nuevo-cliente-estacionamiento**: Logger data nuevo cliente estacionamiento
+- **Cambio-estructura-data-nuevo-ciente-estacionamiento**: cambio estructura nuevo evento estacionamiento y cambios en cfdi relacionados
+
+## 0.190.0 (2025-07-19)
+
+### Feat
+
+- payments notifications
+- stable version of payment notification
+- payment notification success
+
+## 0.189.1 (2025-07-18)
+
+### Fix
+
+- update handling of 'dont_send_to_multipac' in create_payment_supplement action
+
+## 0.189.0 (2025-07-18)
+
+### Feat
+
+- account_sap
+
+## 0.188.3 (2025-07-18)
+
+### Fix
+
+- **campos-nuevos-para-invoice**: campos nuevos para invoice
+- **cambio-de-formato-data-cliente-nuevo-y-nuevos-campos-nuevo-servicio-invoices**: cambio de formato data cliente nuevo y nuevos campos nuevo servicio invoices
+
+## 0.188.2 (2025-07-18)
+
+### Fix
+
+- update handling of 'dont_send_to_multipac' in create_payment_supplement action
+
+## 0.188.1 (2025-07-17)
+
+### Fix
+
+- **Se-quitan-loggers**: Se quitan loggers
+- **Se-quitan-logger-en-normalie**: Se quitan logger en normalize
+- **Se-quitan-prints-y-remplace_none-de-invoice**: Se quitan prints y remplace_none de invoice
+- **se-quita-remplace_none-en-campos-invoice**: se quita remplace_none en campos de invoice
+
+## 0.188.0 (2025-07-17)
+
+### Feat
+
+- add logic to conditionally send payment supplements to multipac
+
+## 0.187.3 (2025-07-17)
+
+### Fix
+
+- **Campo-nuevo-invoice_input_id-y-municipality-para-invoice_request**: Campo nuevo invoice_input_id y municipality para invoice_request
+
+## 0.187.2 (2025-07-16)
+
+### Refactor
+
+- customer
+
+## 0.187.1 (2025-07-16)
+
+### Fix
+
+- log warning when no exchange rate is found for payment or payment invoice complement
+
+## 0.187.0 (2025-07-16)
+
+### Feat
+
+- variables
+- short_name
+
+## 0.186.1 (2025-07-16)
+
+### Fix
+
+- log warning when no exchange rate is found for last payment or invoice
+- handle conditional assignment for beneficiary account and exchange rate
+
+## 0.186.0 (2025-07-16)
+
+### Feat
+
+- add sanitize_alphanumeric function to clean input values in PaymentComplementRepository
+
+## 0.185.11 (2025-07-16)
+
+### Fix
+
+- **CU-86dx8ycbj_InvioceCancelation@SAMP**: Se cambia la validacion para la bandera de cancelación
+
+## 0.185.10 (2025-07-15)
+
+### Fix
+
+- remove check for formatted folio in payment complement repository
+
+## 0.185.9 (2025-07-15)
+
+### Fix
+
+- improve error handling for missing formatted folio in payment supplement updates
+
+## 0.185.8 (2025-07-15)
+
+### Fix
+
+- update payment supplement repository to include formatted folio in postmark updates
+
+## 0.185.7 (2025-07-15)
+
+### Fix
+
+- **Implementacion-filtro-de-direccion-cliente-nuevo-y-cambio-request_id**: Implemetacion Filtro de direccion para cliente nuevos y cambio de request_id
+
+## 0.185.6 (2025-07-15)
+
+### Fix
+
+- update payment complement repository to modify electronic postmark fields directly from data
+
+## 0.185.5 (2025-07-15)
+
+### Fix
+
+- update payment supplement repository to remove folio parameter and retrieve it from data
+
+## 0.185.4 (2025-07-15)
+
+### Fix
+
+- update payment supplement repository to remove email parameter and instantiate repository within method
+
+## 0.185.3 (2025-07-14)
+
+### Fix
+
+- typos
+- Correccion de respuestas de error para mayor detalle en mensajes
+
+## 0.185.2 (2025-07-14)
+
+### Fix
+
+- **CU-86dx8fnkq_PaymentBatch-DomainEvent@SAMP**: Salida de eventos de dominio Pagos batch
+
+## 0.185.1 (2025-07-14)
+
+### Fix
+
+- **Cambio-datos-entrada-para-estacionamiento**: Cambio en datos de entrada para servicio de estacionamiento
+- **Cambios-en-datos-de-estrada-estacionamiento**: Cambios en datos de entrada para estacionamiento
+
+## 0.185.0 (2025-07-12)
+
+### Feat
+
+- add validation event for payment batch processing
+
+## 0.184.8 (2025-07-11)
+
+### Fix
+
+- se vuelve a calcular el balance de als facturas al hacer el rollback
+
+## 0.184.7 (2025-07-11)
+
+### Fix
+
+- **Refresh-invoice**: Refresh invoice
+- **domicilio-fiscal-invoice**: domicilio fiscal reseptor invoice
+
+## 0.184.6 (2025-07-11)
+
+### Fix
+
+- agregar event
+
+## 0.184.5 (2025-07-11)
+
+### Fix
+
+- parametro
+
+### Refactor
+
+- notificaciones
+- notificaciones
+
+## 0.184.4 (2025-07-11)
+
+### Fix
+
+- **CU-Application-Batch@SAMP**: Se corrige el Domain-event en las parcialidades
+
+## 0.184.3 (2025-07-11)
+
+### Fix
+
+- **Cambio-de-version-Protobus**: Cambio de version de protobus
+
+## 0.184.2 (2025-07-10)
+
+### Fix
+
+- **borrado-de-logs**: borrado de logs
+- **Cambio-Tipo-de-dato-en-discount**: Cambio del tipo de dato en Discount
+
+## 0.184.1 (2025-07-10)
+
+### Fix
+
+- **Cambio-decimal-discount**: Cambio decimal discount
+
+## 0.184.0 (2025-07-10)
+
+### Feat
+
+- enhance payment supplement processing with logging and status updates
+
+## 0.183.1 (2025-07-10)
+
+### Fix
+
+- **Cambio-tipo-de-dato-discount**: Cambio tipo de dato Discount
+
+## 0.183.0 (2025-07-10)
+
+### Feat
+
+- **Cambio-typo-de-dato-json**: Cambio de tipos de datos json
+
+## 0.182.3 (2025-07-10)
+
+### Fix
+
+- **prnt**: prnt
+- **print**: print
+
+## 0.182.2 (2025-07-10)
+
+### Fix
+
+- **se-agregan-logs**: log nuevos
+
+## 0.182.1 (2025-07-09)
+
+### Fix
+
+- rename external user fields to set previous names with prefixes
+- rename external user fields to set previous names with prefixes
+
+## 0.182.0 (2025-07-09)
+
+### Feat
+
+- add logging for payment supplement creation and updates
+
+## 0.181.1 (2025-07-09)
+
+### Fix
+
+- **CU-86dx6n1mt-PCO-Suport-Payment-SAP-@JESS**: Se corrigen errores de merge con dev anteriores
+- **CU-86dx6n1mt-PCO-Suport-Payment-SAP-@JESS**: Se agrega id e la forma y conepto de pago
+
 ## 0.181.0 (2025-07-09)
 
 ### Feat

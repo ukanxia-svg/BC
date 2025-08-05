@@ -28,7 +28,7 @@ def create_bank_deposit_payment(data, context):
         cat_tax_id = None
 
         with SessionManager() as session_manager:
-            repository = BankDepositRepository(session_manager)
+            # repository = BankDepositRepository(session_manager)
             identified_payment_repo = IdentifiedPaymentsRepository(session_manager.session)
             customer_repo = CustomerRepository(session_manager)
             cat_tax_repository = CatTaxesRepository(None, session_manager)
@@ -75,11 +75,14 @@ def create_bank_deposit_payment(data, context):
             if not payment.balance or Decimal(str(payment.balance).strip() or '0') == 0:
                 payment.balance = round(Decimal(payment.total_amount), 2)
 
-            logger.info(f"bank_deposit: {bank_deposit}")
-            repository.deposit_add(bank_deposit)
+            logger.error(f"Creating bank deposit with data: {bank_deposit.model_dump(mode='json')}")
+            logger.error(f"Creating payment with data: {payment.model_dump(mode='json')}")
 
-            logger.info(f"payment: {payment}")
-            repository.deposit_add(payment)
+            # logger.info(f"bank_deposit: {bank_deposit}")
+            # repository.deposit_add(bank_deposit)
+
+            # logger.info(f"payment: {payment}")
+            # repository.deposit_add(payment)
 
             partial_payment_data = {}
             

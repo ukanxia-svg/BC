@@ -46,7 +46,7 @@ def assign_external_user_customers(data, context):
 
     items = data.get("items", [])
 
-    if user["cat_external_user_type_id"] == ExternalUserTypes.CUSTOMER.value and len(items) > 1:
+    if user["user_type_id"] == ExternalUserTypes.CUSTOMER.value and len(items) > 1:
         return Err("Los clientes solo pueden tener un cliente asignado")
 
     external_user_customers_repository = ExternalUserCustomersRepository()
