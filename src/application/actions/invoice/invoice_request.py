@@ -152,9 +152,10 @@ def invoice_request_create(data, context):
                             with NoSQLSessionManager(SCHEMA_BILLING_MONGO) as session:
                                 mongo_repo = MongoManger(session)
                                 mongo_repo.save_json_into_mongo(data_type="json", data=enriched_invoice["data"])
-        return Ok(OkMessage.SUCCESSFUL_OPERATION.value)
+        return Ok("SUCCESSFUL_OPERATION")
 
 def invoice_request_update(data):
+    logger.info(f"[FLUJO] Iniciando invoice_request_update con data: {data}")
     with SessionManager() as session_manager:
         customer_repo = CustomerRepository(session_manager=session_manager)
         invoice_repo = InvoiceRequestRepository(session=session_manager.session)
@@ -182,10 +183,14 @@ def invoice_request_update(data):
         )
         logger.info(f"existing_customer: {existing_customer}")
         if not existing_customer:
+            logger.info(f"[FLUJO] Cliente no encontrado, retornando ValueError")
             return ValueError(f"Cliente aun no registrado o no registrado correctamente")
         else:
+            logger.info(f"[FLUJO] Cliente encontrado, continuando con el proceso")
             invoice_repo.update_invoice_request_with_customer(invoice_data_id, existing_customer)
+            logger.info(f"[FLUJO] Actualizando invoice_request con customer")
             invoice_complete = invoice_repo.get_full_invoice_request_data(invoice_data_id)
+            logger.info(f"[FLUJO] Obteniendo datos completos de invoice, resultado: {'encontrado' if invoice_complete else 'no encontrado'}")
             if invoice_complete:
                 regrouped_data = build_regrouped_data_from_db(
                     invoice_complete.get("invoice", []),
@@ -202,24 +207,32 @@ def invoice_request_update(data):
                     invoice_repo,
                     zip=existing_customer.get("zip_code") or customer_data.zip or None,
                 )
+                logger.info(f"[FLUJO] build_regrouped_data_from_db completado, tipo: {type(regrouped_data)}")
                 if isinstance(regrouped_data, Err):
+                    logger.info(f"[FLUJO] Error en build_regrouped_data_from_db: {regrouped_data.value}")
                     error_info = {
                         "error": str(regrouped_data.value),
                     }
+            logger.info(f"[FLUJO] Llamando normalize_invoice_request_input")
             enriched_invoice = normalize_invoice_request_input(regrouped_data, context, type_process= "02")
+            logger.info(f"[FLUJO] normalize_invoice_request_input completado, tipo: {type(enriched_invoice)}")
             if isinstance(enriched_invoice, Err):
+                logger.info(f"[FLUJO] Error en normalize_invoice_request_input: {enriched_invoice.value}")
                 error_info = {
                     "error": f"Error al construir la factura para el RFC {rfc}",
                     "details": str(enriched_invoice.value)
                 }
                 return ValueError(f"Error: {error_info}")
             else:
+                logger.info(f"[FLUJO] normalize_invoice_request_input exitoso, guardando en MongoDB")
                 with NoSQLSessionManager(SCHEMA_BILLING_MONGO) as session:
                     mongo_repo = MongoManger(session)
                     mongo_repo.save_json_into_mongo(data_type="json", data=enriched_invoice["data"])
                     mongo_repo.delete_context_mongo(customer_data.customer_id)
                     logger.info(f"Se elimino correctamente el registro de context en mongo")
-        return Ok(OkMessage.SUCCESSFUL_OPERATION.value)
+        result = "SUCCESSFUL_OPERATION"
+        logger.info(f"Retornando: {type(result)} - {result}")
+        return Ok(result)
 
 #Funcion que se encarga de reagrupar los datos de la BD para que lo pueda interpretar la build
 def build_regrouped_data_from_db(
@@ -237,11 +250,17 @@ def build_regrouped_data_from_db(
         invoice_repo,
         zip=None
     ):
+    logger.info(f"[FLUJO] build_regrouped_data_from_db iniciado")
+    logger.info(f"[FLUJO] customer.zip: {getattr(customer, 'zip', 'NO_ATTR')}, parametro zip: {zip}")
     zip_code = customer.zip if customer.zip else zip
+    logger.info(f"[FLUJO] zip_code seleccionado: {zip_code}")
     if not zip_code:
+        logger.info(f"[FLUJO] Error: No hay zip_code disponible")
         return Err(f"Error: No se pudo obtener el código postal del cliente")
     address_data = invoice_repo.get_address_from_zip(zip_code)
+    logger.info(f"[FLUJO] address_data obtenido: {'exitoso' if address_data else 'fallido'}")
     if not address_data:
+        logger.info(f"[FLUJO] Error: No se pudo obtener address_data para ZIP: {zip_code}")
         return Err(f"Error al obtener los datos de la dirección del cliente con ZIP: {zip_code}")
     periodicidad_data = cat_repository.get_cat_periodicidad_data_by_periodicidad_sat(invoice.gp_periodicidad_sat)
     meses_data = cat_repository.get_cat_meses_data_by_meses_sat(invoice.gp_meses_sat)
@@ -427,6 +446,7 @@ def build_regrouped_data_from_db(
             }
         ]
     }
+    logger.info(f"[FLUJO] build_regrouped_data_from_db completado exitosamente")
     return regrouped_data 
 
 def data_client_new(
