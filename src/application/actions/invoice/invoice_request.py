@@ -129,7 +129,8 @@ def invoice_request_create(data, context):
                             company_repository,
                             cat_tax_repository,
                             context,
-                            invoice_repo
+                            invoice_repo,
+                            zip=existing_customer.get("zip_code") or zip or None
                         )
                         if isinstance(regrouped_data, Err):
                             raise ValueError(f"Error: {str(regrouped_data.value)}")
@@ -195,7 +196,7 @@ def invoice_request_update(data):
                     cat_tax_repository,
                     context,
                     invoice_repo,
-                    zip=existing_customer["zip_code"] if existing_customer.get("zip_code") else customer_data.zip,
+                    zip=existing_customer.get("zip_code") or customer_data.zip or None,
                 )
                 if isinstance(regrouped_data, Err):
                     error_info = {
@@ -232,9 +233,12 @@ def build_regrouped_data_from_db(
         invoice_repo,
         zip=None
     ):
-    address_data = invoice_repo.get_address_from_zip(customer.zip if customer.zip else zip)
+    zip_code = customer.zip if customer.zip else zip
+    if not zip_code:
+        return Err(f"Error: No se pudo obtener el código postal del cliente")
+    address_data = invoice_repo.get_address_from_zip(zip_code)
     if not address_data:
-        return Err(f"Error al obtener los datos de la dirección del cliente con ZIP: {customer.zip if customer.zip else zip}")
+        return Err(f"Error al obtener los datos de la dirección del cliente con ZIP: {zip_code}")
     periodicidad_data = cat_repository.get_cat_periodicidad_data_by_periodicidad_sat(invoice.gp_periodicidad_sat)
     meses_data = cat_repository.get_cat_meses_data_by_meses_sat(invoice.gp_meses_sat)
     regimenfiscal_id = repository.get_data_by_regimenfiscal(CatRegimenfiscalSat, details[0].ct_regimenfiscal)
