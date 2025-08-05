@@ -53,18 +53,16 @@ class InvoiceRequestRepository:
             update(InvoiceRequestCustomer)
             .where(InvoiceRequestCustomer.invoice_request_id == invoice_request_id)
             .values(
-                rfc=get_field("rfc"),
                 usocfdi_sat=get_field("usocfdi_sat"),
                 regimen_fiscal_value=get_field("regimen_fiscal_value"),
                 short_name=get_field("short_name"),
-                zip=get_field("zip"),
                 cie_sap=get_field("cie_sap"),
                 name=get_field("name"),
                 street=get_field("street"),
                 borough=get_field("neighborhood"),
                 indoor_number=get_field("indoor_number"),
                 outdoor_number=get_field("outdoor_number"),
-                cp=get_field("cp"),
+                cp=get_field("zip_code"),
                 country_sat_key=get_field("country_sat_key"),
                 domicilio=get_field("domicilio"),
                 country=get_field("country"),

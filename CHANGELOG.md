@@ -1,3 +1,27 @@
+## 0.195.12 (2025-08-04)
+
+### Fix
+
+- **Resolucion-error-cat_municipy_id-nulo**: Resolucion error cat_municipy_id nulo
+
+## 0.195.11 (2025-08-04)
+
+### Fix
+
+- notifications funtional
+
+## 0.195.10 (2025-08-04)
+
+### Fix
+
+- correccion de flujo de notificaciones
+
+## 0.195.9 (2025-08-04)
+
+### Fix
+
+- **CU-86dx9tqg8-PCO-Pagos-@JESS**: Se corrige fix para el listado de las pagos en aplicacion de pagos
+
 ## 0.195.8 (2025-08-04)
 
 ### Fix
