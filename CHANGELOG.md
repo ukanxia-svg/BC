@@ -1,3 +1,10 @@
+## 0.195.15 (2025-08-05)
+
+### Fix
+
+- **Renombrar-campos-update_invoice_request-tabla**: Renombrar campos update_invoice_request tabla
+- **ajuste-return**: return ajuste
+
 ## 0.195.14 (2025-08-05)
 
 ### Fix
