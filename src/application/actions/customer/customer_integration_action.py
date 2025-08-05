@@ -439,6 +439,7 @@ def convert_fields_to_dict(fields):
 
 @register_action("negotiation.integration-request.response.out")
 def update_shared_customer(data, context):
+    logger.info(f"[FLUJO-CUSTOMER] Received data: {data}")
     if isinstance(data, dict) and "data" in data and "fields" in data["data"]:
         dataEvent = convert_fields_to_dict(data["data"]["fields"])
     else:
