@@ -17,6 +17,7 @@ from application.actions.notifications.notificactions import (
 from application.actions.promissory_note.promissory_note_action import \
     invoice_promissory_note_notification
 from application.events_manager import DOMAIN_EVENTS
+from domain.entities.catalogs import cat_payment_invoice
 from domain.entities.catalogs.cat_banking_institutions import \
     CatBankingInstitution
 from domain.entities.catalogs.cat_taxes import CatTaxes
@@ -1249,7 +1250,7 @@ def create_relationship_payment_invoice(payload_data, context, session_manager):
                         context["event"], session
                     )
                     # Verifica si hay notificaciones configuradas
-                    if len(notifications) > 0:
+                    if isinstance(cat_payment_invoice, Ok) and len(cat_payment_invoice.value) > 0:
                         logger.info(notifications)
 
                         # Evita notificaciones duplicadas por name

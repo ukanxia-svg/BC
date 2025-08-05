@@ -1837,7 +1837,7 @@ class RelationshipPaymentInvoiceRepository:
         #         InvoiceFixData.customer_integration_id
         #         == _filterpaymentinvoice.customer_integration_id
         #     )
-        elif _filterpaymentinvoice.customer_id:
+        if _filterpaymentinvoice.customer_id:
             stmt_invoices = stmt_invoices.where(
                 and_(
                     Invoice.customer_id == _filterpaymentinvoice.customer_id,
@@ -2020,7 +2020,7 @@ class RelationshipPaymentInvoiceRepository:
         #         Payment.customer_integration_id
         #         == _filterpaymentinvoice.customer_integration_id
         #     )
-        elif _filterpaymentinvoice.customer_id:
+        if _filterpaymentinvoice.customer_id:
             stmt_payments = stmt_payments.where(
                 and_(
                     Payment.customer_id == _filterpaymentinvoice.customer_id,
