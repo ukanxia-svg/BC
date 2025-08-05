@@ -19,6 +19,7 @@ from domain.entities.catalogs.cat_invoice_operation_class import CatInvoiceOpera
 from domain.entities.catalogs.cat_tax_identification import CatTaxIdentification
 from domain.entities.customers.customers import Customers
 from domain.entities.customers.customer_names import CustomerNames
+from infrastructure.session_manager import SessionManager
 import logging
 import time
 
@@ -46,6 +47,7 @@ class InvoiceRequestRepository:
     def wait_for_short_name(self, customer_record, max_attempts=5, delay=1):
         """
         Espera a que el short_name sea actualizado por otro worker en la tabla CustomerNames
+        Usa una nueva conexión para evitar problemas de transacciones/snapshots
         """
         # Obtener el customer_id desde el registro de InvoiceRequestCustomer
         customer_id = customer_record.customer_id
@@ -55,18 +57,19 @@ class InvoiceRequestRepository:
             
         attempt = 0
         while attempt < max_attempts:
-            # Consultar directamente la tabla CustomerNames donde se actualiza el short_name
-            customer_name_from_db = self.session.exec(
-                select(CustomerNames).where(CustomerNames.customer_id == customer_id)
-            ).first()
-            
-            if customer_name_from_db and customer_name_from_db.short_name and customer_name_from_db.short_name.strip():
-                logger.info(f"[FLUJO-SHORT_NAME] short_name encontrado después de {attempt + 1} intentos: '{customer_name_from_db.short_name}'")
-                return customer_name_from_db.short_name
+            # Usar una nueva sesión/conexión para ver los cambios más recientes
+            with SessionManager() as fresh_session_manager:
+                customer_name_from_db = fresh_session_manager.session.exec(
+                    select(CustomerNames).where(CustomerNames.customer_id == customer_id)
+                ).first()
+                
+                if customer_name_from_db and customer_name_from_db.short_name and customer_name_from_db.short_name.strip():
+                    logger.info(f"[FLUJO-SHORT_NAME] short_name encontrado después de {attempt + 1} intentos con nueva conexión: '{customer_name_from_db.short_name}'")
+                    return customer_name_from_db.short_name
             
             attempt += 1
             if attempt < max_attempts:
-                logger.info(f"[FLUJO-SHORT_NAME] Intento {attempt}/{max_attempts}: short_name aún vacío en tabla CustomerNames, esperando {delay}s...")
+                logger.info(f"[FLUJO-SHORT_NAME] Intento {attempt}/{max_attempts}: short_name aún vacío en tabla CustomerNames (nueva conexión), esperando {delay}s...")
                 time.sleep(delay)
                 delay *= 1.5  # Backoff exponencial
         
