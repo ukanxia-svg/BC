@@ -1,3 +1,9 @@
+## 0.195.22 (2025-08-05)
+
+### Fix
+
+- **Logger-de-informacion-data-cliente-nuevo**: Logger de informacion data cliente nuevo
+
 ## 0.195.21 (2025-08-05)
 
 ### Fix
