@@ -230,9 +230,7 @@ def invoice_request_update(data):
                     mongo_repo.save_json_into_mongo(data_type="json", data=enriched_invoice["data"])
                     mongo_repo.delete_context_mongo(customer_data.customer_id)
                     logger.info(f"Se elimino correctamente el registro de context en mongo")
-        result = "SUCCESSFUL_OPERATION"
-        logger.info(f"Retornando: {type(result)} - {result}")
-        return Ok(result)
+        return Ok("SUCCESSFUL_OPERATION")
 
 #Funcion que se encarga de reagrupar los datos de la BD para que lo pueda interpretar la build
 def build_regrouped_data_from_db(
