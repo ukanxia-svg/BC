@@ -1,3 +1,9 @@
+## 0.195.20 (2025-08-05)
+
+### Fix
+
+- **ajuste-estacionamientos**: ajuste estacionamientos
+
 ## 0.195.19 (2025-08-05)
 
 ### Fix
