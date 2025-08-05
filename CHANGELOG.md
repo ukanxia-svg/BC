@@ -1,3 +1,9 @@
+## 0.195.13 (2025-08-05)
+
+### Fix
+
+- **CU-86dx9tqg8-PCO-Pagos-@JESS**: Se corrige problema con el envio de notificaciones en la parte de apliacion de pagos
+
 ## 0.195.12 (2025-08-04)
 
 ### Fix
