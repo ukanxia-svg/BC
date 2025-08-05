@@ -108,7 +108,11 @@ def invoice_request_create(data, context):
                             "completed": bool(False)
                         }
                         mongo_repo.save_json_into_mongo(data_type="context" , data=data_context)
-                    DOMAIN_EVENTS[context["event"]][2]["data"] = deep_type_to_string(client_new[0])
+                    result_data = deep_type_to_string(client_new[0])
+                    # Asegurar que los generadores se conviertan en listas
+                    if hasattr(result_data, '__iter__') and not isinstance(result_data, (str, dict)):
+                        result_data = list(result_data) if not isinstance(result_data, list) else result_data
+                    DOMAIN_EVENTS[context["event"]][2]["data"] = result_data
                     continue
                 else:
                     #guarda los datos del cliente existente
