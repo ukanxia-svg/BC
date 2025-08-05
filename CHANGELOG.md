@@ -1,3 +1,9 @@
+## 0.195.21 (2025-08-05)
+
+### Fix
+
+- **Update-despues-de-short_name**: Update despues de short_name
+
 ## 0.195.20 (2025-08-05)
 
 ### Fix
