@@ -164,7 +164,7 @@ class DocumentTypes(Enum):
 
 
 @unique
-class FlatFee(Enum):
+class FlatFeeStatus(Enum):
     ACTIVO = "01905186-4ff0-7187-813a-03e7eaa3e482"
     FACTURADO = "01905186-4fef-7459-be01-a3de30307799"
 

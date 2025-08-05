@@ -1,3 +1,4 @@
+import copy
 from uuid_extensions import uuid7
 from decimal import Decimal
 from application.Mappers.DetailsMapper import map_to_detail
@@ -12,6 +13,7 @@ from domain.entities2.Invoices.AddendasEntity import RegistersAddendasHeaders
 from domain.entities2.Invoices.CFDIRelationshipEntity import CfdisRelationship
 from domain.entities2.Invoices.ContractInvoiceEntity import ContractInvoice
 from domain.entities2.Invoices.ElectronicPostmarkEntity import ElectronicPostmark
+from domain.entities2.Invoices.FlatFeeInvoicesEntity import FlatFeeInvoicesEntity
 from domain.entities2.Invoices.GeneralPublicEntity import GeneralPublic
 from domain.entities2.Invoices.InvoiceClassificationEntity import InvoiceClassification
 from domain.entities2.Invoices.InvoiceEntity import Invoices
@@ -96,7 +98,7 @@ class InvoiceBuilder:
         
             for item in payload:
                 contract = self.repositories.get("Contract").get_contract_invoiced_amount(item.get("contract_id"))
-                has_balance = ContractValidator.validate_balance_contract(contract, Decimal(item.get("amount_to_bill")), releasable_amount)
+                has_balance = ContractValidator.validate_balance_contract(contract, Decimal(item.get("amount_to_bill", 0)), releasable_amount)
                 
                 if not has_balance:
                     raise Exception(f"{ErrorCode.CONTRACT_BALANCE_ERROR.value} {contract.get('contract_name')}")
@@ -183,5 +185,12 @@ class InvoiceBuilder:
         self.aggregate.xml = xml
         return self
 
+    def with_flat_fee(self):
+        if self.aggregate.data.get("flat_fees"):
+            payload = copy.copy(self.aggregate.data.get("flat_fees"))
+            payload.update({"created_by": self.email, "object_status_id": Generico.ACTIVO.value })
+            self.aggregate.flat_flees = FlatFeeInvoicesEntity.from_dict(payload)
+            return self
+        
     def build(self) -> InvoiceAggregate:
         return self.aggregate

@@ -1,5 +1,7 @@
 import logging
 from sqlmodel import Session
+from domain.entities.invoice.flat_fee import FlatFees
+from domain.utils.status_enums import FlatFeeStatus
 from infrastructure.mappers.InvoiceMapper import InvoiceMapper
 from domain.aggregates.InvoiceAggregate import InvoiceAggregate
 from domain.entities.invoice.invoices import Invoices as InvoiceModel
@@ -55,6 +57,14 @@ class InvoicePersister:
                     cuenta_tercero_model = InvoiceMapper.to_invoice_cuenta_terceros_model(cuenta_tercero)
                     self.repositories.get("Invoice").create(cuenta_tercero_model)
                     
+            if aggregate.flat_flees:
+                repository = self.repositories.get("Invoice")
+                repository.setModel(FlatFees)
+                existing_flat_fee = repository.get_by(flat_fee_id=aggregate.flat_flees.flat_fee_id)
+                if existing_flat_fee:
+                    existing_flat_fee.object_status_id = FlatFeeStatus.FACTURADO.value
+                self.repositories.get("Invoice").create(InvoiceMapper.to_flat_fee_invoice_model(aggregate.flat_flees))
+
             if aggregate.general_public:
                 self.repositories.get("Invoice").create(InvoiceMapper.to_invoice_general_public_model(aggregate.general_public))
 

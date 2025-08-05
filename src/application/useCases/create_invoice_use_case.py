@@ -28,7 +28,7 @@ class CreateInvoiceUseCase:
                 builder = InvoiceBuilder(invoice_data, self.repositories)
 
                 # 2. Obtener flujo de pasos según la subsidiaria
-                sections = BUILD_FLOW_CONFIG.get(subsidiary_id, [])
+                sections = BUILD_FLOW_CONFIG.get(subsidiary_id, BUILD_FLOW_CONFIG.get("DEFAULT", []))
 
                 # 3. Ejecutar pasos con el director
                 director = InvoiceDirector(builder)

@@ -1,3 +1,4 @@
+from datetime import datetime
 from decimal import Decimal
 from domain.aggregates.InvoiceAggregate import InvoiceAggregate
 from domain.entities2.Invoices.AddendasEntity import RegistersAddendasDetails
@@ -32,9 +33,24 @@ def map_to_detail(detail: dict, aggregate: InvoiceAggregate):
               aggregate.addendas_details.append(addenda)
               
       if flight_plan:
-            flight = FlightPlan.from_dict(flight_plan)
-            flight.created_by = aggregate.invoice.created_by
-            aggregate.flight_plan = flight
+        if 'flight_date' in flight_plan and flight_plan['flight_date']:
+            date_value = flight_plan['flight_date']
+            
+            if isinstance(date_value, str):
+                try:
+                    flight_plan['flight_date'] = datetime.strptime(date_value, '%d-%m-%Y').date()
+                except ValueError:
+                    try:
+                        flight_plan['flight_date'] = datetime.strptime(date_value, '%Y-%m-%d').date()
+                    except ValueError:
+                        try:
+                            flight_plan['flight_date'] = datetime.strptime(date_value, '%d/%m/%Y').date()
+                        except ValueError:
+                            flight_plan['flight_date'] = None
+        
+        flight = FlightPlan.from_dict(flight_plan)
+        flight.created_by = aggregate.invoice.created_by
+        aggregate.flight_plan = flight
 		  
       
       detail.update({

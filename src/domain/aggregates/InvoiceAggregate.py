@@ -7,6 +7,7 @@ from domain.entities2.Invoices.AddendasEntity import RegistersAddendasHeaders, R
 from domain.entities2.Invoices.CFDIRelationshipEntity import CfdisRelationship
 from domain.entities2.Invoices.ContractInvoiceEntity import ContractInvoice
 from domain.entities2.Invoices.ElectronicPostmarkEntity import ElectronicPostmark
+from domain.entities2.Invoices.FlatFeeInvoicesEntity import FlatFeeInvoicesEntity
 from domain.entities2.Invoices.FlightPlanEntity import FlightPlan
 from domain.entities2.Invoices.GeneralPublicEntity import GeneralPublic
 from domain.entities2.Invoices.InvoiceClassificationEntity import InvoiceClassification
@@ -31,6 +32,7 @@ class InvoiceAggregate:
     invoice_cuenta_terceros: list[InvoiceCuentaTerceros] = field(default_factory=list)
     general_public: Optional[GeneralPublic] = None
     xml: Optional[XmlEntity] = None
+    flat_flees: FlatFeeInvoicesEntity = None
     data: dict = None
     
     def calculate_invoice_total(self):

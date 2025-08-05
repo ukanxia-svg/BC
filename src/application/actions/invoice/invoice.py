@@ -7,6 +7,7 @@ from decimal import Decimal
 from uuid_extensions import uuid7
 from application.useCases.create_invoice_use_case import CreateInvoiceUseCase
 from application.useCases.features.feature_use_case import FeatureUseCase
+from application.useCases.invoices.invoice_locales_use_case import InvoiceLocalesUseCase
 from domain.entities.addendas.addendas import (
     RegistersAddendasDetails,
     RegistersAddendasHeaders,
@@ -39,7 +40,7 @@ from domain.entities.invoice.invoice_classification import InvoiceClassification
 from domain.utils.data_sanitization_utils import deep_type_to_string
 from domain.utils.replace_to_str import replace_to_str
 from domain.utils.response_message import ErrorMessage
-from domain.utils.status_enums import DocumentTypes, Facturas, FlatFee, NotasDeCredito
+from domain.utils.status_enums import DocumentTypes, Facturas, FlatFeeStatus, NotasDeCredito
 from domain.utils.validate_json import validate_json
 from domain.utils.validation_data import (
     validation_data,
@@ -511,7 +512,7 @@ def local_billing(session_manager, invoice):
     if invoice.get("flat_fees"):
         flat_fees_repository = FlatFeeRepository(FlatFees, session_manager)
         flat_fee = FlatFees(**invoice.get("flat_fees"))
-        flat_fee.object_status_id = FlatFee.FACTURADO.value
+        flat_fee.object_status_id = FlatFeeStatus.FACTURADO.value
         flat_fees_repository.create_flat_fee(flat_fee)
 
     if invoice.get("not_air_sales_invoice"):
@@ -1259,6 +1260,15 @@ def document_cancellation(data, context):
                 else:#sustitucion sin cancelacion
                     result = cfdi_repository.cancel_document(data, context, Invoices, Facturas.CANCELADA_POR_SUSTITUCION.value)
                 
+                # NUEVA LÓGICA: Liberar relación con iguala
+                invoice_locales_use_case = InvoiceLocalesUseCase({
+                    'session_manager': session_manager.session
+                })
+                invoice_locales_use_case.release_flat_fee_relation(
+                    data.get("general_cancellation_data").get("document_uuid"),
+                    context["email"]
+                )
+                
                 invoice_fixed_data_repository.update_date_sent_cancel(data)
             case DocumentTypes.NOTA_CREDITO.value:
                 result = cfdi_repository.cancel_document(data, context, CreditNote, NotasDeCredito.ENV_CANCELACION.value)
@@ -1365,6 +1375,16 @@ def force_cancel_document(data, context):
                     balance_invoice = invoice_repository2.get_by_id(data.get("general_cancellation_data").get("document_uuid"), "invoice_id").total
                     logger.debug(f"force cancel invoice: balance_invoice: {balance_invoice}")
                     invoice_repository.update_balance_column(data.get("general_cancellation_data").get("document_uuid"), balance_invoice)
+                    
+                    # NUEVA LÓGICA: Liberar relación con iguala
+                    invoice_locales_use_case = InvoiceLocalesUseCase({
+                        'session_manager': session_manager.session
+                    })
+                    invoice_locales_use_case.release_flat_fee_relation(
+                        data.get("general_cancellation_data").get("document_uuid"),
+                        context["email"]
+                    )
+                    
                 except Exception as e:
                     logger.error(f"Update Balance Contract: {e}", exc_info=True, stack_info=True)
                     return Err(f"{ErrorMessage.UNEXPECTED_ERROR.value}: {e}")
