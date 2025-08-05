@@ -17,6 +17,11 @@ from domain.entities.catalogs.cat_payment_invoice import CatPaymentInvoice
 from domain.entities.catalogs.cat_invoice_subcategories import CatInvoiceSubTypes
 from domain.entities.catalogs.cat_invoice_operation_class import CatInvoiceOperationClass
 from domain.entities.catalogs.cat_tax_identification import CatTaxIdentification
+import logging
+import time
+
+logger = logging.getLogger(__name__)
+
 class InvoiceRequestRepository:
     def __init__(self, session: Session):
         self.session = session
@@ -36,6 +41,32 @@ class InvoiceRequestRepository:
             return request_id
         return None
 
+    def wait_for_short_name(self, customer_record, max_attempts=5, delay=1):
+        """
+        Espera a que el short_name sea actualizado por otro worker
+        """
+        attempt = 0
+        while attempt < max_attempts:
+            # Refrescar el registro desde la base de datos
+            fresh_record = self.session.exec(
+                select(InvoiceRequestCustomer).where(
+                    InvoiceRequestCustomer.invoice_request_id == customer_record.invoice_request_id
+                )
+            ).first()
+            
+            if fresh_record and fresh_record.short_name and fresh_record.short_name.strip():
+                logger.info(f"[FLUJO-SHORT_NAME] short_name encontrado después de {attempt + 1} intentos: '{fresh_record.short_name}'")
+                return fresh_record.short_name
+            
+            attempt += 1
+            if attempt < max_attempts:
+                logger.info(f"[FLUJO-SHORT_NAME] Intento {attempt}/{max_attempts}: short_name aún vacío, esperando {delay}s...")
+                time.sleep(delay)
+                delay *= 1.5  # Backoff exponencial
+        
+        logger.warning(f"[FLUJO-SHORT_NAME] Timeout: short_name no fue actualizado después de {max_attempts} intentos")
+        return None
+
     def update_invoice_request_with_customer(self, invoice_request_id, customer: dict):
         now = pendulum.now(TZ)
         customer_record = self.session.exec(
@@ -48,6 +79,32 @@ class InvoiceRequestRepository:
         def get_field(key, default=""):
             val = customer.get(key, default)
             return val if val not in [None, ""] else default
+        
+        # Validación especial para short_name: solo actualizar si viene con valor válido
+        # o si ya existe en el registro (preservar existente)
+        short_name_from_customer = get_field("short_name")
+        logger.info(f"[FLUJO-SHORT_NAME] short_name del customer: '{short_name_from_customer}', short_name existente: '{customer_record.short_name}'")
+        
+        if short_name_from_customer:
+            # Si viene short_name del customer, usarlo
+            short_name_value = short_name_from_customer
+            logger.info(f"[FLUJO-SHORT_NAME] Usando short_name del customer: '{short_name_value}'")
+        elif customer_record.short_name and customer_record.short_name.strip():
+            # Si ya existe en el registro, mantener el existente
+            short_name_value = customer_record.short_name
+            logger.info(f"[FLUJO-SHORT_NAME] Preservando short_name existente: '{short_name_value}'")
+        else:
+            # Si no hay short_name, intentar esperar a que otro worker lo actualice
+            logger.info(f"[FLUJO-SHORT_NAME] short_name vacío, esperando a que otro worker lo actualice...")
+            waited_short_name = self.wait_for_short_name(customer_record)
+            
+            if waited_short_name:
+                short_name_value = waited_short_name
+                logger.info(f"[FLUJO-SHORT_NAME] short_name obtenido después de esperar: '{short_name_value}'")
+            else:
+                # Si después de esperar sigue sin short_name, mantener vacío
+                short_name_value = ""
+                logger.info(f"[FLUJO-SHORT_NAME] No se pudo obtener short_name, manteniendo vacío")
 
         self.session.exec(
             update(InvoiceRequestCustomer)
@@ -55,7 +112,7 @@ class InvoiceRequestRepository:
             .values(
                 usocfdi_sat=get_field("usocfdi_sat"),
                 regimen_fiscal_value=get_field("regimen_fiscal"),
-                short_name=get_field("short_name"),
+                short_name=short_name_value,
                 cie_sap=get_field("cie_sap", ""),
                 street=get_field("street", ""),
                 borough=get_field("neighborhood"),
