@@ -461,7 +461,7 @@ def update_shared_customer(data, context):
         
     with SessionManager() as session_manager:
         repository = SharedCustomerRepository(session_manager)
-        invoice_repo = InvoiceRequestRepository(session_manager)
+        invoice_repo = InvoiceRequestRepository(session=session_manager.session)
         customer_id = dataEvent.get("customer_id", "")
         
         data_to_update = repository.get_by_id(customer_id, "customer_id")
