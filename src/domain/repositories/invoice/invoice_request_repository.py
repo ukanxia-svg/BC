@@ -17,6 +17,8 @@ from domain.entities.catalogs.cat_payment_invoice import CatPaymentInvoice
 from domain.entities.catalogs.cat_invoice_subcategories import CatInvoiceSubTypes
 from domain.entities.catalogs.cat_invoice_operation_class import CatInvoiceOperationClass
 from domain.entities.catalogs.cat_tax_identification import CatTaxIdentification
+from domain.entities.customers.customers import Customers
+from domain.entities.customers.customer_names import CustomerNames
 import logging
 import time
 
@@ -43,28 +45,32 @@ class InvoiceRequestRepository:
 
     def wait_for_short_name(self, customer_record, max_attempts=5, delay=1):
         """
-        Espera a que el short_name sea actualizado por otro worker
+        Espera a que el short_name sea actualizado por otro worker en la tabla CustomerNames
         """
+        # Obtener el customer_id desde el registro de InvoiceRequestCustomer
+        customer_id = customer_record.customer_id
+        if not customer_id:
+            logger.warning(f"[FLUJO-SHORT_NAME] No se pudo obtener customer_id del registro")
+            return None
+            
         attempt = 0
         while attempt < max_attempts:
-            # Refrescar el registro desde la base de datos
-            fresh_record = self.session.exec(
-                select(InvoiceRequestCustomer).where(
-                    InvoiceRequestCustomer.invoice_request_id == customer_record.invoice_request_id
-                )
+            # Consultar directamente la tabla CustomerNames donde se actualiza el short_name
+            customer_name_from_db = self.session.exec(
+                select(CustomerNames).where(CustomerNames.customer_id == customer_id)
             ).first()
             
-            if fresh_record and fresh_record.short_name and fresh_record.short_name.strip():
-                logger.info(f"[FLUJO-SHORT_NAME] short_name encontrado después de {attempt + 1} intentos: '{fresh_record.short_name}'")
-                return fresh_record.short_name
+            if customer_name_from_db and customer_name_from_db.short_name and customer_name_from_db.short_name.strip():
+                logger.info(f"[FLUJO-SHORT_NAME] short_name encontrado después de {attempt + 1} intentos: '{customer_name_from_db.short_name}'")
+                return customer_name_from_db.short_name
             
             attempt += 1
             if attempt < max_attempts:
-                logger.info(f"[FLUJO-SHORT_NAME] Intento {attempt}/{max_attempts}: short_name aún vacío, esperando {delay}s...")
+                logger.info(f"[FLUJO-SHORT_NAME] Intento {attempt}/{max_attempts}: short_name aún vacío en tabla CustomerNames, esperando {delay}s...")
                 time.sleep(delay)
                 delay *= 1.5  # Backoff exponencial
         
-        logger.warning(f"[FLUJO-SHORT_NAME] Timeout: short_name no fue actualizado después de {max_attempts} intentos")
+        logger.warning(f"[FLUJO-SHORT_NAME] Timeout: short_name no fue actualizado en tabla CustomerNames después de {max_attempts} intentos para customer_id {customer_id}")
         return None
 
     def update_invoice_request_with_customer(self, invoice_request_id, customer: dict):
