@@ -17,6 +17,14 @@ from domain.entities.catalogs.cat_payment_invoice import CatPaymentInvoice
 from domain.entities.catalogs.cat_invoice_subcategories import CatInvoiceSubTypes
 from domain.entities.catalogs.cat_invoice_operation_class import CatInvoiceOperationClass
 from domain.entities.catalogs.cat_tax_identification import CatTaxIdentification
+from domain.entities.customers.customers import Customers
+from domain.entities.customers.customer_names import CustomerNames
+from infrastructure.session_manager import SessionManager
+import logging
+import time
+
+logger = logging.getLogger(__name__)
+
 class InvoiceRequestRepository:
     def __init__(self, session: Session):
         self.session = session
@@ -36,6 +44,38 @@ class InvoiceRequestRepository:
             return request_id
         return None
 
+    def wait_for_short_name(self, customer_record, max_attempts=5, delay=1):
+        """
+        Espera a que el short_name sea actualizado por otro worker en la tabla CustomerNames
+        Usa una nueva conexión para evitar problemas de transacciones/snapshots
+        """
+        # Obtener el customer_id desde el registro de InvoiceRequestCustomer
+        customer_id = customer_record.customer_id
+        if not customer_id:
+            logger.warning(f"[FLUJO-SHORT_NAME] No se pudo obtener customer_id del registro")
+            return None
+            
+        attempt = 0
+        while attempt < max_attempts:
+            # Usar una nueva sesión/conexión para ver los cambios más recientes
+            with SessionManager() as fresh_session_manager:
+                customer_name_from_db = fresh_session_manager.session.exec(
+                    select(CustomerNames).where(CustomerNames.customer_id == customer_id)
+                ).first()
+                
+                if customer_name_from_db and customer_name_from_db.short_name and customer_name_from_db.short_name.strip():
+                    logger.info(f"[FLUJO-SHORT_NAME] short_name encontrado después de {attempt + 1} intentos con nueva conexión: '{customer_name_from_db.short_name}'")
+                    return customer_name_from_db.short_name
+            
+            attempt += 1
+            if attempt < max_attempts:
+                logger.info(f"[FLUJO-SHORT_NAME] Intento {attempt}/{max_attempts}: short_name aún vacío en tabla CustomerNames (nueva conexión), esperando {delay}s...")
+                time.sleep(delay)
+                delay *= 1.5  # Backoff exponencial
+        
+        logger.warning(f"[FLUJO-SHORT_NAME] Timeout: short_name no fue actualizado en tabla CustomerNames después de {max_attempts} intentos para customer_id {customer_id}")
+        return None
+
     def update_invoice_request_with_customer(self, invoice_request_id, customer: dict):
         now = pendulum.now(TZ)
         customer_record = self.session.exec(
@@ -48,42 +88,65 @@ class InvoiceRequestRepository:
         def get_field(key, default=""):
             val = customer.get(key, default)
             return val if val not in [None, ""] else default
+        
+        # Validación especial para short_name: solo actualizar si viene con valor válido
+        # o si ya existe en el registro (preservar existente)
+        short_name_from_customer = get_field("short_name")
+        logger.info(f"[FLUJO-SHORT_NAME] short_name del customer: '{short_name_from_customer}', short_name existente: '{customer_record.short_name}'")
+        
+        if short_name_from_customer:
+            # Si viene short_name del customer, usarlo
+            short_name_value = short_name_from_customer
+            logger.info(f"[FLUJO-SHORT_NAME] Usando short_name del customer: '{short_name_value}'")
+        elif customer_record.short_name and customer_record.short_name.strip():
+            # Si ya existe en el registro, mantener el existente
+            short_name_value = customer_record.short_name
+            logger.info(f"[FLUJO-SHORT_NAME] Preservando short_name existente: '{short_name_value}'")
+        else:
+            # Si no hay short_name, intentar esperar a que otro worker lo actualice
+            logger.info(f"[FLUJO-SHORT_NAME] short_name vacío, esperando a que otro worker lo actualice...")
+            waited_short_name = self.wait_for_short_name(customer_record)
+            
+            if waited_short_name:
+                short_name_value = waited_short_name
+                logger.info(f"[FLUJO-SHORT_NAME] short_name obtenido después de esperar: '{short_name_value}'")
+            else:
+                # Si después de esperar sigue sin short_name, mantener vacío
+                short_name_value = ""
+                logger.info(f"[FLUJO-SHORT_NAME] No se pudo obtener short_name, manteniendo vacío")
 
         self.session.exec(
             update(InvoiceRequestCustomer)
             .where(InvoiceRequestCustomer.invoice_request_id == invoice_request_id)
             .values(
-                rfc=get_field("rfc"),
                 usocfdi_sat=get_field("usocfdi_sat"),
-                regimen_fiscal_value=get_field("regimen_fiscal_value"),
-                short_name=get_field("short_name"),
-                zip=get_field("zip"),
-                cie_sap=get_field("cie_sap"),
-                name=get_field("name"),
-                street=get_field("street"),
+                regimen_fiscal_value=get_field("regimen_fiscal"),
+                short_name=short_name_value,
+                cie_sap=get_field("cie_sap", ""),
+                street=get_field("street", ""),
                 borough=get_field("neighborhood"),
-                indoor_number=get_field("indoor_number"),
-                outdoor_number=get_field("outdoor_number"),
-                cp=get_field("cp"),
-                country_sat_key=get_field("country_sat_key"),
-                domicilio=get_field("domicilio"),
-                country=get_field("country"),
-                state=get_field("state"),
-                locality=get_field("locality"),
+                indoor_number=get_field("indoor_number", ""),
+                outdoor_number=get_field("outdoor_number", ""),
+                cp=get_field("zip_code", ""),
+                country_sat_key=get_field("country_sat_key", ""),
+                domicilio=get_field("domicilio", ""),
+                country=get_field("country", ""),
+                state=get_field("state", ""),
+                locality=get_field("city"),
                 customer_name_id=get_field("customer_name_id"),
                 customer_address_id=get_field("customer_address_id"),
                 cat_regimenfiscal_sat_id=get_field("cat_regimenfiscal_sat_id"),
                 customer_id=get_field("customer_id"),
-                reference_key=get_field("reference_key"),
+                reference_key=get_field("reference_key", ""),
                 customer_name=get_field("customer_name"),
                 account_sap=get_field("account_sap"),
                 associated_account=get_field("associated_account"),
                 object_status_id=get_field("object_status_id"),
                 subsidiary_id=get_field("subsidiary_id"),
-                municipality=get_field("municipality"),
-                city=get_field("city"),
-                regimenfiscal_sat=get_field("regimenfiscal_sat"),
-                neighborhood=get_field("neighborhood"),
+                municipality=get_field("municipality", ""),
+                city=get_field("city", ""),
+                regimenfiscal_sat=get_field("regimenfiscal_sat", ""),
+                neighborhood=get_field("neighborhood", ""),
                 updated_at=now
             )
         )
@@ -206,7 +269,7 @@ class InvoiceRequestRepository:
             rfc=customer.get("rfc",""),
             short_name=customer.get("short_name",""),
             name=customer.get("customer_name",""),
-            zip=customer.get("zip_code",""),
+            zip=customer.get("zip_code") if customer.get("zip_code") else customer.get("zip",""),
             street=customer.get("street",""),
             indoor_number=customer.get("indoor_number",""),
             outdoor_number=customer.get("outdoor_number","S/N"),
@@ -301,9 +364,9 @@ class InvoiceRequestRepository:
                 "short_name": city_obj.short_name
             },
             "municipality": {
-                "id": municipality_obj.cat_municipality_id,
-                "name": municipality_obj.name,
-                "short_name": municipality_obj.short_name
+                "id": municipality_obj.cat_municipality_id if municipality_obj.cat_municipality_id else None,
+                "name": municipality_obj.name if municipality_obj else "",
+                "short_name": municipality_obj.short_name if municipality_obj else ""
             },
             "zip_code": {
                 "id": zip_obj.cat_zip_id,

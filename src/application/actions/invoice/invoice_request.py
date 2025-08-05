@@ -108,7 +108,11 @@ def invoice_request_create(data, context):
                             "completed": bool(False)
                         }
                         mongo_repo.save_json_into_mongo(data_type="context" , data=data_context)
-                    DOMAIN_EVENTS[context["event"]][2]["data"] = deep_type_to_string(client_new[0])
+                    result_data = deep_type_to_string(client_new[0])
+                    # Asegurar que los generadores se conviertan en listas
+                    if hasattr(result_data, '__iter__') and not isinstance(result_data, (str, dict)):
+                        result_data = list(result_data) if not isinstance(result_data, list) else result_data
+                    DOMAIN_EVENTS[context["event"]][2]["data"] = result_data
                     continue
                 else:
                     #guarda los datos del cliente existente
@@ -129,12 +133,11 @@ def invoice_request_create(data, context):
                             company_repository,
                             cat_tax_repository,
                             context,
-                            invoice_repo
+                            invoice_repo,
+                            zip=existing_customer.get("zip_code") or zip or None
                         )
                         if isinstance(regrouped_data, Err):
-                            error_info = {
-                                "error": str(regrouped_data.value),
-                            }
+                            raise ValueError(f"Error: {str(regrouped_data.value)}")
                         #se manda a crear el json y a timbrar la factura 
                         enriched_invoice = normalize_invoice_request_input(regrouped_data, context, type_process="02")
                         logger.error(f"despues del normalize billing-collect.invoice-request.create.in")
@@ -149,9 +152,10 @@ def invoice_request_create(data, context):
                             with NoSQLSessionManager(SCHEMA_BILLING_MONGO) as session:
                                 mongo_repo = MongoManger(session)
                                 mongo_repo.save_json_into_mongo(data_type="json", data=enriched_invoice["data"])
-        return Ok(OkMessage.SUCCESSFUL_OPERATION.value)
+        return Ok("SUCCESSFUL_OPERATION")
 
 def invoice_request_update(data):
+    logger.info(f"[FLUJO] Iniciando invoice_request_update con data: {data}")
     with SessionManager() as session_manager:
         customer_repo = CustomerRepository(session_manager=session_manager)
         invoice_repo = InvoiceRequestRepository(session=session_manager.session)
@@ -173,17 +177,20 @@ def invoice_request_update(data):
         logger.info(f"customer_data: {customer_data}")
         invoice_data_id = customer_data.invoice_request_id
         rfc = customer_data.rfc
-        zip = customer_data.zip
             
         existing_customer = customer_repo.get_customers_complete_data_by_filters(
             customer_id=str(customer_data.customer_id)
         )
         logger.info(f"existing_customer: {existing_customer}")
         if not existing_customer:
-            raise ValueError(f"Cliente aun no registrado o no registrado correctamente")
+            logger.info(f"[FLUJO] Cliente no encontrado, retornando ValueError")
+            return ValueError(f"Cliente aun no registrado o no registrado correctamente")
         else:
+            logger.info(f"[FLUJO] Cliente encontrado, continuando con el proceso")
             invoice_repo.update_invoice_request_with_customer(invoice_data_id, existing_customer)
+            logger.info(f"[FLUJO] Actualizando invoice_request con customer")
             invoice_complete = invoice_repo.get_full_invoice_request_data(invoice_data_id)
+            logger.info(f"[FLUJO] Obteniendo datos completos de invoice, resultado: {'encontrado' if invoice_complete else 'no encontrado'}")
             if invoice_complete:
                 regrouped_data = build_regrouped_data_from_db(
                     invoice_complete.get("invoice", []),
@@ -198,26 +205,32 @@ def invoice_request_update(data):
                     cat_tax_repository,
                     context,
                     invoice_repo,
-                    zip=zip
+                    zip=existing_customer.get("zip_code") or customer_data.zip or None,
                 )
+                logger.info(f"[FLUJO] build_regrouped_data_from_db completado, tipo: {type(regrouped_data)}")
                 if isinstance(regrouped_data, Err):
+                    logger.info(f"[FLUJO] Error en build_regrouped_data_from_db: {regrouped_data.value}")
                     error_info = {
                         "error": str(regrouped_data.value),
                     }
+            logger.info(f"[FLUJO] Llamando normalize_invoice_request_input")
             enriched_invoice = normalize_invoice_request_input(regrouped_data, context, type_process= "02")
+            logger.info(f"[FLUJO] normalize_invoice_request_input completado, tipo: {type(enriched_invoice)}")
             if isinstance(enriched_invoice, Err):
+                logger.info(f"[FLUJO] Error en normalize_invoice_request_input: {enriched_invoice.value}")
                 error_info = {
                     "error": f"Error al construir la factura para el RFC {rfc}",
                     "details": str(enriched_invoice.value)
                 }
-                raise ValueError(f"Error: {error_info}")
+                return ValueError(f"Error: {error_info}")
             else:
+                logger.info(f"[FLUJO] normalize_invoice_request_input exitoso, guardando en MongoDB")
                 with NoSQLSessionManager(SCHEMA_BILLING_MONGO) as session:
                     mongo_repo = MongoManger(session)
                     mongo_repo.save_json_into_mongo(data_type="json", data=enriched_invoice["data"])
                     mongo_repo.delete_context_mongo(customer_data.customer_id)
                     logger.info(f"Se elimino correctamente el registro de context en mongo")
-        return Ok(OkMessage.SUCCESSFUL_OPERATION.value)
+        return Ok("SUCCESSFUL_OPERATION")
 
 #Funcion que se encarga de reagrupar los datos de la BD para que lo pueda interpretar la build
 def build_regrouped_data_from_db(
@@ -235,7 +248,18 @@ def build_regrouped_data_from_db(
         invoice_repo,
         zip=None
     ):
-    address_data = invoice_repo.get_address_from_zip(zip if zip else customer.zip)
+    logger.info(f"[FLUJO] build_regrouped_data_from_db iniciado")
+    logger.info(f"[FLUJO] customer.zip: {getattr(customer, 'zip', 'NO_ATTR')}, parametro zip: {zip}")
+    zip_code = customer.zip if customer.zip else zip
+    logger.info(f"[FLUJO] zip_code seleccionado: {zip_code}")
+    if not zip_code:
+        logger.info(f"[FLUJO] Error: No hay zip_code disponible")
+        return Err(f"Error: No se pudo obtener el código postal del cliente")
+    address_data = invoice_repo.get_address_from_zip(zip_code)
+    logger.info(f"[FLUJO] address_data obtenido: {'exitoso' if address_data else 'fallido'}")
+    if not address_data:
+        logger.info(f"[FLUJO] Error: No se pudo obtener address_data para ZIP: {zip_code}")
+        return Err(f"Error al obtener los datos de la dirección del cliente con ZIP: {zip_code}")
     periodicidad_data = cat_repository.get_cat_periodicidad_data_by_periodicidad_sat(invoice.gp_periodicidad_sat)
     meses_data = cat_repository.get_cat_meses_data_by_meses_sat(invoice.gp_meses_sat)
     regimenfiscal_id = repository.get_data_by_regimenfiscal(CatRegimenfiscalSat, details[0].ct_regimenfiscal)
@@ -306,7 +330,6 @@ def build_regrouped_data_from_db(
                 "withheld_iva_cat_taxes_id": withheld_data["cat_tax_id"] if withheld_data else "",
                 "cuenta_predial_numero": detail.cuenta_predial_numero if detail.cuenta_predial_numero else "",
             }
-        
         if detail.ct_rfc and detail.ct_name and detail.ct_regimenfiscal and detail.ct_cp:
             data_cuenta_terceros = {
                 "invoice_cuenta_terceros_id": uuid7(),
@@ -421,6 +444,7 @@ def build_regrouped_data_from_db(
             }
         ]
     }
+    logger.info(f"[FLUJO] build_regrouped_data_from_db completado exitosamente")
     return regrouped_data 
 
 def data_client_new(
@@ -599,7 +623,7 @@ def build_data_customer(customer_data, customer_info):
         "state": customer_info["estate"] if "estate" in customer_info else "",
         "city": customer_info["city"] if "city" in customer_info else "",
         "municipality": customer_info["municipality"] if "municipality" in customer_info else "",
-        "zip_code": customer["zip_code"] if "zip_code" in customer_info else "",
+        "zip_code": customer["zip_code"] if "zip_code" in customer else customer_info["zip"],
         "neighborhood": customer_info["neighborhood"] if "neighborhood" in customer_info else "",
         "regimen_fiscal": customer_info["regimen_fiscal"],
         "cat_regimenfiscal_sat_id": customer_names["cat_regimenfiscal_sat_id"] if "cat_regimenfiscal_sat_id" in customer_names else None,

@@ -15,7 +15,7 @@ class CustomerAddressPreference(ModelBase, table=True):
         default=None, foreign_key=f"{SCHEMA_BILLING}.customer_names.customer_name_id"
     )
     customer_address_id: uuid.UUID = Field(
-        default=None, foreign_key=f"{SCHEMA_BILLING}.customers_address.customer_address_id"
+        default=None, foreign_key=f"{SCHEMA_BILLING}.customer_address.customer_address_id"
     )
     subsidiary_id: uuid.UUID = Field(
         default=None, foreign_key=f"{SCHEMA_BILLING}.subsidiaries.subsidiary_id"
