@@ -458,11 +458,11 @@ def update_shared_customer(data, context):
     }
     if context.get("email"):
         new_data["updated_by"] = context["email"]
-        
+    
     with SessionManager() as session_manager:
         repository = SharedCustomerRepository(session_manager)
         invoice_repo = InvoiceRequestRepository(session=session_manager.session)
-        customer_id = dataEvent.get("customer_id", "")
+        customer_id = dataEvent.get("customer_id", "")     
         
         data_to_update = repository.get_by_id(customer_id, "customer_id")
         list(repository.UPDATE_DATA(new_data, data_to_update))
@@ -496,13 +496,11 @@ def update_shared_customer(data, context):
             customer_account_repository.customer_accounts_update(customer_id, account_sap)
         else:
             logger.info(f"No se proporcionó account_sap para el id: {customer_id}")
-
         try:
             verify = invoice_repo.verify_customer_id(customer_id)
-            logger.info(f"[FLUJO-CUSTOMER] Verificación de customer_id resultado")
             if verify:
+                session_manager.session.flush()
                 response = invoice_request_update(verify.customer_id)
-                logger.info(f"[FLUJO-CUSTOMER] invoice_request_update completado, tipo respuesta: {type(response)}")
                 return response
             logger.info(f"request_id: {context['request_id']} - sending response: SUCCESS: {response}")
         except Exception as e:

@@ -1,3 +1,33 @@
+## 0.195.28 (2025-08-06)
+
+### Fix
+
+- simplify customer name retrieval and remove unnecessary joins
+
+## 0.195.27 (2025-08-06)
+
+### Fix
+
+- **Manejo-de-errores-y-refactorizacion-estacionamiento**: Manejo de errores y refactorizacion estacionamiento
+
+## 0.195.26 (2025-08-06)
+
+### Fix
+
+- **Return**: Return
+
+## 0.195.25 (2025-08-06)
+
+### Fix
+
+- **Cambio-de-Serializacion-Json**: Cambio de Serializacion Json
+
+## 0.195.24 (2025-08-06)
+
+### Fix
+
+- **Cambio-regimen-Emisor-y-refactorizacion-estacionamiento**: Cambio regimen Emisor y refactorizacion estacionamiento
+
 ## 0.195.23 (2025-08-05)
 
 ### Fix

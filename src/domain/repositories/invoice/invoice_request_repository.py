@@ -295,7 +295,6 @@ class InvoiceRequestRepository:
             created_at=now,
             updated_at=now,
         ))
-
         return invoice_request_id
 
     def get_address_from_zip(
