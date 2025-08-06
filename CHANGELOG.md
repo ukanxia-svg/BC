@@ -1,3 +1,9 @@
+## 0.195.27 (2025-08-06)
+
+### Fix
+
+- **Manejo-de-errores-y-refactorizacion-estacionamiento**: Manejo de errores y refactorizacion estacionamiento
+
 ## 0.195.26 (2025-08-06)
 
 ### Fix
