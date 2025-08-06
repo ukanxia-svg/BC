@@ -124,7 +124,8 @@ def invoice_request_create(data, context):
                     )
                     if isinstance(result, Err):
                         return Err(f"Error al procesar la solicitud de factura: {result.value}")
-        return Ok(f"Factura procesada correctamente: {result}")
+                    response = (f"Factura procesada correctamente")
+        return response
 
 def invoice_request_update(data):
     logger.info(f"[FLUJO] Iniciando invoice_request_update con data: {data}")
@@ -173,7 +174,7 @@ def invoice_request_update(data):
         except Exception as e:
             logger.error(f"[FLUJO] Error al procesar la solicitud de factura: {str(e)}")
             return Err(f"{str(e)}")
-        return Ok(result)
+        return result
     
 def process_invoice_request(invoice_data_id, zip_code, context, invoice_complete, delete_context=False, customer_id=None):
     with SessionManager() as session_manager:
