@@ -1,3 +1,9 @@
+## 0.195.25 (2025-08-06)
+
+### Fix
+
+- **Cambio-de-Serializacion-Json**: Cambio de Serializacion Json
+
 ## 0.195.24 (2025-08-06)
 
 ### Fix
