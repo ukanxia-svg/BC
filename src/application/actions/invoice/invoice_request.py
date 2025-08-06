@@ -124,8 +124,7 @@ def invoice_request_create(data, context):
                     )
                     if isinstance(result, Err):
                         return Err(f"Error al procesar la solicitud de factura: {result.value}")
-                    response = (f"Factura procesada correctamente")
-        return response
+        return result
 
 def invoice_request_update(data):
     logger.info(f"[FLUJO] Iniciando invoice_request_update con data: {data}")
