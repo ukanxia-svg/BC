@@ -35,7 +35,7 @@ def build_invoice_json(data):
             for req in data.get("invoice_request", []) or data.get("data",[]):    
                 invoice_list = req.get("invoice")
                 if not invoice_list or not isinstance(invoice_list, list) or len(invoice_list) == 0:
-                    return ValueError(f"Faltan datos de factura")
+                    return Err(f"Faltan datos de factura")
     
                 inv = invoice_list[0]
                 invoice = build_invoice_summary(
@@ -47,6 +47,8 @@ def build_invoice_json(data):
                     invoice_repo,
                     cat_tax_repository
                 )
+                if not invoice:
+                    return Err(f"{invoice}")
                 result.append({
                     "invoice": invoice,
                 })
@@ -86,17 +88,17 @@ def build_invoice_summary(req, inv, repository, catalog_repo, usocfdi_repo, invo
         invoice_details = build_invoice_details(detail_data_list, catalog_repo)
         if not invoice_details:
             errors[f"Error en el armado del detalle: {invoice_details}"]
-            return ValueError(f"Error: {errors}")
+            return Err(f"Error: {errors}")
         
         invoice_fixed_data = build_invoice_fixed_data(customer_data,invoice_id, usocfdi)
         if not invoice_fixed_data:
             errors[f"Error en el armado del fix_data: {invoice_fixed_data}"]
-            return ValueError(f"Error: {errors}")
+            return Err(f"Error: {errors}")
 
         invoice_classification = build_invoice_classification(inv, invoice_repo, req)
         if not invoice_classification:
             errors[f"Error en el armado de Clasificacion: {invoice_classification}"]
-            return ValueError(errors)
+            return Err(errors)
 
         invoice_data = {
             "observations": inv.get("observations", ""),
