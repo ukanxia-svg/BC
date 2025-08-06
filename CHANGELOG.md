@@ -1,3 +1,9 @@
+## 0.195.24 (2025-08-06)
+
+### Fix
+
+- **Cambio-regimen-Emisor-y-refactorizacion-estacionamiento**: Cambio regimen Emisor y refactorizacion estacionamiento
+
 ## 0.195.23 (2025-08-05)
 
 ### Fix
