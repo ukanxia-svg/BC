@@ -1,3 +1,9 @@
+## 0.195.28 (2025-08-06)
+
+### Fix
+
+- simplify customer name retrieval and remove unnecessary joins
+
 ## 0.195.27 (2025-08-06)
 
 ### Fix
