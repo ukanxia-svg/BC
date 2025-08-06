@@ -157,7 +157,6 @@ def invoice_request_update(data):
         invoice_complete = invoice_repo.get_full_invoice_request_data(invoice_data_id)
         if not invoice_complete:
            return Err("No se encontraron datos de factura")
-
         try:
             logger.info(f"[FLUJO] Procesando solicitud de factura con ID {invoice_data_id}")
             result = process_invoice_request(
@@ -173,268 +172,266 @@ def invoice_request_update(data):
         except Exception as e:
             logger.error(f"[FLUJO] Error al procesar la solicitud de factura: {str(e)}")
             return Err(f"{str(e)}")
-        return result
+    return result
     
 def process_invoice_request(invoice_data_id, zip_code, context, invoice_complete, delete_context=False, customer_id=None):
-    with SessionManager() as session_manager:
-        invoice_repo = InvoiceRequestRepository(session=session_manager.session)
-        postmark_repository = ElectronicPostmarkRepository(session_manager=session_manager)
-        contract_repo = ContractRepository(session_manager=session_manager)
-        catalog_repo = CatalogsRepository(session_manager=session_manager)
-        base_repo = BaseRepository(model=None, session=session_manager.session)
-        company_repo = CompanyRepository(model=None, session=session_manager)
-        cat_tax_repo = CatTaxesRepository(model=None, session=session_manager)
-
-        try:
-            logger.info(f"[FLUJO] Obteniendo datos completos de invoice ID {invoice_data_id}")
-            regrouped_data = build_regrouped_data_from_db(
-                invoice_complete.get("invoice", []),
-                invoice_complete.get("customer", []),
-                invoice_complete.get("details", []),
-                invoice_complete.get("related_cfdis", []),
-                catalog_repo,
-                postmark_repository,
-                base_repo,
-                contract_repo,
-                company_repo,
-                cat_tax_repo,
-                context,
-                invoice_repo,
-                zip_code,
-            )
-
-            if isinstance(regrouped_data, Err):
-                return Err(f"Error en agrupamiento: {regrouped_data.value}")
-
-            enriched_invoice = normalize_invoice_request_input(regrouped_data, context, type_process="02")
-            if isinstance(enriched_invoice, Err):
-                return Err(f"Error en normalización: {enriched_invoice.value}")
-
-            with NoSQLSessionManager(SCHEMA_BILLING_MONGO) as session:
-                mongo_repo = MongoManger(session)
-                mongo_repo.save_json_into_mongo(data_type="json", data=enriched_invoice["data"])
-                if delete_context and customer_id:
-                    mongo_repo.delete_context_mongo(customer_id)
-                    logger.info(f"Se eliminó correctamente el registro de contexto de Mongo para customer_id={customer_id}")
-        except Exception as e:
-            logger.error(f"[FLUJO] Error al procesar la solicitud de factura: {str(e)}")
-            return Err(f"Error al procesar la solicitud de factura: {str(e)}")
-        return Ok("Factura procesada correctamente")
+    try:
+        logger.info(f"[FLUJO] Obteniendo datos completos de invoice ID {invoice_data_id}")
+        regrouped_data = build_regrouped_data_from_db(
+            invoice_complete.get("invoice", []),
+            invoice_complete.get("customer", []),
+            invoice_complete.get("details", []),
+            invoice_complete.get("related_cfdis", []),
+            context,
+            zip_code,
+        )
+        if isinstance(regrouped_data, Err):
+            return Err(f"Error en agrupamiento: {regrouped_data.value}")
+        enriched_invoice = normalize_invoice_request_input(regrouped_data, context, type_process="02")
+        if isinstance(enriched_invoice, Err):
+            return Err(f"Error en normalización: {enriched_invoice.value}")
+        with NoSQLSessionManager(SCHEMA_BILLING_MONGO) as session:
+            mongo_repo = MongoManger(session)
+            mongo_repo.save_json_into_mongo(data_type="json", data=enriched_invoice["data"])
+            if delete_context and customer_id:
+                mongo_repo.delete_context_mongo(customer_id)
+                logger.info(f"Se eliminó correctamente el registro de contexto de Mongo para customer_id={customer_id}")
+    except Exception as e:
+        logger.error(f"[FLUJO] Error al procesar la solicitud de factura: {str(e)}")
+        return Err(f"Error al procesar la solicitud de factura: {str(e)}")
+    return Ok("Factura procesada correctamente")
 
 #Funcion que se encarga de reagrupar los datos de la BD para que lo pueda interpretar la build
 def build_regrouped_data_from_db(
         invoice, 
         customer, 
         details, 
-        related_cfdis, 
-        cat_repository, 
-        postmark_repository, 
-        repository,
-        contract_repository, 
-        company_repository, 
-        cat_tax_repository,
-        context,    
-        invoice_repo,
+        related_cfdis,
+        context,
         zip_code
     ):
-    logger.info(f"[FLUJO] build_regrouped_data_from_db iniciado")
-    logger.info(f"[FLUJO] zip_code seleccionado: {zip_code}")
-    if not zip_code:
-        logger.info(f"[FLUJO] Error: No hay zip_code disponible")
-        return Err(f"Error: No se pudo obtener el código postal del cliente")
-    address_data = invoice_repo.get_address_from_zip(zip_code)
-    logger.info(f"[FLUJO] address_data obtenido: {'exitoso' if address_data else 'fallido'}")
-    if not address_data:
-        logger.info(f"[FLUJO] Error: No se pudo obtener address_data para ZIP: {zip_code}")
-        return Err(f"Error al obtener los datos de la dirección del cliente con ZIP: {zip_code}")
-    periodicidad_data = cat_repository.get_cat_periodicidad_data_by_periodicidad_sat(invoice.gp_periodicidad_sat)
-    meses_data = cat_repository.get_cat_meses_data_by_meses_sat(invoice.gp_meses_sat)
-    regimenfiscal_id = repository.get_data_by_regimenfiscal(CatRegimenfiscalSat, details[0].ct_regimenfiscal)
-    payment_invoice_data = repository.find_data_by_name(CatPaymentInvoice, invoice.payment_invoice)
-    if not payment_invoice_data:
-        return Err(f"Error en tipo de ingreso: {invoice.payment_invoice} no encontrada en el catálogo")
-    filter_company = FilterInvoicesBatch(short_name=invoice.business_area, cat_series=invoice.serie ,ri=invoice.ri)
-    company_data = company_repository.get_company_by_invoice_batch(filter_company)
-    logger.info(f"company_data: {company_data}")
-    moneda_data = repository.find_by_short_name(CatMonedaSat, invoice.currency)
-    if not moneda_data:
-        return Err(f"Error en tipo de ingreso: {invoice.currency} no encontrada en el catálogo de monedas SAT")
-    existing_customer = {
-        "customer_id": to_uuid(customer.customer_id),
-        "customer_name_id": to_uuid(customer.customer_name_id),
-        "customer_address_id": to_uuid(customer.customer_address_id),
-        "invoice_id":invoice.invoice_id,
-        "reference_key": customer.reference_key or "",
-        "name": customer.customer_name or "",
-        "short_name": customer.short_name or "",
-        "customer_name": customer.customer_name or "",
-        "rfc": customer.rfc,
-        "cie_sap": customer.cie_sap or "",
-        "street": customer.street or "",
-        "outdoor_number": customer.outdoor_number if customer.outdoor_number else "S/N",
-        "indoor_number": customer.indoor_number if customer.indoor_number else "",
-        "neighborhood": address_data["neighborhood"]["short_name"] if address_data else customer.neighborhood or "",
-        "borough": address_data["municipality"]["short_name"] if address_data else customer.municipality,
-        "locality": address_data["city"]["short_name"] if address_data else customer.city,
-        "state": address_data["state"]["short_name"] if address_data else customer.state,
-        "zip_code": address_data["zip_code"]["code"] if address_data else customer.zip,
-        "country": address_data["country"]["short_name"] if address_data else customer.country,
-        "country_sat_key": customer.country_sat_key or "",
-        "city": address_data["city"]["short_name"] if address_data else customer.city,
-        "municipality": address_data["municipality"]["short_name"] if address_data else customer.municipality,
-        "regimen_fiscal": customer.regimenfiscal_sat,
-        "regimenfiscal_sat": customer.regimenfiscal_sat,
-        "cat_regimenfiscal_sat_id": to_uuid(customer.cat_regimenfiscal_sat_id) if customer.cat_regimenfiscal_sat_id else None,
-        "account_sap": customer.account_sap or "",
-        "associated_account": customer.associated_account or "",
-        "object_status_id": to_uuid(customer.object_status_id),
-        "subsidiary_id": to_uuid(customer.subsidiary_id)
-    }
-    invoice_detail = []
-    for detail in details:              
-        filter_tax = FilterInvoicesBatch(subsidiary_id=Subsidiaries.NACIONAL.value,cat_type_tax_id=Taxes.IEPS.value,tax_number=detail.ieps_tax_number)
-        ieps_result = cat_tax_repository.get_tax_by_subsidiary(filter_tax)
-        ieps_data = transform_result(ieps_result)
-        filter_tax = FilterInvoicesBatch(subsidiary_id=Subsidiaries.NACIONAL.value,cat_type_tax_id=Taxes.IEPS.value,tax_number="0")
-        withheld_result = cat_tax_repository.get_tax_by_subsidiary(filter_tax)
-        withheld_data = transform_result(withheld_result)
-        if detail.unit_price:
-            if not is_positive_numeric(detail.unit_price):
-                return Err(f"El precio unitario no puede ser cero")
-        else:
-            return Err(f"El precio unitario es requerido")
+    with SessionManager() as session_manager:
+        invoice_repo = InvoiceRequestRepository(session=session_manager.session)
+        postmark_repository = ElectronicPostmarkRepository(session_manager=session_manager)
+        contract_repository = ContractRepository(session_manager=session_manager)
+        cat_repository = CatalogsRepository(session_manager=session_manager)
+        repository = BaseRepository(model=None, session=session_manager.session)
+        company_repository = CompanyRepository(model=None, session=session_manager)
+        cat_tax_repository = CatTaxesRepository(model=None, session=session_manager)
 
-        invoice_detail_data = {
-                "quantity": detail.quantity,
-                "unit_price": str(detail.unit_price) if detail.unit_price else "0",
-                "discount": str(detail.discount) if detail.discount else "0",
-                "producto": detail.producto,
-                "medida":detail.medida,
-                "concept": detail.concept,
-                "cost_center": detail.cost_center if detail.cost_center else "",
-                "ieps_amount": detail.ieps_tax_number if detail.ieps_tax_number else "0",
-                "ieps_cat_taxes_id": ieps_data["cat_tax_id"] if ieps_data else "",
-                "iva_amount_withheld": "0",
-                "withheld_iva_cat_taxes_id": withheld_data["cat_tax_id"] if withheld_data else "",
-                "cuenta_predial_numero": detail.cuenta_predial_numero if detail.cuenta_predial_numero else "",
-            }
-        if detail.ct_rfc and detail.ct_name and detail.ct_regimenfiscal and detail.ct_cp:
-            data_cuenta_terceros = {
-                "invoice_cuenta_terceros_id": uuid7(),
-                "rfc": detail.ct_rfc,
-                "name": detail.ct_name,
-                "cp": detail.ct_cp,
-                "cat_regimenfiscal_sat_id": regimenfiscal_id.cat_regimenfiscal_sat_id,
-            }
-            invoice_detail_data["invoice_cuenta_terceros"] = data_cuenta_terceros
-        if not invoice_detail_data:
-            return Err(f"Detalle de factura incompleto")
-        invoice_detail.append(invoice_detail_data)
-
-    invoice_data = {
-        "subsidiary_id": to_uuid(invoice.subsidiary),
-        "date_request": invoice.date_request.isoformat(),
-        "invoice_id": str(invoice.invoice_id),
-        "process_type": invoice.process_type or "00",
-        "customer": [existing_customer],
-        "iva_tax_number": invoice.iva_tax_number,
-        "cost_center": invoice.cost_center,
-        "currency": str(moneda_data.c_moneda) if moneda_data else "",
-        "formapago": invoice.formapago,
-        "ri": invoice.ri,
-        "contract": invoice.contract,
-        "exchange_rate": invoice.exchange_rate,
-        "payment_invoice": payment_invoice_data.name if payment_invoice_data else "",
-        "invoice_type": invoice.invoice_type,
-        "invoice_subcat": invoice.invoice_subcat,
-        "operation_class": invoice.operation_class,
-        "requesting_user": invoice.requesting_user,
-        "usocfdi": invoice.usocfdi,
-        "metodopago": invoice.metodopago,
-        "regimen_fiscal_emisor_value": str(company_data["regimen_fiscal"]) if company_data.get("regimen_fiscal") else "",
-        "subtotal": str(invoice.subtotal),
-        "total": str(invoice.total),
-        "discount": str(invoice.discount),
-        "gp_year": invoice.gp_year,
-        "gp_periodicidad_sat": invoice.gp_periodicidad_sat,
-        "gp_meses_sat": invoice.gp_meses_sat,
-        "business_area": invoice.business_area,
-        "business_area_id": str(company_data["business_area_id"]),
-        "sender_address_id": str(company_data["sender_address_id"]) if company_data.get("sender_address_id") else "",
-        "serie_value": str(company_data["series_short_name"]) if company_data.get("series_short_name") else "",
-        "zip_code_company": str(company_data["zip_code"]) if company_data.get("zip_code") else "",
-        "company_id": str(company_data["company_id"]) if company_data.get("company_id") else "",
-        "cat_serie_id": str(company_data["cat_serie_id"]) if company_data.get("cat_serie_id") else "",
-        "serie": str(invoice.serie),
-        "serial_number": str(invoice.serial_number),
-        "invoicedetail": invoice_detail,
-        "format_stamp": True,
-        "request_input_id": context["request_id"] if context.get("request_id") else None,
-    }
-    if customer.rfc == 'XAXX010101000':
-        general_public = {
-            "perioricidad_value": invoice.gp_periodicidad_sat,
-            "meses_value": invoice.gp_meses_sat,
-            "general_public_id": uuid7(),
-            "document_id": invoice.invoice_id,
-            "cat_meses_sat_id": meses_data.cat_meses_sat_id,
-            "cat_periodicidad_sat_id": periodicidad_data.cat_periodicidad_sat_id,
-            "year": invoice.gp_year,
-            "cat_document_type_id": CatDocumentTypes.FACTURA.value
+        logger.info(f"[FLUJO] build_regrouped_data_from_db iniciado")
+        if not zip_code:
+            return Err(f"Error: No se pudo obtener el código postal del cliente")
+        
+        address_data = invoice_repo.get_address_from_zip(zip_code)
+        if not address_data:
+            return Err(f"Error al obtener los datos de la dirección del cliente con ZIP: {zip_code}") 
+        
+        payment_invoice_data = repository.find_data_by_name(CatPaymentInvoice, invoice.payment_invoice)
+        if not payment_invoice_data:
+            return Err(f"Error en tipo de ingreso: {invoice.payment_invoice} no encontrada en el catálogo")
+        
+        filter_company = FilterInvoicesBatch(short_name=invoice.business_area, cat_series=invoice.serie ,ri=invoice.ri)
+        company_data = company_repository.get_company_by_invoice_batch(filter_company)
+        if not company_data:
+            logger.info(f"company_data: {company_data}")
+            return Err(f"Error en compañia business_area, serie o ri: no son validos {company_data}")
+        
+        moneda_data = repository.find_by_short_name(CatMonedaSat, invoice.currency)
+        if not moneda_data:
+            return Err(f"Error en tipo de ingreso: {invoice.currency} no es un dato valido")
+        
+        existing_customer = {
+            "customer_id": to_uuid(customer.customer_id),
+            "customer_name_id": to_uuid(customer.customer_name_id),
+            "customer_address_id": to_uuid(customer.customer_address_id),
+            "invoice_id":invoice.invoice_id,
+            "reference_key": customer.reference_key or "",
+            "name": customer.customer_name or "",
+            "short_name": customer.short_name or "",
+            "customer_name": customer.customer_name or "",
+            "rfc": customer.rfc,
+            "cie_sap": customer.cie_sap or "",
+            "street": customer.street or "",
+            "outdoor_number": customer.outdoor_number if customer.outdoor_number else "S/N",
+            "indoor_number": customer.indoor_number if customer.indoor_number else "",
+            "neighborhood": address_data["neighborhood"]["short_name"] if address_data else customer.neighborhood or "",
+            "borough": address_data["municipality"]["short_name"] if address_data else customer.municipality,
+            "locality": address_data["city"]["short_name"] if address_data else customer.city,
+            "state": address_data["state"]["short_name"] if address_data else customer.state,
+            "zip_code": address_data["zip_code"]["code"] if address_data else customer.zip,
+            "country": address_data["country"]["short_name"] if address_data else customer.country,
+            "country_sat_key": customer.country_sat_key or "",
+            "city": address_data["city"]["short_name"] if address_data else customer.city,
+            "municipality": address_data["municipality"]["short_name"] if address_data else customer.municipality,
+            "regimen_fiscal": customer.regimenfiscal_sat,
+            "regimenfiscal_sat": customer.regimenfiscal_sat,
+            "cat_regimenfiscal_sat_id": to_uuid(customer.cat_regimenfiscal_sat_id) if customer.cat_regimenfiscal_sat_id else None,
+            "account_sap": customer.account_sap or "",
+            "associated_account": customer.associated_account or "",
+            "object_status_id": to_uuid(customer.object_status_id),
+            "subsidiary_id": to_uuid(customer.subsidiary_id)
         }
-        invoice_data["general_public"] = general_public
-    if related_cfdis:
-        related_data = postmark_repository.get_customer_from_electronic_postmark(related_cfdis[0].related_invoice, CatDocumentTypes.FACTURA.value)
-        if related_data and customer.customer_id and str(related_data.customer_id) == str(customer.customer_id):
-            tiporelacion_data = cat_repository.get_tiporelacion_by_tiporelacion_sat(related_cfdis[0].relation_type)
-            if tiporelacion_data and int(related_cfdis[0].relation_type) != 1:
-                invoice_relation = []
-                for r in related_cfdis:
-                    invoice_relation.append({
-                        "clave_tipo_relacion_sat": r.relation_type,
-                        "uuid_postmark_related":r.related_invoice,
-                        "cfdi_relationship_id": uuid7(),
-                        "document_id": invoice.invoice_id,
-                        "related_document_id": related_data.cfdi_id,
-                        "cat_document_type_id": CatDocumentTypes.FACTURA.value,
-                        "date": pendulum.now(TZ).start_of("day"),
-                        "cat_tiporelacion_sat_id": tiporelacion_data.cat_tiporelacion_sat_id,
-                        "object_status_id": tiporelacion_data.object_status_id,
-                        "is_cancellation": int(r.relation_type) != 7,
-                    })
-                invoice_data["related_cfdis"] = invoice_relation
+        invoice_detail = []
+        for detail in details:              
+            filter_tax = FilterInvoicesBatch(subsidiary_id=Subsidiaries.NACIONAL.value,cat_type_tax_id=Taxes.IEPS.value,tax_number=detail.ieps_tax_number)
+            ieps_result = cat_tax_repository.get_tax_by_subsidiary(filter_tax)
+            ieps_data = transform_result(ieps_result)
+            filter_tax = FilterInvoicesBatch(subsidiary_id=Subsidiaries.NACIONAL.value,cat_type_tax_id=Taxes.IEPS.value,tax_number="0")
+            withheld_result = cat_tax_repository.get_tax_by_subsidiary(filter_tax)
+            withheld_data = transform_result(withheld_result)
+            if detail.unit_price:
+                if not is_positive_numeric(detail.unit_price):
+                    return Err(f"El precio unitario no puede ser cero")
             else:
-                return Err(f"{ErrorCode.INVALID_RELATION.value}")
-        else:
-            return Err(f"{ErrorCode.DIFFERENT_CLIENT.value}")
-    if invoice.contract:
-        if invoice.cost_center:
-            return Err(f"El contrato {invoice.contract} no requiere un centro de costo")
-        filter_contract = FilterContract(customer_id=customer.customer_id ,short_name=invoice.contract)
-        contract_id = contract_repository.get_contract_for_request(filter_contract)
-        if contract_id:
-            contracts = []
-            contracts.append({
-                "contract_id": contract_id,
-                "contract_invoice_id": uuid7(),
-                "invoice_id": invoice.invoice_id,
-                "amount_to_bill": invoice.subtotal,
-                "percentage": "100",  
-                "total_amount": invoice.total,
-                "object_status_id": Generico.ACTIVO.value
-            })  
-        else:
-            return Err(f"No se encontro un Contrato Id")     
-        invoice_data["contracts"] = contracts
-    regrouped_data = {
-        "invoice_request": [
-            {      
-                "invoice": [invoice_data]
+                return Err(f"El precio unitario es requerido")
+    
+            invoice_detail_data = {
+                    "quantity": detail.quantity,
+                    "unit_price": str(detail.unit_price) if detail.unit_price else "0",
+                    "discount": str(detail.discount) if detail.discount else "0",
+                    "producto": detail.producto,
+                    "medida":detail.medida,
+                    "concept": detail.concept,
+                    "cost_center": detail.cost_center if detail.cost_center else "",
+                    "ieps_amount": detail.ieps_tax_number if detail.ieps_tax_number else "0",
+                    "ieps_cat_taxes_id": ieps_data["cat_tax_id"] if ieps_data else "",
+                    "iva_amount_withheld": "0",
+                    "withheld_iva_cat_taxes_id": withheld_data["cat_tax_id"] if withheld_data else "",
+                    "cuenta_predial_numero": detail.cuenta_predial_numero if detail.cuenta_predial_numero else "",
+                }
+            if detail.ct_rfc and detail.ct_name and detail.ct_regimenfiscal and detail.ct_cp:
+                regimenfiscal_id = repository.get_data_by_regimenfiscal(CatRegimenfiscalSat, details.ct_regimenfiscal)
+                if not regimenfiscal_id:
+                    return Err(f"Error ct_regimenfiscal: {details.ct_regimenfiscal} no es valido")
+                data_cuenta_terceros = {
+                    "invoice_cuenta_terceros_id": uuid7(),
+                    "rfc": detail.ct_rfc,
+                    "name": detail.ct_name,
+                    "cp": detail.ct_cp,
+                    "cat_regimenfiscal_sat_id": regimenfiscal_id.cat_regimenfiscal_sat_id,
+                }
+                invoice_detail_data["invoice_cuenta_terceros"] = data_cuenta_terceros
+            if not invoice_detail_data:
+                return Err(f"Detalle de factura incompleto")
+            invoice_detail.append(invoice_detail_data)
+    
+        invoice_data = {
+            "subsidiary_id": to_uuid(invoice.subsidiary),
+            "date_request": invoice.date_request.isoformat(),
+            "invoice_id": str(invoice.invoice_id),
+            "process_type": invoice.process_type or "00",
+            "customer": [existing_customer],
+            "iva_tax_number": invoice.iva_tax_number,
+            "cost_center": invoice.cost_center,
+            "currency": str(moneda_data.c_moneda) if moneda_data else "",
+            "formapago": invoice.formapago,
+            "ri": invoice.ri,
+            "contract": invoice.contract,
+            "exchange_rate": invoice.exchange_rate,
+            "payment_invoice": payment_invoice_data.name if payment_invoice_data else "",
+            "invoice_type": invoice.invoice_type,
+            "invoice_subcat": invoice.invoice_subcat,
+            "operation_class": invoice.operation_class,
+            "requesting_user": invoice.requesting_user,
+            "usocfdi": invoice.usocfdi,
+            "metodopago": invoice.metodopago,
+            "regimen_fiscal_emisor_value": str(company_data["regimen_fiscal"]) if company_data.get("regimen_fiscal") else "",
+            "subtotal": str(invoice.subtotal),
+            "total": str(invoice.total),
+            "discount": str(invoice.discount),
+            "gp_year": invoice.gp_year,
+            "gp_periodicidad_sat": invoice.gp_periodicidad_sat,
+            "gp_meses_sat": invoice.gp_meses_sat,
+            "business_area": invoice.business_area,
+            "business_area_id": str(company_data["business_area_id"]),
+            "sender_address_id": str(company_data["sender_address_id"]) if company_data.get("sender_address_id") else "",
+            "serie_value": str(company_data["series_short_name"]) if company_data.get("series_short_name") else "",
+            "zip_code_company": str(company_data["zip_code"]) if company_data.get("zip_code") else "",
+            "company_id": str(company_data["company_id"]) if company_data.get("company_id") else "",
+            "cat_serie_id": str(company_data["cat_serie_id"]) if company_data.get("cat_serie_id") else "",
+            "serie": str(invoice.serie),
+            "serial_number": str(invoice.serial_number),
+            "invoicedetail": invoice_detail,
+            "format_stamp": True,
+            "request_input_id": context["request_id"] if context.get("request_id") else None,
+        }
+        if customer.rfc == 'XAXX010101000':
+            periodicidad_data = cat_repository.get_cat_periodicidad_data_by_periodicidad_sat(invoice.gp_periodicidad_sat)
+            if not periodicidad_data:
+                return Err(f"Error gp_periodicidad_sat: {invoice.gp_periodicidad_sat} no es valido")
+            meses_data = cat_repository.get_cat_meses_data_by_meses_sat(invoice.gp_meses_sat)
+            if not meses_data:
+                return Err(f"Error gp_meses_sat: {invoice.gp_meses_sat} no es valido")
+            general_public = {
+                "perioricidad_value": invoice.gp_periodicidad_sat,
+                "meses_value": invoice.gp_meses_sat,
+                "general_public_id": uuid7(),
+                "document_id": invoice.invoice_id,
+                "cat_meses_sat_id": meses_data.cat_meses_sat_id,
+                "cat_periodicidad_sat_id": periodicidad_data.cat_periodicidad_sat_id,
+                "year": invoice.gp_year,
+                "cat_document_type_id": CatDocumentTypes.FACTURA.value
             }
-        ]
-    }
-    logger.info(f"[FLUJO] build_regrouped_data_from_db completado exitosamente")
-    return regrouped_data 
+            invoice_data["general_public"] = general_public
+            if not general_public:
+                return Err(f"Error faltan datos de publico en general o datos invalidos")
+        if related_cfdis:
+            for relation in related_cfdis:
+                related_data = postmark_repository.get_customer_from_electronic_postmark(relation.related_invoice, CatDocumentTypes.FACTURA.value)
+                if not related_data:
+                    return Err(f"Error related_invoice: {relation.related_invoice} no se encontro registro")
+                elif related_data and customer.customer_id and str(related_data.customer_id) == str(customer.customer_id):
+                    tiporelacion_data = cat_repository.get_tiporelacion_by_tiporelacion_sat(relation.relation_type)
+                    if not tiporelacion_data:
+                        return Err(f"Error relation_type: {relation.relation_type} dato invalido")
+                    elif tiporelacion_data and int(related_cfdis[0].relation_type) != 1:
+                        invoice_relation = []
+                        invoice_relation.append({
+                            "clave_tipo_relacion_sat": relation.relation_type,
+                            "uuid_postmark_related":relation.related_invoice,
+                            "cfdi_relationship_id": uuid7(),
+                            "document_id": invoice.invoice_id,
+                            "related_document_id": related_data.cfdi_id,
+                            "cat_document_type_id": CatDocumentTypes.FACTURA.value,
+                            "date": pendulum.now(TZ).start_of("day"),
+                            "cat_tiporelacion_sat_id": tiporelacion_data.cat_tiporelacion_sat_id,
+                            "object_status_id": tiporelacion_data.object_status_id,
+                            "is_cancellation": int(relation.relation_type) != 7,
+                        })
+                        invoice_data["related_cfdis"] = invoice_relation
+                    else:
+                        return Err(f"{ErrorCode.INVALID_RELATION.value}")
+                else:
+                    return Err(f"{ErrorCode.DIFFERENT_CLIENT.value}")
+        if invoice.contract:
+            if invoice.cost_center:
+                return Err(f"El contrato {invoice.contract} no requiere un centro de costo")
+            filter_contract = FilterContract(customer_id=customer.customer_id ,short_name=invoice.contract)
+            contract_id = contract_repository.get_contract_for_request(filter_contract)
+            if not contract_id:
+                return Err(f"Error contract: {invoice.contract} no tiene relacion con el cliente")
+            else:
+                contracts = []
+                contracts.append({
+                    "contract_id": contract_id,
+                    "contract_invoice_id": uuid7(),
+                    "invoice_id": invoice.invoice_id,
+                    "amount_to_bill": invoice.subtotal,
+                    "percentage": "100",  
+                    "total_amount": invoice.total,
+                    "object_status_id": Generico.ACTIVO.value
+                })      
+            invoice_data["contracts"] = contracts
+        regrouped_data = {
+            "invoice_request": [
+                {      
+                    "invoice": [invoice_data]
+                }
+            ]
+        }
+        logger.info(f"[FLUJO] build_regrouped_data_from_db completado exitosamente")
+    return regrouped_data
 
 def data_client_new(
     context, 
