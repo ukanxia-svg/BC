@@ -1647,8 +1647,6 @@ class PaymentComplementRepository:
                     operation_type="ALTA"
                 )
 
-                self.session_manager.session.add(new_electronic_postmark)
-
                 json_data["electronic_postmark"] = new_electronic_postmark.model_dump(mode="json")
             self.session_manager.session.commit()
 
@@ -1857,7 +1855,6 @@ class PaymentComplementRepository:
 
             self.session_manager.session.add(foundPaymentSupplement)
             self.session_manager.session.add(new_payment_supplement_group)
-            self.session_manager.session.add(new_electronic_postmark)
             json_data["payment_supplement_group"] = new_payment_supplement_group.model_dump(mode="json")
             json_data["electronic_postmark"] = new_electronic_postmark.model_dump(mode="json")
 
