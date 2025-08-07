@@ -116,4 +116,7 @@ DOMAIN_EVENTS = {
     "billing-collect.send-payment-supplement-from-pue-invoice.create.in": [
         {"event": "billing-collect.create-payment-supplement.created.out", "data": []}
     ],
+    "negotiation.integration-request.response.out":[
+        {"event": "billing-collect.invoice.created.out", "data": ""}
+    ]
 }
