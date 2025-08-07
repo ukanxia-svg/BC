@@ -56,6 +56,7 @@ from application.events_manager import DOMAIN_EVENTS
 from domain.utils.constants import Features
 from domain.entities.credit.credit import CreditNoteInvoice
 from domain.entities.customers.customers import CustomerAccounts
+from domain.entities.catalogs.cat_zips import CatZips
 import re
 
 def precise_round(value, *args, **kwargs):
@@ -1014,7 +1015,6 @@ class PaymentComplementRepository:
                 Customers.rfc,
                 Customers.zip_code,
                 Customers.subsidiary_id,
-                Customers.object_status_id,
                 CatRegimenfiscalSat.regimenfiscal_sat,
                 CustomerAccounts.account_sap.label("cie_sap")
             ).join(
@@ -1031,7 +1031,7 @@ class PaymentComplementRepository:
 
             foundCustomer = foundCustomer.one_or_none()
             if foundCustomer is None:
-                return {"error": f"Customer with id {customer_id} not found"}
+                return {"error": f"Customer or CustomerNamesPreference with id {customer_id} and subsidiary_id {subsidiary_id} not found"}
 
             foundSubsidiary = self.session_manager.session.query(
                 Subsidiaries
@@ -1112,12 +1112,14 @@ class PaymentComplementRepository:
                 InvoiceFixData.formatted_folio.label("invoice_folio"),
                 InvoiceFixData.customer_address_id,
                 InvoiceFixData.customer_name_id,
-                CustomerAddress.zip_code,
+                CatZips.zip_code,
                 CustomerNames.rfc
             ).join(
                 InvoiceFixData, Invoice.invoice_id == InvoiceFixData.invoice_id, isouter=True
             ).join(
                 CustomerAddress, CustomerAddress.customer_address_id == InvoiceFixData.customer_address_id, isouter=True
+            ).join(
+                CatZips, CatZips.cat_zip_id == CustomerAddress.cat_zip_id, isouter=True
             ).join(
                 CustomerNames, CustomerNames.customer_name_id == InvoiceFixData.customer_name_id, isouter=True
             ).filter(Invoice.invoice_id == lastInvoiceId).one_or_none()
@@ -1236,7 +1238,7 @@ class PaymentComplementRepository:
                 customer_name_id=foundLastInvoice.customer_name_id or None,
                 customer_address_id=foundLastInvoice.customer_address_id or None,
                 ri=foundCompany.ri or None,
-                id_direccion_emision=foundSubsidiariesCompanies.id_direccion_emision_rp,
+                id_direccion_emision=foundSubsidiariesCompanies.emission_address_number or None,
                 id_externo_receptor=foundCatInvoiceOuterId or foundCustomer.cie_sap,
                 receptor_short_name=foundCustomer.short_name or None,
                 receptor_name=foundCustomer.name or None,
