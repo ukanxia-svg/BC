@@ -310,3 +310,8 @@ class PaymentSupplementStatus(Enum):
         obj.descripcion = descripcion
         return obj
     
+@unique
+class CatInvoiceTypes(Enum):
+    OTROS_INGRESOS = ("019051c9-9f7c-799b-af91-a9f966b0e135", "OTROS INGRESOS")
+    
+    
