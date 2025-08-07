@@ -1,3 +1,32 @@
+## 0.195.32 (2025-08-07)
+
+### Fix
+
+- cambio de version de protobus
+- cambio de version de protobus
+- cambio en cosulta de bank_deposit
+- obtener todos los estados de pagos cada bank_deposit
+- corregir consulta con payment
+
+## 0.195.31 (2025-08-07)
+
+### Fix
+
+- **Reacomodo-context-estacionamiento**: Reacomodo context estacionamiento
+
+## 0.195.30 (2025-08-07)
+
+### Fix
+
+- se corrige el customer names para su visualizacion en el front
+
+## 0.195.29 (2025-08-07)
+
+### Fix
+
+- rename id_direccion_emision_rp to emission_address_number in SubsidiaryCompanies and update references
+- remove object_status_id from Customers in PaymentComplementRepository
+
 ## 0.195.28 (2025-08-06)
 
 ### Fix
