@@ -1350,12 +1350,8 @@ class PaymentRepository:
             select(
                 Payment.payment_id,
                 Payment.customer_id,
-                func.coalesce(CustomersIntegration.name, Customers.name).label(
-                    "customer_name"
-                ),
-                func.coalesce(
-                    CustomersIntegration.short_name, Customers.short_name
-                ).label("short_name"),
+                Customers.name.label("customer_name"),
+                Customers.short_name.label("short_name"),
                 Payment.subsidiary_id,
                 Subsidiaries.name.label("subsidiary_name"),
                 Payment.company_id,
@@ -1380,6 +1376,7 @@ class PaymentRepository:
                 Payment.customers_reference_key,
                 Payment.reference_bankfeed,
                 Payment.object_status_id,
+                PaymentInvoice.payment_invoice_relation_date,
                 CatStatus.name.label("object_status_name"),
                 Payment.cat_concept_payment_id,
                 ConceptPayment.description.label("concept_payment_description"),
@@ -1387,12 +1384,6 @@ class PaymentRepository:
             .distinct()
             .join(PaymentInvoice, PaymentInvoice.payment_id == Payment.payment_id)
             .join(Customers, Customers.customer_id == Payment.customer_id)
-            .join(
-                CustomersIntegration,
-                CustomersIntegration.customer_integration_id
-                == Payment.customer_integration_id,
-                isouter=True,
-            )
             .join(Subsidiaries, Subsidiaries.subsidiary_id == Payment.subsidiary_id)
             .join(Company, Company.company_id == Payment.company_id)
             .join(CatTaxes, CatTaxes.cat_tax_id == Payment.cat_tax_id)
@@ -1452,18 +1443,9 @@ class PaymentRepository:
             _, end = formattedStartEndDate(None, filters_payment.date_end)
             query = query.where(PaymentInvoice.payment_invoice_relation_date <= end)
 
-        if filters_payment.customer_integration_ids != []:
-            query = query.where(
-                Payment.customer_integration_id.in_(
-                    filters_payment.customer_integration_ids
-                )
-            )
 
         if filters_payment.customers_ids != []:
-            query = query.where(
-                and_(Payment.customer_id.in_(filters_payment.customers_ids)),
-                Payment.customer_integration_id.is_(None),
-            )
+            query = query.where(Payment.customer_id.in_(filters_payment.customers_ids))
 
         if (
             filters_payment.folio_interface_init
@@ -1837,7 +1819,7 @@ class RelationshipPaymentInvoiceRepository:
         #         InvoiceFixData.customer_integration_id
         #         == _filterpaymentinvoice.customer_integration_id
         #     )
-        elif _filterpaymentinvoice.customer_id:
+        if _filterpaymentinvoice.customer_id:
             stmt_invoices = stmt_invoices.where(
                 and_(
                     Invoice.customer_id == _filterpaymentinvoice.customer_id,
@@ -2020,7 +2002,7 @@ class RelationshipPaymentInvoiceRepository:
         #         Payment.customer_integration_id
         #         == _filterpaymentinvoice.customer_integration_id
         #     )
-        elif _filterpaymentinvoice.customer_id:
+        if _filterpaymentinvoice.customer_id:
             stmt_payments = stmt_payments.where(
                 and_(
                     Payment.customer_id == _filterpaymentinvoice.customer_id,

@@ -1,3 +1,175 @@
+## 0.195.30 (2025-08-07)
+
+### Fix
+
+- se corrige el customer names para su visualizacion en el front
+
+## 0.195.29 (2025-08-07)
+
+### Fix
+
+- rename id_direccion_emision_rp to emission_address_number in SubsidiaryCompanies and update references
+- remove object_status_id from Customers in PaymentComplementRepository
+
+## 0.195.28 (2025-08-06)
+
+### Fix
+
+- simplify customer name retrieval and remove unnecessary joins
+
+## 0.195.27 (2025-08-06)
+
+### Fix
+
+- **Manejo-de-errores-y-refactorizacion-estacionamiento**: Manejo de errores y refactorizacion estacionamiento
+
+## 0.195.26 (2025-08-06)
+
+### Fix
+
+- **Return**: Return
+
+## 0.195.25 (2025-08-06)
+
+### Fix
+
+- **Cambio-de-Serializacion-Json**: Cambio de Serializacion Json
+
+## 0.195.24 (2025-08-06)
+
+### Fix
+
+- **Cambio-regimen-Emisor-y-refactorizacion-estacionamiento**: Cambio regimen Emisor y refactorizacion estacionamiento
+
+## 0.195.23 (2025-08-05)
+
+### Fix
+
+- **Error-exec**: Error exec
+
+## 0.195.22 (2025-08-05)
+
+### Fix
+
+- **Logger-de-informacion-data-cliente-nuevo**: Logger de informacion data cliente nuevo
+
+## 0.195.21 (2025-08-05)
+
+### Fix
+
+- **Update-despues-de-short_name**: Update despues de short_name
+
+## 0.195.20 (2025-08-05)
+
+### Fix
+
+- **ajuste-estacionamientos**: ajuste estacionamientos
+
+## 0.195.19 (2025-08-05)
+
+### Fix
+
+- **cambio-consulta**: cambio consulta
+
+## 0.195.18 (2025-08-05)
+
+### Fix
+
+- **add-time**: add time
+
+## 0.195.17 (2025-08-05)
+
+### Fix
+
+- **fix**: fix
+
+## 0.195.16 (2025-08-05)
+
+### Fix
+
+- **logs-add**: logs add
+
+## 0.195.15 (2025-08-05)
+
+### Fix
+
+- **Renombrar-campos-update_invoice_request-tabla**: Renombrar campos update_invoice_request tabla
+- **ajuste-return**: return ajuste
+
+## 0.195.14 (2025-08-05)
+
+### Fix
+
+- **ajuste-zip-code**: zip code ajuste
+
+## 0.195.13 (2025-08-05)
+
+### Fix
+
+- **CU-86dx9tqg8-PCO-Pagos-@JESS**: Se corrige problema con el envio de notificaciones en la parte de apliacion de pagos
+
+## 0.195.12 (2025-08-04)
+
+### Fix
+
+- **Resolucion-error-cat_municipy_id-nulo**: Resolucion error cat_municipy_id nulo
+
+## 0.195.11 (2025-08-04)
+
+### Fix
+
+- notifications funtional
+
+## 0.195.10 (2025-08-04)
+
+### Fix
+
+- correccion de flujo de notificaciones
+
+## 0.195.9 (2025-08-04)
+
+### Fix
+
+- **CU-86dx9tqg8-PCO-Pagos-@JESS**: Se corrige fix para el listado de las pagos en aplicacion de pagos
+
+## 0.195.8 (2025-08-04)
+
+### Fix
+
+- **Mensajes-de-error-estacionamiento**: Mensajes de error estacionamiento
+- **Mensajes-de-error-estacionamiento**: Mensajes de error estacionamiento
+
+## 0.195.7 (2025-08-04)
+
+### Fix
+
+- **CU-86dx9tqg8-PCO-Pagos-@JESS**: Se corrige problema en la parte de listado de facturas en aplicacion de pago
+
+## 0.195.6 (2025-08-02)
+
+### Fix
+
+- add CustomerAccounts join to PaymentComplementRepository for cie_sap field
+
+## 0.195.5 (2025-08-02)
+
+### Fix
+
+- **Mejor-manejo-de-errores-y-cambio-de-tabla-customer_address**: Mejor manejo de errores y cambio de tabla customer_address
+- **Mejor-manejo-de-errores-y-cambio-de-tabla-customer_address**: Mejor manejo de errores y cambio de tabla customer_address
+
+## 0.195.4 (2025-08-02)
+
+### Fix
+
+- cambio de campos locality y borough
+
+## 0.195.3 (2025-08-02)
+
+### Fix
+
+- remove unused customer and payment fields from PaymentComplementRepository
+
 ## 0.195.2 (2025-08-01)
 
 ### Fix

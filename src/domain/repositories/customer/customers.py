@@ -282,7 +282,7 @@ class CustomerRepository:
                     SharedCustomers.reference_key,
                     CustomerNames.name.label("name"),
                     Customers.customer_id,
-                    Customers.short_name,
+                    CustomerNames.short_name,
                     CustomerNames.customer_name_id,
                     CustomerNames.name.label("customer_name"),
                     CustomerNames.rfc,
@@ -299,7 +299,7 @@ class CustomerRepository:
                     CatRegimenfiscalSat.regimenfiscal_sat.label("regimen_fiscal"),
                     CatRegimenfiscalSat.cat_regimenfiscal_sat_id,
                     CatRegimenfiscalSat.regimenfiscal_sat,
-                    CustomerAccounts.account_sap_final.label("account_sap"),
+                    CustomerAccounts.account_sap,
                     CustomerAccounts.associated_account,
                     SharedCustomers.subsidiary_id
                 )
@@ -854,8 +854,6 @@ class CustomerRepository:
             CustomerAddress.street,
             CustomerAddress.indoor_number,
             CustomerAddress.outdoor_number,
-            CustomerAddress.locality,
-            CustomerAddress.borough,
             CustomerAddress.cat_country_id,
             CustomerAddress.cat_state_id,
             CustomerAddress.cat_city_id,
@@ -894,15 +892,15 @@ class CustomerRepository:
                 CatCountries.short_name.label("country"),
                 CatCountries.sat_key,
                 CatStates.name.label("state"),
-                CatCities.name.label("city"),
+                CatCities.name.label("city"), 
+                CatCities.name.label("borough"), 
+                CatMunicipalities.name.label("locality"),
                 CatMunicipalities.name.label("municipality"),
                 CatZips.zip_code,
                 CatNeighborhoods.name.label("neighborhood"),
                 CatRegimenfiscalSat.name.label("regimen_fiscal"),
                 CatRegimenfiscalSat.cat_regimenfiscal_sat_id,
                 CatRegimenfiscalSat.regimenfiscal_sat,
-                direcciones_con_prioridad.c.locality,
-                direcciones_con_prioridad.c.borough,
                 CustomerAccounts.account_sap.label("cie_sap")
             )
             .join(SharedCustomers, SharedCustomers.customer_id == Customers.customer_id)
