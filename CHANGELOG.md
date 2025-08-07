@@ -1,3 +1,9 @@
+## 0.195.30 (2025-08-07)
+
+### Fix
+
+- se corrige el customer names para su visualizacion en el front
+
 ## 0.195.29 (2025-08-07)
 
 ### Fix
