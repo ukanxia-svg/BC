@@ -1,3 +1,13 @@
+## 0.195.32 (2025-08-07)
+
+### Fix
+
+- cambio de version de protobus
+- cambio de version de protobus
+- cambio en cosulta de bank_deposit
+- obtener todos los estados de pagos cada bank_deposit
+- corregir consulta con payment
+
 ## 0.195.31 (2025-08-07)
 
 ### Fix
