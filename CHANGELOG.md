@@ -1,3 +1,10 @@
+## 0.195.29 (2025-08-07)
+
+### Fix
+
+- rename id_direccion_emision_rp to emission_address_number in SubsidiaryCompanies and update references
+- remove object_status_id from Customers in PaymentComplementRepository
+
 ## 0.195.28 (2025-08-06)
 
 ### Fix
