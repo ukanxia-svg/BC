@@ -500,7 +500,7 @@ def update_shared_customer(data, context):
             verify = invoice_repo.verify_customer_id(customer_id)
             if verify:
                 session_manager.session.flush()
-                response = invoice_request_update(verify.customer_id)
+                response = invoice_request_update(verify.customer_id, context)
                 return response
             logger.info(f"request_id: {context['request_id']} - sending response: SUCCESS: {response}")
         except Exception as e:

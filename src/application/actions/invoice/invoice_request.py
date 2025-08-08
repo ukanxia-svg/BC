@@ -89,20 +89,7 @@ def invoice_request_create(data, context):
                     customer_data = client_new[0]
                     logger.info(f"Se va a crear este cliente nuevo: {customer_data}")
                     customer_build = build_data_customer(customer_data, customer_info)
-                    invoice_data_id = invoice_repo.save_invoice_request_to_db(request, invoice, customer_build, session_manager, context)
-                    with NoSQLSessionManager(SCHEMA_BILLING_MONGO) as session:
-                        mongo_repo = MongoManger(session)
-                        data_context = {
-                            "context": {
-                                "email": context["email"],
-                                "event": context["event"],
-                                "request_id": context["request_id"],
-                                "tag": context["tag"]   
-                            },
-                            "customer_id": customer_build["customer_id"],
-                            "completed": bool(False)
-                        }
-                        mongo_repo.save_json_into_mongo(data_type="context" , data=data_context)
+                    invoice_data_id = invoice_repo.save_invoice_request_to_db(request, invoice, customer_build, session_manager, context)     
                     result_data = deep_type_to_string(client_new[0])
                     # Asegurar que los generadores se conviertan en listas
                     if hasattr(result_data, '__iter__') and not isinstance(result_data, (str, dict)):
@@ -123,22 +110,15 @@ def invoice_request_create(data, context):
                         invoice_complete
                     )
                     if isinstance(result, Err):
-                        return Err(f"Error al procesar la solicitud de factura: {result.value}")
+                        return Err(f"Error {result.value}")
         return result
 
-def invoice_request_update(data):
-    logger.info(f"[FLUJO] Iniciando invoice_request_update con data: {data}")
+def invoice_request_update(data, context):
     with SessionManager() as session_manager:
         customer_repo = CustomerRepository(session_manager=session_manager)
         invoice_repo = InvoiceRequestRepository(session=session_manager.session)
-        logger.info(f"data recibida de customer_action: {data}")
-        with NoSQLSessionManager(SCHEMA_BILLING_MONGO) as session:
-            mongo_repo = MongoManger(session)
-            context_data = mongo_repo.get_context_into_mongo(data)
-            logger.info(f"context_data: {context_data}")
 
-        context = context_data["context"]
-        logger.info(f"context de mongo: {context}")
+        logger.info(f"data recibida de customer_action: {data}, context: {context}")
         customer_data = invoice_repo.verify_customer_id(str(data))
         logger.info(f"customer_data: {customer_data}")
         invoice_data_id = customer_data.invoice_request_id
@@ -164,8 +144,6 @@ def invoice_request_update(data):
                 zip_code,
                 context,
                 invoice_complete,
-                delete_context=True,
-                customer_id=customer_data.customer_id
             )
             if isinstance(result, Err):
                 return Err(f"Error al procesar la solicitud de factura: {result.value}")
@@ -174,7 +152,7 @@ def invoice_request_update(data):
             return Err(f"{str(e)}")
     return result
     
-def process_invoice_request(invoice_data_id, zip_code, context, invoice_complete, delete_context=False, customer_id=None):
+def process_invoice_request(invoice_data_id, zip_code, context, invoice_complete):
     try:
         logger.info(f"[FLUJO] Obteniendo datos completos de invoice ID {invoice_data_id}")
         regrouped_data = build_regrouped_data_from_db(
@@ -182,7 +160,6 @@ def process_invoice_request(invoice_data_id, zip_code, context, invoice_complete
             invoice_complete.get("customer", []),
             invoice_complete.get("details", []),
             invoice_complete.get("related_cfdis", []),
-            context,
             zip_code,
         )
         if isinstance(regrouped_data, Err):
@@ -193,12 +170,9 @@ def process_invoice_request(invoice_data_id, zip_code, context, invoice_complete
         with NoSQLSessionManager(SCHEMA_BILLING_MONGO) as session:
             mongo_repo = MongoManger(session)
             mongo_repo.save_json_into_mongo(data_type="json", data=enriched_invoice["data"])
-            if delete_context and customer_id:
-                mongo_repo.delete_context_mongo(customer_id)
-                logger.info(f"Se eliminó correctamente el registro de contexto de Mongo para customer_id={customer_id}")
     except Exception as e:
         logger.error(f"[FLUJO] Error al procesar la solicitud de factura: {str(e)}")
-        return Err(f"Error al procesar la solicitud de factura: {str(e)}")
+        return Err(f"Error {str(e)}")
     return Ok("Factura procesada correctamente")
 
 #Funcion que se encarga de reagrupar los datos de la BD para que lo pueda interpretar la build
@@ -207,7 +181,6 @@ def build_regrouped_data_from_db(
         customer, 
         details, 
         related_cfdis,
-        context,
         zip_code
     ):
     with SessionManager() as session_manager:
@@ -354,7 +327,7 @@ def build_regrouped_data_from_db(
             "serial_number": str(invoice.serial_number),
             "invoicedetail": invoice_detail,
             "format_stamp": True,
-            "request_input_id": context["request_id"] if context.get("request_id") else None,
+            "request_input_id": str(invoice.request_id) if invoice.request_id else None,
         }
         if customer.rfc == 'XAXX010101000':
             periodicidad_data = cat_repository.get_cat_periodicidad_data_by_periodicidad_sat(invoice.gp_periodicidad_sat)
