@@ -1,3 +1,9 @@
+## 0.195.39 (2025-08-08)
+
+### Fix
+
+- **Cambio-de-datos-en-alta-de-cliente-estacionamiento**: Cambio de datos en alta de cliente estacionamiento
+
 ## 0.195.38 (2025-08-08)
 
 ### Fix
