@@ -535,19 +535,10 @@ class BankDepositRepository:
 
     def get_list_subsidiaries_names(self, args, kwargs) -> List[str]:
         try:
-            # query = (
-            #     select(
-            #         Subsidiaries.name.label("subsidiary_name"),
-            #         Subsidiaries.subsidiary_id,
-            #         SubsidiaryCompanies.society
-            #     ).join(
-            #         SubsidiaryCompanies, Subsidiaries.subsidiary_id == SubsidiaryCompanies.subsidiary_id
-            #     ).order_by(Subsidiaries.name.asc())
-            # )
             query = select(
                 Subsidiaries.name.label("subsidiary_name"),
                 Subsidiaries.subsidiary_id,
-            ).order_by(Subsidiaries.name.asc())
+            ).where(Subsidiaries.object_status_id == Generico.ACTIVO.value).order_by(Subsidiaries.name.asc())
             allSubsidiaries = self.session_manager.session.exec(query).all()
             return allSubsidiaries
         except Exception as e:

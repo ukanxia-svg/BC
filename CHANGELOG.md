@@ -1,3 +1,27 @@
+## 0.195.36 (2025-08-08)
+
+### Fix
+
+- **Validaciones-datos-estacionamiento-e-inytercambio**: Validaciones datos estacionamiento e inytercambio
+
+## 0.195.35 (2025-08-08)
+
+### Fix
+
+- filtar por sucursales activas
+
+## 0.195.34 (2025-08-08)
+
+### Refactor
+
+- Notificaciones
+
+## 0.195.33 (2025-08-08)
+
+### Fix
+
+- remove addition of electronic postmark to leave it to multipac
+
 ## 0.195.32 (2025-08-07)
 
 ### Fix

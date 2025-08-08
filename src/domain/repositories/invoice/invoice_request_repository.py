@@ -35,6 +35,12 @@ class InvoiceRequestRepository:
         ).first()
         return customer_query
     
+    def verify_request_id(self, request_id):
+        request_query = self.session.exec(
+            select(InvoiceRequest).where(InvoiceRequest.request_id  == request_id)
+        ).first()
+        return request_query
+    
     def verify_invoice_id(self, cfdi_id):
         invoice_query = self.session.exec(
             select(InvoiceRequest).where(InvoiceRequest.invoice_id == cfdi_id)
