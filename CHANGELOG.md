@@ -1,3 +1,9 @@
+## 0.195.35 (2025-08-08)
+
+### Fix
+
+- filtar por sucursales activas
+
 ## 0.195.34 (2025-08-08)
 
 ### Refactor
