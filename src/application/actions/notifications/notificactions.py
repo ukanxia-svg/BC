@@ -119,22 +119,22 @@ def get_struct_config_notification(event, session):
             if not notification_config:
                 continue
 
-            config_account = BaseRepository(NotificationConfigAccount, session).find_by(
+            config_accounts = BaseRepository(NotificationConfigAccount, session).find_by(
                 config_id=item_notification_event.config_id
             )
-            if not config_account:
+            if not config_accounts:
                 continue
 
-            for account_relation in config_account:
+            for account_relation in config_accounts:
                 template_id = account_relation.template_id
                 account_id = account_relation.account_id
 
                 template_contents = BaseRepository(TemplateContent, session).find_by(
-                    template_id=template_id
+                    template_id=template_id,
+                    object_type_id='0191a469-8735-7a38-9d90-40a8c12ea388'
                 )
                 if not template_contents:
                     continue
-
 
                 content_list = []
                 for item in template_contents:
@@ -160,8 +160,6 @@ def get_struct_config_notification(event, session):
     except Exception as e:
         logger.error(f"get_struct_config_notification: {e}")
         return Err(f"get_struct_config_notification: {e}")
-
-
 
 
 
