@@ -751,7 +751,7 @@ def invoice_promissory_note_notification(data, structure, session, event, invoic
         invoice_promissory_notes_ids = list(set(data))
 
         # Se pone content solo con el objeto 1
-        structure["content"] = [structure["content"][1]]
+        structure["content"] = [structure["content"][2]]
 
         # Se itera sobre cada ID único de pagaré
         for id in invoice_promissory_notes_ids:
