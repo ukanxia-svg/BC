@@ -9,14 +9,7 @@ class SessionManager:
         if CONNECTION_STRING is None:
             utils = Utils("secretsmanager", "us-east-1")
             DB_SECRET = json.loads(utils.get_secret(os.environ["DB_SECRET_NAME"]))
-            CONNECTION_STRING = DB_SECRET["connection_string"]  
-            # dev
-            CONNECTION_STRING = (
-                "postgresql://dbbillingcollect:OBF8664UuswiQ7Wy@localhost:1054/postgres"
-            )
-            
-            # qatva
-            # CONNECTION_STRING = ("postgresql://dbbillingcollect:C2H3Pf0Ve2KUkeV5@localhost:5551/postgres")
+            CONNECTION_STRING = DB_SECRET["connection_string"]
             
         self.engine = create_engine(
             CONNECTION_STRING,
@@ -28,6 +21,7 @@ class SessionManager:
         self.session = Session(self.engine)
     def __enter__(self):
         return self
+
     def __exit__(self, exc_type, exc_value, traceback):
         if exc_type is not None:
             self.session.rollback()
