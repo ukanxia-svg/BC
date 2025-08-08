@@ -750,9 +750,6 @@ def invoice_promissory_note_notification(data, structure, session, event, invoic
         # Se eliminan duplicados de los IDs de pagarés y se convierte a lista
         invoice_promissory_notes_ids = list(set(data))
 
-        # Se pone content solo con el objeto 1
-        structure["content"] = [structure["content"][2]]
-
         # Se itera sobre cada ID único de pagaré
         for id in invoice_promissory_notes_ids:
             new_structure = deepcopy(structure)  # Se hace una copia del diccionario original para no modificarlo directamente

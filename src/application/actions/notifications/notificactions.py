@@ -1,11 +1,11 @@
 import logging
+from domain.utils.status_enums import TemplateContentLabel
 from sqlmodel import select
 from uuid_extensions import uuid7
 import pendulum
 from result import Ok, Err
 from application.actions.custom_action import register_action
 from application.events_manager import DOMAIN_EVENTS
-from domain.entities.notification.notification_config_content import NotificationConfigContent
 from domain.entities.notification.notification_configurations import NotificationConfig
 from domain.entities.notification.notification_config_account import NotificationConfigAccount
 from domain.entities.notification.notification_event import NotificationEvent
@@ -99,7 +99,6 @@ def notification_configuration_action(data, context):
         return Err(f"{ErrorMessage.UNEXPECTED_ERROR.value}, {e}")
 
 
-
 def get_struct_config_notification(event, session):
     try:
         struct_notification = []
@@ -131,7 +130,7 @@ def get_struct_config_notification(event, session):
 
                 template_contents = BaseRepository(TemplateContent, session).find_by(
                     template_id=template_id,
-                    object_type_id='0191a469-8735-7a38-9d90-40a8c12ea388'
+                    object_type_id=TemplateContentLabel.DINAMINA.value
                 )
                 if not template_contents:
                     continue
