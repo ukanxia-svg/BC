@@ -1,7 +1,7 @@
 from application.actions.custom_action import register_action
-from domain.utils.replace_to_str import to_uuid, transform_result
+from domain.utils.replace_to_str import to_uuid, transform_result, check_required_fields
 from domain.utils.data_sanitization_utils import deep_type_to_string
-from domain.utils.invoice_request_utils import is_positive_numeric
+from domain.utils.invoice_request_utils import is_positive_numeric, is_alpha_string, is_numeric_string, is_valid_process_type, is_valid_postal_code
 from infrastructure.session_manager import SessionManager
 from uuid_extensions import uuid7
 import pendulum
@@ -42,6 +42,10 @@ def invoice_request_create(data, context):
         for request in data.get("invoice_request", []):
             for invoice in request.get("invoice", []):
                 customer_info = invoice.get("customer", [{}])[0]
+                detail_info = invoice.get("invoicedetail", [])
+                validate = validate_request_input_data(request, invoice, customer_info, detail_info, invoice_repo, context)
+                if validate is not True:
+                    return validate
 
                 rfc = customer_info.get("rfc", "").upper()
                 zip_code = customer_info.get("zip", "").upper()
@@ -592,3 +596,78 @@ def build_data_customer(customer_data, customer_info):
         "subsidiary_id": customer_names["subsidiary_id"],
     }
     return result
+
+def validate_request_input_data(request, invoice, customer_info, detail_info, invoice_repo, context):
+    #Validar campos requeridos
+    required_request_fields = ["subsidiary", "process_type"]
+    result = check_required_fields(request, required_request_fields)
+    if result is not True:
+        return result
+
+    required_invoice_fields = [
+        "currency", "formapago", "ri", "payment_invoice", "invoice_type", "invoice_subcat",
+        "usocfdi", "metodopago", "subtotal", "total", "business_area", "serie"
+    ]
+    result = check_required_fields(invoice, required_invoice_fields)
+    if result is not True:
+        return result
+
+    required_customer_fields = ["rfc", "zip", "customer_name", "regimen_fiscal"]
+    result = check_required_fields(customer_info, required_customer_fields)
+    if result is not True:
+        return result
+
+    required_detail_fields = ["quantity", "unit_price", "producto", "medida", "concept"]
+    if not detail_info:
+        return Err("La lista 'invoicedetail' está vacía y es requerida")
+
+    for index, detail in enumerate(detail_info, start=1):
+        result = check_required_fields(detail, required_detail_fields)
+        if result is not True:
+            return Err(f"Error en invoicedetail #{index}: {result.value}")
+
+    #Validar que request_id no esté repetido
+    request_id = context.get("request_id")
+    if not request_id:
+        return Err("El 'request_id' no está presente en el contexto")
+    if invoice_repo.verify_request_id(request_id):
+        return Err(f"El request_id '{request_id}' ya está registrado en el sistema")
+
+    #Validaciones de tipo de dato
+    # Solo letras
+    only_letters_fields = [
+        ("currency", invoice.get("currency")),
+        ("metodopago", invoice.get("metodopago")),
+        ("payment_invoice", invoice.get("payment_invoice")),
+        ("invoice_type", invoice.get("invoice_type")),
+        ("invoice_subcat", invoice.get("invoice_subcat")),
+        ("business_area", invoice.get("business_area")),
+        ("serie", invoice.get("serie")),
+        ("customer_name", customer_info.get("customer_name")),
+    ]
+    for field_name, value in only_letters_fields:
+        if not is_alpha_string(value):
+            return Err(f"El campo '{field_name}' debe contener solo letras")
+
+    #Solo números positivos
+    numeric_fields = [
+        ("formapago", invoice.get("formapago")),
+        ("ri", invoice.get("ri")),
+        ("regimen_fiscal", customer_info.get("regimen_fiscal")),
+    ]
+    for field_name, value in numeric_fields:
+        if not is_numeric_string(value):
+            return Err(f"El campo '{field_name}' debe ser un número válido y mayor a 0")
+
+    # Código postal
+    if not is_valid_postal_code(customer_info.get("zip")):
+        return Err("El campo 'zip' debe ser un código postal válido de 5 dígitos")
+
+    # Validación de campos numéricos en invoicedetail
+    for index, detail in enumerate(detail_info, start=1):
+        for field in [("quantity", detail.get("quantity")), ("unit_price", detail.get("unit_price")), ("producto", detail.get("producto"))]:
+            field_name, value = field
+            if not is_positive_numeric(value):
+                return Err(f"El campo '{field_name}' en invoicedetail #{index} debe ser un número válido y mayor a 0")
+
+    return True
