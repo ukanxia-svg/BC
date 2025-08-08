@@ -2,9 +2,6 @@ DOMAIN_EVENTS = {
     "billing-collect.invoice.create.in": [
         {"event": "billing-collect.invoice.created.out", "data": ""},"billing-collect.invoice.created"
     ],
-    "negotiation.customers.created":[
-        {"event": "billing-collect.invoice-request.update.in", "data": ""},
-    ],
     "billing-collect.credit-note.create.in": [
         {"event": "billing-collect.credit-note.created.out", "data": ""},"billing-collect.credit-note.created"
     ],

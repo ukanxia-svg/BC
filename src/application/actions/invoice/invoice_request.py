@@ -22,7 +22,6 @@ from domain.repositories.mongo.mongo_manager import MongoManger
 from domain.repositories.catalogs.cat_tax_repository import CatTaxesRepository
 from domain.entities.catalogs.cat_moneda_sat import CatMonedaSat
 from domain.repositories.base_repository import BaseRepository
-from domain.utils.response_message import OkMessage
 from domain.repositories.companies.company import CompanyRepository
 from domain.entities.filter import FilterContract, FilterInvoicesBatch
 from domain.entities.catalogs.cat_payment_invoice import CatPaymentInvoice
@@ -533,8 +532,8 @@ def data_client_new(
         "customer_name_id": customer_name_id,
         "name": customer_name,
         "street": street,
-        "numoutside": outdoor_number if outdoor_number else "S/N",
-        "numinside": indoor_number,
+        "outdoor_number": outdoor_number if outdoor_number else "S/N",
+        "indoor_number": indoor_number,
         "subsidiary_id": Subsidiaries.NACIONAL.value,
         "cat_zip_id": str(address_data["zip_code"]["id"]),
         "cat_city_id": str(address_data["city"]["id"]),
