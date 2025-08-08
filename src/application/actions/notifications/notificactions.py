@@ -1,5 +1,5 @@
 import logging
-from domain.utils.status_enums import TemplateContentLabel
+from domain.utils.status_enums import TemplateContentType
 from sqlmodel import select
 from uuid_extensions import uuid7
 import pendulum
@@ -130,7 +130,7 @@ def get_struct_config_notification(event, session):
 
                 template_contents = BaseRepository(TemplateContent, session).find_by(
                     template_id=template_id,
-                    object_type_id=TemplateContentLabel.DINAMINA.value
+                    object_type_id=TemplateContentType.DINAMICO.value
                 )
                 if not template_contents:
                     continue
