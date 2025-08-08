@@ -1,3 +1,10 @@
+## 0.195.37 (2025-08-08)
+
+### Fix
+
+- types and objets in notifications
+- remplace for new notifications structure
+
 ## 0.195.36 (2025-08-08)
 
 ### Fix
