@@ -1,3 +1,9 @@
+## 0.195.36 (2025-08-08)
+
+### Fix
+
+- **Validaciones-datos-estacionamiento-e-inytercambio**: Validaciones datos estacionamiento e inytercambio
+
 ## 0.195.35 (2025-08-08)
 
 ### Fix
