@@ -2761,6 +2761,46 @@ class RelationshipPaymentInvoiceRepository:
         invoice = self.session.exec(query_invoice).one()
         balance = round(invoice.balance + payment_invoice.amount_total, 2)
         return Decimal(balance)
+    
+    def get_payment_application_report(self, payment_id: str):
+        query = select(
+            Payment.reference_bankfeed.label("reference"),
+            Payment.created_by.label("payment_created_by"),
+            Payment.created_at.label("payment_created_at"),
+            Customers.name.label("customer_name"),
+            Customers.short_name.label("customer_short_name"),
+            ).join(
+            Customers, Customers.customer_id == Payment.customer_id
+        )
+        query = query.where(Payment.payment_id == payment_id);
+        payment_data = self.session.exec(query).one_or_none()
+        query = select(
+            Invoice.invoice_id,
+            Invoice.date_invoice,
+            InvoiceFixData.formatted_folio,
+            Invoice.customer_id,
+            Customers.name,
+            PaymentInvoice.amount_related,
+            PaymentInvoice.amount_tax,
+            PaymentInvoice.amount_total,
+            PaymentInvoice.financial_expense,
+            Payment.reference_bankfeed.label("reference"),
+            PaymentInvoice.created_by.label("payment_applied_by"),
+            PaymentInvoice.payment_invoice_relation_date.label("relation_date")
+        )
+        query = query.join(
+            Customers, Invoice.customer_id == Customers.customer_id
+        ).join(
+            InvoiceFixData, InvoiceFixData.invoice_id == Invoice.invoice_id
+        ).join(
+            PaymentInvoice, PaymentInvoice.invoice_id == Invoice.invoice_id
+        ).join(
+            Payment, Payment.payment_id == PaymentInvoice.payment_id
+        )
+
+        query = query.where(PaymentInvoice.payment_id == payment_id)
+        result = self.session.exec(query).all()
+        return payment_data, result
 
 
 class IdentifiedPaymentsRepository:
