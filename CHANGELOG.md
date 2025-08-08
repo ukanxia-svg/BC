@@ -1,3 +1,15 @@
+## 0.195.38 (2025-08-08)
+
+### Fix
+
+- session manager
+- notificaciones
+
+### Refactor
+
+- Nombre
+- notificaciones
+
 ## 0.195.37 (2025-08-08)
 
 ### Fix
