@@ -1104,12 +1104,14 @@ class InvoicePromissoryNoteRepository:
         exist_promissory_note_invoice = self.session_manager.exec(query).first()        
         return exist_promissory_note_invoice
 
-    def get_invoice_promissory_note_notification(self, invoice_promissory_note_id, invoice_ids = None):
-        where_clause = (
-            ePromissoryNote.promissory_note_id == invoice_promissory_note_id
-            if invoice_ids
-            else InvoicePromissoryNote.invoice_promissory_note_id == invoice_promissory_note_id
-        )
+    def get_invoice_promissory_note_notification(self, invoice_promissory_note_id, invoiceid = None):
+        if invoiceid:
+            where_clause = and_(
+                ePromissoryNote.promissory_note_id == invoice_promissory_note_id,
+                InvoicePromissoryNote.invoice_id == invoiceid 
+            )
+        else:
+            where_clause = InvoicePromissoryNote.invoice_promissory_note_id == invoice_promissory_note_id
         
         query =  (
             select(
