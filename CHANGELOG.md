@@ -1,3 +1,9 @@
+## 0.195.40 (2025-08-10)
+
+### Fix
+
+- **CU-86dxfvke3_PromissoryNotes-Desaplicacion@SAMP**: Ordenamiento de Pagares a desaplicar
+
 ## 0.195.39 (2025-08-08)
 
 ### Fix
