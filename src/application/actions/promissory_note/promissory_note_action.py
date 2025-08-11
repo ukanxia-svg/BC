@@ -289,7 +289,7 @@ def selected_promisory_note_delete(data, context, session_manager):
             if item.get("invoice_id")
         ]
 
-        for invoiceid in invoice_ids:
+        for id_invoice in invoice_ids:
             if invoice_ids: 
                 # Obtiene la configuración de notificaciones estructuradas según el evento y la sesión actual
                 notifications = get_struct_config_notification(context["event"], session_manager.session)
@@ -312,7 +312,7 @@ def selected_promisory_note_delete(data, context, session_manager):
                                 item_notification,             # Configuración específica de la notificación
                                 session_manager.session,       # Sesión de base de datos
                                 context["event"],              # Evento actual que disparó la lógica
-                                invoiceid                    # Lista de invoice_ids asociados
+                                id_invoice                    # Lista de invoice_ids asociados
                             )
                             
                             logger.info(f" ----- fin de Notificación -----{len(invoice_promissory_notification)} para el evento: {context['event']}") 
