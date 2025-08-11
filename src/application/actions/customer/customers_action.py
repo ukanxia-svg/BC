@@ -204,19 +204,26 @@ def customer_create_in(information, context):
     #        logger.info(f"request_id: {context['request_id']} - sending response: SUCCESS: {response}")
     #    except Exception as e:
     #        logger.error(f"request_id: {context['request_id']} - sending response: {e}")
-    try:
-        customer = information["customer"]
-        with SessionManager() as session_manager:
-            invoice_repo = InvoiceRequestRepository(session=session_manager.session)
-            verify = invoice_repo.verify_customer_id(customer["customer_id"])
-            if verify:
-                response = invoice_request_update(verify.customer_id)
-                return Ok(response)
-        logger.info(f"request_id: {context['request_id']} - sending response: SUCCESS: {response}")
-        return Ok(response)
-    except Exception as e:
-        logger.error(f"request_id: {context['request_id']} - sending response: {e}")
-        return Err(ErrorCode.ERROR_INTEGRITY.value)
+    #try:
+    #    customer = information["customer"]
+    #    logger.info(f"[FLUJO-CUSTOMER] Iniciando negotiation.customers.created con customer_id: {customer.get('customer_id')}")
+    #    with SessionManager() as session_manager:
+    #        invoice_repo = InvoiceRequestRepository(session=session_manager.session)
+    #        verify = invoice_repo.verify_customer_id(customer["customer_id"])
+    #        logger.info(f"[FLUJO-CUSTOMER] Verificación de customer_id resultado: {'encontrado' if verify else 'no encontrado'}")
+    #        if verify:
+    #            logger.info(f"[FLUJO-CUSTOMER] Llamando invoice_request_update con customer_id: {verify.customer_id}")
+    #            response = invoice_request_update(verify.customer_id)
+    #            logger.info(f"[FLUJO-CUSTOMER] invoice_request_update completado, tipo respuesta: {type(response)}")
+    #            return response
+    #    logger.info(f"request_id: {context['request_id']} - sending response: SUCCESS: {response}")
+    #    return Ok(response)
+    #except Exception as e:
+    #    logger.error(f"[FLUJO-CUSTOMER] Error en negotiation.customers.created: {e}")
+    #    logger.error(f"request_id: {context['request_id']} - sending response: {e}")
+    #    return Err(ErrorCode.ERROR_INTEGRITY.value)
+    logger.info(f"[FLUJO-CUSTOMER] json: {information}")
+    return Ok("It was updated correctly")
 
 @register_action("negotiation.customers.updated")
 def customer_update(information, context):

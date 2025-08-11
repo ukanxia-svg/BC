@@ -17,6 +17,7 @@ from application.actions.notifications.notificactions import (
 from application.actions.promissory_note.promissory_note_action import \
     invoice_promissory_note_notification
 from application.events_manager import DOMAIN_EVENTS
+from domain.entities.catalogs import cat_payment_invoice
 from domain.entities.catalogs.cat_banking_institutions import \
     CatBankingInstitution
 from domain.entities.catalogs.cat_taxes import CatTaxes
@@ -1250,7 +1251,7 @@ def create_relationship_payment_invoice(payload_data, context, session_manager):
                         context["event"], session
                     )
                     # Verifica si hay notificaciones configuradas
-                    if len(notifications) > 0:
+                    if isinstance(cat_payment_invoice, Ok) and len(cat_payment_invoice.value) > 0:
                         logger.info(notifications)
 
                         # Evita notificaciones duplicadas por name
@@ -2291,18 +2292,15 @@ def delete_relationship_payment_invoice(data, context):
                     invoice_promissory_note = InvoicePromissoryNoteRepository(
                         session
                     ).get_invoice_promissory_note(payment_invoice_result.invoice_id)
-
+                    
                     if invoice_promissory_note:
+                        promissory_note_ids = set()
+                        amount_related = payment_invoice_result.amount_related
                         for item in invoice_promissory_note:
-
-                            if (
-                                payment_invoice_result.amount_related
-                                == item.related_amount
-                            ):
-                                InvoicePromissoryNoteRepository(
-                                    session
-                                ).promissory_note_delete(item)
-
+                            promissory_note_ids.add(item.promissory_note_id)
+                            if (amount_related == item.related_amount):
+                                InvoicePromissoryNoteRepository(session).promissory_note_delete(item)
+                                
                                 promissory_notes_result.append(
                                     {
                                         "invoice_promissory_note_id": str(
@@ -2314,7 +2312,23 @@ def delete_relationship_payment_invoice(data, context):
                                         "contract_id": str(item.contract_id),
                                     }
                                 )
-
+                                break
+                            elif amount_related > item.related_amount:
+                                    InvoicePromissoryNoteRepository(session).promissory_note_delete(item)                                
+                                    promissory_notes_result.append(
+                                        {
+                                            "invoice_promissory_note_id": str(
+                                                item.invoice_promissory_note_id
+                                            ),
+                                            "promissory_note_id": str(
+                                                item.promissory_note_id
+                                            ),
+                                            "contract_id": str(item.contract_id),
+                                        }
+                                    )
+                                    amount_related = round((amount_related - item.related_amount), 2)
+                                    if amount_related <= 0:
+                                        break                                        
                             else:
                                 item.related_amount = round(
                                     (
@@ -2341,35 +2355,30 @@ def delete_relationship_payment_invoice(data, context):
 
                                 promissory_notes_result.append(item_update)
 
-                            promissory_note_balance = InvoicePromissoryNoteRepository(
-                                session
-                            ).get_balance_promissory_note(
-                                item.promissory_note_id,
+                        for item_promissory_id in  promissory_note_ids:
+                            promissory_note_balance = InvoicePromissoryNoteRepository(session).get_balance_promissory_note(
+                                item_promissory_id,
                             )
 
-                            promissory_note_temporal = InvoicePromissoryNoteRepository(
-                                session
-                            ).get_promissory_note_id(item.promissory_note_id)
+                            promissory_note_temporal = InvoicePromissoryNoteRepository(session).get_promissory_note_id(
+                                item_promissory_id
+                            )
 
                             object_status_id = PromissoryNote.PENDIENTE.value
-
                             if promissory_note_balance:
                                 object_status_id = (
                                     PromissoryNote.TOTALMENTE.value
                                     if promissory_note_balance.balance == 0
                                     else (
                                         PromissoryNote.PARCIALMENTE.value
-                                        if promissory_note_balance.balance
-                                        != promissory_note_temporal.amount
+                                        if promissory_note_balance.balance != promissory_note_temporal.amount
                                         else PromissoryNote.PENDIENTE.value
                                     )
                                 )
-
                             promissory_note_temporal.object_status_id = object_status_id
-
                             InvoicePromissoryNoteRepository(
                                 session
-                            ).promissory_note_add(promissory_note_temporal)
+                                ).promissory_note_add(promissory_note_temporal)
 
                 new_invoice_balance = RelationshipPaymentInvoiceRepository(
                     session
@@ -2478,7 +2487,7 @@ def delete_relationship_payment_invoice(data, context):
                 }
 
                 DOMAIN_EVENTS[context["event"]][0]["data"] = data_domain
-
+                
                 return Ok({"status": OkMessage.SUCCESSFUL_OPERATION.name})
             except Exception as e:
                 logger.error(f"create_relationship_payment_invoice: {e}")
@@ -2710,6 +2719,7 @@ def payment_transfer(data, context):
         payments_to_update = data.get("modified_payment", [])
         if not payments_to_update:
             return {"error": "payments_to_update not provided"}
+        isLocal = 0
         for payment in payments_to_update:
             if "total_amount" in payment and payment["total_amount"]:
                 try:
@@ -2730,12 +2740,13 @@ def payment_transfer(data, context):
                     if is_valid_int(payment["exchange_type"])
                     else "0"
                 )
+            isLocal = 1 if payment.get("sucursal_destino", None) != Subsidiaries.NACIONAL.value else 0
 
         payments = execute_action(
             "payment_transfer", "payment_transfer", payments_to_update, context
         )
 
-        dataPayment, dataEditOut = payments.value
+        dataPayment = payments.value
 
         result = ""
         if isinstance(payments, Ok) and not (
@@ -2743,7 +2754,18 @@ def payment_transfer(data, context):
         ):
             result = build_payment_data(context, dataPayment)
             if isinstance(result, Ok):
-                DOMAIN_EVENTS[context["event"]][0]["data"] = result.value
+                if isLocal:
+                    DOMAIN_EVENTS[context["event"]][0]["data"] = None
+                    DOMAIN_EVENTS[context["event"]][1]["data"] = result.value
+                else:
+                    DOMAIN_EVENTS[context["event"]][0]["data"] = deep_type_to_string(
+                        result.value
+                    )
+                    DOMAIN_EVENTS[context["event"]][1]["data"] = None
+
+                logger.info(
+                    f"New transfer data OUT: {json.dumps(dataPayment, indent=4, default=str)}"
+                )
         else:
             logger.error(
                 f"\nError at create Bank_repository: {payments.value.get('error', '')}\n"
@@ -2751,11 +2773,6 @@ def payment_transfer(data, context):
             return Err(
                 f"Problema con datos del pago: {payments.value.get('error', '')}"
             )
-
-        logger.info(
-            f"New transfer Deposit data OUT: {json.dumps(dataEditOut, indent=4, default=str)}"
-        )
-        DOMAIN_EVENTS[context["event"]][1]["data"] = deep_type_to_string(dataEditOut)
 
         return Ok("Pagos creados correctamente")
     except Exception as e:
@@ -3907,7 +3924,7 @@ def filter_bank_deposit_fields(bank_deposit_dict):
 
 def build_payment_data(context, bank_deposit):
     payments = []
-    bank_deposits = []
+    bank_deposit_out = []
     logger.info("Building payment and bank deposit to save")
 
     try:
@@ -3995,7 +4012,7 @@ def build_payment_data(context, bank_deposit):
                     bank_deposit_result = fill_domain_bank_deposit(bank_deposit_result)
 
                     payments.append(payment_result)
-                    bank_deposits.append(bank_deposit_result)
+                    bank_deposit_out = bank_deposit_result
 
                     logger.info(f" new payment: {json.dumps(payment_result, indent=4, default=str)}")
                 except Exception as e:
@@ -4009,7 +4026,7 @@ def build_payment_data(context, bank_deposit):
            
     result_data = {
         "payment": payments,
-        "bank_deposit": bank_deposits,
+        "bank_deposit": bank_deposit_out,
     }
 
     logger.info("Data OUT:%s", json.dumps(result_data, indent=4, ensure_ascii=False))

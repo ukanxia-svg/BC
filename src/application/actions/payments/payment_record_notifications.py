@@ -12,8 +12,10 @@ from application.actions.notifications.notificactions import send_notification
 from domain.entities.notification.notification_event import NotificationEvent
 from domain.entities.notification.template_contents import TemplateContent
 from domain.entities.notification.notification_configurations import NotificationConfig
+from domain.entities.notification.notification_config_account import NotificationConfigAccount
 
 from domain.utils.replace_to_str import replace_to_str
+from infrastructure.session_manager import SessionManager
 
 
 logger = logging.getLogger(__name__)
@@ -24,34 +26,69 @@ def get_notification_payment_record(session):
         logger.info("Entrando a get_notification_payment_record...")  
         notifications_struct = []
 
-        notification_event_results = select(NotificationEvent).where(
-            NotificationEvent.event == "billing-collect.payment-record.create.in"
-        )
-        notification_event_results = session.exec(notification_event_results).all()
+        if isinstance(session, SessionManager):
+            session = session.session
 
-        config = select(NotificationConfig).where(NotificationConfig.config_id == notification_event_results[0].config_id)
-        config = session.exec(config).first()
+        notification_event_results = session.exec(
+            select(NotificationEvent).where(
+                NotificationEvent.event == "billing-collect.payment-record.create.in"
+            )
+        ).all()
 
-        template_contents = select(TemplateContent).where(TemplateContent.template_id == config.template_id)
-        template_contents = session.exec(template_contents).all()
+        if not notification_event_results:
+            logger.warning("No se encontró evento para 'billing-collect.payment-record.create.in'")
+            return notifications_struct
 
-        content_list = []
+        event = notification_event_results[0]
+        config_id = event.config_id
 
-        content_list.append({
-            "notification_content_id": uuid7(),
-            "template_content_id": template_contents[0].template_content_id,
-            "key": template_contents[0].key
-        })
+        config = session.exec(
+            select(NotificationConfig).where(NotificationConfig.config_id == config_id)
+        ).first()
+        if not config:
+            logger.warning(f"No se encontró configuración para config_id={config_id}")
+            return notifications_struct
 
-        notifications_struct.append({
-            "name": notification_event_results[0].name,
-            "notification_id": '',
-            "domain_id": str(config.domain_id),
-            "distribution_list_id": str(config.distribution_list_id),
-            "account_id": str(config.account_id),
-            "template_id": str(config.template_id),
-            "content": content_list
-        })
+
+        config_accounts = session.exec(
+            select(NotificationConfigAccount).where(NotificationConfigAccount.config_id == config_id)
+        ).all()
+        if not config_accounts:
+            logger.warning(f"No se encontró relación account-template para config_id={config_id}")
+            return notifications_struct
+
+        for config_account in config_accounts:
+            template_id = config_account.template_id
+            account_id = config_account.account_id
+
+           
+            template_contents = session.exec(
+                select(TemplateContent).where(TemplateContent.template_id == template_id)
+            ).all()
+            if not template_contents:
+                logger.warning(f"No se encontraron contenidos para template_id={template_id}")
+                continue
+
+            content_list = [
+                {
+                    "notification_content_id": uuid7(),
+                    "template_content_id": item.template_content_id,
+                    "key": item.key,
+                    "value": item.value  
+                }
+                for item in template_contents
+            ]
+
+            notifications_struct.append({
+                "name": event.name,
+                "notification_id": '',
+                "domain_id": str(config.cat_domain_id),
+                "distribution_list_id": str(config.distribution_list_id),
+                "account_id": str(account_id),
+                "template_id": str(template_id),
+                "content": content_list
+            })
+
         logger.info("obteniendo notifications_struct...") 
         logger.info(notifications_struct)  
         return notifications_struct
@@ -59,6 +96,8 @@ def get_notification_payment_record(session):
     except Exception as e:
         logger.error(f"get_notification_payment_record: {e}")
         return []
+
+
 
 
 def generate_payment_record_table_html(payment_data):

@@ -309,4 +309,11 @@ class PaymentSupplementStatus(Enum):
         obj._value_ = id
         obj.descripcion = descripcion
         return obj
-    
+@unique
+class TemplateContentType(Enum):
+    DINAMICO = "0191a469-8735-7a38-9d90-40a8c12ea388"
+
+    def __new__(cls, id):
+        obj = object.__new__(cls)
+        obj._value_ = id
+        return obj

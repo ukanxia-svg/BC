@@ -17,6 +17,14 @@ from domain.entities.catalogs.cat_payment_invoice import CatPaymentInvoice
 from domain.entities.catalogs.cat_invoice_subcategories import CatInvoiceSubTypes
 from domain.entities.catalogs.cat_invoice_operation_class import CatInvoiceOperationClass
 from domain.entities.catalogs.cat_tax_identification import CatTaxIdentification
+from domain.entities.customers.customers import Customers
+from domain.entities.customers.customer_names import CustomerNames
+from infrastructure.session_manager import SessionManager
+import logging
+import time
+
+logger = logging.getLogger(__name__)
+
 class InvoiceRequestRepository:
     def __init__(self, session: Session):
         self.session = session
@@ -26,6 +34,12 @@ class InvoiceRequestRepository:
             select(InvoiceRequestCustomer).where(InvoiceRequestCustomer.customer_id == customer_id)
         ).first()
         return customer_query
+    
+    def verify_request_id(self, request_id):
+        request_query = self.session.exec(
+            select(InvoiceRequest).where(InvoiceRequest.request_id  == request_id)
+        ).first()
+        return request_query
     
     def verify_invoice_id(self, cfdi_id):
         invoice_query = self.session.exec(
@@ -43,50 +57,48 @@ class InvoiceRequestRepository:
         ).first()
 
         if not customer_record:
-            raise ValueError(f" No se encontró un registro en InvoiceRequestCustomer con invoice_request_id={invoice_request_id}")
+            return ValueError(f" No se encontró un registro en InvoiceRequestCustomer con invoice_request_id={invoice_request_id}")
 
         def get_field(key, default=""):
             val = customer.get(key, default)
             return val if val not in [None, ""] else default
-
+        
         self.session.exec(
             update(InvoiceRequestCustomer)
             .where(InvoiceRequestCustomer.invoice_request_id == invoice_request_id)
             .values(
-                rfc=get_field("rfc"),
                 usocfdi_sat=get_field("usocfdi_sat"),
-                regimen_fiscal_value=get_field("regimen_fiscal_value"),
+                regimen_fiscal_value=get_field("regimen_fiscal"),
                 short_name=get_field("short_name"),
-                zip=get_field("zip"),
-                cie_sap=get_field("cie_sap"),
-                name=get_field("name"),
-                street=get_field("street"),
+                cie_sap=get_field("cie_sap", ""),
+                street=get_field("street", ""),
                 borough=get_field("neighborhood"),
-                indoor_number=get_field("indoor_number"),
-                outdoor_number=get_field("outdoor_number"),
-                cp=get_field("cp"),
-                country_sat_key=get_field("country_sat_key"),
-                domicilio=get_field("domicilio"),
-                country=get_field("country"),
-                state=get_field("state"),
-                locality=get_field("locality"),
+                indoor_number=get_field("indoor_number", ""),
+                outdoor_number=get_field("outdoor_number", ""),
+                cp=get_field("zip_code", ""),
+                country_sat_key=get_field("country_sat_key", ""),
+                domicilio=get_field("domicilio", ""),
+                country=get_field("country", ""),
+                state=get_field("state", ""),
+                locality=get_field("city"),
                 customer_name_id=get_field("customer_name_id"),
                 customer_address_id=get_field("customer_address_id"),
                 cat_regimenfiscal_sat_id=get_field("cat_regimenfiscal_sat_id"),
                 customer_id=get_field("customer_id"),
-                reference_key=get_field("reference_key"),
+                reference_key=get_field("reference_key", ""),
                 customer_name=get_field("customer_name"),
                 account_sap=get_field("account_sap"),
                 associated_account=get_field("associated_account"),
                 object_status_id=get_field("object_status_id"),
                 subsidiary_id=get_field("subsidiary_id"),
-                municipality=get_field("municipality"),
-                city=get_field("city"),
-                regimenfiscal_sat=get_field("regimenfiscal_sat"),
-                neighborhood=get_field("neighborhood"),
+                municipality=get_field("municipality", ""),
+                city=get_field("city", ""),
+                regimenfiscal_sat=get_field("regimenfiscal_sat", ""),
+                neighborhood=get_field("neighborhood", ""),
                 updated_at=now
             )
         )
+        self.session.flush()
 
     #Funcion que se encarga de extraer los datos de la BD 
     def get_full_invoice_request_data(self, invoice_request_id: str):
@@ -206,7 +218,7 @@ class InvoiceRequestRepository:
             rfc=customer.get("rfc",""),
             short_name=customer.get("short_name",""),
             name=customer.get("customer_name",""),
-            zip=customer.get("zip_code",""),
+            zip=customer.get("zip_code") if customer.get("zip_code") else customer.get("zip",""),
             street=customer.get("street",""),
             indoor_number=customer.get("indoor_number",""),
             outdoor_number=customer.get("outdoor_number","S/N"),
@@ -232,7 +244,6 @@ class InvoiceRequestRepository:
             created_at=now,
             updated_at=now,
         ))
-
         return invoice_request_id
 
     def get_address_from_zip(
@@ -301,9 +312,9 @@ class InvoiceRequestRepository:
                 "short_name": city_obj.short_name
             },
             "municipality": {
-                "id": municipality_obj.cat_municipality_id,
-                "name": municipality_obj.name,
-                "short_name": municipality_obj.short_name
+                "id": municipality_obj.cat_municipality_id if municipality_obj.cat_municipality_id else None,
+                "name": municipality_obj.name if municipality_obj else "",
+                "short_name": municipality_obj.short_name if municipality_obj else ""
             },
             "zip_code": {
                 "id": zip_obj.cat_zip_id,
