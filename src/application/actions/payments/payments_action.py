@@ -4019,23 +4019,35 @@ def build_payment_data(context, bank_deposit):
 @register_action("billing-collect.payment-invoice-application-report.get.in")
 def get_payment_invoie_application_report(data, context):
     # 1 comprobacion de que se recibe la info y el evento correctamente
-    logger.debug("Reporte de aplicaciones de pago")
+    logger.debug("Aplicacion de pago: Reporte de aplicaciones de pago")
     payment_id = data.get("payment_id", None)
     if payment_id is None:
         return Err(ErrorCode.INVALID_DATA.value)
     try:
         payment_id = UUID(payment_id)
     except:
-        logger.error("El id de pago no es un uuid valido")
+        logger.error("Aplicacion de pago: El id de pago no es un uuid valido")
         return Err(ErrorCode.INVALID_DATA.value)
-    logger.debug(f"payment_id: {payment_id}")
+    logger.debug(f"Aplicacion de pago: payment_id: {payment_id}")
     # 2 comprobar que se puede consultar la base de datos con el id recibido
     try:
         with SessionManager() as session_manager:
             payment_invoice_repo = RelationshipPaymentInvoiceRepository(session=session_manager.session)
             payment_data, payment_invoice = payment_invoice_repo.get_payment_application_report(payment_id)
             payment_invoice = [deep_type_to_string(r) for r in payment_invoice]
-            result = {"payment": payment_data, "payment_invoice": payment_invoice}
+
+            totals = {
+                "amount_sum": Decimal("0.0"),
+                "iva_sum": Decimal("0.0"),
+                "total_sum": Decimal("0.0"),
+            }
+            for item in payment_invoice:
+                totals["amount_sum"] += Decimal(item.get("amount_related", "0.0"))
+                totals["iva_sum"] += Decimal(item.get("amount_tax", "0.0"))
+                totals["total_sum"] += Decimal(item.get("amount_total", "0.0"))
+
+            result = {"payment": payment_data, "payment_invoice": payment_invoice, "totals": deep_type_to_string(totals)}
     except Exception as ex:
-        logger.error(f"Error de base de datos: {ex}")
+        logger.error(f"Aplicacion de pago: Error de base de datos: {ex}")
+        return Err(f"Error en generacion de reporte de aplicaciones: {ex}")
     return Ok(result)

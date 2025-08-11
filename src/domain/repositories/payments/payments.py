@@ -2767,24 +2767,31 @@ class RelationshipPaymentInvoiceRepository:
             Payment.reference_bankfeed.label("reference"),
             Payment.created_by.label("payment_created_by"),
             Payment.created_at.label("payment_created_at"),
+            Payment.total_amount,
+            CatStatus.name.label("status_name"),
+            CatFormaPagoSat.name.label("cat_formapago_sat_name"),
+            CatMonedaSat.name.label("cat_moneda_sat_name"),
             Customers.name.label("customer_name"),
-            Customers.short_name.label("customer_short_name"),
             ).join(
-            Customers, Customers.customer_id == Payment.customer_id
-        )
+                Customers, Customers.customer_id == Payment.customer_id
+            ).join(
+                CatMonedaSat, CatMonedaSat.cat_moneda_sat_id == Payment.cat_moneda_sat_id
+            ).join(
+                CatFormaPagoSat, CatFormaPagoSat.cat_formapago_sat_id == Payment.cat_formapago_sat_id
+            ).join(
+                ObjectStatus, ObjectStatus.object_status_id == Payment.object_status_id
+            ).join(
+                CatStatus, CatStatus.cat_status_id == ObjectStatus.cat_status_id
+            )
         query = query.where(Payment.payment_id == payment_id);
         payment_data = self.session.exec(query).one_or_none()
         query = select(
-            Invoice.invoice_id,
             Invoice.date_invoice,
             InvoiceFixData.formatted_folio,
-            Invoice.customer_id,
             Customers.name,
             PaymentInvoice.amount_related,
             PaymentInvoice.amount_tax,
             PaymentInvoice.amount_total,
-            PaymentInvoice.financial_expense,
-            Payment.reference_bankfeed.label("reference"),
             PaymentInvoice.created_by.label("payment_applied_by"),
             PaymentInvoice.payment_invoice_relation_date.label("relation_date")
         )
@@ -2799,8 +2806,8 @@ class RelationshipPaymentInvoiceRepository:
         )
 
         query = query.where(PaymentInvoice.payment_id == payment_id)
-        result = self.session.exec(query).all()
-        return payment_data, result
+        payment_invoice = self.session.exec(query).all()
+        return payment_data, payment_invoice
 
 
 class IdentifiedPaymentsRepository:
