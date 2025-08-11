@@ -1,3 +1,9 @@
+## 0.195.41 (2025-08-11)
+
+### Fix
+
+- **CU-86dx9tqg8-PCO-Pagos-@JESS**: Se Corrige el problema con pagos recibidos de SAP
+
 ## 0.195.40 (2025-08-10)
 
 ### Fix
