@@ -1,3 +1,13 @@
+## 0.195.42 (2025-08-11)
+
+### Fix
+
+- varias facturas
+
+### Refactor
+
+- invoice id
+
 ## 0.195.41 (2025-08-11)
 
 ### Fix
