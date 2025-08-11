@@ -2742,6 +2742,8 @@ class RelationshipPaymentInvoiceRepository:
             CatMonedaSat.name.label("cat_moneda_sat_name"),
             CatMonedaSat.short_name.label("cat_moneda_sat_short_name"),
             Customers.name.label("customer_name"),
+            Customers.short_name.label("customer_short_name"),
+            CatBankingInstitution.name.label("bank_short_name"),
             ).join(
                 Customers, Customers.customer_id == Payment.customer_id
             ).join(
