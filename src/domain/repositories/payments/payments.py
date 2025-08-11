@@ -2988,6 +2988,7 @@ class IdentifiedPaymentsRepository:
         base_query = select(IdentifiedPayments).where(
             IdentifiedPayments.payment_amount == payment_amount,
             func.date(IdentifiedPayments.payment_date) == payment_date,
+            IdentifiedPayments.payment_id.is_(None) 
         )
         candidates = session.execute(base_query).scalars().all()
 

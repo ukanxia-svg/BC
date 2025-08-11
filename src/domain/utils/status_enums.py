@@ -311,7 +311,16 @@ class PaymentSupplementStatus(Enum):
         return obj
     
 @unique
+class TemplateContentType(Enum):
+    DINAMICO = "0191a469-8735-7a38-9d90-40a8c12ea388"
+
+    def __new__(cls, id):
+        obj = object.__new__(cls)
+        obj._value_ = id
+        return obj
+
+
+@unique
 class CatInvoiceTypes(Enum):
     OTROS_INGRESOS = ("019051c9-9f7c-799b-af91-a9f966b0e135", "OTROS INGRESOS")
-    
     

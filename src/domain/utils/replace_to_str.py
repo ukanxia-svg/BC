@@ -2,6 +2,7 @@ from datetime import datetime, date, time
 import uuid
 from decimal import Decimal
 from collections.abc import Mapping, Iterable
+from result import Err
 
 
 def replace_to_str(data):
@@ -46,3 +47,12 @@ def transform_result(results):
         for result in results
     ]
     return next(iter(result_list), None)
+
+def is_empty(value):
+    return value in ("", None)
+
+def check_required_fields(data_dict, required_fields):
+    for field in required_fields:
+        if is_empty(data_dict.get(field)):
+            return Err(f"El campo '{field}' está vacío y es requerido")
+    return True

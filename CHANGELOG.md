@@ -1,3 +1,56 @@
+## 0.195.42 (2025-08-11)
+
+### Fix
+
+- varias facturas
+
+### Refactor
+
+- invoice id
+
+## 0.195.41 (2025-08-11)
+
+### Fix
+
+- **CU-86dx9tqg8-PCO-Pagos-@JESS**: Se Corrige el problema con pagos recibidos de SAP
+
+## 0.195.40 (2025-08-10)
+
+### Fix
+
+- **CU-86dxfvke3_PromissoryNotes-Desaplicacion@SAMP**: Ordenamiento de Pagares a desaplicar
+
+## 0.195.39 (2025-08-08)
+
+### Fix
+
+- **Cambio-de-datos-en-alta-de-cliente-estacionamiento**: Cambio de datos en alta de cliente estacionamiento
+
+## 0.195.38 (2025-08-08)
+
+### Fix
+
+- session manager
+- notificaciones
+
+### Refactor
+
+- Nombre
+- notificaciones
+
+## 0.195.37 (2025-08-08)
+
+### Fix
+
+- types and objets in notifications
+- remplace for new notifications structure
+
+## 0.195.36 (2025-08-08)
+
+### Fix
+
+- **Validaciones-datos-estacionamiento-e-inytercambio**: Validaciones datos estacionamiento e inytercambio
+
 ## 0.195.35 (2025-08-08)
 
 ### Fix
