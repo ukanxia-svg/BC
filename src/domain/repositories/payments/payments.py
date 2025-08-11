@@ -2752,7 +2752,7 @@ class RelationshipPaymentInvoiceRepository:
                 ObjectStatus, ObjectStatus.object_status_id == Payment.object_status_id
             ).join(
                 CatStatus, CatStatus.cat_status_id == ObjectStatus.cat_status_id
-            )
+            ).join(CatBankingInstitution, CatBankingInstitution.cat_banking_institution_id == Payment.cat_banking_institution_id)
         query = query.where(Payment.payment_id == payment_id);
         payment_data = self.session.exec(query).one_or_none()
         query = select(
