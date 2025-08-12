@@ -1,7 +1,7 @@
 from application.actions.custom_action import register_action
-from domain.utils.replace_to_str import to_uuid, transform_result
+from domain.utils.replace_to_str import to_uuid, transform_result, check_required_fields, validar_rfc_y_regimen
 from domain.utils.data_sanitization_utils import deep_type_to_string
-from domain.utils.invoice_request_utils import is_positive_numeric
+from domain.utils.invoice_request_utils import is_positive_numeric, is_alpha_string, is_numeric_string, is_valid_process_type, is_valid_postal_code
 from infrastructure.session_manager import SessionManager
 from uuid_extensions import uuid7
 import pendulum
@@ -22,7 +22,6 @@ from domain.repositories.mongo.mongo_manager import MongoManger
 from domain.repositories.catalogs.cat_tax_repository import CatTaxesRepository
 from domain.entities.catalogs.cat_moneda_sat import CatMonedaSat
 from domain.repositories.base_repository import BaseRepository
-from domain.utils.response_message import OkMessage
 from domain.repositories.companies.company import CompanyRepository
 from domain.entities.filter import FilterContract, FilterInvoicesBatch
 from domain.entities.catalogs.cat_payment_invoice import CatPaymentInvoice
@@ -42,6 +41,10 @@ def invoice_request_create(data, context):
         for request in data.get("invoice_request", []):
             for invoice in request.get("invoice", []):
                 customer_info = invoice.get("customer", [{}])[0]
+                detail_info = invoice.get("invoicedetail", [])
+                validate = validate_request_input_data(request, invoice, customer_info, detail_info, invoice_repo, context)
+                if validate is not True:
+                    return validate
 
                 rfc = customer_info.get("rfc", "").upper()
                 zip_code = customer_info.get("zip", "").upper()
@@ -71,6 +74,9 @@ def invoice_request_create(data, context):
                     format_rfc = invoice_repo.get_tax_identification(rfc)
                     if format_rfc is not True:
                         return Err(f"El RFC {rfc} no cumple con el formato requerido")
+                    validate_tax_regime = validar_rfc_y_regimen(rfc, regimen_fiscal)
+                    if validate_tax_regime is not True:
+                        return validate_tax_regime
                     client_new = data_client_new(
                         context, 
                         rfc,
@@ -102,7 +108,7 @@ def invoice_request_create(data, context):
                     invoice_complete = invoice_repo.get_full_invoice_request_data(invoice_data_id)
                     if not invoice_complete:
                         return Err("No se encontraron datos de factura")
-
+                    
                     result = process_invoice_request(
                         invoice_data_id,
                         zip_code,
@@ -253,11 +259,6 @@ def build_regrouped_data_from_db(
             filter_tax = FilterInvoicesBatch(subsidiary_id=Subsidiaries.NACIONAL.value,cat_type_tax_id=Taxes.IEPS.value,tax_number="0")
             withheld_result = cat_tax_repository.get_tax_by_subsidiary(filter_tax)
             withheld_data = transform_result(withheld_result)
-            if detail.unit_price:
-                if not is_positive_numeric(detail.unit_price):
-                    return Err(f"El precio unitario no puede ser cero")
-            else:
-                return Err(f"El precio unitario es requerido")
     
             invoice_detail_data = {
                     "quantity": detail.quantity,
@@ -529,8 +530,8 @@ def data_client_new(
         "customer_name_id": customer_name_id,
         "name": customer_name,
         "street": street,
-        "numoutside": outdoor_number if outdoor_number else "S/N",
-        "numinside": indoor_number,
+        "outdoor_number": outdoor_number if outdoor_number else "S/N",
+        "indoor_number": indoor_number,
         "subsidiary_id": Subsidiaries.NACIONAL.value,
         "cat_zip_id": str(address_data["zip_code"]["id"]),
         "cat_city_id": str(address_data["city"]["id"]),
@@ -592,3 +593,76 @@ def build_data_customer(customer_data, customer_info):
         "subsidiary_id": customer_names["subsidiary_id"],
     }
     return result
+
+def validate_request_input_data(request, invoice, customer_info, detail_info, invoice_repo, context):
+    #Validar campos requeridos
+    required_request_fields = ["subsidiary", "process_type"]
+    result = check_required_fields(request, required_request_fields)
+    if result is not True:
+        return result
+
+    required_invoice_fields = [
+        "currency", "formapago", "ri", "payment_invoice", "invoice_type", "invoice_subcat",
+        "usocfdi", "metodopago", "subtotal", "total", "business_area", "serie"
+    ]
+    result = check_required_fields(invoice, required_invoice_fields)
+    if result is not True:
+        return result
+
+    required_customer_fields = ["rfc", "zip", "customer_name", "regimen_fiscal"]
+    result = check_required_fields(customer_info, required_customer_fields)
+    if result is not True:
+        return result
+
+    required_detail_fields = ["quantity", "unit_price", "producto", "medida", "concept"]
+    if not detail_info:
+        return Err("La lista 'invoicedetail' está vacía y es requerida")
+
+    for index, detail in enumerate(detail_info, start=1):
+        result = check_required_fields(detail, required_detail_fields)
+        if result is not True:
+            return Err(f"Error en invoicedetail #{index}: {result.value}")
+
+    #Validar que request_id no esté repetido
+    request_id = context.get("request_id")
+    if not request_id:
+        return Err("El 'request_id' no está presente en el contexto")
+    if invoice_repo.verify_request_id(request_id):
+        return Err(f"El request_id '{request_id}' ya está registrado en el sistema")
+
+    #Validaciones de tipo de dato
+    # Solo letras
+    only_letters_fields = [
+        ("currency", invoice.get("currency")),
+        ("metodopago", invoice.get("metodopago")),
+        ("payment_invoice", invoice.get("payment_invoice")),
+        ("invoice_type", invoice.get("invoice_type")),
+        ("invoice_subcat", invoice.get("invoice_subcat")),
+        ("customer_name", customer_info.get("customer_name")),
+    ]
+    for field_name, value in only_letters_fields:
+        if not is_alpha_string(value):
+            return Err(f"El campo '{field_name}' debe contener solo letras")
+
+    #Solo números positivos
+    numeric_fields = [
+        ("formapago", invoice.get("formapago")),
+        ("ri", invoice.get("ri")),
+        ("regimen_fiscal", customer_info.get("regimen_fiscal")),
+    ]
+    for field_name, value in numeric_fields:
+        if not is_numeric_string(value):
+            return Err(f"El campo '{field_name}' debe ser un número válido y mayor a 0")
+
+    # Código postal
+    if not is_valid_postal_code(customer_info.get("zip")):
+        return Err("El campo 'zip' debe ser un código postal válido de 5 dígitos")
+
+    # Validación de campos numéricos en invoicedetail
+    for index, detail in enumerate(detail_info, start=1):
+        for field in [("quantity", detail.get("quantity")), ("unit_price", detail.get("unit_price")), ("producto", detail.get("producto"))]:
+            field_name, value = field
+            if not is_positive_numeric(value):
+                return Err(f"El campo '{field_name}' en invoicedetail #{index} debe ser un número válido y mayor a 0")
+
+    return True

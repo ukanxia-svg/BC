@@ -4,6 +4,7 @@ from uuid_extensions import uuid7
 from sqlmodel import update
 import pendulum
 import re
+from result import Err
 from domain.utils.constants import TZ, FormatDate
 from domain.entities.invoice.invoice_request import InvoiceRequestCustomer, InvoiceRequest, InvoiceRequestDetail, InvoiceRequestRelation
 from domain.entities.catalogs.cat_countries import CatCountries
@@ -17,11 +18,7 @@ from domain.entities.catalogs.cat_payment_invoice import CatPaymentInvoice
 from domain.entities.catalogs.cat_invoice_subcategories import CatInvoiceSubTypes
 from domain.entities.catalogs.cat_invoice_operation_class import CatInvoiceOperationClass
 from domain.entities.catalogs.cat_tax_identification import CatTaxIdentification
-from domain.entities.customers.customers import Customers
-from domain.entities.customers.customer_names import CustomerNames
-from infrastructure.session_manager import SessionManager
 import logging
-import time
 
 logger = logging.getLogger(__name__)
 
@@ -34,6 +31,12 @@ class InvoiceRequestRepository:
             select(InvoiceRequestCustomer).where(InvoiceRequestCustomer.customer_id == customer_id)
         ).first()
         return customer_query
+    
+    def verify_request_id(self, request_id):
+        request_query = self.session.exec(
+            select(InvoiceRequest).where(InvoiceRequest.request_id  == request_id)
+        ).first()
+        return request_query
     
     def verify_invoice_id(self, cfdi_id):
         invoice_query = self.session.exec(
@@ -328,14 +331,14 @@ class InvoiceRequestRepository:
             )
         ).first()
         if not payment_inv:
-            raise ValueError(f"No se encontró {payment_invoice} relacionado en el catalogo")
+            return Err(f"No se encontró {payment_invoice} relacionado en el catalogo")
         invoice_type_obj = self.session.exec(
             select(CatInvoicingTypes).where(
                 CatInvoicingTypes.short_name == invoice_type,
             )
         ).first()
         if not invoice_type_obj:
-            raise ValueError(f"No se encontró {invoice_type} relacionado en el catalogo")
+            return Err(f"No se encontró {invoice_type} relacionado en el catalogo")
         invoice_subcat_obj = self.session.exec(
             select(CatInvoiceSubTypes).where(
                 and_(
@@ -345,7 +348,7 @@ class InvoiceRequestRepository:
             )
         ).first()
         if not invoice_subcat_obj:
-            raise ValueError(f"No se encontró {invoice_subcat} relacionado con {invoice_type}")
+            return Err(f"No se encontró {invoice_subcat} relacionado con {invoice_type}")
         if operation_class:
             operation_class_obj = self.session.exec(
                 select(CatInvoiceOperationClass).where(
@@ -356,13 +359,14 @@ class InvoiceRequestRepository:
                 )
             ).first()
             if not operation_class_obj:
-                raise ValueError(f"No se encontró {operation_class} relacionado con {invoice_subcat}")
+                return Err(f"No se encontró {operation_class} relacionado con {invoice_subcat}")
 
         return {
             "cat_payment_invoice_id": payment_inv.cat_payment_invoice_id,
             "cat_invoice_type_id": invoice_type_obj.cat_invoice_type_id,
             "cat_invoice_subcategory_id": invoice_subcat_obj.cat_invoice_subcategory_id,
-            "cat_invoice_operation_class_id": operation_class_obj.cat_invoice_operation_class_id if operation_class else None
+            "cat_invoice_operation_class_id": operation_class_obj.cat_invoice_operation_class_id if operation_class else None,
+            "is_correct": True
         }
     
     def get_tax_identification(self, rfc: str):

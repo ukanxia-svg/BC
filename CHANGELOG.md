@@ -1,3 +1,89 @@
+## 0.196.0 (2025-08-12)
+
+### Feat
+
+- Reporte de aplicaciones de pago
+
+### Fix
+
+- Mover funcion de reporte de pagos a nuevo archivo
+- actualizacion de ds- protobus 5.34.0
+- se agrega short name del cliente
+- Reporte de aplicaciones de pago: se agrega el banco al JSON de respuesta
+- se agrega short_name de moneda
+- cambios en json de repuesta de worker para reporte de aplicaciones
+
+## 0.195.44 (2025-08-12)
+
+### Fix
+
+- **Validaciones-estacionamiento-e-intercambio**: Validaciones estacionamiento e intercambio
+
+## 0.195.43 (2025-08-12)
+
+### Fix
+
+- **CU-86dxfvke3_PromissoryNotes-Desaplicacion@SAMP**: Separacion métodos listados Pagos
+
+## 0.195.42 (2025-08-11)
+
+### Fix
+
+- varias facturas
+
+### Refactor
+
+- invoice id
+
+## 0.195.41 (2025-08-11)
+
+### Fix
+
+- **CU-86dx9tqg8-PCO-Pagos-@JESS**: Se Corrige el problema con pagos recibidos de SAP
+
+## 0.195.40 (2025-08-10)
+
+### Fix
+
+- **CU-86dxfvke3_PromissoryNotes-Desaplicacion@SAMP**: Ordenamiento de Pagares a desaplicar
+
+## 0.195.39 (2025-08-08)
+
+### Fix
+
+- **Cambio-de-datos-en-alta-de-cliente-estacionamiento**: Cambio de datos en alta de cliente estacionamiento
+
+## 0.195.38 (2025-08-08)
+
+### Fix
+
+- session manager
+- notificaciones
+
+### Refactor
+
+- Nombre
+- notificaciones
+
+## 0.195.37 (2025-08-08)
+
+### Fix
+
+- types and objets in notifications
+- remplace for new notifications structure
+
+## 0.195.36 (2025-08-08)
+
+### Fix
+
+- **Validaciones-datos-estacionamiento-e-inytercambio**: Validaciones datos estacionamiento e inytercambio
+
+## 0.195.35 (2025-08-08)
+
+### Fix
+
+- filtar por sucursales activas
+
 ## 0.195.34 (2025-08-08)
 
 ### Refactor
