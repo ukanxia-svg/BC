@@ -9,12 +9,11 @@ from domain.repositories.customer.customers import CustomerRepository
 from domain.entities.payments.bank_deposit import BankDeposit
 from domain.entities.payments.payments import Payment
 from domain.repositories.payments.payments import BankDepositRepository, IdentifiedPaymentsRepository
+from domain.repositories.payments.payment_bank_deposit import PaymentBankDepositRepository
 from domain.repositories.catalogs.cat_tax_repository import CatTaxesRepository
 from infrastructure.session_manager import SessionManager
 
-
 logger = logging.getLogger(__name__)
-
 
 @register_action("accounting.bankfeed-payment.created.out")
 def create_bank_deposit_payment(data, context):
@@ -28,7 +27,14 @@ def create_bank_deposit_payment(data, context):
         cat_tax_id = None
 
         with SessionManager() as session_manager:
-            # repository = BankDepositRepository(session_manager)
+            
+            pb_repo = PaymentBankDepositRepository(session_manager.session)
+            already_assigned_msg = pb_repo.payment_bankdeposit_has_customer(payment.payment_id, bank_deposit.bank_deposit_id)
+
+            if already_assigned_msg:
+                logger.error(f"{already_assigned_msg}")
+                return Err(already_assigned_msg)
+
             identified_payment_repo = IdentifiedPaymentsRepository(session_manager.session)
             customer_repo = CustomerRepository(session_manager)
             cat_tax_repository = CatTaxesRepository(None, session_manager)
@@ -38,6 +44,14 @@ def create_bank_deposit_payment(data, context):
             )
 
             logger.info(f"Existing payments found: {existing_payments}")
+
+            if not existing_payments:
+                msg = (
+                    f"No se encontraron pagos identificados para la referencia SAP "
+                    f"{payment.reference_bankfeed} (monto {payment.total_amount}, fecha {payment.payment_date})."
+                )
+                logger.error(msg)
+                return Err(msg)
             
             if existing_payments:
                 customer_short_names = {p.customer_short_name for p in existing_payments}
@@ -47,7 +61,9 @@ def create_bank_deposit_payment(data, context):
                 if len(customer_short_names) == 1:
                     customer_short_name = customer_short_names.pop()
                     customer_id = customer_repo.exist_customer_by_short_name(customer_short_name)
-                    cat_tax_id = cat_tax_repository.get_cat_tax_id_by_tax_percentage(existing_payments[0].tax_percentage)
+                    cat_tax_id = cat_tax_repository.get_cat_tax_id_by_tax_percentage(
+                        existing_payments[0].tax_percentage
+                    )
 
                     user_email = context.get("email")
                     
@@ -75,21 +91,13 @@ def create_bank_deposit_payment(data, context):
             if not payment.balance or Decimal(str(payment.balance).strip() or '0') == 0:
                 payment.balance = round(Decimal(payment.total_amount), 2)
 
-            logger.error(f"Creating bank deposit with data: {bank_deposit.model_dump(mode='json')}")
-            logger.error(f"Creating payment with data: {payment.model_dump(mode='json')}")
-
-            # logger.info(f"bank_deposit: {bank_deposit}")
-            # repository.deposit_add(bank_deposit)
-
-            # logger.info(f"payment: {payment}")
-            # repository.deposit_add(payment)
+            logger.debug(f"Creating bank deposit with data: {bank_deposit.model_dump(mode='json')}")
+            logger.debug(f"Creating payment with data: {payment.model_dump(mode='json')}")
 
             partial_payment_data = {}
             
             if customer_id:
-
                 bank_deposit_dict = filter_bank_deposit_fields(bank_deposit.model_dump(mode="json"))
-
                 partial_payment_data = {
                     "payment": [
                         {

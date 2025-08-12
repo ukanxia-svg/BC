@@ -747,8 +747,9 @@ class  InvoiceRepository(BaseRepository):
                 func.string_agg(Contract.short_name, ", ").label(
                     "contracts"
                 ),  # Concatenar contratos separados por coma
-                CustomerNames.name,
+                #CustomerNames.name,
                 InvoiceFixData.short_name,
+                InvoiceFixData.name.label("customer_name"),
                 InvoiceFixData.customer_id,
                 InvoiceFixData.rfc,
                 InvoiceFixData.cp,
@@ -840,10 +841,10 @@ class  InvoiceRepository(BaseRepository):
             )
             .join(CatStatus, ObjectStatus.cat_status_id == CatStatus.cat_status_id)
             .join(Customers, InvoiceFixData.customer_id == Customers.customer_id)
-            .join(
-                CustomerNames,
-                InvoiceFixData.customer_name_id == CustomerNames.customer_name_id,
-            )
+            #.join(
+            #    CustomerNames,
+            #    InvoiceFixData.customer_name_id == CustomerNames.customer_name_id,
+            #)
             .join(
                 ContractsInvoice,
                 ContractsInvoice.invoice_id == Invoices.invoice_id,
@@ -904,7 +905,8 @@ class  InvoiceRepository(BaseRepository):
             .group_by(
                 Invoices.invoice_id,
                 InvoiceFixData.invoice_fixed_data_id,
-                CustomerNames.name,
+                #CustomerNames.name,
+                InvoiceFixData.name,
                 Customers.customer_id,
                 CatStatus.name,
                 CatMonedaSat.name,

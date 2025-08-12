@@ -2,9 +2,6 @@ DOMAIN_EVENTS = {
     "billing-collect.invoice.create.in": [
         {"event": "billing-collect.invoice.created.out", "data": ""},"billing-collect.invoice.created"
     ],
-    "negotiation.customers.created":[
-        {"event": "billing-collect.invoice-request.update.in", "data": ""},
-    ],
     "billing-collect.credit-note.create.in": [
         {"event": "billing-collect.credit-note.created.out", "data": ""},"billing-collect.credit-note.created"
     ],
@@ -98,8 +95,8 @@ DOMAIN_EVENTS = {
         {"event": "billing-collect.payment.created.out", "data": []}
     ],
     "billing-collect.bank-deposit.update.in": [
-        {"event": "billing-collect.new-transfer.created.out", "data": []},
-        {"event": "billing-collect.bank-deposit.update.out", "data": []},
+        {"event": "billing-collect.new-transfer-national.created", "data": None},
+        {"event": "billing-collect.new-transfer-local.created", "data": None}
     ],
     "billing-collect.debug-payment.update.in": [
         {"event": "billing-collect.bank-deposit.update.out", "data": []}
@@ -116,4 +113,7 @@ DOMAIN_EVENTS = {
     "billing-collect.send-payment-supplement-from-pue-invoice.create.in": [
         {"event": "billing-collect.create-payment-supplement.created.out", "data": []}
     ],
+    "negotiation.integration-request.response.out":[
+        {"event": "billing-collect.invoice.created.out", "data": ""}
+    ]
 }

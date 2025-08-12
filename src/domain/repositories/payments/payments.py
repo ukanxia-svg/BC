@@ -212,6 +212,18 @@ class BankDepositRepository:
 
             object_payment = aliased(ObjectStatus, name="object_payment")
             cat_payment = aliased(CatStatus, name="cat_payment")
+
+            payment_status_subq = (
+                select(
+                    Payment.bank_deposit_id,
+                    func.string_agg(func.distinct(cat_payment.name), ',').label("all_payment_statuses")
+                )
+                .join(object_payment, object_payment.object_status_id == Payment.object_status_id)
+                .join(cat_payment, cat_payment.cat_status_id == object_payment.cat_status_id)
+                .group_by(Payment.bank_deposit_id)
+                .subquery()
+            )
+            
             query_origin = (
                 select(
                     BankDeposit.bank_deposit_id.label("id"),
@@ -246,7 +258,7 @@ class BankDepositRepository:
                     Subsidiaries.name.label("sucursal"),
                     Subsidiaries.subsidiary_id,
                     CatStatus.name.label("bank_deposit_status"),
-                    cat_payment.name.label("payment_status"),
+                    payment_status_subq.c.all_payment_statuses.label("payment_status"),
                 )
                 .join(Company, BankDeposit.company_id == Company.company_id)
                 .join(
@@ -267,10 +279,9 @@ class BankDepositRepository:
                     BankDeposit.object_status_id == ObjectStatus.object_status_id,
                 )
                 .join(CatStatus, ObjectStatus.cat_status_id == CatStatus.cat_status_id)
-                .join(Payment, Payment.bank_deposit_id == BankDeposit.bank_deposit_id, isouter=True)
-                .join(object_payment, object_payment.object_status_id == Payment.object_status_id, isouter=True)
-                .join(cat_payment, cat_payment.cat_status_id == object_payment.cat_status_id, isouter=True)
+                .outerjoin(payment_status_subq, payment_status_subq.c.bank_deposit_id == BankDeposit.bank_deposit_id)
                 .order_by(BankDeposit.bank_deposit_date.desc(), BankDeposit.reference_bankfeed.asc())
+                .distinct()
             )
 
             query = query_origin.where(and_(BankDeposit.object_status_id.in_(object_status_ids), BankDeposit.bank_deposit_id_origin.is_(None)))
@@ -524,19 +535,10 @@ class BankDepositRepository:
 
     def get_list_subsidiaries_names(self, args, kwargs) -> List[str]:
         try:
-            # query = (
-            #     select(
-            #         Subsidiaries.name.label("subsidiary_name"),
-            #         Subsidiaries.subsidiary_id,
-            #         SubsidiaryCompanies.society
-            #     ).join(
-            #         SubsidiaryCompanies, Subsidiaries.subsidiary_id == SubsidiaryCompanies.subsidiary_id
-            #     ).order_by(Subsidiaries.name.asc())
-            # )
             query = select(
                 Subsidiaries.name.label("subsidiary_name"),
                 Subsidiaries.subsidiary_id,
-            ).order_by(Subsidiaries.name.asc())
+            ).where(Subsidiaries.object_status_id == Generico.ACTIVO.value).order_by(Subsidiaries.name.asc())
             allSubsidiaries = self.session_manager.session.exec(query).all()
             return allSubsidiaries
         except Exception as e:
@@ -549,9 +551,6 @@ class BankDepositRepository:
             asociado_otra_estacion = PagosCopan.ASOCIADO_EN_OTRA_ESTACION.value
 
             payment_data = []
-            bankDepositOut = []
-            paymentOut = []
-
             bank_deposit_origin_id = payments_to_update[0].get("id")
 
             foundBankDeposit = (
@@ -568,12 +567,6 @@ class BankDepositRepository:
                     "object_status_id",
                     transferido,
                 )
-                bankDepositOut.append(
-                    {
-                        "bank_deposit_id": bank_deposit_origin_id,
-                        "object_status_id": transferido,
-                    }
-                )
                 foundPayment = (
                     self.session_manager.session.query(Payment)
                     .filter(Payment.bank_deposit_id == foundBankDeposit.bank_deposit_id)
@@ -586,12 +579,6 @@ class BankDepositRepository:
                         foundPayment,
                         "object_status_id",
                         asociado_otra_estacion,
-                    )
-                    paymentOut.append(
-                        {
-                            "payment_id": foundPayment.payment_id,
-                            "object_status_id": asociado_otra_estacion,
-                        }
                     )
             else:
                 return {"error": f"Paymment with {bank_deposit_origin_id} not found"}
@@ -676,7 +663,7 @@ class BankDepositRepository:
 
             logger.info("Bank_deposit updated correctly and set array payment")
 
-            return payment_data, {"bank_deposit": bankDepositOut}
+            return payment_data
         except Exception as e:
             self.logger.error(f"\nError at update_payments: {str(e)}\n")
             return {"error": str(e)}
@@ -1350,12 +1337,8 @@ class PaymentRepository:
             select(
                 Payment.payment_id,
                 Payment.customer_id,
-                func.coalesce(CustomersIntegration.name, Customers.name).label(
-                    "customer_name"
-                ),
-                func.coalesce(
-                    CustomersIntegration.short_name, Customers.short_name
-                ).label("short_name"),
+                Customers.name.label("customer_name"),
+                Customers.short_name.label("short_name"),
                 Payment.subsidiary_id,
                 Subsidiaries.name.label("subsidiary_name"),
                 Payment.company_id,
@@ -1380,6 +1363,7 @@ class PaymentRepository:
                 Payment.customers_reference_key,
                 Payment.reference_bankfeed,
                 Payment.object_status_id,
+                PaymentInvoice.payment_invoice_relation_date,
                 CatStatus.name.label("object_status_name"),
                 Payment.cat_concept_payment_id,
                 ConceptPayment.description.label("concept_payment_description"),
@@ -1387,12 +1371,6 @@ class PaymentRepository:
             .distinct()
             .join(PaymentInvoice, PaymentInvoice.payment_id == Payment.payment_id)
             .join(Customers, Customers.customer_id == Payment.customer_id)
-            .join(
-                CustomersIntegration,
-                CustomersIntegration.customer_integration_id
-                == Payment.customer_integration_id,
-                isouter=True,
-            )
             .join(Subsidiaries, Subsidiaries.subsidiary_id == Payment.subsidiary_id)
             .join(Company, Company.company_id == Payment.company_id)
             .join(CatTaxes, CatTaxes.cat_tax_id == Payment.cat_tax_id)
@@ -1452,18 +1430,9 @@ class PaymentRepository:
             _, end = formattedStartEndDate(None, filters_payment.date_end)
             query = query.where(PaymentInvoice.payment_invoice_relation_date <= end)
 
-        if filters_payment.customer_integration_ids != []:
-            query = query.where(
-                Payment.customer_integration_id.in_(
-                    filters_payment.customer_integration_ids
-                )
-            )
 
         if filters_payment.customers_ids != []:
-            query = query.where(
-                and_(Payment.customer_id.in_(filters_payment.customers_ids)),
-                Payment.customer_integration_id.is_(None),
-            )
+            query = query.where(Payment.customer_id.in_(filters_payment.customers_ids))
 
         if (
             filters_payment.folio_interface_init
@@ -3019,6 +2988,7 @@ class IdentifiedPaymentsRepository:
         base_query = select(IdentifiedPayments).where(
             IdentifiedPayments.payment_amount == payment_amount,
             func.date(IdentifiedPayments.payment_date) == payment_date,
+            IdentifiedPayments.payment_id.is_(None) 
         )
         candidates = session.execute(base_query).scalars().all()
 
