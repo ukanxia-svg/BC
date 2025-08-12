@@ -1,5 +1,5 @@
 from application.actions.custom_action import register_action
-from domain.utils.replace_to_str import to_uuid, transform_result, check_required_fields
+from domain.utils.replace_to_str import to_uuid, transform_result, check_required_fields, validar_rfc_y_regimen
 from domain.utils.data_sanitization_utils import deep_type_to_string
 from domain.utils.invoice_request_utils import is_positive_numeric, is_alpha_string, is_numeric_string, is_valid_process_type, is_valid_postal_code
 from infrastructure.session_manager import SessionManager
@@ -74,6 +74,9 @@ def invoice_request_create(data, context):
                     format_rfc = invoice_repo.get_tax_identification(rfc)
                     if format_rfc is not True:
                         return Err(f"El RFC {rfc} no cumple con el formato requerido")
+                    validate_tax_regime = validar_rfc_y_regimen(rfc, regimen_fiscal)
+                    if validate_tax_regime is not True:
+                        return validate_tax_regime
                     client_new = data_client_new(
                         context, 
                         rfc,
@@ -105,7 +108,7 @@ def invoice_request_create(data, context):
                     invoice_complete = invoice_repo.get_full_invoice_request_data(invoice_data_id)
                     if not invoice_complete:
                         return Err("No se encontraron datos de factura")
-
+                    
                     result = process_invoice_request(
                         invoice_data_id,
                         zip_code,
@@ -256,11 +259,6 @@ def build_regrouped_data_from_db(
             filter_tax = FilterInvoicesBatch(subsidiary_id=Subsidiaries.NACIONAL.value,cat_type_tax_id=Taxes.IEPS.value,tax_number="0")
             withheld_result = cat_tax_repository.get_tax_by_subsidiary(filter_tax)
             withheld_data = transform_result(withheld_result)
-            if detail.unit_price:
-                if not is_positive_numeric(detail.unit_price):
-                    return Err(f"El precio unitario no puede ser cero")
-            else:
-                return Err(f"El precio unitario es requerido")
     
             invoice_detail_data = {
                     "quantity": detail.quantity,
@@ -640,8 +638,6 @@ def validate_request_input_data(request, invoice, customer_info, detail_info, in
         ("payment_invoice", invoice.get("payment_invoice")),
         ("invoice_type", invoice.get("invoice_type")),
         ("invoice_subcat", invoice.get("invoice_subcat")),
-        ("business_area", invoice.get("business_area")),
-        ("serie", invoice.get("serie")),
         ("customer_name", customer_info.get("customer_name")),
     ]
     for field_name, value in only_letters_fields:
