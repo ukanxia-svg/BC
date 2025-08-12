@@ -261,5 +261,30 @@ class CatMetodoPagoSatIds(Enum):
         obj._value_ = id
         obj.descripcion = descripcion
         return obj
+    
+REGIMENES_PERSONA_MORAL = {
+    "601": "General de Ley Personas Morales",
+    "603": "Personas Morales con Fines no Lucrativos",
+    "607": "Régimen de Enajenación o Adquisición de Bienes",
+    "610": "Residentes en el Extranjero sin Establecimiento Permanente en México",
+    "620": "Sociedades Cooperativas de Producción que optan por diferir sus ingresos",
+    "622": "Actividades Agrícolas, Ganaderas, Silvícolas y Pesqueras (Personas Morales)",
+    "623": "Opcional para Grupos de Sociedades",
+    "624": "Coordinados",
+}
+
+REGIMENES_PERSONA_FISICA = {
+    "605": "Sueldos y Salarios e Ingresos Asimilados a Salarios",
+    "606": "Arrendamiento",
+    "607": "Régimen de Enajenación o Adquisición de Bienes",
+    "608": "Demás ingresos",
+    "611": "Ingresos por Dividendos (Socios y Accionistas)",
+    "612": "Personas Físicas con Actividades Empresariales y Profesionales",
+    "614": "Ingresos por intereses",
+    "615": "Régimen de los ingresos por obtención de premios",
+    "616": "Sin obligaciones fiscales (público en general)",
+    "621": "Incorporación Fiscal",
+    "622": "Actividades Agrícolas, Ganaderas, Silvícolas y Pesqueras (Personas Físicas)",
+}
 
 APPLICATION_PAYMENT_OUT = "billing-collect.relationship-payment-invoice.created.out"
