@@ -1,3 +1,9 @@
+## 0.195.44 (2025-08-12)
+
+### Fix
+
+- **Validaciones-estacionamiento-e-intercambio**: Validaciones estacionamiento e intercambio
+
 ## 0.195.43 (2025-08-12)
 
 ### Fix
