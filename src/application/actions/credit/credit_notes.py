@@ -1,5 +1,6 @@
 import logging
 from result import Ok, Err
+from domain.entities.invoice.other_income import OtherIncomeInvoice
 from sqlmodel import select
 from decimal import ROUND_HALF_UP, Decimal
 from application.events_manager import DOMAIN_EVENTS
@@ -209,9 +210,14 @@ def create_credit_note(data, context):
                                     invoice_id = invoice_data.get("invoice_id")
                                     selected_invoice = session_manager.session.get(Invoices, invoice_id)
                                     credit_notes_invoice = credit_note_invoice_repository.invoice_be_paid_only_with_credit_notes(invoice_id)
-                                    stmt = select(FlatFeeInvoices).where(FlatFeeInvoices.invoice_id == invoice_id)
-                                    flat_fee_invoice_relation = session_manager.session.exec(stmt).first()
+
+                                    ffir = select(FlatFeeInvoices).where(FlatFeeInvoices.invoice_id == invoice_id)
+                                    flat_fee_invoice_relation = session_manager.session.exec(ffir).first()
                                     flat_fee_data = session_manager.session.get(FlatFees, flat_fee_invoice_relation.flat_fee_id)
+
+                                    oii = select(OtherIncomeInvoice).where(OtherIncomeInvoice.invoice_id == invoice_id)
+                                    other_income_invoice_relation = session_manager.session.exec(oii).first()
+
                                     invoiceRepository = InvoiceRepository(Invoices, session_manager.session)
                                     invoice_type = invoiceRepository.get_invoice_types(invoice_id)
                                     type_invoice = invoice_type[0] if invoice_type else None
@@ -244,6 +250,7 @@ def create_credit_note(data, context):
                                                 session_manager.session.add(flat_fee_data)
                                             
                                             if type_invoice == CatInvoiceTypes.OTROS_INGRESOS.value:
+                                                other_income_invoice_relation.object_status_id = Generico.INACTIVO.value
                                                 logger.info(type_invoice, '<<< AFECTACION DE INGRESOS >>>')
                                                 
                                         elif balance == subtotal_related:
@@ -255,6 +262,7 @@ def create_credit_note(data, context):
                                                 session_manager.session.add(flat_fee_data)
                                             
                                             if type_invoice == CatInvoiceTypes.OTROS_INGRESOS.value:
+                                                other_income_invoice_relation.object_status_id = Generico.INACTIVO.value
                                                 logger.info(type_invoice, '<<< AFECTACION DE INGRESOS >>>')
                                                 
                                         elif balance == total_related:
