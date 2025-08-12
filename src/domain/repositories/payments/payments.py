@@ -204,22 +204,33 @@ class BankDepositRepository:
         try:
 
             showTrasfers = bool(filters.object_status_ids)
+            creado_status = PagosCopan.CREADO.value
 
             if showTrasfers:
                 object_status_ids = filters.object_status_ids
             else:
-                object_status_ids = [PagosCopan.CREADO.value]
+                object_status_ids = [creado_status]
 
             object_payment = aliased(ObjectStatus, name="object_payment")
             cat_payment = aliased(CatStatus, name="cat_payment")
 
-            payment_status_subq = (
+            payment_status_stmt = (
                 select(
                     Payment.bank_deposit_id,
-                    func.string_agg(func.distinct(cat_payment.name), ',').label("all_payment_statuses")
+                    func.string_agg(func.distinct(cat_payment.name), ',').label("all_payment_statuses"),
                 )
+                .select_from(Payment)
                 .join(object_payment, object_payment.object_status_id == Payment.object_status_id)
                 .join(cat_payment, cat_payment.cat_status_id == object_payment.cat_status_id)
+            )
+            
+            if not showTrasfers:
+                payment_status_stmt = payment_status_stmt.where(
+                    Payment.object_status_id == creado_status
+                )
+            
+            payment_status_subq = (
+                payment_status_stmt
                 .group_by(Payment.bank_deposit_id)
                 .subquery()
             )
@@ -279,9 +290,16 @@ class BankDepositRepository:
                     BankDeposit.object_status_id == ObjectStatus.object_status_id,
                 )
                 .join(CatStatus, ObjectStatus.cat_status_id == CatStatus.cat_status_id)
-                .outerjoin(payment_status_subq, payment_status_subq.c.bank_deposit_id == BankDeposit.bank_deposit_id)
-                .order_by(BankDeposit.bank_deposit_date.desc(), BankDeposit.reference_bankfeed.asc())
-                .distinct()
+            )
+
+            if showTrasfers:
+                query_origin = query_origin.outerjoin(payment_status_subq, payment_status_subq.c.bank_deposit_id == BankDeposit.bank_deposit_id)
+            else:
+                query_origin = query_origin.join(payment_status_subq, payment_status_subq.c.bank_deposit_id == BankDeposit.bank_deposit_id)
+
+            query_origin = (query_origin.order_by(BankDeposit.bank_deposit_date.desc(),
+                BankDeposit.reference_bankfeed.asc())
+                .distinct(BankDeposit.bank_deposit_id)
             )
 
             query = query_origin.where(and_(BankDeposit.object_status_id.in_(object_status_ids), BankDeposit.bank_deposit_id_origin.is_(None)))
@@ -1072,29 +1090,40 @@ class BankDepositRepository:
                 if payment_id is None:
                     return {"error": "The payment id is missing"}
 
-                found_payment = (
+                found_bank_deposit = (
                     self.session_manager.session.query(BankDeposit)
                     .filter(BankDeposit.bank_deposit_id == payment_id)
                     .first()
                 )
 
-                if found_payment is None:
+                if found_bank_deposit is None:
                     return {"error": f"BankDeposit not found with id: {payment_id}"}
 
                 DEPURADO_object_status_id, *_ = self.get_object_status_ids()
 
-                debugged_payment_object_status_id = DEPURADO_object_status_id
-
-                found_payment.object_status_id = debugged_payment_object_status_id
-                found_payment.updated_by = kwargs.get("email", "")
-                found_payment.updated_at = pendulum.now(TZ)
+                found_bank_deposit.object_status_id = DEPURADO_object_status_id
+                found_bank_deposit.updated_by = kwargs.get("email", "")
+                found_bank_deposit.updated_at = pendulum.now(TZ)
                 bankDepositOut.append(
                     {
                         "bank_deposit_id": payment_id,
                         "object_status_id": DEPURADO_object_status_id,
                     }
                 )
-                self.session_manager.session.add(found_payment)
+                self.session_manager.session.add(found_bank_deposit)
+
+                found_payment = (
+                    self.session_manager.session.query(Payment)
+                    .filter(Payment.bank_deposit_id == payment_id)
+                    .first()
+                )
+
+                if found_payment:
+                    found_payment.object_status_id = DEPURADO_object_status_id
+                    found_payment.updated_by = kwargs.get("email", "")
+                    found_payment.updated_at = pendulum.now(TZ)
+
+                    self.session_manager.session.add(found_payment)
 
             return {"bank_deposit": bankDepositOut}
 
