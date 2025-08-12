@@ -204,7 +204,6 @@ def build_invoice_fixed_data(customer, invoice_id, usocfdi):
     return result[0]
 
 def build_invoice_classification(inv, invoice_repo, req):
-    
     result = []   
     classification = inv.get("clasification", [{}])[0]
 
@@ -215,6 +214,8 @@ def build_invoice_classification(inv, invoice_repo, req):
             inv["invoice_subcat"],
             inv["operation_class"]
         )
+        if not classification_data["is_correct"] is True:
+            return classification_data
 
         result.append({
             "invoice_classification_id": str(uuid7()),

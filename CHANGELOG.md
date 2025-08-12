@@ -1,3 +1,15 @@
+## 0.195.44 (2025-08-12)
+
+### Fix
+
+- **Validaciones-estacionamiento-e-intercambio**: Validaciones estacionamiento e intercambio
+
+## 0.195.43 (2025-08-12)
+
+### Fix
+
+- **CU-86dxfvke3_PromissoryNotes-Desaplicacion@SAMP**: Separacion métodos listados Pagos
+
 ## 0.195.42 (2025-08-11)
 
 ### Fix
