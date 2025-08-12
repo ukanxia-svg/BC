@@ -1,3 +1,9 @@
+## 0.196.1 (2025-08-12)
+
+### Fix
+
+- **Cambio-en-validaciones-estacionamientos-y-sender_address_id**: Cambio en validaciones estacionamientos y sender_address_id
+
 ## 0.196.0 (2025-08-12)
 
 ### Feat
