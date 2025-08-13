@@ -1,6 +1,6 @@
 import logging
 from result import Ok, Err
-from domain.entities.invoice.other_income import OtherIncomeInvoice
+from domain.entities.invoice.other_income import OtherIncomeInvoice, OtherIncomesDetails
 from sqlmodel import select
 from decimal import ROUND_HALF_UP, Decimal
 from application.events_manager import DOMAIN_EVENTS
@@ -217,6 +217,7 @@ def create_credit_note(data, context):
 
                                     oii = select(OtherIncomeInvoice).where(OtherIncomeInvoice.invoice_id == invoice_id)
                                     other_income_invoice_relation = session_manager.session.exec(oii).first()
+                                    other_incomes_details_data = session_manager.session.get(OtherIncomesDetails, other_income_invoice_relation.other_income_detail_id)
 
                                     invoiceRepository = InvoiceRepository(Invoices, session_manager.session)
                                     invoice_type = invoiceRepository.get_invoice_types(invoice_id)
@@ -251,7 +252,9 @@ def create_credit_note(data, context):
                                             
                                             if type_invoice == CatInvoiceTypes.OTROS_INGRESOS.value:
                                                 other_income_invoice_relation.object_status_id = Generico.INACTIVO.value
-                                                logger.info(type_invoice, '<<< AFECTACION DE INGRESOS >>>')
+                                                other_incomes_details_data.is_invoiced = False
+                                                session_manager.session.add(other_income_invoice_relation)
+                                                session_manager.session.add(other_incomes_details_data)
                                                 
                                         elif balance == subtotal_related:
                                             selected_invoice.object_status_id = Facturas.PAGADA.value
@@ -263,7 +266,9 @@ def create_credit_note(data, context):
                                             
                                             if type_invoice == CatInvoiceTypes.OTROS_INGRESOS.value:
                                                 other_income_invoice_relation.object_status_id = Generico.INACTIVO.value
-                                                logger.info(type_invoice, '<<< AFECTACION DE INGRESOS >>>')
+                                                other_incomes_details_data.is_invoiced = False
+                                                session_manager.session.add(other_income_invoice_relation)
+                                                session_manager.session.add(other_incomes_details_data)
                                                 
                                         elif balance == total_related:
                                             selected_invoice.object_status_id = Facturas.PENDIENTE_DE_PAGO.value

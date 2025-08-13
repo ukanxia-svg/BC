@@ -21,7 +21,7 @@ class Orders(ModelBase, table=True):
     object_status_id: Optional[uuid.UUID] = Field(default=None)
 
 
-class OtherIncomesDetails(ModelBase, table=True):
+class OrderDetails(ModelBase, table=True):
     __tablename__ = "order_details"
     __table_args__ = { "schema": SCHEMA_BILLING, "extend_existing": True}
     __primary_key_name__ = "order_detail_id"
