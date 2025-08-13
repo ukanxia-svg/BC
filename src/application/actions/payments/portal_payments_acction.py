@@ -8,7 +8,6 @@ from zoneinfo import ZoneInfo
 import pendulum
 from result import Err, Ok
 from uuid_extensions import uuid7
-from application.actions.payments.payments_action import fill_domain_bank_deposit
 from domain.entities.payments.payments import Payment
 from domain.utils.constants import TZ
 from domain.utils.status_enums import Pagos, PagosCopan
@@ -813,7 +812,9 @@ def build_payment_data(context, bank_deposit):
                     bank_deposit_result = bank_deposit_repository.get_payment_id(
                         data_bank_deposit.bank_deposit_id
                     )
-                    bank_deposit_result = fill_domain_bank_deposit(bank_deposit_result)
+                    bank_deposit_result = filter_bank_deposit_fields(
+                        bank_deposit_result.model_dump(mode="json")
+                    )
 
                     payments.append(payment_result)
                     bank_deposit_out = bank_deposit_result
