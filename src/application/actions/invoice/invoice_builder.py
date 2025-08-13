@@ -55,7 +55,7 @@ def build_invoice_json(data):
             return {"data": result}
     except Exception as e:
         logger.error(e, exc_info=True, stack_info=True)
-        return Err(e)
+        raise Err(e)
     
 def build_invoice_summary(req, inv, repository, catalog_repo, usocfdi_repo, invoice_repo, cat_tax_repository):
     result = []
@@ -143,7 +143,7 @@ def build_invoice_summary(req, inv, repository, catalog_repo, usocfdi_repo, invo
                 invoice_data["related_cfdis"] = invoice_related_cfdis
             else:
                 errors[f"Error en el armado de Related_cfdis: {invoice_related_cfdis}"]
-                return ValueError(errors)
+                raise ValueError(errors)
         else:
             invoice_data["related_cfdis"] = []
         if general_public:
@@ -152,22 +152,22 @@ def build_invoice_summary(req, inv, repository, catalog_repo, usocfdi_repo, invo
                 invoice_data["general_public"] = invoice_geneal_public
             else:
                 errors[f"Error en el armado de Genaral_public: {invoice_geneal_public}"]
-                return ValueError(errors)
+                raise ValueError(errors)
         if contracts:
             invoice_contract = build_invoice_contracts(contracts)
             if invoice_contract:
                 invoice_data["contracts"] = invoice_contract
             else:
                 errors[f"Error en el armado de Contracts: {invoice_contract}"]
-                return ValueError(errors)
+                raise ValueError(errors)
         result.append(invoice_data)
     except Exception as row_exception:
         errors.append({
             "message": f"Excepción inesperada: {str(row_exception)}"
         })
         return errors
-    if not result:
-        return ValueError(f"Faltan datos en 'invoice_summary': {errors}")
+    if not result:  
+        raise ValueError(f"Faltan datos en 'invoice_summary': {errors}")
     return result
 
 def build_invoice_fixed_data(customer, invoice_id, usocfdi):

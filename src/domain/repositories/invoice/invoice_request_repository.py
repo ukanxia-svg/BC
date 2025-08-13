@@ -215,7 +215,7 @@ class InvoiceRequestRepository:
             rfc=customer.get("rfc",""),
             short_name=customer.get("short_name",""),
             name=customer.get("customer_name",""),
-            zip=customer.get("zip_code") if customer.get("zip_code") else customer.get("zip",""),
+            zip=customer.get("zip_code",""),
             street=customer.get("street",""),
             indoor_number=customer.get("indoor_number",""),
             outdoor_number=customer.get("outdoor_number","S/N"),
@@ -309,9 +309,9 @@ class InvoiceRequestRepository:
                 "short_name": city_obj.short_name
             },
             "municipality": {
-                "id": municipality_obj.cat_municipality_id if municipality_obj.cat_municipality_id else None,
-                "name": municipality_obj.name if municipality_obj else "",
-                "short_name": municipality_obj.short_name if municipality_obj else ""
+                "id": municipality_obj.cat_municipality_id,
+                "name": municipality_obj.name,
+                "short_name": municipality_obj.short_name
             },
             "zip_code": {
                 "id": zip_obj.cat_zip_id,
