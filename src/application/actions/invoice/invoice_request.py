@@ -178,7 +178,7 @@ def process_invoice_request(invoice_data_id, zip_code, context, invoice_complete
             mongo_repo.save_json_into_mongo(data_type="json", data=enriched_invoice["data"])
     except Exception as e:
         logger.error(f"[FLUJO] Error al procesar la solicitud de factura: {str(e)}")
-        return Err(f"Error {str(e)}")
+        return Err(f"{str(e)}")
     return Ok("Factura procesada correctamente")
 
 #Funcion que se encarga de reagrupar los datos de la BD para que lo pueda interpretar la build
@@ -212,10 +212,10 @@ def build_regrouped_data_from_db(
         
         filter_company = FilterInvoicesBatch(short_name=invoice.business_area, cat_series=invoice.serie ,ri=invoice.ri)
         company_data = company_repository.get_company_by_invoice_batch(filter_company)
+        logger.info(f"company_data: {company_data}")
         if not company_data:
-            logger.info(f"company_data: {company_data}")
             return Err(f"Error en compañia business_area, serie o ri: no son validos {company_data}")
-        
+  
         moneda_data = repository.find_by_short_name(CatMonedaSat, invoice.currency)
         if not moneda_data:
             return Err(f"Error en tipo de ingreso: {invoice.currency} no es un dato valido")
@@ -603,11 +603,17 @@ def validate_request_input_data(request, invoice, customer_info, detail_info, in
 
     required_invoice_fields = [
         "currency", "formapago", "ri", "payment_invoice", "invoice_type", "invoice_subcat",
-        "usocfdi", "metodopago", "subtotal", "total", "business_area", "serie"
+        "usocfdi", "metodopago", "subtotal", "total", "business_area", "serie", "exchange_rate", "requesting_user"
     ]
     result = check_required_fields(invoice, required_invoice_fields)
     if result is not True:
         return result
+    
+    if not invoice.get("contract"):
+        required_cost_center = ["cost_center"]
+        result = check_required_fields(invoice, required_cost_center)
+        if result is not True:
+            return result
 
     required_customer_fields = ["rfc", "zip", "customer_name", "regimen_fiscal"]
     result = check_required_fields(customer_info, required_customer_fields)
@@ -649,6 +655,8 @@ def validate_request_input_data(request, invoice, customer_info, detail_info, in
         ("formapago", invoice.get("formapago")),
         ("ri", invoice.get("ri")),
         ("regimen_fiscal", customer_info.get("regimen_fiscal")),
+        ("exchange_rate", invoice.get("exchange_rate")),
+        ("iva_tax_number", invoice.get("iva_tax_number"))
     ]
     for field_name, value in numeric_fields:
         if not is_numeric_string(value):

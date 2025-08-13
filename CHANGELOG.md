@@ -1,3 +1,39 @@
+## 0.196.6 (2025-08-13)
+
+### Fix
+
+- **Respaldo-de-cambios-estacionamiento**: Respaldo de cambios estacionamiento
+
+## 0.196.5 (2025-08-13)
+
+### Fix
+
+- **prueba-merge**: prueba merge
+
+## 0.196.4 (2025-08-13)
+
+### Fix
+
+- **cambio-comentario**: cambio comentarios
+
+## 0.196.3 (2025-08-13)
+
+### Fix
+
+- **salto-de-linea**: salto de lina
+
+## 0.196.2 (2025-08-13)
+
+### Fix
+
+- **se-quita-salto**: se quita salto
+
+## 0.196.1 (2025-08-12)
+
+### Fix
+
+- **Cambio-en-validaciones-estacionamientos-y-sender_address_id**: Cambio en validaciones estacionamientos y sender_address_id
+
 ## 0.196.0 (2025-08-12)
 
 ### Feat
@@ -215,49 +251,6 @@
 ### Fix
 
 - **ajuste-zip-code**: zip code ajuste
-
-## 0.195.13 (2025-08-05)
-
-### Fix
-
-- **CU-86dx9tqg8-PCO-Pagos-@JESS**: Se corrige problema con el envio de notificaciones en la parte de apliacion de pagos
-
-## 0.195.12 (2025-08-04)
-
-### Fix
-
-- **Resolucion-error-cat_municipy_id-nulo**: Resolucion error cat_municipy_id nulo
-
-## 0.195.11 (2025-08-04)
-
-### Fix
-
-- notifications funtional
-
-## 0.195.10 (2025-08-04)
-
-### Fix
-
-- correccion de flujo de notificaciones
-
-## 0.195.9 (2025-08-04)
-
-### Fix
-
-- **CU-86dx9tqg8-PCO-Pagos-@JESS**: Se corrige fix para el listado de las pagos en aplicacion de pagos
-
-## 0.195.8 (2025-08-04)
-
-### Fix
-
-- **Mensajes-de-error-estacionamiento**: Mensajes de error estacionamiento
-- **Mensajes-de-error-estacionamiento**: Mensajes de error estacionamiento
-
-## 0.195.7 (2025-08-04)
-
-### Fix
-
-- **CU-86dx9tqg8-PCO-Pagos-@JESS**: Se corrige problema en la parte de listado de facturas en aplicacion de pago
 
 ## 0.195.6 (2025-08-02)
 
