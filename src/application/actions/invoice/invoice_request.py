@@ -583,7 +583,7 @@ def build_data_customer(customer_data, customer_info):
         "state": customer_info["estate"] if "estate" in customer_info else "",
         "city": customer_info["city"] if "city" in customer_info else "",
         "municipality": customer_info["municipality"] if "municipality" in customer_info else "",
-        "zip_code": customer["zip_code"] if "zip_code" in customer_info else "",
+        "zip_code": customer["zip_code"] if "zip_code" in customer else customer_info["zip"],
         "neighborhood": customer_info["neighborhood"] if "neighborhood" in customer_info else "",
         "regimen_fiscal": customer_info["regimen_fiscal"],
         "cat_regimenfiscal_sat_id": customer_names["cat_regimenfiscal_sat_id"] if "cat_regimenfiscal_sat_id" in customer_names else None,
@@ -593,6 +593,7 @@ def build_data_customer(customer_data, customer_info):
         "subsidiary_id": customer_names["subsidiary_id"],
     }
     return result
+
 def validate_request_input_data(request, invoice, customer_info, detail_info, invoice_repo, context):
     #Validar campos requeridos
     required_request_fields = ["subsidiary", "process_type"]
@@ -665,11 +666,11 @@ def validate_request_input_data(request, invoice, customer_info, detail_info, in
     if not is_valid_postal_code(customer_info.get("zip")):
         return Err("El campo 'zip' debe ser un código postal válido de 5 dígitos")
 
-    # Validación de campos numéricos en invoicedetails
+    # Validación de campos numéricos en invoicedetail
     for index, detail in enumerate(detail_info, start=1):
         for field in [("quantity", detail.get("quantity")), ("unit_price", detail.get("unit_price")), ("producto", detail.get("producto"))]:
             field_name, value = field
             if not is_positive_numeric(value):
                 return Err(f"El campo '{field_name}' en invoicedetail #{index} debe ser un número válido y mayor a 0")
-            
+
     return True
