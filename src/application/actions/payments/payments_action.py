@@ -3,7 +3,6 @@ import logging
 import traceback
 from datetime import datetime
 from decimal import Decimal
-from zoneinfo import ZoneInfo
 
 import pendulum
 from result import Err, Ok
@@ -48,8 +47,7 @@ from domain.repositories.promissory_note.promissorynotes_repository import (
 from domain.utils.constants import (NOTIFICATION_PROMISSORY,
                                     TZ, CatConversionType, CatDocumentTypes,
                                     DecimalsLimits, ErrorCode, Subsidiaries)
-from domain.utils.data_sanitization_utils import (deep_type_to_string,
-                                                  float_to_amount_string)
+from domain.utils.data_sanitization_utils import float_to_amount_string
 from domain.utils.replace_to_str import replace_to_str
 from domain.utils.response_message import ErrorMessage, OkMessage
 from domain.utils.rounder import round_up_totals
@@ -62,24 +60,6 @@ from application.actions.payment_supplement.payment_supplement_action import cre
 from uuid import UUID
 
 logger = logging.getLogger(__name__)
-
-
-def is_valid_int(value):
-    try:
-        int(value)
-        return True
-    except Exception:
-        return False
-
-def execute_action(action_name, repository_method, *args, **kwargs):
-    try:
-        with SessionManager() as session_manager:
-            repository = BankDepositRepository(session_manager)
-            results = getattr(repository, repository_method)(*args, **kwargs)
-            return Ok(results)
-    except Exception as e:
-        logger.error(f"Error at {action_name} action: {str(e)}")
-        return {"error": str(e)}
 
 @register_action("billing-collect.payment-customer.add.in")
 def associate_customer_in(information, context):
@@ -2450,156 +2430,6 @@ def validate_floats(data):
 
     return data
 
-@register_action("billing-collect.bank-deposit.update.in")
-def payment_transfer(data, context):
-    try:
-        payments_to_update = data.get("modified_payment", [])
-        if not payments_to_update:
-            return {"error": "payments_to_update not provided"}
-        isLocal = 0
-        for payment in payments_to_update:
-            if "total_amount" in payment and payment["total_amount"]:
-                try:
-                    payment["total_amount"] = payment["total_amount"]
-                except Exception:
-                    return {
-                        "error": f"Invalid total_amount value: {payment['total_amount']}"
-                    }
-            if "operation_number" in payment:
-                payment["operation_number"] = (
-                    payment["operation_number"]
-                    if is_valid_int(payment["operation_number"])
-                    else "0"
-                )
-            if "exchange_type" in payment and payment["exchange_type"]:
-                payment["exchange_type"] = (
-                    payment["exchange_type"]
-                    if is_valid_int(payment["exchange_type"])
-                    else "0"
-                )
-            isLocal = 1 if payment.get("sucursal_destino", None) != Subsidiaries.NACIONAL.value else 0
-
-        payments = execute_action(
-            "payment_transfer", "payment_transfer", payments_to_update, context
-        )
-
-        dataPayment = payments.value
-
-        result = ""
-        if isinstance(payments, Ok) and not (
-            isinstance(dataPayment, dict) and bool(dataPayment.get("error", ""))
-        ):
-            result = build_payment_data(context, dataPayment)
-            if isinstance(result, Ok):
-                if isLocal:
-                    DOMAIN_EVENTS[context["event"]][0]["data"] = None
-                    DOMAIN_EVENTS[context["event"]][1]["data"] = result.value
-                else:
-                    DOMAIN_EVENTS[context["event"]][0]["data"] = deep_type_to_string(
-                        result.value
-                    )
-                    DOMAIN_EVENTS[context["event"]][1]["data"] = None
-
-                logger.info(
-                    f"New transfer data OUT: {json.dumps(dataPayment, indent=4, default=str)}"
-                )
-        else:
-            logger.error(
-                f"\nError at create Bank_repository: {payments.value.get('error', '')}\n"
-            )
-            return Err(
-                f"Problema con datos del pago: {payments.value.get('error', '')}"
-            )
-
-        return Ok("Pagos creados correctamente")
-    except Exception as e:
-        logger.error(f"\nError at update_payments action: {str(e)}, data: {data}\n")
-        return {"error": str(e)}
-
-@register_action("billing-collect.edit-payment.update.in")
-def edit_payment(data, context):
-    try:
-        payments = data.get("edit_payment_body", [])
-        if not payments:
-            return {"error": "payments not provided"}
-        for payment in payments:
-            if "total_amount" in payment and payment["total_amount"]:
-                try:
-                    payment["total_amount"] = Decimal(payment["total_amount"])
-                except Exception:
-                    return {
-                        "error": f"Invalid total_amount value: {payment['total_amount']}"
-                    }
-            if "operation_number" in payment:
-                payment["operation_number"] = (
-                    int(payment["operation_number"])
-                    if is_valid_int(payment["operation_number"])
-                    else 0
-                )
-            if "exchange_type" in payment and payment["exchange_type"]:
-                payment["exchange_type"] = (
-                    Decimal(payment["exchange_type"])
-                    if is_valid_int(payment["exchange_type"])
-                    else 0
-                )
-        results = execute_action("edit_payment", "edit_payment", payments, context)
-
-        result, new_payment = results.value
-
-        if new_payment:
-            response = build_payment_data(context, new_payment)
-            if isinstance(response, Err):
-                return response
-        else:
-            DOMAIN_EVENTS[context["event"]][0]["data"] = None
-
-        if isinstance(results, Ok):
-            logger.info(
-                f" Edit Bank Deposit data OUT: {json.dumps(result, indent=4, default=str)}"
-            )
-            DOMAIN_EVENTS[context["event"]][1]["data"] = deep_type_to_string(result)
-
-        return Ok("Bank deposit editado correctamente - " + datetime.now().isoformat())
-    except Exception as e:
-        logger.error(f"\nError at edit_payment action: {str(e)}, data: {data}\n")
-        return {"error": str(e)}
-
-@register_action("billing-collect.get-associated-payments.list.in")
-def get_associated_payments(data, context):
-    try:
-        id = data.get("payment_id")
-        if not id:
-            return {"error": "payment_id not provided"}
-        return execute_action(
-            "get_associated_payments", "get_associated_payments", id, context
-        )
-    except Exception as e:
-        logger.error(
-            f"\nError at get_associated_payments action: {str(e)}, data: {data}\n"
-        )
-        return {"error": str(e)}
-
-@register_action("billing-collect.debug-payment.update.in")
-def debug_bank_deposit(data, context):
-    try:
-        payment_id = data.get("debug_payment_id")
-        if not payment_id:
-            return {"error": "payment_id not provided"}
-        result = execute_action("debug_payment", "debug_payment", payment_id, context)
-
-        if isinstance(result, Ok):
-            logger.info(
-                f" Debug Bank Deposit data OUT: {json.dumps(result.value, indent=4, default=str)}"
-            )
-            DOMAIN_EVENTS[context["event"]][0]["data"] = deep_type_to_string(
-                result.value
-            )
-
-        return Ok("Debug correcto")
-    except Exception as e:
-        logger.error(f"\nError at debug_payment action: {str(e)}, data: {data}\n")
-        return {"error": str(e)}
-
 def fill_domain_payment(data):
     try:
         logger.debug(f"fill_domain_payment: {data}")
@@ -3370,115 +3200,4 @@ def filter_bank_deposit_fields(bank_deposit_dict):
         for k, v in bank_deposit_dict.items()
         if k in valid_fields
     }
-
-def build_payment_data(context, bank_deposit):
-    payments = []
-    bank_deposit_out = []
-    logger.info("Building payment and bank deposit to save")
-
-    try:
-        with SessionManager() as session_manager:
-            for data in bank_deposit:
-                payment_id = str(uuid7())
-
-                bank_deposit_date = str(data.get("bank_deposit_date", None))
-                payment_date = None
-                if bank_deposit_date:
-                    utc_time = datetime.fromisoformat(bank_deposit_date)
-                    local_time = utc_time.astimezone(ZoneInfo("America/Mexico_City"))
-                    payment_date = local_time.strftime("%Y-%m-%dT%H:%M:%S.%f%z")
-
-                total = Decimal(data.get("total_amount"))
-                subtotal_amount = total
-                tax_amount = 0
-                if data.get("cat_tax_id"):
-                    tax_repository = CatTaxesRepository(session_manager)
-                    tax = tax_repository.get_cat_taxes(data.get("cat_tax_id"))
-                    _subtotal_amount = total / (1 + Decimal(tax.tax_number))
-                    subtotal_amount = round(_subtotal_amount, 2)
-                    _tax_amount = total - subtotal_amount
-                    tax_amount = round(_tax_amount, 2)
-
-                data["payment_id"] = payment_id
-                data["total_amount"] = round(total, 2)
-                data["subtotal_amount"] = subtotal_amount
-                data["tax_amount"] = tax_amount
-                data["balance"] = round(total, 2)
-                data["payment_date"] = payment_date
-                data["exchange_type"] = "1"
-                data["description"] = data.get("concept", "")
-                data["created_by"] = context.get("email", "")
-                data["created_at"] = pendulum.now(TZ)
-                data["updated_by"] = context.get("email", "")
-                data["updated_at"] = pendulum.now(TZ)
-
-                filtered_data = {k: v for k, v in data.items() if k in BankDeposit.__table__.columns.keys()}
-                data_bank_deposit = BankDeposit(**filtered_data)
-
-                data_bank_deposit.bank_deposit_date = data.get("payment_date")
-                data_bank_deposit.bank_deposit_date = datetime.strptime(
-                    (payment_date), "%Y-%m-%dT%H:%M:%S.%f%z"
-                )
-                data_bank_deposit.object_status_id = (
-                    Pagos.ASOCIADO_COPAN.value
-                    if data.get("customer_id") is not None
-                    else PagosCopan.CREADO.value
-                )
-
-                payment_fields = Payment.__fields__.keys()
-                filtered_data = {k: v for k, v in data.items() if k in payment_fields}
-                data_payment = Payment(**filtered_data)
-                data_payment.object_status_id = Pagos.CREADO_COPAN.value
-                data_payment.object_status_id = (
-                    Pagos.SIN_APLICAR_COPAN.value
-                    if data.get("customer_id") is not None
-                    else PagosCopan.CREADO.value
-                )
-
-                bank_deposit_repository = BankDepositRepository(session_manager)
-
-                exist_bank_deposit = bank_deposit_repository.validate_bank_deposit_exist(
-                    data_bank_deposit
-                )
-
-                if exist_bank_deposit != []:
-                    return Err(
-                        f"Payment_with_reference_{exist_bank_deposit[0].reference_bankfeed}_and_station_{exist_bank_deposit[0].name}_already_exists_in_year_{str(exist_bank_deposit[0].year)}"
-                    )
-
-                bank_deposit_repository.deposit_add(data_bank_deposit)
-
-                payment_repository = PaymentRepository(session_manager.session)
-                payment_repository.payment_add(data_payment)
-
-                try:
-                    logger.info(f"payment_id Guardado: {data_payment.payment_id}")
-                    payment_result = payment_repository.get_payment_id(data_payment.payment_id)
-                    payment_result = fill_domain_payment(payment_result)
-                    bank_deposit_result = bank_deposit_repository.get_payment_id(
-                        data_bank_deposit.bank_deposit_id
-                    )
-                    bank_deposit_result = fill_domain_bank_deposit(bank_deposit_result)
-
-                    payments.append(payment_result)
-                    bank_deposit_out = bank_deposit_result
-
-                    logger.info(f" new payment: {json.dumps(payment_result, indent=4, default=str)}")
-                except Exception as e:
-                    logger.error(f"payment_create_in: {e}")
-                    return Err(ErrorMessage.PAYMENT_NO_FOUND.value)
-
-    except Exception as e:
-        msjError = "Error al crear el pago: " + " Error: " + str(e)
-        logger.error(msjError)
-        return Err(msjError)
-           
-    result_data = {
-        "payment": payments,
-        "bank_deposit": bank_deposit_out,
-    }
-
-    logger.info("Data OUT:%s", json.dumps(result_data, indent=4, ensure_ascii=False))
-
-    return Ok(result_data)
 
