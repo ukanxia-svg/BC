@@ -4,7 +4,6 @@ from decimal import Decimal
 from result import Err, Ok
 
 from application.actions.custom_action import register_action
-from application.actions.payments.payments_action import execute_action
 from domain.entities.filter import FilterBilling
 from domain.repositories.payments.payments import (IdentifiedPaymentsRepository, PaymentRepository, 
                                                    RelationshipPaymentInvoiceRepository)
@@ -200,43 +199,6 @@ def get_payment_invoice_list(data, context):
         logger.error(f"get_payment_invoice_list: {e}")
         return Err(ErrorMessage.PAYMENT_NO_FOUND.value)
 
-@register_action("billing-collect.get-corporate-payments.list.in")
-def get_payment_invoice_list(data, context):
-    try:
-        filter = FilterBilling(**data)
-        return execute_action(
-            "get_payment_invoice_list", "get_list_corporate_payments", filter, context
-        )
-    except Exception as e:
-        logger.error(
-            f"\nError at get_payment_invoice_list action: {str(e)}, data: {data}\n"
-        )
-        return {"error": str(e)}
-
-@register_action("billing-collect.get-all-payments.list.in")
-def get_all_payments_list(data, context):
-    try:
-        return execute_action(
-            "get_all_payments_list", "get_all_payments", data, context
-        )
-    except Exception as e:
-        logger.error(
-            f"\nError at get_all_payments_list action: {str(e)}, data: {data}\n"
-        )
-        return {"error": str(e)}
-
-@register_action("billing-collect.get-subsidiaries-names.list.in")
-def get_subsidiaries_names_list(data, context):
-    try:
-        return execute_action(
-            "get_subsidiaries_names_list", "get_list_subsidiaries_names", data, context
-        )
-    except Exception as e:
-        logger.error(
-            f"\nError at get_subsidiaries_list action: {str(e)}, data: {data}\n"
-        )
-        return {"error": str(e)}
-
 @register_action("billing-collect.payment-applied.list.in")
 def get_payment_applied_list(filters, context):
     result = {}
@@ -255,21 +217,6 @@ def get_payment_applied_list(filters, context):
         return Ok(payment_invoice)
     except Exception as e:
         return Err(f"Unexpected error: {str(e)}")
-
-@register_action("billing-collect.get-associated-payments.list.in")
-def get_associated_payments(data, context):
-    try:
-        id = data.get("payment_id")
-        if not id:
-            return {"error": "payment_id not provided"}
-        return execute_action(
-            "get_associated_payments", "get_associated_payments", id, context
-        )
-    except Exception as e:
-        logger.error(
-            f"\nError at get_associated_payments action: {str(e)}, data: {data}\n"
-        )
-        return {"error": str(e)}
 
 @register_action("billing-collect.propost-payments-invoices.list.in")
 def generate_proposal_by_customer_invoice_payment(data, context):

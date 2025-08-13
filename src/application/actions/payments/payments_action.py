@@ -47,8 +47,7 @@ from domain.repositories.promissory_note.promissorynotes_repository import (
 from domain.utils.constants import (NOTIFICATION_PROMISSORY,
                                     TZ, CatConversionType, CatDocumentTypes,
                                     DecimalsLimits, ErrorCode, Subsidiaries)
-from domain.utils.data_sanitization_utils import (deep_type_to_string,
-                                                  float_to_amount_string)
+from domain.utils.data_sanitization_utils import float_to_amount_string
 from domain.utils.replace_to_str import replace_to_str
 from domain.utils.response_message import ErrorMessage, OkMessage
 from domain.utils.rounder import round_up_totals
@@ -61,24 +60,6 @@ from application.actions.payment_supplement.payment_supplement_action import cre
 from uuid import UUID
 
 logger = logging.getLogger(__name__)
-
-
-def is_valid_int(value):
-    try:
-        int(value)
-        return True
-    except Exception:
-        return False
-
-def execute_action(action_name, repository_method, *args, **kwargs):
-    try:
-        with SessionManager() as session_manager:
-            repository = BankDepositRepository(session_manager)
-            results = getattr(repository, repository_method)(*args, **kwargs)
-            return Ok(results)
-    except Exception as e:
-        logger.error(f"Error at {action_name} action: {str(e)}")
-        return {"error": str(e)}
 
 @register_action("billing-collect.payment-customer.add.in")
 def associate_customer_in(information, context):
@@ -2448,156 +2429,6 @@ def validate_floats(data):
             setattr(data, key, 0)
 
     return data
-
-@register_action("billing-collect.bank-deposit.update.in")
-def payment_transfer(data, context):
-    try:
-        payments_to_update = data.get("modified_payment", [])
-        if not payments_to_update:
-            return {"error": "payments_to_update not provided"}
-        isLocal = 0
-        for payment in payments_to_update:
-            if "total_amount" in payment and payment["total_amount"]:
-                try:
-                    payment["total_amount"] = payment["total_amount"]
-                except Exception:
-                    return {
-                        "error": f"Invalid total_amount value: {payment['total_amount']}"
-                    }
-            if "operation_number" in payment:
-                payment["operation_number"] = (
-                    payment["operation_number"]
-                    if is_valid_int(payment["operation_number"])
-                    else "0"
-                )
-            if "exchange_type" in payment and payment["exchange_type"]:
-                payment["exchange_type"] = (
-                    payment["exchange_type"]
-                    if is_valid_int(payment["exchange_type"])
-                    else "0"
-                )
-            isLocal = 1 if payment.get("sucursal_destino", None) != Subsidiaries.NACIONAL.value else 0
-
-        payments = execute_action(
-            "payment_transfer", "payment_transfer", payments_to_update, context
-        )
-
-        dataPayment = payments.value
-
-        result = ""
-        if isinstance(payments, Ok) and not (
-            isinstance(dataPayment, dict) and bool(dataPayment.get("error", ""))
-        ):
-            result = build_payment_data(context, dataPayment)
-            if isinstance(result, Ok):
-                if isLocal:
-                    DOMAIN_EVENTS[context["event"]][0]["data"] = None
-                    DOMAIN_EVENTS[context["event"]][1]["data"] = result.value
-                else:
-                    DOMAIN_EVENTS[context["event"]][0]["data"] = deep_type_to_string(
-                        result.value
-                    )
-                    DOMAIN_EVENTS[context["event"]][1]["data"] = None
-
-                logger.info(
-                    f"New transfer data OUT: {json.dumps(dataPayment, indent=4, default=str)}"
-                )
-        else:
-            logger.error(
-                f"\nError at create Bank_repository: {payments.value.get('error', '')}\n"
-            )
-            return Err(
-                f"Problema con datos del pago: {payments.value.get('error', '')}"
-            )
-
-        return Ok("Pagos creados correctamente")
-    except Exception as e:
-        logger.error(f"\nError at update_payments action: {str(e)}, data: {data}\n")
-        return {"error": str(e)}
-
-@register_action("billing-collect.edit-payment.update.in")
-def edit_payment(data, context):
-    try:
-        payments = data.get("edit_payment_body", [])
-        if not payments:
-            return {"error": "payments not provided"}
-        for payment in payments:
-            if "total_amount" in payment and payment["total_amount"]:
-                try:
-                    payment["total_amount"] = Decimal(payment["total_amount"])
-                except Exception:
-                    return {
-                        "error": f"Invalid total_amount value: {payment['total_amount']}"
-                    }
-            if "operation_number" in payment:
-                payment["operation_number"] = (
-                    int(payment["operation_number"])
-                    if is_valid_int(payment["operation_number"])
-                    else 0
-                )
-            if "exchange_type" in payment and payment["exchange_type"]:
-                payment["exchange_type"] = (
-                    Decimal(payment["exchange_type"])
-                    if is_valid_int(payment["exchange_type"])
-                    else 0
-                )
-        results = execute_action("edit_payment", "edit_payment", payments, context)
-
-        result, new_payment = results.value
-
-        if new_payment:
-            response = build_payment_data(context, new_payment)
-            if isinstance(response, Err):
-                return response
-        else:
-            DOMAIN_EVENTS[context["event"]][0]["data"] = None
-
-        if isinstance(results, Ok):
-            logger.info(
-                f" Edit Bank Deposit data OUT: {json.dumps(result, indent=4, default=str)}"
-            )
-            DOMAIN_EVENTS[context["event"]][1]["data"] = deep_type_to_string(result)
-
-        return Ok("Bank deposit editado correctamente - " + datetime.now().isoformat())
-    except Exception as e:
-        logger.error(f"\nError at edit_payment action: {str(e)}, data: {data}\n")
-        return {"error": str(e)}
-
-@register_action("billing-collect.get-associated-payments.list.in")
-def get_associated_payments(data, context):
-    try:
-        id = data.get("payment_id")
-        if not id:
-            return {"error": "payment_id not provided"}
-        return execute_action(
-            "get_associated_payments", "get_associated_payments", id, context
-        )
-    except Exception as e:
-        logger.error(
-            f"\nError at get_associated_payments action: {str(e)}, data: {data}\n"
-        )
-        return {"error": str(e)}
-
-@register_action("billing-collect.debug-payment.update.in")
-def debug_bank_deposit(data, context):
-    try:
-        payment_id = data.get("debug_payment_id")
-        if not payment_id:
-            return {"error": "payment_id not provided"}
-        result = execute_action("debug_payment", "debug_payment", payment_id, context)
-
-        if isinstance(result, Ok):
-            logger.info(
-                f" Debug Bank Deposit data OUT: {json.dumps(result.value, indent=4, default=str)}"
-            )
-            DOMAIN_EVENTS[context["event"]][0]["data"] = deep_type_to_string(
-                result.value
-            )
-
-        return Ok("Debug correcto")
-    except Exception as e:
-        logger.error(f"\nError at debug_payment action: {str(e)}, data: {data}\n")
-        return {"error": str(e)}
 
 def fill_domain_payment(data):
     try:
