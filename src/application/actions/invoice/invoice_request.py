@@ -11,7 +11,7 @@ from domain.repositories.electronic_postmark.electronic_postmark import (
 from domain.utils.constants import SCHEMA_BILLING_MONGO
 from application.events_manager import DOMAIN_EVENTS
 from infrastructure.no_sql_session import NoSQLSessionManager
-from domain.utils.status_enums import Generico, Taxes
+from domain.utils.status_enums import Generico, StatusContracts, StatusCustomerNames, Taxes, StatusClient
 from domain.utils.constants import CatDocumentTypes, ErrorCode, Subsidiaries, TZ, Features
 from domain.entities.catalogs.cat_regimenfiscal_sat import CatRegimenfiscalSat
 from domain.repositories.customer.customers import CustomerRepository
@@ -253,10 +253,10 @@ def build_regrouped_data_from_db(
         }
         invoice_detail = []
         for detail in details:              
-            filter_tax = FilterInvoicesBatch(subsidiary_id=Subsidiaries.NACIONAL.value,cat_type_tax_id=Taxes.IEPS.value,tax_number=detail.ieps_tax_number)
+            filter_tax = FilterInvoicesBatch(subsidiary_id=str(customer.subsidiary_id),cat_type_tax_id=Taxes.IEPS.value,tax_number=detail.ieps_tax_number)
             ieps_result = cat_tax_repository.get_tax_by_subsidiary(filter_tax)
             ieps_data = transform_result(ieps_result)
-            filter_tax = FilterInvoicesBatch(subsidiary_id=Subsidiaries.NACIONAL.value,cat_type_tax_id=Taxes.IEPS.value,tax_number="0")
+            filter_tax = FilterInvoicesBatch(subsidiary_id=str(customer.subsidiary_id),cat_type_tax_id=Taxes.IEPS.value,tax_number="0")
             withheld_result = cat_tax_repository.get_tax_by_subsidiary(filter_tax)
             withheld_data = transform_result(withheld_result)
     
@@ -394,7 +394,7 @@ def build_regrouped_data_from_db(
                     "amount_to_bill": invoice.subtotal,
                     "percentage": "100",  
                     "total_amount": invoice.total,
-                    "object_status_id": Generico.ACTIVO.value
+                    "object_status_id": StatusContracts.ACTIVO.value
                 })      
             invoice_data["contracts"] = contracts
         regrouped_data = {
@@ -439,6 +439,8 @@ def data_client_new(
     customer_associated_account = varibles["associated_account"].get("id", "")
     customer_inventory = varibles["cat_inventory_type_id"].get("id", "")
 
+    subsidiary_session = request.get("subsidiary")
+
     customer_id = str(uuid7())
     customer_name_id = str(uuid7())
     customer_address_id = str(uuid7())
@@ -454,7 +456,7 @@ def data_client_new(
         "cat_region_id": str(address_data["country"]["cat_region_id"]),
         "cat_country_id": str(address_data["country"]["id"]),
         "cat_state_id": str(address_data["state"]["id"]),
-        "subsidiary_id": Subsidiaries.NACIONAL.value,
+        "subsidiary_id": subsidiary_session,
         "cat_language_id": "", 
         "cat_customer_category_id": customer_categoty,
         "cat_inventory_type_id": customer_inventory,
@@ -481,9 +483,9 @@ def data_client_new(
     shared_customer = {
         "shared_customer_id": str(uuid7()),
         "customer_id": customer_id,
-        "subsidiary_id": Subsidiaries.NACIONAL.value,
+        "subsidiary_id": subsidiary_session,
         "reference_key": "",
-        "object_status_id": Generico.ACTIVO.value,
+        "object_status_id": StatusClient.ACTIVO.value,
         "corporative": 0
     }
 
@@ -494,7 +496,7 @@ def data_client_new(
         "account_sap": "0",
         "associated_account": customer_associated_account,
         "account_sap_final":"",
-        "object_status_id":""
+        "object_status_id": Generico.ACTIVO.value
     }
 
     customer_names = {
@@ -504,8 +506,8 @@ def data_client_new(
         "short_name": "",
         "long_name": customer_name,
         "rfc": rfc,
-        "subsidiary_id": Subsidiaries.NACIONAL.value,
-        "object_status_id": Generico.ACTIVO.value
+        "subsidiary_id": subsidiary_session,
+        "object_status_id": StatusCustomerNames.ACTIVO.value
     }
 
     regimes = {
@@ -522,7 +524,7 @@ def data_client_new(
         "customer_names_preference_id": str(uuid7()),
         "customer_name_id": customer_name_id,
         "customer_id": customer_id,
-        "subsidiary_id": Subsidiaries.NACIONAL.value 
+        "subsidiary_id": subsidiary_session 
     }
 
     customer_address = {
@@ -532,7 +534,7 @@ def data_client_new(
         "street": street,
         "outdoor_number": outdoor_number if outdoor_number else "S/N",
         "indoor_number": indoor_number,
-        "subsidiary_id": Subsidiaries.NACIONAL.value,
+        "subsidiary_id": subsidiary_session,
         "cat_zip_id": str(address_data["zip_code"]["id"]),
         "cat_city_id": str(address_data["city"]["id"]),
         "cat_state_id": str(address_data["state"]["id"]),
@@ -656,7 +658,6 @@ def validate_request_input_data(request, invoice, customer_info, detail_info, in
         ("ri", invoice.get("ri")),
         ("regimen_fiscal", customer_info.get("regimen_fiscal")),
         ("exchange_rate", invoice.get("exchange_rate")),
-        ("iva_tax_number", invoice.get("iva_tax_number"))
     ]
     for field_name, value in numeric_fields:
         if not is_numeric_string(value):
@@ -672,5 +673,4 @@ def validate_request_input_data(request, invoice, customer_info, detail_info, in
             field_name, value = field
             if not is_positive_numeric(value):
                 return Err(f"El campo '{field_name}' en invoicedetail #{index} debe ser un número válido y mayor a 0")
-
     return True
