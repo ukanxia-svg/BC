@@ -666,7 +666,7 @@ def validate_request_input_data(request, invoice, customer_info, detail_info, in
     if not is_valid_postal_code(customer_info.get("zip")):
         return Err("El campo 'zip' debe ser un código postal válido de 5 dígitos")
 
-    # Validación de campos numéricos en invoicedetail
+    # Validación de campos numéricos en invoicedetails
     for index, detail in enumerate(detail_info, start=1):
         for field in [("quantity", detail.get("quantity")), ("unit_price", detail.get("unit_price")), ("producto", detail.get("producto"))]:
             field_name, value = field
