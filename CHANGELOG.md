@@ -1,3 +1,9 @@
+## 0.196.10 (2025-08-13)
+
+### Fix
+
+- **CU-86dx9tqg8-PCO-Pagos-@JESS**: Se resuelve conflicto con un archivo
+
 ## 0.196.9 (2025-08-13)
 
 ### Fix
