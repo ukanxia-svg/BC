@@ -672,5 +672,4 @@ def validate_request_input_data(request, invoice, customer_info, detail_info, in
             field_name, value = field
             if not is_positive_numeric(value):
                 return Err(f"El campo '{field_name}' en invoicedetail #{index} debe ser un número válido y mayor a 0")
-
     return True
