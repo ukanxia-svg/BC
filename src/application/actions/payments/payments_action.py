@@ -59,6 +59,7 @@ from domain.utils.validations_requests import parse_request_create_payment_invoi
 from infrastructure.session_manager import SessionManager
 from domain.utils.constants import Features
 from application.actions.payment_supplement.payment_supplement_action import create_payment_supplement
+from uuid import UUID
 
 logger = logging.getLogger(__name__)
 
@@ -2091,7 +2092,7 @@ def delete_relationship_payment_invoice(data, context):
                     invoice_promissory_note = InvoicePromissoryNoteRepository(
                         session
                     ).get_invoice_promissory_note(payment_invoice_result.invoice_id)
-
+                    
                     if invoice_promissory_note:
                         promissory_note_ids = set()
                         amount_related = payment_invoice_result.amount_related
@@ -2099,7 +2100,7 @@ def delete_relationship_payment_invoice(data, context):
                             promissory_note_ids.add(item.promissory_note_id)
                             if (amount_related == item.related_amount):
                                 InvoicePromissoryNoteRepository(session).promissory_note_delete(item)
-
+                                
                                 promissory_notes_result.append(
                                     {
                                         "invoice_promissory_note_id": str(
@@ -2286,7 +2287,7 @@ def delete_relationship_payment_invoice(data, context):
                 }
 
                 DOMAIN_EVENTS[context["event"]][0]["data"] = data_domain
-
+                
                 return Ok({"status": OkMessage.SUCCESSFUL_OPERATION.name})
             except Exception as e:
                 logger.error(f"create_relationship_payment_invoice: {e}")
@@ -3480,3 +3481,4 @@ def build_payment_data(context, bank_deposit):
     logger.info("Data OUT:%s", json.dumps(result_data, indent=4, ensure_ascii=False))
 
     return Ok(result_data)
+

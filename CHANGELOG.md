@@ -1,3 +1,30 @@
+## 0.196.2 (2025-08-13)
+
+### Fix
+
+- **se-quita-salto**: se quita salto
+
+## 0.196.1 (2025-08-12)
+
+### Fix
+
+- **Cambio-en-validaciones-estacionamientos-y-sender_address_id**: Cambio en validaciones estacionamientos y sender_address_id
+
+## 0.196.0 (2025-08-12)
+
+### Feat
+
+- Reporte de aplicaciones de pago
+
+### Fix
+
+- Mover funcion de reporte de pagos a nuevo archivo
+- actualizacion de ds- protobus 5.34.0
+- se agrega short name del cliente
+- Reporte de aplicaciones de pago: se agrega el banco al JSON de respuesta
+- se agrega short_name de moneda
+- cambios en json de repuesta de worker para reporte de aplicaciones
+
 ## 0.195.44 (2025-08-12)
 
 ### Fix

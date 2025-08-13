@@ -59,7 +59,7 @@ class InvoiceRequestRepository:
         def get_field(key, default=""):
             val = customer.get(key, default)
             return val if val not in [None, ""] else default
-
+        
         self.session.exec(
             update(InvoiceRequestCustomer)
             .where(InvoiceRequestCustomer.invoice_request_id == invoice_request_id)
@@ -135,7 +135,7 @@ class InvoiceRequestRepository:
             request_id=context.get("request_id"),
             subsidiary=request.get("subsidiary"),
             date_request=request.get("date_request"),
-            process_type=request.get("process_type", "00"),
+            process_type=request.get("process_type", "01"),
             iva_tax_number=invoice.get("iva_tax_number", "0.16"),
             cost_center=invoice.get("cost_center"),
             currency=invoice.get("currency"),

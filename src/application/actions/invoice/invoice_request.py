@@ -104,11 +104,11 @@ def invoice_request_create(data, context):
                     return Ok("Cliente registrado")
                 else:
                     #guarda los datos del cliente existente
-                    invoice_data_id = invoice_repo.save_invoice_request_to_db(request, invoice, existing_customer, session_manager, context)
+                    invoice_data_id = invoice_repo.save_invoice_request_to_db(request, invoice, existing_customer, session_manager, context)   
                     invoice_complete = invoice_repo.get_full_invoice_request_data(invoice_data_id)
                     if not invoice_complete:
                         return Err("No se encontraron datos de factura")
-
+                    
                     result = process_invoice_request(
                         invoice_data_id,
                         zip_code,
@@ -178,7 +178,7 @@ def process_invoice_request(invoice_data_id, zip_code, context, invoice_complete
             mongo_repo.save_json_into_mongo(data_type="json", data=enriched_invoice["data"])
     except Exception as e:
         logger.error(f"[FLUJO] Error al procesar la solicitud de factura: {str(e)}")
-        return Err(f"Error {str(e)}")
+        return Err(f"{str(e)}")
     return Ok("Factura procesada correctamente")
 
 #Funcion que se encarga de reagrupar los datos de la BD para que lo pueda interpretar la build
@@ -186,7 +186,7 @@ def build_regrouped_data_from_db(
         invoice, 
         customer, 
         details, 
-        related_cfdis, 
+        related_cfdis,
         zip_code
     ):
     with SessionManager() as session_manager:
@@ -205,15 +205,15 @@ def build_regrouped_data_from_db(
         address_data = invoice_repo.get_address_from_zip(zip_code)
         if not address_data:
             return Err(f"Error al obtener los datos de la dirección del cliente con ZIP: {zip_code}") 
-
+        
         payment_invoice_data = repository.find_data_by_name(CatPaymentInvoice, invoice.payment_invoice)
         if not payment_invoice_data:
             return Err(f"Error en tipo de ingreso: {invoice.payment_invoice} no encontrada en el catálogo")
         
         filter_company = FilterInvoicesBatch(short_name=invoice.business_area, cat_series=invoice.serie ,ri=invoice.ri)
         company_data = company_repository.get_company_by_invoice_batch(filter_company)
+        logger.info(f"company_data: {company_data}")
         if not company_data:
-            logger.info(f"company_data: {company_data}")
             return Err(f"Error en compañia business_area, serie o ri: no son validos {company_data}")
         
         moneda_data = repository.find_by_short_name(CatMonedaSat, invoice.currency)
@@ -405,7 +405,7 @@ def build_regrouped_data_from_db(
             ]
         }
         logger.info(f"[FLUJO] build_regrouped_data_from_db completado exitosamente")
-    return regrouped_data 
+    return regrouped_data
 
 def data_client_new(
     context, 
@@ -602,11 +602,17 @@ def validate_request_input_data(request, invoice, customer_info, detail_info, in
 
     required_invoice_fields = [
         "currency", "formapago", "ri", "payment_invoice", "invoice_type", "invoice_subcat",
-        "usocfdi", "metodopago", "subtotal", "total", "business_area", "serie"
+        "usocfdi", "metodopago", "subtotal", "total", "business_area", "serie", "exchange_rate", "requesting_user"
     ]
     result = check_required_fields(invoice, required_invoice_fields)
     if result is not True:
         return result
+
+    if not invoice.get("contract"):
+        required_cost_center = ["cost_center"]
+        result = check_required_fields(invoice, required_cost_center)
+        if result is not True:
+            return result
 
     required_customer_fields = ["rfc", "zip", "customer_name", "regimen_fiscal"]
     result = check_required_fields(customer_info, required_customer_fields)
@@ -648,6 +654,8 @@ def validate_request_input_data(request, invoice, customer_info, detail_info, in
         ("formapago", invoice.get("formapago")),
         ("ri", invoice.get("ri")),
         ("regimen_fiscal", customer_info.get("regimen_fiscal")),
+        ("exchange_rate", invoice.get("exchange_rate")),
+        ("iva_tax_number", invoice.get("iva_tax_number"))
     ]
     for field_name, value in numeric_fields:
         if not is_numeric_string(value):
@@ -663,5 +671,4 @@ def validate_request_input_data(request, invoice, customer_info, detail_info, in
             field_name, value = field
             if not is_positive_numeric(value):
                 return Err(f"El campo '{field_name}' en invoicedetail #{index} debe ser un número válido y mayor a 0")
-
     return True
