@@ -1,3 +1,10 @@
+## 0.196.7 (2025-08-13)
+
+### Fix
+
+- se separan actions de pago corporativo
+- cambio list trnasfers
+
 ## 0.196.6 (2025-08-13)
 
 ### Fix
