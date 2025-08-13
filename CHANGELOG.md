@@ -1,3 +1,9 @@
+## 0.196.6 (2025-08-13)
+
+### Fix
+
+- **Respaldo-de-cambios-estacionamiento**: Respaldo de cambios estacionamiento
+
 ## 0.196.5 (2025-08-13)
 
 ### Fix
