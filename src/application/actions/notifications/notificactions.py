@@ -16,7 +16,6 @@ from domain.utils.response_message import ErrorMessage, OkMessage
 from infrastructure.session_manager import SessionManager
 logger = logging.getLogger(__name__)
 
-
 @register_action("notifications.configuration.created")
 def notification_configuration_create(data, context):
     try:
