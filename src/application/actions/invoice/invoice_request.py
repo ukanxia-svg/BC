@@ -215,7 +215,7 @@ def build_regrouped_data_from_db(
         logger.info(f"company_data: {company_data}")
         if not company_data:
             return Err(f"Error en compañia business_area, serie o ri: no son validos {company_data}")
-        
+  
         moneda_data = repository.find_by_short_name(CatMonedaSat, invoice.currency)
         if not moneda_data:
             return Err(f"Error en tipo de ingreso: {invoice.currency} no es un dato valido")
@@ -607,7 +607,7 @@ def validate_request_input_data(request, invoice, customer_info, detail_info, in
     result = check_required_fields(invoice, required_invoice_fields)
     if result is not True:
         return result
-
+    
     if not invoice.get("contract"):
         required_cost_center = ["cost_center"]
         result = check_required_fields(invoice, required_cost_center)
@@ -665,10 +665,11 @@ def validate_request_input_data(request, invoice, customer_info, detail_info, in
     if not is_valid_postal_code(customer_info.get("zip")):
         return Err("El campo 'zip' debe ser un código postal válido de 5 dígitos")
 
-    # Validación de campos numéricos en invoicedetail
+    # Validación de campos numéricos en invoicedetails
     for index, detail in enumerate(detail_info, start=1):
         for field in [("quantity", detail.get("quantity")), ("unit_price", detail.get("unit_price")), ("producto", detail.get("producto"))]:
             field_name, value = field
             if not is_positive_numeric(value):
                 return Err(f"El campo '{field_name}' en invoicedetail #{index} debe ser un número válido y mayor a 0")
+            
     return True

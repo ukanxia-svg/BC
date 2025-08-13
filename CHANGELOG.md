@@ -1,3 +1,21 @@
+## 0.196.5 (2025-08-13)
+
+### Fix
+
+- **prueba-merge**: prueba merge
+
+## 0.196.4 (2025-08-13)
+
+### Fix
+
+- **cambio-comentario**: cambio comentarios
+
+## 0.196.3 (2025-08-13)
+
+### Fix
+
+- **salto-de-linea**: salto de lina
+
 ## 0.196.2 (2025-08-13)
 
 ### Fix
