@@ -1,3 +1,10 @@
+## 0.196.9 (2025-08-13)
+
+### Fix
+
+- **CU-86dx9tqg8-PCO-Pagos-@JESS**: Se resuelven conflictos con merge
+- **CU-86dx9tqg8-PCO-Pagos-@JESS**: Se agrga a un nuevo archivo la parte de portal de pagos
+
 ## 0.196.8 (2025-08-13)
 
 ### Fix
