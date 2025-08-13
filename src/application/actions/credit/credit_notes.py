@@ -1,6 +1,8 @@
 import logging
 from result import Ok, Err
+from uuid_extensions import uuid7
 from domain.entities.invoice.other_income import OtherIncomeInvoice, OtherIncomesDetails
+from domain.repositories.Contract.contract import ContractRepository
 from sqlmodel import select
 from decimal import ROUND_HALF_UP, Decimal
 from application.events_manager import DOMAIN_EVENTS
@@ -88,6 +90,7 @@ def create_credit_note(data, context):
         with SessionManager() as session_manager:
             email = context["email"]
             ieps_amount = 0
+            domain_events = []
             credit_note_repository = CreditNoteRepository(session_manager)
             repository = BaseRepository(model=None, session=session_manager.session)
             electronic_postmark_repository = ElectronicPostmarkRepository(
@@ -96,6 +99,7 @@ def create_credit_note(data, context):
             subsidiary_repository = SubsidiariesRepository(CreditNote, session_manager)
             credit_note = CreditNote(**data)
             invoice_outer_repository = CatInvoicesOuterIdRepository(session_manager)
+            contract_repository = ContractRepository(session_manager=session_manager)
             
             credit_note_fixed_data = data.get("credit_note_fixed_data")
             if (
@@ -184,7 +188,8 @@ def create_credit_note(data, context):
                             repository,
                             electronic_postmark_repository,
                             subsidiary_repository,
-                            invoice_outer_repository
+                            invoice_outer_repository,
+                            domain_events
                         )
                         
                         if isinstance(tracking, (int, Decimal)):
@@ -208,6 +213,16 @@ def create_credit_note(data, context):
                                         credit_note_invoice
                                     )
                                     invoice_id = invoice_data.get("invoice_id")
+
+                                    subject = create_order(
+                                        credit_note,
+                                        data.get("credit_note_details"),
+                                        data.get("credit_note_fixed_data"),
+                                        invoice_id,
+                                        contract_repository,
+                                        domain_events
+                                    )
+                                    
                                     selected_invoice = session_manager.session.get(Invoices, invoice_id)
                                     credit_notes_invoice = credit_note_invoice_repository.invoice_be_paid_only_with_credit_notes(invoice_id)
 
@@ -323,6 +338,8 @@ def create_credit_note(data, context):
                             credit_note.balance = credit_note_repository.calc_credit_note_balance(str(credit_note.credit_note_id))
                             logger.debug(f"Credit note balance: {credit_note.balance}")
                             session_manager.session.add(credit_note)
+
+                            DOMAIN_EVENTS[context["event"]] = domain_events    
                 
                             return Ok(f"{OkMessage.CREDIT_NOTE_SUCCESS.value}: {str(tracking)}")
                         else:
@@ -343,7 +360,8 @@ def create_data_set_send(
     repository,
     electronic_postmark_repository,
     subsidiary_repository,
-    invoice_outer_repository
+    invoice_outer_repository,
+    domain_events
 ):
     try:
         is_exento = credit_note.iva_cat_taxes_id == Taxes.EXENTO.value
@@ -670,11 +688,96 @@ def create_data_set_send(
         logger.info(f"{deep_type_to_string(xml_set.model_dump())}")
         print("------------------------")
 
-        DOMAIN_EVENTS["billing-collect.credit-note.create.in"][0]["data"] = (
-            deep_type_to_string(xml_set.model_dump())
-        )
+        # DOMAIN_EVENTS["billing-collect.credit-note.create.in"][0]["data"] = (
+        #     deep_type_to_string(xml_set.model_dump())
+        # )
+        domain_events.append({
+            "event": "billing-collect.credit-note.created.out",
+            "data": deep_type_to_string(xml_set.model_dump())
+        })
 
         return electronic_next_val
+    except Exception as e:
+        logger.error(f"Unexpected error: {str(e)}")
+        return Err(f"Unexpected error: {str(e)}")
+
+
+def create_order(
+    credit_note,
+    credit_note_details,
+    credit_note_fixed_data,
+    invoice_id,
+    contract_repository,
+    domain_events
+):
+    try:
+        contracts = contract_repository.get_contracts_and_invoice(invoice_id)
+        
+        if contracts and len(contracts) > 0:
+            contract_id, business_area_id = contracts[0] 
+        else:
+            contract_id, business_area_id = None, None
+
+        other_incomes_details= { 
+            "other_income_detail_id": uuid7(),
+            "cat_other_incomes_type_id": CatInvoiceTypes.OTROS_INGRESOS.value,
+            "other_income_detail_date": credit_note.credit_note_date,
+            "program_id": "",
+            "cat_program_section_id": "",
+            "cat_coverage_type_id": "",
+            "other_income_detail_amount": f"-{Decimal(credit_note_details.subtotal):.2f}",
+            "channel_id": "", 
+            "channel_group_id": "", 
+            "cat_network_id": "", 
+            "cat_country_id": "", 
+            "cat_state_id": "",
+            "description_detail": "AJUSTE DE INGRESOS", 
+            "is_invoiced": False, 
+            "is_timbre_prensa": False, 
+            "cat_profitability_destination_id": "0196d618-776a-77cd-a434-779249aa214a",
+            "special_event_id": "", 
+            "object_status_id": Generico.INACTIVO.value,
+            "accounting_date": "", 
+            "cat_transmitter_id": "", 
+            "center_cost": "", 
+            "sap_account_id": "", 
+            "status_sap": "", 
+            "profit_amount": "0", 
+            "accounting_document_number": "", 
+            "credit_note_id": credit_note. credit_note_id,
+            "credit_note_folio": credit_note_fixed_data.formatted_folio,
+            "external_id": "" 
+        }
+
+        data_json = { 
+            "payload": { 
+                "customer_id": credit_note.customer_id ,
+                "begin_date": credit_note. credit_note_date,
+                "contract_id": contract_id,
+                "cat_moneda_sat_id": credit_note.moneda_sat_id,
+                "order_description": "AJUSTE DE INGRESOS", 
+                "order_id": uuid7(),
+                "total_amount": f"-{Decimal(credit_note.total):.2f}",
+                "subsidiary_id": credit_note.subsidiary_id,
+                "business_area_id": business_area_id, 
+                "is_monterrey": False, 
+                "end_date": credit_note. credit_note_date,
+                "object_status_id": "01905186-4ff0-7041-93a3-404eff394ff9", 
+                "order_detail_id": uuid7(),
+                "external_id": "", 
+                "cat_tax_id": credit_note.iva_cat_taxes_id,
+                "other_incomes_details": [other_incomes_details] 
+                } 
+            }
+        print("------------------------")
+        print(data_json)
+        logger.info(f"{data_json}")
+        print("------------------------")
+
+        domain_events.append({
+            "event": "billing-collect.credit-note.created.out",
+            "data": replace_to_str(data_json)
+        })
     except Exception as e:
         logger.error(f"Unexpected error: {str(e)}")
         return Err(f"Unexpected error: {str(e)}")
