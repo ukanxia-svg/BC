@@ -1,3 +1,9 @@
+## 0.197.2 (2025-08-14)
+
+### Fix
+
+- correccion al insertar folio
+
 ## 0.197.1 (2025-08-14)
 
 ### Fix
