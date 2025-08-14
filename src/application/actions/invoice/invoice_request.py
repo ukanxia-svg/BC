@@ -32,7 +32,7 @@ import logging
 logger = logging.getLogger(__name__)
 
 @register_action("billing-collect.invoice-request.create.in")
-def invoice_request_create(data, context):
+def invoice_request_create(data, context, tools):
     with SessionManager() as session_manager:
         customer_repo = CustomerRepository(session_manager=session_manager)
         invoice_repo = InvoiceRequestRepository(session=session_manager.session)
@@ -104,14 +104,21 @@ def invoice_request_create(data, context):
                     # Asegurar que los generadores se conviertan en listas
                     if hasattr(result_data, '__iter__') and not isinstance(result_data, (str, dict)):
                         result_data = list(result_data) if not isinstance(result_data, list) else result_data
-                    request_init = context["request_id"]
-                    logger.info(f"Request_init: {context["request_id"]}")
-                    context["request_id"] = uuid7()
-                    logger.info(f"Request_update: {context["request_id"]}")
-                    DOMAIN_EVENTS[context["event"]][2]["data"] = result_data
-                    context["request_id"] = request_init
-                    logger.info(f"Request_end: {context["request_id"]}")
-                    return Ok("Cliente registrado")
+
+                    new_request_id = str(uuid7())
+                    tools["message_handler"].set_domain_events_in_kafka(
+                        new_request_id,
+                        None, 
+                        domain_event={
+                            "event": "negotiation.customers.create.in",
+                            "data": result_data
+                        },
+                        context= {
+                            "event": "negotiation.customers.create.in",
+                            "request_id": new_request_id
+                        }
+                    )
+                    return Ok("Registrando Cliente")
                 else:
                     #guarda los datos del cliente existente
                     invoice_data_id = invoice_repo.save_invoice_request_to_db(request, invoice, existing_customer, session_manager, context)   
