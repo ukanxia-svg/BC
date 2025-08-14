@@ -1,3 +1,9 @@
+## 0.196.12 (2025-08-14)
+
+### Fix
+
+- **Cambio-requets_id-negotiation-estacionamiento**: Cambio requets_id negotiation estacionamiento
+
 ## 0.196.11 (2025-08-14)
 
 ### Fix
