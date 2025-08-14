@@ -42,6 +42,10 @@ def invoice_request_create(data, context):
             for invoice in request.get("invoice", []):
                 customer_info = invoice.get("customer", [{}])[0]
                 detail_info = invoice.get("invoicedetail", [])
+
+                if request.get("process_type" ,"") == "02":
+                    return Err(f"Servicio no diponible")
+                
                 validate = validate_request_input_data(request, invoice, customer_info, detail_info, invoice_repo, context)
                 if validate is not True:
                     return validate
