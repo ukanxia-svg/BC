@@ -1,3 +1,10 @@
+## 0.197.1 (2025-08-14)
+
+### Fix
+
+- **Evento-negotiation-por-kafka**: Evento negotiation por kafka
+- **Evento-negotiation-por-kafka**: Evento negotiation por kafka
+
 ## 0.197.0 (2025-08-14)
 
 ### Feat
