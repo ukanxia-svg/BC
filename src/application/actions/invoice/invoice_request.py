@@ -100,7 +100,13 @@ def invoice_request_create(data, context):
                     # Asegurar que los generadores se conviertan en listas
                     if hasattr(result_data, '__iter__') and not isinstance(result_data, (str, dict)):
                         result_data = list(result_data) if not isinstance(result_data, list) else result_data
+                    request_init = context["request_id"]
+                    logger.info(f"Request_init: {context["request_id"]}")
+                    context["request_id"] = uuid7()
+                    logger.info(f"Request_update: {context["request_id"]}")
                     DOMAIN_EVENTS[context["event"]][2]["data"] = result_data
+                    context["request_id"] = request_init
+                    logger.info(f"Request_end: {context["request_id"]}")
                     return Ok("Cliente registrado")
                 else:
                     #guarda los datos del cliente existente
