@@ -323,4 +323,8 @@ class TemplateContentType(Enum):
 @unique
 class CatInvoiceTypes(Enum):
     OTROS_INGRESOS = ("019051c9-9f7c-799b-af91-a9f966b0e135", "OTROS INGRESOS")
+
+@unique
+class Subjects(Enum):
+    AFECTACION_DE_INGRESOS = ("019083fa-7f82-760d-bc10-082e16060d6d", "AFECTACION DE NGRESOS")
     

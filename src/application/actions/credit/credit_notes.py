@@ -50,7 +50,7 @@ from domain.utils.get_zip_code import get_zipcode
 from domain.utils.replace_to_str import replace_none, replace_to_str
 from domain.utils.response_message import OkMessage
 from domain.utils.rounder import round_up, round_up_totals, safe_decimal, to_decimal_with_two_places
-from domain.utils.status_enums import CatInvoiceTypes, DocumentTypes, Facturas, FlatFee, Generico, NotasDeCredito, Taxes
+from domain.utils.status_enums import CatInvoiceTypes, DocumentTypes, Facturas, FlatFee, Generico, NotasDeCredito, Subjects, Taxes
 from infrastructure.session_manager import SessionManager
 from application.actions.custom_action import register_action
 from domain.entities.filter import FilterBillingCreditNotes, FilterCreditNotes
@@ -131,6 +131,7 @@ def create_credit_note(data, context):
                         detail["subtotal"] = round(Decimal(detail.get("subtotal", 0)), 2)
                         data["subtotal"] += round(Decimal(detail["subtotal"]), 2)
                         subtotal = Decimal(detail["subtotal"])
+                        invoice_id= None
                         
                         ieps_id = detail.get("ieps_cat_taxes_id", "")
                         ieps_amount = 0
@@ -213,15 +214,6 @@ def create_credit_note(data, context):
                                         credit_note_invoice
                                     )
                                     invoice_id = invoice_data.get("invoice_id")
-
-                                    subject = create_order(
-                                        credit_note,
-                                        data.get("credit_note_details"),
-                                        data.get("credit_note_fixed_data"),
-                                        invoice_id,
-                                        contract_repository,
-                                        domain_events
-                                    )
                                     
                                     selected_invoice = session_manager.session.get(Invoices, invoice_id)
                                     credit_notes_invoice = credit_note_invoice_repository.invoice_be_paid_only_with_credit_notes(invoice_id)
@@ -334,6 +326,19 @@ def create_credit_note(data, context):
                                 credit_note = session_manager.session.exec(credit_note_query).one()
                                 credit_note.object_status_id = NotasDeCredito.POR_APLICAR.value
                                 session_manager.session.add(credit_note)
+                            
+                            if (
+                                data.get("subject_id") == Subjects.AFECTACION_DE_INGRESOS.value
+                                and contract_repository.contract_exists_for_invoice(invoice_id)
+                            ):
+                                create_order(
+                                    credit_note,
+                                    data.get("credit_note_details"),
+                                    data.get("credit_note_fixed_data"),
+                                    invoice_id,
+                                    contract_repository,
+                                    domain_events
+                                )
 
                             credit_note.balance = credit_note_repository.calc_credit_note_balance(str(credit_note.credit_note_id))
                             logger.debug(f"Credit note balance: {credit_note.balance}")
@@ -736,7 +741,7 @@ def create_order(
             "is_timbre_prensa": False, 
             "cat_profitability_destination_id": "0196d618-776a-77cd-a434-779249aa214a",
             "special_event_id": "", 
-            "object_status_id": Generico.INACTIVO.value,
+            "object_status_id": Generico.ACTIVO.value,
             "accounting_date": "", 
             "cat_transmitter_id": "", 
             "center_cost": "", 
@@ -775,7 +780,7 @@ def create_order(
         print("------------------------")
 
         domain_events.append({
-            "event": "billing-collect.credit-note.created.out",
+            "event": "sales.other_incomes.create.in",
             "data": replace_to_str(data_json)
         })
     except Exception as e:

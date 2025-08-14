@@ -1,6 +1,7 @@
 from venv import logger
 
-from sqlmodel import select
+from domain.entities.orders.orders import OrderDetails, Orders
+from domain.repositories.orders.orders import OrdersRepository
 
 from application.actions.custom_action import register_action
 from application.events_manager import DOMAIN_EVENTS
@@ -78,6 +79,12 @@ def update_electronic_postmark(data, context):
                                     flat_fee_repository.update_flat_fee_and_invoice(contract_id[0])
                                 except Exception as e:
                                     logger.error(f"Error updating flat fee and invoice status: {e}")
+                                
+                                try:
+                                    orders_repository = OrdersRepository(Orders, session_manager)
+                                    orders_repository.update_orders_and_other_incomes_details(data.get("cfdi_id"))
+                                except Exception as e:
+                                    logger.error(f"Error de actualizando en Orders, OrderDetails y other incomes: {e}")    
 
                 return data_for_event_domain(data, session_manager)
             
