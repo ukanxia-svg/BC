@@ -5,7 +5,7 @@ import traceback
 from uuid import UUID
 from result import Err
 from sqlalchemy import func, update
-from sqlmodel import and_, or_, select
+from sqlmodel import and_, desc, or_, select
 from datetime import datetime
 
 from domain.entities.catalogs.cat_invoicing_types import CatInvoicingTypes
@@ -798,7 +798,7 @@ class InvoicePromissoryNoteRepository:
     def get_invoice_promissory_note(self, invoice_id):
         query = select(InvoicePromissoryNote).where(
             InvoicePromissoryNote.invoice_id == invoice_id
-        )
+        ).order_by(desc(InvoicePromissoryNote.created_at))
 
         invoice_promissory_note = self.session_manager.exec(query).all()
 
@@ -954,34 +954,30 @@ class InvoicePromissoryNoteRepository:
 
     def get_balance_promissory_note(self, promissory_note_id):
 
-        amount_related_promissory_note = (
+        query_amount_related_promissory_note = (
             select(
-                InvoicePromissoryNote.promissory_note_id,
                 func.coalesce(func.sum(InvoicePromissoryNote.related_amount), 0).label(
                     "related_amount"
                 ),
             )
-            .group_by(InvoicePromissoryNote.promissory_note_id)
-            .subquery()
+            .where(InvoicePromissoryNote.promissory_note_id == promissory_note_id)
         )
+
+        amount_related_promissory_note = self.session_manager.exec(query_amount_related_promissory_note).one_or_none()
+
 
         query = (
             select(
                 ePromissoryNote,
                 (
                     ePromissoryNote.amount
-                    - amount_related_promissory_note.c.related_amount
+                    - amount_related_promissory_note
                 ).label("balance"),
-            ).join(
-                amount_related_promissory_note,
-                ePromissoryNote.promissory_note_id
-                == amount_related_promissory_note.c.promissory_note_id,
-                isouter=True,
             )
         ).where(ePromissoryNote.promissory_note_id == promissory_note_id)
 
         result = self.session_manager.exec(query).first()
-
+        
         return result
 
     def get_promissory_note_id(self, promissory_note_id):
@@ -1104,12 +1100,14 @@ class InvoicePromissoryNoteRepository:
         exist_promissory_note_invoice = self.session_manager.exec(query).first()        
         return exist_promissory_note_invoice
 
-    def get_invoice_promissory_note_notification(self, invoice_promissory_note_id, invoice_ids = None):
-        where_clause = (
-            ePromissoryNote.promissory_note_id == invoice_promissory_note_id
-            if invoice_ids
-            else InvoicePromissoryNote.invoice_promissory_note_id == invoice_promissory_note_id
-        )
+    def get_invoice_promissory_note_notification(self, invoice_promissory_note_id, invoiceid = None):
+        if invoiceid:
+            where_clause = and_(
+                ePromissoryNote.promissory_note_id == invoice_promissory_note_id,
+                InvoicePromissoryNote.invoice_id == invoiceid 
+            )
+        else:
+            where_clause = InvoicePromissoryNote.invoice_promissory_note_id == invoice_promissory_note_id
         
         query =  (
             select(

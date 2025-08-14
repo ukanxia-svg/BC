@@ -55,6 +55,8 @@ from domain.utils.validatium.src.handle_flag import handle_flag
 from application.events_manager import DOMAIN_EVENTS
 from domain.utils.constants import Features
 from domain.entities.credit.credit import CreditNoteInvoice
+from domain.entities.customers.customers import CustomerAccounts
+from domain.entities.catalogs.cat_zips import CatZips
 import re
 
 def precise_round(value, *args, **kwargs):
@@ -1012,10 +1014,9 @@ class PaymentComplementRepository:
                 Customers.long_name,
                 Customers.rfc,
                 Customers.zip_code,
-                Customers.cie_sap,
                 Customers.subsidiary_id,
-                Customers.object_status_id,
                 CatRegimenfiscalSat.regimenfiscal_sat,
+                CustomerAccounts.account_sap.label("cie_sap")
             ).join(
                 CustomerNamesPreferences, CustomerNamesPreferences.customer_id == Customers.customer_id, isouter=True
             ).join(
@@ -1024,11 +1025,13 @@ class PaymentComplementRepository:
                 CustomerNameRegimenFiscal, CustomerNameRegimenFiscal.customer_name_id == CustomerNames.customer_name_id, isouter=True
             ).join(
                 CatRegimenfiscalSat, CatRegimenfiscalSat.cat_regimenfiscal_sat_id == CustomerNameRegimenFiscal.cat_regimenfiscal_sat_id, isouter=True
+            ).join(
+                CustomerAccounts, CustomerAccounts.customer_id == Customers.customer_id, isouter=True
             ).filter(Customers.customer_id == customer_id,CustomerNamesPreferences.subsidiary_id == subsidiary_id, )
 
             foundCustomer = foundCustomer.one_or_none()
             if foundCustomer is None:
-                return {"error": f"Customer with id {customer_id} not found"}
+                return {"error": f"Customer or CustomerNamesPreference with id {customer_id} and subsidiary_id {subsidiary_id} not found"}
 
             foundSubsidiary = self.session_manager.session.query(
                 Subsidiaries
@@ -1109,12 +1112,14 @@ class PaymentComplementRepository:
                 InvoiceFixData.formatted_folio.label("invoice_folio"),
                 InvoiceFixData.customer_address_id,
                 InvoiceFixData.customer_name_id,
-                CustomerAddress.zip_code,
+                CatZips.zip_code,
                 CustomerNames.rfc
             ).join(
                 InvoiceFixData, Invoice.invoice_id == InvoiceFixData.invoice_id, isouter=True
             ).join(
                 CustomerAddress, CustomerAddress.customer_address_id == InvoiceFixData.customer_address_id, isouter=True
+            ).join(
+                CatZips, CatZips.cat_zip_id == CustomerAddress.cat_zip_id, isouter=True
             ).join(
                 CustomerNames, CustomerNames.customer_name_id == InvoiceFixData.customer_name_id, isouter=True
             ).filter(Invoice.invoice_id == lastInvoiceId).one_or_none()
@@ -1233,7 +1238,7 @@ class PaymentComplementRepository:
                 customer_name_id=foundLastInvoice.customer_name_id or None,
                 customer_address_id=foundLastInvoice.customer_address_id or None,
                 ri=foundCompany.ri or None,
-                id_direccion_emision=foundSubsidiariesCompanies.id_direccion_emision_rp,
+                id_direccion_emision=foundSubsidiariesCompanies.emission_address_number or None,
                 id_externo_receptor=foundCatInvoiceOuterId or foundCustomer.cie_sap,
                 receptor_short_name=foundCustomer.short_name or None,
                 receptor_name=foundCustomer.name or None,
@@ -1642,8 +1647,6 @@ class PaymentComplementRepository:
                     operation_type="ALTA"
                 )
 
-                self.session_manager.session.add(new_electronic_postmark)
-
                 json_data["electronic_postmark"] = new_electronic_postmark.model_dump(mode="json")
             self.session_manager.session.commit()
 
@@ -1852,7 +1855,6 @@ class PaymentComplementRepository:
 
             self.session_manager.session.add(foundPaymentSupplement)
             self.session_manager.session.add(new_payment_supplement_group)
-            self.session_manager.session.add(new_electronic_postmark)
             json_data["payment_supplement_group"] = new_payment_supplement_group.model_dump(mode="json")
             json_data["electronic_postmark"] = new_electronic_postmark.model_dump(mode="json")
 

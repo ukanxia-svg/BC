@@ -15,6 +15,8 @@ from domain.repositories.customer.customers import CustomerAccountRepository, Cu
 from domain.utils.constants import TZ, ErrorCode
 from domain.utils.status_enums import StatusCustomerNames
 from infrastructure.session_manager import SessionManager
+from domain.repositories.invoice.invoice_request_repository import InvoiceRequestRepository
+from application.actions.invoice.invoice_request import invoice_request_update
 from application.actions.custom_action import register_action
 
 logger = logging.getLogger(__name__)
@@ -437,6 +439,7 @@ def convert_fields_to_dict(fields):
 
 @register_action("negotiation.integration-request.response.out")
 def update_shared_customer(data, context):
+    logger.info(f"[FLUJO-CUSTOMER] Received data: {data}")
     if isinstance(data, dict) and "data" in data and "fields" in data["data"]:
         dataEvent = convert_fields_to_dict(data["data"]["fields"])
     else:
@@ -455,10 +458,11 @@ def update_shared_customer(data, context):
     }
     if context.get("email"):
         new_data["updated_by"] = context["email"]
-        
+    
     with SessionManager() as session_manager:
         repository = SharedCustomerRepository(session_manager)
-        customer_id = dataEvent.get("customer_id", "")
+        invoice_repo = InvoiceRequestRepository(session=session_manager.session)
+        customer_id = dataEvent.get("customer_id", "")     
         
         data_to_update = repository.get_by_id(customer_id, "customer_id")
         list(repository.UPDATE_DATA(new_data, data_to_update))
@@ -492,6 +496,14 @@ def update_shared_customer(data, context):
             customer_account_repository.customer_accounts_update(customer_id, account_sap)
         else:
             logger.info(f"No se proporcionó account_sap para el id: {customer_id}")
-
-            
-    return Ok("It was updated correctly")
+        try:
+            verify = invoice_repo.verify_customer_id(customer_id)
+            if verify:
+                session_manager.session.flush()
+                response = invoice_request_update(verify.customer_id, context)
+                return response
+            logger.info(f"request_id: {context['request_id']} - sending response: SUCCESS: {response}")
+        except Exception as e:
+            logger.error(f"[FLUJO-CUSTOMER] Error en negotiation.customers.created: {e}")
+            return Ok("It was updated correctly")
+    return Ok("It was updated correctly") 

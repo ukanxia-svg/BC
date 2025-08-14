@@ -282,7 +282,7 @@ class CustomerRepository:
                     SharedCustomers.reference_key,
                     CustomerNames.name.label("name"),
                     Customers.customer_id,
-                    Customers.short_name,
+                    CustomerNames.short_name,
                     CustomerNames.customer_name_id,
                     CustomerNames.name.label("customer_name"),
                     CustomerNames.rfc,
@@ -299,7 +299,7 @@ class CustomerRepository:
                     CatRegimenfiscalSat.regimenfiscal_sat.label("regimen_fiscal"),
                     CatRegimenfiscalSat.cat_regimenfiscal_sat_id,
                     CatRegimenfiscalSat.regimenfiscal_sat,
-                    CustomerAccounts.account_sap_final.label("account_sap"),
+                    CustomerAccounts.account_sap,
                     CustomerAccounts.associated_account,
                     SharedCustomers.subsidiary_id
                 )

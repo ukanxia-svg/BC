@@ -473,7 +473,7 @@ class CompanyRepository(BaseRepository):
             "cat_serie_id": str(results[9]),
             "zip_code": str(results[10]),
             "regimen_fiscal": str(results[11]),
-            "sender_address_id": str(results[12])
+            "sender_address_id": str(results[12]) if results[12] else ""
         }
 
         return formatted_companies

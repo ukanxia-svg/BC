@@ -1,3 +1,327 @@
+## 0.197.1 (2025-08-14)
+
+### Fix
+
+- **Evento-negotiation-por-kafka**: Evento negotiation por kafka
+- **Evento-negotiation-por-kafka**: Evento negotiation por kafka
+
+## 0.197.0 (2025-08-14)
+
+### Feat
+
+- **Estacionamiento-flujo-completo**: Estacionamiento flujo completo
+
+## 0.196.12 (2025-08-14)
+
+### Fix
+
+- **Cambio-requets_id-negotiation-estacionamiento**: Cambio requets_id negotiation estacionamiento
+
+## 0.196.11 (2025-08-14)
+
+### Fix
+
+- **Ajuste-de-object_status_id-cliente-nuevo**: Ajuste de object_status_id cliente nuevo
+
+## 0.196.10 (2025-08-13)
+
+### Fix
+
+- **CU-86dx9tqg8-PCO-Pagos-@JESS**: Se resuelve conflicto con un archivo
+
+## 0.196.9 (2025-08-13)
+
+### Fix
+
+- **CU-86dx9tqg8-PCO-Pagos-@JESS**: Se resuelven conflictos con merge
+- **CU-86dx9tqg8-PCO-Pagos-@JESS**: Se agrga a un nuevo archivo la parte de portal de pagos
+
+## 0.196.8 (2025-08-13)
+
+### Fix
+
+- **add-nori**: notifications
+
+## 0.196.7 (2025-08-13)
+
+### Fix
+
+- se separan actions de pago corporativo
+- cambio list trnasfers
+
+## 0.196.6 (2025-08-13)
+
+### Fix
+
+- **Respaldo-de-cambios-estacionamiento**: Respaldo de cambios estacionamiento
+
+## 0.196.5 (2025-08-13)
+
+### Fix
+
+- **prueba-merge**: prueba merge
+
+## 0.196.4 (2025-08-13)
+
+### Fix
+
+- **cambio-comentario**: cambio comentarios
+
+## 0.196.3 (2025-08-13)
+
+### Fix
+
+- **salto-de-linea**: salto de lina
+
+## 0.196.2 (2025-08-13)
+
+### Fix
+
+- **se-quita-salto**: se quita salto
+
+## 0.196.1 (2025-08-12)
+
+### Fix
+
+- **Cambio-en-validaciones-estacionamientos-y-sender_address_id**: Cambio en validaciones estacionamientos y sender_address_id
+
+## 0.196.0 (2025-08-12)
+
+### Feat
+
+- Reporte de aplicaciones de pago
+
+### Fix
+
+- Mover funcion de reporte de pagos a nuevo archivo
+- actualizacion de ds- protobus 5.34.0
+- se agrega short name del cliente
+- Reporte de aplicaciones de pago: se agrega el banco al JSON de respuesta
+- se agrega short_name de moneda
+- cambios en json de repuesta de worker para reporte de aplicaciones
+
+## 0.195.44 (2025-08-12)
+
+### Fix
+
+- **Validaciones-estacionamiento-e-intercambio**: Validaciones estacionamiento e intercambio
+
+## 0.195.43 (2025-08-12)
+
+### Fix
+
+- **CU-86dxfvke3_PromissoryNotes-Desaplicacion@SAMP**: Separacion métodos listados Pagos
+
+## 0.195.42 (2025-08-11)
+
+### Fix
+
+- varias facturas
+
+### Refactor
+
+- invoice id
+
+## 0.195.41 (2025-08-11)
+
+### Fix
+
+- **CU-86dx9tqg8-PCO-Pagos-@JESS**: Se Corrige el problema con pagos recibidos de SAP
+
+## 0.195.40 (2025-08-10)
+
+### Fix
+
+- **CU-86dxfvke3_PromissoryNotes-Desaplicacion@SAMP**: Ordenamiento de Pagares a desaplicar
+
+## 0.195.39 (2025-08-08)
+
+### Fix
+
+- **Cambio-de-datos-en-alta-de-cliente-estacionamiento**: Cambio de datos en alta de cliente estacionamiento
+
+## 0.195.38 (2025-08-08)
+
+### Fix
+
+- session manager
+- notificaciones
+
+### Refactor
+
+- Nombre
+- notificaciones
+
+## 0.195.37 (2025-08-08)
+
+### Fix
+
+- types and objets in notifications
+- remplace for new notifications structure
+
+## 0.195.36 (2025-08-08)
+
+### Fix
+
+- **Validaciones-datos-estacionamiento-e-inytercambio**: Validaciones datos estacionamiento e inytercambio
+
+## 0.195.35 (2025-08-08)
+
+### Fix
+
+- filtar por sucursales activas
+
+## 0.195.34 (2025-08-08)
+
+### Refactor
+
+- Notificaciones
+
+## 0.195.33 (2025-08-08)
+
+### Fix
+
+- remove addition of electronic postmark to leave it to multipac
+
+## 0.195.32 (2025-08-07)
+
+### Fix
+
+- cambio de version de protobus
+- cambio de version de protobus
+- cambio en cosulta de bank_deposit
+- obtener todos los estados de pagos cada bank_deposit
+- corregir consulta con payment
+
+## 0.195.31 (2025-08-07)
+
+### Fix
+
+- **Reacomodo-context-estacionamiento**: Reacomodo context estacionamiento
+
+## 0.195.30 (2025-08-07)
+
+### Fix
+
+- se corrige el customer names para su visualizacion en el front
+
+## 0.195.29 (2025-08-07)
+
+### Fix
+
+- rename id_direccion_emision_rp to emission_address_number in SubsidiaryCompanies and update references
+- remove object_status_id from Customers in PaymentComplementRepository
+
+## 0.195.28 (2025-08-06)
+
+### Fix
+
+- simplify customer name retrieval and remove unnecessary joins
+
+## 0.195.27 (2025-08-06)
+
+### Fix
+
+- **Manejo-de-errores-y-refactorizacion-estacionamiento**: Manejo de errores y refactorizacion estacionamiento
+
+## 0.195.26 (2025-08-06)
+
+### Fix
+
+- **Return**: Return
+
+## 0.195.25 (2025-08-06)
+
+### Fix
+
+- **Cambio-de-Serializacion-Json**: Cambio de Serializacion Json
+
+## 0.195.24 (2025-08-06)
+
+### Fix
+
+- **Cambio-regimen-Emisor-y-refactorizacion-estacionamiento**: Cambio regimen Emisor y refactorizacion estacionamiento
+
+## 0.195.23 (2025-08-05)
+
+### Fix
+
+- **Error-exec**: Error exec
+
+## 0.195.22 (2025-08-05)
+
+### Fix
+
+- **Logger-de-informacion-data-cliente-nuevo**: Logger de informacion data cliente nuevo
+
+## 0.195.21 (2025-08-05)
+
+### Fix
+
+- **Update-despues-de-short_name**: Update despues de short_name
+
+## 0.195.20 (2025-08-05)
+
+### Fix
+
+- **ajuste-estacionamientos**: ajuste estacionamientos
+
+## 0.195.19 (2025-08-05)
+
+### Fix
+
+- **cambio-consulta**: cambio consulta
+
+## 0.195.18 (2025-08-05)
+
+### Fix
+
+- **add-time**: add time
+
+## 0.195.17 (2025-08-05)
+
+### Fix
+
+- **fix**: fix
+
+## 0.195.16 (2025-08-05)
+
+### Fix
+
+- **logs-add**: logs add
+
+## 0.195.15 (2025-08-05)
+
+### Fix
+
+- **Renombrar-campos-update_invoice_request-tabla**: Renombrar campos update_invoice_request tabla
+- **ajuste-return**: return ajuste
+
+## 0.195.14 (2025-08-05)
+
+### Fix
+
+- **ajuste-zip-code**: zip code ajuste
+
+## 0.195.6 (2025-08-02)
+
+### Fix
+
+- add CustomerAccounts join to PaymentComplementRepository for cie_sap field
+
+## 0.195.5 (2025-08-02)
+
+### Fix
+
+- **Mejor-manejo-de-errores-y-cambio-de-tabla-customer_address**: Mejor manejo de errores y cambio de tabla customer_address
+- **Mejor-manejo-de-errores-y-cambio-de-tabla-customer_address**: Mejor manejo de errores y cambio de tabla customer_address
+
+## 0.195.4 (2025-08-02)
+
+### Fix
+
+- cambio de campos locality y borough
+
 ## 0.195.3 (2025-08-02)
 
 ### Fix
