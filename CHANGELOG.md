@@ -1,3 +1,9 @@
+## 0.196.11 (2025-08-14)
+
+### Fix
+
+- **Ajuste-de-object_status_id-cliente-nuevo**: Ajuste de object_status_id cliente nuevo
+
 ## 0.196.10 (2025-08-13)
 
 ### Fix
