@@ -1,3 +1,9 @@
+## 0.197.0 (2025-08-14)
+
+### Feat
+
+- **Estacionamiento-flujo-completo**: Estacionamiento flujo completo
+
 ## 0.196.12 (2025-08-14)
 
 ### Fix
