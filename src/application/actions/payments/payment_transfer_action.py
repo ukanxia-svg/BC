@@ -115,38 +115,50 @@ def debug_bank_deposit(data, context):
         logger.error(f"\nError at debug_payment: {str(e)}, data: {data}\n")
         return {"error": str(e)}
 
+def validate_numbers(payments):
+    for payment in payments:
+        if "total_amount" in payment and payment["total_amount"]:
+            try:
+                payment["total_amount"] = Decimal(payment["total_amount"])
+            except Exception:
+                return {
+                    "error": (
+                        "Invalid total_amount value: ", 
+                        {payment['total_amount']}
+                    )
+                }
+        if "operation_number" in payment:
+            payment["operation_number"] = (
+                int(payment["operation_number"])
+                if is_valid_int(payment["operation_number"])
+                else 0
+            )
+        if "exchange_type" in payment and payment["exchange_type"]:
+            payment["exchange_type"] = (
+                Decimal(payment["exchange_type"])
+                if is_valid_int(payment["exchange_type"])
+                else 0
+            )
+
+    return payments
 
 @register_action("billing-collect.edit-payment.update.in")
 def edit_payment(data, context):
     try:
-        payments = data.get("edit_payment_body", [])
-        if not payments:
+        edit_payment = data.get("edit_payment_body", [])
+        edit_trasnfer = data.get("edit_payment_body", [])
+        if not edit_payment and not edit_trasnfer:
             return {"error": "payments not provided"}
-        for payment in payments:
-            if "total_amount" in payment and payment["total_amount"]:
-                try:
-                    payment["total_amount"] = Decimal(payment["total_amount"])
-                except Exception:
-                    return {
-                        "error": (
-                            "Invalid total_amount value: ", 
-                            {payment['total_amount']}
-                        )
-                    }
-            if "operation_number" in payment:
-                payment["operation_number"] = (
-                    int(payment["operation_number"])
-                    if is_valid_int(payment["operation_number"])
-                    else 0
-                )
-            if "exchange_type" in payment and payment["exchange_type"]:
-                payment["exchange_type"] = (
-                    Decimal(payment["exchange_type"])
-                    if is_valid_int(payment["exchange_type"])
-                    else 0
-                )
-        results = execute_action(
-            "edit_payment", "edit_payment", payments, context
+        
+        if edit_payment:
+            function = "edit_transfer_origin"
+            payments = validate_numbers(edit_payment)
+        elif edit_trasnfer:
+            function = "edit_transfer"
+            payments = validate_numbers(edit_trasnfer)
+        
+        results, event = execute_action(
+            "edit_payment", function, payments, context
             )
 
         result, new_payment = results.value
@@ -155,16 +167,19 @@ def edit_payment(data, context):
             response = build_payment_data(context, new_payment)
             if isinstance(response, Err):
                 return response
-        else:
-            DOMAIN_EVENTS[context["event"]][0]["data"] = None
 
         if isinstance(results, Ok):
             logger.info(
                 " Edit Bank Deposit data OUT: %s",
                 json.dumps(result, indent=4, default=str),
             )
-            DOMAIN_EVENTS[context["event"]][1]["data"] = deep_type_to_string(
+            DOMAIN_EVENTS[context["event"]][0]["event"] = event
+            DOMAIN_EVENTS[context["event"]][0]["data"] = deep_type_to_string(
                 result
+            )
+        else:
+            return Err(
+                f"Problema con datos del pago: {result.get('error', '')}"
             )
 
         return Ok(

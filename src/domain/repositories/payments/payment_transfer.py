@@ -520,6 +520,16 @@ class PaymentTransferRepository:
 
     def edit_payment(self, payments, kwargs):
         try:
+            editedOut = {}
+            email = kwargs.get("email", "")
+
+            return 0
+        except Exception as e:
+            self.logger.error(f"\nError at edit_payment: {str(e)}\n")
+            return {"error": str(e)}
+
+    def edit_payment1(self, payments, kwargs):
+        try:
             paymentsOut = []
             bankDepositOut = []
             email = kwargs.get("email", "")
