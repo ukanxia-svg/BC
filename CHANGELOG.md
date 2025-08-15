@@ -1,3 +1,9 @@
+## 0.198.0 (2025-08-15)
+
+### Feat
+
+- notificaciones desaplicación pagos
+
 ## 0.197.3 (2025-08-15)
 
 ### Fix
