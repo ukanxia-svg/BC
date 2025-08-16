@@ -1,3 +1,52 @@
+## 0.198.0 (2025-08-15)
+
+### Feat
+
+- notificaciones desaplicación pagos
+
+## 0.197.3 (2025-08-15)
+
+### Fix
+
+- correccion al insertar folio
+
+## 0.197.2 (2025-08-14)
+
+### Fix
+
+- correccion al insertar folio
+
+## 0.197.1 (2025-08-14)
+
+### Fix
+
+- **Evento-negotiation-por-kafka**: Evento negotiation por kafka
+- **Evento-negotiation-por-kafka**: Evento negotiation por kafka
+
+## 0.197.0 (2025-08-14)
+
+### Feat
+
+- **Estacionamiento-flujo-completo**: Estacionamiento flujo completo
+
+## 0.196.12 (2025-08-14)
+
+### Fix
+
+- **Cambio-requets_id-negotiation-estacionamiento**: Cambio requets_id negotiation estacionamiento
+
+## 0.196.11 (2025-08-14)
+
+### Fix
+
+- **Ajuste-de-object_status_id-cliente-nuevo**: Ajuste de object_status_id cliente nuevo
+
+## 0.196.10 (2025-08-13)
+
+### Fix
+
+- **CU-86dx9tqg8-PCO-Pagos-@JESS**: Se resuelve conflicto con un archivo
+
 ## 0.196.9 (2025-08-13)
 
 ### Fix

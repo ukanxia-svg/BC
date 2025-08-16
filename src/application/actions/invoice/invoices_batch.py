@@ -405,7 +405,6 @@ def invoice_batch_get_ids(data, context):
         return Err(ErrorCode.UNEXPECTED_ERROR.value)
 
     logger.info(f"request_id: {context.get('request_id')} - Respuesta: {response}")
-    postmark_repository = ElectronicPostmarkRepository(session_manager=session_manager)
 
     if typeProcess != 2:
         error = error[:-2]
@@ -417,22 +416,18 @@ def invoice_batch_get_ids(data, context):
             msg.split(": ")[1]
             for msg in response
             if ": " in msg and msg.split(": ")[0] == OkCode.INVOICE_SUCCESS.value
-        ]
+        ]  
 
         if not folios:
             return Ok("No se creo factura")
 
-        cfdi = postmark_repository.get_cfdi_id_by_tracking_folio(folios)
-        invoice_ids = {str(invoice.tracking_folio): str(invoice.cfdi_id) for invoice in cfdi}
-
         filtered_solicitudes = [
-            (key, value, next((k for k, v in invoice_ids.items() if v == str(value)), None))
+            (key, value, folios[0])
             for key, value in solicitudes_aceptadas.items()
-            if str(value) in invoice_ids.values()
         ]
 
         feedback = {"success": len(folios), "fail": (totalPeticiones - len(folios))}
-        if solicitudes_aceptadas and response:
+        if response:
             update_invoices_batch(context, filtered_solicitudes)
         else:
             return Ok("No one invoices created")

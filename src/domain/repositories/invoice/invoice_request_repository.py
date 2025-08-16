@@ -137,7 +137,7 @@ class InvoiceRequestRepository:
             date_request=request.get("date_request"),
             process_type=request.get("process_type", "01"),
             iva_tax_number=invoice.get("iva_tax_number", "0.16"),
-            cost_center=invoice.get("cost_center"),
+            cost_center = (invoice.get("cost_center") or "").strip(),
             currency=invoice.get("currency"),
             formapago=invoice.get("formapago"),
             ri=invoice.get("ri"),

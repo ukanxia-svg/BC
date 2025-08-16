@@ -44,7 +44,7 @@ from domain.repositories.payments.payments import (
     RelationshipPaymentInvoiceRepository)
 from domain.repositories.promissory_note.promissorynotes_repository import (
     InvoicePromissoryNoteRepository, PromissoryNoteRepository)
-from domain.utils.constants import (NOTIFICATION_PROMISSORY,
+from domain.utils.constants import (NOTIFICATION_PROMISSORY, NOTIFICATION_PROMISSORY_DELETE,
                                     TZ, CatConversionType, CatDocumentTypes,
                                     DecimalsLimits, ErrorCode, Subsidiaries)
 from domain.utils.data_sanitization_utils import float_to_amount_string
@@ -1604,15 +1604,15 @@ def create_relationship_payment_invoice(payload_data, context, session_manager):
                         logger.info(notifications)
                         for item_notification in notifications:
                             if item_notification.get("name") == NOTIFICATION_PROMISSORY:
+                                logger.info(f"----- Inicia Notificación -----: {promissory_notes_ids}") 
                                 invoice_notifications = invoice_promissory_note_notification(
                                     promissory_notes_ids,
                                     item_notification,
                                     session,
                                     context["event"],
                                 )
+                                logger.info(f" ----- fin de Notificación -----{len(invoice_notifications)} para el evento: {context['event']}")
                                 domain_events.extend(invoice_notifications)
-                    
-                    DOMAIN_EVENTS[context["event"]] = domain_events
 
                     logger.debug("Numero de eventos enviados: ", str(len(domain_events)))
 
@@ -2041,6 +2041,7 @@ def delete_relationship_payment_invoice(data, context):
     payment_id = data["payment_id"]
     object_status_id = PromissoryNote.PARCIALMENTE.value
     contracts = []
+    domain_events = []
     try:
         session_manager = SessionManager()
         session = session_manager.session
@@ -2079,6 +2080,24 @@ def delete_relationship_payment_invoice(data, context):
                         for item in invoice_promissory_note:
                             promissory_note_ids.add(item.promissory_note_id)
                             if (amount_related == item.related_amount):
+                                notifications = get_struct_config_notification(
+                                    context["event"], session
+                                )
+                                if len(notifications) > 0:
+                                    logger.info(notifications)
+                                    for item_notification in notifications:
+                                        if item_notification.get("name") == NOTIFICATION_PROMISSORY_DELETE:
+                                            logger.info(f"----- Inicia Notificación -----: {item.promissory_note_id}") 
+                                            invoice_notifications = invoice_promissory_note_notification(
+                                                [item.promissory_note_id],
+                                                item_notification,
+                                                session,
+                                                context["event"],
+                                                payment_invoice_result.invoice_id
+                                            )
+                                            logger.info(f" ----- fin de Notificación -----{len(invoice_notifications)} para el evento: {context['event']}")
+                                            domain_events.extend(invoice_notifications)
+                                
                                 InvoicePromissoryNoteRepository(session).promissory_note_delete(item)
                                 
                                 promissory_notes_result.append(
@@ -2094,21 +2113,39 @@ def delete_relationship_payment_invoice(data, context):
                                 )
                                 break
                             elif amount_related > item.related_amount:
-                                    InvoicePromissoryNoteRepository(session).promissory_note_delete(item)                                
-                                    promissory_notes_result.append(
-                                        {
-                                            "invoice_promissory_note_id": str(
-                                                item.invoice_promissory_note_id
-                                            ),
-                                            "promissory_note_id": str(
-                                                item.promissory_note_id
-                                            ),
-                                            "contract_id": str(item.contract_id),
-                                        }
-                                    )
-                                    amount_related = round((amount_related - item.related_amount), 2)
-                                    if amount_related <= 0:
-                                        break                                        
+                                notifications = get_struct_config_notification(
+                                    context["event"], session
+                                )
+                                if len(notifications) > 0:
+                                    logger.info(notifications)
+                                    for item_notification in notifications:
+                                        if item_notification.get("name") == NOTIFICATION_PROMISSORY_DELETE:
+                                            logger.info(f"----- Inicia Notificación -----: {item.promissory_note_id}") 
+                                            invoice_notifications = invoice_promissory_note_notification(
+                                                [item.promissory_note_id],
+                                                item_notification,
+                                                session,
+                                                context["event"],
+                                                payment_invoice_result.invoice_id
+                                            )
+                                            logger.info(f" ----- fin de Notificación -----{len(invoice_notifications)} para el evento: {context['event']}")
+                                            domain_events.extend(invoice_notifications)
+
+                                InvoicePromissoryNoteRepository(session).promissory_note_delete(item)                                
+                                promissory_notes_result.append(
+                                    {
+                                        "invoice_promissory_note_id": str(
+                                            item.invoice_promissory_note_id
+                                        ),
+                                        "promissory_note_id": str(
+                                            item.promissory_note_id
+                                        ),
+                                        "contract_id": str(item.contract_id),
+                                    }
+                                )
+                                amount_related = round((amount_related - item.related_amount), 2)
+                                if amount_related <= 0:
+                                    break                                        
                             else:
                                 item.related_amount = round(
                                     (
@@ -2126,6 +2163,24 @@ def delete_relationship_payment_invoice(data, context):
                                 )
                                 item.updated_by = context["email"]
                                 item.updated_at = pendulum.now(tz=TZ)
+
+                                notifications = get_struct_config_notification(
+                                    context["event"], session
+                                )
+                                if len(notifications) > 0:
+                                    logger.info(notifications)
+                                    for item_notification in notifications:
+                                        if item_notification.get("name") == NOTIFICATION_PROMISSORY:
+                                            logger.info(f"----- Inicia Notificación -----: {item.promissory_note_id}") 
+                                            invoice_notifications = invoice_promissory_note_notification(
+                                                [item.promissory_note_id],
+                                                item_notification,
+                                                session,
+                                                context["event"],
+                                                payment_invoice_result.invoice_id
+                                            )
+                                            logger.info(f" ----- fin de Notificación -----{len(invoice_notifications)} para el evento: {context['event']}")
+                                            domain_events.extend(invoice_notifications)
 
                                 InvoicePromissoryNoteRepository(
                                     session
@@ -2266,7 +2321,13 @@ def delete_relationship_payment_invoice(data, context):
                     "promissory_notes": promissory_notes_result,
                 }
 
-                DOMAIN_EVENTS[context["event"]][0]["data"] = data_domain
+                domain_events.append({
+                    "event": "billing-collect.payment-invoice.disciplined.out",
+                    "data":data_domain
+                })
+
+
+                DOMAIN_EVENTS[context["event"]] = domain_events
                 
                 return Ok({"status": OkMessage.SUCCESSFUL_OPERATION.name})
             except Exception as e:
