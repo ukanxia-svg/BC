@@ -1039,12 +1039,14 @@ def create_relationship_payment_invoice(payload_data, context, session_manager):
                         "data":data_domain
                     })
 
+                    DOMAIN_EVENTS[context["event"]] = domain_events
+
                     # Obtiene la configuración de notificaciones estructuradas según el evento y la sesión actual
                     notifications = get_struct_config_notification(
                         context["event"], session
                     )
                     # Verifica si hay notificaciones configuradas
-                    if isinstance(cat_payment_invoice, Ok) and len(cat_payment_invoice.value) > 0:
+                    if len(notifications) > 0:
                         logger.info(notifications)
 
                         # Evita notificaciones duplicadas por name
@@ -1069,8 +1071,6 @@ def create_relationship_payment_invoice(payload_data, context, session_manager):
                                     ],  # Evento actual que disparó la lógica
                                 )
                                 domain_events.extend(invoice_notifications)
-                        
-                    DOMAIN_EVENTS[context["event"]] = domain_events
 
                     relationship_payment_invoice.store_data()
 
