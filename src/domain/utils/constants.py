@@ -288,3 +288,12 @@ REGIMENES_PERSONA_FISICA = {
 }
 
 APPLICATION_PAYMENT_OUT = "billing-collect.relationship-payment-invoice.created.out"
+
+class Events(Enum):
+    """Event IN"""
+
+    """Event OUT"""
+    TRANSFER_NATIONAL_CREATED = "billing-collect.new-transfer-national.created"
+    TRASFER_LOCAL_CREATED = "billing-collect.new-transfer-local.created"
+    TRANSFER_UPDATED = "billing-collect.transfer.updated"
+    TRANSFER_DELETED = "billing-collect.transfer.deleted"

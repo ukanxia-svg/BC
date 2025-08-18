@@ -145,28 +145,29 @@ def validate_numbers(payments):
 @register_action("billing-collect.edit-payment.update.in")
 def edit_payment(data, context):
     try:
-        edit_payment = data.get("edit_payment_body", [])
-        edit_trasnfer = data.get("edit_payment_body", [])
-        if not edit_payment and not edit_trasnfer:
+        edit_payment = data.get("modified_payment", [])
+        edit_transfer = data.get("edit_payment_body", [])
+        if not edit_payment and not edit_transfer:
             return {"error": "payments not provided"}
         
         if edit_payment:
             function = "edit_transfer_origin"
             payments = validate_numbers(edit_payment)
-        elif edit_trasnfer:
+        elif edit_transfer:
             function = "edit_transfer"
-            payments = validate_numbers(edit_trasnfer)
+            payments = validate_numbers(edit_transfer)
         
-        results, event = execute_action(
+        results = execute_action(
             "edit_payment", function, payments, context
             )
 
-        result, new_payment = results.value
+        new_payment, result, event = results.value
 
         if new_payment:
             response = build_payment_data(context, new_payment)
             if isinstance(response, Err):
                 return response
+            result = response.value
 
         if isinstance(results, Ok):
             logger.info(
