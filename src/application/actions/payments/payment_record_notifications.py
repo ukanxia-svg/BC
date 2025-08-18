@@ -12,6 +12,7 @@ from application.actions.notifications.notificactions import send_notification
 from domain.entities.notification.notification_event import NotificationEvent
 from domain.entities.notification.template_contents import TemplateContent
 from domain.entities.notification.notification_configurations import NotificationConfig
+from domain.entities.notification.notification_config_account import NotificationConfigAccount
 
 from domain.utils.replace_to_str import replace_to_str
 from infrastructure.session_manager import SessionManager
@@ -41,12 +42,12 @@ def get_notification_payment_record(session):
         event = notification_event_results[0]
         config_id = event.config_id
 
-        content_list.append({
-            "notification_content_id": uuid7(),
-            "template_content_id": template_contents[0].template_content_id,
-            "key": template_contents[0].key
-        })
-
+        config = session.exec(
+            select(NotificationConfig).where(NotificationConfig.config_id == config_id)
+        ).first()
+        if not config:
+            logger.warning(f"No se encontró configuración para config_id={config_id}")
+            return notifications_struct
 
         config_accounts = session.exec(
             select(NotificationConfigAccount).where(NotificationConfigAccount.config_id == config_id)
@@ -59,7 +60,6 @@ def get_notification_payment_record(session):
             template_id = config_account.template_id
             account_id = config_account.account_id
 
-           
             template_contents = session.exec(
                 select(TemplateContent).where(TemplateContent.template_id == template_id)
             ).all()
@@ -86,6 +86,7 @@ def get_notification_payment_record(session):
                 "template_id": str(template_id),
                 "content": content_list
             })
+        
         logger.info("obteniendo notifications_struct...") 
         logger.info(notifications_struct)  
         return notifications_struct

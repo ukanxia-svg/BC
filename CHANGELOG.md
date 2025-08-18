@@ -1,3 +1,27 @@
+## 0.198.1 (2025-08-16)
+
+### Fix
+
+- **CU-86dx9tqg8-PCO-Pagos-@JESS**: Se corrige problema de notificaciones
+
+## 0.198.0 (2025-08-15)
+
+### Feat
+
+- notificaciones desaplicación pagos
+
+## 0.197.3 (2025-08-15)
+
+### Fix
+
+- correccion al insertar folio
+
+## 0.197.2 (2025-08-14)
+
+### Fix
+
+- correccion al insertar folio
+
 ## 0.197.1 (2025-08-14)
 
 ### Fix
