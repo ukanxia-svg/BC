@@ -248,6 +248,7 @@ class PaymentComplementRepository:
                     Customers.long_name.label("customer"),
                     Customers.short_name.label("customer_short_name"),
                     Customers.customer_id,
+                    Customers.rfc.label("customer_rfc"),
                     CatStatus.name.label("status"),
                     Subsidiaries.name.label("subsidiary_name"),
                     Subsidiaries.subsidiary_id,
@@ -259,6 +260,7 @@ class PaymentComplementRepository:
                     ElectronicPostmarkInvoice.uuid_postmark.label("bill_uuid_sat"),
                     InvoiceFixData.formatted_folio.label("bill_if_folio"),
                     RelatedPaymentSupplementFixedData.formatted_folio.label("related_payment_supplement_formated_folio"),
+                    Payment.reference_bankfeed.label("sap_reference")
                 ).join(
                     Subsidiaries, Subsidiaries.subsidiary_id == PaymentSupplement.subsidiary_id, isouter=True
                 ).join(
@@ -287,6 +289,8 @@ class PaymentComplementRepository:
                     RelatedPaymentSupplement, RelatedPaymentSupplement.payment_supplement_id == CfdisRelationship.document_id, isouter=True
                 ).join(
                     RelatedPaymentSupplementFixedData, RelatedPaymentSupplementFixedData.payment_supplement_id == RelatedPaymentSupplement.payment_supplement_id, isouter=True
+                ).join(
+                    Payment, Payment.payment_id == PaymentSupplement.payment_id, isouter=True
                 ).distinct(
                     PaymentSupplement.payment_supplement_id
                 ).order_by(
@@ -1725,7 +1729,7 @@ class PaymentComplementRepository:
             self.session_manager.session.add(foundElectronicPostmark)
             self.session_manager.session.commit()
 
-            return 1
+            return {}
         except Exception as e:
             self.logger.error(f"\nError at update_payment_supplement_by_postmark: {str(e)}\n")
             return {"error": str(e)}
