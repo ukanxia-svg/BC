@@ -59,6 +59,11 @@ from domain.entities.customers.customers import CustomerAccounts
 from domain.entities.catalogs.cat_zips import CatZips
 import re
 
+class PaymentSupplementError(Exception):
+    def __init__(self, error):
+        super().__init__(str(error))
+        self.error = error
+
 def precise_round(value, *args, **kwargs):
     if value is None:
         raise ValueError("Value is None at precise_round")
@@ -1673,10 +1678,10 @@ class PaymentComplementRepository:
             logger.info("REP: Updating Payment Supplement by Postmark")
             payment_supplement_id = data.get("cfdi_id", None)
             if payment_supplement_id is None:
-                raise Exception("CFDI ID not found in data")
+                raise PaymentSupplementError("CFDI ID not found in data")
             folio = data.get("tracking_folio", None)
             if folio is None:
-                raise Exception("Folio not found in data")
+                raise PaymentSupplementError("Folio not found in data")
             error_postmark = data.get("error", None)
 
             foundPaymentSupplementInstances = self.session_manager.session.query(
@@ -1686,20 +1691,20 @@ class PaymentComplementRepository:
                 PaymentSupplementFixedData, PaymentSupplementFixedData.payment_supplement_id == PaymentSupplement.payment_supplement_id, isouter=True
             ).filter(PaymentSupplement.payment_supplement_id == payment_supplement_id).one_or_none()
             if foundPaymentSupplementInstances is None:
-                raise Exception(f"Payment Supplement instances not found with payment supplement id {payment_supplement_id}")
+                raise PaymentSupplementError(f"Payment Supplement instances not found with payment supplement id {payment_supplement_id}")
 
             foundElectronicPostmark = self.session_manager.session.query(
                 ElectronicPostmark
             ).filter(ElectronicPostmark.cfdi_id == payment_supplement_id).one_or_none()
             if foundElectronicPostmark is None:
-                raise Exception(f"Electronic Postmark with cfdi_id {payment_supplement_id} not found")
+                raise PaymentSupplementError(f"Electronic Postmark with cfdi_id {payment_supplement_id} not found")
 
             [foundPaymentSupplement, foundPaymentSupplementFixedData] = foundPaymentSupplementInstances
 
             if foundPaymentSupplement is None:
-                raise Exception(f"Payment Supplement with id {payment_supplement_id} not found")
+                raise PaymentSupplementError(f"Payment Supplement with id {payment_supplement_id} not found")
             if foundPaymentSupplementFixedData is None:
-                raise Exception(f"Payment Supplement Fixed Data with payment supplement id {payment_supplement_id} not found")
+                raise PaymentSupplementError(f"Payment Supplement Fixed Data with payment supplement id {payment_supplement_id} not found")
 
             if not error_postmark:
                 foundPaymentSupplement.folio = formatted_folio
