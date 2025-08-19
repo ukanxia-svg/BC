@@ -1044,8 +1044,9 @@ def create_relationship_payment_invoice(payload_data, context, session_manager):
                         context["event"], session
                     )
                     # Verifica si hay notificaciones configuradas
-                    if isinstance(cat_payment_invoice, Ok) and len(cat_payment_invoice.value) > 0:
+                    if len(notifications) > 0:
                         logger.info(notifications)
+                        logger.debug(f"[Notif] Configuración completa de notificaciones: {notifications}")
 
                         # Evita notificaciones duplicadas por name
                         seen_notification_names = set()
@@ -1053,11 +1054,13 @@ def create_relationship_payment_invoice(payload_data, context, session_manager):
                         # Recorre cada notificación configurada
                         for item_notification in notifications:
                             name = item_notification.get("name")
+                            logger.debug(f"[Notif] Evaluando notificación: {name}")
 
                             if (
                                 name == NOTIFICATION_PROMISSORY
                                 and name not in seen_notification_names
                             ):
+                                logger.info(f"[Notif] Procesando notificación {name} para promissory_notes_ids={promissory_notes_ids}")
                                 seen_notification_names.add(name)
                                 # Ejecuta el proceso de notificación para pagarés
                                 invoice_notifications = invoice_promissory_note_notification(
@@ -1068,6 +1071,8 @@ def create_relationship_payment_invoice(payload_data, context, session_manager):
                                         "event"
                                     ],  # Evento actual que disparó la lógica
                                 )
+                                logger.info(f"[Notif] Se generaron {len(invoice_notifications)} invoice_notifications")
+
                                 domain_events.extend(invoice_notifications)
                         
                     DOMAIN_EVENTS[context["event"]] = domain_events
