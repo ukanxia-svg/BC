@@ -98,10 +98,10 @@ DOMAIN_EVENTS = {
         {"event": "billing-collect.new-transfer-local.created", "data": None}
     ],
     "billing-collect.debug-payment.update.in": [
-        {"event": "billing-collect.bank-deposit.update.out", "data": []}
+        {"event": "billing-collect.debug-payment-transfer.updated", "data": []}
     ],
     "billing-collect.edit-payment.update.in": [
-        {"event": None, "data": []},
+        {"event": None, "data": []},{}
     ],
     "billing-collect.payment-batch.validate.in": [
         {"event": "billing-collect.create-payment-supplement.created.out", "data": []}
