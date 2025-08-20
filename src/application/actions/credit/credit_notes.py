@@ -102,7 +102,7 @@ def create_credit_note(data, context):
                 data = _process_credit_note_details(
                     data, credit_note, repository, email, session_manager,
                     electronic_postmark_repository, subsidiary_repository,
-                    invoice_outer_repository
+                    invoice_outer_repository, credit_note_repository
                 )
 
             return Ok(f"{OkMessage.CREDIT_NOTE_SUCCESS.value}: {str(data.get('tracking'))}")
@@ -123,7 +123,7 @@ def _validate_fixed_data(fixed_data):
 
 def _process_credit_note_details(data, credit_note, repository, email, session_manager,
                                  electronic_postmark_repository, subsidiary_repository,
-                                 invoice_outer_repository):
+                                 invoice_outer_repository, credit_note_repository):
 
     for detail in data["credit_note_details"]:
         if not _validate_detail_fields(detail):
@@ -163,8 +163,6 @@ def _process_credit_note_details(data, credit_note, repository, email, session_m
         )
         data["total"] += Decimal(detail["total"])
 
-        # Guardar detalle
-        _save_credit_note_detail(detail, email, session_manager)
 
         # Tracking
         tracking = create_data_set_send(
@@ -184,6 +182,9 @@ def _process_credit_note_details(data, credit_note, repository, email, session_m
         # Guardar entidades relacionadas
         if isinstance(tracking, (int, Decimal)):
             _save_credit_note_related_entities(data, credit_note, email, session_manager, credit_note_repository)
+            
+            # Guardar detalle
+            _save_credit_note_detail(detail, email, session_manager)
         else:
             raise Exception(f"{ErrorCode.UNEXPECTED_ERROR.value}: {str(tracking)} -- {e}")
 
