@@ -11,7 +11,7 @@ from domain.repositories.electronic_postmark.electronic_postmark import (
 from domain.utils.constants import SCHEMA_BILLING_MONGO
 from application.events_manager import DOMAIN_EVENTS
 from infrastructure.no_sql_session import NoSQLSessionManager
-from domain.utils.status_enums import Generico, Taxes
+from domain.utils.status_enums import Generico, StatusContracts, StatusCustomerNames, Taxes, StatusClient
 from domain.utils.constants import CatDocumentTypes, ErrorCode, Subsidiaries, TZ, Features
 from domain.entities.catalogs.cat_regimenfiscal_sat import CatRegimenfiscalSat
 from domain.repositories.customer.customers import CustomerRepository
@@ -32,7 +32,7 @@ import logging
 logger = logging.getLogger(__name__)
 
 @register_action("billing-collect.invoice-request.create.in")
-def invoice_request_create(data, context):
+def invoice_request_create(data, context, tools):
     with SessionManager() as session_manager:
         customer_repo = CustomerRepository(session_manager=session_manager)
         invoice_repo = InvoiceRequestRepository(session=session_manager.session)
@@ -42,6 +42,10 @@ def invoice_request_create(data, context):
             for invoice in request.get("invoice", []):
                 customer_info = invoice.get("customer", [{}])[0]
                 detail_info = invoice.get("invoicedetail", [])
+
+                if request.get("process_type" ,"") == "02":
+                    return Err(f"Servicio no diponible")
+                
                 validate = validate_request_input_data(request, invoice, customer_info, detail_info, invoice_repo, context)
                 if validate is not True:
                     return validate
@@ -100,8 +104,21 @@ def invoice_request_create(data, context):
                     # Asegurar que los generadores se conviertan en listas
                     if hasattr(result_data, '__iter__') and not isinstance(result_data, (str, dict)):
                         result_data = list(result_data) if not isinstance(result_data, list) else result_data
-                    DOMAIN_EVENTS[context["event"]][2]["data"] = result_data
-                    return Ok("Cliente registrado")
+
+                    new_request_id = str(uuid7())
+                    tools["message_handler"].set_domain_events_in_kafka(
+                        new_request_id,
+                        None, 
+                        domain_event={
+                            "event": "negotiation.customers.create.in",
+                            "data": result_data
+                        },
+                        context= {
+                            "event": "negotiation.customers.create.in",
+                            "request_id": new_request_id
+                        }
+                    )
+                    return Ok("Registrando Cliente")
                 else:
                     #guarda los datos del cliente existente
                     invoice_data_id = invoice_repo.save_invoice_request_to_db(request, invoice, existing_customer, session_manager, context)   
@@ -178,7 +195,7 @@ def process_invoice_request(invoice_data_id, zip_code, context, invoice_complete
             mongo_repo.save_json_into_mongo(data_type="json", data=enriched_invoice["data"])
     except Exception as e:
         logger.error(f"[FLUJO] Error al procesar la solicitud de factura: {str(e)}")
-        return Err(f"Error {str(e)}")
+        return Err(f"{str(e)}")
     return Ok("Factura procesada correctamente")
 
 #Funcion que se encarga de reagrupar los datos de la BD para que lo pueda interpretar la build
@@ -212,10 +229,10 @@ def build_regrouped_data_from_db(
         
         filter_company = FilterInvoicesBatch(short_name=invoice.business_area, cat_series=invoice.serie ,ri=invoice.ri)
         company_data = company_repository.get_company_by_invoice_batch(filter_company)
+        logger.info(f"company_data: {company_data}")
         if not company_data:
-            logger.info(f"company_data: {company_data}")
             return Err(f"Error en compañia business_area, serie o ri: no son validos {company_data}")
-        
+  
         moneda_data = repository.find_by_short_name(CatMonedaSat, invoice.currency)
         if not moneda_data:
             return Err(f"Error en tipo de ingreso: {invoice.currency} no es un dato valido")
@@ -253,10 +270,10 @@ def build_regrouped_data_from_db(
         }
         invoice_detail = []
         for detail in details:              
-            filter_tax = FilterInvoicesBatch(subsidiary_id=Subsidiaries.NACIONAL.value,cat_type_tax_id=Taxes.IEPS.value,tax_number=detail.ieps_tax_number)
+            filter_tax = FilterInvoicesBatch(subsidiary_id=str(customer.subsidiary_id),cat_type_tax_id=Taxes.IEPS.value,tax_number=detail.ieps_tax_number)
             ieps_result = cat_tax_repository.get_tax_by_subsidiary(filter_tax)
             ieps_data = transform_result(ieps_result)
-            filter_tax = FilterInvoicesBatch(subsidiary_id=Subsidiaries.NACIONAL.value,cat_type_tax_id=Taxes.IEPS.value,tax_number="0")
+            filter_tax = FilterInvoicesBatch(subsidiary_id=str(customer.subsidiary_id),cat_type_tax_id=Taxes.IEPS.value,tax_number="0")
             withheld_result = cat_tax_repository.get_tax_by_subsidiary(filter_tax)
             withheld_data = transform_result(withheld_result)
     
@@ -394,7 +411,7 @@ def build_regrouped_data_from_db(
                     "amount_to_bill": invoice.subtotal,
                     "percentage": "100",  
                     "total_amount": invoice.total,
-                    "object_status_id": Generico.ACTIVO.value
+                    "object_status_id": StatusContracts.ACTIVO.value
                 })      
             invoice_data["contracts"] = contracts
         regrouped_data = {
@@ -439,6 +456,8 @@ def data_client_new(
     customer_associated_account = varibles["associated_account"].get("id", "")
     customer_inventory = varibles["cat_inventory_type_id"].get("id", "")
 
+    subsidiary_session = request.get("subsidiary")
+
     customer_id = str(uuid7())
     customer_name_id = str(uuid7())
     customer_address_id = str(uuid7())
@@ -454,7 +473,7 @@ def data_client_new(
         "cat_region_id": str(address_data["country"]["cat_region_id"]),
         "cat_country_id": str(address_data["country"]["id"]),
         "cat_state_id": str(address_data["state"]["id"]),
-        "subsidiary_id": Subsidiaries.NACIONAL.value,
+        "subsidiary_id": subsidiary_session,
         "cat_language_id": "", 
         "cat_customer_category_id": customer_categoty,
         "cat_inventory_type_id": customer_inventory,
@@ -481,9 +500,9 @@ def data_client_new(
     shared_customer = {
         "shared_customer_id": str(uuid7()),
         "customer_id": customer_id,
-        "subsidiary_id": Subsidiaries.NACIONAL.value,
+        "subsidiary_id": subsidiary_session,
         "reference_key": "",
-        "object_status_id": Generico.ACTIVO.value,
+        "object_status_id": StatusClient.ACTIVO.value,
         "corporative": 0
     }
 
@@ -494,7 +513,7 @@ def data_client_new(
         "account_sap": "0",
         "associated_account": customer_associated_account,
         "account_sap_final":"",
-        "object_status_id":""
+        "object_status_id": Generico.ACTIVO.value
     }
 
     customer_names = {
@@ -504,8 +523,8 @@ def data_client_new(
         "short_name": "",
         "long_name": customer_name,
         "rfc": rfc,
-        "subsidiary_id": Subsidiaries.NACIONAL.value,
-        "object_status_id": Generico.ACTIVO.value
+        "subsidiary_id": subsidiary_session,
+        "object_status_id": StatusCustomerNames.ACTIVO.value
     }
 
     regimes = {
@@ -522,7 +541,7 @@ def data_client_new(
         "customer_names_preference_id": str(uuid7()),
         "customer_name_id": customer_name_id,
         "customer_id": customer_id,
-        "subsidiary_id": Subsidiaries.NACIONAL.value 
+        "subsidiary_id": subsidiary_session 
     }
 
     customer_address = {
@@ -532,7 +551,7 @@ def data_client_new(
         "street": street,
         "outdoor_number": outdoor_number if outdoor_number else "S/N",
         "indoor_number": indoor_number,
-        "subsidiary_id": Subsidiaries.NACIONAL.value,
+        "subsidiary_id": subsidiary_session,
         "cat_zip_id": str(address_data["zip_code"]["id"]),
         "cat_city_id": str(address_data["city"]["id"]),
         "cat_state_id": str(address_data["state"]["id"]),
@@ -603,11 +622,17 @@ def validate_request_input_data(request, invoice, customer_info, detail_info, in
 
     required_invoice_fields = [
         "currency", "formapago", "ri", "payment_invoice", "invoice_type", "invoice_subcat",
-        "usocfdi", "metodopago", "subtotal", "total", "business_area", "serie"
+        "usocfdi", "metodopago", "subtotal", "total", "business_area", "serie", "exchange_rate", "requesting_user"
     ]
     result = check_required_fields(invoice, required_invoice_fields)
     if result is not True:
         return result
+    
+    if not invoice.get("contract"):
+        required_cost_center = ["cost_center"]
+        result = check_required_fields(invoice, required_cost_center)
+        if result is not True:
+            return result
 
     required_customer_fields = ["rfc", "zip", "customer_name", "regimen_fiscal"]
     result = check_required_fields(customer_info, required_customer_fields)
@@ -649,6 +674,7 @@ def validate_request_input_data(request, invoice, customer_info, detail_info, in
         ("formapago", invoice.get("formapago")),
         ("ri", invoice.get("ri")),
         ("regimen_fiscal", customer_info.get("regimen_fiscal")),
+        ("exchange_rate", invoice.get("exchange_rate")),
     ]
     for field_name, value in numeric_fields:
         if not is_numeric_string(value):
@@ -664,5 +690,4 @@ def validate_request_input_data(request, invoice, customer_info, detail_info, in
             field_name, value = field
             if not is_positive_numeric(value):
                 return Err(f"El campo '{field_name}' en invoicedetail #{index} debe ser un número válido y mayor a 0")
-
     return True

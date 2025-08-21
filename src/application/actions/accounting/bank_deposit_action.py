@@ -3,7 +3,7 @@ from decimal import Decimal
 import logging
 from result import Err, Ok
 from application.actions.custom_action import register_action
-from application.actions.payments.payments_action import filter_bank_deposit_fields
+from application.actions.payments.portal_payments_acction import filter_bank_deposit_fields
 from application.events_manager import DOMAIN_EVENTS
 from domain.repositories.customer.customers import CustomerRepository
 from domain.entities.payments.bank_deposit import BankDeposit

@@ -49,7 +49,6 @@ def get_notification_payment_record(session):
             logger.warning(f"No se encontró configuración para config_id={config_id}")
             return notifications_struct
 
-
         config_accounts = session.exec(
             select(NotificationConfigAccount).where(NotificationConfigAccount.config_id == config_id)
         ).all()
@@ -61,7 +60,6 @@ def get_notification_payment_record(session):
             template_id = config_account.template_id
             account_id = config_account.account_id
 
-           
             template_contents = session.exec(
                 select(TemplateContent).where(TemplateContent.template_id == template_id)
             ).all()
@@ -88,7 +86,7 @@ def get_notification_payment_record(session):
                 "template_id": str(template_id),
                 "content": content_list
             })
-
+        
         logger.info("obteniendo notifications_struct...") 
         logger.info(notifications_struct)  
         return notifications_struct
@@ -96,7 +94,6 @@ def get_notification_payment_record(session):
     except Exception as e:
         logger.error(f"get_notification_payment_record: {e}")
         return []
-
 
 
 
