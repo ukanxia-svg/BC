@@ -95,7 +95,7 @@ def create_credit_note(data, context):
             
             # Validar datos fijos
             if not _validate_fixed_data(data.get("credit_note_fixed_data")):
-                return Err(f"{ErrorCode.UNEXPECTED_ERROR.value}:  {e}")
+                return Err(f"{ErrorCode.UNEXPECTED_ERROR.value}:  {e}", exc_info=True)
 
             # Procesar detalles de la nota de crédito
             if data.get("credit_note_details"):
@@ -108,7 +108,7 @@ def create_credit_note(data, context):
             return Ok(f"{OkMessage.CREDIT_NOTE_SUCCESS.value}: {str(data.get('tracking'))}")
 
     except Exception as e:
-        logger.error(e)
+        logger.error(f"Error executing action: {e}", exc_info=True)
         return Err(f"{ErrorCode.UNEXPECTED_ERROR.value}:  {e}")
 
 
@@ -186,7 +186,7 @@ def _process_credit_note_details(data, credit_note, repository, email, session_m
             # Guardar detalle
             _save_credit_note_detail(detail, email, session_manager)
         else:
-            raise Exception(f"{ErrorCode.UNEXPECTED_ERROR.value}: {str(tracking)} -- {e}")
+            raise Exception(f"{ErrorCode.UNEXPECTED_ERROR.value}: {str(tracking)}")
 
     return data
 
@@ -321,7 +321,7 @@ def _process_credit_note_invoices(invoices, session_manager, email):
             session_manager.session.add(selected_invoice)
             session_manager.session.commit()
 
-
+        
 def create_data_set_send(
     credit_note,
     credit_note_details,
@@ -335,316 +335,53 @@ def create_data_set_send(
     invoice_outer_repository
 ):
     try:
+        # Variables base
         is_exento = credit_note.iva_cat_taxes_id == Taxes.EXENTO.value
-        
-        regimen_fiscal_id = credit_note_fixed_data.get("cat_regimenfiscal_sat_id")
-        regimen_fiscal = repository.get_data_by_id(
-            CatRegimenfiscalSat, regimen_fiscal_id
-        )
-
-        moneda_id = credit_note.moneda_sat_id
-        moneda_entity = repository.get_data_by_id(CatMonedaSat, moneda_id)
-
-        iva_id = credit_note.iva_cat_taxes_id
-        iva_entity = repository.get_data_by_id(CatTaxes, iva_id)
-
-        forma_pago_id = credit_note.cat_formapago_sat_id
-        forma_pago_entity = repository.get_data_by_id(CatFormaPagoSat, forma_pago_id)
-
-        metodo_pago_id = credit_note.cat_metodopago_sat_id
-        metodo_pago_entity = repository.get_data_by_id(CatMetodoPagoSat, metodo_pago_id)
-
-        company_ids = credit_note.company_id
-        company_entity = repository.get_data_by_id(Company, company_ids)
-        
-        regimen_fiscal_id_company = company_entity.regimen_fiscal_id
-        regimen_fiscal_entity_company = repository.get_data_by_id(
-            CatRegimenfiscalSat, regimen_fiscal_id_company
-        )
-
-        description = None
-        iva_amount_withheld = None
-        tasa_cuota_value = None
-        vat_withheld_entity = {}
-        tasa_cuota_ieps_value = None
-        ieps_entity = {}
-        impuestos = []
-        related_cfdi = []
-        importe_ieps = 0.0
-        retencion = []
-        retencionBody = []
-        generalPublic = {}
-        renglon = 1
-        body_set = []
-        ieps_arr_details = []
-        retencion_arr_details= []
         ieps_to_head = False
         whitheld_to_head = False
-
-        if credit_note_general_public is not None and credit_note_general_public.get(
-            "general_public_id"
-        ):
-            meses_id = credit_note_general_public.get("cat_meses_sat_id")
-            meses_entity = repository.get_data_by_id(CatMesesSat, meses_id)
-
-            perioricidad_id = credit_note_general_public.get("cat_periodicidad_sat_id")
-            perioricidad_entity = repository.get_data_by_id(
-                CatPeriodicidadSat, perioricidad_id
-            )
-
-            generalPublic = DataGeneralCreditNotes(
-                meses=meses_entity.meses_sat,
-                perioricidad=perioricidad_entity.periodicidad_sat,
-                year=credit_note_general_public.get("year"),
-            )
-
-        client_fixed_data = {
-            "name": credit_note_fixed_data.get("name"),
-            "short_name": credit_note_fixed_data.get("short_name"),
-            "rfc": credit_note_fixed_data.get("rfc"),
-            "email": "",
-            "usocfdi_sat": credit_note_fixed_data.get("usocfdi_sat"),
-            "colonia": credit_note_fixed_data.get("locality", ""),
-            "codigo_postal": credit_note_fixed_data.get("zip_code"),
-            "calle": credit_note_fixed_data.get("street", ""),
-            "numero_exterior": credit_note_fixed_data.get("outdoor_number", ""),
-            "numero_interior": credit_note_fixed_data.get("indoor_number", ""),
-            "pais": credit_note_fixed_data.get("country"),
-            "regimen_fiscal": regimen_fiscal.regimenfiscal_sat,
-            "estado": credit_note_fixed_data.get("state", ""),
-            "localidad": credit_note_fixed_data.get("locality", ""),
-            "municipio": credit_note_fixed_data.get("borough", ""),
-        }
-        client = FixedDataCreditNote(**client_fixed_data)
-        
-        for detail in credit_note_details:
-            body = {}
-            traslado_ieps_body = {}
-            traslado_concepto_body_set = []
-            retencion_body = RetencionCreditNote()
-            description = detail.get("description")
-            clave_unidad_id = detail["cat_claveunidad_sat_id"]
-            producto_servicio_id = detail["cat_producto_servicio_id"]
-
-            clave_unidad_entity = repository.get_data_by_id(
-                CatClaveunidadSat, clave_unidad_id
-            )
-            producto_servicio_entity = repository.get_data_by_id(
-                CatProductosServiciosSat, producto_servicio_id
-            )
-            
-            base = (Decimal(detail.get('subtotal', 0) or 0) + Decimal(detail.get('ieps_amount', 0) or 0)).quantize(
-                Decimal('0.01'), rounding=ROUND_HALF_UP
-            )
-            traslado_concepto_body_set.append(TrasladoCreditNote(
-                tasa_cuota="" if is_exento else str(iva_entity.tax_number),
-                base = f"{base}",
-                importe="" if is_exento else f'{Decimal(detail.get("iva_amount")):.2f}',
-                factor="Exento" if is_exento else "Tasa",
-                impuesto="002",
-                codigo_multiple="TrasladoConcepto",
-            ))
-
-            if "ieps_cat_taxes_id" in detail and detail["ieps_cat_taxes_id"]:
-                ieps_id = detail["ieps_cat_taxes_id"]
-                ieps_entity = repository.get_data_by_id(CatTaxes, ieps_id)
-                ieps_amount = Decimal(detail.get("ieps_amount", 0))
-                tasa_cuota_ieps_value = str(ieps_entity.tax_number)
-                
-                if ieps_amount > 0:
-                    ieps_arr_details.append(ieps_amount)
-                    
-                    traslado_ieps_body = TrasladoCreditNote(
-                        tasa_cuota=str(ieps_entity.tax_number),
-                        base=f"{Decimal(detail.get('subtotal')):.2f}",
-                        importe = f"{Decimal(detail.get('ieps_amount')):.2f}",
-                        factor="Tasa",
-                        impuesto="003",
-                        codigo_multiple="TrasladoConcepto"
-                    )
-                    
-                    ieps_to_head = True
-                    traslado_concepto_body_set.append(traslado_ieps_body)
-
-
-            if "withheld_iva_cat_taxes_id" in detail and detail["withheld_iva_cat_taxes_id"]:
-                vat_withheld_id = detail["withheld_iva_cat_taxes_id"]
-                vat_withheld_entity = repository.get_data_by_id(CatTaxes, vat_withheld_id)
-                retencion_arr_details.append(safe_decimal(detail.get("iva_amount_withheld")))
-                tasa_cuota_value = str(vat_withheld_entity.tax_number)
-                
-                retencion_body = RetencionCreditNote(
-                    tasa_cuota=str(vat_withheld_entity.tax_number),
-                    base=f"{Decimal(detail.get('subtotal')):.2f}",
-                    importe=str(round_up_totals(safe_decimal(credit_note.iva_amount_withheld))),
-                    codigo_multiple="RetencionConcepto",
-                    factor="Tasa",
-                    impuesto="002"
-                )
-
-                whitheld_to_head = True
-                retencionBody.append(retencion_body)
-            
-            body = BodyCreditNote(
-                objeto_impuesto=iva_entity.objeto_impuesto,
-                comentario=description,
-                cuenta_predial="",
-                cantidad = f"{Decimal(detail.get('quantity')):.2f}",
-                concepto=description,
-                importe=f"{Decimal(detail.get('subtotal')):.2f}",
-                descripcion=description,
-                precio_unitario=f"{Decimal(detail.get('subtotal')):.2f}",
-                unidad_medida_m_u=clave_unidad_entity.description,
-                producto_servicio=producto_servicio_entity.cat_producto_servicio,
-                unidad_medida=clave_unidad_entity.claveunidad_sat,
-                renglon=str(renglon),
-                traslado=traslado_concepto_body_set,
-                retencion=retencionBody,
-            )
-             
-            renglon += 1
-            body_set.append(body)
-        
-        base_header = (Decimal(credit_note.subtotal or 0) + Decimal(credit_note.ieps_amount or 0)).quantize(
-            Decimal('0.01'), rounding=ROUND_HALF_UP
+        tasa_cuota_ieps_value = None
+        tasa_cuota_value = None
+        description = None
+        regimen_fiscal, moneda_entity, iva_entity, forma_pago_entity, metodo_pago_entity, company_entity, regimen_fiscal_entity_company = _load_entities(
+            repository, credit_note, credit_note_fixed_data
         )
-        traslado_header_set = TrasladoCreditNote(
-            tasa_cuota=str(iva_entity.tax_number),
-            base = f"{base_header}",
-            importe=str(round_up_totals(safe_decimal(credit_note.iva_amount))),
-            factor="Exento" if is_exento else "Tasa",
-            impuesto="002",
-            codigo_multiple="TrasladoConcepto"
-        )
-        impuestos.append(traslado_header_set)
 
-        if ieps_to_head:
-            traslado_header_set = TrasladoCreditNote(
-                tasa_cuota=tasa_cuota_ieps_value,
-                base=f"{Decimal(credit_note.subtotal):.2f}",
-                importe=str(round_up_totals(safe_decimal(credit_note.ieps_amount))),
-                factor="Tasa",
-                impuesto="003",
-                codigo_multiple="TrasladoConcepto",
-            )
-            impuestos.append(traslado_header_set)
-
-        if whitheld_to_head:
-            retencion_header_set = TrasladoCreditNote(
-                 tasa_cuota=tasa_cuota_value,
-                base =f"{Decimal(credit_note.subtotal):.2f}",
-                importe=str(round_up_totals(safe_decimal(credit_note.iva_amount_withheld))),
-                factor="Tasa",
-                impuesto="002",
-                codigo_multiple="TrasladoConcepto"
-            )
-            retencion.append(retencion_header_set)
-    
-        for invoice in credit_note_invoices:
-            relation_type_id = credit_note.cat_tiporelacion_sat_id
-            relation_type_entity = repository.get_data_by_id(
-                CatTiporelacionSat, relation_type_id
-            )
-
-            cfdi_id = invoice.get("invoice_id")
-            if cfdi_id:
-                electronic_postmark_entity = repository.get_data_by_cfdi_id(
-                    ElectronicPostmark, cfdi_id
-                )
-                
-                if not electronic_postmark_entity or not electronic_postmark_entity.uuid_postmark:
-                    return Err(ErrorCode.MISSING_UUID_POSTMARK.value)
-
-                related_cfdi.append(
-                    CfdiRelacionado(
-                        uuid_postmark=str(electronic_postmark_entity.uuid_postmark),
-                        relation_type=relation_type_entity.tiporelacion_sat,
-                    )
-                )
-
-        if credit_note_cfdi_relationship:
-            for creditNote_cfdi in credit_note_cfdi_relationship:
-                relation_type_id = creditNote_cfdi.get("cat_tiporelacion_sat_id")
-                relation_type_entity = repository.get_data_by_id(
-                    CatTiporelacionSat, relation_type_id
-                )
-                cfdi_id =creditNote_cfdi.get("related_document_id")
-                electronicPostmark_entity = repository.get_data_by_cfdi_id(
-                    ElectronicPostmark, cfdi_id
-                )
-                
-                if not electronicPostmark_entity or not electronicPostmark_entity.uuid_postmark:
-                    return Err(ErrorCode.MISSING_UUID_POSTMARK.value)
-
-                related_cfdi.append(
-                    CfdiRelacionado(
-                        uuid_postmark=str(electronicPostmark_entity.uuid_postmark),
-                        relation_type=relation_type_entity.tiporelacion_sat,
-                    )
-                )
-
-        serie_id = credit_note.cat_serie_id
-        serie_entity = repository.get_data_by_id(CatSeries, serie_id)
-        rfc = credit_note_fixed_data.get("rfc")
-        company_id = credit_note.company_id
-        subsidiary_id = credit_note.subsidiary_id
-        zip_code_company = company_entity.zip_code
-        cp = credit_note_fixed_data.get("zip_code")
+        # General Public
+        generalPublic = _build_general_public(credit_note_general_public, repository)
         
-        header_data = {
-            "total": f"{Decimal(credit_note.total):.2f}",
-            "tipo_cambio": f"{Decimal(credit_note.exchange_rate):.2f}",
-            "subtotal": f"{Decimal(credit_note.subtotal):.2f}",
-            "observaciones": description,
-            "moneda": moneda_entity.short_name,
-            "procesoId": str(1),
-            "iva": "" if is_exento else ("0" if Decimal(credit_note.iva_amount or 0) == 0 else f"{Decimal(credit_note.iva_amount or 0):.2f}"),
-            "ivapct": "" if is_exento else str(int(iva_entity.tax_percentage)),
-            "forma_pago": forma_pago_entity.formapago_sat if forma_pago_entity else "99",
-            "metodo_pago": metodo_pago_entity.short_name,
-            "id_direccion_emision": str(serie_entity.sender_address_id) if serie_entity.sender_address_id is not None else "",
-            "serie": serie_entity.short_name,
-            "regimen_fiscal_emisor": regimen_fiscal_entity_company.regimenfiscal_sat,
-            "domicilio_fiscal_receptor":replace_none(get_zipcode(subsidiary_repository,
-                                                                    rfc, 
-                                                                    company_id,
-                                                                    subsidiary_id,
-                                                                    zip_code_company,
-                                                                    cp
-                                                               )),
-            "lugar_expedicion": company_entity.zip_code,
-            "num_cta_pago": "",
-            "ri": company_entity.ri,
-            "id_externo": replace_none(invoice_outer_repository.get_invoice_outer_value(credit_note.company_id,
-                                                                                        credit_note_fixed_data.get("customer_id"),
-                                                                                        credit_note_fixed_data.get("cie_sap"))),
-            "total_traslados": f"{Decimal(credit_note.iva_amount or 0) + Decimal(credit_note.ieps_amount or 0):.2f}",
-            "total_retenidos": replace_none(
-                str(round_up_totals(safe_decimal(credit_note.iva_amount_withheld))), ""
-            ),
-            "incluir_domicilio_pdf": "",
-            "cfdiTipoRelacion": '',
-            "fixed_data": client,
-            "traslado": impuestos,
-            "retencion": retencion,
-            "related_cfdi": related_cfdi,
-            "data_general_data": generalPublic,
-        }
-
-        header = HeaderCreditNote(**header_data)
-
-        id = credit_note.credit_note_id
-        document_type_id = DocumentTypes.NOTA_CREDITO.value
-
-        data_electronic_postmark, electronic_next_val = (
-            electronic_postmark_repository.generate_electronic_postmark_data(
-                id, document_type_id
+        # Client Data
+        client = _build_client_data(credit_note_fixed_data, regimen_fiscal)
+        
+        # Body (Detalles de la NC)
+        body_set, impuestos, retencion, ieps_to_head, whitheld_to_head, tasa_cuota_ieps_value, tasa_cuota_value, description = \
+            _process_details(
+                credit_note_details, repository, iva_entity, is_exento, credit_note, ieps_to_head, whitheld_to_head, tasa_cuota_ieps_value, tasa_cuota_value, description
             )
+        
+        # Impuestos a nivel encabezado
+        _process_header_taxes(
+            credit_note, iva_entity, impuestos, retencion,
+            ieps_to_head, whitheld_to_head, tasa_cuota_ieps_value, tasa_cuota_value, is_exento
         )
-        electronic_postmark_transfer = ElectronicPostmarkSendCreditNote(
-            cfdi_id=data_electronic_postmark["cfdi_id"],
-            electronic_postmark_id=data_electronic_postmark["electronic_postmark_id"],
-            tracking_folio=data_electronic_postmark["tracking_folio"],
+        
+        # CFDI Relacionados
+        related_cfdi = _process_related_cfdi(
+            credit_note, credit_note_invoices, credit_note_cfdi_relationship,
+            repository
+        )
+        
+        # Header
+        header = _build_header(
+            credit_note, description, moneda_entity, iva_entity,
+            forma_pago_entity, metodo_pago_entity, company_entity,
+            regimen_fiscal_entity_company, repository, subsidiary_repository,
+            invoice_outer_repository, client, impuestos, retencion,
+            related_cfdi, generalPublic, credit_note_fixed_data, is_exento
+        )
+        
+        # Electronic Postmark
+        electronic_postmark_transfer, electronic_next_val = _build_electronic_postmark(
+            credit_note, electronic_postmark_repository
         )
 
         final_result = {
@@ -668,6 +405,314 @@ def create_data_set_send(
         logger.error(f"Unexpected error: {str(e)}")
         return Err(f"Unexpected error: {str(e)}")
 
+def _load_entities(repository, credit_note, credit_note_fixed_data):
+    regimen_fiscal_id = credit_note_fixed_data.get("cat_regimenfiscal_sat_id")
+    regimen_fiscal = repository.get_data_by_id(CatRegimenfiscalSat, regimen_fiscal_id)
+
+    moneda_entity = repository.get_data_by_id(CatMonedaSat, credit_note.moneda_sat_id)
+    iva_entity = repository.get_data_by_id(CatTaxes, credit_note.iva_cat_taxes_id)
+    forma_pago_entity = repository.get_data_by_id(CatFormaPagoSat, credit_note.cat_formapago_sat_id)
+    metodo_pago_entity = repository.get_data_by_id(CatMetodoPagoSat, credit_note.cat_metodopago_sat_id)
+    company_entity = repository.get_data_by_id(Company, credit_note.company_id)
+
+    regimen_fiscal_entity_company = repository.get_data_by_id(
+        CatRegimenfiscalSat, company_entity.regimen_fiscal_id
+    )
+
+    return regimen_fiscal, moneda_entity, iva_entity, forma_pago_entity, metodo_pago_entity, company_entity, regimen_fiscal_entity_company
+
+
+def _build_general_public(credit_note_general_public, repository):
+    if credit_note_general_public and credit_note_general_public.get("general_public_id"):
+        meses_entity = repository.get_data_by_id(
+            CatMesesSat, credit_note_general_public.get("cat_meses_sat_id")
+        )
+        perioricidad_entity = repository.get_data_by_id(
+            CatPeriodicidadSat, credit_note_general_public.get("cat_periodicidad_sat_id")
+        )
+        return DataGeneralCreditNotes(
+            meses=meses_entity.meses_sat,
+            perioricidad=perioricidad_entity.periodicidad_sat,
+            year=credit_note_general_public.get("year"),
+        )
+    return {}
+
+def _build_client_data(credit_note_fixed_data, regimen_fiscal):
+    client_fixed_data = {
+        "name": credit_note_fixed_data.get("name"),
+        "short_name": credit_note_fixed_data.get("short_name"),
+        "rfc": credit_note_fixed_data.get("rfc"),
+        "email": "",
+        "usocfdi_sat": credit_note_fixed_data.get("usocfdi_sat"),
+        "colonia": credit_note_fixed_data.get("locality", ""),
+        "codigo_postal": credit_note_fixed_data.get("zip_code"),
+        "calle": credit_note_fixed_data.get("street", ""),
+        "numero_exterior": credit_note_fixed_data.get("outdoor_number", ""),
+        "numero_interior": credit_note_fixed_data.get("indoor_number", ""),
+        "pais": credit_note_fixed_data.get("country"),
+        "regimen_fiscal": regimen_fiscal.regimenfiscal_sat,
+        "estado": credit_note_fixed_data.get("state", ""),
+        "localidad": credit_note_fixed_data.get("locality", ""),
+        "municipio": credit_note_fixed_data.get("borough", ""),
+    }
+    return FixedDataCreditNote(**client_fixed_data)
+
+def _process_details(credit_note_details, repository, iva_entity, is_exento, credit_note, ieps_to_head, whitheld_to_head, tasa_cuota_ieps_value, tasa_cuota_value, description):
+    for detail in credit_note_details:
+        body = {}
+        traslado_ieps_body = {}
+        traslado_concepto_body_set = []
+        ieps_arr_details = []
+        retencion_arr_details= []
+        retencionBody = []
+        body_set = []
+        impuestos = []
+        retencion = []
+        retencion_body = RetencionCreditNote()
+        description = detail.get("description")
+        clave_unidad_id = detail["cat_claveunidad_sat_id"]
+        producto_servicio_id = detail["cat_producto_servicio_id"]
+        renglon = 1
+
+        clave_unidad_entity = repository.get_data_by_id(
+            CatClaveunidadSat, clave_unidad_id
+        )
+        producto_servicio_entity = repository.get_data_by_id(
+            CatProductosServiciosSat, producto_servicio_id
+        )
+        
+        base = (Decimal(detail.get('subtotal', 0) or 0) + Decimal(detail.get('ieps_amount', 0) or 0)).quantize(
+            Decimal('0.01'), rounding=ROUND_HALF_UP
+        )
+        traslado_concepto_body_set.append(TrasladoCreditNote(
+            tasa_cuota="" if is_exento else str(iva_entity.tax_number),
+            base = f"{base}",
+            importe="" if is_exento else f'{Decimal(detail.get("iva_amount")):.2f}',
+            factor="Exento" if is_exento else "Tasa",
+            impuesto="002",
+            codigo_multiple="TrasladoConcepto",
+        ))
+
+        if "ieps_cat_taxes_id" in detail and detail["ieps_cat_taxes_id"]:
+            ieps_id = detail["ieps_cat_taxes_id"]
+            ieps_entity = repository.get_data_by_id(CatTaxes, ieps_id)
+            ieps_amount = Decimal(detail.get("ieps_amount", 0))
+            tasa_cuota_ieps_value = str(ieps_entity.tax_number)
+            
+            if ieps_amount > 0:
+                ieps_arr_details.append(ieps_amount)
+                
+                traslado_ieps_body = TrasladoCreditNote(
+                    tasa_cuota=str(ieps_entity.tax_number),
+                    base=f"{Decimal(detail.get('subtotal')):.2f}",
+                    importe = f"{Decimal(detail.get('ieps_amount')):.2f}",
+                    factor="Tasa",
+                    impuesto="003",
+                    codigo_multiple="TrasladoConcepto"
+                )
+                
+                ieps_to_head = True
+                traslado_concepto_body_set.append(traslado_ieps_body)
+
+
+        if "withheld_iva_cat_taxes_id" in detail and detail["withheld_iva_cat_taxes_id"]:
+            vat_withheld_id = detail["withheld_iva_cat_taxes_id"]
+            vat_withheld_entity = repository.get_data_by_id(CatTaxes, vat_withheld_id)
+            retencion_arr_details.append(safe_decimal(detail.get("iva_amount_withheld")))
+            tasa_cuota_value = str(vat_withheld_entity.tax_number)
+            
+            retencion_body = RetencionCreditNote(
+                tasa_cuota=str(vat_withheld_entity.tax_number),
+                base=f"{Decimal(detail.get('subtotal')):.2f}",
+                importe=str(round_up_totals(safe_decimal(credit_note.iva_amount_withheld))),
+                codigo_multiple="RetencionConcepto",
+                factor="Tasa",
+                impuesto="002"
+            )
+
+            whitheld_to_head = True
+            retencionBody.append(retencion_body)
+        
+        body = BodyCreditNote(
+            objeto_impuesto=iva_entity.objeto_impuesto,
+            comentario=description,
+            cuenta_predial="",
+            cantidad = f"{Decimal(detail.get('quantity')):.2f}",
+            concepto=description,
+            importe=f"{Decimal(detail.get('subtotal')):.2f}",
+            descripcion=description,
+            precio_unitario=f"{Decimal(detail.get('subtotal')):.2f}",
+            unidad_medida_m_u=clave_unidad_entity.description,
+            producto_servicio=producto_servicio_entity.cat_producto_servicio,
+            unidad_medida=clave_unidad_entity.claveunidad_sat,
+            renglon=str(renglon),
+            traslado=traslado_concepto_body_set,
+            retencion=retencionBody,
+        )
+            
+        renglon += 1
+        body_set.append(body)
+        
+    return body_set, impuestos, retencion, ieps_to_head, whitheld_to_head, tasa_cuota_ieps_value, tasa_cuota_value, description
+
+def _process_header_taxes(credit_note, iva_entity, impuestos, retencion,
+            ieps_to_head, whitheld_to_head, tasa_cuota_ieps_value, tasa_cuota_value, is_exento):
+    base_header = (Decimal(credit_note.subtotal or 0) + Decimal(credit_note.ieps_amount or 0)).quantize(
+        Decimal('0.01'), rounding=ROUND_HALF_UP
+    )
+    traslado_header_set = TrasladoCreditNote(
+        tasa_cuota=str(iva_entity.tax_number),
+        base = f"{base_header}",
+        importe=str(round_up_totals(safe_decimal(credit_note.iva_amount))),
+        factor="Exento" if is_exento else "Tasa",
+        impuesto="002",
+        codigo_multiple="TrasladoConcepto"
+    )
+    impuestos.append(traslado_header_set)
+
+    if ieps_to_head:
+        traslado_header_set = TrasladoCreditNote(
+            tasa_cuota=tasa_cuota_ieps_value,
+            base=f"{Decimal(credit_note.subtotal):.2f}",
+            importe=str(round_up_totals(safe_decimal(credit_note.ieps_amount))),
+            factor="Tasa",
+            impuesto="003",
+            codigo_multiple="TrasladoConcepto",
+        )
+        impuestos.append(traslado_header_set)
+
+    if whitheld_to_head:
+        retencion_header_set = TrasladoCreditNote(
+                tasa_cuota=tasa_cuota_value,
+            base =f"{Decimal(credit_note.subtotal):.2f}",
+            importe=str(round_up_totals(safe_decimal(credit_note.iva_amount_withheld))),
+            factor="Tasa",
+            impuesto="002",
+            codigo_multiple="TrasladoConcepto"
+        )
+        retencion.append(retencion_header_set)
+
+def _process_related_cfdi(credit_note, credit_note_invoices, credit_note_cfdi_relationship,
+            repository):
+    related_cfdi = []
+    for invoice in credit_note_invoices:
+        relation_type_id = credit_note.cat_tiporelacion_sat_id
+        relation_type_entity = repository.get_data_by_id(
+            CatTiporelacionSat, relation_type_id
+        )
+
+        cfdi_id = invoice.get("invoice_id")
+        if cfdi_id:
+            electronic_postmark_entity = repository.get_data_by_cfdi_id(
+                ElectronicPostmark, cfdi_id
+            )
+            
+            if not electronic_postmark_entity or not electronic_postmark_entity.uuid_postmark:
+                return Err(ErrorCode.MISSING_UUID_POSTMARK.value)
+
+            related_cfdi.append(
+                CfdiRelacionado(
+                    uuid_postmark=str(electronic_postmark_entity.uuid_postmark),
+                    relation_type=relation_type_entity.tiporelacion_sat,
+                )
+            )
+
+    if credit_note_cfdi_relationship:
+        for creditNote_cfdi in credit_note_cfdi_relationship:
+            relation_type_id = creditNote_cfdi.get("cat_tiporelacion_sat_id")
+            relation_type_entity = repository.get_data_by_id(
+                CatTiporelacionSat, relation_type_id
+            )
+            cfdi_id =creditNote_cfdi.get("related_document_id")
+            electronicPostmark_entity = repository.get_data_by_cfdi_id(
+                ElectronicPostmark, cfdi_id
+            )
+            
+            if not electronicPostmark_entity or not electronicPostmark_entity.uuid_postmark:
+                return Err(ErrorCode.MISSING_UUID_POSTMARK.value)
+
+            related_cfdi.append(
+                CfdiRelacionado(
+                    uuid_postmark=str(electronicPostmark_entity.uuid_postmark),
+                    relation_type=relation_type_entity.tiporelacion_sat,
+                )
+            )
+    return related_cfdi
+
+def _build_header(credit_note, description, moneda_entity, iva_entity,
+            forma_pago_entity, metodo_pago_entity, company_entity,
+            regimen_fiscal_entity_company, repository, subsidiary_repository,
+            invoice_outer_repository, client, impuestos, retencion,
+            related_cfdi, generalPublic, credit_note_fixed_data,is_exento
+        ):
+    serie_id = credit_note.cat_serie_id
+    serie_entity = repository.get_data_by_id(CatSeries, serie_id)
+    rfc = credit_note_fixed_data.get("rfc")
+    company_id = credit_note.company_id
+    subsidiary_id = credit_note.subsidiary_id
+    zip_code_company = company_entity.zip_code
+    cp = credit_note_fixed_data.get("zip_code")
+    
+    header_data = {
+        "total": f"{Decimal(credit_note.total):.2f}",
+        "tipo_cambio": f"{Decimal(credit_note.exchange_rate):.2f}",
+        "subtotal": f"{Decimal(credit_note.subtotal):.2f}",
+        "observaciones": description,
+        "moneda": moneda_entity.short_name,
+        "procesoId": str(1),
+        "iva": "" if is_exento else ("0" if Decimal(credit_note.iva_amount or 0) == 0 else f"{Decimal(credit_note.iva_amount or 0):.2f}"),
+        "ivapct": "" if is_exento else str(int(iva_entity.tax_percentage)),
+        "forma_pago": forma_pago_entity.formapago_sat if forma_pago_entity else "99",
+        "metodo_pago": metodo_pago_entity.short_name,
+        "id_direccion_emision": str(serie_entity.sender_address_id) if serie_entity.sender_address_id is not None else "",
+        "serie": serie_entity.short_name,
+        "regimen_fiscal_emisor": regimen_fiscal_entity_company.regimenfiscal_sat,
+        "domicilio_fiscal_receptor":replace_none(get_zipcode(subsidiary_repository,
+                                                                rfc, 
+                                                                company_id,
+                                                                subsidiary_id,
+                                                                zip_code_company,
+                                                                cp
+                                                            )),
+        "lugar_expedicion": company_entity.zip_code,
+        "num_cta_pago": "",
+        "ri": company_entity.ri,
+        "id_externo": replace_none(invoice_outer_repository.get_invoice_outer_value(credit_note.company_id,
+                                                                                    credit_note_fixed_data.get("customer_id"),
+                                                                                    credit_note_fixed_data.get("cie_sap"))),
+        "total_traslados": f"{Decimal(credit_note.iva_amount or 0) + Decimal(credit_note.ieps_amount or 0):.2f}",
+        "total_retenidos": replace_none(
+            str(round_up_totals(safe_decimal(credit_note.iva_amount_withheld))), ""
+        ),
+        "incluir_domicilio_pdf": "",
+        "cfdiTipoRelacion": '',
+        "fixed_data": client,
+        "traslado": impuestos,
+        "retencion": retencion,
+        "related_cfdi": related_cfdi,
+        "data_general_data": generalPublic,
+    }
+
+    header = HeaderCreditNote(**header_data)
+    return header
+    
+def _build_electronic_postmark(
+            credit_note, electronic_postmark_repository
+    ):
+    id = credit_note.credit_note_id
+    document_type_id = DocumentTypes.NOTA_CREDITO.value
+
+    data_electronic_postmark, electronic_next_val = (
+        electronic_postmark_repository.generate_electronic_postmark_data(
+            id, document_type_id
+        )
+    )
+    electronic_postmark_transfer = ElectronicPostmarkSendCreditNote(
+        cfdi_id=data_electronic_postmark["cfdi_id"],
+        electronic_postmark_id=data_electronic_postmark["electronic_postmark_id"],
+        tracking_folio=data_electronic_postmark["tracking_folio"],
+    )
+    return electronic_postmark_transfer, electronic_next_val
 
 @register_action("billing-collect.credit-note.search.in")
 def search_credit_note(data, context):
@@ -691,7 +736,7 @@ def search_credit_note(data, context):
                 case _:
                     return Err(ErrorCode.CASE_NOT_VALID.value)
     except Exception as e:
-        logger.error(e)
+        logger.error(f"Error executing action: {e}", exc_info=True)
         return Err(ErrorCode.UNEXPECTED_ERROR.value)
 
 
