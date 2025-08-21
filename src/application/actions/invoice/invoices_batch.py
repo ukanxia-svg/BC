@@ -1062,91 +1062,173 @@ def _process_payment_invoice_data(row, new_row, repositories):
 def customerCompany(context, row, new_row):
     try:
         with SessionManager() as session_manager:
-            error = ""
-            company_repository = CompanyRepository(model=None, session=session_manager)
-            customer_repository = CustomerRepository(session_manager=session_manager)
-            cat_repository = CatalogsRepository(session_manager=session_manager)
-
-            if (
-                row.get("ri")
-                and row.get("business_area_short_name")
-            ):
-                filter_company = FilterInvoicesBatch(
-                    short_name=row.get("business_area_short_name", ""),
-                    cat_series=row.get("serie_short_name", "") or "",
-                    ri=row.get("ri", ""),
-                )
-                company_data = company_repository.get_company_by_invoice_batch(
-                    filter_company
-                )
-                logger.info(f"request_id: {context.get('request_id')} - Datos de compañia: {company_data}")
-
-                if company_data:
-                    if isinstance(company_data, dict) and company_data.get("company_id", ""):
-                        row["company_id"] = company_data.get("company_id")
-                        row["cat_serie_id"] = company_data.get("cat_serie_id")
-                        row["business_area_id"] = company_data.get("business_area_id")
-                        new_row["company_id"] = company_data.get("company_id")
-                        new_row["ri"] = company_data.get("ri")
-                        new_row["cat_serie_id"] = company_data.get("cat_serie_id")
-                        new_row["business_area_id"] = company_data.get("business_area_id")
-                        new_row["zip_code_company"] = company_data.get("zip_code")
-                        new_row["regimen_fiscal_emisor_value"] = company_data.get(
-                            "regimen_fiscal"
-                        )
-                        new_row["sender_address_id"] = company_data.get("sender_address_id") if company_data.get("sender_address_id") != "None" else ""
-                        msjError = validateCompany(new_row)
-                        error = (f"{error}{msjError}")
-                    else:
-                        error = (f"{error}{company_data}")
-                else:
-                    error = (f"{error}No se encontró compañia y/o área de negocio y/o serie, ")
-            else:
-                error = (f"{error}Falta RI y/o área de negocio, ")
-            if row.get("customers_short_name"):
-                filter_customer = FilterInvoicesBatch(
-                    short_name=row["customers_short_name"],
-                    rfc=row["rfc"],
-                    cp=row.get("cp", "")
-                )
-                customer_data = customer_repository.get_customers_data_by_short_name(
-                    filter_customer
-                )
-                if customer_data:
-                    row, new_row = customerData(context, row, new_row, customer_data)
-                    new_row["invoice_fixed_data"], msjError = validateFixed(
-                        new_row.get("invoice_fixed_data", {})
-                    )
-                    error = (f"{error}{msjError}")
-                    if customer_data.rfc == 'XAXX010101000':
-                        new_row["general_public"], msjError = validateGp(
-                            new_row.get("general_public", {})
-                        )
-                        error = (f"{error}{msjError}")
-                else:
-                    error = (f"{error} No se encontró cliente(Revisa ID, RFC o CP (columna A, B y W)), ")
-                    logger.info(f"request_id: {context.get('request_id')} - response: No se encontró cliente")
-                if row.get("metodo_pago_value") == "PPD":
-                    row["formapago_sat"] = "99"
-                if row.get("formapago_sat"):
-                    formaPago_data = cat_repository.get_formapago_data_by_formapago_sat(
-                        row["formapago_sat"]
-                    )
-                    if formaPago_data:
-                        row["cat_formapago_sat_id"] = formaPago_data.cat_formapago_sat_id
-                        new_row["cat_formapago_sat_id"] = (
-                            formaPago_data.cat_formapago_sat_id
-                        )
-                        new_row["forma_pago_value"] = formaPago_data.formapago_sat
-                if new_row.get("metodo_pago_value") == "PUE" and new_row.get("forma_pago_value") == "99":
-                    error = (f"{error} Forma de pago 99 no es valida para facturas PUE, ")
-            else:
-                error = (f"{error}Falta ID de cliente, ")
+            repositories = _initialize_customer_company_repositories(session_manager)
+            error_accumulator = []
+            
+            company_error = _process_company_data(context, row, new_row, repositories)
+            error_accumulator.append(company_error)
+            
+            customer_error = _process_customer_data(context, row, new_row, repositories)
+            error_accumulator.append(customer_error)
+            
+            payment_error = _process_payment_form_data(row, new_row, repositories)
+            error_accumulator.append(payment_error)
+            
+            final_error = "".join(filter(None, error_accumulator))
+            
     except Exception as e:
         logger.error(e, exc_info=True, stack_info=True)
         return Err(ErrorCode.UNEXPECTED_ERROR.value)
 
-    return row, new_row, error
+    return row, new_row, final_error
+
+
+def _initialize_customer_company_repositories(session_manager):
+    return {
+        'company_repository': CompanyRepository(model=None, session=session_manager),
+        'customer_repository': CustomerRepository(session_manager=session_manager),
+        'cat_repository': CatalogsRepository(session_manager=session_manager)
+    }
+
+
+def _process_company_data(context, row, new_row, repositories):
+    if not _has_required_company_fields(row):
+        return "Falta RI y/o área de negocio, "
+    
+    filter_company = _create_company_filter(row)
+    company_data = repositories['company_repository'].get_company_by_invoice_batch(filter_company)
+    logger.info(f"request_id: {context.get('request_id')} - Datos de compañia: {company_data}")
+    
+    if not company_data:
+        return "No se encontró compañia y/o área de negocio y/o serie, "
+    
+    return _handle_company_data_result(company_data, row, new_row)
+
+
+def _has_required_company_fields(row):
+    return row.get("ri") and row.get("business_area_short_name")
+
+
+def _create_company_filter(row):
+    return FilterInvoicesBatch(
+        short_name=row.get("business_area_short_name", ""),
+        cat_series=row.get("serie_short_name", "") or "",
+        ri=row.get("ri", ""),
+    )
+
+
+def _handle_company_data_result(company_data, row, new_row):
+    if not _is_valid_company_data(company_data):
+        return str(company_data)
+    
+    _set_company_data(company_data, row, new_row)
+    validation_error = validateCompany(new_row)
+    return validation_error
+
+
+def _is_valid_company_data(company_data):
+    return isinstance(company_data, dict) and company_data.get("company_id", "")
+
+
+def _set_company_data(company_data, row, new_row):
+    row["company_id"] = company_data.get("company_id")
+    row["cat_serie_id"] = company_data.get("cat_serie_id")
+    row["business_area_id"] = company_data.get("business_area_id")
+    
+    new_row["company_id"] = company_data.get("company_id")
+    new_row["ri"] = company_data.get("ri")
+    new_row["cat_serie_id"] = company_data.get("cat_serie_id")
+    new_row["business_area_id"] = company_data.get("business_area_id")
+    new_row["zip_code_company"] = company_data.get("zip_code")
+    new_row["regimen_fiscal_emisor_value"] = company_data.get("regimen_fiscal")
+    new_row["sender_address_id"] = company_data.get("sender_address_id") if company_data.get("sender_address_id") != "None" else ""
+
+
+def _process_customer_data(context, row, new_row, repositories):
+    if not row.get("customers_short_name"):
+        return "Falta ID de cliente, "
+    
+    filter_customer = _create_customer_filter(row)
+    customer_data = repositories['customer_repository'].get_customers_data_by_short_name(filter_customer)
+    
+    if not customer_data:
+        logger.info(f"request_id: {context.get('request_id')} - response: No se encontró cliente")
+        return " No se encontró cliente(Revisa ID, RFC o CP (columna A, B y W)), "
+    
+    return _handle_customer_data_result(context, row, new_row, customer_data)
+
+
+def _create_customer_filter(row):
+    return FilterInvoicesBatch(
+        short_name=row["customers_short_name"],
+        rfc=row["rfc"],
+        cp=row.get("cp", "")
+    )
+
+
+def _handle_customer_data_result(context, row, new_row, customer_data):
+    row, new_row = customerData(context, row, new_row, customer_data)
+    
+    new_row["invoice_fixed_data"], fixed_error = validateFixed(
+        new_row.get("invoice_fixed_data", {})
+    )
+    
+    error_accumulator = [fixed_error]
+    
+    if _is_general_public_customer(customer_data):
+        gp_error = _validate_general_public_data(new_row)
+        error_accumulator.append(gp_error)
+    
+    return "".join(filter(None, error_accumulator))
+
+
+def _is_general_public_customer(customer_data):
+    return customer_data.rfc == 'XAXX010101000'
+
+
+def _validate_general_public_data(new_row):
+    new_row["general_public"], gp_error = validateGp(
+        new_row.get("general_public", {})
+    )
+    return gp_error
+
+
+def _process_payment_form_data(row, new_row, repositories):
+    _set_payment_form_for_ppd(row)
+    
+    if not row.get("formapago_sat"):
+        return ""
+    
+    formaPago_data = repositories['cat_repository'].get_formapago_data_by_formapago_sat(
+        row["formapago_sat"]
+    )
+    
+    if formaPago_data:
+        _set_payment_form_data(row, new_row, formaPago_data)
+    
+    return _validate_pue_payment_form(new_row)
+
+
+def _set_payment_form_for_ppd(row):
+    if row.get("metodo_pago_value") == "PPD":
+        row["formapago_sat"] = "99"
+
+
+def _set_payment_form_data(row, new_row, formaPago_data):
+    row["cat_formapago_sat_id"] = formaPago_data.cat_formapago_sat_id
+    new_row["cat_formapago_sat_id"] = formaPago_data.cat_formapago_sat_id
+    new_row["forma_pago_value"] = formaPago_data.formapago_sat
+
+
+def _validate_pue_payment_form(new_row):
+    if _is_invalid_pue_payment_combination(new_row):
+        return " Forma de pago 99 no es valida para facturas PUE, "
+    return ""
+
+
+def _is_invalid_pue_payment_combination(new_row):
+    return (new_row.get("metodo_pago_value") == "PUE" and 
+            new_row.get("forma_pago_value") == "99")
 
 
 def transform_result(results):
