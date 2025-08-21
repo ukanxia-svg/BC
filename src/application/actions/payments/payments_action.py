@@ -1,4 +1,3 @@
-import json
 import logging
 from datetime import datetime
 from decimal import Decimal
@@ -8,30 +7,19 @@ from result import Err, Ok
 from uuid_extensions import uuid7
 
 from application.actions.custom_action import register_action
-from application.actions.notifications.notificactions import (
-    get_notification_portal_payments_invoices, get_struct_config_notification,
-    send_notification)
-from application.actions.payments.portal_payments_acction import build_payment_data
+from application.actions.notifications.notificactions import get_struct_config_notification
 from application.actions.promissory_note.promissory_note_action import \
     invoice_promissory_note_notification
 from application.events_manager import DOMAIN_EVENTS
-from domain.entities.catalogs import cat_payment_invoice
 from domain.entities.catalogs.cat_banking_institutions import \
     CatBankingInstitution
-from domain.entities.catalogs.cat_taxes import CatTaxes
-from domain.entities.filter import FilterBilling, UpdateCustomer
+from domain.entities.filter import UpdateCustomer
 from domain.entities.invoice.invoices import Invoices
 from domain.entities.payments.bank_deposit import BankDeposit
 from domain.entities.payments.payments import Payment
 from domain.entities.promissory_note.invoice_promissory_note import \
     InvoicePromissoryNote
 from domain.repositories.base_repository import BaseRepository
-from domain.repositories.catalogs.cat_concept_payment_repository import \
-    ConceptPaymentRepository
-from domain.repositories.catalogs.cat_formapago_sat_repository import \
-    CatFormaPagoRepository
-from domain.repositories.catalogs.cat_tax_repository import \
-    CatTaxesRepository as CatalogCatTaxesRepository
 from domain.repositories.Contract.contract import ContractRepository
 from domain.repositories.customer.customer_integration import \
     CustomerIntegrationRepository
@@ -39,12 +27,11 @@ from domain.repositories.customer.customers import CustomerRepository
 from domain.repositories.invoice.invoice_repository import (
     InvoiceBalanceRepository, InvoiceRepository)
 from domain.repositories.payments.payments import (
-    BankDepositRepository, CatBankingInstitutionRepository, CatTaxesRepository,
-    IdentifiedPaymentsRepository, PaymentRepository,
+    BankDepositRepository, CatBankingInstitutionRepository, CatTaxesRepository, PaymentRepository,
     RelationshipPaymentInvoiceRepository)
 from domain.repositories.promissory_note.promissorynotes_repository import (
     InvoicePromissoryNoteRepository, PromissoryNoteRepository)
-from domain.utils.constants import (NOTIFICATION_PROMISSORY,
+from domain.utils.constants import (NOTIFICATION_PROMISSORY, NOTIFICATION_PROMISSORY_DELETE,
                                     TZ, CatConversionType, CatDocumentTypes,
                                     DecimalsLimits, ErrorCode, Subsidiaries)
 from domain.utils.data_sanitization_utils import float_to_amount_string
@@ -55,9 +42,7 @@ from domain.utils.status_enums import (Facturas, FormaPago, Pagos, PagosCopan,
                                        PromissoryNote)
 from domain.utils.validations_requests import parse_request_create_payment_invoice
 from infrastructure.session_manager import SessionManager
-from domain.utils.constants import Features
 from application.actions.payment_supplement.payment_supplement_action import create_payment_supplement
-from uuid import UUID
 
 logger = logging.getLogger(__name__)
 
@@ -527,7 +512,7 @@ def disassociate_payment(payment_info, context):
 @register_action("billing-collect.relationship-payment-invoice.create.in")
 def create_relationship_payment_invoice_in(payload_data, context):
     try:
-        logger.info(f"Inicia Aplicación Pago-Factura")
+        logger.info(f"Inicia Aplicación Pago-Factura: Evento: {context['event']}")        
         session_manager = SessionManager()
         result = create_relationship_payment_invoice(
             payload_data, context, session_manager
@@ -542,6 +527,7 @@ def create_relationship_payment_invoice_in(payload_data, context):
 
 def create_relationship_payment_invoice(payload_data, context, session_manager):
     domain_events = []
+    logger.info(f"# Inicia Aplicación Pago-Factura: {context['event']}")
     logger.info(f"# Inicia Aplicación Pago-Factura: {payload_data}")
     data = parse_request_create_payment_invoice(payload_data)
 
@@ -559,13 +545,15 @@ def create_relationship_payment_invoice(payload_data, context, session_manager):
             format_data_invoice_promissory_note = []
 
             if len(data.invoices_list) >= len(data.payments_list):
-
+                logger.info(f"# Entra al Caso N facturas - 1 Pago")
                 financial_expense = Decimal(data.payments_list[0].financial_expense)
 
                 invoice_len = len(data.invoices_list)
+                logger.info(f"# Numero de Aplicaciones: {invoice_len}")
 
                 for Index, invoice in enumerate(data.invoices_list):
-
+                    logger.info(f"# Aplicación: {Index}")
+                    logger.info(f"# Inicia Validación Monto Disponible Pago-Factura")
                     invoice_amount_available, amount_to_relate_invoice = (
                         verify_result_invoice(
                             data, relationship_payment_invoice, invoice.invoice_id
@@ -574,29 +562,23 @@ def create_relationship_payment_invoice(payload_data, context, session_manager):
 
                     payment_amount_available, amount_to_relate_payment = (
                         verify_result_payment(
-                            data,
-                            relationship_payment_invoice,
-                            data.payments_list[0].payment_id,
+                            data, relationship_payment_invoice, data.payments_list[0].payment_id
                         )
                     )
+                    logger.info(f"# Fin Validación de Montos Disponible")
 
                     if invoice_amount_available and payment_amount_available:
-
-                        (
-                            amount_incoming_allow_invoice,
-                            amount_incoming_allow_payment,
-                        ) = verify_incoming_amount_in_invoices(
-                            data,
-                            invoice,
-                            invoice.amount_relate_invoice,
-                            str(amount_to_relate_invoice),
-                            str(amount_to_relate_payment),
+                        logger.info(f"# Inicia Validación de Montos Pago vs Factura")
+                        amount_incoming_allow_invoice, amount_incoming_allow_payment = (
+                            verify_incoming_amount_in_invoices(
+                                data, invoice, invoice.amount_relate_invoice, str(amount_to_relate_invoice),
+                                str(amount_to_relate_payment),
+                            )
                         )
+                        
+                        logger.info(f"# FIN Validación de Montos Pago vs Factura")
+                        if (amount_incoming_allow_invoice and amount_incoming_allow_payment):
 
-                        if (
-                            amount_incoming_allow_invoice
-                            and amount_incoming_allow_payment
-                        ):
 
                             payment_invoice_model = relationship_payment_invoice.get_relationship_payment_invoice(
                                 invoice.invoice_id, data.payments_list[0].payment_id
@@ -604,9 +586,11 @@ def create_relationship_payment_invoice(payload_data, context, session_manager):
 
                             if len(payment_invoice_model) == 0:
 
+                                logger.info(f"# Se calcula en monto con si existe tipo de cambio")
                                 amount_related = cal_exchange_rate_invoice(
                                     invoice, data
                                 )
+                                logger.info(f"# Monto al tipo de cambio: {amount_related}")
 
                                 payment_invoice_row = {
                                     "payment_invoice_id": invoice.payment_invoice_id,
@@ -644,9 +628,9 @@ def create_relationship_payment_invoice(payload_data, context, session_manager):
                                 }
 
                                 if payment_invoice_row["tax_id"] is None:
-                                    raise Exception(
-                                        "El campo tax_id no puede ser None. Se necesita un UUID válido."
-                                    )
+                                    _message = "El campo tax_id no puede ser None. Se necesita un UUID válido."
+                                    logger.error(f"# {_message}")
+                                    raise Exception(str(_message))
 
                                 if financial_expense > 0:
                                     payment_invoice_row, financial_expense = (
@@ -659,6 +643,7 @@ def create_relationship_payment_invoice(payload_data, context, session_manager):
                                         )
                                     )
 
+                                logger.info(f"# Comienza el calculo de la retención")
                                 payment_invoice_row = calc_retention(
                                     payment_invoice_row, session
                                 )
@@ -666,20 +651,20 @@ def create_relationship_payment_invoice(payload_data, context, session_manager):
                                 relationship_payment_invoice.create_relationship_payment_invoice(
                                     payment_invoice_row
                                 )
+                                logger.info("# Se inserta la relación Pago FActura")
 
                                 invoice_repo = InvoiceRepository(
                                     Invoices, session_manager
                                 )
+
+                                logger.info("# Comienza la actualización Saldo factura")
                                 total_invoice, invoice_amount_applied = (
                                     relationship_payment_invoice.verify_available_invoice(
                                         invoice.invoice_id
                                     )
                                 )
 
-                                if (
-                                    data.exist_exchange_rate
-                                    and data.conversion_operator
-                                ):
+                                if (data.exist_exchange_rate and data.conversion_operator):
                                     converted_applied = (
                                         conversion_application_exchange_rate(
                                             Decimal(invoice_amount_applied),
@@ -697,12 +682,9 @@ def create_relationship_payment_invoice(payload_data, context, session_manager):
                                         2,
                                     )
 
-                                logger.debug(
-                                    f"aplicacion pago-factura: invoice_balance: {invoice_balance}"
-                                )
-                                invoice_repo.update_balance_column(
-                                    invoice.invoice_id, invoice_balance
-                                )
+                                logger.debug(f"aplicación pago-factura: invoice_balance: {invoice_balance}")
+                                invoice_repo.update_balance_column(invoice.invoice_id, invoice_balance)
+                                logger.info("# Termina la actualización Saldo factura")
 
                                 contracts = (
                                     promissory_note_repository.get_contracts_invoice_id(
@@ -720,7 +702,7 @@ def create_relationship_payment_invoice(payload_data, context, session_manager):
                                 )
 
                                 if contracts:
-                                    # Actualización del saldo del contrato
+                                    logger.info("# Actualización del saldo del contrato")
                                     try:
                                         contract_balance = ContractRepository(session)
                                         for contract_id in contracts:
@@ -736,12 +718,14 @@ def create_relationship_payment_invoice(payload_data, context, session_manager):
                                             )
 
                                     except Exception as e:
-                                        logger.error(f"Update Balance Contract: {e}")
+                                        logger.error(f"# Update Balance Contract: {e}")
                                         relationship_payment_invoice.apply_rollback()
                                         return Err(
                                             f"{ErrorMessage.UNEXPECTED_ERROR.value}: {e}"
                                         )
+                                    logger.info("# Termina Actualización del saldo del contrato")
 
+                                    logger.info("# Inicia Aplicación Pagares")
                                     generated_promissory_notes = (
                                         process_promissory_notes_for_contracts(
                                             contracts,
@@ -753,16 +737,12 @@ def create_relationship_payment_invoice(payload_data, context, session_manager):
                                             relation_invoice_promissory_notes,
                                         )
                                     )
+                                    logger.info("# Se insertan la relación Factura-Pagare")
 
-                                    for (
-                                        promissory_note_data
-                                    ) in generated_promissory_notes:
+                                    for (promissory_note_data) in generated_promissory_notes:
 
-                                        invoice_promissory_note_id = (
-                                            promissory_note_data[
-                                                "invoice_promissory_note_id"
-                                            ]
-                                        )
+                                        invoice_promissory_note_id = (promissory_note_data["invoice_promissory_note_id"])
+
                                         reports_ids[Index][
                                             "invoice_promissory_note_ids"
                                         ].append(invoice_promissory_note_id)
@@ -790,37 +770,19 @@ def create_relationship_payment_invoice(payload_data, context, session_manager):
                                         balance = round(balance, 2)
 
                                         invoice_promissory_note_data = {
-                                            "invoice_promissory_note_id": str(
-                                                invoice_promissory_note_id
-                                            ),
+                                            "invoice_promissory_note_id": str(invoice_promissory_note_id),
                                             "contract_short_name": data_promissory_note_invoice.contract_short_name,
                                             "formatted_folio": data_promissory_note_invoice.formatted_folio,
                                             "promissory_note_date": data_promissory_note_invoice.promissory_note_date.isoformat(),
                                             "promissory_note_expiration_date": data_promissory_note_invoice.promissory_note_expiration_date.isoformat(),
                                             "promissory_note_created_by": data_promissory_note_invoice.promissory_note_created_by,
-                                            "related_amount": promissory_note_data[
-                                                "related_amount"
-                                            ],
-                                            "promissory_note_amount": Decimal(
-                                                data_promissory_note_invoice.promissory_note_amount
-                                            ),
-                                            "cat_tax_id": promissory_note_data[
-                                                "cat_tax_id"
-                                            ],
-                                            "related_tax_amount": promissory_note_data[
-                                                "related_tax_amount"
-                                            ],
-                                            "invoice_promissory_note_date": promissory_note_data[
-                                                "invoice_promissory_note_date"
-                                            ],
-                                            "invoice_promissory_note_user": promissory_note_data[
-                                                "invoice_promissory_note_user"
-                                            ],
-                                            "exchange_rate_amount": Decimal(
-                                                promissory_note_data[
-                                                    "exchange_rate_amount"
-                                                ]
-                                            ),
+                                            "related_amount": promissory_note_data["related_amount"],
+                                            "promissory_note_amount": Decimal(data_promissory_note_invoice.promissory_note_amount),
+                                            "cat_tax_id": promissory_note_data["cat_tax_id"],
+                                            "related_tax_amount": promissory_note_data["related_tax_amount"],
+                                            "invoice_promissory_note_date": promissory_note_data["invoice_promissory_note_date"],
+                                            "invoice_promissory_note_user": promissory_note_data["invoice_promissory_note_user"],
+                                            "exchange_rate_amount": Decimal(promissory_note_data["exchange_rate_amount"]),
                                             "balance": balance,
                                             "promissory_note_consecutive": data_promissory_note_invoice.promissory_note_consecutive,
                                         }
@@ -829,6 +791,7 @@ def create_relationship_payment_invoice(payload_data, context, session_manager):
                                         )
 
                             else:
+                                logger.error(f"Ya existe una Relación con el Pago: {data.payments_list[0].payment_id} ya Factura: {invoice.invoice_id}")
                                 raise Exception(
                                     ErrorMessage.RELATIONSHIP_ALREADY_EXISTS.name
                                 )
@@ -840,7 +803,7 @@ def create_relationship_payment_invoice(payload_data, context, session_manager):
                                     invoice.invoice_id,
                                 )
                             )
-
+                            logger.info(f"# Se actualiza el Estatus de la factura: {invoice.invoice_id}")
                             relationship_payment_invoice.update_invoice_status(
                                 invoice.invoice_id,
                                 data.created_by,
@@ -848,21 +811,25 @@ def create_relationship_payment_invoice(payload_data, context, session_manager):
                             )
 
                         elif not amount_incoming_allow_invoice:
+                            logger.error(f"# El monto a relacionar: {invoice.amount_relate_invoice} excede la Factura: {amount_to_relate_invoice}")
                             raise Exception(
                                 ErrorMessage.INCOM_AMOUNT_EXCEED_INVOICE.name
                             )
 
                         elif not amount_incoming_allow_payment:
+                            logger.error(f"# El monto a relacionar: {invoice.amount_relate_invoice} excede al Pago: {amount_to_relate_payment}")
                             raise Exception(
                                 ErrorMessage.INCOM_AMOUNT_EXCEED_PAYMENT.name
                             )
 
                     elif not invoice_amount_available:
+                        logger.error(f"# Validación de Montos Disponible Factura: {invoice_amount_available}, {amount_to_relate_invoice} ")
                         raise Exception(ErrorMessage.INVOICE_FULL_AMOUNT.name)
 
                     elif not payment_amount_available:
+                        logger.error(f"# Validación de Montos Disponible Pago: {payment_amount_available}, {amount_to_relate_payment} ")
                         raise Exception(ErrorMessage.PAYMENT_FULL_AMOUNT.name)
-
+                
                 payment_amount_available, _ = verify_result_payment(
                     data, relationship_payment_invoice, data.payments_list[0].payment_id
                 )
@@ -870,8 +837,10 @@ def create_relationship_payment_invoice(payload_data, context, session_manager):
                 relationship_payment_invoice.update_only_payment(
                     data, payment_amount_available
                 )
+                logger.info("# Se actualiza el estatus del Pago")
 
                 relationship_payment_invoice.Update_GF(data.payments_list)
+                logger.info("# Se actualiza el Gasto Financiero")
 
                 total_payment, payment_amount_applied = (
                     relationship_payment_invoice.verify_available_payment(
@@ -893,16 +862,13 @@ def create_relationship_payment_invoice(payload_data, context, session_manager):
                         Decimal(total_payment) - Decimal(payment_amount_applied), 2
                     )
 
-                logger.debug(
-                    f"aplicacion pago factura: payment_balance: {payment_balance}"
-                )
+                logger.debug(f"aplicación pago factura: payment_balance: {payment_balance}")
                 payment_repo = PaymentRepository(session)
-                payment_repo.update_balance_column(
-                    data.payments_list[0].payment_id, payment_balance
-                )
+                payment_repo.update_balance_column(data.payments_list[0].payment_id, payment_balance)
+                logger.info("# Se actualiza Saldo del Pago")
 
                 try:
-
+                    logger.info("# Armado de Salida de Respuesta")
                     payments = [item.payment_id for item in data.payments_list]
                     invoices = [item.invoice_id for item in data.invoices_list]
 
@@ -910,9 +876,7 @@ def create_relationship_payment_invoice(payload_data, context, session_manager):
                         item.payment_invoice_id for item in data.invoices_list
                     ]
 
-                    payments_applied = relationship_payment_invoice.get_document_by_id(
-                        Payment, payments
-                    )
+                    payments_applied = relationship_payment_invoice.get_document_by_id(Payment, payments)
 
                     payments_result = [
                         {
@@ -932,9 +896,7 @@ def create_relationship_payment_invoice(payload_data, context, session_manager):
                     ]
 
                     relationship_result = (
-                        relationship_payment_invoice.get_document_by_id(
-                            None, data_payment_invoice
-                        )
+                        relationship_payment_invoice.get_document_by_id(None, data_payment_invoice)
                     )
 
                     reports_dict = {
@@ -981,55 +943,33 @@ def create_relationship_payment_invoice(payload_data, context, session_manager):
 
                         report_data_final["Invoices"].append(
                             {
-                                "date_invoice": data_invoice[
-                                    "date_invoice"
-                                ].isoformat(),
+                                "date_invoice": data_invoice["date_invoice"].isoformat(),
                                 "formatted_folio": data_invoice["formatted_folio"],
-                                "customer_short_name": data_invoice[
-                                    "customer_short_name"
-                                ],
-                                "amount_related": Decimal(
-                                    payment_invoice.amount_related
-                                ),
+                                "customer_short_name": data_invoice["customer_short_name"],
+                                "amount_related": Decimal(payment_invoice.amount_related),
                                 "iva_invoice": data_invoice["iva_invoice"],
                                 "amount_total": Decimal(payment_invoice.amount_total),
-                                "financial_expense": Decimal(
-                                    payment_invoice.financial_expense
-                                ),
+                                "financial_expense": Decimal(payment_invoice.financial_expense),
                                 "invoice_balance": data_invoice["balance"],
                                 "invoice_iva_balance": data_invoice["iva_balance"],
-                                "subtotal_invoice": Decimal(
-                                    data_invoice["subtotal_invoice"]
-                                ),
+                                "subtotal_invoice": Decimal(data_invoice["subtotal_invoice"]),
                                 "PromissoryNotes": [],
                             }
                         )
 
                         if str(payment_invoice.payment_invoice_id) in reports_dict:
-                            for (
-                                data_promissory_notes
-                            ) in format_data_invoice_promissory_note:
+                            for (data_promissory_notes) in format_data_invoice_promissory_note:
                                 if (
                                     data_promissory_notes["invoice_promissory_note_id"]
-                                    in reports_dict[
-                                        str(payment_invoice.payment_invoice_id)
-                                    ]["invoice_promissory_note_ids"]
+                                    in reports_dict[str(payment_invoice.payment_invoice_id)]["invoice_promissory_note_ids"]
                                 ):
-                                    report_data_final["Invoices"][Index][
-                                        "PromissoryNotes"
-                                    ].append(data_promissory_notes)
+                                    report_data_final["Invoices"][Index]["PromissoryNotes"].append(data_promissory_notes)
 
                     data_domain = {
                         "payments": [replace_to_str(item) for item in payments_result],
                         "invoices": [replace_to_str(item) for item in invoices_result],
-                        "relationship": [
-                            replace_to_str(item.model_dump())
-                            for item in relationship_result
-                        ],
-                        "promissory_notes": [
-                            replace_to_str(item.model_dump())
-                            for item in promissory_note_result
-                        ],
+                        "relationship": [replace_to_str(item.model_dump())for item in relationship_result],
+                        "promissory_notes": [replace_to_str(item.model_dump())for item in promissory_note_result],
                     }
 
                     report_data_final = replace_to_str(report_data_final)
@@ -1037,50 +977,41 @@ def create_relationship_payment_invoice(payload_data, context, session_manager):
                     domain_events.append({
                         "event": "billing-collect.relationship-payment-invoice.created.out",
                         "data":data_domain
-                    })
+                    })                    
 
-                    # Obtiene la configuración de notificaciones estructuradas según el evento y la sesión actual
-                    notifications = get_struct_config_notification(
-                        context["event"], session
-                    )
-                    # Verifica si hay notificaciones configuradas
-                    if len(notifications) > 0:
-                        logger.info(notifications)
-                        logger.debug(f"[Notif] Configuración completa de notificaciones: {notifications}")
+                    try: 
+                        logger.info("# Obtiene la configuración de notificaciones estructuradas según el evento y la sesión actual")
+                        notifications = get_struct_config_notification(
+                            context["event"], session
+                        )
+                        logger.info("# Verifica si hay notificaciones configuradas")
+                        if len(notifications) > 0:
+                            logger.info(notifications)
 
-                        # Evita notificaciones duplicadas por name
-                        seen_notification_names = set()
+                            logger.info("# Evita notificaciones duplicadas por name")
+                            seen_notification_names = set()
 
-                        # Recorre cada notificación configurada
-                        for item_notification in notifications:
-                            name = item_notification.get("name")
-                            logger.debug(f"[Notif] Evaluando notificación: {name}")
+                            logger.info("# Recorre cada notificación configurada")
+                            for item_notification in notifications:
+                                name = item_notification.get("name")
+                                logger.debug(f"[Notif] Evaluando notificación: {name}")
 
-                            if (
-                                name == NOTIFICATION_PROMISSORY
-                                and name not in seen_notification_names
-                            ):
-                                logger.info(f"[Notif] Procesando notificación {name} para promissory_notes_ids={promissory_notes_ids}")
-                                seen_notification_names.add(name)
-                                # Ejecuta el proceso de notificación para pagarés
-                                invoice_notifications = invoice_promissory_note_notification(
-                                    promissory_notes_ids,  # Lista de pagarés asociados
-                                    item_notification,  # Configuración específica de la notificación
-                                    session,  # Sesión de base de datos
-                                    context[
-                                        "event"
-                                    ],  # Evento actual que disparó la lógica
-                                )
-                                logger.info(f"[Notif] Se generaron {len(invoice_notifications)} invoice_notifications")
+                                if (name == NOTIFICATION_PROMISSORY and name not in seen_notification_names):
+                                    logger.info(f"[Notif] Procesando notificación {name} para promissory_notes_ids={promissory_notes_ids}")
+                                    seen_notification_names.add(name)
+                                    logger.info("#Ejecuta el proceso de notificación para pagarés")
+                                    invoice_notifications = invoice_promissory_note_notification(
+                                        promissory_notes_ids, item_notification, session, context["event"]  
+                                    )
+                                    domain_events.extend(invoice_notifications)
 
-                                domain_events.extend(invoice_notifications)
-                        
-                    DOMAIN_EVENTS[context["event"]] = domain_events
+                            DOMAIN_EVENTS[context["event"]] = domain_events                        
+                    except Exception as e:
+                        logger.error("# Error al armar la notificación")                        
 
                     relationship_payment_invoice.store_data()
 
                     logger.info("REP: Before create_payment_supplement")
-
                     create_payment_supplement(
                         {
                             "customer_id": payload_data.get("customer_id", None),
@@ -1095,7 +1026,7 @@ def create_relationship_payment_invoice(payload_data, context, session_manager):
                         },
                         context
                     )
-
+                                        
                     return Ok(
                         {
                             "status": OkMessage.SUCCESSFUL_OPERATION.name,
@@ -1104,15 +1035,14 @@ def create_relationship_payment_invoice(payload_data, context, session_manager):
                     )
                 except Exception as e:
                     logger.error(f"create_relationship_payment_invoice: {e}")
-
                     return Err(ErrorMessage.PAYMENT_NO_FOUND.value)
             else:
-
+                logger.info(f"# Entra al Caso 1 factura - N Pagos")
                 financial_expense = 0
                 for Index, payment in enumerate(data.payments_list):
 
                     financial_expense = Decimal(payment.financial_expense)
-
+                    logger.info("# Inicia Validación Monto Aplicar vs Objetos")
                     invoice_amount_available, amount_to_relate_invoice = (
                         verify_result_invoice(
                             data,
@@ -1126,7 +1056,8 @@ def create_relationship_payment_invoice(payload_data, context, session_manager):
                             data, relationship_payment_invoice, payment.payment_id
                         )
                     )
-
+                    
+                    logger.info("# Inicia Validación Monto Aplicar vs Objetos")
                     if invoice_amount_available and payment_amount_available:
                         (
                             amount_incoming_allow_invoice,
@@ -1139,17 +1070,14 @@ def create_relationship_payment_invoice(payload_data, context, session_manager):
                             str(amount_to_relate_payment),
                         )
 
-                        if (
-                            amount_incoming_allow_invoice
-                            and amount_incoming_allow_payment
-                        ):
+                        if (amount_incoming_allow_invoice and amount_incoming_allow_payment):
 
                             payment_invoice_model = relationship_payment_invoice.get_relationship_payment_invoice(
                                 data.invoices_list[0].invoice_id, payment.payment_id
                             )
 
                             if len(payment_invoice_model) == 0:
-
+                                logger.info("# Se valida que no exista el registro")
                                 payment_invoice_row = {
                                     "payment_invoice_id": payment.payment_invoice_id,
                                     "payment_id": payment.payment_id,
@@ -1180,6 +1108,7 @@ def create_relationship_payment_invoice(payload_data, context, session_manager):
                                 }
 
                                 if financial_expense > 0:
+                                    logger.info("# Pago con Gasto Financiero se calculan los montos")
                                     payment_invoice_row, financial_expense = (
                                         calc_financial_expense(
                                             payment_invoice_row,
@@ -1190,6 +1119,7 @@ def create_relationship_payment_invoice(payload_data, context, session_manager):
                                         )
                                     )
 
+                                logger.info("# Se calcula la retención")
                                 payment_invoice_row = calc_retention(
                                     payment_invoice_row, session
                                 )
@@ -1197,17 +1127,17 @@ def create_relationship_payment_invoice(payload_data, context, session_manager):
                                 relationship_payment_invoice.create_relationship_payment_invoice(
                                     payment_invoice_row
                                 )
+                                logger.info("# Se inserta la Relación Pago-Factura")
 
                                 total_payment, payment_amount_applied = (
                                     relationship_payment_invoice.verify_available_payment(
                                         payment.payment_id
                                     )
                                 )
+                                logger.info("# Se valida el monto aplicado y saldo a relacionar")
 
-                                if (
-                                    data.exist_exchange_rate
-                                    and data.conversion_operator
-                                ):
+                                logger.info("# Se valida si hay tipo de cambio para saldos")
+                                if (data.exist_exchange_rate and data.conversion_operator):
                                     converted_applied = (
                                         conversion_application_exchange_rate(
                                             Decimal(payment_amount_applied),
@@ -1229,9 +1159,7 @@ def create_relationship_payment_invoice(payload_data, context, session_manager):
                                         2,
                                     )
 
-                                logger.debug(
-                                    f" aplicacion pago factura: payment_balance: {payment_balance}"
-                                )
+                                logger.debug(f" aplicación pago factura: payment_balance: {payment_balance}")
                                 payment_repo = PaymentRepository(session)
                                 payment_repo.update_balance_column(
                                     payment.payment_id, payment_balance
@@ -1239,10 +1167,11 @@ def create_relationship_payment_invoice(payload_data, context, session_manager):
 
                                 contracts = (
                                     promissory_note_repository.get_contracts_invoice_id(
+
                                         data.invoices_list[0].invoice_id
                                     )
                                 )
-
+                                logger.info("# Se busca el contrato")
                                 reports_ids.append(
                                     {
                                         "payment_invoice_id": payment_invoice_row[
@@ -1253,8 +1182,8 @@ def create_relationship_payment_invoice(payload_data, context, session_manager):
                                 )
 
                                 if contracts:
-
-                                    # Actualización del saldo del contrato
+                                    
+                                    logger.info("# Actualización del saldo del contrato")
                                     try:
                                         contract_balance = ContractRepository(session)
                                         for contract_id in contracts:
@@ -1276,6 +1205,7 @@ def create_relationship_payment_invoice(payload_data, context, session_manager):
                                             f"{ErrorMessage.UNEXPECTED_ERROR.value}: {e}"
                                         )
 
+                                    logger.info("# Comienza la inserción de Pagares")
                                     generated_promissory_notes = (
                                         process_promissory_notes_for_contracts(
                                             contracts,
@@ -1287,7 +1217,9 @@ def create_relationship_payment_invoice(payload_data, context, session_manager):
                                             relation_invoice_promissory_notes,
                                         )
                                     )
+                                    logger.info("# Fin la inserción de Pagares")
 
+                                    logger.info("# Comienza el Armado de Información de Pagares")
                                     for (
                                         promissory_note_data
                                     ) in generated_promissory_notes:
@@ -1336,51 +1268,30 @@ def create_relationship_payment_invoice(payload_data, context, session_manager):
                                         balance = round(balance, 2)
 
                                         invoice_promissory_note_data = {
-                                            "invoice_promissory_note_id": str(
-                                                invoice_promissory_note_id
-                                            ),
+                                            "invoice_promissory_note_id": str(invoice_promissory_note_id),
                                             "contract_short_name": data_promissory_note_invoice.contract_short_name,
                                             "formatted_folio": data_promissory_note_invoice.formatted_folio,
                                             "promissory_note_date": data_promissory_note_invoice.promissory_note_date.isoformat(),
                                             "promissory_note_expiration_date": data_promissory_note_invoice.promissory_note_expiration_date.isoformat(),
                                             "promissory_note_created_by": data_promissory_note_invoice.promissory_note_created_by,
-                                            "related_amount": promissory_note_data[
-                                                "related_amount"
-                                            ],
-                                            "promissory_note_amount": Decimal(
-                                                data_promissory_note_invoice.promissory_note_amount
-                                            ),
-                                            "cat_tax_id": promissory_note_data[
-                                                "cat_tax_id"
-                                            ],
-                                            "related_tax_amount": promissory_note_data[
-                                                "related_tax_amount"
-                                            ],
-                                            "invoice_promissory_note_date": promissory_note_data[
-                                                "invoice_promissory_note_date"
-                                            ],
-                                            "invoice_promissory_note_user": promissory_note_data[
-                                                "invoice_promissory_note_user"
-                                            ],
-                                            "exchange_rate_amount": Decimal(
-                                                promissory_note_data[
-                                                    "exchange_rate_amount"
-                                                ]
-                                            ),
+                                            "related_amount": promissory_note_data["related_amount"],
+                                            "promissory_note_amount": Decimal(data_promissory_note_invoice.promissory_note_amount),
+                                            "cat_tax_id": promissory_note_data["cat_tax_id"],
+                                            "related_tax_amount": promissory_note_data["related_tax_amount"],
+                                            "invoice_promissory_note_date": promissory_note_data["invoice_promissory_note_date"],
+                                            "invoice_promissory_note_user": promissory_note_data["invoice_promissory_note_user"],
+                                            "exchange_rate_amount": Decimal(promissory_note_data["exchange_rate_amount"]),
                                             "balance": balance,
                                             "promissory_note_consecutive": data_promissory_note_invoice.promissory_note_consecutive,
-                                            "payment_id": payment_invoice_row[
-                                                "payment_id"
-                                            ],
+                                            "payment_id": payment_invoice_row["payment_id"],
                                         }
                                         format_data_invoice_promissory_note.append(
                                             invoice_promissory_note_data
                                         )
 
                             else:
-                                raise Exception(
-                                    ErrorMessage.RELATIONSHIP_ALREADY_EXISTS.name
-                                )
+                                logger.error(f"# Ya existe una relación con el Pago:{payment.payment_id} y la Factura: {data.invoices_list[0].invoice_id}")
+                                raise Exception(ErrorMessage.RELATIONSHIP_ALREADY_EXISTS.name)
 
                             payment_amount_available, amount_to_relate_payment = (
                                 verify_result_payment(
@@ -1394,6 +1305,7 @@ def create_relationship_payment_invoice(payload_data, context, session_manager):
                                 data.created_by,
                                 payment_amount_available,
                             )
+                            logger.info("# Se actualiza el estatus del Pagare")
 
                         elif not amount_incoming_allow_invoice:
                             raise Exception(
@@ -1404,9 +1316,11 @@ def create_relationship_payment_invoice(payload_data, context, session_manager):
                             raise Exception(ErrorMessage.PAYMENT_FULL_AMOUNT.name)
 
                     elif not invoice_amount_available:
+                        logger.error(f"# Validación de Montos Disponible Factura: {invoice_amount_available}, {amount_to_relate_invoice} ")
                         raise Exception(ErrorMessage.INVOICE_FULL_AMOUNT.name)
 
                     elif not payment_amount_available:
+                        logger.error(f"# Validación de Montos Disponible Pago: {payment_amount_available}, {amount_to_relate_payment} ")
                         raise Exception(ErrorMessage.PAYMENT_FULL_AMOUNT.name)
 
                 invoice_amount_available, amount_to_relate_invoice = (
@@ -1420,8 +1334,10 @@ def create_relationship_payment_invoice(payload_data, context, session_manager):
                 relationship_payment_invoice.update_only_invoice(
                     data, invoice_amount_available
                 )
+                logger.info("# Se actualiza el estatus de la Factura")
 
                 relationship_payment_invoice.Update_GF(data.payments_list)
+                logger.info("# Se actualiza la bandera del Gasto Financiero")
 
                 invoice = data.invoices_list[0]
                 total_invoice, invoice_amount_applied = (
@@ -1444,24 +1360,18 @@ def create_relationship_payment_invoice(payload_data, context, session_manager):
                         Decimal(total_invoice) - Decimal(invoice_amount_applied), 2
                     )
 
-                logger.debug(
-                    f"aplicacion pago factura: invoice_balance: {invoice_balance}"
-                )
+                logger.debug(f"aplicación pago factura: invoice_balance: {invoice_balance}")
                 invoice_repo = InvoiceRepository(Invoices, session_manager)
                 invoice_repo.update_balance_column(invoice.invoice_id, invoice_balance)
 
                 try:
-
+                    logger.info("# Comienza el armado de Info Aplicación")
                     payments = [item.payment_id for item in data.payments_list]
                     invoices = [item.invoice_id for item in data.invoices_list]
 
-                    data_payment_invoice = [
-                        item.payment_invoice_id for item in data.payments_list
-                    ]
+                    data_payment_invoice = [item.payment_invoice_id for item in data.payments_list]
 
-                    payments_applied = relationship_payment_invoice.get_document_by_id(
-                        Payment, payments
-                    )
+                    payments_applied = relationship_payment_invoice.get_document_by_id(Payment, payments)
 
                     payments_result = [
                         {
@@ -1481,13 +1391,8 @@ def create_relationship_payment_invoice(payload_data, context, session_manager):
                         )
                     ]
 
-                    relationship_result = (
-                        relationship_payment_invoice.get_document_by_id(
-                            None, data_payment_invoice
-                        )
+                    relationship_result = (relationship_payment_invoice.get_document_by_id(None, data_payment_invoice)
                     )
-
-                    mail = context["email"]
 
                     promissory_notes_ids = [
                         data_promissory_notes["invoice_promissory_note_id"]
@@ -1502,9 +1407,7 @@ def create_relationship_payment_invoice(payload_data, context, session_manager):
                             )
                         )
 
-                    reports_dict = {
-                        report["payment_invoice_id"]: report for report in reports_ids
-                    }
+                    reports_dict = {report["payment_invoice_id"]: report for report in reports_ids}
 
                     report_data_final = []
 
@@ -1541,32 +1444,16 @@ def create_relationship_payment_invoice(payload_data, context, session_manager):
                             if payment_invoice.payment_id == payment_item.payment_id:
                                 report_data_final[index_applied]["Invoices"].append(
                                     {
-                                        "date_invoice": data_invoice[
-                                            "date_invoice"
-                                        ].isoformat(),
-                                        "formatted_folio": data_invoice[
-                                            "formatted_folio"
-                                        ],
-                                        "customer_short_name": data_invoice[
-                                            "customer_short_name"
-                                        ],
-                                        "amount_related": Decimal(
-                                            payment_invoice.amount_related
-                                        ),
+                                        "date_invoice": data_invoice["date_invoice"].isoformat(),
+                                        "formatted_folio": data_invoice["formatted_folio"],
+                                        "customer_short_name": data_invoice["customer_short_name"],
+                                        "amount_related": Decimal(payment_invoice.amount_related),
                                         "iva_invoice": data_invoice["iva_invoice"],
-                                        "amount_total": Decimal(
-                                            payment_invoice.amount_total
-                                        ),
-                                        "financial_expense": Decimal(
-                                            payment_invoice.financial_expense
-                                        ),
+                                        "amount_total": Decimal(payment_invoice.amount_total),
+                                        "financial_expense": Decimal(payment_invoice.financial_expense),
                                         "invoice_balance": data_invoice["balance"],
-                                        "invoice_iva_balance": data_invoice[
-                                            "iva_balance"
-                                        ],
-                                        "subtotal_invoice": Decimal(
-                                            data_invoice["subtotal_invoice"]
-                                        ),
+                                        "invoice_iva_balance": data_invoice["iva_balance"],
+                                        "subtotal_invoice": Decimal(data_invoice["subtotal_invoice"]),
                                         "PromissoryNotes": [],
                                     }
                                 )
@@ -1582,6 +1469,7 @@ def create_relationship_payment_invoice(payload_data, context, session_manager):
                                             "PromissoryNotes"
                                         ].append(data_promissory_notes)
 
+                    logger.info("# Se Llena el Dominio de Salida de Aplicación")
                     data_domain = {
                         "payments": [replace_to_str(item) for item in payments_result],
                         "invoices": [replace_to_str(item) for item in invoices_result],
@@ -1602,20 +1490,25 @@ def create_relationship_payment_invoice(payload_data, context, session_manager):
 
                     report_data_final = replace_to_str(report_data_final)
 
-                    notifications = get_struct_config_notification(
-                        context["event"], session
-                    )
-                    if len(notifications) > 0:
-                        logger.info(notifications)
-                        for item_notification in notifications:
-                            if item_notification.get("name") == NOTIFICATION_PROMISSORY:
-                                invoice_notifications = invoice_promissory_note_notification(
-                                    promissory_notes_ids,
-                                    item_notification,
-                                    session,
-                                    context["event"],
-                                )
-                                domain_events.extend(invoice_notifications)
+                    try:
+                        notifications = get_struct_config_notification(context["event"], session)
+
+                        if len(notifications) > 0:
+                            logger.info(notifications)
+                            for item_notification in notifications:
+                                if item_notification.get("name") == NOTIFICATION_PROMISSORY:
+                                    logger.info(f"----- Inicia Notificación -----: {promissory_notes_ids}") 
+                                    invoice_notifications = invoice_promissory_note_notification(
+                                        promissory_notes_ids,
+                                        item_notification,
+                                        session,
+                                        context["event"],
+                                    )
+                                    logger.info(f" ----- fin de Notificación -----{len(invoice_notifications)} para el evento: {context['event']}")
+                                    domain_events.extend(invoice_notifications)  
+
+                    except Exception as e:
+                        logger.error(f"# Error al armar la notificación Pagares: {e}")
                     
                     DOMAIN_EVENTS[context["event"]] = domain_events
 
@@ -2046,6 +1939,7 @@ def delete_relationship_payment_invoice(data, context):
     payment_id = data["payment_id"]
     object_status_id = PromissoryNote.PARCIALMENTE.value
     contracts = []
+    domain_events = []
     try:
         session_manager = SessionManager()
         session = session_manager.session
@@ -2084,6 +1978,24 @@ def delete_relationship_payment_invoice(data, context):
                         for item in invoice_promissory_note:
                             promissory_note_ids.add(item.promissory_note_id)
                             if (amount_related == item.related_amount):
+                                notifications = get_struct_config_notification(
+                                    context["event"], session
+                                )
+                                if len(notifications) > 0:
+                                    logger.info(notifications)
+                                    for item_notification in notifications:
+                                        if item_notification.get("name") == NOTIFICATION_PROMISSORY_DELETE:
+                                            logger.info(f"----- Inicia Notificación -----: {item.promissory_note_id}") 
+                                            invoice_notifications = invoice_promissory_note_notification(
+                                                [item.promissory_note_id],
+                                                item_notification,
+                                                session,
+                                                context["event"],
+                                                payment_invoice_result.invoice_id
+                                            )
+                                            logger.info(f" ----- fin de Notificación -----{len(invoice_notifications)} para el evento: {context['event']}")
+                                            domain_events.extend(invoice_notifications)
+                                
                                 InvoicePromissoryNoteRepository(session).promissory_note_delete(item)
                                 
                                 promissory_notes_result.append(
@@ -2099,21 +2011,39 @@ def delete_relationship_payment_invoice(data, context):
                                 )
                                 break
                             elif amount_related > item.related_amount:
-                                    InvoicePromissoryNoteRepository(session).promissory_note_delete(item)                                
-                                    promissory_notes_result.append(
-                                        {
-                                            "invoice_promissory_note_id": str(
-                                                item.invoice_promissory_note_id
-                                            ),
-                                            "promissory_note_id": str(
-                                                item.promissory_note_id
-                                            ),
-                                            "contract_id": str(item.contract_id),
-                                        }
-                                    )
-                                    amount_related = round((amount_related - item.related_amount), 2)
-                                    if amount_related <= 0:
-                                        break                                        
+                                notifications = get_struct_config_notification(
+                                    context["event"], session
+                                )
+                                if len(notifications) > 0:
+                                    logger.info(notifications)
+                                    for item_notification in notifications:
+                                        if item_notification.get("name") == NOTIFICATION_PROMISSORY_DELETE:
+                                            logger.info(f"----- Inicia Notificación -----: {item.promissory_note_id}") 
+                                            invoice_notifications = invoice_promissory_note_notification(
+                                                [item.promissory_note_id],
+                                                item_notification,
+                                                session,
+                                                context["event"],
+                                                payment_invoice_result.invoice_id
+                                            )
+                                            logger.info(f" ----- fin de Notificación -----{len(invoice_notifications)} para el evento: {context['event']}")
+                                            domain_events.extend(invoice_notifications)
+
+                                InvoicePromissoryNoteRepository(session).promissory_note_delete(item)                                
+                                promissory_notes_result.append(
+                                    {
+                                        "invoice_promissory_note_id": str(
+                                            item.invoice_promissory_note_id
+                                        ),
+                                        "promissory_note_id": str(
+                                            item.promissory_note_id
+                                        ),
+                                        "contract_id": str(item.contract_id),
+                                    }
+                                )
+                                amount_related = round((amount_related - item.related_amount), 2)
+                                if amount_related <= 0:
+                                    break                                        
                             else:
                                 item.related_amount = round(
                                     (
@@ -2131,6 +2061,24 @@ def delete_relationship_payment_invoice(data, context):
                                 )
                                 item.updated_by = context["email"]
                                 item.updated_at = pendulum.now(tz=TZ)
+
+                                notifications = get_struct_config_notification(
+                                    context["event"], session
+                                )
+                                if len(notifications) > 0:
+                                    logger.info(notifications)
+                                    for item_notification in notifications:
+                                        if item_notification.get("name") == NOTIFICATION_PROMISSORY:
+                                            logger.info(f"----- Inicia Notificación -----: {item.promissory_note_id}") 
+                                            invoice_notifications = invoice_promissory_note_notification(
+                                                [item.promissory_note_id],
+                                                item_notification,
+                                                session,
+                                                context["event"],
+                                                payment_invoice_result.invoice_id
+                                            )
+                                            logger.info(f" ----- fin de Notificación -----{len(invoice_notifications)} para el evento: {context['event']}")
+                                            domain_events.extend(invoice_notifications)
 
                                 InvoicePromissoryNoteRepository(
                                     session
@@ -2271,7 +2219,13 @@ def delete_relationship_payment_invoice(data, context):
                     "promissory_notes": promissory_notes_result,
                 }
 
-                DOMAIN_EVENTS[context["event"]][0]["data"] = data_domain
+                domain_events.append({
+                    "event": "billing-collect.payment-invoice.disciplined.out",
+                    "data":data_domain
+                })
+
+
+                DOMAIN_EVENTS[context["event"]] = domain_events
                 
                 return Ok({"status": OkMessage.SUCCESSFUL_OPERATION.name})
             except Exception as e:
@@ -2304,22 +2258,22 @@ def calc_retention(data, session):
                     percentage_retention
                 )
 
-                # OBTENEMOS LA TASA DE IVA Y RESTAMOS LA RETENCIóN PARA QUE ESE CALCULADO SE DIVIDA ENTRE EL MONTO DEL PAGO
+                logger.info(f"# OBTENEMOS LA TASA DE IVA Y RESTAMOS LA RETENCIóN PARA QUE ESE CALCULADO SE DIVIDA ENTRE EL MONTO DEL PAGO")
                 tax_amount_calculate = (
                     Decimal(invoice_data.tax_number) - percentage_retention
                 ) + 1
 
-                # Se obtiene el subtotal del pago
+                logger.info("# Se obtiene el subtotal del pago")
                 subtotal_payment = round(
                     Decimal(payment_invoice_row.get("amount_total"))
                     / tax_amount_calculate,
                     2,
                 )
 
-                # Calculando el monto de retención
+                logger.info("# Calculando el monto de retención")
                 amonto_retention = subtotal_payment * percentage_retention
 
-                # Calcular el monto IVA
+                logger.info("# Calcular el monto IVA")
                 amount_tax = round((subtotal_payment * invoice_data.tax_number), 2)
 
                 total_amount = round(

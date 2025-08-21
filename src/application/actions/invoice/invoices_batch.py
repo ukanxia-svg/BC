@@ -61,71 +61,126 @@ def invoices_batch_front(data, context):
 
 def invoices_batch_create(data, context):
     try:
-        with SessionManager() as session_manager:
-            session = context.get("session")
-            data_dict = json.loads(json.dumps(data))
-            normalized_data = normalize_keys(data_dict)
-            invoices_batch_data = InvoicesBatch(**normalized_data)
-            object_status_id = Generico.ACTIVO.value
-            subsidiary_id = Subsidiaries.NACIONAL.value
-            errors = []
-
-            if normalized_data:
-                created_at = pendulum.now(tz=TZ)
-                created_by = context["email"]
-                date_batch = pendulum.now(TZ).start_of("day")
-
-                for row in normalized_data.get("data", []):
-                    if row:
-                        try:
-                            row["object_status_id"] = object_status_id
-                            row["process_type"] = 1 if row.get("cost_center") else 0
-                            row["date_batch"] = date_batch
-                            row["created_at"] = created_at
-                            row["created_by"] = created_by
-                            row["updated_at"] = created_at
-                            row["updated_by"] = created_by
-                            row["subsidiary_id"] = subsidiary_id
-                            invoices_batch_data = InvoicesBatch(**row)
-                            session_manager.session.add(invoices_batch_data)
-                        except Exception as e:
-                            errors.append(f"Error al procesar batch: {str(e)}")
-                            continue
-                        for detail in row.get("batchinvoicedetaildata", []):
-                            if detail:
-                                try:
-                                    detail["invoice_batch_id"] = row.get("invoice_batch_id")
-                                    detail["created_at"] = created_at
-                                    detail["created_by"] = created_by
-                                    detail["updated_at"] = created_at
-                                    detail["updated_by"] = created_by
-                                    invoices_batch_detail = InvoicesBatchDetail(
-                                        **detail
-                                    )
-                                    session_manager.session.add(invoices_batch_detail)
-                                except Exception as e:
-                                    errors.append(f"Error al procesar batch: {str(e)}")
-                                    continue
-
-            session_manager.session.commit()
+        normalized_data = _prepare_normalized_data(data)
+        if not normalized_data:
+            return _handle_final_response([], normalized_data, context)
+        
+        errors = _process_batch_data(normalized_data, context)
+        return _handle_final_response(errors, normalized_data, context)
+        
     except Exception as e:
-        error_message = str(e)
-        match = re.search(r'\(psycopg2\.errors\.[A-Za-z]+\) (.+)', error_message)
+        return _handle_database_error(e)
 
-        if match:
-            error_message = match.group(1)
-        else:
-            error_message = "Algunos datos no son correctos"
 
-        errors.append(f"Error al guardar en la base de datos: {error_message}")
-        logger.error(error_message, exc_info=True, stack_info=True)
-        return Err(f"Error: {error_message}")
+def _prepare_normalized_data(data):
+    data_dict = json.loads(json.dumps(data))
+    return normalize_keys(data_dict)
 
+
+def _process_batch_data(normalized_data, context):
+    try:
+        with SessionManager() as session_manager:
+            errors = []
+            batch_config = _get_batch_configuration(context)
+            
+            for row in normalized_data.get("data", []):
+                if not row:
+                    continue
+                    
+                row_errors = _process_single_row(row, batch_config, session_manager)
+                errors.extend(row_errors)
+                
+            session_manager.session.commit()
+            return errors
+            
+    except Exception as e:
+        raise e
+
+
+def _get_batch_configuration(context):
+    return {
+        'object_status_id': Generico.ACTIVO.value,
+        'subsidiary_id': Subsidiaries.NACIONAL.value,
+        'created_at': pendulum.now(tz=TZ),
+        'created_by': context["email"],
+        'date_batch': pendulum.now(TZ).start_of("day")
+    }
+
+
+def _process_single_row(row, batch_config, session_manager):
+    errors = []
+    
+    try:
+        _configure_row_data(row, batch_config)
+        invoices_batch_data = InvoicesBatch(**row)
+        session_manager.session.add(invoices_batch_data)
+        
+    except Exception as e:
+        errors.append(f"Error al procesar batch: {str(e)}")
+        return errors
+    
+    detail_errors = _process_row_details(row, batch_config, session_manager)
+    errors.extend(detail_errors)
+    
+    return errors
+
+
+def _configure_row_data(row, batch_config):
+    row["object_status_id"] = batch_config['object_status_id']
+    row["process_type"] = 1 if row.get("cost_center") else 0
+    row["date_batch"] = batch_config['date_batch']
+    row["created_at"] = batch_config['created_at']
+    row["created_by"] = batch_config['created_by']
+    row["updated_at"] = batch_config['created_at']
+    row["updated_by"] = batch_config['created_by']
+    row["subsidiary_id"] = batch_config['subsidiary_id']
+
+
+def _process_row_details(row, batch_config, session_manager):
+    errors = []
+    
+    for detail in row.get("batchinvoicedetaildata", []):
+        if not detail:
+            continue
+            
+        try:
+            _configure_detail_data(detail, row, batch_config)
+            invoices_batch_detail = InvoicesBatchDetail(**detail)
+            session_manager.session.add(invoices_batch_detail)
+            
+        except Exception as e:
+            errors.append(f"Error al procesar batch: {str(e)}")
+            
+    return errors
+
+
+def _configure_detail_data(detail, row, batch_config):
+    detail["invoice_batch_id"] = row.get("invoice_batch_id")
+    detail["created_at"] = batch_config['created_at']
+    detail["created_by"] = batch_config['created_by']
+    detail["updated_at"] = batch_config['created_at']
+    detail["updated_by"] = batch_config['created_by']
+
+
+def _handle_database_error(e):
+    error_message = str(e)
+    match = re.search(r'\(psycopg2\.errors\.[A-Za-z]+\) (.+)', error_message)
+    
+    if match:
+        error_message = match.group(1)
+    else:
+        error_message = "Algunos datos no son correctos"
+    
+    logger.error(error_message, exc_info=True, stack_info=True)
+    return Err(f"Error: {error_message}")
+
+
+def _handle_final_response(errors, normalized_data, context):
     if errors:
         return Err(errors, details=errors)
-
+    
     response = invoice_batch_get_ids(normalized_data, context)
-
+    
     if isinstance(response, Ok):
         return Ok(response.value)
     elif isinstance(response, Err):
@@ -595,93 +650,151 @@ def customerData(context, row, new_row, customer_entity):
         cat_repository = CatalogsRepository(session_manager=session_manager)
         logger.info(f"request_id: {context.get('request_id')} - Datos cliente {customer_entity}")
 
-        row["customer_id"] = customer_entity.customer_id
-        row["customer_name_id"] = customer_entity.customer_name_id
-        row["customer_address_id"] = customer_entity.customer_address_id
-        row["cat_regimenfiscal_sat_id"] = customer_entity.cat_regimenfiscal_sat_id
-        new_row["invoice_fixed_data"]["customer_id"] = customer_entity.customer_id
-        new_row["invoice_fixed_data"]["customer_name_id"] = customer_entity.customer_name_id
-        new_row["invoice_fixed_data"][
-            "customer_address_id"
-        ] = customer_entity.customer_address_id
-        new_row["invoice_fixed_data"][
-            "cat_regimenfiscal_sat_id"
-        ] = customer_entity.cat_regimenfiscal_sat_id
-        new_row["invoice_fixed_data"][
-            "regimen_fiscal_value"
-        ] = customer_entity.regimenfiscal_sat
-        new_row["invoice_fixed_data"]["name"] = customer_entity.customer_name
-        new_row["invoice_fixed_data"]["rfc"] = customer_entity.rfc
-        new_row["invoice_fixed_data"]["short_name"] = customer_entity.clave_corta
-        new_row["invoice_fixed_data"]["locality"] = customer_entity.locality
-        new_row["invoice_fixed_data"]["cie_sap"] = getattr(customer_entity, "cie_sap", "") or ""
-        new_row["invoice_fixed_data"]["borough"] = customer_entity.borough
-        new_row["invoice_fixed_data"]["state"] = customer_entity.state
-        new_row["invoice_fixed_data"]["street"] = customer_entity.street
-        new_row["invoice_fixed_data"]["neighborhood"] = customer_entity.neighborhood
-        new_row["invoice_fixed_data"]["usocfdi_sat"] = row.get("usocfdi_sat")
-        if (customer_entity.rfc in rfc_public):
-            new_row['general_public']['perioricidad_value'] = ''
-            new_row['general_public']['meses_value'] = ''
-            new_row['general_public']['year'] = ''
-            new_row["invoice_fixed_data"]["cp"] = new_row.get("zip_code_company") if new_row.get("zip_code_company") else ""
-            if row.get("gp_periodicidad_sat"):
-                periodicidad_data = (
-                    cat_repository.get_cat_periodicidad_data_by_periodicidad_sat(
-                        row["gp_periodicidad_sat"]
-                    )
-                )
-
-                if customer_entity.rfc == 'XAXX010101000':
-                    if periodicidad_data:
-                        row["cat_periodicidad_sat_id"] = (
-                            periodicidad_data.cat_periodicidad_sat_id
-                        )
-                        new_row['general_public']['cat_periodicidad_sat_id'] = periodicidad_data.cat_periodicidad_sat_id
-                        new_row['general_public']['perioricidad_value'] = row.get("gp_periodicidad_sat")
-                    else:
-                        logger.info(f"request_id: {context.get('request_id')} - response: No hay datos para periodicidad")
-                try:
-                    value = row.get("gp_periodicidad_sat", "")
-                    if str(value).isdigit() and int(value) == 5 or "5" in str(value):
-                        new_row["invoice_fixed_data"]["cat_regimenfiscal_sat_id"] = CatRegimenfiscalSat.INCORPORACIÓN_FISCAL.value
-                        new_row["invoice_fixed_data"]["regimen_fiscal_value"] = "621"
-                        row["cat_regimenfiscal_sat_id"] = CatRegimenfiscalSat.INCORPORACIÓN_FISCAL.value
-                    else:
-                        new_row["invoice_fixed_data"]["cat_regimenfiscal_sat_id"] = CatRegimenfiscalSat.SIN_OBLIGACIONES_FISCALES.value
-                        new_row["invoice_fixed_data"]["regimen_fiscal_value"] = "616"
-                        row["cat_regimenfiscal_sat_id"] = CatRegimenfiscalSat.SIN_OBLIGACIONES_FISCALES.value
-                except ValueError:
-                    logger.warning(f"Valor no válido en gp_periodicidad_sat: {row.get('gp_periodicidad_sat')}")
-            if row.get("gp_meses_sat") and customer_entity.rfc == 'XAXX010101000':
-                meses_data = cat_repository.get_cat_meses_data_by_meses_sat(
-                    row["gp_meses_sat"]
-                )
-                if meses_data:
-                    row["cat_meses_sat_id"] = meses_data.cat_meses_sat_id
-                    new_row['general_public']['cat_meses_sat_id'] = meses_data.cat_meses_sat_id
-                    new_row['general_public']['meses_value'] = row.get("gp_meses_sat")
-
-            new_row['general_public']['general_public_id'] = str(uuid7())
-            if customer_entity.rfc == 'XAXX010101000':
-                new_row['general_public']['year'] = row.get("gp_year")
-                new_row['cat_metodopago_sat_id'] = PagosCopan.UNA_SOLA_EXHIBICION.value
-                new_row['metodo_pago_value'] = "PUE"
-            new_row['general_public']['document_id'] = new_row.get("invoice_id")
-            new_row['general_public']['cat_document_type_id'] = CatDocumentTypes.FACTURA.value
-            new_row["invoice_fixed_data"]["cat_usocfdi_sat_id"] = Usocfdi.SIN_EFECTOS_FISCALES.value
-            row["cat_usocfdi_id"] = Usocfdi.SIN_EFECTOS_FISCALES.value
-            new_row["invoice_fixed_data"]["usocfdi_sat"] = "S01"
+        _set_basic_customer_data(row, new_row, customer_entity)
+        
+        if _is_public_customer(customer_entity.rfc):
+            _process_public_customer(context, row, new_row, customer_entity, cat_repository)
         else:
-            new_row["invoice_fixed_data"]["cp"] = customer_entity.zip_code
-
-        new_row["invoice_fixed_data"]["outdoor_number"] = customer_entity.outdoor_number
-        new_row["invoice_fixed_data"]["indoor_number"] = customer_entity.indoor_number
-        new_row["invoice_fixed_data"]["country"] = customer_entity.country
-        new_row["invoice_fixed_data"]["country_sat_key"] = customer_entity.sat_key
-        new_row["invoice_fixed_data"]["domicilio"] = ""
+            _process_private_customer(new_row, customer_entity)
+        
+        _set_common_address_data(new_row, customer_entity)
 
     return row, new_row
+
+
+def _set_basic_customer_data(row, new_row, customer_entity):
+    row["customer_id"] = customer_entity.customer_id
+    row["customer_name_id"] = customer_entity.customer_name_id
+    row["customer_address_id"] = customer_entity.customer_address_id
+    row["cat_regimenfiscal_sat_id"] = customer_entity.cat_regimenfiscal_sat_id
+    
+    fixed_data = new_row["invoice_fixed_data"]
+    fixed_data["customer_id"] = customer_entity.customer_id
+    fixed_data["customer_name_id"] = customer_entity.customer_name_id
+    fixed_data["customer_address_id"] = customer_entity.customer_address_id
+    fixed_data["cat_regimenfiscal_sat_id"] = customer_entity.cat_regimenfiscal_sat_id
+    fixed_data["regimen_fiscal_value"] = customer_entity.regimenfiscal_sat
+    fixed_data["name"] = customer_entity.customer_name
+    fixed_data["rfc"] = customer_entity.rfc
+    fixed_data["short_name"] = customer_entity.clave_corta
+    fixed_data["locality"] = customer_entity.locality
+    fixed_data["cie_sap"] = getattr(customer_entity, "cie_sap", "") or ""
+    fixed_data["borough"] = customer_entity.borough
+    fixed_data["state"] = customer_entity.state
+    fixed_data["street"] = customer_entity.street
+    fixed_data["neighborhood"] = customer_entity.neighborhood
+    fixed_data["usocfdi_sat"] = row.get("usocfdi_sat")
+
+
+def _is_public_customer(rfc):
+    return rfc in rfc_public
+
+
+def _process_public_customer(context, row, new_row, customer_entity, cat_repository):
+    _initialize_general_public_data(new_row)
+    _set_public_customer_zip_code(new_row)
+    
+    if row.get("gp_periodicidad_sat"):
+        _process_periodicidad_data(context, row, new_row, customer_entity, cat_repository)
+    
+    _process_meses_data(row, new_row, customer_entity, cat_repository)
+    _finalize_public_customer_data(new_row, customer_entity, row)
+
+
+def _initialize_general_public_data(new_row):
+    new_row['general_public']['perioricidad_value'] = ''
+    new_row['general_public']['meses_value'] = ''
+    new_row['general_public']['year'] = ''
+
+
+def _set_public_customer_zip_code(new_row):
+    new_row["invoice_fixed_data"]["cp"] = new_row.get("zip_code_company") if new_row.get("zip_code_company") else ""
+
+
+def _process_periodicidad_data(context, row, new_row, customer_entity, cat_repository):
+    periodicidad_data = cat_repository.get_cat_periodicidad_data_by_periodicidad_sat(
+        row["gp_periodicidad_sat"]
+    )
+    
+    if customer_entity.rfc == 'XAXX010101000':
+        _handle_periodicidad_for_xaxx(context, row, new_row, periodicidad_data)
+    
+    _set_regimen_fiscal_by_periodicidad(row, new_row)
+
+
+def _handle_periodicidad_for_xaxx(context, row, new_row, periodicidad_data):
+    if periodicidad_data:
+        row["cat_periodicidad_sat_id"] = periodicidad_data.cat_periodicidad_sat_id
+        new_row['general_public']['cat_periodicidad_sat_id'] = periodicidad_data.cat_periodicidad_sat_id
+        new_row['general_public']['perioricidad_value'] = row.get("gp_periodicidad_sat")
+    else:
+        logger.info(f"request_id: {context.get('request_id')} - response: No hay datos para periodicidad")
+
+
+def _set_regimen_fiscal_by_periodicidad(row, new_row):
+    try:
+        value = row.get("gp_periodicidad_sat", "")
+        if _is_incorporacion_fiscal_value(value):
+            _set_incorporacion_fiscal(row, new_row)
+        else:
+            _set_sin_obligaciones_fiscales(row, new_row)
+    except ValueError:
+        logger.warning(f"Valor no válido en gp_periodicidad_sat: {row.get('gp_periodicidad_sat')}")
+
+
+def _is_incorporacion_fiscal_value(value):
+    return str(value).isdigit() and int(value) == 5 or "5" in str(value)
+
+
+def _set_incorporacion_fiscal(row, new_row):
+    new_row["invoice_fixed_data"]["cat_regimenfiscal_sat_id"] = CatRegimenfiscalSat.INCORPORACIÓN_FISCAL.value
+    new_row["invoice_fixed_data"]["regimen_fiscal_value"] = "621"
+    row["cat_regimenfiscal_sat_id"] = CatRegimenfiscalSat.INCORPORACIÓN_FISCAL.value
+
+
+def _set_sin_obligaciones_fiscales(row, new_row):
+    new_row["invoice_fixed_data"]["cat_regimenfiscal_sat_id"] = CatRegimenfiscalSat.SIN_OBLIGACIONES_FISCALES.value
+    new_row["invoice_fixed_data"]["regimen_fiscal_value"] = "616"
+    row["cat_regimenfiscal_sat_id"] = CatRegimenfiscalSat.SIN_OBLIGACIONES_FISCALES.value
+
+
+def _process_meses_data(row, new_row, customer_entity, cat_repository):
+    if not (row.get("gp_meses_sat") and customer_entity.rfc == 'XAXX010101000'):
+        return
+        
+    meses_data = cat_repository.get_cat_meses_data_by_meses_sat(row["gp_meses_sat"])
+    if meses_data:
+        row["cat_meses_sat_id"] = meses_data.cat_meses_sat_id
+        new_row['general_public']['cat_meses_sat_id'] = meses_data.cat_meses_sat_id
+        new_row['general_public']['meses_value'] = row.get("gp_meses_sat")
+
+
+def _finalize_public_customer_data(new_row, customer_entity, row):
+    new_row['general_public']['general_public_id'] = str(uuid7())
+    
+    if customer_entity.rfc == 'XAXX010101000':
+        new_row['general_public']['year'] = row.get("gp_year")
+        new_row['cat_metodopago_sat_id'] = PagosCopan.UNA_SOLA_EXHIBICION.value
+        new_row['metodo_pago_value'] = "PUE"
+    
+    new_row['general_public']['document_id'] = new_row.get("invoice_id")
+    new_row['general_public']['cat_document_type_id'] = CatDocumentTypes.FACTURA.value
+    new_row["invoice_fixed_data"]["cat_usocfdi_sat_id"] = Usocfdi.SIN_EFECTOS_FISCALES.value
+    row["cat_usocfdi_id"] = Usocfdi.SIN_EFECTOS_FISCALES.value
+    new_row["invoice_fixed_data"]["usocfdi_sat"] = "S01"
+
+
+def _process_private_customer(new_row, customer_entity):
+    new_row["invoice_fixed_data"]["cp"] = customer_entity.zip_code
+
+
+def _set_common_address_data(new_row, customer_entity):
+    fixed_data = new_row["invoice_fixed_data"]
+    fixed_data["outdoor_number"] = customer_entity.outdoor_number
+    fixed_data["indoor_number"] = customer_entity.indoor_number
+    fixed_data["country"] = customer_entity.country
+    fixed_data["country_sat_key"] = customer_entity.sat_key
+    fixed_data["domicilio"] = ""
 
 
 def detailsData(detail, new_detail):
