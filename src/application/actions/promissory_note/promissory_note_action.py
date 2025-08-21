@@ -1,4 +1,4 @@
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 import logging
 from copy import deepcopy
 from result import Err, Ok
@@ -762,6 +762,13 @@ def invoice_promissory_note_notification(data, structure, session, event, invoic
                 # Determina el título de la notificación según el tipo
                 title = "Desaplicación de pagaré" if structure.get("name") == NOTIFICATION_PROMISSORY_DELETE else "Resumen de Aplicación de pagaré"
 
+                total_pagado = Decimal(str(data_promissory_notification.get("total_pagado", "0") or "0"))
+                related_amount = Decimal(str(data_promissory_notification.get("related_amount", "0") or "0"))
+
+                # 👇 aplica la lógica: resta en DELETE, suma en el resto
+                total_pagado = (total_pagado - related_amount) if structure.get("name") == NOTIFICATION_PROMISSORY_DELETE else (total_pagado + related_amount)
+                total_pagado = total_pagado.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+                
                 # Construye el contenido HTML del correo con los datos del pagaré
                 html_mail = build_promissory_note_html(
                     title=title,
@@ -776,6 +783,7 @@ def invoice_promissory_note_notification(data, structure, session, event, invoic
                     related_amount=data_promissory_notification.get("related_amount", "---"),
                     invoice_pro=data_promissory_notification.get("invoice_promissory_note_date", "---"),
                     user=data_promissory_notification.get("user", "---"),
+                    total_pagado=total_pagado,
                 )
              
             # Prepara la estructura para enviar la notificación
