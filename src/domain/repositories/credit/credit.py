@@ -46,6 +46,8 @@ from domain.utils.status_enums import DocumentTypes, Facturas, Generico, NotasDe
 from infrastructure.session_manager import SessionManager
 
 
+DATE_FORMAT = "%d/%m/%Y"
+
 class CreditNoteRepository:
     def __init__(self, session_manager) -> None:
         self.session_manager = session_manager
@@ -193,49 +195,7 @@ class CreditNoteRepository:
             )
         )
 
-        if filter.company_id != None:
-            company_ids_list = [company_id.strip() for company_id in filter.company_id.split(",")]
-            query = query.where(CreditNote.company_id.in_(company_ids_list))
-        if filter.credit_note_folio_start and filter.credit_note_folio_end:
-            query = query.where(ElectronicPostmark.tracking_folio.between(int(filter.credit_note_folio_start), int(filter.credit_note_folio_end)))
-        elif filter.credit_note_folio_start:
-            query = query.where(ElectronicPostmark.tracking_folio == int(filter.credit_note_folio_start))
-        if filter.date_init:
-            date = datetime.strptime(filter.date_init, "%d/%m/%Y").date()
-            query = query.where(CreditNote.credit_note_date >= date)
-        if filter.date_end:
-            date = datetime.strptime(filter.date_end, "%d/%m/%Y").date()
-            query = query.where(CreditNote.credit_note_date <= date)
-        if filter.customer_ids != None:
-            customer_ids_list = [customer_id.strip() for customer_id in filter.customer_ids.split(",")]
-            query = query.where(CreditNote.customer_id.in_(customer_ids_list))
-        if filter.customer_integration_ids != None:
-            customer_integration_ids_list = [customer_integration_id.strip() for customer_integration_id in filter.customer_integration_ids.split(",")]
-            query = query.where(CreditNoteFixedData.customer_integration_id.in_(customer_integration_ids_list))
-        if filter.currency != None:
-            currency_ids_list = [currency_id.strip() for currency_id in filter.currency.split(",")]
-            query = query.where(CatMonedaSat.cat_moneda_sat_id.in_(currency_ids_list))
-        if filter.status != None:
-            object_status_list = [status_id.strip() for status_id in filter.status.split(",")]
-            query = query.where(ObjectStatus.object_status_id.in_(object_status_list))
-        if filter.client_names != None:
-            client_names_list = [name.strip() for name in filter.client_names.split(",")]
-            query = query.where(Customers.name.in_(client_names_list))
-        if filter.client_short_names != None:
-            client_short_list = [short_name.strip() for short_name in filter.client_short_names.split(",")]
-            query = query.where(Customers.short_name.in_(client_short_list))
-        if filter.subtotal_start != None:
-            query = query.where(CreditNote.subtotal >= filter.subtotal_start)
-        if filter.subtotal_end != None:
-            query = query.where(CreditNote.subtotal <= filter.subtotal_end)
-        if filter.tax != None:
-            query = query.where(CreditNote.iva_amount == filter.tax)
-        if filter.total != None:
-            query = query.where(CreditNote.total == filter.total)
-        if filter.uuid_postmark != None:
-            query = query.where(ElectronicPostmark.uuid_postmark == filter.uuid_postmark)
-        if filter.subsidiary_id != None:
-            query = query.where(CreditNote.subsidiary_id == filter.subsidiary_id)
+        query = self._apply_credit_note_filters(query, filter) 
         
         pagination = PaginationTest(
             session=self.session_manager.session,
@@ -261,6 +221,66 @@ class CreditNoteRepository:
             "data": credit_note_list if credit_note_list else [],
         }
         return result
+    
+    def _apply_credit_note_filters(self, query, filter):
+        if filter.company_id is not None:
+            company_ids_list = [c.strip() for c in filter.company_id.split(",")]
+            query = query.where(CreditNote.company_id.in_(company_ids_list))
+
+        if filter.credit_note_folio_start and filter.credit_note_folio_end:
+            query = query.where(ElectronicPostmark.tracking_folio.between(
+                int(filter.credit_note_folio_start), int(filter.credit_note_folio_end)))
+        elif filter.credit_note_folio_start:
+            query = query.where(ElectronicPostmark.tracking_folio == int(filter.credit_note_folio_start))
+
+        if filter.date_init:
+            date = datetime.strptime(filter.date_init, DATE_FORMAT).date()
+            query = query.where(CreditNote.credit_note_date >= date)
+
+        if filter.date_end:
+            date = datetime.strptime(filter.date_end, DATE_FORMAT).date()
+            query = query.where(CreditNote.credit_note_date <= date)
+
+        if filter.customer_ids is not None:
+            customer_ids_list = [c.strip() for c in filter.customer_ids.split(",")]
+            query = query.where(CreditNote.customer_id.in_(customer_ids_list))
+
+        if filter.customer_integration_ids is not None:
+            ids = [c.strip() for c in filter.customer_integration_ids.split(",")]
+            query = query.where(CreditNoteFixedData.customer_integration_id.in_(ids))
+
+        if filter.currency is not None:
+            ids = [c.strip() for c in filter.currency.split(",")]
+            query = query.where(CatMonedaSat.cat_moneda_sat_id.in_(ids))
+
+        if filter.status is not None:
+            ids = [c.strip() for c in filter.status.split(",")]
+            query = query.where(ObjectStatus.object_status_id.in_(ids))
+
+        if filter.client_names is not None:
+            names = [n.strip() for n in filter.client_names.split(",")]
+            query = query.where(Customers.name.in_(names))
+
+        if filter.client_short_names is not None:
+            names = [n.strip() for n in filter.client_short_names.split(",")]
+            query = query.where(Customers.short_name.in_(names))
+
+        if filter.subtotal_start is not None:
+            query = query.where(CreditNote.subtotal >= filter.subtotal_start)
+
+        if filter.subtotal_end is not None:
+            query = query.where(CreditNote.subtotal <= filter.subtotal_end)
+
+        if filter.tax is not None:
+            query = query.where(CreditNote.iva_amount == filter.tax)
+
+        if filter.total is not None:
+            query = query.where(CreditNote.total == filter.total)
+
+        if filter.uuid_postmark is not None:
+            query = query.where(ElectronicPostmark.uuid_postmark == filter.uuid_postmark)
+
+        return query
     
     def get_search_credit_notes_invoices(self, filter: FilterCreditNotes):
         CatTaxesIva = aliased(CatTaxes, name="cat_taxes_iva")
@@ -476,7 +496,7 @@ class CreditNoteRepository:
             if filter.customer_id:
                 query = query.where(CreditNote.customer_id == filter.customer_id)
             if filter.date_init:
-                date = datetime.strptime(filter.date_init, "%d/%m/%Y").date()
+                date = datetime.strptime(filter.date_init, DATE_FORMAT).date()
                 query = query.where(CreditNote.credit_note_date >= date)
             if filter.date_end:
                 date = datetime.strptime(
@@ -545,101 +565,95 @@ class CreditNoteRepository:
         return formatted_relations if results else None
 
     def update_by_postmark(self, cfdi_id, date_cancel, folio, user, operation_type):
-        table = CreditNote
-        query_builder = QueryBuilder(table)
-        query_builder.add_select_columns(CreditNote.credit_note_id, CreditNote)
+        credit_id = self._update_credit_note(cfdi_id, date_cancel, folio, user, operation_type)
+        self._update_credit_note_fixed_data(cfdi_id, credit_id, user)
+        return self._build_final_query(credit_id)
 
+
+    def _update_credit_note(self, cfdi_id, date_cancel, folio, user, operation_type):
+        query_builder = QueryBuilder(CreditNote)
+        query_builder.add_select_columns(CreditNote.credit_note_id, CreditNote)
         query_builder.add_condition_if_present(CreditNote.credit_note_id, cfdi_id)
-        query = query_builder.build()
-        credit_results = self.session_manager.session.execute(query).mappings().all()
+        credit_results = self.session_manager.session.execute(query_builder.build()).mappings().all()
+
         credit_id = None
         for credit_result in credit_results:
-            credit_instance = self.session_manager.session.get(
-                CreditNote, credit_result["credit_note_id"]
-            )
+            credit_instance = self.session_manager.session.get(CreditNote, credit_result["credit_note_id"])
             credit_id = credit_result["credit_note_id"]
-
             if credit_instance:
-                credit_instance.number = folio
-                credit_instance.updated_by = user
-                credit_instance.object_status_id = (NotasDeCredito.CANCELADO.value if operation_type == "BAJA" 
-                                                    else NotasDeCredito.RELACIONADA.value)
-                credit_instance.updated_at = pendulum.now(TZ).start_of('day')
-                
+                self._set_credit_instance_fields(credit_instance, folio, user, operation_type, date_cancel)
                 if operation_type == "BAJA":
-                    credit_instance.date_cancel = pendulum.parse(date_cancel)
-                
-                invoice_query = QueryBuilder(table)
-                invoice_query.add_select_columns(CreditNoteInvoice.credit_note_id, CreditNoteInvoice)
+                    self._process_invoices(cfdi_id)
+        return credit_id
 
-                invoice_query.add_condition_if_present(CreditNoteInvoice.credit_note_id, cfdi_id)
-                query_invoices = invoice_query.build()
-                credit_note_invoices = self.session_manager.session.execute(query_invoices).mappings().all()
-                
-                if operation_type == "BAJA":
-                    for credit_note_invoice in credit_note_invoices:
-                        if credit_note_invoice:
-                            credit_note_invoice_instance = credit_note_invoice["CreditNoteInvoice"]
-                            invoice_id = credit_note_invoice_instance.invoice_id
-                            selected_invoice = self.session_manager.session.get(Invoices, invoice_id)
-                            from domain.repositories.invoice.invoice_repository import InvoiceBalanceRepository
 
-                            if selected_invoice:
-                                invoice_balance = InvoiceBalanceRepository(
-                                    self.session_manager.session
-                                ).calc_invoice_balance(invoice_id)
-
-                                if invoice_balance is None:
-                                    continue
-                                balance, total = invoice_balance
-                                balance = to_decimal_with_two_places(balance) if balance is not None else Decimal("0.00")
-                                total = to_decimal_with_two_places(total)
-                                total_invoice = to_decimal_with_two_places(selected_invoice.total)
-                                subtotal_invoice = to_decimal_with_two_places(selected_invoice.subtotal)
-                                
-                                if balance <= 0:
-                                    selected_invoice.object_status_id = Facturas.PAGADA.value
-                                elif balance == subtotal_invoice or total == total_invoice:
-                                    selected_invoice.object_status_id = Facturas.PENDIENTE_DE_PAGO.value
-                                elif balance < subtotal_invoice:
-                                    selected_invoice.object_status_id = Facturas.PAGADA_PARCIALMENTE.value
-
-        query = query_builder.build()
-
-        table = CreditNoteFixedData
-        strategies = [CreditNoteStrategy()]
-        query_builder = QueryBuilder(table)
-
-        query_builder.add_select_columns(
-            CreditNoteFixedData.credit_note_id, CreditNoteFixedData
+    def _set_credit_instance_fields(self, credit_instance, folio, user, operation_type, date_cancel):
+        credit_instance.number = folio
+        credit_instance.updated_by = user
+        credit_instance.object_status_id = (
+            NotasDeCredito.CANCELADO.value if operation_type == "BAJA" else NotasDeCredito.RELACIONADA.value
         )
-        query_builder.add_condition_if_present(
-            CreditNoteFixedData.credit_note_id, cfdi_id
-        )
-        query = query_builder.build()
+        credit_instance.updated_at = pendulum.now(TZ).start_of("day")
+        if operation_type == "BAJA":
+            credit_instance.date_cancel = pendulum.parse(date_cancel)
 
-        query = select(CreditNoteFixedData).where(
-            CreditNoteFixedData.credit_note_id == credit_result["credit_note_id"]
-        )
+
+    def _process_invoices(self, cfdi_id):
+        invoice_query = QueryBuilder(CreditNoteInvoice)
+        invoice_query.add_select_columns(CreditNoteInvoice.credit_note_id, CreditNoteInvoice)
+        invoice_query.add_condition_if_present(CreditNoteInvoice.credit_note_id, cfdi_id)
+        credit_note_invoices = self.session_manager.session.execute(invoice_query.build()).mappings().all()
+
+        for credit_note_invoice in credit_note_invoices:
+            if credit_note_invoice:
+                self._update_invoice_status(credit_note_invoice)
+
+
+    def _update_invoice_status(self, credit_note_invoice):
+        credit_note_invoice_instance = credit_note_invoice["CreditNoteInvoice"]
+        invoice_id = credit_note_invoice_instance.invoice_id
+        selected_invoice = self.session_manager.session.get(Invoices, invoice_id)
+        if not selected_invoice:
+            return
+
+        from domain.repositories.invoice.invoice_repository import InvoiceBalanceRepository
+        invoice_balance = InvoiceBalanceRepository(self.session_manager.session).calc_invoice_balance(invoice_id)
+        if invoice_balance is None:
+            return
+
+        balance, total = invoice_balance
+        balance = to_decimal_with_two_places(balance) if balance is not None else Decimal("0.00")
+        total = to_decimal_with_two_places(total)
+        total_invoice = to_decimal_with_two_places(selected_invoice.total)
+        subtotal_invoice = to_decimal_with_two_places(selected_invoice.subtotal)
+
+        if balance <= 0:
+            selected_invoice.object_status_id = Facturas.PAGADA.value
+        elif balance == subtotal_invoice or total == total_invoice:
+            selected_invoice.object_status_id = Facturas.PENDIENTE_DE_PAGO.value
+        elif balance < subtotal_invoice:
+            selected_invoice.object_status_id = Facturas.PAGADA_PARCIALMENTE.value
+
+
+    def _update_credit_note_fixed_data(self, cfdi_id, credit_id, user):
+        query = select(CreditNoteFixedData).where(CreditNoteFixedData.credit_note_id == cfdi_id)
         results = self.session_manager.session.exec(query).all()
         for invoice_fixed_data_result in results:
             if invoice_fixed_data_result:
-                invoice_fixed_data_result.updated_at = pendulum.now(TZ).start_of('day')
+                invoice_fixed_data_result.updated_at = pendulum.now(TZ).start_of("day")
                 invoice_fixed_data_result.updated_by = user
 
-        query = query_builder.build()
+
+    def _build_final_query(self, credit_id):
+        table = CreditNoteFixedData
+        strategies = [CreditNoteStrategy()]
+        query_builder = QueryBuilder(table)
+        query_builder.add_select_columns(CreditNoteFixedData.credit_note_id, CreditNoteFixedData)
+        query_builder.add_condition_if_present(CreditNoteFixedData.credit_note_id, credit_id)
 
         apply_strategies(query_builder, strategies, table)
-        query_builder.add_join(
-            Company,
-            CreditNote.company_id == Company.company_id,
-            is_outer=True,
-        )
-        query_builder.add_join(
-            CatSeries,
-            CreditNote.cat_serie_id == CatSeries.cat_serie_id,
-            is_outer=True,
-        )
+        query_builder.add_join(Company, CreditNote.company_id == Company.company_id, is_outer=True)
+        query_builder.add_join(CatSeries, CreditNote.cat_serie_id == CatSeries.cat_serie_id, is_outer=True)
         query_builder.add_select_columns(
             CreditNote.number,
             CreditNoteFixedData,
@@ -647,9 +661,8 @@ class CreditNoteRepository:
             CatSeries.short_name.label("cat_series_short_name"),
         )
         query_builder.add_condition_if_present(CreditNote.credit_note_id, credit_id)
-        query = query_builder.build()
+        return query_builder.build()
 
-        return query
 
     def force_cancel_credit_note(self, data, user):
         credit_note_id = data.get("general_cancellation_data").get("document_uuid")
