@@ -15,11 +15,11 @@ logger = logging.getLogger(__name__)
 def get_external_users_customers(data, context):    
     external_user_customers_repository = ExternalUserCustomersRepository()
         
-    filter = {}
+    query_filter = {}
     key = {"user_id": data.get("user_id")}
     
     if data.get("customer_id"):
-        filter["customer_id"] = data["customer_id"]
+        query_filter["customer_id"] = data["customer_id"]
     
     options = {}
     
@@ -29,7 +29,7 @@ def get_external_users_customers(data, context):
     if data.get("cursor"):
         options["cursor"] = DynamoItem.from_dict(data.get("cursor"))
     
-    items = external_user_customers_repository.find(key, filter, None, options)
+    items = external_user_customers_repository.find(key, query_filter, None, options)
     
     return Ok({
         "items": items,
