@@ -59,6 +59,18 @@ from domain.utils.constants import Features
 from application.actions.payment_supplement.payment_supplement_action import create_payment_supplement
 from uuid import UUID
 
+from services.auxiliary_function_payment import (
+    _init_repositories,
+    _validate_customers,
+    _get_bank_deposit,
+    _assign_customer_integration,
+    _process_payments,
+    _update_or_insert_payments,
+    _publish_domain_events,
+    fill_domain_bank_deposit,
+    fill_domain_payment,
+)
+
 logger = logging.getLogger(__name__)
 
 @register_action("billing-collect.payment-customer.add.in")
@@ -209,178 +221,51 @@ def payment_create_in(information, context):
 @register_action("billing-collect.partial-payment.create.in")
 def partial_payment_create_in(information, context):
     logger.debug(f"partial_payment_create_in: {information}")
-    payments_data = information["payments"]
-    payments_dicts = []
-    update = {}
+
+    payments_data = information.get("payments", [])
+    if not payments_data:
+        logger.error("partial_payment_create_in: payments vacío")
+        return Err(ErrorMessage.PAYMENT_NO_FOUND.value)
+
+    payments_dicts: list[dict] = []
+    update: dict[str, dict] = {}
+
     with SessionManager() as session_manager:
-        tax_repository = CatTaxesRepository(session_manager)
-        payment_repository = PaymentRepository(session_manager.session)
-        bank_deposit_repository = BankDepositRepository(session_manager)
-        customer_int_repository = CustomerIntegrationRepository(session_manager)
-        customer_repo = CustomerRepository(session_manager)
+        (
+            tax_repository,
+            payment_repository,
+            bank_deposit_repository,
+            customer_int_repository,
+            customer_repo,
+        ) = _init_repositories(session_manager)
 
-        customer_ids = [
-            payment.get("customer_id")
-            for payment in payments_data
-            if payment.get("customer_id")
-        ]
+        if not _validate_customers(payments_data, customer_repo):
+            return Err(ErrorMessage.PAYMENT_NO_FOUND.value)
 
-        if len(customer_ids) > 1:
-            rfc_validation = validate_customer_with_rfc(customer_ids, customer_repo)
-            logger.debug(f"rfc_validation: {rfc_validation}")
+        bank_deposit, bank_deposit_id = _get_bank_deposit(
+            payments_data, payment_repository, bank_deposit_repository
+        )
 
-            if isinstance(rfc_validation, Err):
-                return rfc_validation
+        _assign_customer_integration(
+            payments_data, bank_deposit, customer_int_repository
+        )
 
-        first_payment_info = payments_data[0]
-        payment_id = first_payment_info.get("payment_id")
+        payments_dicts, update = _process_payments(
+            payments_data,
+            tax_repository,
+            bank_deposit_id,
+            context,
+            customer_int_repository,
+        )
 
-        bank_deposit_id = payment_repository.get_validate_bank_deposit(payment_id)
-        logger.debug(f"bank_deposit_id: {bank_deposit_id}")
+        _update_or_insert_payments(
+            payments_data, payments_dicts, payment_repository, update
+        )
 
-        bank_deposit = bank_deposit_repository.get_payment_id(bank_deposit_id)
-        logger.debug(f"bank_deposit: {bank_deposit}")
-
-        bank_deposit.object_status_id = PagosCopan.ASOCIADO.value
-
-        if len(payments_data) == 1:
-            if payments_data[0].get("customer_integration_id"):
-                bank_deposit.customer_integration_id = payments_data[0].get(
-                    "customer_integration_id"
-                )
-                customer_integration = (
-                    customer_int_repository.get_customer_integration_by_id(
-                        payments_data[0].get("customer_integration_id")
-                    )
-                )
-                logger.debug(f"customer_integration: {customer_integration}")
-
-                if customer_integration:
-                    bank_deposit.customer_id = customer_integration.customer_id
-
-        for payment_info in payments_data:
-            if "payment_id" in payment_info and len(payment_info) == 1:
-                update_data = {"object_status_id": Pagos.CANCELADO_COPAN.value}
-                update = {payment_info["payment_id"]: update_data}
-                continue
-
-            if payment_info.get("customer_integration_id"):
-                customer_integration = (
-                    customer_int_repository.get_customer_integration_by_id(
-                        payments_data[0].get("customer_integration_id")
-                    )
-                )
-                logger.debug(f"customer_integration: {customer_integration}")
-
-                if customer_integration:
-                    payment_info["customer_id"] = customer_integration.customer_id
-
-            tax = tax_repository.get_cat_taxes(payment_info.get("cat_tax_id"))
-            logger.debug(f"tax: {tax}")
-            _subtotal_amount = Decimal(payment_info.get("total_amount")) / (
-                1 + Decimal(tax.tax_number)
-            )
-            subtotal_amount = round(_subtotal_amount, 2)
-            _tax_amount = Decimal(payment_info.get("total_amount")) - subtotal_amount
-            tax_amount = round(_tax_amount, 2)
-
-            payment_dict = payment_info.copy()
-            payment_dict.update(
-                {
-                    "bank_deposit_id": bank_deposit_id,
-                    "subtotal_amount": subtotal_amount,
-                    "tax_amount": tax_amount,
-                    "subsidiary_id": Subsidiaries.NACIONAL.value,
-                    "object_status_id": Pagos.SIN_APLICAR_COPAN.value,
-                    "created_by": context["email"],
-                    "cat_formapago_sat_id": (
-                        payment_dict.get("cat_formapago_sat_id")
-                        if payment_dict.get("cat_formapago_sat_id")
-                        else FormaPago.POR_DEFINIR.value
-                    ),
-                }
-            )
-
-            payments_dicts.append(payment_dict)
-            logger.debug(f"payment_dict: {payment_dict}")
-
-        if len(payments_data) == 1 and len(payment_info) != 1:
-            payment_result = payment_repository.get_payment_id(
-                payment_dict.get("payment_id")
-            )
-
-            if not payment_result:
-                return Err(ErrorMessage.PAYMENT_NO_FOUND.value)
-
-            for field, value in payment_dict.items():
-                setattr(payment_result, field, value)
-            payment_result.updated_at = pendulum.now(TZ)
-            payment_repository.update_payment(payment_result)
-            logger.debug(f"update payment: {payment_result}")
-        else:
-            payment_repository.bulk_insert_partials(payments_dicts)
-            logger.debug(f"bulk_insert_partials: {payments_dicts}")
-
-        payment_repository.update_payment_object_status(update)
-        logger.debug(f"update payment object status: {update}")
         bank_deposit_repository.deposit_add(bank_deposit)
         logger.debug(f"bank_deposit add: {bank_deposit}")
 
-    try:
-        with SessionManager() as session_manager:
-            payment_repository = PaymentRepository(session_manager.session)
-            bank_deposit_repository = BankDepositRepository(session_manager)
-            payments = []
-            for item in payments_dicts:
-                payment_result = payment_repository.get_payment_id(
-                    item.get("payment_id")
-                )
-                payment_result = fill_domain_payment(payment_result)
-                payments.append(payment_result)
-            logger.debug(f"payments: {payments}")
-
-            bank_deposit_result = bank_deposit_repository.get_payment_id(
-                bank_deposit_id
-            )
-
-            bank_deposit_result = fill_domain_bank_deposit(bank_deposit_result)
-            logger.debug(f"bank_deposit_result: {bank_deposit_result}")
-
-            data_domain = {
-                "payment": payments,
-                "bank_deposit": bank_deposit_result,
-            }
-
-            DOMAIN_EVENTS[context["event"]][0]["data"] = data_domain
-            logger.debug(f"DOMAIN_EVENTS: {DOMAIN_EVENTS[context['event']]}")
-            return Ok("Partial created")
-
-    except Exception as e:
-        logger.error(f"partial_payment_create_in: {e}")
-        return Err(ErrorMessage.PAYMENT_NO_FOUND.value)
-
-def validate_customer_with_rfc(customer_ids, customer_repo):
-    rfc_list = customer_repo.get_customers_with_rfc(customer_ids)
-
-    all_rfcs_sets = [
-        set(customer_data["rfcs"])
-        for customer_data in rfc_list
-        if customer_data["rfcs"]
-    ]
-
-    if not all_rfcs_sets:
-        return Err(
-            "No se puede crear el pago parcial. No hay RFCs registrados para los clientes."
-        )
-
-    common_rfcs = set.intersection(*all_rfcs_sets)
-
-    if not common_rfcs:
-        return Err(
-            "No se puede crear el pago parcial. Los clientes no comparten al menos un RFC en común."
-        )
-
-    return Ok("RFCs validados correctamente")
+    return _publish_domain_events(context, payments_dicts, bank_deposit_id)
 
 @register_action("billing-collect.payment.debug.in")
 def debug_payment(payment_info, context):
@@ -2435,85 +2320,85 @@ def validate_floats(data):
 
     return data
 
-def fill_domain_payment(data):
-    try:
-        logger.debug(f"fill_domain_payment: {data}")
+# def fill_domain_payment(data):
+#     try:
+#         logger.debug(f"fill_domain_payment: {data}")
 
-        result_data = {
-            "payment_id": data.payment_id,
-            "customer_id": data.customer_id,
-            "subsidiary_id": data.subsidiary_id,
-            "company_id": data.company_id,
-            "payment_date": data.payment_date,
-            "total_amount": data.total_amount,
-            "subtotal_amount": data.subtotal_amount,
-            "cat_tax_id": data.cat_tax_id,
-            "tax_amount": data.tax_amount,
-            "financial_expense": data.financial_expense,
-            "serial_number": data.serial_number,
-            "description": data.description,
-            "bank_account": data.bank_account,
-            "bank_link": data.bank_link,
-            "cat_formapago_sat_id": data.cat_formapago_sat_id,
-            "cat_banking_institution_id": data.cat_banking_institution_id,
-            "cat_moneda_sat_id": data.cat_moneda_sat_id,
-            "customers_reference_key": data.customers_reference_key,
-            "reference_bankfeed": data.reference_bankfeed,
-            "object_status_id": data.object_status_id,
-            "retention": data.retention,
-            "financial_expense_apply": data.financial_expense_apply,
-            "bank_deposit_id": data.bank_deposit_id,
-            "cat_concept_payment_id": data.cat_concept_payment_id,
-            "customer_integration_id": data.customer_integration_id,
-        }
+#         result_data = {
+#             "payment_id": data.payment_id,
+#             "customer_id": data.customer_id,
+#             "subsidiary_id": data.subsidiary_id,
+#             "company_id": data.company_id,
+#             "payment_date": data.payment_date,
+#             "total_amount": data.total_amount,
+#             "subtotal_amount": data.subtotal_amount,
+#             "cat_tax_id": data.cat_tax_id,
+#             "tax_amount": data.tax_amount,
+#             "financial_expense": data.financial_expense,
+#             "serial_number": data.serial_number,
+#             "description": data.description,
+#             "bank_account": data.bank_account,
+#             "bank_link": data.bank_link,
+#             "cat_formapago_sat_id": data.cat_formapago_sat_id,
+#             "cat_banking_institution_id": data.cat_banking_institution_id,
+#             "cat_moneda_sat_id": data.cat_moneda_sat_id,
+#             "customers_reference_key": data.customers_reference_key,
+#             "reference_bankfeed": data.reference_bankfeed,
+#             "object_status_id": data.object_status_id,
+#             "retention": data.retention,
+#             "financial_expense_apply": data.financial_expense_apply,
+#             "bank_deposit_id": data.bank_deposit_id,
+#             "cat_concept_payment_id": data.cat_concept_payment_id,
+#             "customer_integration_id": data.customer_integration_id,
+#         }
 
-        return replace_to_str(result_data)
+#         return replace_to_str(result_data)
 
-    except Exception as e:
-        logger.error(f"fill_domain_payment: {e}")
-        raise e
+#     except Exception as e:
+#         logger.error(f"fill_domain_payment: {e}")
+#         raise e
 
-def fill_domain_bank_deposit(data):
-    try:
-        logger.debug(f"fill_domain_bank_deposit: {data}")
+# def fill_domain_bank_deposit(data):
+#     try:
+#         logger.debug(f"fill_domain_bank_deposit: {data}")
 
-        result_data = {
-            "bank_deposit_id": data.bank_deposit_id,
-            "bankfeed_payment_id": data.bankfeed_payment_id,
-            "cat_banking_institution_id": data.cat_banking_institution_id,
-            "customer_id": data.customer_id,
-            "subsidiary_id": data.subsidiary_id,
-            "company_id": data.company_id,
-            "concept": data.concept,
-            "bank_account": data.bank_account,
-            "bank_link": data.bank_link,
-            "bank_deposit_date": data.bank_deposit_date,
-            "serial_number": data.serial_number,
-            "cat_formapago_sat_id": data.cat_formapago_sat_id,
-            "total_amount": data.total_amount,
-            "cat_moneda_sat_id": data.cat_moneda_sat_id,
-            "reference_bankfeed": data.reference_bankfeed,
-            "exchange_type": data.exchange_type,
-            "customers_reference_key": data.customers_reference_key,
-            "object_status_id": data.object_status_id,
-            "operation_number": data.operation_number,
-            "banco_emisor": data.banco_emisor,
-            "rfc_emisor": data.rfc_emisor,
-            "banco_receptor": data.banco_receptor,
-            "rfc_receptor": data.rfc_receptor,
-            "banco_ordenante": data.banco_ordenante,
-            "rfc_ordenante": data.rfc_ordenante,
-            "created_by": data.created_by,
-            "created_at": data.created_at,
-            "updated_by": data.updated_by,
-            "updated_at": data.updated_at,
-            "customer_integration_id": data.customer_integration_id,
-        }
+#         result_data = {
+#             "bank_deposit_id": data.bank_deposit_id,
+#             "bankfeed_payment_id": data.bankfeed_payment_id,
+#             "cat_banking_institution_id": data.cat_banking_institution_id,
+#             "customer_id": data.customer_id,
+#             "subsidiary_id": data.subsidiary_id,
+#             "company_id": data.company_id,
+#             "concept": data.concept,
+#             "bank_account": data.bank_account,
+#             "bank_link": data.bank_link,
+#             "bank_deposit_date": data.bank_deposit_date,
+#             "serial_number": data.serial_number,
+#             "cat_formapago_sat_id": data.cat_formapago_sat_id,
+#             "total_amount": data.total_amount,
+#             "cat_moneda_sat_id": data.cat_moneda_sat_id,
+#             "reference_bankfeed": data.reference_bankfeed,
+#             "exchange_type": data.exchange_type,
+#             "customers_reference_key": data.customers_reference_key,
+#             "object_status_id": data.object_status_id,
+#             "operation_number": data.operation_number,
+#             "banco_emisor": data.banco_emisor,
+#             "rfc_emisor": data.rfc_emisor,
+#             "banco_receptor": data.banco_receptor,
+#             "rfc_receptor": data.rfc_receptor,
+#             "banco_ordenante": data.banco_ordenante,
+#             "rfc_ordenante": data.rfc_ordenante,
+#             "created_by": data.created_by,
+#             "created_at": data.created_at,
+#             "updated_by": data.updated_by,
+#             "updated_at": data.updated_at,
+#             "customer_integration_id": data.customer_integration_id,
+#         }
 
-        return replace_to_str(result_data)
+#         return replace_to_str(result_data)
 
-    except Exception as e:
-        logger.error(f"fill_domain_bank_deposit: {e}")
-        raise e
+#     except Exception as e:
+#         logger.error(f"fill_domain_bank_deposit: {e}")
+#         raise e
 
 
