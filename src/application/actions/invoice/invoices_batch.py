@@ -61,71 +61,126 @@ def invoices_batch_front(data, context):
 
 def invoices_batch_create(data, context):
     try:
-        with SessionManager() as session_manager:
-            session = context.get("session")
-            data_dict = json.loads(json.dumps(data))
-            normalized_data = normalize_keys(data_dict)
-            invoices_batch_data = InvoicesBatch(**normalized_data)
-            object_status_id = Generico.ACTIVO.value
-            subsidiary_id = Subsidiaries.NACIONAL.value
-            errors = []
-
-            if normalized_data:
-                created_at = pendulum.now(tz=TZ)
-                created_by = context["email"]
-                date_batch = pendulum.now(TZ).start_of("day")
-
-                for row in normalized_data.get("data", []):
-                    if row:
-                        try:
-                            row["object_status_id"] = object_status_id
-                            row["process_type"] = 1 if row.get("cost_center") else 0
-                            row["date_batch"] = date_batch
-                            row["created_at"] = created_at
-                            row["created_by"] = created_by
-                            row["updated_at"] = created_at
-                            row["updated_by"] = created_by
-                            row["subsidiary_id"] = subsidiary_id
-                            invoices_batch_data = InvoicesBatch(**row)
-                            session_manager.session.add(invoices_batch_data)
-                        except Exception as e:
-                            errors.append(f"Error al procesar batch: {str(e)}")
-                            continue
-                        for detail in row.get("batchinvoicedetaildata", []):
-                            if detail:
-                                try:
-                                    detail["invoice_batch_id"] = row.get("invoice_batch_id")
-                                    detail["created_at"] = created_at
-                                    detail["created_by"] = created_by
-                                    detail["updated_at"] = created_at
-                                    detail["updated_by"] = created_by
-                                    invoices_batch_detail = InvoicesBatchDetail(
-                                        **detail
-                                    )
-                                    session_manager.session.add(invoices_batch_detail)
-                                except Exception as e:
-                                    errors.append(f"Error al procesar batch: {str(e)}")
-                                    continue
-
-            session_manager.session.commit()
+        normalized_data = _prepare_normalized_data(data)
+        if not normalized_data:
+            return _handle_final_response([], normalized_data, context)
+        
+        errors = _process_batch_data(normalized_data, context)
+        return _handle_final_response(errors, normalized_data, context)
+        
     except Exception as e:
-        error_message = str(e)
-        match = re.search(r'\(psycopg2\.errors\.[A-Za-z]+\) (.+)', error_message)
+        return _handle_database_error(e)
 
-        if match:
-            error_message = match.group(1)
-        else:
-            error_message = "Algunos datos no son correctos"
 
-        errors.append(f"Error al guardar en la base de datos: {error_message}")
-        logger.error(error_message, exc_info=True, stack_info=True)
-        return Err(f"Error: {error_message}")
+def _prepare_normalized_data(data):
+    data_dict = json.loads(json.dumps(data))
+    return normalize_keys(data_dict)
 
+
+def _process_batch_data(normalized_data, context):
+    try:
+        with SessionManager() as session_manager:
+            errors = []
+            batch_config = _get_batch_configuration(context)
+            
+            for row in normalized_data.get("data", []):
+                if not row:
+                    continue
+                    
+                row_errors = _process_single_row(row, batch_config, session_manager)
+                errors.extend(row_errors)
+                
+            session_manager.session.commit()
+            return errors
+            
+    except Exception as e:
+        raise e
+
+
+def _get_batch_configuration(context):
+    return {
+        'object_status_id': Generico.ACTIVO.value,
+        'subsidiary_id': Subsidiaries.NACIONAL.value,
+        'created_at': pendulum.now(tz=TZ),
+        'created_by': context["email"],
+        'date_batch': pendulum.now(TZ).start_of("day")
+    }
+
+
+def _process_single_row(row, batch_config, session_manager):
+    errors = []
+    
+    try:
+        _configure_row_data(row, batch_config)
+        invoices_batch_data = InvoicesBatch(**row)
+        session_manager.session.add(invoices_batch_data)
+        
+    except Exception as e:
+        errors.append(f"Error al procesar batch: {str(e)}")
+        return errors
+    
+    detail_errors = _process_row_details(row, batch_config, session_manager)
+    errors.extend(detail_errors)
+    
+    return errors
+
+
+def _configure_row_data(row, batch_config):
+    row["object_status_id"] = batch_config['object_status_id']
+    row["process_type"] = 1 if row.get("cost_center") else 0
+    row["date_batch"] = batch_config['date_batch']
+    row["created_at"] = batch_config['created_at']
+    row["created_by"] = batch_config['created_by']
+    row["updated_at"] = batch_config['created_at']
+    row["updated_by"] = batch_config['created_by']
+    row["subsidiary_id"] = batch_config['subsidiary_id']
+
+
+def _process_row_details(row, batch_config, session_manager):
+    errors = []
+    
+    for detail in row.get("batchinvoicedetaildata", []):
+        if not detail:
+            continue
+            
+        try:
+            _configure_detail_data(detail, row, batch_config)
+            invoices_batch_detail = InvoicesBatchDetail(**detail)
+            session_manager.session.add(invoices_batch_detail)
+            
+        except Exception as e:
+            errors.append(f"Error al procesar batch: {str(e)}")
+            
+    return errors
+
+
+def _configure_detail_data(detail, row, batch_config):
+    detail["invoice_batch_id"] = row.get("invoice_batch_id")
+    detail["created_at"] = batch_config['created_at']
+    detail["created_by"] = batch_config['created_by']
+    detail["updated_at"] = batch_config['created_at']
+    detail["updated_by"] = batch_config['created_by']
+
+
+def _handle_database_error(e):
+    error_message = str(e)
+    match = re.search(r'\(psycopg2\.errors\.[A-Za-z]+\) (.+)', error_message)
+    
+    if match:
+        error_message = match.group(1)
+    else:
+        error_message = "Algunos datos no son correctos"
+    
+    logger.error(error_message, exc_info=True, stack_info=True)
+    return Err(f"Error: {error_message}")
+
+
+def _handle_final_response(errors, normalized_data, context):
     if errors:
         return Err(errors, details=errors)
-
+    
     response = invoice_batch_get_ids(normalized_data, context)
-
+    
     if isinstance(response, Ok):
         return Ok(response.value)
     elif isinstance(response, Err):
