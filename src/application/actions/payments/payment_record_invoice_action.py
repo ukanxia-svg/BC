@@ -49,7 +49,8 @@ def create_payment_record_action(data, context):
     try:
         payment_record_ext_repository = PaymentRecordInvoiceExternalRepository()
         payload["event"] = "billing-collect.payment-record-invoice.create.in"
-        payment_record_ext_repository.insert(payload)
+        result = payment_record_ext_repository.insert(payload)
+        logger.info(f"External repository insert result: {result}")
     
     except Exception as e:
         logger.error(f"Error creating payment_record_invoice in external db: {e}")        
