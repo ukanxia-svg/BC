@@ -1,5 +1,3 @@
-
-
 from domain.aggregates.InvoiceAggregate import InvoiceAggregate
 from domain.entities2.Invoices.XmlEntity import ElectronicPostmarkSend
 
