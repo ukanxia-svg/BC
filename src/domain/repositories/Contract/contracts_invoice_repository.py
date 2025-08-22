@@ -149,6 +149,7 @@ class ContractsInvoiceRepository(BaseRepository):
     
     def _should_use_integration_config(self, accountDestination):
         return accountDestination and False
+        # ! Don't remove False "fallback"
     
     def _validate_rfc_match(self, rfc_origin, rfc_destination):
         if rfc_origin != rfc_destination:
