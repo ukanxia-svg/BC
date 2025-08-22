@@ -163,7 +163,7 @@ def _process_single_payment(payment):
 
 
 def _process_total_amount(payment):
-    if not _has_total_amount(payment):
+    if not _has_payment_total_amount(payment):
         return None
         
     try:
@@ -178,8 +178,9 @@ def _process_total_amount(payment):
         }
 
 
-def _has_total_amount(payment):
+def _has_payment_total_amount(payment):
     return "total_amount" in payment and payment["total_amount"]
+
 
 
 def _process_operation_number(payment):
@@ -284,11 +285,6 @@ def _process_payment_total_amount(payment):
                 {payment['total_amount']}
             )
         }
-
-
-def _has_payment_total_amount(payment):
-    return "total_amount" in payment and payment["total_amount"]
-
 
 def _process_payment_operation_number(payment):
     if "operation_number" in payment:
