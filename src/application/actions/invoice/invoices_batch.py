@@ -256,17 +256,15 @@ def normalize_keys(data):
 
     return normalize(data)
 
-
-def invoice_batch_get_ids(data, context):
+def generate_payload(data, context):
     json_invoices = {}
     json_invoices.setdefault("invoice", [])
     solicitudes_aceptadas = {}
-    totalPeticiones = len(data.get("data", []))
     error = "" 
     typeProcess = 1
+    json_result = None
     try:
         with SessionManager() as session_manager:
-            cat_repository = CatalogsRepository(session_manager=session_manager)
             for row in data.get("data", []):
                 if row and (row.get("cost_center") or row.get("contract_short_name")):
                     new_row = copy.deepcopy(row)
@@ -274,134 +272,9 @@ def invoice_batch_get_ids(data, context):
                     row, new_row = dataInvoices(context, row, new_row)
                     row, new_row, msjError = customerCompany(context, row, new_row)
                     error = (f"{error}{msjError}")
-                    subtotal = 0
-                    total_discount = 0
-                    iva_tax_number = Decimal(new_row.get("tax_number", 0.0))
-                    monto_retenido = Decimal(0.0)
-                    tasa = {"tasa": "", "value": ""}
-                    primerConcepto = True
-                    for detail in row.get("batchinvoicedetaildata", []):
-                        if detail:
-                            new_detail = {}
-                            msjErrorDetail = ""
-                            if detail.get("claveunidad_sat"):
-                                claveUnidad_data = cat_repository.get_clave_unidad_data_by_clave_unidad(
-                                    detail["claveunidad_sat"]
-                                )
-                                if claveUnidad_data:
-                                    detail["cat_claveunidad_sat_id"] = (
-                                        claveUnidad_data.cat_claveunidad_sat_id
-                                    )
-                                    new_detail["cat_claveunidad_sat_id"] = (
-                                        claveUnidad_data.cat_claveunidad_sat_id
-                                    )
-                                    new_detail["unidad_medida_m_u"] = (
-                                        claveUnidad_data.description
-                                    )
-                                else:
-                                    logger.info(f"request_id: {context.get('request_id')} - response: No se encontro clave unidad")
-                            if detail.get("cat_producto_servicio"):
-                                producto_data = cat_repository.get_productoServicio_data_by_productoServicio(
-                                    detail["cat_producto_servicio"]
-                                )
-                                if producto_data:
-                                    detail["cat_producto_servicio_id"] = (
-                                        producto_data.cat_producto_servicio_id
-                                    )
-                                    new_detail["cat_producto_servicio_id"] = (
-                                        producto_data.cat_producto_servicio_id
-                                    )
-                                else:
-                                    logger.info(f"request_id: {context.get('request_id')} - response: No se encontro producto servicio")
-                            new_detail = detailsData(detail, new_detail)
-                            predial = new_detail.get("cuenta_predial_numero")
-                            if predial and not str(predial).strip().isdigit():
-                                error = f"{error}Cuenta predial(Columna AC) debe ser numerico, "
-                            if len(detail.get("description", "")) > 1000:
-                                msjErrorDetail = "La descripcion del concepto supera 1,000 caracteres, "
-                                if msjErrorDetail not in error:
-                                    error = f"{error}{msjErrorDetail}"
-                            new_detail["objeto_impuesto"] = new_row["objeto_impuesto"]
-                            detail, subtotalDetail, discount = calculateTotal(detail)
-                            monto_retenido_detail = Decimal(0.0)
-                            msjErrorTasa = ''
-                            detail["ieps_tax_number"] = detail.get("ieps_tax_number") if detail.get("ieps_tax_number", "")  else row.get("ieps_tax_number", 0)
-                            if detail.get("withheld_iva_tax_number") or detail.get("ieps_tax_number") or tasa.get("tasa"):
-                                newTasa = "IEPS" if detail.get("ieps_tax_number") else "IVA RETENIDO"
-                                if not tasa.get("tasa", ""):
-                                    tasa["tasa"] = newTasa
-                                    tasa["value"] = detail.get("ieps_tax_number") if detail.get("ieps_tax_number") else detail.get("withheld_iva_tax_number")
-                                    msjErrorTasa = "No se le asigno TASA a todos los conceptos, " if not primerConcepto and tasa.get("tasa") == "IEPS" else ""
-                                if (detail.get("withheld_iva_tax_number") and detail.get("ieps_tax_number")):
-                                    msjErrorTasa = "La facura tiene IVA_IEPS y TASAIVARETENIDO, "
-                                elif tasa.get("tasa", "") != newTasa:
-                                    msjErrorTasa = f"Los valores TASA {tasa.get('tasa')} de conceptos no coiciden, "
-                                elif (((Decimal(detail.get("ieps_tax_number", 0.0)) == Decimal(row.get("ieps_tax_number", detail.get("ieps_tax_number", 0.0))) ) 
-                                  and Decimal(tasa.get("value", 0.0)) == Decimal(detail.get("ieps_tax_number", 0.0))) 
-                                  or detail.get("withheld_iva_tax_number", "")
-                                ):
-                                    detail, new_detail, msjErrorTasa2 = searchTasa(context, detail, new_detail)
-                                    msjErrorTasa = msjErrorTasa2 if not msjErrorTasa else msjErrorTasa
-                                else:
-                                    msjErrorTasa = f"Hay varios valores para TASA {tasa.get('tasa')}, "
-                                monto_retenido += Decimal(detail.get("iva_amount_withheld", 0.0))
-                            if msjErrorTasa and msjErrorTasa not in error:
-                                msjErrorDetail = msjErrorTasa
-                                error = f"{error}{msjErrorDetail}"
-                            if detail.get("local_tax_factor") or detail.get("local_tax_type") or detail.get("local_tax_fee"):
-                                new_detail, msjErrorTax = retainedLocalDetail(detail, new_detail)
-                                msjErrorDetail = f"{msjErrorDetail}{msjErrorTax}"
-                                error = f"{error}{msjErrorTax}"
-                            detail["iva_amount"] = detail["subtotal"] * iva_tax_number
-                            detail["total"] = detail["subtotal"] + detail["iva_amount"] - monto_retenido_detail
-                            subtotal += subtotalDetail - discount
-                            total_discount += discount
-                            new_detail, msjValidate = validateDetail(new_detail)
-                            msjErrorDetail = f"{msjErrorDetail}{msjValidate}"
-                            error = f"{error}{msjValidate}"
-                            if msjErrorDetail == "":
-                                detail["process_type"] = 2
-                            else:
-                                detail["process_type"] = 3
-                            primerConcepto = False
-                            new_row = dict(new_row)
-                            new_row["invoice_details"].append(new_detail)
-                            invoices_batch_detail = InvoicesBatchDetail(**detail)
-                            session_manager.session.merge(invoices_batch_detail)
-                    new_row["subTotal"] = str(truncate(subtotal, 6))
-                    ivaAmount = subtotal * iva_tax_number
-                    new_row["total"] = str(truncate((subtotal + ivaAmount - monto_retenido), 6))
-                    new_row["discount"] = str(total_discount)
-                    new_row["invoice_classification"], msjError = (
-                        validateClassification(
-                            new_row.get("invoice_classification", {})
-                        )
-                    )
-                    error = (f"{error}{msjError}")
-                    if row.get("moneda_short_name", "") and row.get("moneda_short_name", "").upper() != "MXN":
-                        msjError = ( "" 
-                            if Decimal(row.get("exchange_rate", "0")) > 0 and 
-                            Decimal(row.get("exchange_rate", "0")) != Decimal(1)
-                            else "El valor del tipo de cambio es incorrecto para la moneda, ")
-                        error = (f"{error}{msjError}")
-                    elif Decimal(row.get("exchange_rate", "0")) != 1:
-                        new_row["exchange_rate"] = "1"
-                        row["exchange_rate"] = "1"
-                    if row.get("related_invoice"):
-                        row, new_row, msjError = getRelatedInvoice(context, row, new_row)
-                        error = (f"{error}{msjError}")
-                    if row.get("contract_short_name") and row.get("customer_id"):
-                        row, new_row, msjError = getContracts(context, row, new_row)
-                        error = (f"{error}{msjError}")
-                    if row.get("amount_retained") and row.get("amount_retained") != "0":
-                        row, new_row, msjError = getRetained(row, new_row)
-                        error = (f"{error}{msjError}")
-                    if len(row.get("observations", "")) > 250:
-                        error = f"{error}La observacion de factura supera 250 caracteres, "
-                    msjError = setTypeProcess(new_row)
-                    error = (f"{error}{msjError}")
-                    typeProcess = 2 if error == "" else 3
-                    row["process_type"] = typeProcess
+
+                    row, new_row, error = batch_details(context, row, new_row, error)
+                    row, new_row, error, typeProcess = other_validations(context, row, new_row, error)
                     fields_to_remove = [
                         "rfc",
                         "formapago_sat",
@@ -435,12 +308,8 @@ def invoice_batch_get_ids(data, context):
                     for field in fields_to_remove:
                         new_row.pop(field, None)
                     logger.info(f" request_id: {context.get('request_id')} - response:new_row: {json.dumps(new_row, indent=4, default=str)}")
-                    if row["process_type"] == 2:
-                        solicitudes_aceptadas[row["invoice_batch_id"]] = new_row[
-                            "invoice_id"
-                        ]
-                        json_invoices["invoice"].append(new_row)
-    
+
+                    json_invoices = is_payload_valid(row, new_row, solicitudes_aceptadas, json_invoices)
                     invoices_batch_data = InvoicesBatch(**row)
                     session_manager.session.merge(invoices_batch_data)
                 
@@ -451,9 +320,22 @@ def invoice_batch_get_ids(data, context):
             session_manager.session.commit()
     except Exception as e:
         logger.error(e, exc_info=True, stack_info=True)
-        return Err(ErrorCode.UNEXPECTED_ERROR.value)
+    
+    return json_result, typeProcess, solicitudes_aceptadas, error
 
+def is_payload_valid(row, new_row, solicitudes_aceptadas, json_invoices):
+    if row["process_type"] == 2:
+        solicitudes_aceptadas[row["invoice_batch_id"]] = new_row[
+            "invoice_id"
+        ]
+        json_invoices["invoice"].append(new_row)
+
+    return json_invoices
+
+def invoice_batch_get_ids(data, context):
+    totalPeticiones = len(data.get("data", []))
     try:      
+        json_result, typeProcess, solicitudes_aceptadas, error = generate_payload(data, context)
         response = process_invoice_data(json_result, context)
     except Exception as e:
         logger.error(e, exc_info=True, stack_info=True)
@@ -493,7 +375,6 @@ def invoice_batch_get_ids(data, context):
         feedback = "Problema al crear factura"
 
     return Ok((folios, feedback))
-
 
 def update_invoices_batch(context, solicitudes):
     with SessionManager() as session_manager:
@@ -1230,6 +1111,221 @@ def _is_invalid_pue_payment_combination(new_row):
     return (new_row.get("metodo_pago_value") == "PUE" and 
             new_row.get("forma_pago_value") == "99")
 
+def get_clave_unidad(context, detail, new_detail):
+    with SessionManager() as session_manager:
+        cat_repository = CatalogsRepository(session_manager=session_manager)
+    if detail.get("claveunidad_sat"):
+        claveUnidad_data = cat_repository.get_clave_unidad_data_by_clave_unidad(
+            detail["claveunidad_sat"]
+        )
+        if claveUnidad_data:
+            detail["cat_claveunidad_sat_id"] = (
+                claveUnidad_data.cat_claveunidad_sat_id
+            )
+            new_detail["cat_claveunidad_sat_id"] = (
+                claveUnidad_data.cat_claveunidad_sat_id
+            )
+            new_detail["unidad_medida_m_u"] = (
+                claveUnidad_data.description
+            )
+        else:
+            logger.info(f"request_id: {context.get('request_id')} - response: No se encontro clave unidad")
+    return detail, new_detail
+
+def get_producto_servicio(context, detail, new_detail):
+    with SessionManager() as session_manager:
+        cat_repository = CatalogsRepository(session_manager=session_manager)
+    if detail.get("cat_producto_servicio"):
+        producto_data = cat_repository.get_productoServicio_data_by_productoServicio(
+            detail["cat_producto_servicio"]
+        )
+        if producto_data:
+            detail["cat_producto_servicio_id"] = (
+                producto_data.cat_producto_servicio_id
+            )
+            new_detail["cat_producto_servicio_id"] = (
+                producto_data.cat_producto_servicio_id
+            )
+        else:
+            logger.info(f"request_id: {context.get('request_id')} - response: No se encontro producto servicio")
+    return detail, new_detail
+
+def batch_details(context, row, new_row, error):
+    subtotal = 0
+    total_discount = 0
+    iva_tax_number = Decimal(new_row.get("tax_number", 0.0))
+    monto_retenido = Decimal(0.0)
+    tasa = {"tasa": "", "value": ""}
+    primerConcepto = True
+    for detail in row.get("batchinvoicedetaildata", []):
+        if detail:
+            new_detail = {}
+            msjErrorDetail = ""
+            detail, new_detail = get_clave_unidad(context, detail, new_detail)
+            detail, new_detail = get_producto_servicio(context, detail, new_detail)
+            new_detail = detailsData(detail, new_detail)
+            detail, new_detail, error= predial_and_description(detail, new_detail, error)
+            new_detail["objeto_impuesto"] = new_row["objeto_impuesto"]
+            try:
+                (
+                    detail, tasa, monto_retenido, new_detail,
+                    error, msjErrorDetail, subtotal, total_discount,
+                ) = calculate_tax(
+                    context, row, detail, new_detail, tasa, primerConcepto,
+                    iva_tax_number, subtotal, total_discount, monto_retenido, error, msjErrorDetail
+                )
+            except ValueError as e:
+                logger.error(f"Error al desempaquetar calculate_tax: {e}")
+                error = f"{error} Error en cálculo de impuestos, "
+
+            new_detail, msjValidate = validateDetail(new_detail)
+            msjErrorDetail = f"{msjErrorDetail}{msjValidate}"
+            error = f"{error}{msjValidate}"
+            if msjErrorDetail == "":
+                detail["process_type"] = 2
+            else:
+                detail["process_type"] = 3
+            primerConcepto = False
+            new_row = dict(new_row)
+            new_row["invoice_details"].append(new_detail)
+            invoices_batch_detail = InvoicesBatchDetail(**detail)
+    with SessionManager() as session_manager:
+        for detail in row.get("batchinvoicedetaildata", []):
+            if detail:
+                new_detail = {}
+                msjErrorDetail = ""
+                detail, new_detail = get_clave_unidad(context, detail, new_detail)
+                detail, new_detail = get_producto_servicio(context, detail, new_detail)
+                new_detail = detailsData(detail, new_detail)
+                detail, new_detail, error= predial_and_description(detail, new_detail, error)
+                new_detail["objeto_impuesto"] = new_row["objeto_impuesto"]
+                try:
+                    (
+                        detail, tasa, monto_retenido, new_detail,
+                        error, msjErrorDetail, subtotal, total_discount,
+                    ) = calculate_tax(
+                        context, row, detail, new_detail, tasa, primerConcepto,
+                        iva_tax_number, subtotal, total_discount, monto_retenido, error, msjErrorDetail
+                    )
+                except ValueError as e:
+                    logger.error(f"Error al desempaquetar calculate_tax: {e}")
+                    error = f"{error} Error en cálculo de impuestos, "
+
+                new_detail, msjValidate = validateDetail(new_detail)
+                msjErrorDetail = f"{msjErrorDetail}{msjValidate}"
+                error = f"{error}{msjValidate}"
+                if msjErrorDetail == "":
+                    detail["process_type"] = 2
+                else:
+                    detail["process_type"] = 3
+                primerConcepto = False
+                new_row = dict(new_row)
+                new_row["invoice_details"].append(new_detail)
+                invoices_batch_detail = InvoicesBatchDetail(**detail)
+                session_manager.session.merge(invoices_batch_detail)
+    new_row["subTotal"] = str(truncate(subtotal, 6))
+    ivaAmount = subtotal * iva_tax_number
+    new_row["total"] = str(truncate((subtotal + ivaAmount - monto_retenido), 6))
+    new_row["discount"] = str(total_discount)
+
+    return row, new_row, error
+
+def predial_and_description(detail, new_detail, error):
+    predial = new_detail.get("cuenta_predial_numero")
+    if predial and not str(predial).strip().isdigit():
+        error = f"{error}Cuenta predial(Columna AC) debe ser numerico, "
+    if len(detail.get("description", "")) > 1000:
+        msjErrorDetail = "La descripcion del concepto supera 1,000 caracteres, "
+        if msjErrorDetail not in error:
+            error = f"{error}{msjErrorDetail}"
+
+    return detail, new_detail, error
+
+def calculate_tax(context, row, detail, new_detail, tasa, primerConcepto, 
+        iva_tax_number, subtotal, total_discount, monto_retenido, error, msjErrorDetail
+    ):
+    detail, subtotalDetail, discount = calculateTotal(detail)
+    monto_retenido_detail = Decimal(0.0)
+    msjErrorTasa = ''
+    ieps_tax_number = detail.get("ieps_tax_number")
+    detail["ieps_tax_number"] = ieps_tax_number if ieps_tax_number else row.get("ieps_tax_number", 0)
+    if detail.get("withheld_iva_tax_number") or detail.get("ieps_tax_number") or tasa.get("tasa"):
+        newTasa = "IEPS" if detail.get("ieps_tax_number") else "IVA RETENIDO"
+        if not tasa.get("tasa", ""):
+            tasa["tasa"] = newTasa
+            tasa["value"] = detail.get("ieps_tax_number") if detail.get("ieps_tax_number") else detail.get("withheld_iva_tax_number")
+            msjErrorTasa = "No se le asigno TASA a todos los conceptos, " if not primerConcepto and tasa.get("tasa") == "IEPS" else ""
+        if (detail.get("withheld_iva_tax_number") and detail.get("ieps_tax_number")):
+            msjErrorTasa = "La facura tiene IVA_IEPS y TASAIVARETENIDO, "
+        elif tasa.get("tasa", "") != newTasa:
+            msjErrorTasa = f"Los valores TASA {tasa.get('tasa')} de conceptos no coiciden, "
+        elif (((Decimal(detail.get("ieps_tax_number", 0.0)) == Decimal(row.get("ieps_tax_number", detail.get("ieps_tax_number", 0.0))) ) 
+          and Decimal(tasa.get("value", 0.0)) == Decimal(detail.get("ieps_tax_number", 0.0))) 
+          or detail.get("withheld_iva_tax_number", "")
+        ):
+            detail, new_detail, msjErrorTasa2 = searchTasa(context, detail, new_detail)
+            msjErrorTasa = msjErrorTasa2 if not msjErrorTasa else msjErrorTasa
+        else:
+            msjErrorTasa = f"Hay varios valores para TASA {tasa.get('tasa')}, "
+        monto_retenido += Decimal(detail.get("iva_amount_withheld", 0.0))
+    if msjErrorTasa and msjErrorTasa not in error:
+        msjErrorDetail = msjErrorTasa
+        error = f"{error}{msjErrorDetail}"
+    if detail.get("local_tax_factor") or detail.get("local_tax_type") or detail.get("local_tax_fee"):
+        new_detail, msjErrorTax = retainedLocalDetail(detail, new_detail)
+        msjErrorDetail = f"{msjErrorDetail}{msjErrorTax}"
+        error = f"{error}{msjErrorTax}"
+    detail["iva_amount"] = detail["subtotal"] * iva_tax_number
+    detail["total"] = detail["subtotal"] + detail["iva_amount"] - monto_retenido_detail
+    subtotal += subtotalDetail - discount
+    total_discount += discount
+
+    return detail, tasa, monto_retenido, new_detail, error, msjErrorDetail, subtotal, total_discount
+
+def other_validations(context, row, new_row, error):
+    msjError = ''
+    new_row["invoice_classification"], msjError = (
+        validateClassification(
+            new_row.get("invoice_classification", {})
+        )
+    )
+    error = (f"{error}{msjError}")
+    row, new_row, error = get_moneda(row, new_row, error)
+    row, new_row, error = validations_for_details(context, row, new_row, error)
+    msjError = setTypeProcess(new_row)
+    error = (f"{error}{msjError}")
+    typeProcess = 2 if error == "" else 3
+    row["process_type"] = typeProcess
+
+    return row, new_row, error, typeProcess
+
+def get_moneda(row, new_row, error):
+    if row.get("moneda_short_name", "") and row.get("moneda_short_name", "").upper() != "MXN":
+        msjError = ( "" 
+            if Decimal(row.get("exchange_rate", "0")) > 0 and 
+            Decimal(row.get("exchange_rate", "0")) != Decimal(1)
+            else "El valor del tipo de cambio es incorrecto para la moneda, ")
+        error = (f"{error}{msjError}")
+    elif Decimal(row.get("exchange_rate", "0")) != 1:
+        new_row["exchange_rate"] = "1"
+        row["exchange_rate"] = "1"
+
+    return row, new_row, error
+
+def validations_for_details(context, row, new_row, error):
+    if row.get("related_invoice"):
+        row, new_row, msjError = getRelatedInvoice(context, row, new_row)
+        error = (f"{error}{msjError}")
+    if row.get("contract_short_name") and row.get("customer_id"):
+        row, new_row, msjError = getContracts(context, row, new_row)
+        error = (f"{error}{msjError}")
+    if row.get("amount_retained") and row.get("amount_retained") != "0":
+        row, new_row, msjError = getRetained(row, new_row)
+        error = (f"{error}{msjError}")
+    if len(row.get("observations", "")) > 250:
+        error = f"{error}La observacion de factura supera 250 caracteres, "
+    
+    return row, new_row, error
 
 def transform_result(results):
     result_list = [
