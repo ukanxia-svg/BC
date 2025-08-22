@@ -1,5 +1,7 @@
-from decimal import Decimal
+import datetime
+from decimal import Decimal, InvalidOperation
 import logging
+from typing import Optional
 
 import pendulum
 from result import Err, Ok
@@ -16,6 +18,7 @@ from domain.utils.status_enums import FormaPago, Pagos, PagosCopan
 from infrastructure.session_manager import SessionManager
 
 logger = logging.getLogger(__name__)
+_DATE_FORMATS = ("%Y-%m-%d %H:%M:%S", "%Y-%m-%d")
 
 def _init_repositories(sm):
     return (
@@ -79,14 +82,21 @@ def _process_payments(payments_data, tax_repository, bank_deposit_id, context, c
 def _is_cancelled_payment(payment_info):
     return "payment_id" in payment_info and len(payment_info) == 1
 
-
 def _calculate_taxes(payment_info, tax_repository):
     tax = tax_repository.get_cat_taxes(payment_info.get("cat_tax_id"))
-    subtotal = Decimal(payment_info["total_amount"]) / (1 + Decimal(tax.tax_number))
-    subtotal = round(subtotal, 2)
-    tax_amount = round(Decimal(payment_info["total_amount"]) - subtotal, 2)
-    return subtotal, tax_amount
+    tax_number = Decimal(tax.tax_number or 0)
 
+    if tax_number == 0:
+        logger.warning(f"Tax number es 0 para cat_tax_id={payment_info.get('cat_tax_id')}, se asigna subtotal=total y tax=0")
+        subtotal = Decimal(payment_info["total_amount"])
+        tax_amount = Decimal(0)
+    else:
+        subtotal = Decimal(payment_info["total_amount"]) / (1 + tax_number)
+        tax_amount = Decimal(payment_info["total_amount"]) - subtotal
+
+    subtotal = round(subtotal, 2)
+    tax_amount = round(tax_amount, 2)
+    return subtotal, tax_amount
 
 def _build_payment_dict(payment_info, bank_deposit_id, subtotal, tax_amount, context):
     payment_dict = payment_info.copy()
