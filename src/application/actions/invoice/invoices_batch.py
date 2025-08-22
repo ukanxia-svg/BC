@@ -1215,7 +1215,8 @@ def calculate_tax(context, row, detail, new_detail, tasa, primerConcepto,
     detail, subtotalDetail, discount = calculateTotal(detail)
     monto_retenido_detail = Decimal(0.0)
     msjErrorTasa = ''
-    detail["ieps_tax_number"] = detail.get("ieps_tax_number") if detail.get("ieps_tax_number", "")  else row.get("ieps_tax_number", 0)
+    ieps_tax_number = detail.get("ieps_tax_number")
+    detail["ieps_tax_number"] = ieps_tax_number if ieps_tax_number else row.get("ieps_tax_number", 0)
     if detail.get("withheld_iva_tax_number") or detail.get("ieps_tax_number") or tasa.get("tasa"):
         newTasa = "IEPS" if detail.get("ieps_tax_number") else "IVA RETENIDO"
         if not tasa.get("tasa", ""):
