@@ -189,47 +189,64 @@ class PaymentTransferRepository:
             .distinct()
         )
     
-    def bank_deposit_query_filter(self, query, filters):
+    def _apply_date_filter(self, query, filters):
+        if not filters.date_init:
+            return query
+        
         tz_expr = func.timezone(
             "UTC",
             BankDeposit.bank_deposit_date.op("AT TIME ZONE")(
                 "America/Mexico_City"
             ),
         )
+        
+        if filters.date_end:
+            return query.where(tz_expr.between(filters.date_init, filters.date_end))
+        else:
+            return query.where(tz_expr >= filters.date_init)
+    
+    def _apply_amount_filter(self, query, filters):
+        if not (filters.amount_init or filters.amount_init == "0" or filters.amount_end):
+            return query
+        
+        amount_init = (
+            Decimal(filters.amount_init) 
+            if filters.amount_init 
+            else Decimal(0)
+        )
+        
+        if filters.amount_end:
+            amount_end = Decimal(filters.amount_end)
+            return query.where(
+                BankDeposit.total_amount.between(amount_init, amount_end)
+            )
+        else:
+            return query.where(BankDeposit.total_amount >= amount_init)
+    
+    def _apply_subsidiary_filter(self, query, filters):
+        nacional = SubsidiariesConstants.NACIONAL.value
+        
+        if filters.name and int(filters.name):
+            return query.where(Subsidiaries.subsidiary_id != nacional)
+        else:
+            return query.where(Subsidiaries.subsidiary_id == nacional)
 
+    def bank_deposit_query_filter(self, query, filters):
         if filters.subsidiary_ids:
             query = query.where(
                 Subsidiaries.subsidiary_id.in_(filters.subsidiary_ids)
             )
-        if filters.date_init:
-            if filters.date_end:
-                query = query.where(
-                    tz_expr.between(filters.date_init, filters.date_end)
-                )
-            else:
-                query = query.where(tz_expr >= filters.date_init)
-
-        if (
-            filters.amount_init or filters.amount_init == "0"
-        ) or filters.amount_end:
-            amount_init = (
-                Decimal(filters.amount_init) 
-                if filters.amount_init 
-                else Decimal(0)
-            )
-            if filters.amount_end:
-                amount_end = Decimal(filters.amount_end)
-                query = query.where(
-                    BankDeposit.total_amount.between(amount_init, amount_end)
-                )
-            else:
-                query = query.where(BankDeposit.total_amount >= amount_init)
+        
+        query = self._apply_date_filter(query, filters)
+        query = self._apply_amount_filter(query, filters)
+        
         if filters.reference_bankfeed:
             query = query.filter(
                 cast(BankDeposit.reference_bankfeed, String).like(
                     f"%{filters.reference_bankfeed}%"
                 )
             )
+        
         if filters.search_account:
             query = query.filter(
                 cast(BankDeposit.bank_account, String).like(
@@ -238,17 +255,7 @@ class PaymentTransferRepository:
             )
 
         subquery = query.subquery()
-
-        nacional = SubsidiariesConstants.NACIONAL.value
-
-        if filters.name and int(filters.name):
-            query = query.where(
-                Subsidiaries.subsidiary_id != nacional
-            )
-        else:
-            query = query.where(
-                Subsidiaries.subsidiary_id == nacional
-            )
+        query = self._apply_subsidiary_filter(query, filters)
         
         return query, subquery
     
