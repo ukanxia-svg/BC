@@ -4,6 +4,8 @@ from boto3.dynamodb.conditions import Key
 from datetime import datetime
 from collections.abc import Sequence
 
+from utils.constants import AND_OPERATOR, CONTAINS_OPERATOR
+
 class DynamoItem:
     @staticmethod
     def to_dict(item: dict) -> dict:
@@ -80,14 +82,14 @@ class DynamoScanExpression:
                 for key, value in expr.items():
                     if key == "$and":
                         sub = [parse(sub_expr) for sub_expr in value]
-                        parts.append(" AND ".join(sub) if len(sub) == 1 else f"({' AND '.join(sub)})")
+                        parts.append(AND_OPERATOR.join(sub) if len(sub) == 1 else f"({AND_OPERATOR.join(sub)})")
 
                     elif key == "$or":
                         values = value if isinstance(value, list) else [value]
                         sub = [parse(sub_expr) for sub_expr in values]
                         parts.append(" OR ".join(sub) if len(sub) == 1 else f"({' OR '.join(sub)})")
 
-                    elif key == "$contains":
+                    elif key == CONTAINS_OPERATOR:
                         subparts = []
                         value_placeholder = ":contains_value"
                         for field in value["fields"]:
@@ -170,7 +172,7 @@ class DynamoFilterBuilder:
                     if isinstance(val, dict):
                         for k, v in val.items():
                             sub.append({
-                                "$contains": {
+                                CONTAINS_OPERATOR: {
                                     "fields": [k],
                                     "value": v
                                 }
@@ -225,7 +227,7 @@ class DynamoFilterBuilder:
                 elif op == "contains":
                     fl = fields_list or ([field] if field else [])
                     tree["$and"].append({
-                        "$contains": {
+                        CONTAINS_OPERATOR: {
                             "fields": fl,
                             "value": value
                         }

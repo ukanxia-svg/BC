@@ -1,5 +1,6 @@
 from infrastructure.dynamo_service import DynamoService
 
+
 class PaymentRecordExternalRepository:
     def __init__(self):
         self.table_name = "payment_records"
@@ -43,7 +44,7 @@ class PaymentRecordExternalRepository:
                 "proof_extra": attributes.get("proof_extra"),
                 "proof_extra_archive": attributes.get("proof_extra_archive"),
                 "proof_extra_date": attributes.get("proof_extra_date"),
-                "user_id": attributes.get("user_id ") ,
+                "user_id": attributes.get("user_id"),
                 "reason_rejection": attributes.get("reason_rejection"),
                 "process_date": attributes.get("process_date"),
                 "created_by": attributes.get("created_by"),
@@ -54,7 +55,7 @@ class PaymentRecordExternalRepository:
             
             return response
         except Exception as e:
-            raise e
+            raise RuntimeError(f"Failed to insert payment record: {str(e)}")
         
     def update(self, key, attributes):
         try:
@@ -91,7 +92,7 @@ class PaymentRecordExternalRepository:
                 "proof_extra": attributes.get("proof_extra"),
                 "proof_extra_archive": attributes.get("proof_extra_archive"),
                 "proof_extra_date": attributes.get("proof_extra_date"),
-                "user_id": attributes.get("user_id ") ,
+                "user_id": attributes.get("user_id"),
                 "reason_rejection": attributes.get("reason_rejection"),
                 "process_date": attributes.get("process_date"),
                 "created_by": attributes.get("created_by"),
@@ -102,5 +103,5 @@ class PaymentRecordExternalRepository:
             return response
         
         except Exception as e:
-            raise e
+            raise RuntimeError(f"Failed to update payment record: {str(e)}")
 

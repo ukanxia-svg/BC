@@ -1,5 +1,5 @@
+import logging
 from infrastructure.dynamo_service import DynamoService
-
 
 class InvoiceExternalRepository:
     def __init__(self):
@@ -18,7 +18,6 @@ class InvoiceExternalRepository:
                 "date_invoice": invoice.get("date_invoice"),
                 "month": invoice.get("month"),
                 "object_status_id": invoice.get("object_status_id"),
-                "invoice_status": invoice.get("invoice_status"),
                 "customer_short_name": invoice.get("customer_short_name"),
                 "name": invoice.get("name"),
                 "customer_name": invoice.get("customer_name"),
@@ -50,13 +49,15 @@ class InvoiceExternalRepository:
 
             return response
         except Exception as e:
-            raise e
-        
-    def update(self, invoice_id, attributes):
-        try:
-            key = { "invoice_id": invoice_id }
-            response = self.dynamo_service.update_item(self.table_name, key, attributes)
+            invoice_id = invoice.get("invoice_id", "unknown")
+            logging.error(f"Error inserting invoice {invoice_id}: {e}")
+            raise RuntimeError(f"Could not insert invoice {invoice_id}")
 
+    def update(self, invoice_id, attributes):
+        key = { "invoice_id": invoice_id }
+        try:
+            response = self.dynamo_service.update_item(self.table_name, key, attributes)
             return response
         except Exception as e:
-            raise e
+            logging.error(f"Error updating invoice {invoice_id}: {e}")
+            raise RuntimeError(f"Could not update invoice {invoice_id}")
