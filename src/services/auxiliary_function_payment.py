@@ -87,7 +87,7 @@ def _calculate_taxes(payment_info, tax_repository):
     tax_number = Decimal(tax.tax_number or 0)
 
     if tax_number == 0:
-        logger.warning(f"Tax number es 0 para cat_tax_id={payment_info.get('cat_tax_id')}, se asigna subtotal=total y tax=0")
+        logger.warning(f"Tax number is 0 for cat_tax_id={payment_info.get('cat_tax_id')}, assigning subtotal=total and tax=0")
         subtotal = Decimal(payment_info["total_amount"])
         tax_amount = Decimal(0)
     else:
