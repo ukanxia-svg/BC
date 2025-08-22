@@ -226,9 +226,12 @@ class PaymentTransferRepository:
     def _apply_subsidiary_filter(self, query, filters):
         nacional = SubsidiariesConstants.NACIONAL.value
         
-        if filters.name and int(filters.name):
-            return query.where(Subsidiaries.subsidiary_id != nacional)
-        else:
+        try:
+            if filters.name and int(filters.name):
+                return query.where(Subsidiaries.subsidiary_id != nacional)
+            else:
+                return query.where(Subsidiaries.subsidiary_id == nacional)
+        except (ValueError, TypeError):
             return query.where(Subsidiaries.subsidiary_id == nacional)
 
     def bank_deposit_query_filter(self, query, filters):
