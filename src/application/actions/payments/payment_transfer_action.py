@@ -300,7 +300,7 @@ def _process_payment_operation_number(payment):
 
 
 def _process_payment_exchange_type(payment):
-    if _has_payment_exchange_type(payment):
+    if _has_exchange_type(payment):
         payment["exchange_type"] = (
             payment["exchange_type"]
             if is_valid_int(payment["exchange_type"])
@@ -308,8 +308,6 @@ def _process_payment_exchange_type(payment):
         )
 
 
-def _has_payment_exchange_type(payment):
-    return "exchange_type" in payment and payment["exchange_type"]
 
 
 def _determine_local_status(payments_to_update):
