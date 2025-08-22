@@ -10,6 +10,8 @@ from domain.utils.constants import Features
 
 logger = logging.getLogger(__name__)
 
+SENDING_PAYMENT_SUPPLEMENT_MESSAGE = "REP: Sending payment supplement info to multipac"
+
 @register_action("billing-collect.get-payments-complement.list.in")
 def get_payments_complement(data, context):
     try:
@@ -158,7 +160,7 @@ def _validate_payment_supplement_data(data):
 
 def _handle_domain_events_for_direct_event(context, result, repository, payment_supplement_id):
     """Handle domain events when context event is direct payment supplement creation."""
-    logger.info("REP: Sending payment supplement info to multipac")
+    logger.info(SENDING_PAYMENT_SUPPLEMENT_MESSAGE)
     DOMAIN_EVENTS[context["event"]][0]["data"] = result
     repository.update_payment_supplement_to_pending(payment_supplement_id)
 
@@ -174,11 +176,11 @@ def _handle_domain_events_for_other_events(context, result, repository, payment_
     index_of_event = _find_payment_supplement_event_index(context)
     
     if index_of_event >= 0:
-        logger.info("REP: Sending payment supplement info to multipac")
+        logger.info(SENDING_PAYMENT_SUPPLEMENT_MESSAGE)
         DOMAIN_EVENTS[context["event"]][index_of_event]["data"] = result
         repository.update_payment_supplement_to_pending(payment_supplement_id)
     else:
-        logger.info("REP: Sending payment supplement info to multipac")
+        logger.info(SENDING_PAYMENT_SUPPLEMENT_MESSAGE)
         DOMAIN_EVENTS[context["event"]].append(
             {"event": "billing-collect.create-payment-supplement.created.out", "data": result}
         )
