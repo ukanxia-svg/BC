@@ -31,7 +31,7 @@ class InvoiceAggregate:
     invoice_cuenta_terceros: list[InvoiceCuentaTerceros] = field(default_factory=list)
     general_public: Optional[GeneralPublic] = None
     xml: Optional[XmlEntity] = None
-    data: dict = None
+    data: Optional[dict] = None
     
     def calculate_invoice_total(self):
         total = sum(Decimal(d.total or "0.00") for d in self.details)
