@@ -1189,7 +1189,39 @@ def batch_details(context, row, new_row, error):
             new_row = dict(new_row)
             new_row["invoice_details"].append(new_detail)
             invoices_batch_detail = InvoicesBatchDetail(**detail)
-            with SessionManager() as session_manager:
+    with SessionManager() as session_manager:
+        for detail in row.get("batchinvoicedetaildata", []):
+            if detail:
+                new_detail = {}
+                msjErrorDetail = ""
+                detail, new_detail = get_clave_unidad(context, detail, new_detail)
+                detail, new_detail = get_producto_servicio(context, detail, new_detail)
+                new_detail = detailsData(detail, new_detail)
+                detail, new_detail, error= predial_and_description(detail, new_detail, error)
+                new_detail["objeto_impuesto"] = new_row["objeto_impuesto"]
+                try:
+                    (
+                        detail, tasa, monto_retenido, new_detail,
+                        error, msjErrorDetail, subtotal, total_discount,
+                    ) = calculate_tax(
+                        context, row, detail, new_detail, tasa, primerConcepto,
+                        iva_tax_number, subtotal, total_discount, monto_retenido, error, msjErrorDetail
+                    )
+                except ValueError as e:
+                    logger.error(f"Error al desempaquetar calculate_tax: {e}")
+                    error = f"{error} Error en cálculo de impuestos, "
+
+                new_detail, msjValidate = validateDetail(new_detail)
+                msjErrorDetail = f"{msjErrorDetail}{msjValidate}"
+                error = f"{error}{msjValidate}"
+                if msjErrorDetail == "":
+                    detail["process_type"] = 2
+                else:
+                    detail["process_type"] = 3
+                primerConcepto = False
+                new_row = dict(new_row)
+                new_row["invoice_details"].append(new_detail)
+                invoices_batch_detail = InvoicesBatchDetail(**detail)
                 session_manager.session.merge(invoices_batch_detail)
     new_row["subTotal"] = str(truncate(subtotal, 6))
     ivaAmount = subtotal * iva_tax_number
