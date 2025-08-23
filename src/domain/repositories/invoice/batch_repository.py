@@ -1144,11 +1144,13 @@ class InvoiceBatchRepository:
 
     def _is_valid_ieps_tasa(self, detail, tasa, row):
         """Extrae condición booleana compleja en función con nombre descriptivo"""
-        return (
-            Decimal(detail.get("ieps_tax_number", 0.0)) == 
-            Decimal(row.get("ieps_tax_number", detail.get("ieps_tax_number", 0.0)))
-            and Decimal(tasa.get("value", 0.0)) == Decimal(detail.get("ieps_tax_number", 0.0))
-        ) or bool(detail.get("withheld_iva_tax_number"))
+        ieps_tax_detail = Decimal(detail.get("ieps_tax_number", 0.0))
+        ieps_tax_row = Decimal(row.get("ieps_tax_number", detail.get("ieps_tax_number", 0.0)))
+        tasa_value = Decimal(tasa.get("value", 0.0))
+        has_withheld_iva_tax = bool(detail.get("withheld_iva_tax_number"))
+        ieps_tax_matches = (ieps_tax_detail == ieps_tax_row)
+        tasa_value_matches = (tasa_value == ieps_tax_detail)
+        return (ieps_tax_matches and tasa_value_matches) or has_withheld_iva_tax
 
     def other_validations(self, row, new_row, error):
         msjError = ''
