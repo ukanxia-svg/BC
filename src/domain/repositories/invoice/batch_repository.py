@@ -1261,11 +1261,15 @@ class InvoiceBatchRepository:
     def getRetained(row, new_row):
         error = ""
         retained = new_row.get("amount_retained")
-        if retained.isdigit() and 0 < int(retained) <= 100:
-            new_row.setdefault("import_retained", {})
-            new_row["import_retained"]["amount_retained"] = retained
-            new_row["import_retained"]["type_retained"] = "PORCENTAJE"
-        else:
+        try:
+            retained_decimal = Decimal(str(retained))
+            if retained_decimal > 0 and retained_decimal <= 100:
+                new_row.setdefault("import_retained", {})
+                new_row["import_retained"]["amount_retained"] = str(retained_decimal)
+                new_row["import_retained"]["type_retained"] = "PORCENTAJE"
+            else:
+                error = "TASA_RETENCION no es valido, "
+        except (InvalidOperation, TypeError, ValueError):
             error = "TASA_RETENCION no es valido, "
 
         return row, new_row, error
