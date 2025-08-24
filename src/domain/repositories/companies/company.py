@@ -6,7 +6,7 @@ from domain.entities.catalogs.cat_regimenfiscal_sat import CatRegimenfiscalSat
 from domain.entities.companies.products import Products
 from domain.repositories.base_repository import BaseRepository
 from domain.entities.filter import FilterCompanySeries
-from sqlmodel import select, or_, func, and_
+from sqlmodel import bindparam, select, or_, func, and_
 from typing import List, Optional
 from domain.entities.catalogs.business_areas import BusinessAreas
 from domain.utils.status_enums import Generico, DocumentTypes
@@ -22,38 +22,61 @@ class CompanyRepository(BaseRepository):
         self.metadata = MetaData()
         self.session_manager = session
 
-    def list_companies_with_series_filters(self, company_data: Optional[str] = None, cat_document_type_id=None, is_electronic=None, object_status_id=None, company_id=None):
-        query = (
-            select(
-                Company,
-                CatRegimenfiscalSat,
-                CatSeries
+    def list_companies_with_series_filters(
+        self,
+        company_data: Optional[str] = None,
+        cat_document_type_id=None,
+        is_electronic=None,
+        object_status_id=None,
+        company_id=None,
+    ):
+        series_join_conds = [CatSeries.company_id == Company.company_id]
+        if cat_document_type_id is not None:
+            series_join_conds.append(CatSeries.cat_document_type_id == cat_document_type_id)
+        if is_electronic is not None:
+            is_elec_bool = (
+                is_electronic if isinstance(is_electronic, bool)
+                else str(is_electronic).strip().lower() == "true"
             )
+            series_join_conds.append(CatSeries.is_electronic == is_elec_bool)
+        if object_status_id is not None:
+            series_join_conds.append(CatSeries.object_status_id == object_status_id)
+
+        stmt = (
+            select(Company, CatRegimenfiscalSat, CatSeries)
             .join(CatRegimenfiscalSat, isouter=True)
-            .join(
-                CatSeries,
-                and_(
-                    CatSeries.company_id == Company.company_id,
-                    CatSeries.cat_document_type_id == cat_document_type_id,
-                    CatSeries.is_electronic == (is_electronic.lower() == "true") if is_electronic is not None else True,
-                    CatSeries.object_status_id == object_status_id if object_status_id else True
-                ),
-                isouter=True
-            )
+            .join(CatSeries, and_(*series_join_conds), isouter=True)
         )
-        if company_id:
-            query = query.where(Company.company_id == company_id)
+
+        where_clauses = []
+        params = {}
+
+        if company_id is not None:
+            where_clauses.append(Company.company_id == company_id)
 
         if company_data:
-            query = query.where(Company.name.ilike(f"%{company_data}%"))
+            params["company_data"] = f"%{company_data.strip()}%"
+            where_clauses.append(Company.name.ilike(bindparam("company_data")))
 
-        results = self.session_manager.session.exec(query).all()
+        if where_clauses:
+            stmt = stmt.where(and_(*where_clauses))
 
-        formatted_companies = {}
+        results = (
+            self.session_manager.session.exec(stmt, params) if params
+            else self.session_manager.session.exec(stmt)
+        ).all()
+
+        def rget(obj, attr):
+            return getattr(obj, attr) if obj is not None else None
+
+        formatted_companies: dict[str, dict] = {}
+
         for company, regimen, series in results:
-            if company.company_id not in formatted_companies:
-                formatted_company = {
-                    "company_id": str(company.company_id),
+            comp_id = str(company.company_id)
+            comp = formatted_companies.setdefault(
+                comp_id,
+                {
+                    "company_id": comp_id,
                     "name": company.name,
                     "short_name": company.short_name,
                     "long_name": company.long_name,
@@ -63,26 +86,28 @@ class CompanyRepository(BaseRepository):
                     "issuing_company_id": company.issuing_company_id,
                     "ri": company.ri,
                     "regimen_fiscal_id": str(company.regimen_fiscal_id),
-                    "regimenfiscal_sat": regimen.regimenfiscal_sat if regimen else None,
-                    "regimenfiscal_short_name": regimen.short_name if regimen else None,
-                    "regimenfiscal_name": regimen.name if regimen else None,
-                    "regimenfiscal_long_name": regimen.long_name if regimen else None,
-                    "regimen_object_status_id": str(regimen.object_status_id) if regimen else None,
-                    "series": []
-                }
-                formatted_companies[company.company_id] = formatted_company
+                    "regimenfiscal_sat": rget(regimen, "regimenfiscal_sat"),
+                    "regimenfiscal_short_name": rget(regimen, "short_name"),
+                    "regimenfiscal_name": rget(regimen, "name"),
+                    "regimenfiscal_long_name": rget(regimen, "long_name"),
+                    "regimen_object_status_id": (
+                        str(rget(regimen, "object_status_id")) if regimen else None
+                    ),
+                    "series": [],
+                },
+            )
 
             if series:
-                formatted_company["series"].append({
-                    "cat_serie_id": str(series.cat_serie_id),
-                    "name": series.name,
-                    "short_name": series.short_name,
-                    "long_name": series.long_name,
-                    "is_electronic": series.is_electronic,
-                    "status": str(series.object_status_id)
-                })
-            
-            formatted_companies[company.company_id] = formatted_company
+                comp["series"].append(
+                    {
+                        "cat_serie_id": str(series.cat_serie_id),
+                        "name": series.name,
+                        "short_name": series.short_name,
+                        "long_name": series.long_name,
+                        "is_electronic": bool(series.is_electronic),
+                        "status": str(series.object_status_id),
+                    }
+                )
 
         return list(formatted_companies.values())
 

@@ -288,6 +288,7 @@ REGIMENES_PERSONA_FISICA = {
 }
 
 APPLICATION_PAYMENT_OUT = "billing-collect.relationship-payment-invoice.created.out"
+EVENT_INVOICE_BATCH = "billing-collect.invoices-batch.create.in"
 
 class Events(Enum):
     """Event IN"""

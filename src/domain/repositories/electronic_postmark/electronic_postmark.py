@@ -31,6 +31,7 @@ from domain.entities.customers.shared_customers import SharedCustomers
 from domain.utils.constants import Subsidiaries
 from domain.repositories.payment_supplement.payment_supplement import PaymentComplementRepository
 from domain.entities.invoice.invoice_request import InvoiceRequest
+from domain.entities.payments.payment_supplement_fixed_data import PaymentSupplementFixedData
 
 logger = logging.getLogger(__name__)
 class ElectronicPostmarkRepository:
@@ -130,9 +131,7 @@ class ElectronicPostmarkRepository:
                     status_container["object_status_id"] = credit_note_repository.get_credit_note_status(result_dict["cfdi_id"])
             case DocumentTypes.COMPLEMENTO_DE_PAGO.value:
                 payment_complement_repository = PaymentComplementRepository(self.session_manager)
-                result = payment_complement_repository.update_payment_supplement_by_postmark(data.as_dict(), folio)
-                if result["error"]:
-                    raise Exception(f"REP: {result['error']}")
+                payment_complement_repository.update_payment_supplement_by_postmark(data.as_dict(), folio)
             case default:
                 logger.error(f"Unsupported document type: {default}")
 
@@ -172,6 +171,15 @@ class ElectronicPostmarkRepository:
                                 query = query_builder.build()
                                 credit_note_formatted_folio = self.session_manager.session.execute(query).mappings().one()
                                 return credit_note_formatted_folio, error
+
+                            case DocumentTypes.COMPLEMENTO_DE_PAGO.value:
+                                table = PaymentSupplementFixedData
+                                query_builder = QueryBuilder(table)
+                                query_builder.add_select_columns(PaymentSupplementFixedData.formatted_folio, PaymentSupplementFixedData)
+                                query_builder.add_condition_if_present(PaymentSupplementFixedData.payment_supplement_id, cfdi_id)
+                                query = query_builder.build()
+                                payment_supplement_formatted_folio = self.session_manager.session.execute(query).mappings().one()
+                                return payment_supplement_formatted_folio, error
         except Exception as e:
             logger.error(f"Failed to get the postmarked document track: {str(e)}") 
                 

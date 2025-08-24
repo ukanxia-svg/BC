@@ -59,6 +59,11 @@ from domain.entities.customers.customers import CustomerAccounts
 from domain.entities.catalogs.cat_zips import CatZips
 import re
 
+class PaymentSupplementError(Exception):
+    def __init__(self, error):
+        super().__init__(str(error))
+        self.error = error
+
 def precise_round(value, *args, **kwargs):
     if value is None:
         raise ValueError("Value is None at precise_round")
@@ -248,6 +253,7 @@ class PaymentComplementRepository:
                     Customers.long_name.label("customer"),
                     Customers.short_name.label("customer_short_name"),
                     Customers.customer_id,
+                    Customers.rfc.label("customer_rfc"),
                     CatStatus.name.label("status"),
                     Subsidiaries.name.label("subsidiary_name"),
                     Subsidiaries.subsidiary_id,
@@ -259,6 +265,7 @@ class PaymentComplementRepository:
                     ElectronicPostmarkInvoice.uuid_postmark.label("bill_uuid_sat"),
                     InvoiceFixData.formatted_folio.label("bill_if_folio"),
                     RelatedPaymentSupplementFixedData.formatted_folio.label("related_payment_supplement_formated_folio"),
+                    Payment.reference_bankfeed.label("sap_reference")
                 ).join(
                     Subsidiaries, Subsidiaries.subsidiary_id == PaymentSupplement.subsidiary_id, isouter=True
                 ).join(
@@ -287,6 +294,8 @@ class PaymentComplementRepository:
                     RelatedPaymentSupplement, RelatedPaymentSupplement.payment_supplement_id == CfdisRelationship.document_id, isouter=True
                 ).join(
                     RelatedPaymentSupplementFixedData, RelatedPaymentSupplementFixedData.payment_supplement_id == RelatedPaymentSupplement.payment_supplement_id, isouter=True
+                ).join(
+                    Payment, Payment.payment_id == PaymentSupplement.payment_id, isouter=True
                 ).distinct(
                     PaymentSupplement.payment_supplement_id
                 ).order_by(
@@ -1669,10 +1678,10 @@ class PaymentComplementRepository:
             logger.info("REP: Updating Payment Supplement by Postmark")
             payment_supplement_id = data.get("cfdi_id", None)
             if payment_supplement_id is None:
-                return {"error": "CFDI ID not found in data"}
+                raise PaymentSupplementError("CFDI ID not found in data")
             folio = data.get("tracking_folio", None)
             if folio is None:
-                return {"error": "Folio not found in data"}
+                raise PaymentSupplementError("Folio not found in data")
             error_postmark = data.get("error", None)
 
             foundPaymentSupplementInstances = self.session_manager.session.query(
@@ -1682,20 +1691,20 @@ class PaymentComplementRepository:
                 PaymentSupplementFixedData, PaymentSupplementFixedData.payment_supplement_id == PaymentSupplement.payment_supplement_id, isouter=True
             ).filter(PaymentSupplement.payment_supplement_id == payment_supplement_id).one_or_none()
             if foundPaymentSupplementInstances is None:
-                return {"error": f"Payment Supplement instances not found with payment supplement id {payment_supplement_id}"}
+                raise PaymentSupplementError(f"Payment Supplement instances not found with payment supplement id {payment_supplement_id}")
 
             foundElectronicPostmark = self.session_manager.session.query(
                 ElectronicPostmark
             ).filter(ElectronicPostmark.cfdi_id == payment_supplement_id).one_or_none()
             if foundElectronicPostmark is None:
-                return {"error": f"Electronic Postmark with cfdi_id {payment_supplement_id} not found"}
+                raise PaymentSupplementError(f"Electronic Postmark with cfdi_id {payment_supplement_id} not found")
 
             [foundPaymentSupplement, foundPaymentSupplementFixedData] = foundPaymentSupplementInstances
 
             if foundPaymentSupplement is None:
-                return {"error": f"Payment Supplement with id {payment_supplement_id} not found"}
+                raise PaymentSupplementError(f"Payment Supplement with id {payment_supplement_id} not found")
             if foundPaymentSupplementFixedData is None:
-                return {"error": f"Payment Supplement Fixed Data with payment supplement id {payment_supplement_id} not found"}
+                raise PaymentSupplementError(f"Payment Supplement Fixed Data with payment supplement id {payment_supplement_id} not found")
 
             if not error_postmark:
                 foundPaymentSupplement.folio = formatted_folio
@@ -1724,8 +1733,6 @@ class PaymentComplementRepository:
             self.session_manager.session.add(foundPaymentSupplementFixedData)
             self.session_manager.session.add(foundElectronicPostmark)
             self.session_manager.session.commit()
-
-            return 1
         except Exception as e:
             self.logger.error(f"\nError at update_payment_supplement_by_postmark: {str(e)}\n")
             return {"error": str(e)}

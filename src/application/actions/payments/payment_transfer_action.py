@@ -115,80 +115,113 @@ def debug_bank_deposit(data, context):
         logger.error(f"\nError at debug_payment: {str(e)}, data: {data}\n")
         return {"error": str(e)}
 
-def validate_numbers(payments):
-    for payment in payments:
-        if "total_amount" in payment and payment["total_amount"]:
-            try:
-                payment["total_amount"] = Decimal(payment["total_amount"])
-            except Exception:
-                return {
-                    "error": (
-                        "Invalid total_amount value: ", 
-                        {payment['total_amount']}
-                    )
-                }
-        if "operation_number" in payment:
-            payment["operation_number"] = (
-                int(payment["operation_number"])
-                if is_valid_int(payment["operation_number"])
-                else 0
-            )
-        if "exchange_type" in payment and payment["exchange_type"]:
-            payment["exchange_type"] = (
-                Decimal(payment["exchange_type"])
-                if is_valid_int(payment["exchange_type"])
-                else 0
-            )
-
-    return payments
 
 @register_action("billing-collect.edit-payment.update.in")
 def edit_payment(data, context):
     try:
-        edit_payment = data.get("modified_payment", [])
-        edit_transfer = data.get("edit_payment_body", [])
-        if not edit_payment and not edit_transfer:
+        payments = data.get("edit_payment_body", [])
+        if not payments:
             return {"error": "payments not provided"}
         
-        if edit_payment:
-            function = "edit_transfer_origin"
-            payments = validate_numbers(edit_payment)
-        elif edit_transfer:
-            function = "edit_transfer"
-            payments = validate_numbers(edit_transfer)
+        validation_error = _validate_and_process_payments(payments)
+        if validation_error:
+            return validation_error
         
-        results = execute_action(
-            "edit_payment", function, payments, context
-            )
-
-        new_payment, result, event = results.value
-
-        if new_payment:
-            response = build_payment_data(context, new_payment)
-            if isinstance(response, Err):
-                return response
-            result = response.value
-
-        if isinstance(results, Ok):
-            logger.info(
-                " Edit Bank Deposit data OUT: %s",
-                json.dumps(result, indent=4, default=str),
-            )
-            DOMAIN_EVENTS[context["event"]][0]["event"] = event
-            DOMAIN_EVENTS[context["event"]][0]["data"] = deep_type_to_string(
-                result
-            )
-        else:
-            return Err(
-                f"Problema con datos del pago: {result.get('error', '')}"
-            )
-
-        return Ok(
-            "Bank deposit editado correctamente - " + datetime.now().isoformat()
-        )
+        results = execute_action("edit_payment", "edit_payment", payments, context)
+        result, new_payment = results.value
+        
+        response_error = _handle_new_payment_data(context, new_payment)
+        if response_error:
+            return response_error
+        
+        _log_successful_edit_result(results, result, context)
+        
+        return Ok("Bank deposit editado correctamente - " + datetime.now().isoformat())
+        
     except Exception as e:
         logger.error(f"\nError at edit_payment: {str(e)}, data: {data}\n")
         return {"error": str(e)}
+
+
+def _validate_and_process_payments(payments):
+    for payment in payments:
+        error = _process_single_payment(payment)
+        if error:
+            return error
+    return None
+
+
+def _process_single_payment(payment):
+    total_amount_error = _process_total_amount(payment)
+    if total_amount_error:
+        return total_amount_error
+    
+    _process_operation_number(payment)
+    _process_exchange_type(payment)
+    
+    return None
+
+
+def _process_total_amount(payment):
+    if not _has_payment_total_amount(payment):
+        return None
+        
+    try:
+        payment["total_amount"] = Decimal(payment["total_amount"])
+        return None
+    except Exception:
+        return {
+            "error": (
+                "Invalid total_amount value: ", 
+                {payment['total_amount']}
+            )
+        }
+
+
+def _has_payment_total_amount(payment):
+    return "total_amount" in payment and payment["total_amount"]
+
+
+
+def _process_operation_number(payment):
+    if "operation_number" in payment:
+        payment["operation_number"] = (
+            int(payment["operation_number"])
+            if is_valid_int(payment["operation_number"])
+            else 0
+        )
+
+
+def _process_exchange_type(payment):
+    if _has_exchange_type(payment):
+        payment["exchange_type"] = (
+            Decimal(payment["exchange_type"])
+            if is_valid_int(payment["exchange_type"])
+            else 0
+        )
+
+
+def _has_exchange_type(payment):
+    return "exchange_type" in payment and payment["exchange_type"]
+
+
+def _handle_new_payment_data(context, new_payment):
+    if new_payment:
+        response = build_payment_data(context, new_payment)
+        if isinstance(response, Err):
+            return response
+    else:
+        DOMAIN_EVENTS[context["event"]][0]["data"] = None
+    return None
+
+
+def _log_successful_edit_result(results, result, context):
+    if isinstance(results, Ok):
+        logger.info(
+            " Edit Bank Deposit data OUT: %s",
+            json.dumps(result, indent=4, default=str),
+        )
+        DOMAIN_EVENTS[context["event"]][1]["data"] = deep_type_to_string(result)
 
 @register_action("billing-collect.bank-deposit.update.in")
 def payment_transfer(data, context):
@@ -196,78 +229,145 @@ def payment_transfer(data, context):
         payments_to_update = data.get("modified_payment", [])
         if not payments_to_update:
             return {"error": "payments_to_update not provided"}
-        isLocal = 0
-        for payment in payments_to_update:
-            if "total_amount" in payment and payment["total_amount"]:
-                try:
-                    payment["total_amount"] = payment["total_amount"]
-                except Exception:
-                    return {
-                        "error": (
-                            "Invalid total_amount value: ",
-                            {payment['total_amount']}
-                        )
-                    }
-            if "operation_number" in payment:
-                payment["operation_number"] = (
-                    payment["operation_number"]
-                    if is_valid_int(payment["operation_number"])
-                    else "0"
-                )
-            if "exchange_type" in payment and payment["exchange_type"]:
-                payment["exchange_type"] = (
-                    payment["exchange_type"]
-                    if is_valid_int(payment["exchange_type"])
-                    else "0"
-                )
-
-            isLocal = (
-                1 if payment.get("sucursal_destino", None)
-                != Subsidiaries.NACIONAL.value
-                else 0
-            )
-
+        
+        validation_error = _validate_and_process_payment_updates(payments_to_update)
+        if validation_error:
+            return validation_error
+        
+        isLocal = _determine_local_status(payments_to_update)
+        
         payments = execute_action(
             "payment_transfer", "payment_transfer", payments_to_update, context
         )
-
-        dataPayment = payments.value
-
-        result = ""
-        if isinstance(payments, Ok) and not (
-            isinstance(dataPayment, dict) and 
-            bool(dataPayment.get("error", ""))
-        ):
-            result = build_payment_data(context, dataPayment)
-            if isinstance(result, Ok):
-                if isLocal:
-                    DOMAIN_EVENTS[context["event"]][0]["data"] = None
-                    DOMAIN_EVENTS[context["event"]][1]["data"] = result.value
-                else:
-                    DOMAIN_EVENTS[context["event"]][0]["data"] = (
-                        deep_type_to_string( result.value )
-                    )
-                    DOMAIN_EVENTS[context["event"]][1]["data"] = None
-
-                logger.info(
-                    "New transfer data OUT: %s",
-                    json.dumps(dataPayment, indent=4, default=str)
-                )
-        else:
-            logger.error(
-                "\nError at create Bank_deposit: ",
-                {payments.value.get('error', '')}
-            )
-            return Err(
-                f"Problema con datos del pago: {payments.value.get('error', '')}"
-            )
-
+        
+        processing_error = _process_payment_results(context, payments, isLocal)
+        if processing_error:
+            return processing_error
+        
         return Ok("Pagos creados correctamente")
+        
     except Exception as e:
         logger.error(
             f"\nError at update_payments action: {str(e)}, data: {data}\n"
         )
         return {"error": str(e)}
+
+def _validate_and_process_payment_updates(payments_to_update):
+    for payment in payments_to_update:
+        error = _process_single_payment_update(payment)
+        if error:
+            return error
+    return None
+
+
+def _process_single_payment_update(payment):
+    total_amount_error = _process_payment_total_amount(payment)
+    if total_amount_error:
+        return total_amount_error
+    
+    _process_payment_operation_number(payment)
+    _process_payment_exchange_type(payment)
+    
+    return None
+
+
+def _process_payment_total_amount(payment):
+    if not _has_payment_total_amount(payment):
+        return None
+        
+    try:
+        payment["total_amount"] = payment["total_amount"]
+        return None
+    except Exception:
+        return {
+            "error": (
+                "Invalid total_amount value: ",
+                {payment['total_amount']}
+            )
+        }
+
+def _process_payment_operation_number(payment):
+    if "operation_number" in payment:
+        payment["operation_number"] = (
+            payment["operation_number"]
+            if is_valid_int(payment["operation_number"])
+            else "0"
+        )
+
+
+def _process_payment_exchange_type(payment):
+    if _has_exchange_type(payment):
+        payment["exchange_type"] = (
+            payment["exchange_type"]
+            if is_valid_int(payment["exchange_type"])
+            else "0"
+        )
+
+
+
+
+def _determine_local_status(payments_to_update):
+    for payment in payments_to_update:
+        if _is_local_payment(payment):
+            return 1
+    return 0
+
+
+def _is_local_payment(payment):
+    return (payment.get("sucursal_destino", None) != 
+            Subsidiaries.NACIONAL.value)
+
+
+def _process_payment_results(context, payments, isLocal):
+    if not _is_successful_payment_result(payments):
+        return _handle_payment_error(payments)
+    
+    dataPayment = payments.value
+    result = build_payment_data(context, dataPayment)
+    
+    if isinstance(result, Ok):
+        _handle_successful_payment_events(context, result, isLocal)
+        _log_payment_transfer_success(dataPayment)
+    
+    return None
+
+
+def _is_successful_payment_result(payments):
+    if not isinstance(payments, Ok):
+        return False
+    
+    dataPayment = payments.value
+    return not (isinstance(dataPayment, dict) and 
+                bool(dataPayment.get("error", "")))
+
+
+def _handle_payment_error(payments):
+    logger.error(
+        "\nError at create Bank_deposit: ",
+        {payments.value.get('error', '')}
+    )
+    return Err(
+        f"Problema con datos del pago: {payments.value.get('error', '')}"
+    )
+
+
+def _handle_successful_payment_events(context, result, isLocal):
+    if isLocal:
+        DOMAIN_EVENTS[context["event"]][0]["data"] = None
+        DOMAIN_EVENTS[context["event"]][1]["data"] = result.value
+    else:
+        DOMAIN_EVENTS[context["event"]][0]["data"] = (
+            deep_type_to_string(result.value)
+        )
+        DOMAIN_EVENTS[context["event"]][1]["data"] = None
+
+
+def _log_payment_transfer_success(dataPayment):
+    logger.info(
+        "New transfer data OUT: %s",
+        json.dumps(dataPayment, indent=4, default=str)
+    )
+
 
 def build_payment_data(context, bank_deposit):
     payments = []

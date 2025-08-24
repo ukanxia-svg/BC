@@ -24,7 +24,7 @@ def map_to_body_xml(aggregate: InvoiceAggregate) -> List[Body]:
             )
             trasladado_body.append(traslado_ieps_body)
 
-        traslado_IVA_body = Traslado(
+        traslado_iva_body = Traslado(
             tasa_cuota="" if is_exento else str(aggregate.data.get("tax_number")),
             base=str(Decimal(detail.taxable_base) + Decimal(detail.ieps_amount)),
             importe="" if is_exento else str(detail.iva_amount),
@@ -32,7 +32,7 @@ def map_to_body_xml(aggregate: InvoiceAggregate) -> List[Body]:
             impuesto="002",
             codigo_multiple="TrasladoConcepto",
         )
-        trasladado_body.append(traslado_IVA_body)
+        trasladado_body.append(traslado_iva_body)
 
         body = Body(
             objeto_impuesto=str(detail.objeto_impuesto),

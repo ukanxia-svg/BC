@@ -2,10 +2,10 @@
 import logging
 import random
 import uuid
-from datetime import datetime, time, timedelta, timezone
+from datetime import date, datetime, time, timedelta, timezone
 from decimal import Decimal, ROUND_DOWN, ROUND_HALF_UP
 from math import ceil
-from typing import List
+from typing import Any, Dict, List, Optional
 from venv import logger
 
 import pendulum
@@ -71,6 +71,8 @@ from domain.utils.response_message import ErrorMessage
 from domain.utils.responses import PaginationTest
 from domain.utils.status_enums import Facturas, Generico, Pagos, PagosCopan
 from collections import defaultdict
+
+from services.payment_helpers import _apply_updates, _coerce_to_date, _normalize_account, _normalize_ref, _to_decimal_or_none
 
 class CatStatusNotFoundError(Exception):
     def __init__(self, status_name):
@@ -1981,176 +1983,39 @@ class IdentifiedPaymentsRepository:
 
         return matched
 
-    def create_relationship_payment_with_customer(self, identified_payments_list):
-        if not identified_payments_list:
-            return
+    def exist_payment_in_identified_payments(self, session, payment) -> List["IdentifiedPayments"]:
 
-        payment_ids = [
-            p.get("payment_id") for p in identified_payments_list if p.get("payment_id")
-        ]
-        if not payment_ids:
-            return
+        amount: Optional[Decimal] = _to_decimal_or_none(getattr(payment, "total_amount", None))
+        pay_date: Optional[date] = _coerce_to_date(getattr(payment, "payment_date", None))
 
-        with self.session.no_autoflush:
-            payments_query = select(Payment).where(Payment.payment_id.in_(payment_ids))
-            sap_payments = self.session.execute(payments_query).scalars().all()
-            sap_payments_map = {str(p.payment_id): p for p in sap_payments}
+        if pay_date is None:
+            logger.error("Formato de fecha inválido: %r", getattr(payment, "payment_date", None))
+            return []
 
-            if not sap_payments_map:
-                return
+        ref_clean: str = _normalize_ref(getattr(payment, "description", None))
+        acct_clean: str = _normalize_account(getattr(payment, "bank_account", None))
 
-            customer_names = {
-                p["customer_short_name"] for p in identified_payments_list
-            }
-            customers_query = select(Customers.customer_id, Customers.short_name).where(
-                Customers.short_name.in_(customer_names)
-            )
-            customer_rows = self.session.execute(customers_query).all()
-            customers_map = {
-                short_name: customer_id for customer_id, short_name in customer_rows
-            }
+        query = select(IdentifiedPayments).where(IdentifiedPayments.payment_id.is_(None))
 
-            tax_percentages = {
-                float(p["tax_percentage"])
-                for p in identified_payments_list
-                if p.get("tax_percentage")
-            }
+        if amount is not None:
+            query = query.where(IdentifiedPayments.payment_amount == amount)
 
-            taxes_query = select(CatTaxes.cat_tax_id, CatTaxes.tax_percentage).where(
-                CatTaxes.tax_percentage.in_(tax_percentages)
-            )
-            tax_rows = self.session.execute(taxes_query).all()
-            taxes_map = {
-                float(tax_percentage): cat_tax_id
-                for cat_tax_id, tax_percentage in tax_rows
-            }
+        query = query.where(func.date(IdentifiedPayments.payment_date) == pay_date)
 
-            formapago_short_names = {
-                p["cat_formapago_sat"]
-                for p in identified_payments_list
-                if p.get("cat_formapago_sat")
-            }
-            concept_payment_descriptions = {
-                p["cat_concept_payment"]
-                for p in identified_payments_list
-                if p.get("cat_concept_payment")
-            }
+        candidates = session.execute(query).scalars().all()
 
-            formapago_query = select(
-                CatFormaPagoSat.short_name, CatFormaPagoSat.cat_formapago_sat_id
-            ).where(CatFormaPagoSat.short_name.in_(formapago_short_names))
-            formapago_rows = self.session.execute(formapago_query).all()
-            formapago_map = {
-                short_name: cat_formapago_sat_id
-                for short_name, cat_formapago_sat_id in formapago_rows
-            }
+        if not ref_clean or not acct_clean:
+            return []
 
-            concept_payment_query = select(
-                ConceptPayment.short_name, ConceptPayment.cat_concept_payment_id
-            ).where(ConceptPayment.short_name.in_(concept_payment_descriptions))
-            concept_payment_rows = self.session.execute(concept_payment_query).all()
-            concept_payment_map = {
-                description: cat_concept_payment_id
-                for description, cat_concept_payment_id in concept_payment_rows
-            }
+        def _matches(row: "IdentifiedPayments") -> bool:
+            same_account = acct_clean == _normalize_account(getattr(row, "bank_account", None))
+            if not same_account:
+                return False
 
-            for identified_payment in identified_payments_list:
-                payment_id = identified_payment.get("payment_id")
-                customer_short_name = identified_payment.get(
-                    "customer_short_name", ""
-                ).strip()
-                tax_percentage_str = identified_payment.get(
-                    "tax_percentage", "0"
-                ).strip()
-                amount_str = (
-                    identified_payment.get("payment_amount", "0")
-                    .replace(",", "")
-                    .strip()
-                )
+            row_ref = _normalize_ref(getattr(row, "reference", None))
+            return bool(row_ref) and (ref_clean == row_ref or ref_clean in row_ref)
 
-                try:
-                    payment_amount = float(amount_str)
-                    tax_percentage = float(tax_percentage_str)
-                except ValueError:
-                    continue
-
-                customer_id = customers_map.get(customer_short_name)
-                cat_tax_id = taxes_map.get(tax_percentage)
-                payment = sap_payments_map.get(payment_id)
-
-                if customer_id and payment:
-                    tax_amount = round(payment_amount * (tax_percentage / 100), 2)
-                    subtotal_amount = round(payment_amount - tax_amount, 2)
-
-                    payment.customer_id = customer_id
-                    payment.tax_amount = tax_amount
-                    payment.subtotal_amount = subtotal_amount
-                    payment.balance = payment_amount
-
-                    payment.updated_by = identified_payment.get("updated_by")
-                    payment.updated_at = datetime.now()
-
-                    if cat_tax_id:
-                        payment.cat_tax_id = cat_tax_id
-
-                    cat_formapago_sat = identified_payment.get("cat_formapago_sat")
-                    if cat_formapago_sat:
-                        payment.cat_formapago_sat_id = formapago_map.get(
-                            cat_formapago_sat
-                        )
-
-                    cat_concept_payment = identified_payment.get("cat_concept_payment")
-                    if cat_concept_payment:
-                        payment.cat_concept_payment_id = concept_payment_map.get(
-                            cat_concept_payment
-                        )
-                    self.session.add(payment)
-
-    def exist_payment_in_identified_payments(self, session, payment):
-        payment_amount = (
-            str(Decimal(payment.total_amount)) if payment.total_amount else ""
-        )
-
-        if isinstance(payment.payment_date, str):
-            try:
-                payment_date = datetime.strptime(
-                    payment.payment_date, "%Y-%m-%d %H:%M:%S"
-                ).date()
-            except ValueError:
-                try:
-                    payment_date = datetime.strptime(
-                        payment.payment_date, "%Y-%m-%d"
-                    ).date()
-                except ValueError:
-                    logger.error(f"Formato de fecha inválido: {payment.payment_date}")
-                    return []
-        elif isinstance(payment.payment_date, datetime):
-            payment_date = payment.payment_date.date()
-        else:
-            payment_date = payment.payment_date
-
-        ref_clean   = "".join((payment.description or "").strip().split()).upper()
-        account_clean = (payment.bank_account or "").strip().lstrip("0")
-
-        base_query = select(IdentifiedPayments).where(
-            IdentifiedPayments.payment_amount == payment_amount,
-            func.date(IdentifiedPayments.payment_date) == payment_date,
-            IdentifiedPayments.payment_id.is_(None) 
-        )
-        candidates = session.execute(base_query).scalars().all()
-
-        matched = [
-            row for row in candidates
-            if (
-                (account_clean == (row.bank_account or "").strip().lstrip("0")) and
-                (
-                    ref_clean == "".join((row.reference or "").strip().split()).upper()
-                    or
-                    ref_clean in "".join((row.reference or "").strip().split()).upper()
-                )
-            )
-        ]
-        return matched
+        return [row for row in candidates if _matches(row)]
 
     def get_proposal_by_customer_invoice_payment(self, filters):
         PAYMENT_STATUSES = [
@@ -2667,69 +2532,54 @@ class IdentifiedPaymentsRepository:
                 self.session.add(identified)
                 break
 
-    def update_formapago_concept_payment(self, identified_payments_list, updated_by):
+    def update_formapago_concept_payment(self, identified_payments_list: List[Dict[str, Any]], updated_by: str):
         if not identified_payments_list:
             return []
 
-        payment_ids = [
-            p.get("identified_payment_id")
+        payment_ids: List[str] = list({
+            str(p["identified_payment_id"])
             for p in identified_payments_list
             if p.get("identified_payment_id")
-        ]
+        })
+        if not payment_ids:
+            return []
 
         payments = (
             self.session.execute(
                 select(Payment).where(Payment.payment_id.in_(payment_ids))
-            )
-            .scalars()
-            .all()
+            ).scalars().all()
         )
-        payments_map = {str(p.payment_id): p for p in payments}
+        payments_map: Dict[str, Payment] = {str(p.payment_id): p for p in payments}
 
-        identified_payments = (
+        identified = (
             self.session.execute(
-                select(IdentifiedPayments).where(
-                    IdentifiedPayments.payment_id.in_(payment_ids)
-                )
-            )
-            .scalars()
-            .all()
+                select(IdentifiedPayments).where(IdentifiedPayments.payment_id.in_(payment_ids))
+            ).scalars().all()
         )
-        identified_payments_map = {str(p.payment_id): p for p in identified_payments}
+        identified_map: Dict[str, IdentifiedPayments] = {str(p.payment_id): p for p in identified}
 
-        current_time = datetime.now()
-        updated_payments = []
+        now = datetime.now()
+        updated_payments: List[Payment] = []
 
         for item in identified_payments_list:
-            payment_id = item.get("identified_payment_id")
+            pid = item.get("identified_payment_id")
+            if not pid:
+                continue
+            key = str(pid)
+
             formapago_id = item.get("cat_formapago_sat")
             concept_payment_id = item.get("cat_concept_payment")
 
-            payment = payments_map.get(payment_id)
-            identified_payment = identified_payments_map.get(payment_id)
-
+            payment = payments_map.get(key)
             if payment:
-                if formapago_id:
-                    payment.cat_formapago_sat_id = formapago_id
-                if concept_payment_id:
-                    payment.cat_concept_payment_id = concept_payment_id
-                payment.updated_by = updated_by
-                payment.updated_at = current_time
-                self.session.add(payment)
+                _apply_updates(payment, formapago_id, concept_payment_id, updated_by, now, self.session)
                 updated_payments.append(payment)
 
+            identified_payment = identified_map.get(key)
             if identified_payment:
-                if formapago_id:
-                    identified_payment.cat_formapago_sat_id = formapago_id
-                if concept_payment_id:
-                    identified_payment.cat_concept_payment_id = concept_payment_id
-                identified_payment.updated_by = updated_by
-                identified_payment.updated_at = current_time
-                self.session.add(identified_payment)
+                _apply_updates(identified_payment, formapago_id, concept_payment_id, updated_by, now, self.session)
 
         return updated_payments
-
-    from datetime import datetime
 
     def update_customer_id_for_payment(
         self,
