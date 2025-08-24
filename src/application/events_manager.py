@@ -90,9 +90,6 @@ DOMAIN_EVENTS = {
     "billing-collect.create-payment-supplement.create.in": [
         {"event": "billing-collect.create-payment-supplement.created.out", "data": []}
     ],
-    "billing-collect.split-payment.create.in": [
-        {"event": "billing-collect.payment.created.out", "data": []}
-    ],
     "billing-collect.bank-deposit.update.in": [
         {"event": "billing-collect.new-transfer-national.created", "data": None},
         {"event": "billing-collect.new-transfer-local.created", "data": None}
