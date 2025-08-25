@@ -155,7 +155,6 @@ def _extract_postmark_data(data):
         "cfdi_id": data.get("cfdi_id")
     }
 
-
 def _get_invoice_data(cfdi_id, session_manager):
     """Obtiene los datos de la factura."""
     invoice_repo = InvoiceRequestRepository(session=session_manager.session)
@@ -163,7 +162,6 @@ def _get_invoice_data(cfdi_id, session_manager):
     invoice_data = invoice_repo.verify_invoice_id(cfdi_id)
     logger.info(f"invoice_data: {invoice_data}")
     return invoice_data
-
 
 def _has_valid_postmark_data(postmark_data):
     """Valida que los datos del postmark sean válidos."""
@@ -175,12 +173,10 @@ def _has_valid_postmark_data(postmark_data):
             uuid_postmark is not None and 
             uuid_postmark != '')
 
-
 def _get_postmarked_document(electronic_postmark_id, session_manager):
     """Obtiene el documento timbrado."""
     electronic_postmark_repository = ElectronicPostmarkRepository(session_manager)
     return electronic_postmark_repository.get_postmarked_document(electronic_postmark_id)
-
 
 def _is_postmarked_document_valid(error, uuid_postmark):
     """Valida que el documento timbrado sea válido."""
@@ -188,7 +184,6 @@ def _is_postmarked_document_valid(error, uuid_postmark):
             error == '' or 
             uuid_postmark is None or 
             uuid_postmark == '')
-
 
 def _create_and_send_domain_event(data, formatted_folio, invoice_data):
     """Crea y envía el evento de dominio."""
@@ -205,7 +200,6 @@ def _create_and_send_domain_event(data, formatted_folio, invoice_data):
     )
     
     return Ok("Postmark updated successfully")
-
 
 def _build_electronic_document_postmarked(data, formatted_folio, object_status_id, invoice_data):
     """Construye el objeto ElectronicDocumentPostmarked."""

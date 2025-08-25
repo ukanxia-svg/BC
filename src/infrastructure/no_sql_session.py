@@ -16,7 +16,7 @@ class NoSQLSessionManager:
             CONNECTION_STRING = DB_SECRET["connection_string"]
             if os.getenv("ENVIRONMENT") == "local" and not os.getenv("AWS_PROFILE") == "devops":
                 CONNECTION_STRING = CONNECTION_STRING.replace(CONNECTION_STRING.split("@")[1].split(":")[0], "localhost")
-                CONNECTION_STRING = CONNECTION_STRING.replace("27017", "1054")
+                CONNECTION_STRING = CONNECTION_STRING.replace("27017", "5552")
 
         self.client = MongoClient(CONNECTION_STRING)
         self.db = self.client[db_name] 
