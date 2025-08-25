@@ -1,26 +1,47 @@
+class DomainEvents:
+    """Constantes para eventos del dominio."""
+    
+    # Eventos de salida más frecuentes
+    INVOICE_CREATED_OUT = "billing-collect.invoice.created.out"
+    INVOICE_CREATED = "billing-collect.invoice.created"
+    PAYMENT_CREATED_OUT = "billing-collect.payment.created.out"
+    CREDIT_NOTE_CREATED_OUT = "billing-collect.credit-note.created.out"
+    PARTIAL_PAYMENT_CREATED_OUT = "billing-collect.partial-payment.created.out"
+    PAYMENT_SUPPLEMENT_CREATED_OUT = "billing-collect.create-payment-supplement.created.out"
+    DOCUMENT_CANCELLATION_OUT = "billing-collect.document.cancellation.out"
+    BANK_DEPOSIT_UPDATE_OUT = "billing-collect.bank-deposit.update.out"
+    
+    # Eventos de entrada
+    INVOICE_CREATE_IN = "billing-collect.invoice.create.in"
+    CREDIT_NOTE_CREATE_IN = "billing-collect.credit-note.create.in"
+    PAYMENT_CREATE_IN = "billing-collect.payment.create.in"
+    DOCUMENT_CANCELLATION_IN = "billing-collect.document.cancellation.in"
+
+
 DOMAIN_EVENTS = {
-    "billing-collect.invoice.create.in": [
-        {"event": "billing-collect.invoice.created.out", "data": ""},"billing-collect.invoice.created"
+    DomainEvents.INVOICE_CREATE_IN: [
+        {"event": DomainEvents.INVOICE_CREATED_OUT, "data": ""},
+        DomainEvents.INVOICE_CREATED
     ],
-    "billing-collect.credit-note.create.in": [
-        {"event": "billing-collect.credit-note.created.out", "data": ""},"billing-collect.credit-note.created"
+    DomainEvents.CREDIT_NOTE_CREATE_IN: [
+        {"event": DomainEvents.CREDIT_NOTE_CREATED_OUT, "data": ""},
+        "billing-collect.credit-note.created"
     ],
-    "billing-collect.payment.create.in": [
-        {"event": "billing-collect.payment.created.out", "data": []}
+    DomainEvents.PAYMENT_CREATE_IN: [
+        {"event": DomainEvents.PAYMENT_CREATED_OUT, "data": []}
     ],
     "billing-collect.relationship-payment-invoice.create.in": [
         {
             "event": "billing-collect.relationship-payment-invoice.created.out",
             "data": [],
         },
-        {"event": "billing-collect.create-payment-supplement.created.out", "data": {}}
-        
+        {"event": DomainEvents.PAYMENT_SUPPLEMENT_CREATED_OUT, "data": {}}
     ],
     "billing-collect.payment-customer.add.in": [
         "billing-collect.payment-customer.added.out"
     ],
     "billing-collect.partial-payment.create.in": [
-        {"event": "billing-collect.partial-payment.created.out", "data": []}
+        {"event": DomainEvents.PARTIAL_PAYMENT_CREATED_OUT, "data": []}
     ],
     "billing-collect.payment.disassociate.in": [
         {"event": "billing-collect.payment.disassociated.out", "data": []}
@@ -31,8 +52,8 @@ DOMAIN_EVENTS = {
     "ds-multipac.electronic-document.answer.out": [
         {"event": "billing-collect.postmarked.out", "data": ""}
     ],
-    "billing-collect.document.cancellation.in": [
-        {"event": "billing-collect.document.cancellation.out", "data": ""}
+    DomainEvents.DOCUMENT_CANCELLATION_IN: [
+        {"event": DomainEvents.DOCUMENT_CANCELLATION_OUT, "data": ""}
     ],
     "billing-collect.payment.debug.in": [
         {"event": "billing-collect.payment.debugged.out", "data": []}
@@ -56,22 +77,22 @@ DOMAIN_EVENTS = {
         {"event": "billing-collect.document.set-uncollectible.out", "data": []}
     ],
     "billing-collect.postmarked.out": [
-        {"event": "billing-collect.document.cancellation.out", "data": ""}
+        {"event": DomainEvents.DOCUMENT_CANCELLATION_OUT, "data": ""}
     ],
     "billing-collect.document.force-cancellation.in": [
         {"event": "billing-collect.document.force-cancellation.out", "data": ""}
     ],
     "billing-collect.invoices-batch.create.in": [
-        {"event": "billing-collect.invoice.created.out", "data": ""},
-        {"event": "billing-collect.invoice.created", "data": ""},
+        {"event": DomainEvents.INVOICE_CREATED_OUT, "data": ""},
+        {"event": DomainEvents.INVOICE_CREATED, "data": ""},
     ],
     "accounting.bankfeed-payment.created.out": [],
     "billing-collect.notification-identified-payments.create.in": [],
     "billing-collect.identified-payments.create.in": [
-        {"event": "billing-collect.partial-payment.created.out", "data": []}
+        {"event": DomainEvents.PARTIAL_PAYMENT_CREATED_OUT, "data": []}
     ],
     "billing-collect.identified-payments.update.in": [
-        {"event": "billing-collect.partial-payment.created.out", "data": []}
+        {"event": DomainEvents.PARTIAL_PAYMENT_CREATED_OUT, "data": []}
     ],
     "billing-collect.payment-batch.application.in": [
         {
@@ -80,39 +101,37 @@ DOMAIN_EVENTS = {
         }
     ],
     "billing-collect.invoice-request.create.in": [
-        {"event": "billing-collect.invoice.created.out", "data": ""},
-        {"event": "billing-collect.invoice.created", "data": ""}
+        {"event": DomainEvents.INVOICE_CREATED_OUT, "data": ""},
+        {"event": DomainEvents.INVOICE_CREATED, "data": ""}
     ],
     "billing-collect.payment-record.create.in": [
         {"event": "billing-collect.payment-record.created", "data": {}},
     ],
-    
     "billing-collect.create-payment-supplement.create.in": [
-        {"event": "billing-collect.create-payment-supplement.created.out", "data": []}
+        {"event": DomainEvents.PAYMENT_SUPPLEMENT_CREATED_OUT, "data": []}
     ],
     "billing-collect.split-payment.create.in": [
-        {"event": "billing-collect.payment.created.out", "data": []}
+        {"event": DomainEvents.PAYMENT_CREATED_OUT, "data": []}
     ],
     "billing-collect.bank-deposit.update.in": [
         {"event": "billing-collect.new-transfer-national.created", "data": None},
         {"event": "billing-collect.new-transfer-local.created", "data": None}
     ],
     "billing-collect.debug-payment.update.in": [
-        {"event": "billing-collect.bank-deposit.update.out", "data": []}
+        {"event": DomainEvents.BANK_DEPOSIT_UPDATE_OUT, "data": []}
     ],
     "billing-collect.edit-payment.update.in": [
-        {"event": "billing-collect.payment.created.out", "data": []},
-        {"event": "billing-collect.bank-deposit.update.out", "data": []},
+        {"event": DomainEvents.PAYMENT_CREATED_OUT, "data": []},
+        {"event": DomainEvents.BANK_DEPOSIT_UPDATE_OUT, "data": []},
     ],
     "billing-collect.payment-batch.validate.in": [
-        {"event": "billing-collect.create-payment-supplement.created.out", "data": []}
+        {"event": DomainEvents.PAYMENT_SUPPLEMENT_CREATED_OUT, "data": []}
     ],
-
     "billing-collect.payment-record.notify.in": [],
     "billing-collect.send-payment-supplement-from-pue-invoice.create.in": [
-        {"event": "billing-collect.create-payment-supplement.created.out", "data": []}
+        {"event": DomainEvents.PAYMENT_SUPPLEMENT_CREATED_OUT, "data": []}
     ],
-    "negotiation.integration-request.response.out":[
-        {"event": "billing-collect.invoice.created.out", "data": ""}
+    "negotiation.integration-request.response.out": [
+        {"event": DomainEvents.INVOICE_CREATED_OUT, "data": ""}
     ]
 }
