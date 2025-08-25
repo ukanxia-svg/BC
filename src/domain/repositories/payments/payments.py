@@ -72,7 +72,7 @@ from domain.utils.responses import PaginationTest
 from domain.utils.status_enums import Facturas, Generico, Pagos, PagosCopan
 from collections import defaultdict
 
-from services.payment_helpers import _apply_updates, _coerce_to_date, _normalize_account, _normalize_ref, _to_decimal_or_none
+from domain.utils.payment_helpers import _apply_updates, _coerce_to_date, _normalize_account, _normalize_ref, _to_decimal_or_none
 
 class CatStatusNotFoundError(Exception):
     def __init__(self, status_name):
