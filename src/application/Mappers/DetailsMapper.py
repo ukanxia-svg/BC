@@ -1,10 +1,14 @@
 from decimal import Decimal
+from logging import getLogger
+from pendulum import from_format
 from domain.aggregates.InvoiceAggregate import InvoiceAggregate
 from domain.entities2.Invoices.AddendasEntity import RegistersAddendasDetails
 from domain.entities2.Invoices.FlightPlanEntity import FlightPlan
 from domain.entities2.Invoices.InvoiceCuentaTercerosEntity import InvoiceCuentaTerceros
 from domain.entities2.Invoices.InvoiceDetailsEntity import InvoiceDetails
+from domain.utils.constants import TZ
 
+logger = getLogger(__name__)
 
 def map_to_detail(detail: dict, aggregate: InvoiceAggregate):
       quantity = Decimal(detail.get("quantity", "0"))
@@ -33,6 +37,12 @@ def map_to_detail(detail: dict, aggregate: InvoiceAggregate):
               
       if flight_plan:
             flight = FlightPlan.from_dict(flight_plan)
+            if flight.flight_date and isinstance(flight.flight_date, str):
+                try:
+                    flight.flight_date = from_format(flight.flight_date, "DD-MM-YYYY", tz=TZ).start_of("day")
+                except ValueError as e:
+                    logger.error(f"Unexpected error: {str(e)}", exc_info=True, stack_info=True)
+                    flight.flight_date = None
             flight.created_by = aggregate.invoice.created_by
             aggregate.flight_plan = flight
 		  
