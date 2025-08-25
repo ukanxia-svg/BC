@@ -122,6 +122,8 @@ class InvoiceBuilder:
         payload = self.aggregate.data.get("related_cfdis", [])
         for item in payload:
             cfdi_relationship = CfdisRelationship.from_dict(item)
+            if cfdi_relationship.cat_tiporelacion_sat_id == CatTipoRelacionSat.REPLACE_CFDI_04.value:
+                cfdi_relationship.is_cancellation = True
             cfdi_relationship.created_by = self.email
             cfdi_relationship.document_id = self.invoice_id
             self.aggregate.related_cfdis.append(cfdi_relationship)
