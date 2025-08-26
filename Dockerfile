@@ -7,8 +7,6 @@ RUN useradd -m nonrootuser
 RUN mkdir -p /app /home/nonrootuser/.aws && \
     chown -R nonrootuser:nonrootuser /app /home/nonrootuser/.aws
 
-RUN mkdir -p /root/.aws
-
 ARG VERSION
 ARG BUILD_DATE
 ARG GIT_COMMIT
