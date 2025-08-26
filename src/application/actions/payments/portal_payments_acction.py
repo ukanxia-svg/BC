@@ -294,49 +294,37 @@ def generate_notification_portal_payment(data, context):
         logger.critical(f"Error crítico en generate_notification_portal_payment: {e}")
         return Err(f"{e}")
 
-def generate_payment_invoice_notification(
-    payment_invoice_data, structure, session, event
-):
+def generate_payment_invoice_notification(payment_invoice_data, structure, session, event):
     try:
         logger.info("Iniciando generación de notificación para portal de pagos")
-
         new_structure = structure.copy()
-
         logger.debug("Generando HTML para la tabla de pagos-facturas...")
         html_table = generate_payment_invoice_table_html(payment_invoice_data)
         logger.debug("HTML generado correctamente.")
-
-        del new_structure["name"]
+        new_structure.pop("name", None)
         new_structure["notification_id"] = str(uuid7())
-        logger.debug(
-            f"UUID de notificación generado: {new_structure['notification_id']}"
-        )
-
+        logger.debug(f"UUID de notificación generado: {new_structure['notification_id']}")
         data_map = {
             "customer_name": payment_invoice_data["data"].get("customer_name", "---"),
-            "short_name": payment_invoice_data["data"].get(
-                "customer_short_name", "---"
-            ),
+            "short_name": payment_invoice_data["data"].get("customer_short_name", "---"),
             "total_amount": f"{sum(p.get('total_amount', 0) for p in payment_invoice_data['data'].get('payments', [])):,.2f}",
             "payment_invoice": html_table,
         }
-
         logger.debug("Comenzando reemplazo de claves en la estructura de contenido.")
         for i, item in enumerate(new_structure.get("content", [])):
             try:
                 key = item.get("key")
+                if key not in data_map:
+                    logger.warning(f"[{i}] Key '{key}' no encontrada en data_map, se usará '---'")
                 item["value"] = data_map.get(key, "---")
                 item.pop("key", None)
             except Exception as e:
                 logger.error(f"[{i}] Error procesando item de content: {e}")
                 logger.error(traceback.format_exc())
-
         new_structure = {"notification_data": replace_to_str(new_structure)}
         logger.debug("Estructura final de notificación preparada correctamente.")
-
         result = send_notification(new_structure, event)
         logger.info(f"Resultado del envío de notificación: {result}")
-
     except Exception as e:
         logger.critical(f"Error crítico en generate_payment_invoice_notification: {e}")
         logger.error(traceback.format_exc())
