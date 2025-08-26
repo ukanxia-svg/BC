@@ -647,12 +647,14 @@ class PaymentTransferRepository:
                         f"request_id: {kwargs.get('request_id')} - "
                         f"Deleting BK copy origin with UUID: {deposit_id}"
                     )
+                    external_id = getattr(original_origin_payment, "external_id", None)
                     self.session_manager.session.delete(
                         original_origin_payment
                     )
                     if payment_related:
                         self.session_manager.session.delete(payment_related)
                     eventOut = Events.TRANSFER_DELETED.value
+                    deposit_id = external_id
                 elif (
                     new_total_amount != 
                     original_origin_payment.total_amount.normalize()
