@@ -284,6 +284,7 @@ def generate_proposal_by_customer_invoice_payment(data, context):
                         "description": proposal.forma_pago,
                         "moneda": proposal.moneda,
                         "moneda_short_name": proposal.moneda_short_name,
+                        "cat_moneda_sat_id": str(proposal.cat_moneda_sat_id),
                         "cat_formapago_sat_id": str(proposal.cat_formapago_sat_id),
                         "forma_pago": proposal.forma_pago,
                         "cat_concept_payment_id": str(proposal.cat_concept_payment_id),

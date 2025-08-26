@@ -2027,12 +2027,12 @@ class IdentifiedPaymentsRepository:
             Facturas.PENDIENTE_DE_PAGO.value,
             Facturas.PAGADA_PARCIALMENTE.value,
         ]
-        SUBSIDIARY_NACIONAL = SubsidiariesConstants.NACIONAL.value
 
         customers_ids = filters.customers_ids or []
         company_ids = filters.company_ids or []
         fecha_inicial = filters.date_init
         fecha_final = filters.date_end
+        subsidiary_id = filters.subsidiary_id
 
         today = datetime.today().date()
         fecha_inicial = (
@@ -2088,7 +2088,7 @@ class IdentifiedPaymentsRepository:
                 isouter=True,
             )
             .where(Invoice.object_status_id.in_(INVOICE_STATUSES))
-            .where(Invoice.subsidiary_id == SUBSIDIARY_NACIONAL)
+            .where(Invoice.subsidiary_id == subsidiary_id)
         )
 
         if company_ids:
@@ -2130,6 +2130,7 @@ class IdentifiedPaymentsRepository:
                 ConceptPayment.description.label("concept_payment"),
                 CatMonedaSat.name.label("moneda"),
                 CatMonedaSat.short_name.label("moneda_short_name"),
+                CatMonedaSat.cat_moneda_sat_id,
                 CatBankingInstitution.name.label("banking_institution"),
                 invoice_alias.c.invoice_id,
                 invoice_alias.c.customer_id.label("invoice_customer_id"),
@@ -2175,7 +2176,7 @@ class IdentifiedPaymentsRepository:
             .join(CatStatus, ObjectStatus.cat_status_id == CatStatus.cat_status_id)
             .outerjoin(invoice_alias, and_(*join_conditions))
             .where(Payment.object_status_id.in_(PAYMENT_STATUSES))
-            .where(Payment.subsidiary_id == SUBSIDIARY_NACIONAL)
+            .where(Payment.subsidiary_id == subsidiary_id)
         )
 
         if company_ids:
