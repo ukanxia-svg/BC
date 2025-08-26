@@ -105,7 +105,7 @@ class DynamoScanExpression:
     def _handle_and_operator(self, value, parse_fn):
         """Handle $and logical operator."""
         sub = [parse_fn(sub_expr) for sub_expr in value]
-        return AND_OPERATOR.join(sub) if len(sub) == 1 else f"({AND_OPERATOR.join(sub)})"
+        return sub[0] if len(sub) == 1 else f"({AND_OPERATOR.join(sub)})"
     
     def _handle_or_operator(self, value, parse_fn):
         """Handle $or logical operator."""
