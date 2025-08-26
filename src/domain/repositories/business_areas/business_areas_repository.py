@@ -4,8 +4,8 @@ from domain.entities.companies.company import Company
 from domain.entities.companies.subsidiary import Subsidiaries
 from domain.entities.filter import FilterBusinessAreas
 from domain.repositories.base_repository import BaseRepository
-from domain.entities.catalogs.business_areas import *
-from domain.entities.catalogs.subsidiary_companies import *
+from domain.entities.catalogs.business_areas import CatBusinessAreasTypes, BusinessAreas, BusinessAreasProducts, CatBusinessLine
+from domain.entities.catalogs.subsidiary_companies import SubsidiaryCompanyBusiness, SubsidiaryCompanies
 
 class BusinessAreasRepository(BaseRepository):
     def __init__(self, model, session) -> None:

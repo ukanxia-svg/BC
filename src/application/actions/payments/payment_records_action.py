@@ -96,7 +96,7 @@ def update_payment_record_action(data, context):
 
     except Exception as e:
         logger.error(f"Error updating payment_record : {e}")
-        raise Exception(f"{e}")
+        raise RuntimeError(f"Failed to update payment record: {e}")
     
     try:
         payload["event"] = "billing-collect.payment-record.update.in"
