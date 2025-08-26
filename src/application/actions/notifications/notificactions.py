@@ -182,69 +182,55 @@ def send_notification(structure_notification, event):
 def get_notification_portal_payments_invoices(session):
     try:
         notifications_struct = []
-
         if isinstance(session, SessionManager):
             session = session.session
-
-     
         notification_event_results = session.exec(
             select(NotificationEvent).where(
                 NotificationEvent.event == "billing-collect.notification-identified-payments.create.in"
             )
         ).all()
-
         if not notification_event_results:
             return notifications_struct
-
         event = notification_event_results[0]
-        config_id = event.config_id
-
         config = session.exec(
-            select(NotificationConfig).where(NotificationConfig.config_id == config_id)
+            select(NotificationConfig).where(NotificationConfig.config_id == event.config_id)
         ).first()
         if not config:
             return notifications_struct
-
         config_accounts = session.exec(
-            select(NotificationConfigAccount).where(NotificationConfigAccount.config_id == config_id)
+            select(NotificationConfigAccount).where(NotificationConfigAccount.config_id == event.config_id)
         ).all()
         if not config_accounts:
             return notifications_struct
-
-        for config_account in config_accounts:
-            template_id = config_account.template_id
-            account_id = config_account.account_id
-
-          
+        for account_relation in config_accounts:
+            template_id = account_relation.template_id
+            account_id = account_relation.account_id
             template_contents = session.exec(
-                select(TemplateContent).where(TemplateContent.template_id == template_id)
+                select(TemplateContent).where(
+                    TemplateContent.template_id == template_id,
+                    TemplateContent.object_type_id == TemplateContentType.DINAMICO.value
+                )
             ).all()
             if not template_contents:
                 continue
-
-
-            content_list = [
-                {
-                    "notification_content_id": uuid7(),
-                    "template_content_id": item.template_content_id,
-                    "key": item.key,
-                    "value": item.value  
-                }
-                for item in template_contents
-            ]
-
+            content_list = []
+            for item in template_contents:
+                content_list.append({
+                    'notification_content_id': uuid7(),
+                    'template_content_id': item.template_content_id,
+                    'key': item.key,
+                    'value': item.value
+                })
             notifications_struct.append({
-                "name": event.name,
-                "notification_id": '',
-                "domain_id": str(config.cat_domain_id),
-                "distribution_list_id": str(config.distribution_list_id),
-                "account_id": str(account_id),
-                "template_id": str(template_id),
-                "content": content_list
+                'name': event.name,
+                'notification_id': '',
+                'domain_id': config.cat_domain_id,
+                'distribution_list_id': config.distribution_list_id,
+                'account_id': account_id,
+                'template_id': template_id,
+                'content': content_list
             })
-
         return notifications_struct
-
     except Exception as e:
         logger.error(f"get_notification_portal_payments_invoices: {e}")
         return Err(f"get_notification_portal_payments_invoices: {e}")
