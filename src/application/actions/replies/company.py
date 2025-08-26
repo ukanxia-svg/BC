@@ -2,7 +2,7 @@ import pendulum
 from result import Err, Ok
 from sqlalchemy import select, update
 from application.actions.custom_action import register_action
-from domain.entities.catalogs.subsidiary_companies import *
+from domain.entities.catalogs.subsidiary_companies import SubsidiaryCompanies, SubsidiaryCompanyBusiness, SubsidiaryCompanyWithBusiness
 from domain.entities.companies.company import Company, CompanyNames, CompanyNamesRegimen
 from domain.entities.companies.subsidiary import SubsidiaryWithCompanies
 from domain.entities.filter import CompanyNameWithRegimen

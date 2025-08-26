@@ -192,6 +192,7 @@ def generate_payment_invoice_proposal(data, context):
                         "concept_payment": row.concept_payment,
                         "moneda": row.moneda,
                         "moneda_short_name": row.moneda_short_name,
+                        "cat_moneda_sat_id": row.cat_moneda_sat_id,
                         "banking_institution": row.banking_institution,
                         "invoice_id": str(row.invoice_id),
                         "folio": row.folio,
