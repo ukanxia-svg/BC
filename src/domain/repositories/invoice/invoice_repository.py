@@ -1212,8 +1212,18 @@ class  InvoiceRepository(BaseRepository):
             logger.error(f"\nError updating invoice from external payments event: {str(e)}\n")
             return {"error": str(e)}
 
-    def get_invoice_sync_data(self, invoice_id) -> dict:
-        invoice = self.session_manager.session.exec(
+    def get_invoice_sync_data(self, invoice_id) -> dict | None:
+        invoice = self._fetch_invoice_with_relations(invoice_id)
+        
+        if invoice is None:
+            return None
+
+        data = self._build_invoice_sync_data(invoice)
+        return data
+    
+    def _fetch_invoice_with_relations(self, invoice_id):
+        """Fetch invoice with all required relationships loaded."""
+        return self.session_manager.session.exec(
             select(Invoices)
             .where(Invoices.invoice_id == invoice_id)
             .options(
@@ -1234,48 +1244,73 @@ class  InvoiceRepository(BaseRepository):
                 selectinload(Invoices.cat_tax),
             )
         ).first()
-        
-        if invoice is None:
-            return None
-
+    
+    def _build_invoice_sync_data(self, invoice) -> dict:
+        """Build complete invoice sync data from invoice entity."""
         data = invoice.model_dump()
+        
+        # Add invoice details
         data["invoice_details"] = [d.model_dump() for d in invoice.link_invoices_detail or []]
-        data["invoice_fixed_data"] = invoice.link_invoices_fix_data.model_dump() if invoice.link_invoices_fix_data else {}
-        data["customer"] = invoice.customer.model_dump() if invoice.customer else {}
-        data["customer_name"] = invoice.link_invoices_fix_data.customer_names.model_dump() if invoice.link_invoices_fix_data and invoice.link_invoices_fix_data.customer_names else {}
-        data["company"] = invoice.company.model_dump() if invoice.company else {}
-        data["status"] = invoice.status.model_dump() if invoice.status else {}
-        data["cat_status"] = invoice.status.cat_status.model_dump() if invoice.status and invoice.status.cat_status else {}
-        data["moneda"] = invoice.cat_moneda_sat.model_dump() if invoice.cat_moneda_sat else {}
         
-        data["subsidiary"] = {
-            "subsidiary_id": str(invoice.subsidiary_id),
-            "name": invoice.subsidiary.name,
-            "short_name": invoice.subsidiary.short_name,
-            "long_name": invoice.subsidiary.long_name,
-        } if invoice.subsidiary else {}
+        # Add related data
+        data.update(self._extract_invoice_related_data(invoice))
+        data.update(self._extract_customer_address_data(invoice))
         
-        data["iva_cat_taxes"] = invoice.cat_tax.model_dump() if invoice.cat_tax else {}
-
+        return data
+    
+    def _extract_invoice_related_data(self, invoice) -> dict:
+        """Extract related invoice data like company, status, etc."""
+        return {
+            "invoice_fixed_data": invoice.link_invoices_fix_data.model_dump() if invoice.link_invoices_fix_data else {},
+            "customer": invoice.customer.model_dump() if invoice.customer else {},
+            "customer_name": invoice.link_invoices_fix_data.customer_names.model_dump() if invoice.link_invoices_fix_data and invoice.link_invoices_fix_data.customer_names else {},
+            "company": invoice.company.model_dump() if invoice.company else {},
+            "status": invoice.status.model_dump() if invoice.status else {},
+            "cat_status": invoice.status.cat_status.model_dump() if invoice.status and invoice.status.cat_status else {},
+            "moneda": invoice.cat_moneda_sat.model_dump() if invoice.cat_moneda_sat else {},
+            "subsidiary": {
+                "subsidiary_id": str(invoice.subsidiary_id),
+                "name": invoice.subsidiary.name,
+                "short_name": invoice.subsidiary.short_name,
+                "long_name": invoice.subsidiary.long_name,
+            } if invoice.subsidiary else {},
+            "iva_cat_taxes": invoice.cat_tax.model_dump() if invoice.cat_tax else {}
+        }
+    
+    def _extract_customer_address_data(self, invoice) -> dict:
+        """Extract customer address and related geographical data."""
         if invoice.link_invoices_fix_data and invoice.link_invoices_fix_data.customer_address:
             addr = invoice.link_invoices_fix_data.customer_address
-            data["customer_address"] = addr.model_dump()
-            data["region"] = addr.link_region.model_dump() if addr.link_region else {}
-            data["country"] = addr.link_country.model_dump() if addr.link_country else {}
+            return {
+                "customer_address": addr.model_dump(),
+                "region": addr.link_region.model_dump() if addr.link_region else {},
+                "country": addr.link_country.model_dump() if addr.link_country else {}
+            }
         else:
-            data["customer_address"] = {}
-            data["region"] = {}
-            data["country"] = {}
-
-        return data
+            return {
+                "customer_address": {},
+                "region": {},
+                "country": {}
+            }
     
     def get_invoices_for_sync_by_customer_id(self, customer_ids: list) -> list:
         three_months_ago = pendulum.now(tz=TZ).subtract(months=3)
-        invoices = self.session_manager.session.exec(
+        invoices = self._fetch_invoices_by_customer_ids(customer_ids, three_months_ago)
+        
+        results = []
+        for invoice in invoices:
+            data = self._build_invoice_sync_data(invoice)
+            results.append(data)
+
+        return results
+    
+    def _fetch_invoices_by_customer_ids(self, customer_ids: list, date_from):
+        """Fetch invoices for given customers from a specific date."""
+        return self.session_manager.session.exec(
             select(Invoices)
             .where(
                 Invoices.customer_id.in_(customer_ids),
-                Invoices.date_invoice >= three_months_ago,
+                Invoices.date_invoice >= date_from,
                 Invoices.object_status_id.in_([
                     Facturas.PAGADA.value,
                     Facturas.PENDIENTE_DE_PAGO.value
@@ -1299,41 +1334,6 @@ class  InvoiceRepository(BaseRepository):
                 selectinload(Invoices.cat_tax),
             )
         ).all()
-
-        results = []
-        for inv in invoices:
-            data = inv.model_dump()
-            data["invoice_details"] = [d.model_dump() for d in inv.link_invoices_detail or []]
-            data["invoice_fixed_data"] = inv.link_invoices_fix_data.model_dump() if inv.link_invoices_fix_data else {}
-            data["customer"] = inv.customer.model_dump() if inv.customer else {}
-            data["customer_names"] = inv.link_invoices_fix_data.customer_names.model_dump() if inv.link_invoices_fix_data and inv.link_invoices_fix_data.customer_names else []
-            data["company"] = inv.company.model_dump() if inv.company else {}
-            data["status"] = inv.status.model_dump() if inv.status else {}
-            data["cat_status"] = inv.status.cat_status.model_dump() if inv.status and inv.status.cat_status else {}
-            data["moneda"] = inv.cat_moneda_sat.model_dump() if inv.cat_moneda_sat else {}
-            
-            data["subsidiary"] = {
-                "subsidiary_id": str(inv.subsidiary_id),
-                "name": inv.subsidiary.name,
-                "short_name": inv.subsidiary.short_name,
-                "long_name": inv.subsidiary.long_name,
-            } if inv.subsidiary else {}
-            
-            data["iva_cat_taxes"] = inv.cat_tax.model_dump() if inv.cat_tax else {}
-
-            if inv.link_invoices_fix_data and inv.link_invoices_fix_data.customer_address:
-                addr = inv.link_invoices_fix_data.customer_address
-                data["customer_address"] = addr.model_dump()
-                data["region"] = addr.link_region.model_dump() if addr.link_region else {}
-                data["country"] = addr.link_country.model_dump() if addr.link_country else {}
-            else:
-                data["customer_address"] = {}
-                data["region"] = {}
-                data["country"] = {}
-
-            results.append(data)
-
-        return results
 
     def _build_base_invoice_query(self):
         """Construye la consulta base con todos los joins y selecciones."""

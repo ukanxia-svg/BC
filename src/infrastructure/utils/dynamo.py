@@ -77,64 +77,85 @@ class DynamoScanExpression:
 
         def parse(expr):
             if isinstance(expr, dict):
-                parts = []
-
-                for key, value in expr.items():
-                    if key == "$and":
-                        sub = [parse(sub_expr) for sub_expr in value]
-                        parts.append(AND_OPERATOR.join(sub) if len(sub) == 1 else f"({AND_OPERATOR.join(sub)})")
-
-                    elif key == "$or":
-                        values = value if isinstance(value, list) else [value]
-                        sub = [parse(sub_expr) for sub_expr in values]
-                        parts.append(" OR ".join(sub) if len(sub) == 1 else f"({' OR '.join(sub)})")
-
-                    elif key == CONTAINS_OPERATOR:
-                        subparts = []
-                        value_placeholder = ":contains_value"
-                        for field in value["fields"]:
-                            name_placeholder = f"#{field}"
-                            self.expression_attribute_names[name_placeholder] = field
-                            subparts.append(f"contains({name_placeholder}, {value_placeholder})")
-                        self.expression_attribute_values[value_placeholder] = serializer.serialize(value["value"])
-                        parts.append(f"({' OR '.join(subparts)})")
-
-                    elif key == "$in":
-                        field = value.get("field")
-                        values = value.get("values", [])
-                        name_placeholder = f"#{field}"
-                        self.expression_attribute_names[name_placeholder] = field
-                        in_placeholders = []
-                        for idx, v in enumerate(values):
-                            vp = f":{field}_in_{idx}"
-                            self.expression_attribute_values[vp] = serializer.serialize(v)
-                            in_placeholders.append(vp)
-                        parts.append(f"{name_placeholder} IN ({', '.join(in_placeholders)})")
-
-                    elif isinstance(value, dict) and "$in" in value:
-                        # handle nested $in operator for attribute equals any value in list
-                        field_name = key
-                        values = value["$in"] or []
-                        name_placeholder = f"#{field_name}"
-                        self.expression_attribute_names[name_placeholder] = field_name
-                        in_placeholders = []
-                        for idx, v in enumerate(values):
-                            vp = f":{field_name}_in_{idx}"
-                            self.expression_attribute_values[vp] = serializer.serialize(v)
-                            in_placeholders.append(vp)
-                        parts.append(f"{name_placeholder} IN ({', '.join(in_placeholders)})")
-                    else:
-                        name_placeholder = f"#{key}"
-                        value_placeholder = f":{key}"
-                        self.expression_attribute_names[name_placeholder] = key
-                        self.expression_attribute_values[value_placeholder] = serializer.serialize(value)
-                        parts.append(f"{name_placeholder} = {value_placeholder}")
-
-                return " AND ".join(parts)
-
+                return self._parse_dict_expression(expr, serializer, parse)
             raise ValueError(f"Unsupported filter expression: {expr}")
 
         return parse(expr)
+    
+    def _parse_dict_expression(self, expr, serializer, parse_fn):
+        """Parse dictionary-based filter expressions."""
+        parts = []
+
+        for key, value in expr.items():
+            if key == "$and":
+                parts.append(self._handle_and_operator(value, parse_fn))
+            elif key == "$or":
+                parts.append(self._handle_or_operator(value, parse_fn))
+            elif key == CONTAINS_OPERATOR:
+                parts.append(self._handle_contains_operator(value, serializer))
+            elif key == "$in":
+                parts.append(self._handle_in_operator(value, serializer))
+            elif isinstance(value, dict) and "$in" in value:
+                parts.append(self._handle_nested_in_operator(key, value, serializer))
+            else:
+                parts.append(self._handle_equality_operator(key, value, serializer))
+
+        return " AND ".join(parts)
+    
+    def _handle_and_operator(self, value, parse_fn):
+        """Handle $and logical operator."""
+        sub = [parse_fn(sub_expr) for sub_expr in value]
+        return AND_OPERATOR.join(sub) if len(sub) == 1 else f"({AND_OPERATOR.join(sub)})"
+    
+    def _handle_or_operator(self, value, parse_fn):
+        """Handle $or logical operator."""
+        values = value if isinstance(value, list) else [value]
+        sub = [parse_fn(sub_expr) for sub_expr in values]
+        return " OR ".join(sub) if len(sub) == 1 else f"({' OR '.join(sub)})"
+    
+    def _handle_contains_operator(self, value, serializer):
+        """Handle contains operator."""
+        subparts = []
+        value_placeholder = ":contains_value"
+        for field in value["fields"]:
+            name_placeholder = f"#{field}"
+            self.expression_attribute_names[name_placeholder] = field
+            subparts.append(f"contains({name_placeholder}, {value_placeholder})")
+        self.expression_attribute_values[value_placeholder] = serializer.serialize(value["value"])
+        return f"({' OR '.join(subparts)})"
+    
+    def _handle_in_operator(self, value, serializer):
+        """Handle $in operator."""
+        field = value.get("field")
+        values = value.get("values", [])
+        name_placeholder = f"#{field}"
+        self.expression_attribute_names[name_placeholder] = field
+        in_placeholders = []
+        for idx, v in enumerate(values):
+            vp = f":{field}_in_{idx}"
+            self.expression_attribute_values[vp] = serializer.serialize(v)
+            in_placeholders.append(vp)
+        return f"{name_placeholder} IN ({', '.join(in_placeholders)})"
+    
+    def _handle_nested_in_operator(self, field_name, value, serializer):
+        """Handle nested $in operator."""
+        values = value["$in"] or []
+        name_placeholder = f"#{field_name}"
+        self.expression_attribute_names[name_placeholder] = field_name
+        in_placeholders = []
+        for idx, v in enumerate(values):
+            vp = f":{field_name}_in_{idx}"
+            self.expression_attribute_values[vp] = serializer.serialize(v)
+            in_placeholders.append(vp)
+        return f"{name_placeholder} IN ({', '.join(in_placeholders)})"
+    
+    def _handle_equality_operator(self, key, value, serializer):
+        """Handle equality operator."""
+        name_placeholder = f"#{key}"
+        value_placeholder = f":{key}"
+        self.expression_attribute_names[name_placeholder] = key
+        self.expression_attribute_values[value_placeholder] = serializer.serialize(value)
+        return f"{name_placeholder} = {value_placeholder}"
 
     def _serialize_projection_expression(self):
         if self.projection_fields:
@@ -163,90 +184,107 @@ class DynamoFilterBuilder:
             return {}
 
         if isinstance(filters, dict):
-            parsed = {}
-
-            for key, val in filters.items():
-                if key in ("$or", "$and"):
-                    sub = []
-
-                    if isinstance(val, dict):
-                        for k, v in val.items():
-                            sub.append({
-                                CONTAINS_OPERATOR: {
-                                    "fields": [k],
-                                    "value": v
-                                }
-                            })
-
-                    elif isinstance(val, list):
-                        sub = [
-                            DynamoFilterBuilder.from_raw_filters(subfilter)
-                            for subfilter in val
-                        ]
-                    else:
-                        raise ValueError(f"{key} expects dict or list")
-
-                    parsed[key] = sub
-                    return parsed
-
-                else:
-                    return {"$and": [{key: val}]}
-
+            return DynamoFilterBuilder._parse_dict_filters(filters)
+            
         if isinstance(filters, list):
-            tree = {"$and": []}
-
-            for f in filters:
-                if isinstance(f, dict):
-                    op = f.get("operator")
-                    field = f.get("field")
-                    value = f.get("value")
-                    fields_list = f.get("fields")
-
-                elif hasattr(f, 'dict'):
-                    d = f.dict()
-                    op = d.get("operator")
-                    field = d.get("field")
-                    value = d.get("value")
-                    fields_list = d.get("fields")
-
-                else:
-                    op = getattr(f, 'operator', None)
-                    field = getattr(f, 'field', None)
-                    value = getattr(f, 'value', None)
-                    fields_list = getattr(f, 'fields', None)
-
-                if op == "eq":
-                    if isinstance(value, Sequence) and not isinstance(value, (str, bytes, dict)):
-                        tree["$and"].append({"$or": [{field: v} for v in value]})
-                    else:
-                        tree["$and"].append({field: value})
-
-                elif op == "ne":
-                    tree["$and"].append({"$ne": {field: value}})
-
-                elif op == "contains":
-                    fl = fields_list or ([field] if field else [])
-                    tree["$and"].append({
-                        CONTAINS_OPERATOR: {
-                            "fields": fl,
-                            "value": value
-                        }
-                    })
-
-                elif op == "begins_with":
-                    tree["$and"].append({
-                        "$begins_with": {
-                            "field": field,
-                            "value": value
-                        }
-                    })
-
-                else:
-                    raise ValueError(f"Unsupported operator: {op}")
-
-            return tree if tree["$and"] else {}
+            return DynamoFilterBuilder._parse_list_filters(filters)
 
         raise ValueError("Unsupported filter structure")
+    
+    @staticmethod
+    def _parse_dict_filters(filters):
+        """Parse dictionary-based filters."""
+        parsed = {}
+
+        for key, val in filters.items():
+            if key in ("$or", "$and"):
+                sub = DynamoFilterBuilder._handle_logical_operators(key, val)
+                parsed[key] = sub
+                return parsed
+            else:
+                return {"$and": [{key: val}]}
+    
+    @staticmethod
+    def _handle_logical_operators(key, val):
+        """Handle $or and $and logical operators."""
+        if isinstance(val, dict):
+            sub = []
+            for k, v in val.items():
+                sub.append({
+                    CONTAINS_OPERATOR: {
+                        "fields": [k],
+                        "value": v
+                    }
+                })
+            return sub
+        elif isinstance(val, list):
+            return [DynamoFilterBuilder.from_raw_filters(subfilter) for subfilter in val]
+        else:
+            raise ValueError(f"{key} expects dict or list")
+    
+    @staticmethod
+    def _parse_list_filters(filters):
+        """Parse list-based filters."""
+        tree = {"$and": []}
+
+        for f in filters:
+            operator_data = DynamoFilterBuilder._extract_operator_data(f)
+            op = operator_data.get("operator")
+            field = operator_data.get("field")
+            value = operator_data.get("value")
+            fields_list = operator_data.get("fields")
+            
+            DynamoFilterBuilder._process_operator(tree, op, field, value, fields_list)
+
+        return tree if tree["$and"] else {}
+    
+    @staticmethod
+    def _extract_operator_data(f):
+        """Extract operator data from various input formats."""
+        if isinstance(f, dict):
+            return f
+        elif hasattr(f, 'dict'):
+            return f.dict()
+        else:
+            return {
+                "operator": getattr(f, 'operator', None),
+                "field": getattr(f, 'field', None),
+                "value": getattr(f, 'value', None),
+                "fields": getattr(f, 'fields', None)
+            }
+    
+    @staticmethod
+    def _process_operator(tree, op, field, value, fields_list):
+        """Process different types of operators."""
+        if op == "eq":
+            DynamoFilterBuilder._handle_eq_operator(tree, field, value)
+        elif op == "ne":
+            tree["$and"].append({"$ne": {field: value}})
+        elif op == "contains":
+            DynamoFilterBuilder._handle_contains_operator(tree, field, value, fields_list)
+        elif op == "begins_with":
+            tree["$and"].append({"$begins_with": {"field": field, "value": value}})
+        else:
+            raise ValueError(f"Unsupported operator: {op}")
+    
+    @staticmethod
+    def _handle_eq_operator(tree, field, value):
+        """Handle equality operator."""
+        if isinstance(value, Sequence) and not isinstance(value, (str, bytes, dict)):
+            tree["$and"].append({"$or": [{field: v} for v in value]})
+        else:
+            tree["$and"].append({field: value})
+    
+    @staticmethod
+    def _handle_contains_operator(tree, field, value, fields_list):
+        """Handle contains operator."""
+        fl = fields_list or ([field] if field else [])
+        tree["$and"].append({
+            CONTAINS_OPERATOR: {
+                "fields": fl,
+                "value": value
+            }
+        })
 
 class DynamoKeyConditionExpressionBuilder:
     def __init__(self, key_conditions: Dict[str, Any]):
