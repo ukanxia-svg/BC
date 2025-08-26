@@ -35,7 +35,7 @@ class DynamoService():
             
             return item
         
-        except Exception as e:
+        except Exception:
             raise
         
     def create_many(self, table_name, payload: list[dict]):
@@ -158,7 +158,7 @@ class DynamoService():
 
         return response
     
-    def delete_item(self, table_name: str, key: dict) -> None:
+    def delete_item(self, table_name: str, key: dict) -> bool:
         if not key:
             raise ValueError(KEY_REQUIRED_ERROR)
         
