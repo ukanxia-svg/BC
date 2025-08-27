@@ -55,7 +55,7 @@ from infrastructure.repositories.Contracts import contract_repository
 from infrastructure.session_manager import SessionManager
 from application.actions.custom_action import register_action
 from domain.entities.filter import FilterBillingCreditNotes, FilterCreditNotes
-from domain.utils.constants import ActionTypes, ErrorCode
+from domain.utils.constants import ActionTypes, ErrorCode, Subsidiaries
 
 from domain.entities.credit.credit import (
     CfdisRelationship,
@@ -260,7 +260,7 @@ def _save_credit_note_related_entities(data, credit_note, email, session_manager
 
     # Guardar facturas relacionadas
     if data.get("credit_note_invoices"):
-        _process_credit_note_invoices(data.get("credit_note_invoices"), session_manager, email)
+        _process_credit_note_invoices(data.get("credit_note_invoices"), session_manager, email, credit_note.subsidiary_id)
 
     # Guardar general public
     if data.get("credit_note_general_public"):
@@ -301,7 +301,7 @@ def _save_credit_note_related_entities(data, credit_note, email, session_manager
     session_manager.session.add(credit_note)
 
 
-def _process_credit_note_invoices(invoices, session_manager, email):
+def _process_credit_note_invoices(invoices, session_manager, email, subsidiary_id):
     def _handle_flat_fee(flat_fee_invoice_relation, flat_fee_data):
         if flat_fee_invoice_relation and flat_fee_data:
             flat_fee_invoice_relation.object_status_id = Generico.INACTIVO.value
@@ -319,13 +319,20 @@ def _process_credit_note_invoices(invoices, session_manager, email):
     def _update_invoice_status(selected_invoice, balance, subtotal_related, total_related, 
                                credit_notes_invoice, type_invoice, 
                                flat_fee_invoice_relation, flat_fee_data, 
-                               other_income_invoice_relation, other_incomes_details_data):
+                               other_income_invoice_relation, other_incomes_details_data, subsidiary_id):
         
         if balance <= 0 or balance == subtotal_related:
             selected_invoice.object_status_id = Facturas.PAGADA.value
-            if selected_invoice.subtotal == credit_notes_invoice:
+            if (
+                selected_invoice.subtotal == credit_notes_invoice
+                and subsidiary_id == Subsidiaries.NACIONAL.value
+            ):
                 _handle_flat_fee(flat_fee_invoice_relation, flat_fee_data)
-            if type_invoice == CatInvoiceTypes.OTROS_INGRESOS.value:
+
+            if (
+                type_invoice == CatInvoiceTypes.OTROS_INGRESOS.value
+                and subsidiary_id == Subsidiaries.NACIONAL.value
+            ):
                 _handle_other_income(other_income_invoice_relation, other_incomes_details_data)
         elif balance == total_related:
             selected_invoice.object_status_id = Facturas.PENDIENTE_DE_PAGO.value
