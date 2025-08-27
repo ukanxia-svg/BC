@@ -34,7 +34,7 @@ def list_customers_for_external_payments(data, context):
         
         count = customers_repository.get_customer_count(search, payment_filter)
                 
-        result = customers_repository.searh_customers_for_external_payments(search, payment_filter, pagination)
+        result = customers_repository.search_customers_for_external_payments(search, payment_filter, pagination)
         
         return Ok(create_pagination_dict(page, max_rows, count, result))
     

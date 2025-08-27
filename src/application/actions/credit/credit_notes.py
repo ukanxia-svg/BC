@@ -80,7 +80,6 @@ def validate_not_null_values(values):
     for value in values:
         if not value:
             return False
-
     return True
 
 
