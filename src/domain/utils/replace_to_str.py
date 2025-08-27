@@ -22,7 +22,7 @@ def replace_to_str_json(data):
     if isinstance(data, (uuid.UUID, datetime, date, time, Decimal)):
         return str(data)
     elif isinstance(data, bool):
-        return data  # ✅ mantener bool
+        return data  # mantener bool
     elif isinstance(data, Mapping):
         return {key: replace_to_str_json(value) for key, value in data.items()}
     elif isinstance(data, Iterable) and not isinstance(data, (str, bytes)):
