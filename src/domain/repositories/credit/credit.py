@@ -32,7 +32,7 @@ from domain.entities.invoice.invoices import Invoices
 from domain.entities.credit.credit import CreditNoteFixedData, CreditNoteInvoice
 from domain.entities.catalogs.cat_tiporelacion_sat import CatTiporelacionSat
 from domain.entities.credit.tiporelacion_document_type import TiporelacionDocumentType
-from sqlmodel import case, select, func, and_, String
+from sqlmodel import case, or_, select, func, and_, String
 from datetime import datetime
 from domain.entities.catalogs.cat_moneda_sat import CatMonedaSat
 from domain.utils.constants import TZ
@@ -223,9 +223,17 @@ class CreditNoteRepository:
         return result
     
     def _apply_credit_note_filters(self, query, filter):
-        if filter.company_id is not None:
-            company_ids_list = [c.strip() for c in filter.company_id.split(",")]
-            query = query.where(CreditNote.company_id.in_(company_ids_list))
+        def apply_in_filter(query, field, values):
+            if values is not None:
+                value_list = [v.strip() for v in values.split(",")]
+                query = query.where(field.in_(value_list))
+            return query
+
+        query = apply_in_filter(query, CreditNote.company_id, filter.company_id)
+        query = apply_in_filter(query, CreditNote.customer_id, filter.customer_ids)
+        query = apply_in_filter(query, CreditNoteFixedData.customer_integration_id, filter.customer_integration_ids)
+        query = apply_in_filter(query, CatMonedaSat.cat_moneda_sat_id, filter.currency)
+        query = apply_in_filter(query, ObjectStatus.object_status_id, filter.status)
 
         if filter.credit_note_folio_start and filter.credit_note_folio_end:
             query = query.where(ElectronicPostmark.tracking_folio.between(
@@ -240,22 +248,6 @@ class CreditNoteRepository:
         if filter.date_end:
             date = datetime.strptime(filter.date_end, DATE_FORMAT).date()
             query = query.where(CreditNote.credit_note_date <= date)
-
-        if filter.customer_ids is not None:
-            customer_ids_list = [c.strip() for c in filter.customer_ids.split(",")]
-            query = query.where(CreditNote.customer_id.in_(customer_ids_list))
-
-        if filter.customer_integration_ids is not None:
-            ids = [c.strip() for c in filter.customer_integration_ids.split(",")]
-            query = query.where(CreditNoteFixedData.customer_integration_id.in_(ids))
-
-        if filter.currency is not None:
-            ids = [c.strip() for c in filter.currency.split(",")]
-            query = query.where(CatMonedaSat.cat_moneda_sat_id.in_(ids))
-
-        if filter.status is not None:
-            ids = [c.strip() for c in filter.status.split(",")]
-            query = query.where(ObjectStatus.object_status_id.in_(ids))
 
         if filter.client_names is not None:
             names = [n.strip() for n in filter.client_names.split(",")]

@@ -302,6 +302,36 @@ def _save_credit_note_related_entities(data, credit_note, email, session_manager
 
 
 def _process_credit_note_invoices(invoices, session_manager, email):
+    def _handle_flat_fee(flat_fee_invoice_relation, flat_fee_data):
+        if flat_fee_invoice_relation and flat_fee_data:
+            flat_fee_invoice_relation.object_status_id = Generico.INACTIVO.value
+            flat_fee_data.object_status_id = FlatFee.ACTIVO.value
+            session_manager.session.add(flat_fee_invoice_relation)
+            session_manager.session.add(flat_fee_data)
+
+    def _handle_other_income(other_income_invoice_relation, other_incomes_details_data):
+        if other_income_invoice_relation and other_incomes_details_data:
+            other_income_invoice_relation.object_status_id = Generico.INACTIVO.value
+            other_incomes_details_data.is_invoiced = False
+            session_manager.session.add(other_income_invoice_relation)
+            session_manager.session.add(other_incomes_details_data)
+            
+    def _update_invoice_status(selected_invoice, balance, subtotal_related, total_related, 
+                               credit_notes_invoice, type_invoice, 
+                               flat_fee_invoice_relation, flat_fee_data, 
+                               other_income_invoice_relation, other_incomes_details_data):
+        
+        if balance <= 0 or balance == subtotal_related:
+            selected_invoice.object_status_id = Facturas.PAGADA.value
+            if selected_invoice.subtotal == credit_notes_invoice:
+                _handle_flat_fee(flat_fee_invoice_relation, flat_fee_data)
+            if type_invoice == CatInvoiceTypes.OTROS_INGRESOS.value:
+                _handle_other_income(other_income_invoice_relation, other_incomes_details_data)
+        elif balance == total_related:
+            selected_invoice.object_status_id = Facturas.PENDIENTE_DE_PAGO.value
+        elif total_related < total:
+            selected_invoice.object_status_id = Facturas.PAGADA_PARCIALMENTE.value
+            
     for invoice_data in invoices:
         credit_note_invoice_repository = CreditNoteInvoiceRepository(session_manager)
         credit_note_invoice = CreditNoteInvoice(**invoice_data)
@@ -343,15 +373,13 @@ def _process_credit_note_invoices(invoices, session_manager, email):
             invoice_balance_column = Decimal(selected_invoice.balance or 0.00) - Decimal(total_related)
             selected_invoice.balance = invoice_balance_column
 
-            if balance <= 0:
-                selected_invoice.object_status_id = Facturas.PAGADA.value
-            elif balance == subtotal_related:
-                selected_invoice.object_status_id = Facturas.PAGADA.value
-            elif balance == total_related:
-                selected_invoice.object_status_id = Facturas.PENDIENTE_DE_PAGO.value
-            elif total_related < total:
-                selected_invoice.object_status_id = Facturas.PAGADA_PARCIALMENTE.value
-
+            _update_invoice_status(
+                selected_invoice, balance, subtotal_related, total_related,
+                credit_notes_invoice, type_invoice,
+                flat_fee_invoice_relation, flat_fee_data,
+                other_income_invoice_relation, other_incomes_details_data
+            )
+                
             session_manager.session.add(selected_invoice)
             session_manager.session.commit()
 
@@ -496,87 +524,76 @@ def _build_client_data(credit_note_fixed_data, regimen_fiscal):
     }
     return FixedDataCreditNote(**client_fixed_data)
 
-def _process_details(credit_note_details, repository, iva_entity, is_exento, credit_note, ieps_to_head, whitheld_to_head, tasa_cuota_ieps_value, tasa_cuota_value, description):
-    for detail in credit_note_details:
-        body = {}
-        traslado_ieps_body = {}
-        traslado_concepto_body_set = []
-        ieps_arr_details = []
-        retencion_arr_details= []
-        retencionBody = []
-        body_set = []
-        impuestos = []
-        retencion = []
-        retencion_body = RetencionCreditNote()
-        description = detail.get("description")
-        clave_unidad_id = detail["cat_claveunidad_sat_id"]
-        producto_servicio_id = detail["cat_producto_servicio_id"]
-        renglon = 1
-
-        clave_unidad_entity = repository.get_data_by_id(
-            CatClaveunidadSat, clave_unidad_id
-        )
-        producto_servicio_entity = repository.get_data_by_id(
-            CatProductosServiciosSat, producto_servicio_id
-        )
-        
-        base = (Decimal(detail.get('subtotal', 0) or 0) + Decimal(detail.get('ieps_amount', 0) or 0)).quantize(
-            Decimal('0.01'), rounding=ROUND_HALF_UP
-        )
-        traslado_concepto_body_set.append(TrasladoCreditNote(
+def _process_details(
+    credit_note_details, repository, iva_entity, is_exento, credit_note,
+    ieps_to_head, whitheld_to_head, tasa_cuota_ieps_value, tasa_cuota_value, description
+):
+    body = {}
+    traslado_concepto_body_set = []
+    retencionBody = []
+    body_set = []
+    impuestos = []
+    retencion = []
+    renglon = 1
+    def build_traslado_concepto(detail, base):
+        return TrasladoCreditNote(
             tasa_cuota="" if is_exento else str(iva_entity.tax_number),
-            base = f"{base}",
+            base=f"{base}",
             importe="" if is_exento else f'{Decimal(detail.get("iva_amount")):.2f}',
             factor="Exento" if is_exento else "Tasa",
             impuesto="002",
             codigo_multiple="TrasladoConcepto",
-        ))
+        )
 
-        if "ieps_cat_taxes_id" in detail and detail["ieps_cat_taxes_id"]:
-            ieps_id = detail["ieps_cat_taxes_id"]
-            ieps_entity = repository.get_data_by_id(CatTaxes, ieps_id)
-            ieps_amount = Decimal(detail.get("ieps_amount", 0))
+    def build_traslado_ieps(detail, ieps_entity):
+        return TrasladoCreditNote(
+            tasa_cuota=str(ieps_entity.tax_number),
+            base=f"{Decimal(detail.get('subtotal')):.2f}",
+            importe=f"{Decimal(detail.get('ieps_amount')):.2f}",
+            factor="Tasa",
+            impuesto="003",
+            codigo_multiple="TrasladoConcepto"
+        )
+
+    def build_retencion_body(detail, vat_withheld_entity):
+        return RetencionCreditNote(
+            tasa_cuota=str(vat_withheld_entity.tax_number),
+            base=f"{Decimal(detail.get('subtotal')):.2f}",
+            importe=str(round_up_totals(safe_decimal(credit_note.iva_amount_withheld))),
+            codigo_multiple="RetencionConcepto",
+            factor="Tasa",
+            impuesto="002"
+        )
+
+    body_set, impuestos, retencion = [], [], []
+    description = None
+
+    for detail in credit_note_details:
+        traslado_concepto_body_set, retencionBody = [], []
+        description = detail.get("description")
+        clave_unidad_entity = repository.get_data_by_id(CatClaveunidadSat, detail["cat_claveunidad_sat_id"])
+        producto_servicio_entity = repository.get_data_by_id(CatProductosServiciosSat, detail["cat_producto_servicio_id"])
+        base = (Decimal(detail.get('subtotal', 0) or 0) + Decimal(detail.get('ieps_amount', 0) or 0)).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
+        traslado_concepto_body_set.append(build_traslado_concepto(detail, base))
+
+        if detail.get("ieps_cat_taxes_id"):
+            ieps_entity = repository.get_data_by_id(CatTaxes, detail["ieps_cat_taxes_id"])
             tasa_cuota_ieps_value = str(ieps_entity.tax_number)
-            
-            if ieps_amount > 0:
-                ieps_arr_details.append(ieps_amount)
-                
-                traslado_ieps_body = TrasladoCreditNote(
-                    tasa_cuota=str(ieps_entity.tax_number),
-                    base=f"{Decimal(detail.get('subtotal')):.2f}",
-                    importe = f"{Decimal(detail.get('ieps_amount')):.2f}",
-                    factor="Tasa",
-                    impuesto="003",
-                    codigo_multiple="TrasladoConcepto"
-                )
-                
+            if Decimal(detail.get("ieps_amount", 0)) > 0:
                 ieps_to_head = True
-                traslado_concepto_body_set.append(traslado_ieps_body)
+                traslado_concepto_body_set.append(build_traslado_ieps(detail, ieps_entity))
 
-
-        if "withheld_iva_cat_taxes_id" in detail and detail["withheld_iva_cat_taxes_id"]:
-            vat_withheld_id = detail["withheld_iva_cat_taxes_id"]
-            vat_withheld_entity = repository.get_data_by_id(CatTaxes, vat_withheld_id)
-            retencion_arr_details.append(safe_decimal(detail.get("iva_amount_withheld")))
+        if detail.get("withheld_iva_cat_taxes_id"):
+            vat_withheld_entity = repository.get_data_by_id(CatTaxes, detail["withheld_iva_cat_taxes_id"])
             tasa_cuota_value = str(vat_withheld_entity.tax_number)
-            
-            retencion_body = RetencionCreditNote(
-                tasa_cuota=str(vat_withheld_entity.tax_number),
-                base=f"{Decimal(detail.get('subtotal')):.2f}",
-                importe=str(round_up_totals(safe_decimal(credit_note.iva_amount_withheld))),
-                codigo_multiple="RetencionConcepto",
-                factor="Tasa",
-                impuesto="002"
-            )
-
             whitheld_to_head = True
-            retencionBody.append(retencion_body)
-        
+            retencionBody.append(build_retencion_body(detail, vat_withheld_entity))
+
         body = BodyCreditNote(
             objeto_impuesto=iva_entity.objeto_impuesto,
             comentario=description,
             cuenta_predial="",
-            cantidad = f"{Decimal(detail.get('quantity')):.2f}",
+            cantidad=f"{Decimal(detail.get('quantity')):.2f}",
             concepto=description,
             importe=f"{Decimal(detail.get('subtotal')):.2f}",
             descripcion=description,
