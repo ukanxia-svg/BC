@@ -137,7 +137,7 @@ def invoice_create(data, context):
             repository_director = RepositoryDirector(session=session_manager.session)
             context["session"] = session_manager.session
             # TODO: Mejorar el uso de multiples repositorios
-            use_case = CreateInvoiceUseCase(repository_director.get_many(["Invoice", "Contract", "ElectronicPostmark", "CatInvoicesOuterId", "Subsidiary"]))
+            use_case = CreateInvoiceUseCase(repository_director.get_many(["Invoice", "OtherIncome", "Contract", "ElectronicPostmark", "CatInvoicesOuterId", "Subsidiary"]))
             return use_case.execute(data, context)
     except Exception as e: 
         return Err(str(e))

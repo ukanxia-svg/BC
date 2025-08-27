@@ -18,6 +18,7 @@ from domain.entities2.Invoices.GeneralPublicEntity import GeneralPublic
 from domain.entities2.Invoices.InvoiceClassificationEntity import InvoiceClassification
 from domain.entities2.Invoices.InvoiceEntity import Invoices
 from domain.entities2.Invoices.InvoiceFixedDataEntity import InvoiceFixData
+from domain.entities2.Invoices.OtherIncomesEntity import OtherIncomeInvoice
 from domain.entities2.Invoices.XmlEntity import XmlEntity
 from domain.entities2.strategies.taxes.ContractAmountCalculationStrategy import ContractAmountCalculationStrategy
 from domain.entities2.strategies.taxes.TotalTrasladadoStrategyStrategy import TotalTrasladadoStrategy
@@ -151,6 +152,17 @@ class InvoiceBuilder:
             )
         
         self.aggregate.electronic_postmark = electronic_postmark
+    
+    def with_other_income(self):
+        if self.aggregate.data.get("other_incomes"):
+            payload = self.aggregate.data.get("other_incomes")
+            for item in payload:
+                other_income = OtherIncomeInvoice.from_dict(item)
+                other_income.created_by = self.email
+                other_income.invoice_id = self.invoice_id
+                self.aggregate.other_incomes.append(other_income)
+        return self
+                
 
     def with_xml(self):
         #contruccion de fixData

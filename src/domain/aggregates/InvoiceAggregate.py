@@ -15,6 +15,7 @@ from domain.entities2.Invoices.InvoiceCuentaTercerosEntity import InvoiceCuentaT
 from domain.entities2.Invoices.InvoiceDetailsEntity import InvoiceDetails
 from domain.entities2.Invoices.InvoiceEntity import Invoices
 from domain.entities2.Invoices.InvoiceFixedDataEntity import InvoiceFixData
+from domain.entities2.Invoices.OtherIncomesEntity import OtherIncomeInvoice
 from domain.entities2.Invoices.XmlEntity import XmlEntity
 
 @dataclass
@@ -30,6 +31,7 @@ class InvoiceAggregate:
     flight_plan: FlightPlan = field(default_factory=dict)
     contracts: ContractInvoice = field(default_factory=dict)
     invoice_cuenta_terceros: list[InvoiceCuentaTerceros] = field(default_factory=list)
+    other_incomes: List[OtherIncomeInvoice] = field(default_factory=list)
     general_public: Optional[GeneralPublic] = None
     xml: Optional[XmlEntity] = None
     flat_flees: FlatFeeInvoicesEntity = None

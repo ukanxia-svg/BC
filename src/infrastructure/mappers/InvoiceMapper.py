@@ -1,4 +1,5 @@
 from dataclasses import asdict
+from domain.entities.Other_Income.other_income_invoices import OtherIncomeInvoice
 from domain.entities.addendas.addendas import RegistersAddendasDetails, RegistersAddendasHeaders
 from domain.entities.credit.credit import CfdisRelationship
 from domain.entities.invoice.electronic_postmark import ElectronicPostmark
@@ -64,3 +65,7 @@ class InvoiceMapper:
     @staticmethod
     def to_flat_fee_invoice_model(flat_flee_dataclass):
         return FlatFeeInvoices(**asdict(flat_flee_dataclass))
+    
+    @staticmethod
+    def to_othe_income_invoice_model(other_incomes):
+        return OtherIncomeInvoice(**asdict(other_incomes))

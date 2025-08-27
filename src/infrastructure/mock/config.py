@@ -25,7 +25,8 @@ BUILD_FLOW_CONFIG = {
         "with_addendas",
         "with_electronic_postmark",
 		"with_xml",
-        "with_flat_fee"
+        "with_flat_fee",
+        "with_other_income"
 	],
 }
 

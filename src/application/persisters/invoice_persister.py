@@ -51,6 +51,18 @@ class InvoicePersister:
             if len(aggregate.related_cfdis) > 0:
                 for cfdi_relationship in aggregate.related_cfdis:
                     self.repositories.get("Invoice").create(InvoiceMapper.to_relationship_model(cfdi_relationship))
+            
+            if len(aggregate.other_incomes) > 0:
+                for other_income in aggregate.other_incomes:
+                    self.repositories.get("Invoice").create(InvoiceMapper.to_othe_income_invoice_model(other_income))
+                    
+                    other_income_detail_ids = list(set([oi.other_income_detail_id for oi in aggregate.other_incomes]))
+                    other_income_repo = self.repositories.get("OtherIncome")
+                    for detail_id in other_income_detail_ids:
+                        other_income_repo.update_is_invoiced_by_id(
+                            other_income_detail_id=detail_id,
+                            updated_by=aggregate.invoice.created_by
+        )
                     
             if len (aggregate.invoice_cuenta_terceros) > 0:
                 for cuenta_tercero in aggregate.invoice_cuenta_terceros:
@@ -73,7 +85,7 @@ class InvoicePersister:
             
             self.repositories.get("Invoice").create(fixed_data_model)
             self.repositories.get("Invoice").create(invoice_classification)
-            #self.repositories.get("Invoice").create(electronic_postmark)
+            self.repositories.get("Invoice").create(electronic_postmark)
 
         except Exception as e:
             logger.error(f"Error persisting invoice: {aggregate.invoice.invoice_id}; {e}")
