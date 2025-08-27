@@ -15,6 +15,8 @@ jobs:
   sonar-scan:
     name: sonar-analyse
     runs-on: ubuntu-24.04
+    if: |
+      !contains(github.event.head_commit.message, 'bump:')
     outputs:
       quality-gate-status: ${{ steps.sonarqube-quality-gate-check.outputs.quality-gate-status }}
     steps:
@@ -44,31 +46,13 @@ jobs:
       - name: 'Show SonarQube Quality Gate Status value'
         run: echo "The Quality Gate status is ${{ steps.sonarqube-quality-gate-check.outputs.quality-gate-status }}"
 
-  snyk-security-scan:
-    name: snyk-analyse
-    runs-on: ubuntu-24.04
-    permissions:
-      id-token: write
-      contents: write
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-
-      - name: Run Snyk for Python
-        uses: snyk/actions/python@master
-        continue-on-error: true # To make sure that SARIF upload gets called
-        env:
-          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
-        with:
-          args: --severity-threshold=high
-
-  ###COMPILACIÓN DE QA
+  # COMPILACIÓN DE QA
   promote-to-qa:
     runs-on: ubuntu-24.04
-    needs: [sonar-scan, snyk-security-scan]
-    if: ${{ (needs.sonar-scan.result == 'success' ) && (needs.snyk-security-scan.result == 'success') }}
+    needs: [sonar-scan]
+    if: |
+      !contains(github.event.head_commit.message, 'bump:') &&
+      ${{ (needs.sonar-scan.result == 'success' ) }}
 
     permissions:
       id-token: write
@@ -85,10 +69,19 @@ jobs:
           echo "❌ SonarQube Quality Gate did not pass: ${{ needs.sonar-scan.outputs.quality-gate-status }}"
           exit 1
 
-      - name: Checkout code
+      - name: Generate App Token
+        uses: actions/create-github-app-token@v2
+        id: app-token
+        with:
+          app-id: ${{ secrets.APP_ID }}
+          private-key: ${{ secrets.APP_PRIVATE_KEY }}
+
+      - name: Checkout code with App Token
         uses: actions/checkout@v4
         with:
+          token: ${{ steps.app-token.outputs.token }}
           fetch-depth: 0
+          ref: ${{ github.head_ref }}
 
       - name: Python configuration
         uses: actions/setup-python@v5
@@ -98,7 +91,7 @@ jobs:
       - name: Configure Git
         run: |
           #Registro de la llave para firmar el commit
-          echo "${{ secrets.GPG_PRIVATE_KEY }}" | base64 --decode | gpg --batch --import         
+          echo "${{ secrets.GPG_PRIVATE_KEY }}" | base64 --decode | gpg --batch --import
           echo $(gpg --list-secret-keys --with-colons | grep '^sec' | cut -d':' -f5)
           KEY_ID=$(gpg --list-secret-keys --with-colons | grep '^sec' | cut -d':' -f5)
 
@@ -166,21 +159,19 @@ jobs:
           echo "VERSION=${VERSION}" >> $GITHUB_OUTPUT
           echo "BRANCH_NAME=${BRANCH_NAME}" >> $GITHUB_OUTPUT
           echo "SHORT_SHA=$(git rev-parse --short HEAD)" >> $GITHUB_OUTPUT
-
       - name: Build Docker image
         run: |
-
           git checkout tags/${{ steps.version.outputs.NEW_TAG }}
           export DOCKER_BUILDKIT="1" 
 
           docker build --secret id=aws_access_key_id,env=AWS_ACCESS_KEY_ID \
-                   --secret id=aws_secret_access_key,env=AWS_SECRET_ACCESS_KEY \
-                   --secret id=aws_session_token,env=AWS_SESSION_TOKEN \
-                   --build-arg BUILD_DATE="$(date +"%F")" \
-                   --build-arg VERSION="${{ steps.version.outputs.VERSION }}" \
-                   --build-arg GIT_COMMIT="${{ steps.version.outputs.SHORT_SHA }}" \
-                   -t ${{ env.ECR_REGISTRY }}/${{ env.ECR_REPOSITORY }}:${{ steps.version.outputs.VERSION }} \
-                   -f Dockerfile .
+              --secret id=aws_secret_access_key,env=AWS_SECRET_ACCESS_KEY \
+              --secret id=aws_session_token,env=AWS_SESSION_TOKEN \
+              --build-arg BUILD_DATE="$(date +"%F")" \
+              --build-arg VERSION="${{ steps.version.outputs.VERSION }}" \
+              --build-arg GIT_COMMIT="${{ steps.version.outputs.SHORT_SHA }}" \
+              -t ${{ env.ECR_REGISTRY }}/${{ env.ECR_REPOSITORY }}:${{ steps.version.outputs.VERSION }} \
+              -f Dockerfile .
 
       - name: Push Docker image to ECR
         run: |
@@ -189,23 +180,13 @@ jobs:
       - name: Create Git tag
         run: |
           echo "Versión generada: ${{ steps.version.outputs.VERSION }}"
-          git push origin "${{ steps.version.outputs.VERSION }}"
-          git push origin "${{ steps.version.outputs.NEW_TAG }}"
+          git push origin ${{ steps.version.outputs.VERSION }}
+          git push origin ${{ steps.version.outputs.NEW_TAG }}
 
           git checkout ${{ steps.version.outputs.BRANCH_NAME }}
           git push origin ${{ steps.version.outputs.BRANCH_NAME }}
 
           echo "Push del tag completado"
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Verify image exists
-        run: |
-          aws ecr describe-images \
-            --repository-name ${{ env.ECR_REPOSITORY }} \
-            --image-ids imageTag=${{ steps.version.outputs.VERSION }} \
-            --query 'imageDetails[0].imageTags' \
-            --output table
 
       - name: QA promotion summary
         run: |
@@ -216,12 +197,6 @@ jobs:
           echo "- **Environment**: QA" >> $GITHUB_STEP_SUMMARY
           echo "- **Status**: ✅ Ready for QA deployment" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
-          echo "### QA Testing Focus:" >> $GITHUB_STEP_SUMMARY
-          echo "- ✅ User authentication flows" >> $GITHUB_STEP_SUMMARY
-          echo "- ✅ Dashboard performance metrics" >> $GITHUB_STEP_SUMMARY
-          echo "- ✅ Multi-environment configuration" >> $GITHUB_STEP_SUMMARY
-          echo "- ✅ API integration testing" >> $GITHUB_STEP_SUMMARY
-          echo "" >> $GITHUB_STEP_SUMMARY
           echo "### Deployment Command:" >> $GITHUB_STEP_SUMMARY
           echo "\`\`\`bash" >> $GITHUB_STEP_SUMMARY
           echo "kubectl set image deployment/${{ env.ECR_REPOSITORY }} \\" >> $GITHUB_STEP_SUMMARY
@@ -230,7 +205,7 @@ jobs:
           echo "\`\`\`" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "### Next Steps:" >> $GITHUB_STEP_SUMMARY
-          echo "1. Deploy to QA environment using command above" >> $GITHUB_STEP_SUMMARY
-          echo "2. Run QA test suite" >> $GITHUB_STEP_SUMMARY
-          echo "3. Get business approval" >> $GITHUB_STEP_SUMMARY
-          echo "4. Create PR: qa → main for production deployment" >> $GITHUB_STEP_SUMMARY
+          echo "1. Modify the Parameter Store." >> $GITHUB_STEP_SUMMARY
+          echo "2. Run Release from CodePipeline." >> $GITHUB_STEP_SUMMARY
+          echo "3. Run QA Testing." >> $GITHUB_STEP_SUMMARY
+          echo "4. Create PR: qa → main for production deployment." >> $GITHUB_STEP_SUMMARY

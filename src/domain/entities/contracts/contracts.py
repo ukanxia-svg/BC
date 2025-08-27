@@ -32,7 +32,6 @@ class Contract(ModelBase, table=True):
     cat_invoice_type_id: Optional[uuid.UUID] = Field(default=None)
     cat_tax_id: Optional[uuid.UUID] = Field(default=None)
     cat_investment_contract_type_id: Optional[uuid.UUID] = Field(default=None)
-    cat_invoice_group_id: Optional[uuid.UUID] = Field(default=None)
     cat_moneda_sat_id: Optional[uuid.UUID] = Field(default=None)
     begin_date: Optional[datetime.datetime] = Field(default=None)
     end_date: Optional[datetime.datetime] = Field(default=None)

@@ -47,21 +47,47 @@ def adapt_operation_name(operation_name):
     operation_name_cache[operation_name] = error_result
     return error_result
 
-
 def call(information):
     event = information.context.event
     data = information.data
-    enable_pagination = False
     logger.debug(f"call event: {event}, data: {data}")
-    func = ACTION_MAP.get(event)
+    
+    # Encontrar función del evento
+    func = _find_event_function(event)
     if not func:
-        logger.debug(f"Event {event} not found in ACTION_MAP")
-        adapted_operation_name = adapt_operation_name(event)
-        logger.debug(f"Adapted operation name: {adapted_operation_name}")
-        func = ACTION_MAP.get(adapted_operation_name)
+        return Err(ErrorCode.UNSUPPORTED_EVENT.value)
+    
+    # Construir contexto
+    context = _build_context(information, data)
+    
+    # Determinar si requiere paginación
+    enable_pagination = _should_enable_pagination(data)
+    
+    # Ejecutar función
+    if enable_pagination:
+        return _execute_with_pagination(func, data, context, information, event)
+    else:
+        return _execute_without_pagination(func, data, context, information, event)
 
-    needs_model_data = "model_class" in data
 
+def _find_event_function(event):
+    """Encuentra la función asociada al evento."""
+    func = ACTION_MAP.get(event)
+    if func:
+        return func
+    
+    logger.debug(f"Event {event} not found in ACTION_MAP")
+    adapted_operation_name = adapt_operation_name(event)
+    logger.debug(f"Adapted operation name: {adapted_operation_name}")
+    
+    if isinstance(adapted_operation_name, Err):
+        return None
+    
+    return ACTION_MAP.get(adapted_operation_name)
+
+
+def _build_context(information, data):
+    """Construye el contexto para la función."""
     context = {
         attr: getattr(information.context, attr)
         for attr in dir(information.context)
@@ -69,54 +95,86 @@ def call(information):
         and not callable(getattr(information.context, attr))
     }
     logger.debug(f"context: {context}")
-
-    if needs_model_data:
-        logger.debug(f"Needs model data")
-        model_class_key = data["model_class"]
-        model_class = MODEL_MAP.get(model_class_key)
-        repository_class = REPOSITORY_MAP.get(model_class_key, SearchableRepository)
-        context.update(
-            {"model_class": model_class, "repository_class": repository_class}
-        )
-        data["model_class"] = model_class
-        data["repository_class"] = repository_class
     
-        enable_pagination = isinstance(data.get("data"), dict) and data["data"].get("pagination_enabled", False)
+    if _needs_model_data(data):
+        _add_model_data_to_context(context, data)
+    
+    return context
 
-    if func:
-        if enable_pagination:
-            page = data.get("data", {}).get("page", 1)
-            page_size = data.get("data", {}).get("page_size", 40)
-            
-            if event in EVENT_TOOLS:
-                data =  func(data, context, information.tools)
-            else: 
-                data = func(data, context)
-            
-            if hasattr(data, "__iter__") and not isinstance(data, (str, bytes, dict, list)):
-                data = make_serializable(data)
-            
-            if not isinstance(data, (list, dict)):
-                try:
-                    data = list(data)
-                except TypeError:
-                    return Err(ErrorCode.UNSUPPORTED_EVENT.value)
-            
-            serializable_data = make_serializable(data)
-            
-            paginated_result = paginateCatalogs(serializable_data, page, page_size)
-            return Ok(paginated_result)
-        else:
-            logger.debug(f"Executing action {event}")
-            if event in EVENT_TOOLS:
-                response =  func(data, context, information.tools)
-            else:
-                response = func(data, context)
-            logger.debug(f"Response action: {response}")
-            return response
+
+def _needs_model_data(data):
+    """Verifica si los datos necesitan información del modelo."""
+    return "model_class" in data
+
+
+def _add_model_data_to_context(context, data):
+    """Agrega información del modelo al contexto."""
+    logger.debug(f"Needs model data")
+    model_class_key = data["model_class"]
+    model_class = MODEL_MAP.get(model_class_key)
+    repository_class = REPOSITORY_MAP.get(model_class_key, SearchableRepository)
+    
+    context.update({
+        "model_class": model_class, 
+        "repository_class": repository_class
+    })
+    data["model_class"] = model_class
+    data["repository_class"] = repository_class
+
+
+def _should_enable_pagination(data):
+    """Determina si se debe habilitar paginación."""
+    return (isinstance(data.get("data"), dict) and 
+            data["data"].get("pagination_enabled", False))
+
+
+def _execute_with_pagination(func, data, context, information, event):
+    """Ejecuta función con paginación habilitada."""
+    page = data.get("data", {}).get("page", 1)
+    page_size = data.get("data", {}).get("page_size", 40)
+    
+    # Ejecutar función
+    result_data = _call_function(func, data, context, information, event)
+    
+    # Procesar datos para paginación
+    processed_data = _process_data_for_pagination(result_data)
+    if isinstance(processed_data, Err):
+        return processed_data
+    
+    # Aplicar paginación
+    serializable_data = make_serializable(processed_data)
+    paginated_result = paginateCatalogs(serializable_data, page, page_size)
+    
+    return Ok(paginated_result)
+
+
+def _execute_without_pagination(func, data, context, information, event):
+    """Ejecuta función sin paginación."""
+    logger.debug(f"Executing action {event}")
+    response = _call_function(func, data, context, information, event)
+    logger.debug(f"Response action: {response}")
+    return response
+
+
+def _call_function(func, data, context, information, event):
+    """Llama a la función con los argumentos apropiados."""
+    if event in EVENT_TOOLS:
+        return func(data, context, information.tools)
     else:
-        logger.warning(f"Unsupported event: {event}")
-        return Err(ErrorCode.UNSUPPORTED_EVENT.value)
+        return func(data, context)
 
+
+def _process_data_for_pagination(data):
+    """Procesa los datos para prepararlos para paginación."""
+    if hasattr(data, "__iter__") and not isinstance(data, (str, bytes, dict, list)):
+        data = make_serializable(data)
+    
+    if not isinstance(data, (list, dict)):
+        try:
+            data = list(data)
+        except TypeError:
+            return Err(ErrorCode.UNSUPPORTED_EVENT.value)
+    
+    return data
 
 load_actions_from_directory(directory="actions")

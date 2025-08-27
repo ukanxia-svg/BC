@@ -3,8 +3,8 @@ from decimal import Decimal
 import logging
 from result import Err, Ok
 from application.actions.custom_action import register_action
-from application.actions.payments.portal_payments_acction import filter_bank_deposit_fields
 from application.events_manager import DOMAIN_EVENTS
+from domain.entities.catalogs.cat_taxes import CatTaxes
 from domain.repositories.customer.customers import CustomerRepository
 from domain.entities.payments.bank_deposit import BankDeposit
 from domain.entities.payments.payments import Payment
@@ -12,6 +12,7 @@ from domain.repositories.payments.payments import BankDepositRepository, Identif
 from domain.repositories.payments.payment_bank_deposit import PaymentBankDepositRepository
 from domain.repositories.catalogs.cat_tax_repository import CatTaxesRepository
 from infrastructure.session_manager import SessionManager
+from services.bank_deposit import filter_bank_deposit_fields
 
 logger = logging.getLogger(__name__)
 
@@ -37,21 +38,13 @@ def create_bank_deposit_payment(data, context):
 
             identified_payment_repo = IdentifiedPaymentsRepository(session_manager.session)
             customer_repo = CustomerRepository(session_manager)
-            cat_tax_repository = CatTaxesRepository(None, session_manager)
+            cat_tax_repository = CatTaxesRepository(CatTaxes, session_manager.session)
             
             existing_payments = identified_payment_repo.exist_payment_in_identified_payments(
                 session_manager.session, payment
             )
 
             logger.info(f"Existing payments found: {existing_payments}")
-
-            if not existing_payments:
-                msg = (
-                    f"No se encontraron pagos identificados para la referencia SAP "
-                    f"{payment.reference_bankfeed} (monto {payment.total_amount}, fecha {payment.payment_date})."
-                )
-                logger.error(msg)
-                return Err(msg)
             
             if existing_payments:
                 customer_short_names = {p.customer_short_name for p in existing_payments}

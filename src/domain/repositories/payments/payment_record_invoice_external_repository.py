@@ -1,4 +1,5 @@
 from infrastructure.dynamo_service import DynamoService
+import logging
 
 class PaymentRecordInvoiceExternalRepository:
     def __init__(self):
@@ -35,12 +36,14 @@ class PaymentRecordInvoiceExternalRepository:
 
             return response
         except Exception as e:
-            raise e
+            logging.error(f"Error inserting payment_record_invoice: {e}", exc_info=True)
+            raise
         
     def update(self, key, payment_record_invoice):
         try:
             return self.dynamo_service.update_item(self.table_name, key, payment_record_invoice)
         
         except Exception as e:
-            raise e
+            logging.error(f"Error updating payment_record_invoice: {e}", exc_info=True)
+            raise
 

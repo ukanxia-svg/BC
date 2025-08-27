@@ -289,6 +289,7 @@ REGIMENES_PERSONA_FISICA = {
 }
 
 APPLICATION_PAYMENT_OUT = "billing-collect.relationship-payment-invoice.created.out"
+EVENT_INVOICE_BATCH = "billing-collect.invoices-batch.create.in"
 
 class FormatStrings(Enum):
     PAYMENT_SUPPLEMENT_DATE_FILTER_SYNTAX = "%Y-%m-%dT%H:%M:%S.%fZ"

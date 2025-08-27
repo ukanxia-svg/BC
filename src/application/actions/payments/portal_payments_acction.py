@@ -32,6 +32,8 @@ from application.actions.notifications.notificactions import (
     send_notification)
 
 from application.events_manager import DOMAIN_EVENTS
+from services.bank_deposit import filter_bank_deposit_fields
+from services.payment_helpers import _build_partial_payment_data, _match_payments_sap, _not_related, _nz, _validate_and_enrich_item
 
 logger = logging.getLogger(__name__)
 
@@ -39,229 +41,109 @@ logger = logging.getLogger(__name__)
 def create_identified_payments(data, context):
     try:
         logger.info("Inicio del proceso para crear pagos identificados.")
-
         with SessionManager() as session_manager:
             session = session_manager.session
             with session.begin():
-                identified_payments = IdentifiedPaymentsRepository(session)
-                payments_repo = PaymentRepository(session)
-                customers_repo = CustomerRepository(session_manager)
-                banc_deposits_repo = BankDepositRepository(session_manager)
-                formapago_repo = CatFormaPagoRepository(session_manager)
-                concept_repo = ConceptPaymentRepository(session_manager)
-                tax_repo = CatalogCatTaxesRepository(CatTaxes, session_manager)
+                identified_repo = IdentifiedPaymentsRepository(session)
+                payments_repo   = PaymentRepository(session)
+                customers_repo  = CustomerRepository(session_manager)
+                bankdep_repo    = BankDepositRepository(session_manager)
+                formap_repo     = CatFormaPagoRepository(session_manager)
+                concept_repo    = ConceptPaymentRepository(session_manager)
+                tax_repo        = CatalogCatTaxesRepository(CatTaxes, session_manager)
 
-                identified_payments_list = data.get("identified_payments") or data.get(
-                    "idenfied_payments", []
-                )
-                logger.debug(
-                    f"Lista de pagos identificados recibida: {identified_payments_list}"
-                )
+                items = data.get("identified_payments") or data.get("idenfied_payments") or []
+                logger.debug("Lista de pagos identificados recibida: %s", items)
 
-                if not isinstance(identified_payments_list, list):
+                if not isinstance(items, list):
                     return Err(ErrorMessage.FORMAT_IDENTIFIED_PAYMENT.value)
 
                 created_by = context.get("email")
 
-                for payment in identified_payments_list:
-                    customer_short_name = payment.get("customer_short_name", "").strip()
-                    customer_id = customers_repo.exist_customer_by_short_name(
-                        customer_short_name
+                enriched: list[dict] = []
+                errors: list[str] = []
+                for raw in items:
+                    ok_item, err = _validate_and_enrich_item(
+                        raw,
+                        customers_repo=customers_repo,
+                        formapago_repo=formap_repo,
+                        concept_repo=concept_repo,
+                        tax_repo=tax_repo,
+                        created_by=created_by,
                     )
+                    if err:
+                        errors.append(err)
+                    else:
+                        enriched.append(ok_item)
 
-                    if not customer_id:
-                        return Err(
-                            f"Cliente con short_name '{customer_short_name}' no se encuentra en la base de datos."
-                        )
+                if errors:
+                    return Err(errors[0])
 
-                    if not payment.get("cat_formapago_sat"):
-                        return Err("El campo 'cat_formapago_sat' es obligatorio.")
-                    if not payment.get("cat_concept_payment"):
-                        return Err("El campo 'cat_concept_payment' es obligatorio.")
+                ref_to_payment_id, matched_refs = _match_payments_sap(identified_repo, enriched)
 
-                    cat_formapago_id = formapago_repo.get_id_by_short_name(
-                        payment.get("cat_formapago_sat")
-                    )
-                    if not cat_formapago_id:
-                        return Err(
-                            f"Forma de pago '{payment.get('cat_formapago_sat')}' no encontrada."
-                        )
+                used_ids: set[str] = set()
+                for p in enriched:
+                    pid = ref_to_payment_id.get(_nz(p.get("reference")))
+                    if pid and pid not in used_ids:
+                        p["payment_id"] = pid
+                        used_ids.add(pid)
 
-                    cat_concept_payment_id = concept_repo.get_id_by_short_name(
-                        payment.get("cat_concept_payment")
-                    )
-                    if not cat_concept_payment_id:
-                        return Err(
-                            f"Concepto de pago '{payment.get('cat_concept_payment')}' no encontrado."
-                        )
+                already_related_ids = identified_repo.get_related_payment_ids()
+                not_related = _not_related(enriched, already_related_ids)
+                unmatched = [p for p in enriched if _nz(p.get("reference")) not in matched_refs]
 
-                    tax_percentage = float(payment.get("tax_percentage", "0").strip())
-                    payment_amount = float(
-                        str(payment.get("payment_amount", "0")).replace(",", "").strip()
-                    )
-                    tax_amount = round(payment_amount * (tax_percentage / 100), 2)
-                    subtotal_amount = round(payment_amount - tax_amount, 2)
-                    cat_tax_id = tax_repo.get_cat_tax_id_by_tax_percentage(
-                        tax_percentage
-                    )
-
-                    payment.update(
-                        {
-                            "cat_formapago_sat_id": cat_formapago_id,
-                            "cat_concept_payment_id": cat_concept_payment_id,
-                            "updated_by": created_by,
-                            "created_by": created_by,
-                            "customer_id": str(customer_id),
-                            "tax_amount": tax_amount,
-                            "subtotal_amount": subtotal_amount,
-                            "cat_tax_id": str(cat_tax_id) if cat_tax_id else None,
-                        }
-                    )
-
-                matched_payments = (
-                    identified_payments.exist_identified_payment_in_payment_sap(
-                        identified_payments_list
-                    )
-                )
-                matched_dict = {
-                    (p.get("reference") or "").strip().upper(): p.get("payment_id")
-                    for p in matched_payments
-                }
-                matched_refs = set(matched_dict.keys())
-
-                already_related_ids = identified_payments.get_related_payment_ids()
-                used_payment_ids = set()
-
-                for payment in identified_payments_list:
-                    reference = (payment.get("reference") or "").strip().upper()
-                    payment_id = matched_dict.get(reference)
-                    if payment_id and payment_id not in used_payment_ids:
-                        payment["payment_id"] = payment_id
-                        used_payment_ids.add(payment_id)
-
-                not_related = [
-                    p
-                    for p in identified_payments_list
-                    if not p.get("payment_id")
-                    or p.get("payment_id") not in already_related_ids
-                ]
-
-                logger.debug(f"Pagos a insertar: {not_related}")
-
-                unmatched = [
-                    p
-                    for p in identified_payments_list
-                    if (p.get("reference") or "").strip().lower() not in matched_refs
-                ]
+                logger.debug("Pagos a insertar: %s", not_related)
 
                 if not_related:
-                    logger.info(
-                        f"Se insertarán {len(not_related)} pagos identificados nuevos o desasociados."
-                    )
-                    identified_payments.add_identified_payment(
-                        {"identified_payments": not_related}
-                    )
+                    logger.info("Se insertarán %d pagos identificados nuevos o desasociados.", len(not_related))
+                    identified_repo.add_identified_payment({"identified_payments": not_related})
 
                     for p in not_related:
-                        payment_id = p.get("payment_id")
-                        if payment_id:
-                            identified_payments.update_customer_id_for_payment(
-                                payment_id=payment_id,
-                                customer_id=p["customer_id"],
-                                tax_amount=p.get("tax_amount"),
-                                subtotal_amount=p.get("subtotal_amount"),
-                                cat_tax_id=p.get("cat_tax_id"),
-                                cat_formapago_sat_id=p.get("cat_formapago_sat_id"),
-                                cat_concept_payment_id=p.get("cat_concept_payment_id"),
-                                updated_by=created_by,
-                                balance=p.get("payment_amount", 0),
-                            )
-                        else:
-                            logger.warning(
-                                f"Pago sin payment_id, se omite la actualización: reference='{p.get('reference')}'"
-                            )
-
-                    for payment_data in not_related:
-                        payment_id = payment_data.get("payment_id")
-                        if not payment_id:
-                            logger.warning(
-                                f"No se puede procesar partial_payment_create_in sin payment_id: reference='{payment_data.get('reference')}'"
-                            )
+                        pid = p.get("payment_id")
+                        if not pid:
+                            logger.warning("Pago sin payment_id, se omite la actualización: reference='%s'", p.get("reference"))
                             continue
 
-                        payment = payments_repo.get_payment_id(
-                            payment_data["payment_id"]
-                        )
-                        customer_id = (
-                            payment_data.get("customer_id") or payment.customer_id
-                        )
-                        bank_deposit_obj = banc_deposits_repo.get_payment_id(
-                            payment.bank_deposit_id
+                        identified_repo.update_customer_id_for_payment(
+                            payment_id=pid,
+                            customer_id=p["customer_id"],
+                            tax_amount=p.get("tax_amount"),
+                            subtotal_amount=p.get("subtotal_amount"),
+                            cat_tax_id=p.get("cat_tax_id"),
+                            cat_formapago_sat_id=p.get("cat_formapago_sat_id"),
+                            cat_concept_payment_id=p.get("cat_concept_payment_id"),
+                            updated_by=created_by,
+                            balance=p.get("payment_amount", 0),
                         )
 
-                        payment_dict = {
-                            "payment_id": str(payment.payment_id),
-                            "total_amount": str(payment.total_amount),
-                            "subtotal_amount": str(payment.subtotal_amount),
-                            "tax_amount": str(payment.tax_amount),
-                            "financial_expense": str(payment.financial_expense),
-                            "cat_moneda_sat_id": str(payment.cat_moneda_sat_id),
-                            "bank_account": str(payment.bank_account),
-                            "bank_link": str(payment.bank_link),
-                            "cat_banking_institution_id": str(
-                                payment.cat_banking_institution_id
-                            ),
-                            "reference_bankfeed": str(payment.reference_bankfeed),
-                            "serial_number": str(payment.serial_number),
-                            "payment_date": str(payment.payment_date),
-                            "description": str(payment.description),
-                            "bank_deposit_id": str(payment.bank_deposit_id),
-                            "cat_tax_id": str(payment.cat_tax_id),
-                            "customer_id": str(customer_id),
-                            "cat_formapago_sat_id": str(payment.cat_formapago_sat_id),
-                            "cat_concept_payment_id": str(
-                                payment.cat_concept_payment_id
-                            ),
-                        }
+                    for p in not_related:
+                        pid = p.get("payment_id")
+                        if not pid:
+                            continue
 
-                        partial_payment_data = {
-                            "payment": [payment_dict],
-                            "bank_deposit": (
-                                filter_bank_deposit_fields(
-                                    bank_deposit_obj.model_dump(mode="json")
-                                )
-                                if bank_deposit_obj
-                                else None
-                            ),
-                        }
+                        payment = payments_repo.get_payment_id(pid)
+                        effective_customer_id = p.get("customer_id") or payment.customer_id
+                        bank_dep = bankdep_repo.get_payment_id(payment.bank_deposit_id)
 
-                        logger.info(
-                            f"Ejecutando partial_payment_create_in con: {partial_payment_data}"
-                        )
-                        DOMAIN_EVENTS[context["event"]][0][
-                            "data"
-                        ] = partial_payment_data
+                        payload = _build_partial_payment_data(payment, bank_dep, effective_customer_id)
+                        logger.info("Ejecutando partial_payment_create_in con: %s", payload)
+                        DOMAIN_EVENTS[context["event"]][0]["data"] = payload
 
                 response = {
                     "status": OkMessage.SUCCESSFUL_OPERATION.name,
                     "inserted_count": len(not_related),
                     "inserted_references": [p.get("reference") for p in not_related],
-                    "inserted_payment_ids": [
-                        p.get("payment_id") for p in not_related if p.get("payment_id")
-                    ],
+                    "inserted_payment_ids": [p.get("payment_id") for p in not_related if p.get("payment_id")],
                     "unmatched_count": len(unmatched),
                     "unmatched_references": [p.get("reference") for p in unmatched],
-                    "unmatched_payment_ids": [
-                        p.get("payment_id") for p in unmatched if p.get("payment_id")
-                    ],
+                    "unmatched_payment_ids": [p.get("payment_id") for p in unmatched if p.get("payment_id")],
                 }
-
-                logger.info(f"Proceso completado. Resumen: {response}")
+                logger.info("Proceso completado. Resumen: %s", response)
                 return Ok(response)
 
     except Exception as e:
-        logger.critical(f"Error crítico en create_identified_payments: {e}")
-        return Err(f"{e}")
+        logger.critical("Error crítico en create_identified_payments: %s", e)
+        return Err(str(e))
 
 @register_action("billing-collect.identified-payments.list.in")
 def generate_payment_invoice_proposal(data, context):
@@ -310,6 +192,7 @@ def generate_payment_invoice_proposal(data, context):
                         "concept_payment": row.concept_payment,
                         "moneda": row.moneda,
                         "moneda_short_name": row.moneda_short_name,
+                        "cat_moneda_sat_id": row.cat_moneda_sat_id,
                         "banking_institution": row.banking_institution,
                         "invoice_id": str(row.invoice_id),
                         "folio": row.folio,
@@ -411,49 +294,37 @@ def generate_notification_portal_payment(data, context):
         logger.critical(f"Error crítico en generate_notification_portal_payment: {e}")
         return Err(f"{e}")
 
-def generate_payment_invoice_notification(
-    payment_invoice_data, structure, session, event
-):
+def generate_payment_invoice_notification(payment_invoice_data, structure, session, event):
     try:
         logger.info("Iniciando generación de notificación para portal de pagos")
-
         new_structure = structure.copy()
-
         logger.debug("Generando HTML para la tabla de pagos-facturas...")
         html_table = generate_payment_invoice_table_html(payment_invoice_data)
         logger.debug("HTML generado correctamente.")
-
-        del new_structure["name"]
+        new_structure.pop("name", None)
         new_structure["notification_id"] = str(uuid7())
-        logger.debug(
-            f"UUID de notificación generado: {new_structure['notification_id']}"
-        )
-
+        logger.debug(f"UUID de notificación generado: {new_structure['notification_id']}")
         data_map = {
             "customer_name": payment_invoice_data["data"].get("customer_name", "---"),
-            "short_name": payment_invoice_data["data"].get(
-                "customer_short_name", "---"
-            ),
+            "short_name": payment_invoice_data["data"].get("customer_short_name", "---"),
             "total_amount": f"{sum(p.get('total_amount', 0) for p in payment_invoice_data['data'].get('payments', [])):,.2f}",
             "payment_invoice": html_table,
         }
-
         logger.debug("Comenzando reemplazo de claves en la estructura de contenido.")
         for i, item in enumerate(new_structure.get("content", [])):
             try:
                 key = item.get("key")
+                if key not in data_map:
+                    logger.warning(f"[{i}] Key '{key}' no encontrada en data_map, se usará '---'")
                 item["value"] = data_map.get(key, "---")
                 item.pop("key", None)
             except Exception as e:
                 logger.error(f"[{i}] Error procesando item de content: {e}")
                 logger.error(traceback.format_exc())
-
         new_structure = {"notification_data": replace_to_str(new_structure)}
         logger.debug("Estructura final de notificación preparada correctamente.")
-
         result = send_notification(new_structure, event)
         logger.info(f"Resultado del envío de notificación: {result}")
-
     except Exception as e:
         logger.critical(f"Error crítico en generate_payment_invoice_notification: {e}")
         logger.error(traceback.format_exc())
@@ -684,46 +555,6 @@ def update_cat_formapago_and_concept_payment_in_payments(data, context):
             f"Error crítico en update_cat_formapago_and_concept_payment_in_payments: {e}"
         )
         return Err(str(e))
-
-def filter_bank_deposit_fields(bank_deposit_dict):
-    valid_fields = {
-        "bank_deposit_id",
-        "bankfeed_payment_id",
-        "cat_banking_institution_id",
-        "customer_id",
-        "subsidiary_id",
-        "company_id",
-        "concept",
-        "bank_account",
-        "bank_link",
-        "bank_deposit_date",
-        "serial_number",
-        "cat_formapago_sat_id",
-        "total_amount",
-        "cat_moneda_sat_id",
-        "reference_bankfeed",
-        "exchange_type",
-        "customers_reference_key",
-        "object_status_id",
-        "created_by",
-        "created_at",
-        "updated_by",
-        "updated_at",
-        "payment_id",
-        "operation_number",
-        "banco_emisor",
-        "rfc_emisor",
-        "banco_ordenante",
-        "rfc_ordenante",
-        "banco_receptor",
-        "rfc_receptor",
-        "customer_integration_id",
-    }
-    return {
-        k: str(v) if v is not None else ""
-        for k, v in bank_deposit_dict.items()
-        if k in valid_fields
-    }
 
 def build_payment_data(context, bank_deposit):
     payments = []
