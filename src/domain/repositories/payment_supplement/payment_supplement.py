@@ -1,5 +1,6 @@
 from decimal import Decimal, ROUND_DOWN, ROUND_HALF_UP
 from sqlalchemy.orm import aliased
+from sqlalchemy import func, select
 from venv import logger
 from sqlmodel import select, text
 from sqlalchemy.orm import aliased
@@ -57,12 +58,9 @@ from domain.utils.constants import Features
 from domain.entities.credit.credit import CreditNoteInvoice
 from domain.entities.customers.customers import CustomerAccounts
 from domain.entities.catalogs.cat_zips import CatZips
+from domain.utils.constants import OkCode, FormatStrings
+from domain.repositories.payment_supplement.utils import PaymentSupplementError, ensure_instance_or_exception, apply_filter
 import re
-
-class PaymentSupplementError(Exception):
-    def __init__(self, error):
-        super().__init__(str(error))
-        self.error = error
 
 def precise_round(value, *args, **kwargs):
     if value is None:
@@ -173,7 +171,7 @@ class PaymentComplementRepository:
             
             if not dont_send_to_multipac and payment_supplement_group is not None:
                 if context["event"] == "billing-collect.create-payment-supplement.create.in":
-                    self.logger.info("REP: Sending payment supplement info to multipac")
+                    self.logger.info(OkCode.PAYMENT_SUPPLEMENT_SENT_TO_MULTIPAC_MESSAGE.value)
                     DOMAIN_EVENTS[context["event"]][0]["data"] = result
                     self.update_payment_supplement_to_pending(payment_supplement_id)
                 else:
@@ -185,11 +183,11 @@ class PaymentComplementRepository:
                             index_of_event = i
                             break
                     if domain_events_includes_payment_supplement_event:
-                        self.logger.info("REP: Sending payment supplement info to multipac")
+                        self.logger.info(OkCode.PAYMENT_SUPPLEMENT_SENT_TO_MULTIPAC_MESSAGE.value)
                         DOMAIN_EVENTS[context["event"]][index_of_event]["data"] = result
                         self.update_payment_supplement_to_pending(payment_supplement_id)
                     else:
-                        self.logger.info("REP: Sending payment supplement info to multipac")
+                        self.logger.info(OkCode.PAYMENT_SUPPLEMENT_SENT_TO_MULTIPAC_MESSAGE.value)
                         DOMAIN_EVENTS[context["event"]].append(
                             {"event": "billing-collect.create-payment-supplement.created.out", "data": result}
                         )
@@ -226,14 +224,27 @@ class PaymentComplementRepository:
 
             complement_id = filters.get("complement_id", None)
 
+            status = filters.get("status", None)
+
             if start_date is not None:
-                start_date = datetime.strptime(start_date, "%Y-%m-%dT%H:%M:%S.%fZ").date()
+                start_date = datetime.strptime(start_date, FormatStrings.PAYMENT_SUPPLEMENT_DATE_FILTER_SYNTAX.value).date()
 
             if end_date is not None:
-                end_date = datetime.strptime(end_date, "%Y-%m-%dT%H:%M:%S.%fZ").date()
+                end_date = datetime.strptime(end_date, FormatStrings.PAYMENT_SUPPLEMENT_DATE_FILTER_SYNTAX.value).date()
 
-            if companies is not None and customers is None and start_date is None and end_date is None and start_bill_folio is None and end_bill_folio is None and start_rep_folio is None and end_rep_folio is None and currencies is None and bill_id is None and complement_id is None and start_complement_if_folio is None and end_complement_if_folio is None:
+            if companies is None and customers is None and start_date is None and end_date is None and start_bill_folio is None and end_bill_folio is None and start_rep_folio is None and end_rep_folio is None and currencies is None and bill_id is None and complement_id is None and start_complement_if_folio is None and end_complement_if_folio is None and status is None:
                 return []
+
+            formatted_folio_subquery = (
+            select(
+                PaymentSupplementDoctoRel.payment_supplement_id,
+                func.array_agg(InvoiceFixData.formatted_folio.distinct()).label("related_invoice_formatted_folios")
+            )
+            .join(Invoice, PaymentSupplementDoctoRel.invoice_id == Invoice.invoice_id)
+            .join(InvoiceFixData, Invoice.invoice_id == InvoiceFixData.invoice_id)
+            .group_by(PaymentSupplementDoctoRel.payment_supplement_id)
+            .subquery()
+        )
             
             ElectronicPostmarkInvoice = aliased(ElectronicPostmark)
 
@@ -252,6 +263,7 @@ class PaymentComplementRepository:
                     Company.company_id,
                     Customers.long_name.label("customer"),
                     Customers.short_name.label("customer_short_name"),
+                    Customers.name.label("customer_name"),
                     Customers.customer_id,
                     Customers.rfc.label("customer_rfc"),
                     CatStatus.name.label("status"),
@@ -265,7 +277,8 @@ class PaymentComplementRepository:
                     ElectronicPostmarkInvoice.uuid_postmark.label("bill_uuid_sat"),
                     InvoiceFixData.formatted_folio.label("bill_if_folio"),
                     RelatedPaymentSupplementFixedData.formatted_folio.label("related_payment_supplement_formated_folio"),
-                    Payment.reference_bankfeed.label("sap_reference")
+                    Payment.reference_bankfeed.label("sap_reference"),
+                    formatted_folio_subquery.c.related_invoice_formatted_folios
                 ).join(
                     Subsidiaries, Subsidiaries.subsidiary_id == PaymentSupplement.subsidiary_id, isouter=True
                 ).join(
@@ -296,6 +309,8 @@ class PaymentComplementRepository:
                     RelatedPaymentSupplementFixedData, RelatedPaymentSupplementFixedData.payment_supplement_id == RelatedPaymentSupplement.payment_supplement_id, isouter=True
                 ).join(
                     Payment, Payment.payment_id == PaymentSupplement.payment_id, isouter=True
+                ).join(
+                    formatted_folio_subquery, formatted_folio_subquery.c.payment_supplement_id == PaymentSupplement.payment_supplement_id, isouter=True
                 ).distinct(
                     PaymentSupplement.payment_supplement_id
                 ).order_by(
@@ -304,32 +319,16 @@ class PaymentComplementRepository:
                 )
             )
 
-            if companies is not None:
-                query = query.where(PaymentSupplementFixedData.company_id.in_(companies))
-
-            if customers is not None:
-                query = query.where(PaymentSupplementFixedData.customer_id.in_(customers))
-
-            if start_date is not None and end_date is not None:
-                query = query.where(PaymentSupplementFixedData.pago_fecha_pago.between(start_date, end_date))
-
-            if start_date is not None and end_date is None:
-                query = query.where(PaymentSupplementFixedData.pago_fecha_pago >= start_date)
-
-            if start_bill_folio is not None and end_bill_folio is not None:
-                query = query.where(PaymentSupplement.folio.between(start_bill_folio, end_bill_folio))
-
-            if start_complement_if_folio is not None and end_complement_if_folio is not None:
-                query = query.where(ElectronicPostmark.tracking_folio.between(start_complement_if_folio, end_complement_if_folio))
-
-            if currencies is not None:
-                query = query.where(PaymentSupplement.payment_currency.in_(currencies))
-
-            if bill_id is not None:
-                query = query.where(ElectronicPostmarkInvoice.uuid_postmark == bill_id)
-
-            if complement_id is not None:
-                query = query.where(ElectronicPostmark.uuid_postmark == complement_id)
+            query = apply_filter(query, companies, PaymentSupplementFixedData.company_id, "in")
+            query = apply_filter(query, customers, PaymentSupplementFixedData.customer_id, "in")
+            query = apply_filter(query, (start_date, end_date) if start_date and end_date else None, PaymentSupplementFixedData.pago_fecha_pago, "between", end_date)
+            query = apply_filter(query, (start_bill_folio, end_bill_folio) if start_bill_folio and end_bill_folio else None, PaymentSupplement.folio, "between", end_bill_folio)
+            query = apply_filter(query, (start_complement_if_folio, end_complement_if_folio) if start_complement_if_folio and end_complement_if_folio else None, ElectronicPostmark.tracking_folio, "between", end_complement_if_folio)
+            query = apply_filter(query, currencies, PaymentSupplement.payment_currency, "in")
+            query = apply_filter(query, bill_id, ElectronicPostmarkInvoice.uuid_postmark, "equal")
+            query = apply_filter(query, complement_id, ElectronicPostmark.uuid_postmark, "equal")
+            if start_date and not end_date:
+                query = apply_filter(query, start_date, PaymentSupplementFixedData.pago_fecha_pago, "greater")
 
             filteredPaymentSupplements = self.session_manager.session.exec(query).all()
             return filteredPaymentSupplements
@@ -363,10 +362,10 @@ class PaymentComplementRepository:
             end_date = filters.get("end_date", None)
 
             if start_date is not None:
-                start_date = datetime.strptime(start_date, "%Y-%m-%dT%H:%M:%S.%fZ").date()
+                start_date = datetime.strptime(start_date, FormatStrings.PAYMENT_SUPPLEMENT_DATE_FILTER_SYNTAX.value).date()
 
             if end_date is not None:
-                end_date = datetime.strptime(end_date, "%Y-%m-%dT%H:%M:%S.%fZ").date()
+                end_date = datetime.strptime(end_date, FormatStrings.PAYMENT_SUPPLEMENT_DATE_FILTER_SYNTAX.value).date()
 
             query = (
                 select(
@@ -425,8 +424,7 @@ class PaymentComplementRepository:
 
             for invoice_id in invoice_ids:
                 foundInvoice = self.session_manager.session.query(Invoice).filter(Invoice.invoice_id == invoice_id).one_or_none()
-                if foundInvoice is None:
-                    return {"error": f"Invoice with id {invoice_id} not found"}
+                ensure_instance_or_exception(foundInvoice, f"Invoice with id {invoice_id} not found")
                 foundInvoice.cat_metodopago_sat_id = PPD_cat_metodopago_sat_id
                 foundInvoice.updated_at = pendulum.now(TZ)
                 foundInvoice.updated_by = context.get("email")
@@ -877,10 +875,10 @@ class PaymentComplementRepository:
             end_date = dates.get("end_date", None)
 
             if start_date is not None:
-                start_date = datetime.strptime(start_date, "%Y-%m-%dT%H:%M:%S.%fZ").date()
+                start_date = datetime.strptime(start_date, FormatStrings.PAYMENT_SUPPLEMENT_DATE_FILTER_SYNTAX.value).date()
 
             if end_date is not None:
-                end_date = datetime.strptime(end_date, "%Y-%m-%dT%H:%M:%S.%fZ").date()
+                end_date = datetime.strptime(end_date, FormatStrings.PAYMENT_SUPPLEMENT_DATE_FILTER_SYNTAX.value).date()
 
             ElectronicPostmarkInvoice = aliased(ElectronicPostmark)
 

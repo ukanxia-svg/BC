@@ -33,6 +33,7 @@ class CatDocumentTypes(Enum):
 class OkCode(Enum):
     INVOICE_SUCCESS = "Invoice created successfully"
     CUSTOMER_ACTIVATED_SUCCESS = "The client has been activated successfully"
+    PAYMENT_SUPPLEMENT_SENT_TO_MULTIPAC_MESSAGE = "REP: Sending payment supplement info to multipac"
 
 class ErrorCode(Enum):
     UNEXPECTED_ERROR = "unexpected_error"
@@ -288,3 +289,6 @@ REGIMENES_PERSONA_FISICA = {
 }
 
 APPLICATION_PAYMENT_OUT = "billing-collect.relationship-payment-invoice.created.out"
+
+class FormatStrings(Enum):
+    PAYMENT_SUPPLEMENT_DATE_FILTER_SYNTAX = "%Y-%m-%dT%H:%M:%S.%fZ"
