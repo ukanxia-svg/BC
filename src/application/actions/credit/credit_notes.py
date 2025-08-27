@@ -325,13 +325,13 @@ def _process_credit_note_invoices(invoices, session_manager, email, subsidiary_i
             selected_invoice.object_status_id = Facturas.PAGADA.value
             if (
                 selected_invoice.subtotal == credit_notes_invoice
-                and subsidiary_id == Subsidiaries.NACIONAL.value
+                and subsidiary_id != Subsidiaries.NACIONAL.value
             ):
                 _handle_flat_fee(flat_fee_invoice_relation, flat_fee_data)
 
             if (
                 type_invoice == CatInvoiceTypes.OTROS_INGRESOS.value
-                and subsidiary_id == Subsidiaries.NACIONAL.value
+                and subsidiary_id != Subsidiaries.NACIONAL.value
             ):
                 _handle_other_income(other_income_invoice_relation, other_incomes_details_data)
         elif balance == total_related:
