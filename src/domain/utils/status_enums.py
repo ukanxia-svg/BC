@@ -318,13 +318,22 @@ class TemplateContentType(Enum):
         obj = object.__new__(cls)
         obj._value_ = id
         return obj
-
+    
 
 @unique
 class CatInvoiceTypes(Enum):
-    OTROS_INGRESOS = ("019051c9-9f7c-799b-af91-a9f966b0e135", "OTROS INGRESOS")
+    OTROS_INGRESOS = "019051c9-9f7c-799b-af91-a9f966b0e135"
 
+    def __new__(cls, id):
+        obj = object.__new__(cls)
+        obj._value_ = id
+        return obj
+    
 @unique
 class Subjects(Enum):
-    AFECTACION_DE_INGRESOS = ("019083fa-7f82-760d-bc10-082e16060d6d", "AFECTACION DE NGRESOS")
-    
+    AFECTACION_DE_INGRESOS = "019083fa-7f82-760d-bc10-082e16060d6d"
+
+    def __new__(cls, id):
+        obj = object.__new__(cls)
+        obj._value_ = id
+        return obj

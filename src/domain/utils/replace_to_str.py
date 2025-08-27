@@ -16,7 +16,19 @@ def replace_to_str(data):
         return type(data)(replace_to_str(item) for item in data)
     else:
         return replace_none(data)
-
+    
+def replace_to_str_json(data):
+    """Recursively convert certain types to strings in a data structure."""
+    if isinstance(data, (uuid.UUID, datetime, date, time, Decimal)):
+        return str(data)
+    elif isinstance(data, bool):
+        return data  # ✅ mantener bool
+    elif isinstance(data, Mapping):
+        return {key: replace_to_str_json(value) for key, value in data.items()}
+    elif isinstance(data, Iterable) and not isinstance(data, (str, bytes)):
+        return type(data)(replace_to_str_json(item) for item in data)
+    else:
+        return replace_none(data)
 
 def replace_none(data, replace=""):
     """Replace None or empty string values with a specified value."""

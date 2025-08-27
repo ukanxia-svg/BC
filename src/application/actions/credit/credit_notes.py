@@ -47,10 +47,11 @@ from domain.repositories.invoice.invoice_repository import (
 )
 from domain.utils.data_sanitization_utils import deep_type_to_string
 from domain.utils.get_zip_code import get_zipcode
-from domain.utils.replace_to_str import replace_none, replace_to_str
+from domain.utils.replace_to_str import replace_none, replace_to_str, replace_to_str_json
 from domain.utils.response_message import OkMessage
 from domain.utils.rounder import round_up, round_up_totals, safe_decimal, to_decimal_with_two_places
 from domain.utils.status_enums import CatInvoiceTypes, DocumentTypes, Facturas, FlatFee, Generico, NotasDeCredito, Subjects, Taxes
+from infrastructure.repositories.Contracts import contract_repository
 from infrastructure.session_manager import SessionManager
 from application.actions.custom_action import register_action
 from domain.entities.filter import FilterBillingCreditNotes, FilterCreditNotes
@@ -93,6 +94,7 @@ def create_credit_note(data, context):
             electronic_postmark_repository = ElectronicPostmarkRepository(session_manager)
             subsidiary_repository = SubsidiariesRepository(CreditNote, session_manager)
             invoice_outer_repository = CatInvoicesOuterIdRepository(session_manager)
+            domain_events = []
 
             credit_note = CreditNote(**data)
             
@@ -105,7 +107,7 @@ def create_credit_note(data, context):
                 data = _process_credit_note_details(
                     data, credit_note, repository, email, session_manager,
                     electronic_postmark_repository, subsidiary_repository,
-                    invoice_outer_repository, credit_note_repository
+                    invoice_outer_repository, credit_note_repository, domain_events
                 )
 
             return Ok(f"{OkMessage.CREDIT_NOTE_SUCCESS.value}: {str(data.get('tracking'))}")
@@ -126,7 +128,7 @@ def _validate_fixed_data(fixed_data):
 
 def _process_credit_note_details(data, credit_note, repository, email, session_manager,
                                  electronic_postmark_repository, subsidiary_repository,
-                                 invoice_outer_repository, credit_note_repository):
+                                 invoice_outer_repository, credit_note_repository, domain_events):
 
     for detail in data["credit_note_details"]:
         if not _validate_detail_fields(detail):
@@ -178,9 +180,19 @@ def _process_credit_note_details(data, credit_note, repository, email, session_m
             repository,
             electronic_postmark_repository,
             subsidiary_repository,
-            invoice_outer_repository
+            invoice_outer_repository,
+            domain_events
         )
         data["tracking"] = tracking
+        
+        create_order(
+            credit_note,
+            data.get("credit_note_details"),
+            data.get("credit_note_fixed_data"),
+            data.get("credit_note_invoices")[0].get("invoice_id"),
+            contract_repository,
+            domain_events
+        )
 
         # Guardar entidades relacionadas
         if isinstance(tracking, (int, Decimal)):
@@ -296,8 +308,27 @@ def _process_credit_note_invoices(invoices, session_manager, email):
         credit_note_invoice.created_by = email
         credit_note_invoice.updated_by = email
         credit_note_invoice_repository.add_credit_note_invoince(credit_note_invoice)
-
         invoice_id = invoice_data.get("invoice_id")
+        credit_notes_invoice = credit_note_invoice_repository.invoice_be_paid_only_with_credit_notes(invoice_id)
+
+        flat_fee_data = None
+        ffir = select(FlatFeeInvoices).where(FlatFeeInvoices.invoice_id == invoice_id)
+        flat_fee_invoice_relation = session_manager.session.exec(ffir).first()
+        if flat_fee_invoice_relation:
+            flat_fee_data = session_manager.session.get(FlatFees, flat_fee_invoice_relation.flat_fee_id)
+
+        other_incomes_details_data = None
+        oii = select(OtherIncomeInvoice).where(OtherIncomeInvoice.invoice_id == invoice_id)
+        other_income_invoice_relation = session_manager.session.exec(oii).first()
+        if other_income_invoice_relation:
+            other_incomes_details_data = session_manager.session.get(
+                OtherIncomesDetails, other_income_invoice_relation.other_income_detail_id
+            )
+
+        invoiceRepository = InvoiceRepository(Invoices, session_manager.session)
+        invoice_type = invoiceRepository.get_invoice_types(invoice_id)
+        type_invoice = invoice_type[0] if invoice_type else None
+
         selected_invoice = session_manager.session.get(Invoices, invoice_id)
         if selected_invoice:
             invoice_balance = InvoiceBalanceRepository(SessionManager().session).calc_invoice_balance(invoice_id)
@@ -740,68 +771,65 @@ def create_order(
 
         other_incomes_details= { 
             "other_income_detail_id": uuid7(),
-            "cat_other_incomes_type_id": CatInvoiceTypes.OTROS_INGRESOS.value,
             "other_income_detail_date": credit_note.credit_note_date,
             "program_id": "",
             "cat_program_section_id": "",
             "cat_coverage_type_id": "",
-            "other_income_detail_amount": f"-{Decimal(credit_note_details.subtotal):.2f}",
+            "other_income_detail_amount": f"-{Decimal(credit_note_details[0].get('subtotal', 0)):.2f}",
             "channel_id": "", 
             "channel_group_id": "", 
             "cat_network_id": "", 
             "cat_country_id": "", 
             "cat_state_id": "",
             "description_detail": "AJUSTE DE INGRESOS", 
-            "is_invoiced": False, 
-            "is_timbre_prensa": False, 
-            "cat_profitability_destination_id": "0196d618-776a-77cd-a434-779249aa214a",
-            "special_event_id": "", 
-            "object_status_id": Generico.ACTIVO.value,
+            "is_invoiced": False,
+            "object_status_id": Generico.INACTIVO.value,
             "accounting_date": "", 
             "cat_transmitter_id": "", 
             "center_cost": "", 
-            "sap_account_id": "", 
-            "status_sap": "", 
+            "sap_account_id": "",
             "profit_amount": "0", 
             "accounting_document_number": "", 
-            "credit_note_id": credit_note. credit_note_id,
-            "credit_note_folio": credit_note_fixed_data.formatted_folio,
             "external_id": "" 
         }
 
         data_json = { 
-            "payload": { 
-                "customer_id": credit_note.customer_id ,
-                "begin_date": credit_note. credit_note_date,
-                "contract_id": contract_id,
-                "cat_moneda_sat_id": credit_note.moneda_sat_id,
-                "order_description": "AJUSTE DE INGRESOS", 
-                "order_id": uuid7(),
-                "total_amount": f"-{Decimal(credit_note.total):.2f}",
-                "subsidiary_id": credit_note.subsidiary_id,
-                "business_area_id": business_area_id, 
-                "is_monterrey": False, 
-                "end_date": credit_note. credit_note_date,
-                "object_status_id": "01905186-4ff0-7041-93a3-404eff394ff9", 
-                "order_detail_id": uuid7(),
-                "external_id": "", 
-                "cat_tax_id": credit_note.iva_cat_taxes_id,
-                "other_incomes_details": [other_incomes_details] 
-                } 
-            }
-        print("------------------------")
+            "customer_id": credit_note.customer_id ,
+            "begin_date": credit_note. credit_note_date,
+            "contract_id": contract_id,
+            "cat_moneda_sat_id": credit_note.moneda_sat_id,
+            "order_description": "AJUSTE DE INGRESOS", 
+            "order_id": uuid7(),
+            "total_amount": f"-{Decimal(credit_note.total):.2f}",
+            "subsidiary_id": credit_note.subsidiary_id,
+            "business_area_id": business_area_id, 
+            "is_monterrey": False,
+            "end_date": credit_note. credit_note_date,
+            "object_status_id": "01905186-4ff0-7041-93a3-404eff394ff9", 
+            "order_detail_id": uuid7(),
+            "external_id": "", 
+            "cat_tax_id": credit_note.iva_cat_taxes_id,
+            "cat_other_incomes_type_id": str(CatInvoiceTypes.OTROS_INGRESOS.value),
+            "is_timbre_prensa": False, 
+            "cat_profitability_destination_id": "0196d618-776a-77cd-a434-779249aa214a",
+            "credit_note_folio": credit_note_fixed_data.get("formatted_folio", ""),
+            "credit_note_id": credit_note. credit_note_id, 
+            "status_sap": "",  
+            "special_event_id": "", 
+            "other_incomes_details": [other_incomes_details]            
+        }
+        print(f"------------------------ {str(domain_events)}")
         print(data_json)
         logger.info(f"{data_json}")
         print("------------------------")
 
         domain_events.append({
             "event": "sales.other_incomes.create.in",
-            "data": replace_to_str(data_json)
+            "data": replace_to_str_json(data_json)
         })
     except Exception as e:
         logger.error(f"Unexpected error: {str(e)}")
         return Err(f"Unexpected error: {str(e)}")
-
 
 @register_action("billing-collect.credit-note.search.in")
 def search_credit_note(data, context):

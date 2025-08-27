@@ -465,7 +465,7 @@ class ContractRepository:
             logger.info("No se encontro contrato.")
             return results
         return str(results.contract_id)
-
+    
     def get_contracts_and_invoice(self, invoice_id):
         try:
             if isinstance(self.session_manager, SessionManager):

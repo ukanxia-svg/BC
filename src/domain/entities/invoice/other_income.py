@@ -8,7 +8,7 @@ from domain.utils.constants import SCHEMA_BILLING
 
 
 class OtherIncomeInvoice(ModelBase, table=True):
-    __tablename__ = "other_income_invoice"
+    __tablename__ = "other_income_invoices"
     __table_args__ = { "schema": SCHEMA_BILLING, "extend_existing": True}
     __primary_key_name__ = "other_income_invoice_id"
     other_income_invoice_id: uuid.UUID = Field(primary_key=True, default=None)
@@ -20,7 +20,7 @@ class OtherIncomeInvoice(ModelBase, table=True):
     
 
 class OtherIncomesDetails(ModelBase, table=True):
-    __tablename__ = "other_income_detail"
+    __tablename__ = "other_incomes_details"
     __table_args__ = { "schema": SCHEMA_BILLING, "extend_existing": True}
     __primary_key_name__ = "other_income_detail_id"
     other_income_detail_id: uuid.UUID = Field(primary_key=True, default=None)
