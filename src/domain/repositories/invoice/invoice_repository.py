@@ -1261,7 +1261,7 @@ class  InvoiceRepository(BaseRepository):
                 Invoices.date_maturity,
                 Invoices.object_status_id.label("doc_status_id"),
                 InvoiceState.name.label("doc_status"),
-                CustomerNames.customer_name,
+                CustomerNames.name,
                 ReceivableClasses.receivable_class_id,
                 ReceivableClasses.name.label("receivable_class"),
                 func.round(

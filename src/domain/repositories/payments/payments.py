@@ -36,7 +36,7 @@ from domain.entities.credit.credit import CreditNoteInvoice
 from domain.entities.customers.customers import Customers
 from domain.entities.customers.customers_integration import \
     CustomersIntegration
-from domain.entities.filter import FilterPaymentInvoice
+from domain.entities.filter import FilterPaymentInvoice, FilterBilling
 from domain.entities.customers.customers import Customers, SharedCustomers
 from domain.entities.customers.customers_integration import CustomersIntegration
 from domain.entities.integration.payment_receipt import PaymentReceipt
