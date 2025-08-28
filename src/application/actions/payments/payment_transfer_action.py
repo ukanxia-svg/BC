@@ -91,7 +91,6 @@ def get_associated_payments(data, context):
         )
         return {"error": str(e)}
 
-
 @register_action("billing-collect.debug-payment.update.in")
 def debug_bank_deposit(data, context):
     try:
@@ -113,6 +112,30 @@ def debug_bank_deposit(data, context):
         return Ok("Debug correcto")
     except Exception as e:
         logger.error(f"\nError at debug_payment: {str(e)}, data: {data}\n")
+        return {"error": str(e)}
+
+@register_action("billing-collect.customer-associate-payment.update.in")
+def associate_customer(data, context):
+    try:
+        if not data:
+            return {"error": "payment data not provided"}
+        result = execute_action(
+            "associate_customer", "associate_customer", data, context
+        )
+
+        event, data_out = result.value 
+
+        logger.info("Associate customer data OUT: %s",
+        json.dumps(result.value, indent=4, default=str))
+
+        DOMAIN_EVENTS[context["event"]][0]["event"] = event
+        DOMAIN_EVENTS[context["event"]][0]["data"] = deep_type_to_string(
+            data_out
+        )
+
+        return Ok("associate correctly")
+    except Exception as e:
+        logger.error(f"\nError at associate_customer: {str(e)}, data: {data}\n")
         return {"error": str(e)}
 
 
