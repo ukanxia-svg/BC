@@ -39,3 +39,17 @@ class FlatFees(ModelBase, table=True):
         default=None,
         foreign_key=f"{SCHEMA_BILLING}.object_status.object_status_id"    
     )
+    
+
+class FlatFeeInvoices(ModelBase, table=True):
+    __tablename__ = "flat_fee_invoices"
+    __table_args__ = { "schema": SCHEMA_BILLING, "extend_existing": True}
+    __primary_key_name__ = "flat_fee_id"
+    flat_fee_invoice_id: uuid.UUID = Field(primary_key=True, default=None)
+    flat_fee_id: uuid.UUID = Field(primary_key=True, default=None)
+    invoice_id: uuid.UUID = Field(primary_key=True, default=None)
+    subtotal_amount: Optional[int] = Field(default=0)
+    object_status_id: Optional[uuid.UUID] = Field(
+        default=None,
+        foreign_key=f"{SCHEMA_BILLING}.object_status.object_status_id"    
+    )
