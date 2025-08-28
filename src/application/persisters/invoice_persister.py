@@ -35,7 +35,7 @@ class InvoicePersister:
         """Persiste las entidades principales de la factura."""
         invoice_model = InvoiceMapper.to_invoice_model(aggregate.invoice)
         fixed_data_model = InvoiceMapper.to_invoice_fix_data_model(aggregate.fixed_data)
-        electronic_postmark = InvoiceMapper.to_invoice_electronic_postmark_model(aggregate.electronic_postmark)
+        # electronic_postmark = InvoiceMapper.to_invoice_electronic_postmark_model(aggregate.electronic_postmark)
         invoice_classification = InvoiceMapper.to_invoice_classification_model(aggregate.classification)
         
         self.repositories.get("Invoice").create(invoice_model)
@@ -43,7 +43,7 @@ class InvoicePersister:
         
         self.repositories.get("Invoice").create(fixed_data_model)
         self.repositories.get("Invoice").create(invoice_classification)
-        self.repositories.get("Invoice").create(electronic_postmark)
+        # self.repositories.get("Invoice").create(electronic_postmark)
         
         return invoice_model
 

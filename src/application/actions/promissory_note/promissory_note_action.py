@@ -754,6 +754,7 @@ def invoice_promissory_note_notification(data, structure, session, event, invoic
         # Se itera sobre cada ID único de pagaré
         for id in invoice_promissory_notes_ids:
             new_structure = deepcopy(structure)  # Se hace una copia del diccionario original para no modificarlo directamente
+
             # Se obtiene la información relacionada al pagaré para armar la notificación
             data_promissory_notification = InvoicePromissoryNoteRepository(session).get_invoice_promissory_note_notification(id, invoice_ids)
 
