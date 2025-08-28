@@ -14,7 +14,7 @@ def list_customers_for_external_payments(data, context):
         
         pagination  = convert_context_pagination_to_dict(context.get("pagination"))
         
-        filter = {
+        payment_filter = {
             "object_status_ids": [
                 "01905186-4fed-7080-aeee-9c71a939f69a",
                 "01905186-4fed-7478-807c-2f5e35522279",
@@ -22,19 +22,19 @@ def list_customers_for_external_payments(data, context):
         }
         
         if data.get("subsidiary_id"):
-            filter["subsidiary_id"] = data["subsidiary_id"]
+            payment_filter["subsidiary_id"] = data["subsidiary_id"]
             
         if data.get("object_status_id"):
-            filter["object_status_id"] = data["object_status_id"]
+            payment_filter["object_status_id"] = data["object_status_id"]
 
         page = pagination.get("page", 1)
         max_rows = pagination.get("max_rows", 10)
         
         search = data.get("search", "")
         
-        count = customers_repository.get_customer_count(search, filter)
+        count = customers_repository.get_customer_count(search, payment_filter)
                 
-        result = customers_repository.searh_customers_for_external_payments(search, filter, pagination)
+        result = customers_repository.search_customers_for_external_payments(search, payment_filter, pagination)
         
         return Ok(create_pagination_dict(page, max_rows, count, result))
     
@@ -43,20 +43,20 @@ def get_customers_stats_for_external_payments(data, context):
     with SessionManager() as session:
         customers_repository = CustomerRepository(session)
         
-        filter = {}
+        customer_filter = {}
         
         if data.get("search"):
-            filter["search"] = data["search"]
+            customer_filter["search"] = data["search"]
         
         if data.get("subsidiary_id"):
-            filter["subsidiary_id"] = data["subsidiary_id"]
+            customer_filter["subsidiary_id"] = data["subsidiary_id"]
             
-        filter["object_status_ids"] = data.get("object_status_ids", [
+        customer_filter["object_status_ids"] = data.get("object_status_ids", [
             "01905186-4fed-7080-aeee-9c71a939f69a",
             "01905186-4fed-7478-807c-2f5e35522279",
         ])
                     
-        result = customers_repository.get_customer_stats(filter)
+        result = customers_repository.get_customer_stats(customer_filter)
         
         stats = {}
         

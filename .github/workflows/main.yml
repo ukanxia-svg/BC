@@ -42,7 +42,7 @@ jobs:
           fi
           
           # Convert RC tag to production version (remove -rc.X)
-          PROD_VERSION=$(echo $RC_TAG | sed 's/-rc\./-./')
+          PROD_VERSION=$(echo $RC_TAG | sed 's/-.*//')
              
           echo "RC_TAG=${RC_TAG}" >> $GITHUB_OUTPUT
           echo "PROD_VERSION=${PROD_VERSION}" >> $GITHUB_OUTPUT
