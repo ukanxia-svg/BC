@@ -1158,13 +1158,13 @@ class InvoicePromissoryNoteRepository:
                 'reference':promissory_note_config.reference,
                 'short_name':promissory_note_config.short_name,
                 'customer_name':promissory_note_config.customer_name,
-                'related_amount':(f"{related_amount:,}"),
+                'related_amount':related_amount,
                 'expiration_date':promissory_note_config.expiration_date.strftime('%d/%m/%Y'),
                 'formatted_folio':promissory_note_config.formatted_folio,
                 'promissory_note_type':promissory_note_config.promissory_note_type,
                 'invoice_promissory_note_date':promissory_note_config.invoice_promissory_note_date.strftime('%d/%m/%Y'),
                 'user': promissory_note_config.user,
-                'total_pagado': (f"{promissory_note_config.total_pagado:,}")
+                'total_pagado': promissory_note_config.total_pagado
             }
 
         return promissory_note_config
@@ -1294,7 +1294,7 @@ def build_promissory_note_html(
                                 <tr><td class="label">Tipo Pagaré:</td><td class="value">{promissory_note_type}</td></tr>
                                 <tr><td class="label">Vencimiento:</td><td class="value">{expiration_date}</td></tr>
                                 <tr><td class="label">Monto Docto:</td><td class="value">{total_amount}</td></tr>
-                                <tr><td class="label"># Total Pagado:</td><td class="value">{total_pagado}</td></tr>
+                                <tr><td class="label">Total Pagado:</td><td class="value">{total_pagado}</td></tr>
                             </tbody>
                         </table>
                     </div>
