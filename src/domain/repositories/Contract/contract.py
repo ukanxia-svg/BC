@@ -465,3 +465,45 @@ class ContractRepository:
             logger.info("No se encontro contrato.")
             return results
         return str(results.contract_id)
+    
+    def get_contracts_and_invoice(self, invoice_id):
+        try:
+            if isinstance(self.session_manager, SessionManager):
+                session_manager = self.session_manager.session
+            else:
+                session_manager = self.session_manager
+
+            query = select(
+                ContractInvoice.contract_id,
+                Contract.business_area_id
+                ).join(
+                    Contract, Contract.contract_id == ContractInvoice.contract_id, isouter=True
+                ).where(
+                ContractInvoice.invoice_id == invoice_id
+            )
+            contracts = session_manager.exec(query).all()
+            return contracts
+
+        except Exception as e:
+            logger.error(f"{ErrorMessage.UNEXPECTED_ERROR.value}: {e}")
+            return None
+
+    def contract_exists_for_invoice(self, invoice_id) -> bool:
+        try:
+            session = self.session_manager.session
+
+            stmt = (
+                select(ContractInvoice)
+                .join(Contract, Contract.contract_id == ContractInvoice.contract_id, isouter=True)
+                .where(
+                    ContractInvoice.invoice_id == invoice_id,
+                    ContractInvoice.contract_id.is_not(None) 
+                )
+            )
+
+            result = session.exec(stmt).first()
+            return result is not None
+
+        except Exception as e:
+            logger.error(f"Error verificando contract_id para invoice_id={invoice_id}: {e}")
+            return False
