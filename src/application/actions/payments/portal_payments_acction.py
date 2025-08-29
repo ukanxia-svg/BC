@@ -314,9 +314,11 @@ def generate_payment_invoice_notification(payment_invoice_data, structure, sessi
         for i, item in enumerate(new_structure.get("content", [])):
             try:
                 key = item.get("key")
-                if key not in data_map:
-                    logger.warning(f"[{i}] Key '{key}' no encontrada en data_map, se usará '---'")
-                item["value"] = data_map.get(key, "---")
+                # Si el valor personalizado está vacío o solo espacios, usa el valor dinámico
+                if not item.get("value") or not str(item["value"]).strip():
+                    if key not in data_map:
+                        logger.warning(f"[{i}] Key '{key}' no encontrada en data_map, se usará '---'")
+                    item["value"] = data_map.get(key, "---")
                 item.pop("key", None)
             except Exception as e:
                 logger.error(f"[{i}] Error procesando item de content: {e}")
