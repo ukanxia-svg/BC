@@ -29,7 +29,6 @@ from domain.repositories.payments.payments import (
 from domain.repositories.catalogs.cat_tax_repository import \
     CatTaxesRepository as CatalogCatTaxesRepository
 from application.actions.notifications.notificactions import (
-    get_notification_portal_payments_invoices,
     send_notification)
 
 from application.events_manager import DOMAIN_EVENTS
@@ -229,7 +228,6 @@ def generate_payment_invoice_proposal(data, context):
 
 @register_action("billing-collect.notification-identified-payments.create.in")
 def generate_notification_portal_payment(data, context):
-    domain_events = []
     try:
         logger.info("Inicio de ejecución de generate_notification_portal_payment")
 
@@ -264,7 +262,7 @@ def generate_notification_portal_payment(data, context):
                 return Err("No hay notificaciones configuradas.")
 
             notificacion_enviada = False
-
+            DOMAIN_EVENTS[context["event"]] = []
             for item_notification in notifications:
                 if (
                     item_notification.get("name")
@@ -280,6 +278,7 @@ def generate_notification_portal_payment(data, context):
                         context["event"],
                     )
                     notificacion_enviada = True
+                    
 
             if not notificacion_enviada:
                 logger.warning(
@@ -289,7 +288,6 @@ def generate_notification_portal_payment(data, context):
                     "No se encontró una notificación con name = 'application_portal_payments_invoices'."
                 )
 
-            DOMAIN_EVENTS[context["event"]] = domain_events
 
             logger.info("Notificación generada correctamente.")
             return Ok("Notificación generada correctamente.")
