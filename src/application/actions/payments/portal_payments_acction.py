@@ -21,6 +21,7 @@ from domain.entities.payments.bank_deposit import BankDeposit
 from domain.entities.filter import FilterBilling
 from domain.repositories.catalogs.cat_concept_payment_repository import ConceptPaymentRepository
 from domain.repositories.catalogs.cat_formapago_sat_repository import CatFormaPagoRepository
+from application.actions.notifications.notificactions import get_struct_config_notification
 from domain.repositories.customer.customers import CustomerRepository
 from domain.repositories.payments.payments import (
     BankDepositRepository, CatTaxesRepository,
@@ -228,6 +229,7 @@ def generate_payment_invoice_proposal(data, context):
 
 @register_action("billing-collect.notification-identified-payments.create.in")
 def generate_notification_portal_payment(data, context):
+    domain_events = []
     try:
         logger.info("Inicio de ejecución de generate_notification_portal_payment")
 
@@ -253,8 +255,8 @@ def generate_notification_portal_payment(data, context):
             logger.info("Se obtuvo correctamente el mapeo de pagos y facturas.")
             logger.debug(f"Payment-Invoice Data Mapping: {payment_invoice_data}")
 
-            notifications = get_notification_portal_payments_invoices(session)
-            logger.info("Se obtuvieron las notificaciones configuradas.")
+            notifications = get_struct_config_notification(context["event"], session)
+
             logger.debug(f"Notifications: {notifications}")
 
             if not notifications:
@@ -286,6 +288,8 @@ def generate_notification_portal_payment(data, context):
                 return Err(
                     "No se encontró una notificación con name = 'application_portal_payments_invoices'."
                 )
+
+            DOMAIN_EVENTS[context["event"]] = domain_events
 
             logger.info("Notificación generada correctamente.")
             return Ok("Notificación generada correctamente.")
