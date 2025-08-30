@@ -1,12 +1,18 @@
 from venv import logger
 
+from domain.entities.orders.orders import OrderDetails, Orders
+from domain.repositories.orders.orders import OrdersRepository
+
 from application.actions.custom_action import register_action
 from application.events_manager import DOMAIN_EVENTS
 from domain.entities.electronic_postmark.electronic_postmark_entities import ElectronicDocumentPostmarked
+from domain.entities.invoice.flat_fee import FlatFees
 from domain.repositories.Contract.contract import ContractRepository
 from domain.repositories.electronic_postmark.electronic_postmark import ElectronicPostmarkRepository
+from domain.repositories.flat_fees.flat_fee import FlatFeeRepository
 from domain.utils.constants import CatDocumentTypes, ErrorCode, OperationType
 from domain.utils.data_sanitization_utils import deep_type_to_string
+from domain.utils.status_enums import FlatFee, Generico
 from infrastructure.session_manager import SessionManager
 from domain.entities.invoice.electronic_postmark import ElectronicPostmark
 from domain.repositories.invoice.invoice_request_repository import InvoiceRequestRepository
