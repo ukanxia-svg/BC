@@ -89,12 +89,16 @@ class ElectronicPostmarkRepository:
         except Exception as e:
             logger.error(f"Failed to get the postmarked document track: {str(e)}") 
                 
-    def get_tracking_folio_next(self):
+    def get_tracking_folio_next(self, document_type=None):
         try:
             result = self.session.exec(
                 text(f'SELECT nextval(\'{SCHEMA_BILLING}."SEQ_ELECTRONIC_POSTMARK"\');')
             )
             next_val = result.fetchone()[0]
+            if document_type:
+                logger.info(f"SEQ: Retrieving next tracking folio value for document type {document_type} - NextVal: {next_val}")
+            else:
+                logger.info(f"SEQ: Retreving next tracking folio value for unknown document type - NextVal: {next_val}")
             return next_val
         except Exception as e:
             logger.error(f"Unexpected error: {str(e)}")
