@@ -1,4 +1,5 @@
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
+import decimal
 import logging
 from copy import deepcopy
 from result import Err, Ok
@@ -754,6 +755,7 @@ def invoice_promissory_note_notification(data, structure, session, event, invoic
         # Se itera sobre cada ID único de pagaré
         for id in invoice_promissory_notes_ids:
             new_structure = deepcopy(structure)  # Se hace una copia del diccionario original para no modificarlo directamente
+
             # Se obtiene la información relacionada al pagaré para armar la notificación
             data_promissory_notification = InvoicePromissoryNoteRepository(session).get_invoice_promissory_note_notification(id, invoice_ids)
 
@@ -762,6 +764,13 @@ def invoice_promissory_note_notification(data, structure, session, event, invoic
                 # Determina el título de la notificación según el tipo
                 title = "Desaplicación de pagaré" if structure.get("name") == NOTIFICATION_PROMISSORY_DELETE else "Resumen de Aplicación de pagaré"
 
+                total_pagado = Decimal(data_promissory_notification.get("total_pagado", 0))
+                related_amount = Decimal(data_promissory_notification.get("related_amount", 0))
+
+                # 👇 aplica la lógica: resta en DELETE, suma en el resto
+                total_pagado = (total_pagado - related_amount) if structure.get("name") == NOTIFICATION_PROMISSORY_DELETE else total_pagado
+                total_pagado = total_pagado.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+                
                 # Construye el contenido HTML del correo con los datos del pagaré
                 html_mail = build_promissory_note_html(
                     title=title,
@@ -773,9 +782,10 @@ def invoice_promissory_note_notification(data, structure, session, event, invoic
                     expiration_date=data_promissory_notification.get("expiration_date", "---"),
                     total_amount=data_promissory_notification.get("total_amount", "---"),
                     formatted_folio=data_promissory_notification.get("formatted_folio", "---"),
-                    related_amount=data_promissory_notification.get("related_amount", "---"),
+                    related_amount=f"{(data_promissory_notification.get('related_amount', 0)):,}",
                     invoice_pro=data_promissory_notification.get("invoice_promissory_note_date", "---"),
                     user=data_promissory_notification.get("user", "---"),
+                    total_pagado=f"{total_pagado:,}",
                 )
              
             # Prepara la estructura para enviar la notificación
@@ -790,7 +800,6 @@ def invoice_promissory_note_notification(data, structure, session, event, invoic
                 'event': 'notifications.notification.send.in',
                 'data': new_structure
             })
-            
         
         return data_send
 
