@@ -21,6 +21,7 @@ from domain.entities.payments.bank_deposit import BankDeposit
 from domain.entities.filter import FilterBilling
 from domain.repositories.catalogs.cat_concept_payment_repository import ConceptPaymentRepository
 from domain.repositories.catalogs.cat_formapago_sat_repository import CatFormaPagoRepository
+from application.actions.notifications.notificactions import get_struct_config_notification
 from domain.repositories.customer.customers import CustomerRepository
 from domain.repositories.payments.payments import (
     BankDepositRepository, CatTaxesRepository,
@@ -28,7 +29,6 @@ from domain.repositories.payments.payments import (
 from domain.repositories.catalogs.cat_tax_repository import \
     CatTaxesRepository as CatalogCatTaxesRepository
 from application.actions.notifications.notificactions import (
-    get_notification_portal_payments_invoices,
     send_notification)
 
 from application.events_manager import DOMAIN_EVENTS
@@ -253,8 +253,8 @@ def generate_notification_portal_payment(data, context):
             logger.info("Se obtuvo correctamente el mapeo de pagos y facturas.")
             logger.debug(f"Payment-Invoice Data Mapping: {payment_invoice_data}")
 
-            notifications = get_notification_portal_payments_invoices(session)
-            logger.info("Se obtuvieron las notificaciones configuradas.")
+            notifications = get_struct_config_notification(context["event"], session)
+
             logger.debug(f"Notifications: {notifications}")
 
             if not notifications:
@@ -262,7 +262,7 @@ def generate_notification_portal_payment(data, context):
                 return Err("No hay notificaciones configuradas.")
 
             notificacion_enviada = False
-
+            DOMAIN_EVENTS[context["event"]] = []
             for item_notification in notifications:
                 if (
                     item_notification.get("name")
@@ -278,6 +278,7 @@ def generate_notification_portal_payment(data, context):
                         context["event"],
                     )
                     notificacion_enviada = True
+                    
 
             if not notificacion_enviada:
                 logger.warning(
@@ -286,6 +287,7 @@ def generate_notification_portal_payment(data, context):
                 return Err(
                     "No se encontró una notificación con name = 'application_portal_payments_invoices'."
                 )
+
 
             logger.info("Notificación generada correctamente.")
             return Ok("Notificación generada correctamente.")
