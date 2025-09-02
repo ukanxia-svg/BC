@@ -264,3 +264,16 @@ def send_payment_supplement_from_pue_invoice(data, context):
             f"\nError at send_payment_supplement_from_pue_invoice action: {str(e)}, data: {data}\n"
         )
         return {"error": str(e)}
+
+@register_action("billing-collect.get-banking-institutions-for-supplement-group.list.in")
+def get_banking_institutions_for_supplement_group(data, context):
+    try:
+        with SessionManager() as session_manager:
+            repository = PaymentComplementRepository(session_manager)
+            result = repository.get_banking_institutions_for_supplement_group()
+            return Ok(result)
+    except Exception as e:
+        logger.error(
+            f"\nError at get_banking_institutions_for_supplement_group action: {str(e)}, data: {data}\n"
+        )
+        return {"error": str(e)}

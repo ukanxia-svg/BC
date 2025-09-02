@@ -138,7 +138,7 @@ class InvoiceBuilder:
         return self
 
     def with_electronic_postmark(self):
-        tracking_folio = self.repositories.get("ElectronicPostmark").get_tracking_folio_next()
+        tracking_folio = self.repositories.get("ElectronicPostmark").get_tracking_folio_next(document_type="FACTURA")
         
         electronic_postmark = ElectronicPostmark(
             electronic_postmark_id=uuid7(),
