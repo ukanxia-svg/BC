@@ -117,6 +117,7 @@ class ElectronicPostmarkRepository:
                 text(f'SELECT nextval(\'{SCHEMA_BILLING}."SEQ_ELECTRONIC_POSTMARK"\');')
             )
             next_val = result.fetchone()[0]
+            logger.info(f"SEQ: Retrieving next tracking folio value for document type NOTA_DE_CREDITO - NextVal: {next_val}")
             return next_val
         except Exception as e:
             logger.error(f"Unexpected error: {str(e)}")
