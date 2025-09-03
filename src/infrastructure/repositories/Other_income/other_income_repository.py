@@ -60,7 +60,7 @@ class OtherIncomeRepository(GeneralRepository):
             ).join(
                 CatMonedaSat, OrderDetail.cat_moneda_sat_id == CatMonedaSat.cat_moneda_sat_id
             ).join(
-                Contract, OrderDetail.contract_id == Contract.contract_id, isouter=True
+                Contract, OrderDetail.contract_integration_id == Contract.contract_id, isouter=True
             ).where(
                 OtherIncomeDetail.object_status_id == filter.object_status_id
             ).where(
