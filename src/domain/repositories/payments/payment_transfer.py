@@ -612,14 +612,14 @@ class PaymentTransferRepository:
                         payment_related_transfered
                     )
                     self.session_manager.session.delete(payment_related)
-                DOMAIN_EVENTS[kwargs.get('event')][1]["event"] = Events.TRANSFER_DELETED.value
-                DOMAIN_EVENTS[kwargs.get('event')][1]["data"] = deep_type_to_string(
-                    { "bank_deposit": 
-                     {
-                        "bank_deposit_id": external_id,
-                        "subsidiary_id": subsidiary_id
-                    }}
-                )
+                    DOMAIN_EVENTS[kwargs.get('event')][1]["event"] = Events.TRANSFER_DELETED.value
+                    DOMAIN_EVENTS[kwargs.get('event')][1]["data"] = deep_type_to_string(
+                        { "bank_deposit": 
+                         {
+                            "bank_deposit_id": external_id,
+                            "subsidiary_id": subsidiary_id
+                        }}
+                    )
                 eventOut = Events.TRANSFER_UPDATED.value
                 deposit_id = new_origin_payment.get("id")
             elif new_total_amount > 0 and original_origin_payment is None:
@@ -685,7 +685,7 @@ class PaymentTransferRepository:
                     "bank_deposit_id": deposit_id,
                     "total_amount": str(new_total_amount),
                     "object_status_id": created_state,
-                    "ubsidiary_id": subsidiary_id
+                    "subsidiary_id": subsidiary_id
                 }
             }
 
@@ -703,7 +703,7 @@ class PaymentTransferRepository:
             self.logger.error(
                 f"\nError at update bank deposit with pending amount: {str(e)}\n"
             )
-            return {"error": str(e)}
+            return (None, {"error": str(e)}, None)
     
     def _handle_payment_deletion(self, payment_id, foundBankDeposit, foundPayment, kwargs):
         logger.info(

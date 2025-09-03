@@ -159,6 +159,9 @@ def edit_payment(data, context):
         
         results = execute_action("edit_payment", function, payments, context)
         new_payment, result, event = results.value
+
+        if isinstance(result, dict) and "error" in result:
+            return result
         
         response_error, new_result = _handle_new_payment_data(context, new_payment)
         if response_error:
