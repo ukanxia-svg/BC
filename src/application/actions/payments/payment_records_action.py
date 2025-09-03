@@ -11,7 +11,8 @@ import json
 
 from application.actions.custom_action import register_action
 from application.events_manager import DOMAIN_EVENTS
-from application.actions.payments.payment_record_notifications import generate_payment_record_notification, get_notification_payment_record 
+from application.actions.payments.payment_record_notifications import generate_payment_record_notification
+from application.actions.notifications.notificactions import get_struct_config_notification
 from domain.entities.catalogs.cat_formapago_sat import CatFormaPagoSat
 from domain.entities.catalogs.cat_moneda_sat import CatMonedaSat
 from domain.entities.catalogs.cat_taxes import CatTaxes
@@ -47,11 +48,12 @@ def create_payment_record_action(data, context):
             payment_repository.create(payload)
 
             serializable_payload = make_payload_serializable(payload)
+            DOMAIN_EVENTS[context["event"]] = [] 
             domain_events = DOMAIN_EVENTS[context["event"]][0]["data"] = serializable_payload
 
             try:
-                logger.info("Entrando a bloque de notificación para payment record...")  
-                notifications = get_notification_payment_record(session_manager.session)
+                logger.info("Entrando a bloque de notificación para payment record...")
+                notifications = get_struct_config_notification(context["event"], session_manager.session)
                 if not notifications:
                     logger.warning("No hay notificaciones configuradas para payment record.")
                 else:
