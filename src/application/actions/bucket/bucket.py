@@ -37,7 +37,8 @@ def generate_presigned_url_for_upload(data, context):
 def get_bucket_name(bucket_ref):
     bucket_refs = {
         "invoices_download": [S3_BUCKET_INVOICES, "recibidos"],
-        "document_download": [S3_BUCKET_INVOICES, "recibidos"]
+        "document_download": [S3_BUCKET_INVOICES, "recibidos"],
+        "edit_payment_supplement": [S3_BUCKET_INVOICES, "enviados"]
     }
     if not bucket_ref in bucket_refs:
         raise ValueError(f"{ErrorCode.INVALID_DATA.value}: referencia de bucket no valida")

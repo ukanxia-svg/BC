@@ -16,3 +16,6 @@ class CatBankingInstitution(ModelBase, table=True):
     bank_account: Optional[str] = Field(default=None)
     bank_reference: Optional[str] = Field(default=None)
     object_status_id: Optional[uuid.UUID] = Field(default=None)
+    rfc: Optional[str] = Field(default=None)
+    sap_bank: Optional[str] = Field(default=None)
+    external_id: Optional[str] = Field(default=None)
