@@ -1202,101 +1202,22 @@ def invoice_update(data, context):
 @register_action("billing-collect.document.cancellation.in")
 def document_cancellation(data, context):
     with SessionManager() as session_manager:
-        event = context.get("event")
-        invoice_repository = InvoiceRepository(Invoices, session_manager)
-        cfdi_repository = CFDIRepository(session_manager)
-        electronic_postmark_repository = ElectronicPostmarkRepository(session_manager)
-        invoice_fixed_data_repository = InvoiceFixDataRepository(InvoiceFixData, session_manager)
-        credit_note_fixed_data_repository = CreditNoteFixedDataRepository(session_manager)
-
+        repositories = _initialize_repositories(session_manager)
+        
         logger.info(f"data_input", data)
         logger.info(f"data_input", data.get("general_cancellation_data"))
 
-        match(data.get("interfactura_cancellation_data").get("type_doc_uuid")):
-            case DocumentTypes.FACTURA.value:
-                #cambiar esto
-                if (not invoice_repository.check_invoice_usage(data["general_cancellation_data"]["document_uuid"]).value):
-                    return Err(ErrorCode.INVOICE_ALREADY_USED.value)
-                elif(data.get("cancellation_type") == "SUST"):#sustitcuin
-                    result = cfdi_repository.cancel_document(data, context, Invoices, Facturas.ENV_CANCELACION.value)
-                elif(data.get("cancellation_type","") == ""):#solicitud de cancelacion
-                    result = cfdi_repository.cancel_document(data, context, Invoices, Facturas.ENV_CANCELACION.value)
-                else:#sustitucion sin cancelacion
-                    result = cfdi_repository.cancel_document(data, context, Invoices, Facturas.CANCELADA_POR_SUSTITUCION.value)
-                
-                # NUEVA LÓGICA: Liberar relación con iguala
-                invoice_locales_use_case = InvoiceLocalesUseCase({
-                    'session_manager': session_manager.session
-                })
-                invoice_locales_use_case.release_flat_fee_relation(
-                    data.get("general_cancellation_data").get("document_uuid"),
-                    context["email"]
-                )
-                
-                invoice_fixed_data_repository.update_date_sent_cancel(data)
-            case DocumentTypes.NOTA_CREDITO.value:
-                result = cfdi_repository.cancel_document(data, context, CreditNote, NotasDeCredito.ENV_CANCELACION.value)
-                credit_note_fixed_data_repository.update_date_sent_cancel(data)
-            case _:
-                return Err(ErrorCode.NOT_SUPPORTED_DOCUMENT.value)
+        # Procesar cancelación según tipo de documento
+        result = _process_document_cancellation(data, context, repositories)
+        if isinstance(result, Err):
+            return result
 
-        match (data.get("cancellation_type")):
-            case "SUST":
-                new_uuid_sat_id_cancel_data = []
-                for r in result:
-                    
-                    logger.info("RESPONSE DE R ", r)
-                    logger.info(r["uuid_postmark"])
-                    logger.info("------------------")
-                    logger.info(r)
-
-                    electronic_postmark = electronic_postmark_repository.generate_electronic_postmark_data(
-                        r["new_uuid_sat_cancel"], 
-                        data.get("interfactura_cancellation_data").get("type_doc_uuid"),
-                        "BAJA"
-                    )
-                    logger.info(r)
-                    data["general_cancellation_data"]["request_id"] = ""
-                    data["general_cancellation_data"]["electronic_postmark_id"] = ""
-                    data["interfactura_cancellation_data"]["sat_uuid"] = r["uuid_postmark"]
-                    data["interfactura_cancellation_data"]["cancellation_reason"] = r["cat_motivo_cancelacion"] if r["cat_motivo_cancelacion"] else ""
-                    new_uuid_sat_id_cancel_data.append(f"{r['new_uuid_sat_cancel']}|{electronic_postmark[0]['tracking_folio']}|{electronic_postmark[0]['electronic_postmark_id']}")
-
-                data["interfactura_cancellation_data"]["new_uuid_sat"].clear()
-                data["interfactura_cancellation_data"]["new_uuid_sat"].extend(new_uuid_sat_id_cancel_data)
-            case _:
-                if data.get("interfactura_cancellation_data").get("new_uuid_sat"):
-                    for new_uuid in data.get("interfactura_cancellation_data").get("new_uuid_sat"):
-                        cfdi_repository.cfdi_add_relationship(
-                            CfdisRelationship(**{
-                                "cfdi_relationship_id": uuid7(),
-                                "document_id": new_uuid,
-                                "related_document_id": data.get("general_cancellation_data").get("document_uuid"),
-                                "cat_document_type_id": data.get("interfactura_cancellation_data").get("type_doc_uuid"),
-                                "is_cancellation": True,
-                            })
-                        )
-
-                electronic_postmark = electronic_postmark_repository.generate_electronic_postmark_data(
-                    data.get("general_cancellation_data").get("document_uuid"),
-                    data.get("interfactura_cancellation_data").get("type_doc_uuid"),
-                    "BAJA"
-                )
-
-                data["general_cancellation_data"]["request_id"] = electronic_postmark[0]["tracking_folio"]
-                data["general_cancellation_data"]["electronic_postmark_id"] = electronic_postmark[0]["electronic_postmark_id"]
-                data["interfactura_cancellation_data"]["sociedad_emisora_uuid"] = result[0]["company_id"]
-                data["interfactura_cancellation_data"]["sat_uuid"] = result[0]["uuid_postmark"]
-                data["interfactura_cancellation_data"]["cancellation_reason"] = result[0]["cat_motivo_cancelacion"] if \
-                    result[0]["cat_motivo_cancelacion"] else ""
+        # Procesar según tipo de cancelación
+        _process_cancellation_type(data, context, result, repositories)
         
-        request_id = context.get("request_id", "")
-        logger.info(f"Event name: {event} - request_id: {request_id} - response: {data}")
-        if "cancellation_type" in data:
-            del data["cancellation_type"]
-        DOMAIN_EVENTS[event][0]["data"] = deep_type_to_string(data)
-        
-        return Ok("Cancelled document successfully")
+        # Finalizar procesamiento
+        return _finalize_cancellation(data, context)
+
 
 @register_action("billing-collect.document.set-uncollectible.in")
 def set_uncollectible(data, context):
@@ -1444,3 +1365,178 @@ def check_postmark_out(data, context):
         }
         response = document_cancellation(json, context)
         return response
+
+
+def _initialize_repositories(session_manager):
+    """Inicializa todos los repositorios necesarios."""
+    return {
+        'invoice': InvoiceRepository(Invoices, session_manager),
+        'cfdi': CFDIRepository(session_manager),
+        'electronic_postmark': ElectronicPostmarkRepository(session_manager),
+        'invoice_fixed_data': InvoiceFixDataRepository(InvoiceFixData, session_manager),
+        'credit_note_fixed_data': CreditNoteFixedDataRepository(session_manager),
+        'invoice_locales_use_case': InvoiceLocalesUseCase({'session_manager': session_manager})
+    }
+
+
+def _process_document_cancellation(data, context, repositories):
+    """Procesa la cancelación según el tipo de documento."""
+    doc_type = data.get("interfactura_cancellation_data").get("type_doc_uuid")
+    
+    if doc_type == DocumentTypes.FACTURA.value:
+        return _process_invoice_cancellation(data, context, repositories)
+    elif doc_type == DocumentTypes.NOTA_CREDITO.value:
+        return _process_credit_note_cancellation(data, context, repositories)
+    else:
+        return Err(ErrorCode.NOT_SUPPORTED_DOCUMENT.value)
+
+
+def _process_invoice_cancellation(data, context, repositories):
+    """Procesa la cancelación de una factura."""
+    invoice_repo = repositories['invoice']
+    cfdi_repo = repositories['cfdi']
+    
+    # Verificar si la factura ya fue usada
+    document_uuid = data["general_cancellation_data"]["document_uuid"]
+    if not invoice_repo.check_invoice_usage(document_uuid).value:
+        return Err(ErrorCode.INVOICE_ALREADY_USED.value)
+    
+    # Determinar el tipo de cancelación y procesar
+    cancellation_type = data.get("cancellation_type", "")
+    status = _get_invoice_cancellation_status(cancellation_type)
+    
+    result = cfdi_repo.cancel_document(data, context, Invoices, status)
+    
+    # NUEVA LÓGICA: Liberar relación con iguala
+    repositories['invoice_locales_use_case'].release_flat_fee_relation(
+        data.get("general_cancellation_data").get("document_uuid"),
+        context["email"]
+    )
+    repositories['invoice_fixed_data'].update_date_sent_cancel(data)
+    
+    return result
+
+def _get_invoice_cancellation_status(cancellation_type):
+    """Determina el estatus de cancelación según el tipo."""
+    if cancellation_type == "SUST":
+        return Facturas.ENV_CANCELACION.value
+    elif cancellation_type == "":
+        return Facturas.ENV_CANCELACION.value
+    else:
+        return Facturas.CANCELADA_POR_SUSTITUCION.value
+
+
+def _process_credit_note_cancellation(data, context, repositories):
+    """Procesa la cancelación de una nota de crédito."""
+    cfdi_repo = repositories['cfdi']
+    result = cfdi_repo.cancel_document(data, context, CreditNote, NotasDeCredito.ENV_CANCELACION.value)
+    repositories['credit_note_fixed_data'].update_date_sent_cancel(data)
+    return result
+
+
+def _process_cancellation_type(data, context, result, repositories):
+    """Procesa según el tipo de cancelación."""
+    cancellation_type = data.get("cancellation_type")
+    
+    if cancellation_type == "SUST":
+        _process_substitution_cancellation(data, result, repositories)
+    else:
+        _process_regular_cancellation(data, result, repositories)
+
+
+def _process_substitution_cancellation(data, result, repositories):
+    """Procesa cancelación por sustitución."""
+    new_uuid_sat_id_cancel_data = []
+    electronic_postmark_repo = repositories['electronic_postmark']
+    
+    for r in result:
+        logger.info("RESPONSE DE R ", r)
+        logger.info(r["uuid_postmark"])
+        logger.info("------------------")
+        logger.info(r)
+
+        electronic_postmark = electronic_postmark_repo.generate_electronic_postmark_data(
+            r["new_uuid_sat_cancel"], 
+            data.get("interfactura_cancellation_data").get("type_doc_uuid"),
+            "BAJA"
+        )
+        
+        # Actualizar datos de cancelación
+        _update_cancellation_data_for_substitution(data, r)
+        
+        postmark_data = electronic_postmark[0]
+        uuid_data = f"{r['new_uuid_sat_cancel']}|{postmark_data['tracking_folio']}|{postmark_data['electronic_postmark_id']}"
+        new_uuid_sat_id_cancel_data.append(uuid_data)
+
+    data["interfactura_cancellation_data"]["new_uuid_sat"].clear()
+    data["interfactura_cancellation_data"]["new_uuid_sat"].extend(new_uuid_sat_id_cancel_data)
+
+
+def _update_cancellation_data_for_substitution(data, result_item):
+    """Actualiza los datos de cancelación para sustitución."""
+    data["general_cancellation_data"]["request_id"] = ""
+    data["general_cancellation_data"]["electronic_postmark_id"] = ""
+    data["interfactura_cancellation_data"]["sat_uuid"] = result_item["uuid_postmark"]
+    data["interfactura_cancellation_data"]["cancellation_reason"] = (
+        result_item["cat_motivo_cancelacion"] if result_item["cat_motivo_cancelacion"] else ""
+    )
+
+
+def _process_regular_cancellation(data, result, repositories):
+    """Procesa cancelación regular."""
+    _add_cfdi_relationships_if_needed(data, repositories['cfdi'])
+    
+    electronic_postmark = repositories['electronic_postmark'].generate_electronic_postmark_data(
+        data.get("general_cancellation_data").get("document_uuid"),
+        data.get("interfactura_cancellation_data").get("type_doc_uuid"),
+        "BAJA"
+    )
+    
+    _update_cancellation_data_for_regular(data, result, electronic_postmark)
+
+
+def _add_cfdi_relationships_if_needed(data, cfdi_repo):
+    """Agrega relaciones CFDI si son necesarias."""
+    new_uuid_sat = data.get("interfactura_cancellation_data", {}).get("new_uuid_sat")
+    if not new_uuid_sat:
+        return
+        
+    for new_uuid in new_uuid_sat:
+        cfdi_repo.cfdi_add_relationship(
+            CfdisRelationship(**{
+                "cfdi_relationship_id": uuid7(),
+                "document_id": new_uuid,
+                "related_document_id": data.get("general_cancellation_data").get("document_uuid"),
+                "cat_document_type_id": data.get("interfactura_cancellation_data").get("type_doc_uuid"),
+                "is_cancellation": True,
+            })
+        )
+
+
+def _update_cancellation_data_for_regular(data, result, electronic_postmark):
+    """Actualiza los datos para cancelación regular."""
+    postmark_data = electronic_postmark[0]
+    result_data = result[0]
+    
+    data["general_cancellation_data"]["request_id"] = postmark_data["tracking_folio"]
+    data["general_cancellation_data"]["electronic_postmark_id"] = postmark_data["electronic_postmark_id"]
+    data["interfactura_cancellation_data"]["sociedad_emisora_uuid"] = result_data["company_id"]
+    data["interfactura_cancellation_data"]["sat_uuid"] = result_data["uuid_postmark"]
+    data["interfactura_cancellation_data"]["cancellation_reason"] = (
+        result_data["cat_motivo_cancelacion"] if result_data["cat_motivo_cancelacion"] else ""
+    )
+
+
+def _finalize_cancellation(data, context):
+    """Finaliza el procesamiento de cancelación."""
+    event = context.get("event")
+    request_id = context.get("request_id", "")
+    
+    logger.info(f"Event name: {event} - request_id: {request_id} - response: {data}")
+    
+    if "cancellation_type" in data:
+        del data["cancellation_type"]
+        
+    DOMAIN_EVENTS[event][0]["data"] = deep_type_to_string(data)
+    
+    return Ok("Cancelled document successfully")

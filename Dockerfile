@@ -7,20 +7,27 @@ RUN useradd -m nonrootuser
 RUN mkdir -p /app /home/nonrootuser/.aws && \
     chown -R nonrootuser:nonrootuser /app /home/nonrootuser/.aws
 
-RUN mkdir -p /root/.aws
-
-ARG AWS_ACCESS_KEY_ID
-ARG AWS_SECRET_ACCESS_KEY
-ARG AWS_SESSION_TOKEN
-ENV AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID}
-ENV AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY}
-ENV AWS_SESSION_TOKEN=${AWS_SESSION_TOKEN}
-
-RUN aws codeartifact login --tool pip --repository ds-copan-artifact --domain dralmey --domain-owner 606212394872 --region us-east-1
+ARG VERSION
+ARG BUILD_DATE
+ARG GIT_COMMIT
+ENV VERSION=${VERSION}
+ENV BUILD_DATE=${BUILD_DATE}
+ENV GIT_COMMIT=${GIT_COMMIT}
 
 COPY requirements.txt ./
 
-RUN pip install --no-cache-dir -r requirements.txt
+RUN --mount=type=secret,id=aws_access_key_id \
+    --mount=type=secret,id=aws_secret_access_key \
+    --mount=type=secret,id=aws_session_token \
+    bash -c 'export AWS_ACCESS_KEY_ID=$(cat /run/secrets/aws_access_key_id) && \
+    export AWS_SECRET_ACCESS_KEY=$(cat /run/secrets/aws_secret_access_key) && \
+    export AWS_SESSION_TOKEN=$(cat /run/secrets/aws_session_token) && \
+    aws codeartifact login --tool pip \
+    --repository ds-copan-artifact \
+    --domain dralmey \
+    --domain-owner 606212394872 \
+    --region us-east-1 && \
+    pip install --no-cache-dir -r requirements.txt'
 
 FROM 606212394872.dkr.ecr.us-east-1.amazonaws.com/ds-python:3.13-slim  AS final
 

@@ -1,4 +1,5 @@
 from datetime import datetime
+from venv import logger
 
 from sqlmodel import select
 from domain.entities.catalogs.cat_moneda_sat import CatMonedaSat
@@ -6,8 +7,11 @@ from domain.entities.catalogs.cat_taxes import CatTaxes
 from domain.entities.contracts.contracts import Contract
 from domain.entities.customers.customers import Customers
 from domain.entities.filter import FilterBilling
-from domain.entities.invoice.flat_fee import CatPeriodTypes, FlatFees
+from domain.entities.invoice.flat_fee import CatPeriodTypes, FlatFeeInvoices, FlatFees
 from domain.repositories.base_repository import BaseRepository
+from domain.utils.response_message import ErrorMessage
+from domain.utils.status_enums import FlatFeeStatus, Generico
+
 
 class FlatFeeRepository(BaseRepository):
     def __init__(self, model, session) -> None:
@@ -85,3 +89,29 @@ class FlatFeeRepository(BaseRepository):
     
     def create_flat_fee(self, data: FlatFees):
         self.session_manager.session.add(data)
+        
+    def update_flat_fee_and_invoice(self, contract_id):
+        stmt = select(FlatFees).where(FlatFees.contract_id == contract_id)
+        flat_fees = self.session_manager.session.exec(stmt).all()
+        
+        if not flat_fees:
+            return
+
+        for flat_fee in flat_fees:
+            try:
+                stmt2 = select(FlatFeeInvoices).where(
+                    FlatFeeInvoices.flat_fee_id == flat_fee.flat_fee_id
+                )
+                invoices = self.session_manager.session.exec(stmt2).all()
+
+                if invoices:
+                    flat_fee.object_status_id = FlatFeeStatus.FACTURADO.value
+                    self.session_manager.session.add(flat_fee)
+
+                    for invoice in invoices:
+                        invoice.object_status_id = Generico.ACTIVO.value
+                        self.session_manager.session.add(invoice)
+            except Exception as e:
+                logger.error(f"Error procesando flat_fee_id {flat_fee.flat_fee_id}: {e}")
+                    
+

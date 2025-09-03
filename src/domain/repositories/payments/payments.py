@@ -2,10 +2,10 @@
 import logging
 import random
 import uuid
-from datetime import datetime, time, timedelta, timezone
+from datetime import date, datetime, time, timedelta, timezone
 from decimal import Decimal, ROUND_DOWN, ROUND_HALF_UP
 from math import ceil
-from typing import List
+from typing import Any, Dict, List, Optional
 from venv import logger
 
 import pendulum
@@ -71,6 +71,8 @@ from domain.utils.response_message import ErrorMessage
 from domain.utils.responses import PaginationTest
 from domain.utils.status_enums import Facturas, Generico, Pagos, PagosCopan
 from collections import defaultdict
+
+from domain.utils.payment_helpers import _apply_updates, _coerce_to_date, _normalize_account, _normalize_ref, _to_decimal_or_none
 
 class CatStatusNotFoundError(Exception):
     def __init__(self, status_name):
@@ -199,922 +201,6 @@ class BankDepositRepository:
             object_status_ids.append(object_status_id[0])
 
         return object_status_ids
-
-    def get_list_corporate_payments(self, filters, kwargs):
-        try:
-
-            showTrasfers = bool(filters.object_status_ids)
-
-            if showTrasfers:
-                object_status_ids = filters.object_status_ids
-            else:
-                object_status_ids = [PagosCopan.CREADO.value]
-
-            object_payment = aliased(ObjectStatus, name="object_payment")
-            cat_payment = aliased(CatStatus, name="cat_payment")
-            query_origin = (
-                select(
-                    BankDeposit.bank_deposit_id.label("id"),
-                    BankDeposit.bankfeed_payment_id,
-                    BankDeposit.cat_banking_institution_id,
-                    BankDeposit.company_id,
-                    BankDeposit.concept,
-                    BankDeposit.bank_account,
-                    BankDeposit.bank_link,
-                    BankDeposit.bank_deposit_date,
-                    BankDeposit.serial_number,
-                    BankDeposit.cat_formapago_sat_id,
-                    BankDeposit.total_amount,
-                    BankDeposit.cat_moneda_sat_id,
-                    BankDeposit.reference_bankfeed,
-                    BankDeposit.exchange_type,
-                    BankDeposit.customers_reference_key,
-                    BankDeposit.object_status_id,
-                    BankDeposit.operation_number,
-                    BankDeposit.banco_emisor,
-                    BankDeposit.rfc_emisor,
-                    BankDeposit.banco_receptor,
-                    BankDeposit.rfc_receptor,
-                    BankDeposit.banco_ordenante,
-                    BankDeposit.rfc_ordenante,
-                    BankDeposit.bank_deposit_id_origin,
-                    CatMonedaSat.short_name.label("cat_moneda_sat_name"),
-                    Company.society.label("company_name"),
-                    CatBankingInstitution.short_name.label(
-                        "cat_banking_institution_name"
-                    ),
-                    Subsidiaries.name.label("sucursal"),
-                    Subsidiaries.subsidiary_id,
-                    CatStatus.name.label("bank_deposit_status"),
-                    cat_payment.name.label("payment_status"),
-                )
-                .join(Company, BankDeposit.company_id == Company.company_id)
-                .join(
-                    CatMonedaSat,
-                    BankDeposit.cat_moneda_sat_id == CatMonedaSat.cat_moneda_sat_id,
-                )
-                .join(
-                    CatBankingInstitution,
-                    BankDeposit.cat_banking_institution_id
-                    == CatBankingInstitution.cat_banking_institution_id,
-                )
-                .join(
-                    Subsidiaries,
-                    BankDeposit.subsidiary_id == Subsidiaries.subsidiary_id,
-                )
-                .join(
-                    ObjectStatus,
-                    BankDeposit.object_status_id == ObjectStatus.object_status_id,
-                )
-                .join(CatStatus, ObjectStatus.cat_status_id == CatStatus.cat_status_id)
-                .join(Payment, Payment.bank_deposit_id == BankDeposit.bank_deposit_id, isouter=True)
-                .join(object_payment, object_payment.object_status_id == Payment.object_status_id, isouter=True)
-                .join(cat_payment, cat_payment.cat_status_id == object_payment.cat_status_id, isouter=True)
-                .order_by(BankDeposit.bank_deposit_date.desc(), BankDeposit.reference_bankfeed.asc())
-            )
-
-            query = query_origin.where(and_(BankDeposit.object_status_id.in_(object_status_ids), BankDeposit.bank_deposit_id_origin.is_(None)))
-
-            if filters.subsidiary_ids:
-                query = query.where(
-                    Subsidiaries.subsidiary_id.in_(filters.subsidiary_ids)
-                )
-            if filters.date_init:
-                if filters.date_end:
-                    query = query.where(
-                        func.timezone(
-                            "UTC",
-                            BankDeposit.bank_deposit_date.op("AT TIME ZONE")(
-                                "America/Mexico_City"
-                            ),
-                        ).between(filters.date_init, filters.date_end)
-                    )
-                else:
-                    query = query.where(
-                        func.timezone(
-                            "UTC",
-                            BankDeposit.bank_deposit_date.op("AT TIME ZONE")(
-                                "America/Mexico_City"
-                            ),
-                        )
-                        >= filters.date_init
-                    )
-            if (
-                filters.amount_init or filters.amount_init == "0"
-            ) or filters.amount_end:
-                amount_init = (
-                    Decimal(filters.amount_init) if filters.amount_init else Decimal(0)
-                )
-                if filters.amount_end:
-                    amount_end = Decimal(filters.amount_end)
-                    query = query.where(
-                        BankDeposit.total_amount.between(amount_init, amount_end)
-                    )
-                else:
-                    query = query.where(BankDeposit.total_amount >= amount_init)
-            if filters.reference_bankfeed:
-                query = query.filter(
-                    cast(BankDeposit.reference_bankfeed, String).like(
-                        f"%{filters.reference_bankfeed}%"
-                    )
-                )
-            if filters.search_account:
-                query = query.filter(
-                    cast(BankDeposit.bank_account, String).like(
-                        f"%{filters.search_account}%"
-                    )
-                )
-
-            subquery = query.subquery()
-
-            if filters.name and int(filters.name):
-                query = query.where(
-                    Subsidiaries.subsidiary_id != SubsidiariesConstants.NACIONAL.value
-                )
-            else:
-                query = query.where(
-                    Subsidiaries.subsidiary_id == SubsidiariesConstants.NACIONAL.value
-                )
-
-            count_query = select(
-                case(
-                    (
-                        subquery.c.subsidiary_id
-                        == SubsidiariesConstants.NACIONAL.value,
-                        literal("Nacional"),
-                    ),
-                    else_=literal("Local"),
-                ).label("status"),
-                func.count().label("count"),
-            ).group_by(
-                case(
-                    (
-                        subquery.c.subsidiary_id
-                        == SubsidiariesConstants.NACIONAL.value,
-                        literal("Nacional"),
-                    ),
-                    else_=literal("Local"),
-                )
-            )
-
-            result_subquey = (
-                self.session_manager.session.exec(count_query).mappings().all()
-            )
-
-            result_dict = {row["status"]: row["count"] for row in result_subquey}
-
-            results = [
-                {"status": "Nacional", "count": result_dict.get("Nacional", 0)},
-                {"status": "Local", "count": result_dict.get("Local", 0)},
-            ]
-
-            count_subquery = count_query.subquery()
-
-            total_count_query = select(
-                func.sum(count_subquery.c.count).label("total_count")
-            )
-            total_count = self.session_manager.session.execute(
-                total_count_query
-            ).scalar()
-
-            pagination = PaginationTest(
-                session=self.session_manager.session,
-                query=query,
-                page=int(filters.page),
-                per_page=int(filters.max_rows),
-            )
-
-            payments = [item._asdict() for item in pagination.items]
-
-            children_by_parent = None
-            if showTrasfers:
-                parent_ids = [row.id for row in pagination.items]
-    
-                children_query = query_origin.where(
-                    BankDeposit.bank_deposit_id_origin.in_(parent_ids)
-                )
-    
-                children_results = self.session_manager.session.execute(children_query).fetchall()
-    
-                children_by_parent = defaultdict(list)
-                for row in children_results:
-                    children_by_parent[str(row.bank_deposit_id_origin)].append(row)
-
-            return {
-                "total_records": pagination.total_records,
-                "page": pagination.page,
-                "per_page": pagination.per_page,
-                "total_pages": pagination.total_pages,
-                "next_page": pagination.next_page,
-                "prev_page": pagination.prev_page,
-                "has_next": pagination.has_next,
-                "has_prev": pagination.has_prev,
-                "data": payments,
-                "count": results,
-                "all_records": total_count,
-                "childs": children_by_parent,
-            }
-        except Exception as e:
-            self.logger.error(f"\nError at get_list_corporate_items: {str(e)}\n")
-            return {"error": str(e)}
-
-    def get_all_payments(self, args, kwargs):
-        try:
-            (
-                DEPURADO_object_status_id,
-                NO_ASOCIADO_object_status_id,
-                TOTALMENTE_TRANSFERIDO_object_status_id,
-                PARCIALMENTE_TRANSFERIDO_object_status_id,
-                SIN_APLICAR_object_status_id,
-                *_,
-            ) = self.get_object_status_ids()
-
-            query = (
-                select(
-                    BankDeposit.bank_deposit_id.label("id"),
-                    BankDeposit.bankfeed_payment_id,
-                    BankDeposit.cat_banking_institution_id,
-                    BankDeposit.customer_id,
-                    BankDeposit.company_id,
-                    BankDeposit.concept,
-                    BankDeposit.bank_account,
-                    BankDeposit.bank_link,
-                    BankDeposit.bank_deposit_date,
-                    BankDeposit.serial_number,
-                    BankDeposit.cat_formapago_sat_id,
-                    BankDeposit.total_amount,
-                    BankDeposit.cat_moneda_sat_id,
-                    BankDeposit.reference_bankfeed,
-                    BankDeposit.exchange_type,
-                    BankDeposit.customers_reference_key,
-                    BankDeposit.object_status_id,
-                    BankDeposit.operation_number,
-                    BankDeposit.banco_emisor,
-                    BankDeposit.rfc_emisor,
-                    BankDeposit.banco_receptor,
-                    BankDeposit.rfc_receptor,
-                    BankDeposit.banco_ordenante,
-                    BankDeposit.rfc_ordenante,
-                    CatMonedaSat.short_name.label("cat_moneda_sat_name"),
-                    Company.society.label("company_name"),
-                    CatBankingInstitution.short_name.label(
-                        "cat_banking_institution_name"
-                    ),
-                    Subsidiaries.name.label("sucursal"),
-                    Subsidiaries.subsidiary_id,
-                )
-                .join(Company, BankDeposit.company_id == Company.company_id)
-                .join(
-                    CatMonedaSat,
-                    BankDeposit.cat_moneda_sat_id == CatMonedaSat.cat_moneda_sat_id,
-                )
-                .join(
-                    CatBankingInstitution,
-                    BankDeposit.cat_banking_institution_id
-                    == CatBankingInstitution.cat_banking_institution_id,
-                )
-                .join(
-                    Subsidiaries,
-                    BankDeposit.subsidiary_id == Subsidiaries.subsidiary_id,
-                )
-                .filter(
-                    BankDeposit.object_status_id.in_(
-                        [
-                            NO_ASOCIADO_object_status_id,
-                            TOTALMENTE_TRANSFERIDO_object_status_id,
-                            PARCIALMENTE_TRANSFERIDO_object_status_id,
-                            SIN_APLICAR_object_status_id,
-                            DEPURADO_object_status_id,
-                        ]
-                    )
-                )
-                .order_by(Subsidiaries.name.asc())
-            )
-            allPayments = self.session_manager.session.exec(query).all()
-
-            allNewPayments = []
-
-            for payment in allPayments:
-                payment_dict = payment._asdict()
-                if payment.object_status_id == NO_ASOCIADO_object_status_id:
-                    payment_dict["payment_status"] = "NO ASOCIADO"
-                    allNewPayments.append(payment_dict)
-                elif (
-                    payment.object_status_id == TOTALMENTE_TRANSFERIDO_object_status_id
-                ):
-                    payment_dict["payment_status"] = "TOTALMENTE TRANSFERIDO"
-                    allNewPayments.append(payment_dict)
-                elif (
-                    payment.object_status_id
-                    == PARCIALMENTE_TRANSFERIDO_object_status_id
-                ):
-                    payment_dict["payment_status"] = "PARCIALMENTE TRANSFERIDO"
-                    allNewPayments.append(payment_dict)
-                elif payment.object_status_id == SIN_APLICAR_object_status_id:
-                    payment_dict["payment_status"] = "SIN APLICAR"
-                    allNewPayments.append(payment_dict)
-                elif payment.object_status_id == DEPURADO_object_status_id:
-                    payment_dict["payment_status"] = "DEPURADO"
-                    allNewPayments.append(payment_dict)
-            return allNewPayments
-
-        except Exception as e:
-            self.logger.error(f"Error at get_all_payments: {str(e)}")
-            return {"error": str(e)}
-
-    def get_list_subsidiaries_names(self, args, kwargs) -> List[str]:
-        try:
-            # query = (
-            #     select(
-            #         Subsidiaries.name.label("subsidiary_name"),
-            #         Subsidiaries.subsidiary_id,
-            #         SubsidiaryCompanies.society
-            #     ).join(
-            #         SubsidiaryCompanies, Subsidiaries.subsidiary_id == SubsidiaryCompanies.subsidiary_id
-            #     ).order_by(Subsidiaries.name.asc())
-            # )
-            query = select(
-                Subsidiaries.name.label("subsidiary_name"),
-                Subsidiaries.subsidiary_id,
-            ).order_by(Subsidiaries.name.asc())
-            allSubsidiaries = self.session_manager.session.exec(query).all()
-            return allSubsidiaries
-        except Exception as e:
-            self.logger.error(f"\nError at get_list_subsidiaries_names: {str(e)}\n")
-            return {"error": str(e)}
-
-    def payment_transfer(self, payments_to_update, kwargs):
-        try:
-            transferido = PagosCopan.TOTALMENTE_TRANSFERIDO.value
-            asociado_otra_estacion = PagosCopan.ASOCIADO_EN_OTRA_ESTACION.value
-
-            payment_data = []
-            bankDepositOut = []
-            paymentOut = []
-
-            bank_deposit_origin_id = payments_to_update[0].get("id")
-
-            foundBankDeposit = (
-                self.session_manager.session.query(BankDeposit)
-                .filter(BankDeposit.bank_deposit_id == bank_deposit_origin_id)
-                .one_or_none()
-            )
-            foundPayment = None
-            if foundBankDeposit:
-                setattr(foundBankDeposit, "updated_at", pendulum.now(TZ))
-                setattr(foundBankDeposit, "updated_by", kwargs.get("email", ""))
-                setattr(
-                    foundBankDeposit,
-                    "object_status_id",
-                    transferido,
-                )
-                bankDepositOut.append(
-                    {
-                        "bank_deposit_id": bank_deposit_origin_id,
-                        "object_status_id": transferido,
-                    }
-                )
-                foundPayment = (
-                    self.session_manager.session.query(Payment)
-                    .filter(Payment.bank_deposit_id == foundBankDeposit.bank_deposit_id)
-                    .one_or_none()
-                )
-                if foundPayment:
-                    setattr(foundPayment, "updated_at", pendulum.now(TZ))
-                    setattr(foundPayment, "updated_by", kwargs.get("email", ""))
-                    setattr(
-                        foundPayment,
-                        "object_status_id",
-                        asociado_otra_estacion,
-                    )
-                    paymentOut.append(
-                        {
-                            "payment_id": foundPayment.payment_id,
-                            "object_status_id": asociado_otra_estacion,
-                        }
-                    )
-            else:
-                return {"error": f"Paymment with {bank_deposit_origin_id} not found"}
-
-            for payment in payments_to_update:
-                if self.is_valid_bank_deposit(payment) != True:
-                    return self.is_valid_bank_deposit(payment)
-
-                new_payment_company_id = (
-                    self.session_manager.session.query(
-                        SubsidiaryCompanies.company_id
-                    )
-                    .filter(
-                        SubsidiaryCompanies.subsidiary_id
-                        == payment["sucursal_destino"]
-                    )
-                    .first()
-                )
-                if new_payment_company_id is None:
-                    return {
-                        "error": f"Company ID for subsidiary {payment['sucursal_destino']} not found"
-                    }
-                new_payment_company_id = new_payment_company_id[0]
-
-                new_payment = {
-                    "bank_deposit_id": uuid7(),
-                    "bank_account": payment.get("bank_account", None),
-                    "bank_deposit_date": payment.get("bank_deposit_date", None),
-                    "bank_link": payment.get("bank_link", None),
-                    "cat_banking_institution_id": payment.get(
-                        "cat_banking_institution_id", None
-                    ),
-                    "cat_banking_institution_name": payment.get(
-                        "cat_banking_institution_name", None
-                    ),
-                    "cat_formapago_sat_id": payment.get(
-                        "cat_formapago_sat_id", None
-                    ),
-                    "cat_moneda_sat_id": payment.get("cat_moneda_sat_id", None),
-                    "cat_moneda_sat_name": payment.get(
-                        "cat_moneda_sat_name", None
-                    ),
-                    "cat_tax_id": payment.get("cat_tax_id"),
-                    "cat_concept_payment_id": payment.get(
-                        "cat_concept_payment_id"
-                    ),
-                    "company_id": new_payment_company_id,
-                    "customer_id": payment.get("customer_id", None),
-                    "concept": payment.get("concept", None),
-                    "customers_reference_key": payment.get(
-                        "customers_reference_key", None
-                    ),
-                    "exchange_type": payment.get("exchange_type", "0"),
-                    "object_status_id": None,
-                    "reference_bankfeed": payment.get(
-                        "reference_bankfeed", None
-                    ),
-                    "serial_number": payment.get("serial_number", None),
-                    "subsidiary_id": payment.get("sucursal_destino", None),
-                    "total_amount": payment.get("total_amount", "0"),
-                    "banco_emisor": payment.get("banco_emisor", None),
-                    "banco_ordenante": payment.get("banco_ordenante", None),
-                    "banco_receptor": payment.get("banco_receptor", None),
-                    "operation_number": payment.get("operation_number", None),
-                    "rfc_emisor": payment.get("rfc_emisor", None),
-                    "rfc_ordenante": payment.get("rfc_ordenante", None),
-                    "rfc_receptor": payment.get("rfc_receptor", None),
-                    "date_association": (
-                        pendulum.now(TZ) if payment.get("customer_id") else None
-                    ),
-                    "company_id_origin": foundBankDeposit.company_id,
-                    "subsidiary_id_origin": foundBankDeposit.subsidiary_id,
-                    "bank_deposit_id_origin": foundBankDeposit.bank_deposit_id,
-                }
-
-                payment_data.append(new_payment)
-
-                self.session_manager.session.commit()
-            
-            self.session_manager.session.add(foundBankDeposit)
-            if foundPayment: self.session_manager.session.add(foundPayment)
-
-            logger.info("Bank_deposit updated correctly and set array payment")
-
-            return payment_data, {"bank_deposit": bankDepositOut}
-        except Exception as e:
-            self.logger.error(f"\nError at update_payments: {str(e)}\n")
-            return {"error": str(e)}
-
-    def get_associated_payments(self, id, kwargs):
-        try:
-            object_bank = aliased(ObjectStatus)
-            cat_bank = aliased(CatStatus)
-
-            query = (
-                self.session_manager.session.query(
-                    BankDeposit.bank_deposit_id.label("id"),
-                    BankDeposit.bankfeed_payment_id,
-                    BankDeposit.cat_banking_institution_id,
-                    BankDeposit.customer_id,
-                    BankDeposit.company_id,
-                    BankDeposit.concept,
-                    BankDeposit.bank_account,
-                    BankDeposit.bank_link,
-                    BankDeposit.bank_deposit_date,
-                    BankDeposit.serial_number,
-                    BankDeposit.cat_formapago_sat_id,
-                    BankDeposit.total_amount,
-                    BankDeposit.cat_moneda_sat_id,
-                    BankDeposit.reference_bankfeed,
-                    BankDeposit.exchange_type,
-                    BankDeposit.customers_reference_key,
-                    BankDeposit.object_status_id,
-                    cat_bank.name.label("bank_deposit_status"),
-                    BankDeposit.operation_number,
-                    BankDeposit.banco_emisor,
-                    BankDeposit.rfc_emisor,
-                    BankDeposit.banco_receptor,
-                    BankDeposit.rfc_receptor,
-                    BankDeposit.banco_ordenante,
-                    BankDeposit.rfc_ordenante,
-                    BankDeposit.company_id_origin,
-                    BankDeposit.subsidiary_id_origin,
-                    BankDeposit.bank_deposit_id_origin,
-                    CatMonedaSat.short_name.label("cat_moneda_sat_name"),
-                    Company.society.label("company_name"),
-                    CatBankingInstitution.short_name.label(
-                        "cat_banking_institution_name"
-                    ),
-                    Subsidiaries.name.label("subsidiary_name"),
-                    Subsidiaries.subsidiary_id,
-                    Payment.object_status_id.label("payment_object_status_id"),
-                    Payment.cat_tax_id,
-                    Payment.cat_concept_payment_id,
-                    CatStatus.name.label("payment_status"),
-                )
-                .join(Company, BankDeposit.company_id == Company.company_id)
-                .join(object_bank, BankDeposit.object_status_id == object_bank.object_status_id)
-                .join(cat_bank, object_bank.cat_status_id == cat_bank.cat_status_id)
-                .join(
-                    CatMonedaSat,
-                    BankDeposit.cat_moneda_sat_id == CatMonedaSat.cat_moneda_sat_id,
-                )
-                .join(
-                    CatBankingInstitution,
-                    BankDeposit.cat_banking_institution_id
-                    == CatBankingInstitution.cat_banking_institution_id,
-                )
-                .join(
-                    Subsidiaries,
-                    BankDeposit.subsidiary_id == Subsidiaries.subsidiary_id,
-                )
-                .join(
-                    Payment,
-                    BankDeposit.bank_deposit_id == Payment.bank_deposit_id,
-                    isouter=True,
-                )
-                .join(
-                    ObjectStatus,
-                    ObjectStatus.object_status_id == Payment.object_status_id,
-                )
-                .join(CatStatus, ObjectStatus.cat_status_id == CatStatus.cat_status_id)
-                .join(
-                    PaymentInvoice,
-                    PaymentInvoice.payment_id == Payment.payment_id,
-                    isouter=True,
-                )
-                .filter(BankDeposit.bank_deposit_id_origin == id)
-            )
-            all_associated_payments = query.all()
-            return all_associated_payments
-
-        except Exception as e:
-            self.logger.error(f"\nError at get_associated_payments: {str(e)}\n")
-            return {"error": str(e)}
-
-    def edit_payment(self, payments, kwargs):
-        try:
-            paymentsOut = []
-            bankDepositOut = []
-            email = kwargs.get("email", "")
-            new_origin_payment, *new_payments = payments
-
-            created_state = PagosCopan.CREADO.value
-
-            new_total_amount = new_origin_payment.get("total_amount", 0)
-
-            totally_transfered_payment = (
-                self.session_manager.session.query(BankDeposit)
-                .filter(BankDeposit.bank_deposit_id == new_origin_payment.get("id"))
-                .first()
-            )
-
-            if totally_transfered_payment is None:
-                return {"error": "BankDeposit not found"}
-
-            original_origin_payment = (
-                self.session_manager.session.query(BankDeposit)
-                .filter(
-                    and_(
-                        BankDeposit.bank_deposit_id_origin
-                        == new_origin_payment.get("id"),
-                        BankDeposit.subsidiary_id == BankDeposit.subsidiary_id_origin,
-                    )
-                )
-                .first()
-            )
-
-            new_bank_deposits = []
-
-            deposit_id = ''
-            payment_related = None
-            if original_origin_payment:
-                deposit_id = original_origin_payment.bank_deposit_id
-                payment_related = (
-                    self.session_manager.session.query(Payment)
-                    .filter(Payment.bank_deposit_id == deposit_id)
-                    .one_or_none()
-                )
-            if new_total_amount == totally_transfered_payment.total_amount:
-                logger.info(
-                    f"request_id: {kwargs.get('request_id')} - Revert to BK origin and Deleting bank_deposit copy origin with UUID: {deposit_id}"
-                )
-                creado = PagosCopan.CREADO.value
-                bankDepositOut.append(
-                    {"bank_deposit_id": deposit_id, "total_amount": "0"}
-                )
-                bankDepositOut.append(
-                    {
-                        "bank_deposit_id": new_origin_payment.get("id"),
-                        "object_status_id": creado,
-                    }
-                )
-                totally_transfered_payment.object_status_id = creado
-                totally_transfered_payment.updated_at = pendulum.now(TZ)
-                totally_transfered_payment.updated_by = email
-                self.session_manager.session.add(totally_transfered_payment)
-                payment_related_transfered = (
-                    self.session_manager.session.query(Payment)
-                    .filter(Payment.bank_deposit_id == new_origin_payment.get("id"))
-                    .one_or_none()
-                )
-                if payment_related:
-                    self.session_manager.session.delete(original_origin_payment)
-                    paymentsOut.append(
-                        {"payment_id": payment_related.payment_id, "total_amount": "0"}
-                    )
-                    self.session_manager.session.delete(payment_related)
-                    paymentsOut.append(
-                        {
-                            "payment_id": payment_related_transfered.payment_id,
-                            "object_status_id": creado,
-                        }
-                    )
-                    payment_related_transfered.object_status_id = creado
-                    payment_related_transfered.updated_at = pendulum.now(TZ)
-                    payment_related_transfered.updated_by = email
-                    self.session_manager.session.add(payment_related_transfered)
-            elif new_total_amount > 0 and original_origin_payment is None:
-                logger.info(
-                    f"request_id: {kwargs.get('request_id')} - new Amount to apply pending"
-                )
-                new_bank_deposit = totally_transfered_payment.dict()
-
-                new_bank_deposit["bank_deposit_id"] = uuid7()
-                new_bank_deposit["total_amount"] = new_total_amount
-                new_bank_deposit["company_id_origin"] = new_bank_deposit.get(
-                    "company_id"
-                )
-                new_bank_deposit["subsidiary_id_origin"] = new_bank_deposit.get(
-                    "subsidiary_id"
-                )
-                new_bank_deposit["bank_deposit_id_origin"] = new_origin_payment.get(
-                    "id"
-                )
-
-                new_bank_deposits.append(new_bank_deposit)
-
-            elif original_origin_payment is not None:
-                if new_total_amount == 0:
-                    logger.info(
-                        f"request_id: {kwargs.get('request_id')} - Deleting bank_deposit copy origin with UUID: {deposit_id}"
-                    )
-                    bankDepositOut.append(
-                        {"bank_deposit_id": deposit_id, "total_amount": "0"}
-                    )
-                    self.session_manager.session.delete(original_origin_payment)
-                    if payment_related:
-                        paymentsOut.append(
-                            {
-                                "payment_id": payment_related.payment_id,
-                                "total_amount": "0",
-                            }
-                        )
-                        self.session_manager.session.delete(payment_related)
-                elif (
-                    new_total_amount != original_origin_payment.total_amount.normalize()
-                ):
-                    original_origin_payment.total_amount = new_total_amount
-                    original_origin_payment.updated_at = pendulum.now(TZ)
-                    original_origin_payment.updated_by = email
-                    original_origin_payment.object_status_id = created_state
-                    bankDepositOut.append(
-                        {
-                            "bank_deposit_id": deposit_id,
-                            "total_amount": str(new_total_amount),
-                            "object_status_id": created_state,
-                        }
-                    )
-                    self.session_manager.session.add(original_origin_payment)
-
-                    if payment_related is not None:
-                        payment_related.total_amount = new_total_amount
-                        payment_related.subtotal_amount = new_total_amount
-                        payment_related.balance = new_total_amount
-                        payment_related.updated_at = pendulum.now(TZ)
-                        payment_related.updated_by = email
-                        payment_related.object_status_id = created_state
-                        paymentsOut.append(
-                            {
-                                "payment_id": payment_related.payment_id,
-                                "total_amount": str(new_total_amount),
-                                "subtotal_amount": str(new_total_amount),
-                                "object_status_id": created_state,
-                            }
-                        )
-                        self.session_manager.session.add(payment_related)
-
-            for payment in new_payments:
-                payment_id = payment["id"]
-                payment["total_amount"] = payment.get("total_amount", 0)
-                foundBankDeposit = (
-                    self.session_manager.session.query(BankDeposit)
-                    .filter(BankDeposit.bank_deposit_id == payment_id)
-                    .one_or_none()
-                )
-                foundPayment = (
-                    self.session_manager.session.query(Payment)
-                    .filter(Payment.bank_deposit_id == payment_id)
-                    .one_or_none()
-                )
-                if payment.get("deleted", False) or Decimal(payment.get("total_amount", "0")) == 0:
-                    logger.info(
-                        f"request_id: {kwargs.get('request_id')} - Deleting bank_deposit with UUID: {payment_id}"
-                    )
-                    if foundBankDeposit:
-                        bankDepositOut.append(
-                            {"bank_deposit_id": payment_id, "total_amount": "0"}
-                        )
-                        self.session_manager.session.delete(foundBankDeposit)
-                        if foundPayment:
-                            paymentsOut.append(
-                                {
-                                    "payment_id": foundPayment.payment_id,
-                                    "total_amount": "0",
-                                }
-                            )
-                            self.session_manager.session.delete(foundPayment)
-                    else:
-                        return {"error": f"Paymment with {payment_id} not found"}
-                    continue
-                if payment_id:
-                    if foundBankDeposit:
-                        objectStatus = (
-                            PagosCopan.ASOCIADO.value
-                            if payment.get("customer_id", None)
-                            else created_state
-                        )
-                        setattr(foundBankDeposit, "updated_at", pendulum.now(TZ))
-                        setattr(foundBankDeposit, "updated_by", email)
-                        setattr(foundBankDeposit, "object_status_id", objectStatus)
-                        setattr(
-                            foundBankDeposit,
-                            "total_amount",
-                            payment.get("total_amount"),
-                        )
-                        setattr(
-                            foundBankDeposit,
-                            "customer_id",
-                            payment.get("customer_id", None),
-                        )
-                        setattr(
-                            foundBankDeposit,
-                            "cat_formapago_sat_id",
-                            payment.get("cat_formapago_sat_id", None),
-                        )
-                        bankDepositOut.append(
-                            {
-                                "bank_deposit_id": payment_id,
-                                "total_amount": str(payment.get("total_amount")),
-                                "customer_id": payment.get("customer_id", ""),
-                                "cat_formapago_sat_id": payment.get(
-                                    "cat_formapago_sat_id", ""
-                                ),
-                                "object_status_id": objectStatus,
-                            }
-                        )
-                        self.session_manager.session.add(foundBankDeposit)
-                        if foundPayment:
-                            objectStatusPayment = (
-                                PagosCopan.SIN_APLICAR.value
-                                if payment.get("customer_id", None)
-                                else created_state
-                            )
-                            attrs_to_set = {
-                                "updated_at": pendulum.now(TZ),
-                                "updated_by": email,
-                                "object_status_id": objectStatusPayment,
-                                "total_amount": payment.get("total_amount"),
-                                "balance": payment.get("total_amount"),
-                                "subtotal_amount": payment.get("total_amount"),
-                                "customer_id": payment.get("customer_id", None),
-                                "cat_tax_id": payment.get("cat_tax_id", None),
-                                "tax_amount": 0,
-                                "cat_formapago_sat_id": payment.get("cat_formapago_sat_id", None),
-                                "cat_concept_payment_id": payment.get("cat_concept_payment_id", None),
-                            }
-
-                            for attr, value in attrs_to_set.items():
-                                setattr(foundPayment, attr, value)
-
-                            paymentOut = {
-                                "payment_id": foundPayment.payment_id,
-                                "total_amount": str(payment.get("total_amount")),
-                                "subtotal_amount": str(payment.get("total_amount", "")),
-                                "customer_id": str(payment.get("customer_id", "")),
-                                "cat_tax_id": str(payment.get("cat_tax_id", "")),
-                                "cat_formapago_sat_id": str(
-                                    payment.get("cat_formapago_sat_id", "")
-                                ),
-                                "cat_concept_payment_id": str(
-                                    payment.get("cat_concept_payment_id", "")
-                                ),
-                                "object_status_id": objectStatusPayment,
-                            }
-                            if payment.get("customer_id", None):
-                                cat_tax_id = payment.get(
-                                    "cat_tax_id", foundPayment.cat_tax_id
-                                )
-                                total = payment.get("total_amount")
-                                if cat_tax_id:
-                                    tax_repository = CatTaxesRepository(
-                                        self.session_manager
-                                    )
-                                    tax = tax_repository.get_cat_taxes(cat_tax_id)
-                                    _subtotal_amount = total / (
-                                        1 + Decimal(tax.tax_number)
-                                    )
-                                    subtotal_amount = round(_subtotal_amount, 2)
-                                    _tax_amount = total - subtotal_amount
-                                    tax_amount = round(_tax_amount, 2)
-                                    setattr(
-                                        foundPayment, "subtotal_amount", subtotal_amount
-                                    )
-                                    setattr(foundPayment, "tax_amount", tax_amount)
-                                    paymentOut["subtotal_amount"] = str(subtotal_amount)
-                                    paymentOut["tax_amount"] = str(tax_amount)
-                            paymentsOut.append(paymentOut)
-                            self.session_manager.session.add(foundPayment)
-                    else:
-                        if payment_id:
-                            new_bank_deposit = payment.copy()
-                            new_bank_deposit["bank_deposit_id"] = payment_id
-                            new_bank_deposit.pop("id", None)
-                            new_bank_deposits.append(new_bank_deposit)
-                        else:
-                            return {"error": "Bank Deposit ID not provided"}
-                else:
-                    return {"error": "Payment ID not provided"}
-            self.session_manager.session.commit()
-
-            result_data = {
-                "payment": paymentsOut,
-                "bank_deposit": bankDepositOut,
-            }
-
-            logger.info(
-                f"request_id: {kwargs.get('request_id')} - Finish update bank deposit in repository"
-            )
-            new_bank_deposits = new_bank_deposits if bool(new_bank_deposits) else None
-            return result_data, new_bank_deposits
-        except Exception as e:
-            self.logger.error(f"\nError at edit_payment: {str(e)}\n")
-            return {"error": str(e)}
-
-    def debug_payment(self, payment_id, kwargs):
-        try:
-            with self.session_manager.session.begin():
-                bankDepositOut = []
-
-                if payment_id is None:
-                    return {"error": "The payment id is missing"}
-
-                found_payment = (
-                    self.session_manager.session.query(BankDeposit)
-                    .filter(BankDeposit.bank_deposit_id == payment_id)
-                    .first()
-                )
-
-                if found_payment is None:
-                    return {"error": f"BankDeposit not found with id: {payment_id}"}
-
-                DEPURADO_object_status_id, *_ = self.get_object_status_ids()
-
-                debugged_payment_object_status_id = DEPURADO_object_status_id
-
-                found_payment.object_status_id = debugged_payment_object_status_id
-                found_payment.updated_by = kwargs.get("email", "")
-                found_payment.updated_at = pendulum.now(TZ)
-                bankDepositOut.append(
-                    {
-                        "bank_deposit_id": payment_id,
-                        "object_status_id": DEPURADO_object_status_id,
-                    }
-                )
-                self.session_manager.session.add(found_payment)
-
-            return {"bank_deposit": bankDepositOut}
-
-        except Exception as e:
-            self.logger.error(f"\nError at split_payment: {str(e)}\n")
-            return {"error": str(e)}
-
 
 class PaymentRepository:
     def create_table(self, table_name):
@@ -1350,12 +436,8 @@ class PaymentRepository:
             select(
                 Payment.payment_id,
                 Payment.customer_id,
-                func.coalesce(CustomersIntegration.name, Customers.name).label(
-                    "customer_name"
-                ),
-                func.coalesce(
-                    CustomersIntegration.short_name, Customers.short_name
-                ).label("short_name"),
+                Customers.name.label("customer_name"),
+                Customers.short_name.label("short_name"),
                 Payment.subsidiary_id,
                 Subsidiaries.name.label("subsidiary_name"),
                 Payment.company_id,
@@ -1380,6 +462,7 @@ class PaymentRepository:
                 Payment.customers_reference_key,
                 Payment.reference_bankfeed,
                 Payment.object_status_id,
+                PaymentInvoice.payment_invoice_relation_date,
                 CatStatus.name.label("object_status_name"),
                 Payment.cat_concept_payment_id,
                 ConceptPayment.description.label("concept_payment_description"),
@@ -1387,12 +470,6 @@ class PaymentRepository:
             .distinct()
             .join(PaymentInvoice, PaymentInvoice.payment_id == Payment.payment_id)
             .join(Customers, Customers.customer_id == Payment.customer_id)
-            .join(
-                CustomersIntegration,
-                CustomersIntegration.customer_integration_id
-                == Payment.customer_integration_id,
-                isouter=True,
-            )
             .join(Subsidiaries, Subsidiaries.subsidiary_id == Payment.subsidiary_id)
             .join(Company, Company.company_id == Payment.company_id)
             .join(CatTaxes, CatTaxes.cat_tax_id == Payment.cat_tax_id)
@@ -1452,18 +529,9 @@ class PaymentRepository:
             _, end = formattedStartEndDate(None, filters_payment.date_end)
             query = query.where(PaymentInvoice.payment_invoice_relation_date <= end)
 
-        if filters_payment.customer_integration_ids != []:
-            query = query.where(
-                Payment.customer_integration_id.in_(
-                    filters_payment.customer_integration_ids
-                )
-            )
 
         if filters_payment.customers_ids != []:
-            query = query.where(
-                and_(Payment.customer_id.in_(filters_payment.customers_ids)),
-                Payment.customer_integration_id.is_(None),
-            )
+            query = query.where(Payment.customer_id.in_(filters_payment.customers_ids))
 
         if (
             filters_payment.folio_interface_init
@@ -2761,6 +1829,56 @@ class RelationshipPaymentInvoiceRepository:
         invoice = self.session.exec(query_invoice).one()
         balance = round(invoice.balance + payment_invoice.amount_total, 2)
         return Decimal(balance)
+    
+    def get_payment_application_report(self, payment_id: str):
+        query = select(
+            Payment.reference_bankfeed.label("reference"),
+            Payment.created_by.label("payment_created_by"),
+            Payment.created_at.label("payment_created_at"),
+            Payment.total_amount,
+            CatStatus.name.label("status_name"),
+            CatFormaPagoSat.name.label("cat_formapago_sat_name"),
+            CatMonedaSat.name.label("cat_moneda_sat_name"),
+            CatMonedaSat.short_name.label("cat_moneda_sat_short_name"),
+            Customers.name.label("customer_name"),
+            Customers.short_name.label("customer_short_name"),
+            CatBankingInstitution.name.label("bank_short_name"),
+            ).join(
+                Customers, Customers.customer_id == Payment.customer_id
+            ).join(
+                CatMonedaSat, CatMonedaSat.cat_moneda_sat_id == Payment.cat_moneda_sat_id
+            ).join(
+                CatFormaPagoSat, CatFormaPagoSat.cat_formapago_sat_id == Payment.cat_formapago_sat_id
+            ).join(
+                ObjectStatus, ObjectStatus.object_status_id == Payment.object_status_id
+            ).join(
+                CatStatus, CatStatus.cat_status_id == ObjectStatus.cat_status_id
+            ).join(CatBankingInstitution, CatBankingInstitution.cat_banking_institution_id == Payment.cat_banking_institution_id)
+        query = query.where(Payment.payment_id == payment_id);
+        payment_data = self.session.exec(query).one_or_none()
+        query = select(
+            Invoice.date_invoice,
+            InvoiceFixData.formatted_folio,
+            Customers.name,
+            PaymentInvoice.amount_related,
+            PaymentInvoice.amount_tax,
+            PaymentInvoice.amount_total,
+            PaymentInvoice.created_by.label("payment_applied_by"),
+            PaymentInvoice.payment_invoice_relation_date.label("relation_date")
+        )
+        query = query.join(
+            Customers, Invoice.customer_id == Customers.customer_id
+        ).join(
+            InvoiceFixData, InvoiceFixData.invoice_id == Invoice.invoice_id
+        ).join(
+            PaymentInvoice, PaymentInvoice.invoice_id == Invoice.invoice_id
+        ).join(
+            Payment, Payment.payment_id == PaymentInvoice.payment_id
+        )
+
+        query = query.where(PaymentInvoice.payment_id == payment_id)
+        payment_invoice = self.session.exec(query).all()
+        return payment_data, payment_invoice
 
 
 class IdentifiedPaymentsRepository:
@@ -2865,175 +1983,39 @@ class IdentifiedPaymentsRepository:
 
         return matched
 
-    def create_relationship_payment_with_customer(self, identified_payments_list):
-        if not identified_payments_list:
-            return
+    def exist_payment_in_identified_payments(self, session, payment) -> List["IdentifiedPayments"]:
 
-        payment_ids = [
-            p.get("payment_id") for p in identified_payments_list if p.get("payment_id")
-        ]
-        if not payment_ids:
-            return
+        amount: Optional[Decimal] = _to_decimal_or_none(getattr(payment, "total_amount", None))
+        pay_date: Optional[date] = _coerce_to_date(getattr(payment, "payment_date", None))
 
-        with self.session.no_autoflush:
-            payments_query = select(Payment).where(Payment.payment_id.in_(payment_ids))
-            sap_payments = self.session.execute(payments_query).scalars().all()
-            sap_payments_map = {str(p.payment_id): p for p in sap_payments}
+        if pay_date is None:
+            logger.error("Formato de fecha inválido: %r", getattr(payment, "payment_date", None))
+            return []
 
-            if not sap_payments_map:
-                return
+        ref_clean: str = _normalize_ref(getattr(payment, "description", None))
+        acct_clean: str = _normalize_account(getattr(payment, "bank_account", None))
 
-            customer_names = {
-                p["customer_short_name"] for p in identified_payments_list
-            }
-            customers_query = select(Customers.customer_id, Customers.short_name).where(
-                Customers.short_name.in_(customer_names)
-            )
-            customer_rows = self.session.execute(customers_query).all()
-            customers_map = {
-                short_name: customer_id for customer_id, short_name in customer_rows
-            }
+        query = select(IdentifiedPayments).where(IdentifiedPayments.payment_id.is_(None))
 
-            tax_percentages = {
-                float(p["tax_percentage"])
-                for p in identified_payments_list
-                if p.get("tax_percentage")
-            }
+        if amount is not None:
+            query = query.where(IdentifiedPayments.payment_amount == amount)
 
-            taxes_query = select(CatTaxes.cat_tax_id, CatTaxes.tax_percentage).where(
-                CatTaxes.tax_percentage.in_(tax_percentages)
-            )
-            tax_rows = self.session.execute(taxes_query).all()
-            taxes_map = {
-                float(tax_percentage): cat_tax_id
-                for cat_tax_id, tax_percentage in tax_rows
-            }
+        query = query.where(func.date(IdentifiedPayments.payment_date) == pay_date)
 
-            formapago_short_names = {
-                p["cat_formapago_sat"]
-                for p in identified_payments_list
-                if p.get("cat_formapago_sat")
-            }
-            concept_payment_descriptions = {
-                p["cat_concept_payment"]
-                for p in identified_payments_list
-                if p.get("cat_concept_payment")
-            }
+        candidates = session.execute(query).scalars().all()
 
-            formapago_query = select(
-                CatFormaPagoSat.short_name, CatFormaPagoSat.cat_formapago_sat_id
-            ).where(CatFormaPagoSat.short_name.in_(formapago_short_names))
-            formapago_rows = self.session.execute(formapago_query).all()
-            formapago_map = {
-                short_name: cat_formapago_sat_id
-                for short_name, cat_formapago_sat_id in formapago_rows
-            }
+        if not ref_clean or not acct_clean:
+            return []
 
-            concept_payment_query = select(
-                ConceptPayment.short_name, ConceptPayment.cat_concept_payment_id
-            ).where(ConceptPayment.short_name.in_(concept_payment_descriptions))
-            concept_payment_rows = self.session.execute(concept_payment_query).all()
-            concept_payment_map = {
-                description: cat_concept_payment_id
-                for description, cat_concept_payment_id in concept_payment_rows
-            }
+        def _matches(row: "IdentifiedPayments") -> bool:
+            same_account = acct_clean == _normalize_account(getattr(row, "bank_account", None))
+            if not same_account:
+                return False
 
-            for identified_payment in identified_payments_list:
-                payment_id = identified_payment.get("payment_id")
-                customer_short_name = identified_payment.get(
-                    "customer_short_name", ""
-                ).strip()
-                tax_percentage_str = identified_payment.get(
-                    "tax_percentage", "0"
-                ).strip()
-                amount_str = (
-                    identified_payment.get("payment_amount", "0")
-                    .replace(",", "")
-                    .strip()
-                )
+            row_ref = _normalize_ref(getattr(row, "reference", None))
+            return bool(row_ref) and (ref_clean == row_ref or ref_clean in row_ref)
 
-                try:
-                    payment_amount = float(amount_str)
-                    tax_percentage = float(tax_percentage_str)
-                except ValueError:
-                    continue
-
-                customer_id = customers_map.get(customer_short_name)
-                cat_tax_id = taxes_map.get(tax_percentage)
-                payment = sap_payments_map.get(payment_id)
-
-                if customer_id and payment:
-                    tax_amount = round(payment_amount * (tax_percentage / 100), 2)
-                    subtotal_amount = round(payment_amount - tax_amount, 2)
-
-                    payment.customer_id = customer_id
-                    payment.tax_amount = tax_amount
-                    payment.subtotal_amount = subtotal_amount
-                    payment.balance = payment_amount
-
-                    payment.updated_by = identified_payment.get("updated_by")
-                    payment.updated_at = datetime.now()
-
-                    if cat_tax_id:
-                        payment.cat_tax_id = cat_tax_id
-
-                    cat_formapago_sat = identified_payment.get("cat_formapago_sat")
-                    if cat_formapago_sat:
-                        payment.cat_formapago_sat_id = formapago_map.get(
-                            cat_formapago_sat
-                        )
-
-                    cat_concept_payment = identified_payment.get("cat_concept_payment")
-                    if cat_concept_payment:
-                        payment.cat_concept_payment_id = concept_payment_map.get(
-                            cat_concept_payment
-                        )
-                    self.session.add(payment)
-
-    def exist_payment_in_identified_payments(self, session, payment):
-        payment_amount = (
-            str(Decimal(payment.total_amount)) if payment.total_amount else ""
-        )
-
-        if isinstance(payment.payment_date, str):
-            try:
-                payment_date = datetime.strptime(
-                    payment.payment_date, "%Y-%m-%d %H:%M:%S"
-                ).date()
-            except ValueError:
-                try:
-                    payment_date = datetime.strptime(
-                        payment.payment_date, "%Y-%m-%d"
-                    ).date()
-                except ValueError:
-                    logger.error(f"Formato de fecha inválido: {payment.payment_date}")
-                    return []
-        elif isinstance(payment.payment_date, datetime):
-            payment_date = payment.payment_date.date()
-        else:
-            payment_date = payment.payment_date
-
-        ref_clean   = "".join((payment.description or "").strip().split()).upper()
-        account_clean = (payment.bank_account or "").strip().lstrip("0")
-
-        base_query = select(IdentifiedPayments).where(
-            IdentifiedPayments.payment_amount == payment_amount,
-            func.date(IdentifiedPayments.payment_date) == payment_date,
-        )
-        candidates = session.execute(base_query).scalars().all()
-
-        matched = [
-            row for row in candidates
-            if (
-                (account_clean == (row.bank_account or "").strip().lstrip("0")) and
-                (
-                    ref_clean == "".join((row.reference or "").strip().split()).upper()
-                    or
-                    ref_clean in "".join((row.reference or "").strip().split()).upper()
-                )
-            )
-        ]
-        return matched
+        return [row for row in candidates if _matches(row)]
 
     def get_proposal_by_customer_invoice_payment(self, filters):
         PAYMENT_STATUSES = [
@@ -3045,12 +2027,12 @@ class IdentifiedPaymentsRepository:
             Facturas.PENDIENTE_DE_PAGO.value,
             Facturas.PAGADA_PARCIALMENTE.value,
         ]
-        SUBSIDIARY_NACIONAL = SubsidiariesConstants.NACIONAL.value
 
         customers_ids = filters.customers_ids or []
         company_ids = filters.company_ids or []
         fecha_inicial = filters.date_init
         fecha_final = filters.date_end
+        subsidiary_id = filters.subsidiary_id
 
         today = datetime.today().date()
         fecha_inicial = (
@@ -3106,7 +2088,7 @@ class IdentifiedPaymentsRepository:
                 isouter=True,
             )
             .where(Invoice.object_status_id.in_(INVOICE_STATUSES))
-            .where(Invoice.subsidiary_id == SUBSIDIARY_NACIONAL)
+            .where(Invoice.subsidiary_id == subsidiary_id)
         )
 
         if company_ids:
@@ -3148,6 +2130,7 @@ class IdentifiedPaymentsRepository:
                 ConceptPayment.description.label("concept_payment"),
                 CatMonedaSat.name.label("moneda"),
                 CatMonedaSat.short_name.label("moneda_short_name"),
+                CatMonedaSat.cat_moneda_sat_id,
                 CatBankingInstitution.name.label("banking_institution"),
                 invoice_alias.c.invoice_id,
                 invoice_alias.c.customer_id.label("invoice_customer_id"),
@@ -3193,7 +2176,7 @@ class IdentifiedPaymentsRepository:
             .join(CatStatus, ObjectStatus.cat_status_id == CatStatus.cat_status_id)
             .outerjoin(invoice_alias, and_(*join_conditions))
             .where(Payment.object_status_id.in_(PAYMENT_STATUSES))
-            .where(Payment.subsidiary_id == SUBSIDIARY_NACIONAL)
+            .where(Payment.subsidiary_id == subsidiary_id)
         )
 
         if company_ids:
@@ -3550,69 +2533,54 @@ class IdentifiedPaymentsRepository:
                 self.session.add(identified)
                 break
 
-    def update_formapago_concept_payment(self, identified_payments_list, updated_by):
+    def update_formapago_concept_payment(self, identified_payments_list: List[Dict[str, Any]], updated_by: str):
         if not identified_payments_list:
             return []
 
-        payment_ids = [
-            p.get("identified_payment_id")
+        payment_ids: List[str] = list({
+            str(p["identified_payment_id"])
             for p in identified_payments_list
             if p.get("identified_payment_id")
-        ]
+        })
+        if not payment_ids:
+            return []
 
         payments = (
             self.session.execute(
                 select(Payment).where(Payment.payment_id.in_(payment_ids))
-            )
-            .scalars()
-            .all()
+            ).scalars().all()
         )
-        payments_map = {str(p.payment_id): p for p in payments}
+        payments_map: Dict[str, Payment] = {str(p.payment_id): p for p in payments}
 
-        identified_payments = (
+        identified = (
             self.session.execute(
-                select(IdentifiedPayments).where(
-                    IdentifiedPayments.payment_id.in_(payment_ids)
-                )
-            )
-            .scalars()
-            .all()
+                select(IdentifiedPayments).where(IdentifiedPayments.payment_id.in_(payment_ids))
+            ).scalars().all()
         )
-        identified_payments_map = {str(p.payment_id): p for p in identified_payments}
+        identified_map: Dict[str, IdentifiedPayments] = {str(p.payment_id): p for p in identified}
 
-        current_time = datetime.now()
-        updated_payments = []
+        now = datetime.now()
+        updated_payments: List[Payment] = []
 
         for item in identified_payments_list:
-            payment_id = item.get("identified_payment_id")
+            pid = item.get("identified_payment_id")
+            if not pid:
+                continue
+            key = str(pid)
+
             formapago_id = item.get("cat_formapago_sat")
             concept_payment_id = item.get("cat_concept_payment")
 
-            payment = payments_map.get(payment_id)
-            identified_payment = identified_payments_map.get(payment_id)
-
+            payment = payments_map.get(key)
             if payment:
-                if formapago_id:
-                    payment.cat_formapago_sat_id = formapago_id
-                if concept_payment_id:
-                    payment.cat_concept_payment_id = concept_payment_id
-                payment.updated_by = updated_by
-                payment.updated_at = current_time
-                self.session.add(payment)
+                _apply_updates(payment, formapago_id, concept_payment_id, updated_by, now, self.session)
                 updated_payments.append(payment)
 
+            identified_payment = identified_map.get(key)
             if identified_payment:
-                if formapago_id:
-                    identified_payment.cat_formapago_sat_id = formapago_id
-                if concept_payment_id:
-                    identified_payment.cat_concept_payment_id = concept_payment_id
-                identified_payment.updated_by = updated_by
-                identified_payment.updated_at = current_time
-                self.session.add(identified_payment)
+                _apply_updates(identified_payment, formapago_id, concept_payment_id, updated_by, now, self.session)
 
         return updated_payments
-
-    from datetime import datetime
 
     def update_customer_id_for_payment(
         self,

@@ -110,3 +110,7 @@ class CatTaxesRepository(BaseRepository):
         except Exception as e:
             logger.error(f"{ErrorMessage.UNEXPECTED_ERROR.value}: {e}")
             return None
+        
+    def get_cat_taxes(self, tax_id: str):
+        stmt = select(self.model).where(self.model.cat_tax_id == tax_id)
+        return self.session.exec(stmt).one_or_none()

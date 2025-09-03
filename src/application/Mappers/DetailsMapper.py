@@ -1,11 +1,15 @@
 from datetime import datetime
 from decimal import Decimal
+from logging import getLogger
+from pendulum import from_format
 from domain.aggregates.InvoiceAggregate import InvoiceAggregate
 from domain.entities2.Invoices.AddendasEntity import RegistersAddendasDetails
 from domain.entities2.Invoices.FlightPlanEntity import FlightPlan
 from domain.entities2.Invoices.InvoiceCuentaTercerosEntity import InvoiceCuentaTerceros
 from domain.entities2.Invoices.InvoiceDetailsEntity import InvoiceDetails
+from domain.utils.constants import TZ
 
+logger = getLogger(__name__)
 
 def map_to_detail(detail: dict, aggregate: InvoiceAggregate):
       quantity = Decimal(detail.get("quantity", "0"))
@@ -33,24 +37,15 @@ def map_to_detail(detail: dict, aggregate: InvoiceAggregate):
               aggregate.addendas_details.append(addenda)
               
       if flight_plan:
-        if 'flight_date' in flight_plan and flight_plan['flight_date']:
-            date_value = flight_plan['flight_date']
-            
-            if isinstance(date_value, str):
+            flight = FlightPlan.from_dict(flight_plan)
+            if flight.flight_date and isinstance(flight.flight_date, str):
                 try:
-                    flight_plan['flight_date'] = datetime.strptime(date_value, '%d-%m-%Y').date()
-                except ValueError:
-                    try:
-                        flight_plan['flight_date'] = datetime.strptime(date_value, '%Y-%m-%d').date()
-                    except ValueError:
-                        try:
-                            flight_plan['flight_date'] = datetime.strptime(date_value, '%d/%m/%Y').date()
-                        except ValueError:
-                            flight_plan['flight_date'] = None
-        
-        flight = FlightPlan.from_dict(flight_plan)
-        flight.created_by = aggregate.invoice.created_by
-        aggregate.flight_plan = flight
+                    flight.flight_date = from_format(flight.flight_date, "DD-MM-YYYY", tz=TZ).start_of("day")
+                except ValueError as e:
+                    logger.error(f"Unexpected error: {str(e)}", exc_info=True, stack_info=True)
+                    flight.flight_date = None
+            flight.created_by = aggregate.invoice.created_by
+            aggregate.flight_plan = flight
 		  
       
       detail.update({

@@ -226,7 +226,7 @@ def update_payment_record_invoice_from_external(data, context):
 def update_invoice_from_external(data, context):
     request_id = context.get("request_id")
     invoice_id = data.get("invoice_id")
-    logger.info(f"Update external invoice: %s with request id %s", invoice_id, request_id)
+    logger.info("Update external invoice: %s with request id %s", invoice_id, request_id)
     
     try:
         with SessionManager() as session_manager:

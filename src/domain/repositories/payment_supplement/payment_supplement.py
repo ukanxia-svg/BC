@@ -1,5 +1,6 @@
 from decimal import Decimal, ROUND_DOWN, ROUND_HALF_UP
 from sqlalchemy.orm import aliased
+from sqlalchemy import func, select
 from venv import logger
 from sqlmodel import select, text
 from sqlalchemy.orm import aliased
@@ -11,6 +12,7 @@ from domain.entities.catalogs.subsidiary_companies import SubsidiaryCompanies
 from domain.entities.catalogs.object_status import ObjectStatus
 from domain.entities.catalogs.cat_status import CatStatus
 from domain.entities.catalogs.subsidiary_companies import SubsidiaryCompanies
+from domain.entities.catalogs.cat_banking_institutions import CatBankingInstitution
 from domain.entities.companies.subsidiary import Subsidiaries
 from domain.entities.customers.customers import Customers
 from domain.entities.invoice.electronic_postmark import ElectronicPostmark
@@ -56,6 +58,9 @@ from application.events_manager import DOMAIN_EVENTS
 from domain.utils.constants import Features
 from domain.entities.credit.credit import CreditNoteInvoice
 from domain.entities.customers.customers import CustomerAccounts
+from domain.entities.catalogs.cat_zips import CatZips
+from domain.utils.constants import OkCode, FormatStrings
+from domain.repositories.payment_supplement.utils import PaymentSupplementError, ensure_instance_or_exception, apply_filter
 import re
 
 def precise_round(value, *args, **kwargs):
@@ -111,13 +116,11 @@ class PaymentComplementRepository:
 
     def get_next_tracking_folio_electronic_postmark(self):
         try:
-            result = self.session_manager.session.execute(
-                text(f'SELECT nextval(\'{SCHEMA_BILLING}."SEQ_ELECTRONIC_POSTMARK"\');')
-            )
-            next_val = result.fetchone()[0]
-            return next_val
+            from infrastructure.repositories.Electronic_Postmark.electronic_postmark import ElectronicPostmarkRepository
+            electronic_postmark_repository = ElectronicPostmarkRepository(self.session_manager.session)
+            return electronic_postmark_repository.get_tracking_folio_next(document_type="COMPLEMENTO_DE_PAGO")
         except Exception as e:
-            logger.error(f"Unexpected error at get_next_tracking_folio_electronic_postmark: {str(e)}")
+            self.logger.error(f"Unexpected error at get_next_tracking_folio_electronic_postmark: {str(e)}")
             return None
 
     def create_payment_supplement_internal(self, payments, customer_id, subsidiary_id, company_id, context, dont_create_supplement_group=False):
@@ -167,7 +170,7 @@ class PaymentComplementRepository:
             
             if not dont_send_to_multipac and payment_supplement_group is not None:
                 if context["event"] == "billing-collect.create-payment-supplement.create.in":
-                    self.logger.info("REP: Sending payment supplement info to multipac")
+                    self.logger.info(OkCode.PAYMENT_SUPPLEMENT_SENT_TO_MULTIPAC_MESSAGE.value)
                     DOMAIN_EVENTS[context["event"]][0]["data"] = result
                     self.update_payment_supplement_to_pending(payment_supplement_id)
                 else:
@@ -179,11 +182,11 @@ class PaymentComplementRepository:
                             index_of_event = i
                             break
                     if domain_events_includes_payment_supplement_event:
-                        self.logger.info("REP: Sending payment supplement info to multipac")
+                        self.logger.info(OkCode.PAYMENT_SUPPLEMENT_SENT_TO_MULTIPAC_MESSAGE.value)
                         DOMAIN_EVENTS[context["event"]][index_of_event]["data"] = result
                         self.update_payment_supplement_to_pending(payment_supplement_id)
                     else:
-                        self.logger.info("REP: Sending payment supplement info to multipac")
+                        self.logger.info(OkCode.PAYMENT_SUPPLEMENT_SENT_TO_MULTIPAC_MESSAGE.value)
                         DOMAIN_EVENTS[context["event"]].append(
                             {"event": "billing-collect.create-payment-supplement.created.out", "data": result}
                         )
@@ -220,15 +223,37 @@ class PaymentComplementRepository:
 
             complement_id = filters.get("complement_id", None)
 
+            status = filters.get("status", None)
+
             if start_date is not None:
-                start_date = datetime.strptime(start_date, "%Y-%m-%dT%H:%M:%S.%fZ").date()
+                start_date = datetime.strptime(start_date, FormatStrings.PAYMENT_SUPPLEMENT_DATE_FILTER_SYNTAX.value).date()
 
             if end_date is not None:
-                end_date = datetime.strptime(end_date, "%Y-%m-%dT%H:%M:%S.%fZ").date()
+                end_date = datetime.strptime(end_date, FormatStrings.PAYMENT_SUPPLEMENT_DATE_FILTER_SYNTAX.value).date()
 
-            if companies is not None and customers is None and start_date is None and end_date is None and start_bill_folio is None and end_bill_folio is None and start_rep_folio is None and end_rep_folio is None and currencies is None and bill_id is None and complement_id is None and start_complement_if_folio is None and end_complement_if_folio is None:
+            if companies is None and customers is None and start_date is None and end_date is None and start_bill_folio is None and end_bill_folio is None and start_rep_folio is None and end_rep_folio is None and currencies is None and bill_id is None and complement_id is None and start_complement_if_folio is None and end_complement_if_folio is None and status is None:
                 return []
-            
+
+            formatted_folio_subquery = (
+                select(
+                    PaymentSupplementDoctoRel.payment_supplement_id,
+                    func.array_agg(InvoiceFixData.formatted_folio.distinct()).label("related_invoice_formatted_folios")
+                )
+                .join(Invoice, PaymentSupplementDoctoRel.invoice_id == Invoice.invoice_id)
+                .join(InvoiceFixData, Invoice.invoice_id == InvoiceFixData.invoice_id)
+                .group_by(PaymentSupplementDoctoRel.payment_supplement_id)
+                .subquery()
+            )
+
+            pay_id_subquery = (
+                select(
+                    PaymentSupplementComplement.payment_supplement_id,
+                    func.array_agg(PaymentSupplementComplement.pay_id.distinct()).label("related_pay_ids")
+                )
+                .group_by(PaymentSupplementComplement.payment_supplement_id)
+                .subquery()
+            )
+
             ElectronicPostmarkInvoice = aliased(ElectronicPostmark)
 
             RelatedPaymentSupplement = aliased(PaymentSupplement)
@@ -246,7 +271,9 @@ class PaymentComplementRepository:
                     Company.company_id,
                     Customers.long_name.label("customer"),
                     Customers.short_name.label("customer_short_name"),
+                    Customers.name.label("customer_name"),
                     Customers.customer_id,
+                    Customers.rfc.label("customer_rfc"),
                     CatStatus.name.label("status"),
                     Subsidiaries.name.label("subsidiary_name"),
                     Subsidiaries.subsidiary_id,
@@ -258,6 +285,9 @@ class PaymentComplementRepository:
                     ElectronicPostmarkInvoice.uuid_postmark.label("bill_uuid_sat"),
                     InvoiceFixData.formatted_folio.label("bill_if_folio"),
                     RelatedPaymentSupplementFixedData.formatted_folio.label("related_payment_supplement_formated_folio"),
+                    Payment.reference_bankfeed.label("sap_reference"),
+                    formatted_folio_subquery.c.related_invoice_formatted_folios,
+                    pay_id_subquery.c.related_pay_ids
                 ).join(
                     Subsidiaries, Subsidiaries.subsidiary_id == PaymentSupplement.subsidiary_id, isouter=True
                 ).join(
@@ -286,6 +316,12 @@ class PaymentComplementRepository:
                     RelatedPaymentSupplement, RelatedPaymentSupplement.payment_supplement_id == CfdisRelationship.document_id, isouter=True
                 ).join(
                     RelatedPaymentSupplementFixedData, RelatedPaymentSupplementFixedData.payment_supplement_id == RelatedPaymentSupplement.payment_supplement_id, isouter=True
+                ).join(
+                    Payment, Payment.payment_id == PaymentSupplement.payment_id, isouter=True
+                ).join(
+                    formatted_folio_subquery, formatted_folio_subquery.c.payment_supplement_id == PaymentSupplement.payment_supplement_id, isouter=True
+                ).join(
+                    pay_id_subquery, pay_id_subquery.c.payment_supplement_id == PaymentSupplement.payment_supplement_id, isouter=True
                 ).distinct(
                     PaymentSupplement.payment_supplement_id
                 ).order_by(
@@ -294,32 +330,16 @@ class PaymentComplementRepository:
                 )
             )
 
-            if companies is not None:
-                query = query.where(PaymentSupplementFixedData.company_id.in_(companies))
-
-            if customers is not None:
-                query = query.where(PaymentSupplementFixedData.customer_id.in_(customers))
-
-            if start_date is not None and end_date is not None:
-                query = query.where(PaymentSupplementFixedData.pago_fecha_pago.between(start_date, end_date))
-
-            if start_date is not None and end_date is None:
-                query = query.where(PaymentSupplementFixedData.pago_fecha_pago >= start_date)
-
-            if start_bill_folio is not None and end_bill_folio is not None:
-                query = query.where(PaymentSupplement.folio.between(start_bill_folio, end_bill_folio))
-
-            if start_complement_if_folio is not None and end_complement_if_folio is not None:
-                query = query.where(ElectronicPostmark.tracking_folio.between(start_complement_if_folio, end_complement_if_folio))
-
-            if currencies is not None:
-                query = query.where(PaymentSupplement.payment_currency.in_(currencies))
-
-            if bill_id is not None:
-                query = query.where(ElectronicPostmarkInvoice.uuid_postmark == bill_id)
-
-            if complement_id is not None:
-                query = query.where(ElectronicPostmark.uuid_postmark == complement_id)
+            query = apply_filter(query, companies, PaymentSupplementFixedData.company_id, "in")
+            query = apply_filter(query, customers, PaymentSupplementFixedData.customer_id, "in")
+            query = apply_filter(query, (start_date, end_date) if start_date and end_date else None, PaymentSupplementFixedData.pago_fecha_pago, "between", end_date)
+            query = apply_filter(query, (start_bill_folio, end_bill_folio) if start_bill_folio and end_bill_folio else None, PaymentSupplement.folio, "between", end_bill_folio)
+            query = apply_filter(query, (start_complement_if_folio, end_complement_if_folio) if start_complement_if_folio and end_complement_if_folio else None, ElectronicPostmark.tracking_folio, "between", end_complement_if_folio)
+            query = apply_filter(query, currencies, PaymentSupplement.payment_currency, "in")
+            query = apply_filter(query, bill_id, ElectronicPostmarkInvoice.uuid_postmark, "equal")
+            query = apply_filter(query, complement_id, ElectronicPostmark.uuid_postmark, "equal")
+            if start_date and not end_date:
+                query = apply_filter(query, start_date, PaymentSupplementFixedData.pago_fecha_pago, "greater")
 
             filteredPaymentSupplements = self.session_manager.session.exec(query).all()
             return filteredPaymentSupplements
@@ -353,10 +373,10 @@ class PaymentComplementRepository:
             end_date = filters.get("end_date", None)
 
             if start_date is not None:
-                start_date = datetime.strptime(start_date, "%Y-%m-%dT%H:%M:%S.%fZ").date()
+                start_date = datetime.strptime(start_date, FormatStrings.PAYMENT_SUPPLEMENT_DATE_FILTER_SYNTAX.value).date()
 
             if end_date is not None:
-                end_date = datetime.strptime(end_date, "%Y-%m-%dT%H:%M:%S.%fZ").date()
+                end_date = datetime.strptime(end_date, FormatStrings.PAYMENT_SUPPLEMENT_DATE_FILTER_SYNTAX.value).date()
 
             query = (
                 select(
@@ -415,8 +435,7 @@ class PaymentComplementRepository:
 
             for invoice_id in invoice_ids:
                 foundInvoice = self.session_manager.session.query(Invoice).filter(Invoice.invoice_id == invoice_id).one_or_none()
-                if foundInvoice is None:
-                    return {"error": f"Invoice with id {invoice_id} not found"}
+                ensure_instance_or_exception(foundInvoice, f"Invoice with id {invoice_id} not found")
                 foundInvoice.cat_metodopago_sat_id = PPD_cat_metodopago_sat_id
                 foundInvoice.updated_at = pendulum.now(TZ)
                 foundInvoice.updated_by = context.get("email")
@@ -867,10 +886,10 @@ class PaymentComplementRepository:
             end_date = dates.get("end_date", None)
 
             if start_date is not None:
-                start_date = datetime.strptime(start_date, "%Y-%m-%dT%H:%M:%S.%fZ").date()
+                start_date = datetime.strptime(start_date, FormatStrings.PAYMENT_SUPPLEMENT_DATE_FILTER_SYNTAX.value).date()
 
             if end_date is not None:
-                end_date = datetime.strptime(end_date, "%Y-%m-%dT%H:%M:%S.%fZ").date()
+                end_date = datetime.strptime(end_date, FormatStrings.PAYMENT_SUPPLEMENT_DATE_FILTER_SYNTAX.value).date()
 
             ElectronicPostmarkInvoice = aliased(ElectronicPostmark)
 
@@ -1002,128 +1021,685 @@ class PaymentComplementRepository:
             self.logger.error(f"\nError at cancelation_request_with_substitution: {str(e)}\n")
             return {"error": str(e)}
 
-    def create_payment_supplement(self, payments, customer_id, subsidiary_id, company_id, context, dont_create_supplement_group=False):
-        try:
-            dont_send_to_multipac = False
+    def _query_customer_data(self, customer_id, subsidiary_id):
+        """Query customer data with all necessary joins."""
+        foundCustomer = self.session_manager.session.query(
+            Customers.customer_id,
+            Customers.short_name,
+            Customers.name,
+            Customers.long_name,
+            Customers.rfc,
+            Customers.zip_code,
+            Customers.subsidiary_id,
+            CatRegimenfiscalSat.regimenfiscal_sat,
+            CustomerAccounts.account_sap.label("cie_sap")
+        ).join(
+            CustomerNamesPreferences, CustomerNamesPreferences.customer_id == Customers.customer_id, isouter=True
+        ).join(
+            CustomerNames, CustomerNames.customer_name_id == CustomerNamesPreferences.customer_name_id, isouter=True
+        ).join(
+            CustomerNameRegimenFiscal, CustomerNameRegimenFiscal.customer_name_id == CustomerNames.customer_name_id, isouter=True
+        ).join(
+            CatRegimenfiscalSat, CatRegimenfiscalSat.cat_regimenfiscal_sat_id == CustomerNameRegimenFiscal.cat_regimenfiscal_sat_id, isouter=True
+        ).join(
+            CustomerAccounts, CustomerAccounts.customer_id == Customers.customer_id, isouter=True
+        ).filter(Customers.customer_id == customer_id, CustomerNamesPreferences.subsidiary_id == subsidiary_id).one_or_none()
+        
+        if foundCustomer is None:
+            return {"error": f"Customer or CustomerNamesPreference with id {customer_id} and subsidiary_id {subsidiary_id} not found"}
+        return foundCustomer
 
-            foundCustomer = self.session_manager.session.query(
-                Customers.customer_id,
-                Customers.short_name,
-                Customers.name,
-                Customers.long_name,
-                Customers.rfc,
-                Customers.zip_code,
-                Customers.subsidiary_id,
-                Customers.object_status_id,
-                CatRegimenfiscalSat.regimenfiscal_sat,
-                CustomerAccounts.account_sap.label("cie_sap")
-            ).join(
-                CustomerNamesPreferences, CustomerNamesPreferences.customer_id == Customers.customer_id, isouter=True
-            ).join(
-                CustomerNames, CustomerNames.customer_name_id == CustomerNamesPreferences.customer_name_id, isouter=True
-            ).join(
-                CustomerNameRegimenFiscal, CustomerNameRegimenFiscal.customer_name_id == CustomerNames.customer_name_id, isouter=True
-            ).join(
-                CatRegimenfiscalSat, CatRegimenfiscalSat.cat_regimenfiscal_sat_id == CustomerNameRegimenFiscal.cat_regimenfiscal_sat_id, isouter=True
-            ).join(
-                CustomerAccounts, CustomerAccounts.customer_id == Customers.customer_id, isouter=True
-            ).filter(Customers.customer_id == customer_id,CustomerNamesPreferences.subsidiary_id == subsidiary_id, )
+    def _query_subsidiary_data(self, subsidiary_id):
+        """Query subsidiary data."""
+        foundSubsidiary = self.session_manager.session.query(Subsidiaries).filter(
+            Subsidiaries.subsidiary_id == subsidiary_id
+        ).one_or_none()
+        
+        if foundSubsidiary is None:
+            return {"error": f"Subsidiary with id {subsidiary_id} not found"}
+        return foundSubsidiary
 
-            foundCustomer = foundCustomer.one_or_none()
-            if foundCustomer is None:
-                return {"error": f"Customer with id {customer_id} not found"}
+    def _query_company_data(self, company_id):
+        """Query company data with all necessary joins."""
+        foundCompany = self.session_manager.session.query(
+            Company.company_id,
+            Company.zip_code,
+            Company.ri,
+            CompanyNames.rfc,
+            CatRegimenfiscalSat.regimenfiscal_sat,
+        ).join(
+            CompanyNames, CompanyNames.company_id == Company.company_id, isouter=True
+        ).join(
+            CompanyNamesRegimen, CompanyNamesRegimen.company_name_id == CompanyNames.company_name_id, isouter=True
+        ).join(
+            CatRegimenfiscalSat, CatRegimenfiscalSat.cat_regimenfiscal_sat_id == CompanyNamesRegimen.cat_regimenfiscal_sat_id, isouter=True
+        ).filter(Company.company_id == company_id).one_or_none()
+        
+        if foundCompany is None:
+            return {"error": f"Company with id {company_id} not found"}
+        return foundCompany
 
-            foundSubsidiary = self.session_manager.session.query(
-                Subsidiaries
-            ).filter(Subsidiaries.subsidiary_id == subsidiary_id).one_or_none()
-            if foundSubsidiary is None:
-                return {"error": f"Subsidiary with id {subsidiary_id} not found"}
+    def _query_last_payment_data(self, lastPaymentId):
+        """Query last payment data with all necessary joins."""
+        foundLastPayment = self.session_manager.session.query(
+            Payment.payment_id,
+            Payment.total_amount,
+            BankDeposit.total_amount.label("bank_deposit_total_amount"),
+            BankDeposit.exchange_type,
+            BankDeposit.operation_number,
+            BankDeposit.cat_formapago_sat_id,
+            BankDeposit.cat_banking_institution_id,
+            BankDeposit.bank_link,
+            BankDeposit.bank_account,
+            BankDeposit.created_at.label("bank_deposit_created_at"),
+            CatFormaPagoSat.formapago_sat.label("forma_pago"),
+            CatMonedaSat.cat_moneda_sat_id.label("curreny_id"),
+            CatMonedaSat.short_name.label("currency_short_name"),
+        ).join(
+            BankDeposit, BankDeposit.bank_deposit_id == Payment.bank_deposit_id, isouter=True
+        ).join(
+            CatFormaPagoSat, CatFormaPagoSat.cat_formapago_sat_id == Payment.cat_formapago_sat_id, isouter=True
+        ).join(
+            CatMonedaSat, CatMonedaSat.cat_moneda_sat_id == Payment.cat_moneda_sat_id, isouter=True
+        ).filter(Payment.payment_id == lastPaymentId).one_or_none()
+        
+        if foundLastPayment is None:
+            return {"error": f"Payment with id {lastPaymentId} not found"}
+        return foundLastPayment
 
-            foundCompany = self.session_manager.session.query(
-                Company.company_id,
-                Company.zip_code,
-                Company.ri,
-                CompanyNames.rfc,
-                CatRegimenfiscalSat.regimenfiscal_sat,
-            ).join(
-                CompanyNames, CompanyNames.company_id == Company.company_id, isouter=True
-            ).join(
-                CompanyNamesRegimen, CompanyNamesRegimen.company_name_id == CompanyNames.company_name_id, isouter=True
-            ).join(
-                CatRegimenfiscalSat, CatRegimenfiscalSat.cat_regimenfiscal_sat_id == CompanyNamesRegimen.cat_regimenfiscal_sat_id, isouter=True
-            ).filter(Company.company_id == company_id).one_or_none()
-            if foundCompany is None:
-                return {"error": f"Company with id {company_id} not found"}
+    def _query_last_invoice_data(self, lastInvoiceId):
+        """Query last invoice data with all necessary joins."""
+        foundLastInvoice = self.session_manager.session.query(
+            Invoice.invoice_id,
+            Invoice.subsidiary_id,
+            Invoice.company_id,
+            Invoice.customer_id,
+            Invoice.iva_amount,
+            Invoice.total,
+            Invoice.subtotal,
+            Invoice.date_invoice,
+            Invoice.cat_moneda_sat_id,
+            InvoiceFixData.formatted_folio.label("invoice_folio"),
+            InvoiceFixData.customer_address_id,
+            InvoiceFixData.customer_name_id,
+            CatZips.zip_code,
+            CustomerNames.rfc
+        ).join(
+            InvoiceFixData, Invoice.invoice_id == InvoiceFixData.invoice_id, isouter=True
+        ).join(
+            CustomerAddress, CustomerAddress.customer_address_id == InvoiceFixData.customer_address_id, isouter=True
+        ).join(
+            CatZips, CatZips.cat_zip_id == CustomerAddress.cat_zip_id, isouter=True
+        ).join(
+            CustomerNames, CustomerNames.customer_name_id == InvoiceFixData.customer_name_id, isouter=True
+        ).filter(Invoice.invoice_id == lastInvoiceId).one_or_none()
+        
+        if foundLastInvoice is None:
+            return {"error": f"Last invoice with id {lastInvoiceId} not found"}
+        return foundLastInvoice
 
-            lastPaymentId = payments[len(payments) - 1].get("payment_id", None)
+    def _validate_payment_supplement_entities(self, foundCustomer, foundSubsidiary, foundCompany, foundLastPayment, foundLastInvoice, 
+                                           foundLastPaymentInvoice, foundSubsidiariesCompanies, customer_id, subsidiary_id, 
+                                           company_id, lastPaymentId, lastInvoiceId):
+        """Validate all required entities exist and have required data."""
+        if foundLastPayment.bank_deposit_total_amount is None:
+            return {"error": f"Bank Deposit Total Amount is zero or missing in Last Payment with id {lastPaymentId}"}
+        
+        if foundLastPayment.cat_banking_institution_id is None:
+            return {"error": f"Cat Banking Institution ID is missing in Last Payment with id {lastPaymentId}"}
+        
+        if foundLastPaymentInvoice is None:
+            return {"error": f"Payment Invoice with payment_id {lastPaymentId} and invoice_id {lastInvoiceId} not found"}
+        
+        if foundSubsidiariesCompanies is None:
+            return {"error": f"Subsidiary Companies with id {subsidiary_id} and {company_id} not found"}
+        
+        return None
 
-            if lastPaymentId is None:
-                return {"error": f"Payment ID not found in last payment"}
+    def _get_customer_sat_info(self, customer, company):
+        """Get customer SAT information."""
+        if customer.rfc == "XAXX010101000":
+            return [company.regimenfiscal_sat, company.zip_code]
+        return [customer.regimenfiscal_sat, customer.zip_code]
 
-            foundLastPayment = self.session_manager.session.query(
+    def _create_payment_supplement_entities(self, new_payment_supplement_id, foundLastPayment, foundLastPaymentInvoice, 
+                                          foundCompany, foundLastInvoice, foundSubsidiariesCompanies, foundCatInvoiceOuterId,
+                                          foundCustomer, regimen_fiscal_receptor, domicilio_fiscal_receptor,
+                                          subsidiary_id, company_id, customer_id, created_by_email, pago_rfc_emisor_cta_ben,
+                                          dont_create_supplement_group):
+        """Create payment supplement entities."""
+        new_payment_supplement_data_banking = PaymentSupplementDataBanking(
+            payment_supplement_data_banking_id=uuid7(),
+            cat_banking_institution_id=foundLastPayment.cat_banking_institution_id or None,
+            pago_cta_ordenante=sanitize_alphanumeric(foundLastPayment.bank_link or None),
+            pago_cta_beneficiario=sanitize_alphanumeric(foundLastPayment.bank_account or None) if pago_rfc_emisor_cta_ben else None,
+            created_by=created_by_email,
+            created_at=pendulum.now(TZ)
+        )
+
+        new_payment_supplement = PaymentSupplement(
+            payment_supplement_id=new_payment_supplement_id,
+            payment_supplement_data_banking_id=new_payment_supplement_data_banking.payment_supplement_data_banking_id,
+            folio=None,
+            subsidiary_id=subsidiary_id,
+            payment_id=foundLastPayment.payment_id or None, 
+            object_status_id=PaymentSupplementStatus.CREADO.value,
+            payment_supplement_year=pendulum.now(TZ).year,
+            payment_operation_number=foundLastPayment.operation_number or None,
+            payment_amount=foundLastPayment.total_amount,
+            payment_exchange_rate=foundLastPayment.exchange_type or foundLastPaymentInvoice.exchange_rate,
+            payment_currency=foundLastPayment.currency_short_name or None,
+            cat_moneda_sat_id=foundLastPayment.curreny_id or None,
+            payment_forma_pago=foundLastPayment.forma_pago or None,
+            cat_formapago_sat_id=foundLastPayment.cat_formapago_sat_id or None,
+            created_by=created_by_email,
+            created_at=pendulum.now(TZ)
+        )
+
+        new_payment_supplement_fixed_data = PaymentSupplementFixedData(
+            payment_supplement_fixed_data_id=uuid7(),
+            payment_supplement_id=new_payment_supplement_id,
+            formatted_folio=None,
+            company_id=company_id,
+            company_zip_code=foundCompany.zip_code or None,
+            regimen_fiscal_emisor=foundCompany.regimenfiscal_sat or None,
+            rfc_emisor_cuenta_ordenante=None,
+            pago_fecha_pago=foundLastPayment.bank_deposit_created_at or None,
+            rfc_receptor=foundLastInvoice.rfc or None,
+            customer_id=customer_id,
+            customer_name_id=foundLastInvoice.customer_name_id or None,
+            customer_address_id=foundLastInvoice.customer_address_id or None,
+            ri=foundCompany.ri or None,
+            id_direccion_emision=foundSubsidiariesCompanies.emission_address_number or None,
+            id_externo_receptor=foundCatInvoiceOuterId or foundCustomer.cie_sap,
+            receptor_short_name=foundCustomer.short_name or None,
+            receptor_name=foundCustomer.name or None,
+            regimen_fiscal_receptor=regimen_fiscal_receptor,
+            domicilio_fiscal_receptor=domicilio_fiscal_receptor,
+            created_by=created_by_email,
+            created_at=pendulum.now(TZ)
+        )
+
+        new_payment_supplement_total_taxes = PaymentSupplementTotalTaxes(
+            payment_supplement_total_taxes_id=uuid7(),
+            payment_supplement_id=new_payment_supplement_id,
+            created_by=created_by_email,
+            created_at=pendulum.now(TZ),
+            total_base_iva_exento=0,
+            total_impuesto_iva_cero=0,
+            total_base_iva_cero=0,
+            total_impuesto_iva_8=0,
+            total_base_iva_8=0,
+            total_impuesto_iva_16=0,
+            total_base_iva_16=0,
+            total_retenciones_ieps=0,
+            total_retenciones_isr=0,
+            total_retenciones_iva=0,
+        )
+
+        new_payment_supplement_group = None
+        if not dont_create_supplement_group:
+            new_payment_supplement_group = PaymentSupplementGroup(
+                payment_supplement_group_id=uuid7(),
+                payment_supplement_id=new_payment_supplement_id,
+                group_number=self.get_next_payment_supplement_group_number(),
+                payment_id=foundLastPayment.payment_id or None,
+                created_at=pendulum.now(TZ),
+                created_by=created_by_email,
+            )
+
+        return (new_payment_supplement_data_banking, new_payment_supplement, new_payment_supplement_fixed_data,
+                new_payment_supplement_total_taxes, new_payment_supplement_group)
+
+    def _process_single_payment(self, payment, new_payment_supplement_id, new_payment_supplement_data_banking,
+                               foundSubsidiary, created_by_email, dont_create_supplement_group, new_payment_supplement_total_taxes):
+        """Process a single payment and return complement data."""
+        payment_id = payment.get("payment_id", None)
+        if payment_id is None:
+            raise Exception("Payment ID not found in payment")
+
+        BankDepositCatMonedaSat = aliased(CatMonedaSat)
+        
+        foundPayment = self.session_manager.session.query(
                 Payment.payment_id,
+                Payment.customer_id,
+                Payment.subsidiary_id,
+                Payment.company_id,
                 Payment.total_amount,
+                Payment.subtotal_amount,
+                Payment.cat_tax_id,
+                Payment.tax_amount,
+                Payment.bank_account,
+                Payment.bank_link,
+                Payment.serial_number,
+                Payment.cat_formapago_sat_id,
+                Payment.cat_banking_institution_id,
+                Payment.cat_moneda_sat_id,
+                Payment.reference_bankfeed,
+                Payment.object_status_id,
+                Payment.payment_date,
+                Payment.bank_deposit_id,
+                Payment.cat_concept_payment_id,
+                Payment.balance,
                 BankDeposit.total_amount.label("bank_deposit_total_amount"),
+                BankDeposit.cat_moneda_sat_id.label("bank_deposit_cat_moneda_sat_id"), 
                 BankDeposit.exchange_type,
                 BankDeposit.operation_number,
-                BankDeposit.cat_formapago_sat_id,
-                BankDeposit.cat_banking_institution_id,
-                BankDeposit.bank_link,
-                BankDeposit.bank_account,
-                BankDeposit.created_at.label("bank_deposit_created_at"),
+                BankDeposit.bank_deposit_date,
                 CatFormaPagoSat.formapago_sat.label("forma_pago"),
-                CatMonedaSat.cat_moneda_sat_id.label("curreny_id"),
                 CatMonedaSat.short_name.label("currency_short_name"),
+                BankDepositCatMonedaSat.short_name.label("bank_deposit_currency_short_name"),
             ).join(
                 BankDeposit, BankDeposit.bank_deposit_id == Payment.bank_deposit_id, isouter=True
             ).join(
                 CatFormaPagoSat, CatFormaPagoSat.cat_formapago_sat_id == Payment.cat_formapago_sat_id, isouter=True
             ).join(
                 CatMonedaSat, CatMonedaSat.cat_moneda_sat_id == Payment.cat_moneda_sat_id, isouter=True
-            ).filter(Payment.payment_id == lastPaymentId).one_or_none()
+            ).join(
+                BankDepositCatMonedaSat, BankDepositCatMonedaSat.cat_moneda_sat_id == BankDeposit.cat_moneda_sat_id, isouter=True
+            ).filter(
+                Payment.payment_id == payment_id
+            ).one_or_none()
 
-            if foundLastPayment is None:
-                return {"error": f"Payment with id {lastPaymentId} not found"}
+        if foundPayment is None:
+            raise Exception(f"Payment with id {payment_id} not found")
 
-            if foundLastPayment.bank_deposit_total_amount is None:
-                return {"error": f"Bank Deposit Total Amount is zero or missing in Last Payment with id {lastPaymentId}"}
+        if not foundPayment.forma_pago:
+            raise Exception(f"Forma Pago not found in Payment with id {foundPayment.payment_id}")
 
-            if foundLastPayment.cat_banking_institution_id is None:
-                return {"error": f"Cat Banking Institution ID is missing in Last Payment with id {lastPaymentId}"}
+        return self._create_payment_complement(payment, foundPayment, new_payment_supplement_id, 
+                                             new_payment_supplement_data_banking, foundSubsidiary,
+                                             created_by_email, dont_create_supplement_group, 
+                                             new_payment_supplement_total_taxes)
+
+    def _create_payment_complement(self, payment, foundPayment, new_payment_supplement_id, 
+                                 new_payment_supplement_data_banking, foundSubsidiary, created_by_email,
+                                 dont_create_supplement_group, new_payment_supplement_total_taxes):
+        """Create payment complement with all invoice processing."""
+        payment_invoices = payment.get("invoices_ids")
+        payment_id = foundPayment.payment_id
+        
+        lastInvoiceId = payment_invoices[len(payment_invoices) - 1].get("invoice_id", None)
+        if lastInvoiceId is None:
+            raise Exception(f"Invoice ID not found in last invoice in payment {payment_id}")
+
+        foundLastInvoice = self.session_manager.session.query(
+            Invoice,
+            CatTaxes.objeto_impuesto,
+        ).join(
+            CatTaxes, CatTaxes.cat_tax_id == Invoice.iva_cat_taxes_id, isouter=True
+        ).filter(Invoice.invoice_id == lastInvoiceId).one_or_none()
+        
+        if foundLastInvoice is None:
+            raise Exception(f"Invoice with id {lastInvoiceId} not found")
+
+        foundPaymentInvoiceComplement = self.session_manager.session.query(
+            PaymentInvoice
+        ).filter(
+            PaymentInvoice.payment_id == payment_id,
+            PaymentInvoice.invoice_id == lastInvoiceId,
+        ).one_or_none()
+        
+        if foundPaymentInvoiceComplement is None:
+            raise Exception(f"REP: Payment Invoice with payment_id {payment_id} and invoice_id {lastInvoiceId} not found")
+
+        self._validate_payment_exchange_rates(foundPayment, foundPaymentInvoiceComplement)
+
+        dont_send_to_multipac = self._check_balance_conditions(payment, payment_invoices, foundPayment)
+
+        complement_taxes, complement = self._create_complement_entities(foundPayment, new_payment_supplement_id,
+                                                                       new_payment_supplement_data_banking, foundLastInvoice, 
+                                                                       foundPaymentInvoiceComplement, foundSubsidiary, created_by_email)
+
+        docto_rels = self._process_payment_invoices(payment_invoices, payment_id, new_payment_supplement_id,
+                                                  complement, complement_taxes, created_by_email, 
+                                                  dont_create_supplement_group, new_payment_supplement_total_taxes)
+
+        if len(docto_rels) == 0:
+            logger.info(f"No valid invoices found for payment with id {payment_id}")
+            return None
+
+        dict_supplement_complement = complement.model_dump(mode="json")
+        if dont_create_supplement_group:
+            dict_supplement_complement["sap_reference"] = str(foundPayment.reference_bankfeed) or None
+        dict_supplement_complement["payment_supplement_complement_taxes"] = complement_taxes.model_dump(mode="json")
+        dict_supplement_complement["payment_supplement_docto_rels"] = docto_rels
+
+        return dict_supplement_complement, dont_send_to_multipac
+
+    def _validate_payment_exchange_rates(self, foundPayment, foundPaymentInvoiceComplement):
+        """Validate exchange rates for payment and payment invoice."""
+        if not foundPayment.exchange_type and not foundPaymentInvoiceComplement.exchange_rate:
+            logger.warning(f"REP: No exchange rate found for Payment with id {foundPayment.payment_id} or Payment Invoice Complement with id {foundPaymentInvoiceComplement.payment_invoice_id}")
+
+        if not foundPayment.forma_pago:
+            logger.warning(f"REP: No formapago_sat found for CatFormaPagoSat with id {foundPayment.cat_formapago_sat_id} in Payment with id {foundPayment.payment_id}")
+
+    def _check_balance_conditions(self, payment, payment_invoices, foundPayment):
+        """Check balance conditions and return dont_send_to_multipac flag."""
+        if len([payment]) == 1 and len(payment_invoices) == 1 and foundPayment.balance > 0:
+            logger.warning(f"Payment with id {foundPayment.payment_id} has a balance greater than 0, and it's an 1 to 1 application, it will create the DB instances but will not send to Multipac")
+            return True
+        return False
+
+    def _check_existing_payment_supplement_complements_for_pay_id(self, payment_id):
+        """Check if there are existing valid payment supplement complements for a given payment_id and returning a its PAY_ID else return the next sequence value for PAY_ID"""
+        existing_complements = self.session_manager.session.query(
+            PaymentSupplementComplement.pay_id
+        ).filter(
+            PaymentSupplementComplement.payment_id == payment_id
+        ).all()
+
+        if existing_complements:
+            return existing_complements[0].pay_id
+
+        return self.get_next_payment_supplement_complement_pay_id()
+
+    def _create_complement_entities(self, foundPayment, new_payment_supplement_id, new_payment_supplement_data_banking, 
+                                  foundLastInvoice, foundPaymentInvoiceComplement, foundSubsidiary, created_by_email):
+        """Create complement entities."""
+        new_payment_supplement_complement_taxes = PaymentSupplementTaxes(
+            payment_supplement_tax_id=uuid7(),
+            payment_supplement_id=new_payment_supplement_id,
+            cat_tax_id=foundPayment.cat_tax_id or None,
+            created_by=created_by_email,
+            created_at=pendulum.now(TZ),
+            base=Decimal("0"),
+            importe=Decimal("0"),
+            codigo_multiple="TrasladoP"
+        )
+
+        new_payment_supplement_complement = PaymentSupplementComplement(
+            payment_supplement_complement_id=uuid7(),
+            payment_supplement_id=new_payment_supplement_id,
+            payment_supplement_data_banking_id=new_payment_supplement_data_banking.payment_supplement_data_banking_id,
+            payment_supplement_tax_id=new_payment_supplement_complement_taxes.payment_supplement_tax_id,
+            payment_id=foundPayment.payment_id or None,
+            payment_forma_pago=foundPayment.forma_pago or None,
+            cat_formapago_sat_id=foundPayment.cat_formapago_sat_id or None,
+            pago_fecha_pago=foundPayment.bank_deposit_date or foundPayment.payment_date,
+            payment_currency=foundPayment.bank_deposit_currency_short_name if foundSubsidiary.name == "NACIONAL" else foundPayment.currency_short_name,
+            payment_exchange_rate=foundPayment.exchange_type or foundPaymentInvoiceComplement.exchange_rate,
+            payment_pago_monto=foundPayment.total_amount,
+            payment_operation_number=foundPayment.operation_number or None,
+            payment_objeto_imp_dr=foundLastInvoice.objeto_impuesto or None,
+            pay_id=self._check_existing_payment_supplement_complements_for_pay_id(foundPayment.payment_id),
+            created_by=created_by_email,
+            created_at=pendulum.now(TZ)
+        )
+
+        self.session_manager.session.add(new_payment_supplement_complement_taxes)
+        self.session_manager.session.flush()
+        self.session_manager.session.add(new_payment_supplement_complement)
+
+        return new_payment_supplement_complement_taxes, new_payment_supplement_complement
+
+    def _process_payment_invoices(self, payment_invoices, payment_id, new_payment_supplement_id, complement, 
+                                complement_taxes, created_by_email, dont_create_supplement_group, new_payment_supplement_total_taxes):
+        """Process all invoices for a payment."""
+        payment_supplement_complement_docto_rels = []
+
+        for invoice in payment_invoices:
+            docto_rel = self._process_single_invoice(invoice, payment_id, new_payment_supplement_id, complement,
+                                                   complement_taxes, created_by_email, dont_create_supplement_group,
+                                                   new_payment_supplement_total_taxes)
+            if docto_rel:
+                payment_supplement_complement_docto_rels.append(docto_rel)
+
+        return payment_supplement_complement_docto_rels
+
+    def _process_single_invoice(self, invoice, payment_id, new_payment_supplement_id, complement, complement_taxes, 
+                              created_by_email, dont_create_supplement_group, new_payment_supplement_total_taxes):
+        """Process a single invoice."""
+        invoice_id = invoice.get("invoice_id", None)
+        if invoice_id is None:
+            raise Exception("Invoice ID not found in invoice")
+
+        invoice_valid_status = [Facturas.PAGADA.value, Facturas.PAGADA_PARCIALMENTE.value]
+
+        foundInvoice = self._query_invoice_data(invoice_id)
+        if foundInvoice is None:
+            raise Exception(f"Invoice with id {invoice_id} not found")
+
+        if not self._is_invoice_valid(foundInvoice, invoice_id, dont_create_supplement_group):
+            return None
+
+        foundPaymentInvoice = self._query_payment_invoice_data(invoice_id, payment_id)
+        if foundPaymentInvoice is None:
+            raise Exception(f"Payment Invoice with invoice_id: {invoice_id} and payment_id: {payment_id} not found")
+
+        docto_rel_data = self._create_docto_rel_data(foundInvoice, foundPaymentInvoice, invoice_id, payment_id,
+                                                   new_payment_supplement_id, complement, created_by_email,
+                                                   complement_taxes, new_payment_supplement_total_taxes)
+
+        return docto_rel_data
+
+    def _query_invoice_data(self, invoice_id):
+        """Query invoice data with all necessary joins."""
+        return self.session_manager.session.query(
+            Invoice.invoice_id,
+            Invoice.subsidiary_id,
+            Invoice.customer_id,
+            Invoice.company_id,
+            Invoice.total,
+            Invoice.subtotal,
+            Invoice.iva_amount,
+            Invoice.cat_moneda_sat_id,
+            Invoice.cat_serie_id,
+            Invoice.cat_metodopago_sat_id,
+            Invoice.iva_cat_taxes_id,
+            Invoice.date_invoice,
+            Invoice.object_status_id,
+            Invoice.folio,
+            InvoiceFixData.formatted_folio.label("invoice_folio"),
+            CatSeries.short_name.label("serie"),
+            CatTaxes.objeto_impuesto,
+            CatMetodoPagoSat.short_name.label("metodo_pago"),
+            CatMonedaSat.short_name.label("currency_short_name"),
+            ElectronicPostmark.uuid_postmark.label("invoice_uuid_sat"),
+        ).join(
+            InvoiceFixData, InvoiceFixData.invoice_id == Invoice.invoice_id, isouter=True
+        ).join(
+            CatSeries, CatSeries.cat_serie_id == Invoice.cat_serie_id, isouter=True
+        ).join(
+            CatTaxes, CatTaxes.cat_tax_id == Invoice.iva_cat_taxes_id, isouter=True
+        ).join(
+            CatMetodoPagoSat, CatMetodoPagoSat.cat_metodopago_sat_id == Invoice.cat_metodopago_sat_id, isouter=True
+        ).join(
+            CatMonedaSat, CatMonedaSat.cat_moneda_sat_id == Invoice.cat_moneda_sat_id, isouter=True
+        ).join(
+            ElectronicPostmark, ElectronicPostmark.cfdi_id == Invoice.invoice_id, isouter=True
+        ).filter(Invoice.invoice_id == invoice_id).one_or_none()
+
+    def _is_invoice_valid(self, foundInvoice, invoice_id, dont_create_supplement_group):
+        """Validate if invoice is valid for processing."""
+        invoice_valid_status = [Facturas.PAGADA.value, Facturas.PAGADA_PARCIALMENTE.value]
+        
+        if str(foundInvoice.cat_metodopago_sat_id) != CatMetodoPagoSatIds.PPD.value and not dont_create_supplement_group:
+            logger.info(f"Invoice with id {invoice_id} has a payment method different from PPD, skipping...")
+            return False
+
+        if str(foundInvoice.object_status_id) not in invoice_valid_status:
+            logger.info(f"Invoice with id {invoice_id} has a status different from PAGADA or PAGADA PARCIALMENTE, skipping...")
+            return False
+
+        return True
+
+    def _query_payment_invoice_data(self, invoice_id, payment_id):
+        """Query payment invoice data."""
+        return self.session_manager.session.query(PaymentInvoice).filter(
+            PaymentInvoice.invoice_id == invoice_id,
+            PaymentInvoice.payment_id == payment_id
+        ).one_or_none()
+
+    def _create_docto_rel_data(self, foundInvoice, foundPaymentInvoice, invoice_id, payment_id, new_payment_supplement_id,
+                             complement, created_by_email, complement_taxes, new_payment_supplement_total_taxes):
+        """Create document relation data."""
+        docto_rel_calculations = self._calculate_docto_rel_amounts(foundInvoice, foundPaymentInvoice, invoice_id)
+        
+        new_payment_supplement_doctorel_taxes = PaymentSupplementTaxes(
+            payment_supplement_tax_id=uuid7(),
+            payment_supplement_id=new_payment_supplement_id,
+            cat_tax_id=foundInvoice.iva_cat_taxes_id or None,
+            created_by=created_by_email,
+            created_at=pendulum.now(TZ),
+            base=foundPaymentInvoice.amount_related,
+            importe=foundPaymentInvoice.amount_tax,
+            codigo_multiple="TrasladoDR"
+        )
+
+        new_payment_supplement_docto_rel = PaymentSupplementDoctoRel(
+            payment_supplement_docto_rel_id=uuid7(),
+            payment_supplement_complement_id=complement.payment_supplement_complement_id,
+            payment_supplement_tax_id=new_payment_supplement_doctorel_taxes.payment_supplement_tax_id,
+            payment_supplement_id=new_payment_supplement_id,
+            invoice_id=foundInvoice.invoice_id or None,
+            folio=str(foundInvoice.folio).split(".")[0] or None,
+            serie=foundInvoice.serie or None,
+            objeto_impuesto=foundInvoice.objeto_impuesto or None,
+            equivalencia=docto_rel_calculations['equivalencia'],
+            importe_saldo_insoluto=docto_rel_calculations['importe_saldo_anterior'] - Decimal(foundPaymentInvoice.amount_total),
+            importe_pagado=foundPaymentInvoice.amount_total,
+            importe_saldo_anterior=docto_rel_calculations['importe_saldo_anterior'],
+            parcialidad=docto_rel_calculations['parcialidad'],
+            metodo_pago=foundInvoice.metodo_pago or None,
+            cat_metodopago_sat_id=foundInvoice.cat_metodopago_sat_id,
+            moneda=foundInvoice.currency_short_name or None,
+            cat_moneda_sat_id=foundInvoice.cat_moneda_sat_id or None,
+            uuid_docto_rel=foundInvoice.invoice_uuid_sat or None,
+            created_by=created_by_email,
+            created_at=pendulum.now(TZ)
+        )
+
+        self._add_to_complement_taxes(complement_taxes, new_payment_supplement_doctorel_taxes.base, 
+                                    new_payment_supplement_doctorel_taxes.importe)
+        self._add_to_total_taxes(new_payment_supplement_total_taxes, foundInvoice.iva_cat_taxes_id, 
+                               new_payment_supplement_doctorel_taxes.base, new_payment_supplement_doctorel_taxes.importe)
+
+        self.session_manager.session.add(new_payment_supplement_doctorel_taxes)
+        self.session_manager.session.flush()
+        self.session_manager.session.add(new_payment_supplement_docto_rel)
+        self.session_manager.session.flush()
+
+        dict_docto_rel = new_payment_supplement_docto_rel.model_dump(mode="json")
+        dict_docto_rel["payment_supplement_docto_rel_taxes"] = new_payment_supplement_doctorel_taxes.model_dump(mode="json")
+        
+        return dict_docto_rel
+
+    def _calculate_docto_rel_amounts(self, foundInvoice, foundPaymentInvoice, invoice_id):
+        """Calculate amounts for document relations."""
+        allActiveDoctoRels = self.session_manager.session.query(
+            PaymentSupplementDoctoRel.parcialidad,
+            PaymentSupplementDoctoRel.importe_pagado,
+            PaymentSupplement.object_status_id
+        ).join(
+            PaymentSupplement, PaymentSupplement.payment_supplement_id == PaymentSupplementDoctoRel.payment_supplement_id, isouter=True
+        ).filter(
+            PaymentSupplementDoctoRel.invoice_id == invoice_id,
+            PaymentSupplement.object_status_id != PaymentSupplementStatus.CANCELADO.value,
+        ).all()
+
+        allActiveDoctoRelsForParcialidad = self.session_manager.session.query(
+            PaymentSupplementDoctoRel.parcialidad,
+            CatStatus.name.label("status")
+        ).join(
+            PaymentSupplement, PaymentSupplement.payment_supplement_id == PaymentSupplementDoctoRel.payment_supplement_id, isouter=True
+        ).join(
+            ObjectStatus, ObjectStatus.object_status_id == PaymentSupplement.object_status_id, isouter=True
+        ).join(
+            CatStatus, CatStatus.cat_status_id == ObjectStatus.cat_status_id, isouter=True
+        ).filter(
+            PaymentSupplementDoctoRel.invoice_id == invoice_id,
+            PaymentSupplement.object_status_id.notin_([PaymentSupplementStatus.CANCELADO.value, PaymentSupplementStatus.TIMBRADO.value, PaymentSupplementStatus.ENV_CANCELACION.value]),
+        ).all()
+
+        importe_saldo_anterior = Decimal(foundInvoice.total)
+        for doctoRel in allActiveDoctoRels:
+            importe_saldo_anterior = importe_saldo_anterior - Decimal(doctoRel.importe_pagado)
+
+        parcialidad = 1
+        if len(allActiveDoctoRelsForParcialidad) > 0:
+            parcialidad = len(allActiveDoctoRelsForParcialidad) + 1
+
+        equivalencia = 1
+        if hasattr(foundPaymentInvoice, 'exchange_rate') and foundPaymentInvoice.exchange_rate is not None:
+            if foundInvoice.currency_short_name != "MXN":
+                equivalencia_str = str(foundPaymentInvoice.exchange_rate)
+                if "." in equivalencia_str:
+                    equivalencia = Decimal(foundPaymentInvoice.exchange_rate)
+                else:
+                    equivalencia = int(foundPaymentInvoice.exchange_rate)
+
+        return {
+            'importe_saldo_anterior': importe_saldo_anterior,
+            'parcialidad': parcialidad,
+            'equivalencia': equivalencia
+        }
+
+    def _add_to_complement_taxes(self, complement_taxes, base, importe):
+        """Add to complement taxes."""
+        if base is None:
+            base = Decimal("0")
+        if importe is None:
+            importe = Decimal("0")
+        complement_taxes.base += Decimal(base)
+        complement_taxes.importe += Decimal(importe)
+
+    def _add_to_total_taxes(self, total_taxes, cat_taxes_id, base, importe):
+        """Add to total taxes based on tax category."""
+        IVA0CatTaxesId = CatTaxesIds.IVA0.value
+        IVA8CatTaxesId = CatTaxesIds.IVA8.value
+        IVA16CatTaxesId = CatTaxesIds.IVA16.value
+        
+        str_cat_taxes_id = str(cat_taxes_id)
+        
+        if str_cat_taxes_id == IVA0CatTaxesId:
+            total_taxes.total_base_iva_cero += base
+            total_taxes.total_impuesto_iva_cero += importe
+        elif str_cat_taxes_id == IVA8CatTaxesId:
+            total_taxes.total_base_iva_8 += base
+            total_taxes.total_impuesto_iva_8 += importe
+        elif str_cat_taxes_id == IVA16CatTaxesId:
+            total_taxes.total_base_iva_16 += base
+            total_taxes.total_impuesto_iva_16 += importe
+
+    def create_payment_supplement(self, payments, customer_id, subsidiary_id, company_id, context, dont_create_supplement_group=False):
+        try:
+            dont_send_to_multipac = False
+
+            # Query all required entities
+            foundCustomer = self._query_customer_data(customer_id, subsidiary_id)
+            if "error" in foundCustomer:
+                return foundCustomer
+
+            foundSubsidiary = self._query_subsidiary_data(subsidiary_id)
+            if "error" in foundSubsidiary:
+                return foundSubsidiary
+
+            foundCompany = self._query_company_data(company_id)
+            if "error" in foundCompany:
+                return foundCompany
+
+            # Get last payment and invoice IDs
+            lastPaymentId = payments[len(payments) - 1].get("payment_id", None)
+            if lastPaymentId is None:
+                return {"error": "Payment ID not found in last payment"}
+
+            foundLastPayment = self._query_last_payment_data(lastPaymentId)
+            if "error" in foundLastPayment:
+                return foundLastPayment
 
             lastPaymentInvoices = payments[len(payments) - 1].get("invoices_ids", None)
             if lastPaymentInvoices is None:
-                return {"error": f"Payment Invoices not found in last payment"}
+                return {"error": "Payment Invoices not found in last payment"}
 
             lastInvoiceId = lastPaymentInvoices[len(lastPaymentInvoices) - 1].get("invoice_id", None)
             if lastInvoiceId is None:
-                return {"error": f"Invoice ID not found in last payment"}
+                return {"error": "Invoice ID not found in last payment"}
 
-            foundLastInvoice = self.session_manager.session.query(
-                Invoice.invoice_id,
-                Invoice.subsidiary_id,
-                Invoice.company_id,
-                Invoice.customer_id,
-                Invoice.iva_amount,
-                Invoice.total,
-                Invoice.subtotal,
-                Invoice.date_invoice,
-                Invoice.cat_moneda_sat_id,
-                InvoiceFixData.formatted_folio.label("invoice_folio"),
-                InvoiceFixData.customer_address_id,
-                InvoiceFixData.customer_name_id,
-                CustomerAddress.zip_code,
-                CustomerNames.rfc
-            ).join(
-                InvoiceFixData, Invoice.invoice_id == InvoiceFixData.invoice_id, isouter=True
-            ).join(
-                CustomerAddress, CustomerAddress.customer_address_id == InvoiceFixData.customer_address_id, isouter=True
-            ).join(
-                CustomerNames, CustomerNames.customer_name_id == InvoiceFixData.customer_name_id, isouter=True
-            ).filter(Invoice.invoice_id == lastInvoiceId).one_or_none()
-
-            if foundLastInvoice is None:
-                return {"error": f"Last invoice with id {lastInvoiceId} not found"}
+            foundLastInvoice = self._query_last_invoice_data(lastInvoiceId)
+            if "error" in foundLastInvoice:
+                return foundLastInvoice
 
             foundLastPaymentInvoice = self.session_manager.session.query(
                 PaymentInvoice
@@ -1131,9 +1707,6 @@ class PaymentComplementRepository:
                 PaymentInvoice.payment_id == lastPaymentId,
                 PaymentInvoice.invoice_id == lastInvoiceId,
             ).one_or_none()
-
-            if foundLastPaymentInvoice is None:
-                return {"error": f"Payment Invoice with payment_id {lastPaymentId} and invoice_id {lastInvoiceId} not found"}
 
             foundCatInvoiceOuterId = self.session_manager.session.query(
                 CatInvoicesOuterId.cat_invoice_outer_id_id
@@ -1151,9 +1724,17 @@ class PaymentComplementRepository:
                 SubsidiaryCompanies.subsidiary_id == subsidiary_id,
                 SubsidiaryCompanies.company_id == company_id,
             ).one_or_none()
-            if foundSubsidiariesCompanies is None:
-                return {"error": f"Subsidiary Companies with id {subsidiary_id} and {company_id} not found"}
 
+            # Validate all entities
+            validation_error = self._validate_payment_supplement_entities(
+                foundCustomer, foundSubsidiary, foundCompany, foundLastPayment, foundLastInvoice, 
+                foundLastPaymentInvoice, foundSubsidiariesCompanies, customer_id, subsidiary_id, 
+                company_id, lastPaymentId, lastInvoiceId
+            )
+            if validation_error:
+                return validation_error
+
+            # Initialize data structures
             json_data = {
                 "payment_supplement_complements": [],
                 "payment_supplement_total_taxes": None,
@@ -1169,146 +1750,33 @@ class PaymentComplementRepository:
 
             new_payment_supplement_id = uuid7()
 
-            def getCustomerSATInfo(customer, company):
-                if customer.rfc == "XAXX010101000":
-                    return [company.regimenfiscal_sat, company.zip_code]
-                return [customer.regimenfiscal_sat, customer.zip_code]
-
-            regimen_fiscal_receptor, domicilio_fiscal_receptor = getCustomerSATInfo(foundCustomer, foundCompany)
-
+            # Get customer SAT info
+            regimen_fiscal_receptor, domicilio_fiscal_receptor = self._get_customer_sat_info(foundCustomer, foundCompany)
             if regimen_fiscal_receptor is None or domicilio_fiscal_receptor is None:
                 return {"error": f"Customer SAT Info not found in Customer with id {customer_id} and Company with id {company_id}"}
-            
-            IVA0CatTaxesId = CatTaxesIds.IVA0.value
-            IVA8CatTaxesId = CatTaxesIds.IVA8.value
-            IVA16CatTaxesId = CatTaxesIds.IVA16.value
 
             PaymentSupplementDocumentType = CatDocumentTypes.COMPLEMENTO_DE_PAGO.value
 
+            # Validate exchange rates and forma_pago
             if not foundLastPayment.exchange_type and not foundLastPaymentInvoice.exchange_rate:
                 logger.warning(f"REP: No exchange rate found for LastPayment with id {foundLastPayment.payment_id} or LastPaymentInvoice with id {foundLastPaymentInvoice.payment_invoice_id}")
 
             if not foundLastPayment.forma_pago:
                 raise Exception(f"REP: Forma Pago not found in Last Payment with id {foundLastPayment.payment_id}")
 
-            pago_rfc_emisor_cta_ben = "" # DE MOMENTO NO HAY REFERENCIA DE DONDE SACARLO
+            pago_rfc_emisor_cta_ben = ""
 
-            new_payment_supplement_data_banking = PaymentSupplementDataBanking(
-                payment_supplement_data_banking_id=uuid7(),
-                cat_banking_institution_id=foundLastPayment.cat_banking_institution_id or None,
-                pago_cta_ordenante=sanitize_alphanumeric(foundLastPayment.bank_link or None),
-                pago_cta_beneficiario=sanitize_alphanumeric(foundLastPayment.bank_account or None) if pago_rfc_emisor_cta_ben else None,
-                created_by=created_by_email,
-                created_at=pendulum.now(TZ)
-                # PROPIEDADES PENDIENTES
+            # Create payment supplement entities
+            (new_payment_supplement_data_banking, new_payment_supplement, new_payment_supplement_fixed_data,
+             new_payment_supplement_total_taxes, new_payment_supplement_group) = self._create_payment_supplement_entities(
+                new_payment_supplement_id, foundLastPayment, foundLastPaymentInvoice, 
+                foundCompany, foundLastInvoice, foundSubsidiariesCompanies, foundCatInvoiceOuterId,
+                foundCustomer, regimen_fiscal_receptor, domicilio_fiscal_receptor,
+                subsidiary_id, company_id, customer_id, created_by_email, pago_rfc_emisor_cta_ben,
+                dont_create_supplement_group
             )
 
-            new_payment_supplement = PaymentSupplement(
-                payment_supplement_id=new_payment_supplement_id,
-                payment_supplement_data_banking_id=new_payment_supplement_data_banking.payment_supplement_data_banking_id,
-                folio=None, #SE OBTENDRA CUANDO SE TIMBRE
-                subsidiary_id=subsidiary_id,
-                payment_id=foundLastPayment.payment_id or None, 
-                object_status_id=PaymentSupplementStatus.CREADO.value,
-                payment_supplement_year=pendulum.now(TZ).year,
-                payment_operation_number=foundLastPayment.operation_number or None,
-                payment_amount=foundLastPayment.total_amount,
-                payment_exchange_rate=foundLastPayment.exchange_type or foundLastPaymentInvoice.exchange_rate,
-                payment_currency=foundLastPayment.currency_short_name or None,
-                cat_moneda_sat_id=foundLastPayment.curreny_id or None,
-                payment_forma_pago=foundLastPayment.forma_pago or None,
-                cat_formapago_sat_id=foundLastPayment.cat_formapago_sat_id or None,
-                created_by=created_by_email,
-                created_at=pendulum.now(TZ)
-            )
-
-            new_payment_supplement_fixed_data = PaymentSupplementFixedData(
-                payment_supplement_fixed_data_id=uuid7(),
-                payment_supplement_id=new_payment_supplement_id,
-                formatted_folio=None, #SE OBTENDRA CUANDO SE TIMBRE
-                company_id=company_id,
-                company_zip_code=foundCompany.zip_code or None,
-                regimen_fiscal_emisor=foundCompany.regimenfiscal_sat or None,
-                rfc_emisor_cuenta_ordenante=None, #SE VA A IR COMO NULL
-                pago_fecha_pago=foundLastPayment.bank_deposit_created_at or None,
-                rfc_receptor=foundLastInvoice.rfc or None,
-                customer_id=customer_id,
-                customer_name_id=foundLastInvoice.customer_name_id or None,
-                customer_address_id=foundLastInvoice.customer_address_id or None,
-                ri=foundCompany.ri or None,
-                id_direccion_emision=foundSubsidiariesCompanies.id_direccion_emision_rp,
-                id_externo_receptor=foundCatInvoiceOuterId or foundCustomer.cie_sap,
-                receptor_short_name=foundCustomer.short_name or None,
-                receptor_name=foundCustomer.name or None,
-                regimen_fiscal_receptor=regimen_fiscal_receptor,
-                domicilio_fiscal_receptor=domicilio_fiscal_receptor,
-                created_by=created_by_email,
-                created_at=pendulum.now(TZ)
-            )
-
-            new_payment_supplement_total_taxes = PaymentSupplementTotalTaxes(
-                payment_supplement_total_taxes_id=uuid7(),
-                payment_supplement_id=new_payment_supplement_id,
-                created_by=created_by_email,
-                created_at=pendulum.now(TZ),
-                total_base_iva_exento=0,
-                total_impuesto_iva_cero=0,
-                total_base_iva_cero=0,
-                total_impuesto_iva_8=0,
-                total_base_iva_8=0,
-                total_impuesto_iva_16=0,
-                total_base_iva_16=0,
-                total_retenciones_ieps=0,
-                total_retenciones_isr=0,
-                total_retenciones_iva=0,
-            )
-
-            new_payment_supplement_group = None
-            if not dont_create_supplement_group:
-                new_payment_supplement_group = PaymentSupplementGroup(
-                    payment_supplement_group_id=uuid7(),
-                    payment_supplement_id=new_payment_supplement_id,
-                    group_number=self.get_next_payment_supplement_group_number(),
-                    payment_id=foundLastPayment.payment_id or None,
-                    created_at=pendulum.now(TZ),
-                    created_by=created_by_email,
-                )
-
-            def addToTotalTaxes(cat_taxes_id, base, importe):
-                str_cat_taxes_id = str(cat_taxes_id)
-
-                if str_cat_taxes_id == IVA0CatTaxesId:
-                    new_payment_supplement_total_taxes.total_base_iva_cero += base
-                    new_payment_supplement_total_taxes.total_impuesto_iva_cero += importe
-                elif str_cat_taxes_id == IVA8CatTaxesId:
-                    new_payment_supplement_total_taxes.total_base_iva_8 += base
-                    new_payment_supplement_total_taxes.total_impuesto_iva_8 += importe
-                elif str_cat_taxes_id == IVA16CatTaxesId:
-                    new_payment_supplement_total_taxes.total_base_iva_16 += base
-                    new_payment_supplement_total_taxes.total_impuesto_iva_16 += importe
-
-            def getAmountsFromTotalForTaxes(cat_taxes_id, total):
-                if total is None:
-                    raise Exception("Total amount is None at getAmountsFromTotalForTaxes")
-
-                result = {
-                    "base": 0,
-                    "importe": 0
-                }
-
-                str_cat_taxes_id = str(cat_taxes_id)
-
-                if str_cat_taxes_id == IVA0CatTaxesId:
-                    result["base"] = Decimal(total)
-                    result["importe"] = 0
-                elif str_cat_taxes_id == IVA8CatTaxesId:
-                    result["base"] = Decimal((total / 108) * 100)
-                    result["importe"] = Decimal(total - result["base"])
-                elif str_cat_taxes_id == IVA16CatTaxesId:
-                    result["base"] = Decimal((total / 116) * 100)
-                    result["importe"] = Decimal(total - result["base"])
-                return result
-
+            # Save initial entities
             self.session_manager.session.add(new_payment_supplement_data_banking)
             self.session_manager.session.flush()
             self.session_manager.session.add(new_payment_supplement)
@@ -1317,322 +1785,29 @@ class PaymentComplementRepository:
             if new_payment_supplement_group is not None:
                 self.session_manager.session.add(new_payment_supplement_group)
 
+            # Set json_data base values
             json_data["payment_supplement"] = new_payment_supplement.model_dump(mode="json")
             json_data["payment_supplement_fixed_data"] = new_payment_supplement_fixed_data.model_dump(mode="json")
             json_data["payment_supplement_data_banking"] = new_payment_supplement_data_banking.model_dump(mode="json")
             if new_payment_supplement_group is not None:
                 json_data["payment_supplement_group"] = new_payment_supplement_group.model_dump(mode="json")
 
+            # Process payments
             for payment in payments:
-                payment_id = payment.get("payment_id", None)
-                if payment_id is None:
-                    raise Exception("Payment ID not found in payment")
-
-                BankDepositCatMonedaSat = aliased(CatMonedaSat)
-
-                foundPayment = self.session_manager.session.query(
-                        Payment.payment_id,
-                        Payment.customer_id,
-                        Payment.subsidiary_id,
-                        Payment.company_id,
-                        Payment.total_amount,
-                        Payment.subtotal_amount,
-                        Payment.cat_tax_id,
-                        Payment.tax_amount,
-                        Payment.bank_account,
-                        Payment.bank_link,
-                        Payment.serial_number,
-                        Payment.cat_formapago_sat_id,
-                        Payment.cat_banking_institution_id,
-                        Payment.cat_moneda_sat_id,
-                        Payment.reference_bankfeed,
-                        Payment.object_status_id,
-                        Payment.payment_date,
-                        Payment.bank_deposit_id,
-                        Payment.cat_concept_payment_id,
-                        Payment.balance,
-                        BankDeposit.total_amount.label("bank_deposit_total_amount"),
-                        BankDeposit.cat_moneda_sat_id.label("bank_deposit_cat_moneda_sat_id"), 
-                        BankDeposit.exchange_type,
-                        BankDeposit.operation_number,
-                        BankDeposit.bank_deposit_date,
-                        CatFormaPagoSat.formapago_sat.label("forma_pago"),
-                        CatMonedaSat.short_name.label("currency_short_name"),
-                        BankDepositCatMonedaSat.short_name.label("bank_deposit_currency_short_name"),
-                    ).join(
-                        BankDeposit, BankDeposit.bank_deposit_id == Payment.bank_deposit_id, isouter=True
-                    ).join(
-                        CatFormaPagoSat, CatFormaPagoSat.cat_formapago_sat_id == Payment.cat_formapago_sat_id, isouter=True
-                    ).join(
-                        CatMonedaSat, CatMonedaSat.cat_moneda_sat_id == Payment.cat_moneda_sat_id, isouter=True
-                    ).join(
-                        BankDepositCatMonedaSat, BankDepositCatMonedaSat.cat_moneda_sat_id == BankDeposit.cat_moneda_sat_id, isouter=True
-                    ).filter(
-                        Payment.payment_id == payment_id
-                    ).one_or_none()
-                if foundPayment is None:
-                    raise Exception(f"Payment with id {payment_id} not found")
-
-                if not foundPayment.forma_pago:
-                    raise Exception(f"Forma Pago not found in Payment with id {foundPayment.payment_id}")
-
-                payment_invoices = payment.get("invoices_ids")
-
-                lastInvoiceId = payment_invoices[len(payment_invoices) - 1].get("invoice_id", None)
-                if lastInvoiceId is None:
-                    raise Exception(f"Invoice ID not found in last invoice in payment {payment_id}") 
-
-                foundLastInvoice = self.session_manager.session.query(
-                    Invoice,
-                    CatTaxes.objeto_impuesto,
-                ).join(
-                    CatTaxes, CatTaxes.cat_tax_id == Invoice.iva_cat_taxes_id, isouter=True
-                ).filter( Invoice.invoice_id == lastInvoiceId).one_or_none()
-                if foundLastInvoice is None:
-                    raise Exception(f"Invoice with id {lastInvoiceId} not found")
-                
-                foundPaymentInvoiceComplement = self.session_manager.session.query(
-                    PaymentInvoice
-                ).filter(
-                    PaymentInvoice.payment_id == payment_id,
-                    PaymentInvoice.invoice_id == lastInvoiceId,
-                ).one_or_none()
-                if foundPaymentInvoiceComplement is None:
-                    raise Exception(f"REP: Payment Invoice with payment_id {payment_id} and invoice_id {lastInvoiceId} not found")
-
-                if not foundPayment.exchange_type and not foundPaymentInvoiceComplement.exchange_rate:
-                    logger.warning(f"REP: No exchange rate found for Payment with id {foundPayment.payment_id} or Payment Invoice Complement with id {foundPaymentInvoiceComplement.payment_invoice_id}")
-
-                if not foundPayment.forma_pago:
-                    logger.warning(f"REP: No formapago_sat found for CatFormaPagoSat with id {foundPayment.cat_formapago_sat_id} in Payment with id {foundPayment.payment_id}")
-
-                if len(payments) == 1 and len(payment_invoices) == 1 and foundPayment.balance > 0:
-                    logger.warning(f"Payment with id {payment_id} has a balance greater than 0, and it's an 1 to 1 application, it will create the DB instances but will not send to Multipac")
-                    dont_send_to_multipac = True
-
-                new_payment_supplement_complement_taxes = PaymentSupplementTaxes(
-                    payment_supplement_tax_id=uuid7(),
-                    payment_supplement_id=new_payment_supplement_id,
-                    cat_tax_id=foundPayment.cat_tax_id or None,
-                    created_by=created_by_email,
-                    created_at= pendulum.now(TZ),
-                    base=Decimal("0"),
-                    importe=Decimal("0"),
-                    codigo_multiple="TrasladoP"
-                )
-
-                new_payment_supplement_complement = PaymentSupplementComplement(
-                    payment_supplement_complement_id=uuid7(),
-                    payment_supplement_id=new_payment_supplement_id,
-                    payment_supplement_data_banking_id=new_payment_supplement_data_banking.payment_supplement_data_banking_id,
-                    payment_supplement_tax_id=new_payment_supplement_complement_taxes.payment_supplement_tax_id,
-                    payment_id=foundPayment.payment_id or None,
-                    payment_forma_pago=foundPayment.forma_pago or None,
-                    cat_formapago_sat_id=foundPayment.cat_formapago_sat_id or None,
-                    pago_fecha_pago=foundPayment.bank_deposit_date or foundPayment.payment_date,
-                    payment_currency=foundPayment.bank_deposit_currency_short_name if foundSubsidiary.name == "NACIONAL" else foundPayment.currency_short_name,
-                    payment_exchange_rate=foundPayment.exchange_type or foundPaymentInvoiceComplement.exchange_rate,
-                    payment_pago_monto=foundPayment.total_amount,
-                    payment_operation_number=foundPayment.operation_number or None,
-                    payment_objeto_imp_dr=foundLastInvoice.objeto_impuesto or None,
-                    pay_id=self.get_next_payment_supplement_complement_pay_id(),
-                    created_by=created_by_email,
-                    created_at=pendulum.now(TZ)
-                )
-
-                def addToComplementTaxes(base, importe):
-                    if base is None:
-                        base = Decimal("0")
-                    if importe is None:
-                        importe = Decimal("0")
-
-                    new_payment_supplement_complement_taxes.base += Decimal(base)
-                    new_payment_supplement_complement_taxes.importe += Decimal(importe)
-
-                # addToTotalTaxes(foundPayment.cat_tax_id, new_payment_supplement_complement_taxes.base, new_payment_supplement_complement_taxes.importe)
-
-                self.session_manager.session.add(new_payment_supplement_complement_taxes)
-                self.session_manager.session.flush()
-                self.session_manager.session.add(new_payment_supplement_complement)
-
-                payment_supplement_complement_docto_rels = []
-
-                for invoice in payment_invoices:
-                    invoice_id = invoice.get("invoice_id", None)
-                    if invoice_id is None:
-                        raise Exception("Invoice ID not found in invoice")
-
-                    invoice_valid_status = [
-                        Facturas.PAGADA.value,
-                        Facturas.PAGADA_PARCIALMENTE.value,
-                    ]
-
-                    foundInvoice = self.session_manager.session.query(
-                        Invoice.invoice_id,
-                        Invoice.subsidiary_id,
-                        Invoice.customer_id,
-                        Invoice.company_id,
-                        Invoice.total,
-                        Invoice.subtotal,
-                        Invoice.iva_amount,
-                        Invoice.cat_moneda_sat_id,
-                        Invoice.cat_serie_id,
-                        Invoice.cat_metodopago_sat_id,
-                        Invoice.iva_cat_taxes_id,
-                        Invoice.date_invoice,
-                        Invoice.object_status_id,
-                        Invoice.folio,
-                        InvoiceFixData.formatted_folio.label("invoice_folio"),
-                        CatSeries.short_name.label("serie"),
-                        CatTaxes.objeto_impuesto,
-                        CatMetodoPagoSat.short_name.label("metodo_pago"),
-                        CatMonedaSat.short_name.label("currency_short_name"),
-                        ElectronicPostmark.uuid_postmark.label("invoice_uuid_sat"),
-                    ).join(
-                        InvoiceFixData, InvoiceFixData.invoice_id == Invoice.invoice_id, isouter=True
-                    ).join(
-                        CatSeries, CatSeries.cat_serie_id == Invoice.cat_serie_id, isouter=True
-                    ).join(
-                        CatTaxes, CatTaxes.cat_tax_id == Invoice.iva_cat_taxes_id, isouter=True
-                    ).join(
-                        CatMetodoPagoSat, CatMetodoPagoSat.cat_metodopago_sat_id == Invoice.cat_metodopago_sat_id, isouter=True
-                    ).join(
-                        CatMonedaSat, CatMonedaSat.cat_moneda_sat_id == Invoice.cat_moneda_sat_id, isouter=True
-                    ).join(
-                        ElectronicPostmark, ElectronicPostmark.cfdi_id == Invoice.invoice_id, isouter=True
-                    ).filter(
-                        Invoice.invoice_id == invoice_id
-                    ).one_or_none()
-                    if foundInvoice is None:
-                        raise Exception(f"Invoice with id {invoice_id} not found")
-
-                    # VALIDACIONES DE LA FACTURA
-                    if str(foundInvoice.cat_metodopago_sat_id) != CatMetodoPagoSatIds.PPD.value and not dont_create_supplement_group:
-                        logger.info(f"Invoice with id {invoice_id} has a payment method different from PPD, skipping...")
-                        continue
-
-                    if str(foundInvoice.object_status_id) not in invoice_valid_status:
-                        logger.info(f"Invoice with id {invoice_id} has a status different from PAGADA or PAGADA PARCIALMENTE, skipping...")
-                        continue
-
-                    foundPaymentInvoice = self.session_manager.session.query(
-                        PaymentInvoice
-                    ).filter(
-                        PaymentInvoice.invoice_id == invoice_id,
-                        PaymentInvoice.payment_id == payment_id
-                    ).one_or_none()
-                    if foundPaymentInvoice is None:
-                        raise Exception(f"Payment Invoice with invoice_id: {invoice_id} and payment_id: {payment_id} not found")
-
-                    allActiveDoctoRels = self.session_manager.session.query(
-                        PaymentSupplementDoctoRel.parcialidad,
-                        PaymentSupplementDoctoRel.importe_pagado,
-                        PaymentSupplement.object_status_id
-                    ).join(
-                        PaymentSupplement, PaymentSupplement.payment_supplement_id == PaymentSupplementDoctoRel.payment_supplement_id, isouter=True
-                    ).filter(
-                        PaymentSupplementDoctoRel.invoice_id == invoice_id,
-                        PaymentSupplement.object_status_id != PaymentSupplementStatus.CANCELADO.value,
-                    ).all()
-
-                    allActiveDoctoRelsForParcialidad = self.session_manager.session.query(
-                        PaymentSupplementDoctoRel.parcialidad,
-                        CatStatus.name.label("status")
-                    ).join(
-                        PaymentSupplement, PaymentSupplement.payment_supplement_id == PaymentSupplementDoctoRel.payment_supplement_id, isouter=True
-                    ).join(
-                        ObjectStatus, ObjectStatus.object_status_id == PaymentSupplement.object_status_id, isouter=True
-                    ).join(
-                        CatStatus, CatStatus.cat_status_id == ObjectStatus.cat_status_id, isouter=True
-                    ).filter(
-                        PaymentSupplementDoctoRel.invoice_id == invoice_id,
-                        PaymentSupplement.object_status_id not in([PaymentSupplementStatus.CANCELADO.value, PaymentSupplementStatus.TIMBRADO.value, PaymentSupplementStatus.ENV_CANCELACION.value]),
-                    ).all()
-
-                    importe_saldo_anterior = Decimal(foundInvoice.total)
-
-                    for doctoRel in allActiveDoctoRels:
-                        importe_saldo_anterior = importe_saldo_anterior - Decimal(doctoRel.importe_pagado)
-
-                    parcialidad = 1
-
-                    if len(allActiveDoctoRelsForParcialidad) > 0:
-                        parcialidad = len(allActiveDoctoRelsForParcialidad) + 1
-
-                    equivalencia = 1
-
-                    if foundInvoice.cat_moneda_sat_id != foundPayment.cat_moneda_sat_id and foundInvoice.currency_short_name != "MXN" and foundPaymentInvoice.exchange_rate is not None:
-                        equivalencia_srt = str(foundPaymentInvoice.exchange_rate)
-                        if "." in equivalencia_srt:
-                            equivalencia = Decimal(foundPaymentInvoice.exchange_rate)
-                        else:
-                            equivalencia = int(foundPaymentInvoice.exchange_rate)
-
-                    new_payment_supplement_doctorel_taxes = PaymentSupplementTaxes(
-                        payment_supplement_tax_id=uuid7(),
-                        payment_supplement_id=new_payment_supplement_id,
-                        cat_tax_id=foundInvoice.iva_cat_taxes_id or None,
-                        created_by=created_by_email,
-                        created_at= pendulum.now(TZ),
-                        base=foundPaymentInvoice.amount_related,
-                        importe=foundPaymentInvoice.amount_tax,
-                        codigo_multiple="TrasladoDR"
-                    )
-
-                    new_payment_supplement_docto_rel = PaymentSupplementDoctoRel(
-                        payment_supplement_docto_rel_id=uuid7(),
-                        payment_supplement_complement_id=new_payment_supplement_complement.payment_supplement_complement_id,
-                        payment_supplement_tax_id=new_payment_supplement_doctorel_taxes.payment_supplement_tax_id,
-                        payment_supplement_id=new_payment_supplement_id,
-                        invoice_id=foundInvoice.invoice_id or None,
-                        folio=str(foundInvoice.folio).split(".")[0] or None,
-                        serie=foundInvoice.serie or None,
-                        objeto_impuesto=foundInvoice.objeto_impuesto or None,
-                        equivalencia=equivalencia,
-                        importe_saldo_insoluto=importe_saldo_anterior - Decimal(foundPaymentInvoice.amount_total),
-                        importe_pagado=foundPaymentInvoice.amount_total,
-                        importe_saldo_anterior=importe_saldo_anterior,
-                        parcialidad=parcialidad,
-                        metodo_pago=foundInvoice.metodo_pago or None,
-                        cat_metodopago_sat_id=foundInvoice.cat_metodopago_sat_id,
-                        moneda=foundInvoice.currency_short_name or None,
-                        cat_moneda_sat_id=foundInvoice.cat_moneda_sat_id or None,
-                        uuid_docto_rel=foundInvoice.invoice_uuid_sat or None,
-                        created_by=created_by_email,
-                        created_at=pendulum.now(TZ)
-                    )
-
-                    addToComplementTaxes(new_payment_supplement_doctorel_taxes.base, new_payment_supplement_doctorel_taxes.importe)
-
-                    addToTotalTaxes(foundInvoice.iva_cat_taxes_id, new_payment_supplement_doctorel_taxes.base, new_payment_supplement_doctorel_taxes.importe)
-
-                    self.session_manager.session.add(new_payment_supplement_doctorel_taxes)
-                    self.session_manager.session.flush()
-                    self.session_manager.session.add(new_payment_supplement_docto_rel)
-                    self.session_manager.session.flush()
-
-                    dict_docto_rel = new_payment_supplement_docto_rel.model_dump(mode="json")
-                    dict_docto_rel["payment_supplement_docto_rel_taxes"] = new_payment_supplement_doctorel_taxes.model_dump(mode="json")
-                    payment_supplement_complement_docto_rels.append(dict_docto_rel)
-
-                if len(payment_supplement_complement_docto_rels) == 0:
-                    logger.info(f"No valid invoices found for payment with id {payment_id}")
-                    continue
-
-                self.session_manager.session.add(new_payment_supplement_complement_taxes)
-                self.session_manager.session.flush()
-                self.session_manager.session.add(new_payment_supplement_complement)
-
-                dict_supplement_complement = new_payment_supplement_complement.model_dump(mode="json")
-                if dont_create_supplement_group:
-                    dict_supplement_complement["sap_reference"] = str(foundPayment.reference_bankfeed) or None
-                dict_supplement_complement["payment_supplement_complement_taxes"] = new_payment_supplement_complement_taxes.model_dump(mode="json")
-                dict_supplement_complement["payment_supplement_docto_rels"] = payment_supplement_complement_docto_rels
-                json_data["payment_supplement_complements"].append(dict_supplement_complement)
+                result = self._process_single_payment(payment, new_payment_supplement_id, 
+                                                    new_payment_supplement_data_banking, foundSubsidiary, 
+                                                    created_by_email, dont_create_supplement_group, 
+                                                    new_payment_supplement_total_taxes)
+                if result:
+                    dict_supplement_complement, payment_dont_send = result
+                    if payment_dont_send:
+                        dont_send_to_multipac = True
+                    json_data["payment_supplement_complements"].append(dict_supplement_complement)
 
             if len(json_data["payment_supplement_complements"]) == 0:
                 raise Exception("No valid payment supplements created")
 
+            # Finalize
             self.session_manager.session.add(new_payment_supplement_total_taxes)
             json_data["payment_supplement_total_taxes"] = new_payment_supplement_total_taxes.model_dump(mode="json")
 
@@ -1644,16 +1819,12 @@ class PaymentComplementRepository:
                     cat_document_type_id=PaymentSupplementDocumentType,
                     operation_type="ALTA"
                 )
-
-                self.session_manager.session.add(new_electronic_postmark)
-
                 json_data["electronic_postmark"] = new_electronic_postmark.model_dump(mode="json")
+
             self.session_manager.session.commit()
 
             formatted_json_data = deep_type_to_string(json_data)
-
             json_data_final = self.stringify_dict_items(formatted_json_data)
-
             json_data_final = {
                 **json_data_final,
                 "dont_send_to_multipac": dont_send_to_multipac,
@@ -1669,10 +1840,10 @@ class PaymentComplementRepository:
             logger.info("REP: Updating Payment Supplement by Postmark")
             payment_supplement_id = data.get("cfdi_id", None)
             if payment_supplement_id is None:
-                return {"error": "CFDI ID not found in data"}
+                raise PaymentSupplementError("CFDI ID not found in data")
             folio = data.get("tracking_folio", None)
             if folio is None:
-                return {"error": "Folio not found in data"}
+                raise PaymentSupplementError("Folio not found in data")
             error_postmark = data.get("error", None)
 
             foundPaymentSupplementInstances = self.session_manager.session.query(
@@ -1682,20 +1853,20 @@ class PaymentComplementRepository:
                 PaymentSupplementFixedData, PaymentSupplementFixedData.payment_supplement_id == PaymentSupplement.payment_supplement_id, isouter=True
             ).filter(PaymentSupplement.payment_supplement_id == payment_supplement_id).one_or_none()
             if foundPaymentSupplementInstances is None:
-                return {"error": f"Payment Supplement instances not found with payment supplement id {payment_supplement_id}"}
+                raise PaymentSupplementError(f"Payment Supplement instances not found with payment supplement id {payment_supplement_id}")
 
             foundElectronicPostmark = self.session_manager.session.query(
                 ElectronicPostmark
             ).filter(ElectronicPostmark.cfdi_id == payment_supplement_id).one_or_none()
             if foundElectronicPostmark is None:
-                return {"error": f"Electronic Postmark with cfdi_id {payment_supplement_id} not found"}
+                raise PaymentSupplementError(f"Electronic Postmark with cfdi_id {payment_supplement_id} not found")
 
             [foundPaymentSupplement, foundPaymentSupplementFixedData] = foundPaymentSupplementInstances
 
             if foundPaymentSupplement is None:
-                return {"error": f"Payment Supplement with id {payment_supplement_id} not found"}
+                raise PaymentSupplementError(f"Payment Supplement with id {payment_supplement_id} not found")
             if foundPaymentSupplementFixedData is None:
-                return {"error": f"Payment Supplement Fixed Data with payment supplement id {payment_supplement_id} not found"}
+                raise PaymentSupplementError(f"Payment Supplement Fixed Data with payment supplement id {payment_supplement_id} not found")
 
             if not error_postmark:
                 foundPaymentSupplement.folio = formatted_folio
@@ -1724,8 +1895,6 @@ class PaymentComplementRepository:
             self.session_manager.session.add(foundPaymentSupplementFixedData)
             self.session_manager.session.add(foundElectronicPostmark)
             self.session_manager.session.commit()
-
-            return 1
         except Exception as e:
             self.logger.error(f"\nError at update_payment_supplement_by_postmark: {str(e)}\n")
             return {"error": str(e)}
@@ -1855,7 +2024,6 @@ class PaymentComplementRepository:
 
             self.session_manager.session.add(foundPaymentSupplement)
             self.session_manager.session.add(new_payment_supplement_group)
-            self.session_manager.session.add(new_electronic_postmark)
             json_data["payment_supplement_group"] = new_payment_supplement_group.model_dump(mode="json")
             json_data["electronic_postmark"] = new_electronic_postmark.model_dump(mode="json")
 
@@ -1868,3 +2036,20 @@ class PaymentComplementRepository:
         except Exception as e:
             self.logger.error(f"\nError at send_payment_supplement_from_pue_invoice: {str(e)}\n")
             return {"error": str(e)}
+
+    def get_banking_institutions_for_supplement_group(self):
+        try:
+            allBankingInstitutions = self.session_manager.session.query(
+                CatBankingInstitution.cat_banking_institution_id,
+                CatBankingInstitution.short_name,
+                CatBankingInstitution.name,
+                CatBankingInstitution.bank_account,
+                CatBankingInstitution.bank_reference,
+                CatBankingInstitution.object_status_id,
+                CatBankingInstitution.rfc,
+                CatBankingInstitution.sap_bank,
+                CatBankingInstitution.external_id,
+            ).all()
+            return allBankingInstitutions
+        except Exception as e:
+            self.logger.error(f"\nError at get_banking_institutions_for_supplement_group: {str(e)}\n")

@@ -1069,66 +1069,106 @@ class CustomerRepository:
         result = self.session_manager.session.execute(query).scalar()
         return result
             
-    def searh_customers_for_external_payments(self, search: str, filter: dict, pagination: dict):
+    def search_customers_for_external_payments(self, search: str, params: dict, pagination: dict):
         query = (
-            select(Customers)
+            select(
+                Customers.customer_id,
+                Customers.short_name,
+                Customers.name,
+                Customers.long_name,
+                Customers.rfc,
+                Customers.zip_code,
+                SharedCustomers.subsidiary_id,
+                Customers.cat_customer_classification_id,
+                Customers.customer_diamond,
+                Customers.customer_number,
+                SharedCustomers.object_status_id
+            )
+            .join(SharedCustomers, SharedCustomers.customer_id == Customers.customer_id)
+            .where(SharedCustomers.subsidiary_id == params["subsidiary_id"])
         )
 
-        query = query.where(
-            or_(
-                func.upper(Customers.name).like(f"%{search.upper()}%"),
-                func.upper(Customers.short_name).like(f"%{search.upper()}%"),
-                func.upper(Customers.long_name).like(f"%{search.upper()}%"),
-                func.upper(Customers.rfc).like(f"%{search.upper()}%"),
+        # Add search conditions
+        if search and search.strip():
+            query = query.where(
+                or_(
+                    func.upper(Customers.name).like(f"%{search.upper()}%"),
+                    func.upper(Customers.short_name).like(f"%{search.upper()}%"),
+                    func.upper(Customers.long_name).like(f"%{search.upper()}%"),
+                    func.upper(Customers.rfc).like(f"%{search.upper()}%"),
+                )
             )
-        )
-        
-        if filter.get("subsidiary_id"):
-            query = query.where(Customers.subsidiary_id == filter["subsidiary_id"])
+                    
+        if params.get("object_status_id"):
+            query = query.where(SharedCustomers.object_status_id == params["object_status_id"])
             
-        if filter.get("object_status_id"):
-            query = query.where(Customers.object_status_id == filter["object_status_id"])
-            
-        if filter.get("object_status_ids"):
-            query = query.where(Customers.object_status_id.in_(filter["object_status_ids"]))
+        if params.get("object_status_ids"):
+            query = query.where(SharedCustomers.object_status_id.in_(params["object_status_ids"]))
+
+        if pagination.get("field_order"):
+            field_order = pagination["field_order"]
+            order_direction = pagination.get("order", "asc")
+            field_mapping = {
+                "name": Customers.name,
+                "short_name": Customers.short_name, 
+                "customer_id": Customers.customer_id
+            }
+            if field_order in field_mapping:
+                col = field_mapping[field_order]
+                if order_direction.lower() == "asc":
+                    query = query.order_by(col.asc())
+                else:
+                    query = query.order_by(col.desc())
+        else:
+            query = query.order_by(Customers.name.asc())
 
         if pagination.get("max_rows"):
             query = query.limit(pagination["max_rows"])
             
-        if pagination.get("field_order"):
-            field_order = pagination["field_order"]
-            order = pagination.get("order", "asc")
-            col = getattr(Customers, field_order, None)
-            if col:
-                if order == "asc":
-                    query = query.order_by(col.asc())
-                else:
-                    query = query.order_by(col.desc())
-
-        if pagination.get("page"):
+        if pagination.get("page") and pagination.get("max_rows"):
             page = pagination["page"]
             max_rows = pagination["max_rows"]
             offset = (page - 1) * max_rows
-            query = query.offset(offset)            
-
+            query = query.offset(offset)
+        
         rows = self.session_manager.session.exec(query).all()
-        return [r.to_dict() for r in rows]
+        
+        result = []
+        for row in rows:
+            customer_dict = {
+                "customer_id": str(row.customer_id) if row.customer_id else None,
+                "short_name": row.short_name,
+                "name": row.name,
+                "long_name": row.long_name,
+                "rfc": row.rfc,
+                "zip_code": row.zip_code,
+                "subsidiary_id": str(row.subsidiary_id) if row.subsidiary_id else None,
+                "cat_customer_classification_id": str(row.cat_customer_classification_id) if row.cat_customer_classification_id else None,
+                "customer_diamond": row.customer_diamond,
+                "customer_number": row.customer_number,
+                "object_status_id": str(row.object_status_id) if row.object_status_id else None
+            }
+            result.append(customer_dict)
+        
+        return result
     
-    def get_customer_count(self, search: str, filter: dict):
+    def get_customer_count(self, search: str, params: dict):
         query = (
-            select(func.count(Customers.customer_id))
+            select(func.count(func.distinct(Customers.customer_id)))
+            .select_from(Customers)
+            .join(SharedCustomers, SharedCustomers.customer_id == Customers.customer_id)
         )
 
-        if filter.get("subsidiary_id"):
-            query = query.where(Customers.subsidiary_id == filter["subsidiary_id"])
+        if params.get("subsidiary_id"):
+            query = query.where(SharedCustomers.subsidiary_id == params["subsidiary_id"])
             
-        if filter.get("object_status_id"):
-            query = query.where(Customers.object_status_id == filter["object_status_id"])
+        if params.get("object_status_id"):
+            query = query.where(SharedCustomers.object_status_id == params["object_status_id"])
             
-        if filter.get("object_status_ids"):
-            query = query.where(Customers.object_status_id.in_(filter["object_status_ids"]))
+        if params.get("object_status_ids"):
+            query = query.where(SharedCustomers.object_status_id.in_(params["object_status_ids"]))
 
-        if search:
+        if search and search.strip():
             query = query.where(
                 or_(
                     func.upper(Customers.name).like(f"%{search.upper()}%"),
@@ -1140,17 +1180,22 @@ class CustomerRepository:
         
         result = self.session_manager.session.exec(query).one()
                 
-        return result
+        return result if result is not None else 0
     
     def get_customer_stats(self, filter: dict):
         query = (
             select(
-                Customers.object_status_id,
-                func.count(Customers.customer_id).label("count"),
-                func.sum(func.count(Customers.customer_id))
-                    .over().label("total")
+                SharedCustomers.object_status_id,
+                func.count(func.distinct(Customers.customer_id)).label('count'),
+                func.sum(func.count(func.distinct(Customers.customer_id))).over().label('total')
             )
+            .select_from(Customers)
+            .join(SharedCustomers, SharedCustomers.customer_id == Customers.customer_id)
+            .group_by(SharedCustomers.object_status_id)
         )
+        
+        if filter.get("subsidiary_id"):
+            query = query.where(SharedCustomers.subsidiary_id == filter["subsidiary_id"])
         
         if filter.get("search"):
             search = filter.get("search")
@@ -1159,20 +1204,18 @@ class CustomerRepository:
                     func.upper(Customers.name).like(f"%{search.upper()}%"),
                     func.upper(Customers.short_name).like(f"%{search.upper()}%"),
                     func.upper(Customers.long_name).like(f"%{search.upper()}%"),
-                    func.upper(Customers.rfc).like(f"%{search.upper()}%"),
+                    func.upper(Customers.rfc).like(f"%{search.upper()}%")
                 )
             )
             
-        query = (
-            query.where(Customers.object_status_id.in_(filter["object_status_ids"]))
-            .group_by(Customers.object_status_id)
-        )
-
+        if filter.get("object_status_ids"):
+            query = query.where(SharedCustomers.object_status_id.in_(filter["object_status_ids"]))
+        
         results = self.session_manager.session.exec(query).all()
         
         return [
             {
-                "object_status_id": row.object_status_id,
+                "object_status_id": str(row.object_status_id) if row.object_status_id else None,
                 "count": row.count,
                 "total": row.total
             }

@@ -1,12 +1,12 @@
 from sqlalchemy import Integer, MetaData, update
-from domain.entities.catalogs.subsidiary_companies import *
+from domain.entities.catalogs.subsidiary_companies import SubsidiaryCompanies, SubsidiaryCompanyBusiness
 from domain.entities.companies.company import Company, CompanyNames, CompanyNamesRegimen
 from domain.entities.catalogs.cat_series import CatSeries
 from domain.entities.catalogs.cat_regimenfiscal_sat import CatRegimenfiscalSat
 from domain.entities.companies.products import Products
 from domain.repositories.base_repository import BaseRepository
 from domain.entities.filter import FilterCompanySeries
-from sqlmodel import select, or_, func, and_
+from sqlmodel import bindparam, select, or_, func, and_
 from typing import List, Optional
 from domain.entities.catalogs.business_areas import BusinessAreas
 from domain.utils.status_enums import Generico, DocumentTypes
@@ -22,69 +22,143 @@ class CompanyRepository(BaseRepository):
         self.metadata = MetaData()
         self.session_manager = session
 
-    def list_companies_with_series_filters(self, company_data: Optional[str] = None, cat_document_type_id=None, is_electronic=None, object_status_id=None, company_id=None):
-        query = (
-            select(
-                Company,
-                CatRegimenfiscalSat,
-                CatSeries
-            )
-            .join(CatRegimenfiscalSat, isouter=True)
-            .join(
-                CatSeries,
-                and_(
-                    CatSeries.company_id == Company.company_id,
-                    CatSeries.cat_document_type_id == cat_document_type_id,
-                    CatSeries.is_electronic == (is_electronic.lower() == "true") if is_electronic is not None else True,
-                    CatSeries.object_status_id == object_status_id if object_status_id else True
-                ),
-                isouter=True
-            )
+    def list_companies_with_series_filters(
+        self,
+        company_data: Optional[str] = None,
+        cat_document_type_id=None,
+        is_electronic=None,
+        object_status_id=None,
+        company_id=None,
+    ):
+        """
+        Lista compañías con filtros de series.
+        """
+        # Construir la consulta base
+        stmt = self._build_base_query(
+            cat_document_type_id, is_electronic, object_status_id
         )
-        if company_id:
-            query = query.where(Company.company_id == company_id)
+        
+        # Aplicar filtros adicionales
+        stmt = self._apply_company_filters(stmt, company_data, company_id)
+        
+        # Ejecutar consulta
+        results = self._execute_query(stmt, company_data)
+        
+        # Formatear resultados
+        return self._format_company_results(results)
 
+    def _build_base_query(self, cat_document_type_id, is_electronic, object_status_id):
+        """Construye la consulta base con joins y condiciones de series."""
+        series_join_conds = self._build_series_join_conditions(
+            cat_document_type_id, is_electronic, object_status_id
+        )
+        
+        return (
+            select(Company, CatRegimenfiscalSat, CatSeries)
+            .join(CatRegimenfiscalSat, isouter=True)
+            .join(CatSeries, and_(*series_join_conds), isouter=True)
+        )
+
+    def _build_series_join_conditions(self, cat_document_type_id, is_electronic, object_status_id):
+        """Construye las condiciones de join para series."""
+        conditions = [CatSeries.company_id == Company.company_id]
+        
+        if cat_document_type_id is not None:
+            conditions.append(CatSeries.cat_document_type_id == cat_document_type_id)
+        
+        if is_electronic is not None:
+            is_elec_bool = self._parse_electronic_flag(is_electronic)
+            conditions.append(CatSeries.is_electronic == is_elec_bool)
+        
+        if object_status_id is not None:
+            conditions.append(CatSeries.object_status_id == object_status_id)
+        
+        return conditions
+
+    def _parse_electronic_flag(self, is_electronic):
+        """Convierte el flag is_electronic a booleano."""
+        if isinstance(is_electronic, bool):
+            return is_electronic
+        return str(is_electronic).strip().lower() == "true"
+
+    def _apply_company_filters(self, stmt, company_data, company_id):
+        """Aplica filtros adicionales de compañía."""
+        where_clauses = []
+        
+        if company_id is not None:
+            where_clauses.append(Company.company_id == company_id)
+        
         if company_data:
-            query = query.where(Company.name.ilike(f"%{company_data}%"))
+            where_clauses.append(Company.name.ilike(bindparam("company_data")))
+        
+        if where_clauses:
+            stmt = stmt.where(and_(*where_clauses))
+        
+        return stmt
 
-        results = self.session_manager.session.exec(query).all()
+    def _execute_query(self, stmt, company_data):
+        """Ejecuta la consulta con o sin parámetros."""
+        if not company_data:
+            return self.session_manager.session.exec(stmt).all()
+        
+        params = {"company_data": f"%{company_data.strip()}%"}
+        return self.session_manager.session.exec(stmt, params).all()
 
+    def _format_company_results(self, results):
+        """Formatea los resultados de la consulta en la estructura deseada."""
         formatted_companies = {}
+        
         for company, regimen, series in results:
-            if company.company_id not in formatted_companies:
-                formatted_company = {
-                    "company_id": str(company.company_id),
-                    "name": company.name,
-                    "short_name": company.short_name,
-                    "long_name": company.long_name,
-                    "object_status_id": str(company.object_status_id),
-                    "society": company.society,
-                    "zip_code": company.zip_code,
-                    "issuing_company_id": company.issuing_company_id,
-                    "ri": company.ri,
-                    "regimen_fiscal_id": str(company.regimen_fiscal_id),
-                    "regimenfiscal_sat": regimen.regimenfiscal_sat if regimen else None,
-                    "regimenfiscal_short_name": regimen.short_name if regimen else None,
-                    "regimenfiscal_name": regimen.name if regimen else None,
-                    "regimenfiscal_long_name": regimen.long_name if regimen else None,
-                    "regimen_object_status_id": str(regimen.object_status_id) if regimen else None,
-                    "series": []
-                }
-                formatted_companies[company.company_id] = formatted_company
-
-            if series:
-                formatted_company["series"].append({
-                    "cat_serie_id": str(series.cat_serie_id),
-                    "name": series.name,
-                    "short_name": series.short_name,
-                    "long_name": series.long_name,
-                    "is_electronic": series.is_electronic,
-                    "status": str(series.object_status_id)
-                })
+            comp_id = str(company.company_id)
             
-            formatted_companies[company.company_id] = formatted_company
-
+            # Crear entrada de compañía si no existe
+            if comp_id not in formatted_companies:
+                formatted_companies[comp_id] = self._create_company_entry(company, regimen)
+            
+            # Agregar serie si existe
+            if series:
+                series_data = self._create_series_entry(series)
+                formatted_companies[comp_id]["series"].append(series_data)
+        
         return list(formatted_companies.values())
+
+    def _create_company_entry(self, company, regimen):
+        """Crea la entrada de una compañía."""
+        return {
+            "company_id": str(company.company_id),
+            "name": company.name,
+            "short_name": company.short_name,
+            "long_name": company.long_name,
+            "object_status_id": str(company.object_status_id),
+            "society": company.society,
+            "zip_code": company.zip_code,
+            "issuing_company_id": company.issuing_company_id,
+            "ri": company.ri,
+            "regimen_fiscal_id": str(company.regimen_fiscal_id),
+            "regimenfiscal_sat": self._safe_get_attribute(regimen, "regimenfiscal_sat"),
+            "regimenfiscal_short_name": self._safe_get_attribute(regimen, "short_name"),
+            "regimenfiscal_name": self._safe_get_attribute(regimen, "name"),
+            "regimenfiscal_long_name": self._safe_get_attribute(regimen, "long_name"),
+            "regimen_object_status_id": (
+                str(self._safe_get_attribute(regimen, "object_status_id")) if regimen else None
+            ),
+            "series": [],
+        }
+
+    def _create_series_entry(self, series):
+        """Crea la entrada de una serie."""
+        return {
+            "cat_serie_id": str(series.cat_serie_id),
+            "name": series.name,
+            "short_name": series.short_name,
+            "long_name": series.long_name,
+            "is_electronic": bool(series.is_electronic),
+            "status": str(series.object_status_id),
+        }
+
+    def _safe_get_attribute(self, obj, attr):
+        """Obtiene un atributo de forma segura (equivalente a la función rget original)."""
+        return getattr(obj, attr) if obj is not None else None
 
     def company_product_subsidiary(
         self, company_id: Optional[str] = None, subsidiary_id: Optional[str] = None
@@ -291,7 +365,6 @@ class CompanyRepository(BaseRepository):
     
     def get_company_issuing_company_id(self, company_id):
         query = select(Company.issuing_company_id).where(Company.company_id == company_id)
-
         return self.session_manager.session.exec(query).one()
 
     def company_add(self, company: Company):
@@ -459,7 +532,6 @@ class CompanyRepository(BaseRepository):
             logger.info("No se encontro compania.")
             return results
 
-
         formatted_companies = {
             "company_id": results[0],
             "company_name": str(results[1]),
@@ -473,7 +545,7 @@ class CompanyRepository(BaseRepository):
             "cat_serie_id": str(results[9]),
             "zip_code": str(results[10]),
             "regimen_fiscal": str(results[11]),
-            "sender_address_id": str(results[12])
+            "sender_address_id": str(results[12]) if results[12] else ""
         }
 
         return formatted_companies
@@ -484,7 +556,6 @@ class CompanyRepository(BaseRepository):
         return result
 
     def find_by_rfc(self, rfc):   
-
         if isinstance(self.session_manager, SessionManager):
             session_manager = self.session_manager.session
         else:
@@ -500,5 +571,4 @@ class CompanyRepository(BaseRepository):
                 )
         
         results = session_manager.exec(query).one_or_none()
-
         return results

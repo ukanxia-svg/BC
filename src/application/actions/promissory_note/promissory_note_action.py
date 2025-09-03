@@ -1,4 +1,5 @@
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
+import decimal
 import logging
 from copy import deepcopy
 from result import Err, Ok
@@ -284,38 +285,39 @@ def selected_promisory_note_delete(data, context, session_manager):
         
         # Crea una lista con los IDs de invoice_id
         invoice_ids = [
-            item["invoice_id"]
-            for item in invoice_promissory_notes
+            item.get("invoice_id")
+            for item in (invoice_promissory_notes or [])
             if item.get("invoice_id")
         ]
 
-        # Obtiene la configuración de notificaciones estructuradas según el evento y la sesión actual
-        notifications = get_struct_config_notification(context["event"], session_manager.session)
+        for id_invoice in invoice_ids:
+            if invoice_ids: 
+                # Obtiene la configuración de notificaciones estructuradas según el evento y la sesión actual
+                notifications = get_struct_config_notification(context["event"], session_manager.session)
 
-        # Verifica si hay notificaciones configuradas o invoice_promissory_notes_ids
-        if len(notifications) > 0 and len(invoice_promissory_notes_ids) > 0:
-            logger.info(notifications)
-            
-            # Evita notificaciones duplicadas por name
-            seen_notification_names = set()
-            for item_notification in notifications:
-                name = item_notification.get("name")
-                if name == NOTIFICATION_PROMISSORY_DELETE and name not in seen_notification_names:
-                    seen_notification_names.add(name)
+                # Verifica si hay notificaciones configuradas o invoice_promissory_notes_ids
+                if len(notifications) > 0 and len(invoice_promissory_notes_ids) > 0:
+                    logger.info(notifications)
                     
-                    logger.info(f"----- Inicia Notificación -----: {invoice_promissory_notes_ids}") 
-                    # Ejecuta el proceso de notificación para pagarés
-                    invoice_promissory_notification = invoice_promissory_note_notification(
-                        invoice_promissory_notes_ids,  # Lista de pagarés asociados
-                        item_notification,             # Configuración específica de la notificación
-                        session_manager.session,       # Sesión de base de datos
-                        context["event"],              # Evento actual que disparó la lógica
-                        invoice_ids                    # Lista de invoice_ids asociados
-                    )
-                    
-                    logger.info(f" ----- fin de Notificación -----{len(invoice_promissory_notification)} para el evento: {context['event']}") 
-                    
-                    domain_events.extend(invoice_promissory_notification)
+                    # Evita notificaciones duplicadas por name
+                    seen_notification_names = set()
+                    for item_notification in notifications:
+                        name = item_notification.get("name")
+                        if name == NOTIFICATION_PROMISSORY_DELETE and name not in seen_notification_names:
+                            seen_notification_names.add(name)
+                            
+                            logger.info(f"----- Inicia Notificación -----: {invoice_promissory_notes_ids}") 
+                            # Ejecuta el proceso de notificación para pagarés
+                            invoice_promissory_notification = invoice_promissory_note_notification(
+                                invoice_promissory_notes_ids,  # Lista de pagarés asociados
+                                item_notification,             # Configuración específica de la notificación
+                                session_manager.session,       # Sesión de base de datos
+                                context["event"],              # Evento actual que disparó la lógica
+                                id_invoice                    # Lista de invoice_ids asociados
+                            )
+                            
+                            logger.info(f" ----- fin de Notificación -----{len(invoice_promissory_notification)} para el evento: {context['event']}") 
+                            domain_events.extend(invoice_promissory_notification)
 
         for invoice in invoice_promissory_notes:
             invoice_id = invoice["invoice_id"]
@@ -749,9 +751,11 @@ def invoice_promissory_note_notification(data, structure, session, event, invoic
     try:
         # Se eliminan duplicados de los IDs de pagarés y se convierte a lista
         invoice_promissory_notes_ids = list(set(data))
+
         # Se itera sobre cada ID único de pagaré
         for id in invoice_promissory_notes_ids:
             new_structure = deepcopy(structure)  # Se hace una copia del diccionario original para no modificarlo directamente
+
             # Se obtiene la información relacionada al pagaré para armar la notificación
             data_promissory_notification = InvoicePromissoryNoteRepository(session).get_invoice_promissory_note_notification(id, invoice_ids)
 
@@ -760,6 +764,13 @@ def invoice_promissory_note_notification(data, structure, session, event, invoic
                 # Determina el título de la notificación según el tipo
                 title = "Desaplicación de pagaré" if structure.get("name") == NOTIFICATION_PROMISSORY_DELETE else "Resumen de Aplicación de pagaré"
 
+                total_pagado = Decimal(data_promissory_notification.get("total_pagado", 0))
+                related_amount = Decimal(data_promissory_notification.get("related_amount", 0))
+
+                # 👇 aplica la lógica: resta en DELETE, suma en el resto
+                total_pagado = (total_pagado - related_amount) if structure.get("name") == NOTIFICATION_PROMISSORY_DELETE else total_pagado
+                total_pagado = total_pagado.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+                
                 # Construye el contenido HTML del correo con los datos del pagaré
                 html_mail = build_promissory_note_html(
                     title=title,
@@ -771,9 +782,10 @@ def invoice_promissory_note_notification(data, structure, session, event, invoic
                     expiration_date=data_promissory_notification.get("expiration_date", "---"),
                     total_amount=data_promissory_notification.get("total_amount", "---"),
                     formatted_folio=data_promissory_notification.get("formatted_folio", "---"),
-                    related_amount=data_promissory_notification.get("related_amount", "---"),
+                    related_amount=f"{(data_promissory_notification.get('related_amount', 0)):,}",
                     invoice_pro=data_promissory_notification.get("invoice_promissory_note_date", "---"),
                     user=data_promissory_notification.get("user", "---"),
+                    total_pagado=f"{total_pagado:,}",
                 )
              
             # Prepara la estructura para enviar la notificación
@@ -788,7 +800,6 @@ def invoice_promissory_note_notification(data, structure, session, event, invoic
                 'event': 'notifications.notification.send.in',
                 'data': new_structure
             })
-            
         
         return data_send
 

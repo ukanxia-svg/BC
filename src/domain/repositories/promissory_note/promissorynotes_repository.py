@@ -5,7 +5,7 @@ import traceback
 from uuid import UUID
 from result import Err
 from sqlalchemy import func, update
-from sqlmodel import and_, or_, select
+from sqlmodel import and_, desc, or_, select
 from datetime import datetime
 
 from domain.entities.catalogs.cat_invoicing_types import CatInvoicingTypes
@@ -798,7 +798,7 @@ class InvoicePromissoryNoteRepository:
     def get_invoice_promissory_note(self, invoice_id):
         query = select(InvoicePromissoryNote).where(
             InvoicePromissoryNote.invoice_id == invoice_id
-        )
+        ).order_by(desc(InvoicePromissoryNote.created_at))
 
         invoice_promissory_note = self.session_manager.exec(query).all()
 
@@ -954,34 +954,30 @@ class InvoicePromissoryNoteRepository:
 
     def get_balance_promissory_note(self, promissory_note_id):
 
-        amount_related_promissory_note = (
+        query_amount_related_promissory_note = (
             select(
-                InvoicePromissoryNote.promissory_note_id,
                 func.coalesce(func.sum(InvoicePromissoryNote.related_amount), 0).label(
                     "related_amount"
                 ),
             )
-            .group_by(InvoicePromissoryNote.promissory_note_id)
-            .subquery()
+            .where(InvoicePromissoryNote.promissory_note_id == promissory_note_id)
         )
+
+        amount_related_promissory_note = self.session_manager.exec(query_amount_related_promissory_note).one_or_none()
+
 
         query = (
             select(
                 ePromissoryNote,
                 (
                     ePromissoryNote.amount
-                    - amount_related_promissory_note.c.related_amount
+                    - amount_related_promissory_note
                 ).label("balance"),
-            ).join(
-                amount_related_promissory_note,
-                ePromissoryNote.promissory_note_id
-                == amount_related_promissory_note.c.promissory_note_id,
-                isouter=True,
             )
         ).where(ePromissoryNote.promissory_note_id == promissory_note_id)
 
         result = self.session_manager.exec(query).first()
-
+        
         return result
 
     def get_promissory_note_id(self, promissory_note_id):
@@ -1104,11 +1100,22 @@ class InvoicePromissoryNoteRepository:
         exist_promissory_note_invoice = self.session_manager.exec(query).first()        
         return exist_promissory_note_invoice
 
-    def get_invoice_promissory_note_notification(self, invoice_promissory_note_id, invoice_ids = None):
-        where_clause = (
-            ePromissoryNote.promissory_note_id == invoice_promissory_note_id
-            if invoice_ids
-            else InvoicePromissoryNote.invoice_promissory_note_id == invoice_promissory_note_id
+    def get_invoice_promissory_note_notification(self, invoice_promissory_note_id, invoiceid = None):
+        if invoiceid:
+            where_clause = and_(
+                ePromissoryNote.promissory_note_id == invoice_promissory_note_id,
+                InvoicePromissoryNote.invoice_id == invoiceid 
+            )
+        else:
+            where_clause = InvoicePromissoryNote.invoice_promissory_note_id == invoice_promissory_note_id
+        
+        amount_related_promissory_note = (
+            select(
+                InvoicePromissoryNote.promissory_note_id,
+                func.sum(InvoicePromissoryNote.related_amount).label("total_pagado"),
+            )
+            .group_by(InvoicePromissoryNote.promissory_note_id)
+            .subquery()
         )
         
         query =  (
@@ -1120,6 +1127,7 @@ class InvoicePromissoryNoteRepository:
                 PromissoryNoteType.name.label('promissory_note_type'),
                 ePromissoryNote.expiration_date,
                 ePromissoryNote.amount,
+                amount_related_promissory_note.c.total_pagado, 
                 InvoiceFixData.formatted_folio.label('formatted_folio'),
                 InvoicePromissoryNote.related_amount,
                 InvoicePromissoryNote.invoice_promissory_note_date,
@@ -1131,6 +1139,11 @@ class InvoicePromissoryNoteRepository:
             .join(PromissoryNoteType, PromissoryNoteType.promissory_note_type_id == ePromissoryNote.promissory_note_type_id)
             .join(Customers, Customers.customer_id == InvoiceFixData.customer_id)
             .join(CustomerNames, CustomerNames.customer_name_id == InvoiceFixData.customer_name_id, isouter=True)
+            .join(
+                amount_related_promissory_note,
+                amount_related_promissory_note.c.promissory_note_id == InvoicePromissoryNote.promissory_note_id,
+                isouter=True,
+            )
             .where(where_clause)
         )
 
@@ -1145,12 +1158,13 @@ class InvoicePromissoryNoteRepository:
                 'reference':promissory_note_config.reference,
                 'short_name':promissory_note_config.short_name,
                 'customer_name':promissory_note_config.customer_name,
-                'related_amount':(f"{related_amount:,}"),
+                'related_amount':related_amount,
                 'expiration_date':promissory_note_config.expiration_date.strftime('%d/%m/%Y'),
                 'formatted_folio':promissory_note_config.formatted_folio,
                 'promissory_note_type':promissory_note_config.promissory_note_type,
                 'invoice_promissory_note_date':promissory_note_config.invoice_promissory_note_date.strftime('%d/%m/%Y'),
-                'user': promissory_note_config.user
+                'user': promissory_note_config.user,
+                'total_pagado': promissory_note_config.total_pagado
             }
 
         return promissory_note_config
@@ -1196,7 +1210,8 @@ def build_promissory_note_html(
         formatted_folio: str,
         related_amount: str,
         invoice_pro: str,
-        user: str 
+        user: str,
+        total_pagado: str
     ) -> str:
         return f"""
         <!DOCTYPE html>
@@ -1279,7 +1294,7 @@ def build_promissory_note_html(
                                 <tr><td class="label">Tipo Pagaré:</td><td class="value">{promissory_note_type}</td></tr>
                                 <tr><td class="label">Vencimiento:</td><td class="value">{expiration_date}</td></tr>
                                 <tr><td class="label">Monto Docto:</td><td class="value">{total_amount}</td></tr>
-                                <tr><td class="label"># Factura:</td><td class="value">{formatted_folio}</td></tr>
+                                <tr><td class="label">Total Pagado:</td><td class="value">{total_pagado}</td></tr>
                             </tbody>
                         </table>
                     </div>
@@ -1289,6 +1304,7 @@ def build_promissory_note_html(
                     <div class="table-container">
                         <table>
                             <tbody>
+                                <tr><td class="label"># Factura:</td><td class="value">{formatted_folio}</td></tr>
                                 <tr><td class="label">Monto Relacionado:</td><td class="value">{related_amount}</td></tr>
                                 <tr><td class="label">Fecha Aplicación:</td><td class="value">{invoice_pro}</td></tr>
                                 <tr><td class="label">Usuario:</td><td class="value">{user}</td></tr>

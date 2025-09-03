@@ -34,8 +34,8 @@ class InvoiceAggregate:
     other_incomes: List[OtherIncomeInvoice] = field(default_factory=list)
     general_public: Optional[GeneralPublic] = None
     xml: Optional[XmlEntity] = None
-    flat_flees: FlatFeeInvoicesEntity = None
-    data: dict = None
+    flat_flees: Optional[FlatFeeInvoicesEntity] = None
+    data: Optional[dict] = None
     
     def calculate_invoice_total(self):
         total = sum(Decimal(d.total or "0.00") for d in self.details)

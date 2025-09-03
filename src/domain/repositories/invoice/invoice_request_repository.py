@@ -4,6 +4,7 @@ from uuid_extensions import uuid7
 from sqlmodel import update
 import pendulum
 import re
+from result import Err
 from domain.utils.constants import TZ, FormatDate
 from domain.entities.invoice.invoice_request import InvoiceRequestCustomer, InvoiceRequest, InvoiceRequestDetail, InvoiceRequestRelation
 from domain.entities.catalogs.cat_countries import CatCountries
@@ -17,11 +18,7 @@ from domain.entities.catalogs.cat_payment_invoice import CatPaymentInvoice
 from domain.entities.catalogs.cat_invoice_subcategories import CatInvoiceSubTypes
 from domain.entities.catalogs.cat_invoice_operation_class import CatInvoiceOperationClass
 from domain.entities.catalogs.cat_tax_identification import CatTaxIdentification
-from domain.entities.customers.customers import Customers
-from domain.entities.customers.customer_names import CustomerNames
-from infrastructure.session_manager import SessionManager
 import logging
-import time
 
 logger = logging.getLogger(__name__)
 
@@ -35,6 +32,12 @@ class InvoiceRequestRepository:
         ).first()
         return customer_query
     
+    def verify_request_id(self, request_id):
+        request_query = self.session.exec(
+            select(InvoiceRequest).where(InvoiceRequest.request_id  == request_id)
+        ).first()
+        return request_query
+    
     def verify_invoice_id(self, cfdi_id):
         invoice_query = self.session.exec(
             select(InvoiceRequest).where(InvoiceRequest.invoice_id == cfdi_id)
@@ -44,38 +47,6 @@ class InvoiceRequestRepository:
             return request_id
         return None
 
-    def wait_for_short_name(self, customer_record, max_attempts=5, delay=1):
-        """
-        Espera a que el short_name sea actualizado por otro worker en la tabla CustomerNames
-        Usa una nueva conexión para evitar problemas de transacciones/snapshots
-        """
-        # Obtener el customer_id desde el registro de InvoiceRequestCustomer
-        customer_id = customer_record.customer_id
-        if not customer_id:
-            logger.warning(f"[FLUJO-SHORT_NAME] No se pudo obtener customer_id del registro")
-            return None
-            
-        attempt = 0
-        while attempt < max_attempts:
-            # Usar una nueva sesión/conexión para ver los cambios más recientes
-            with SessionManager() as fresh_session_manager:
-                customer_name_from_db = fresh_session_manager.session.exec(
-                    select(CustomerNames).where(CustomerNames.customer_id == customer_id)
-                ).first()
-                
-                if customer_name_from_db and customer_name_from_db.short_name and customer_name_from_db.short_name.strip():
-                    logger.info(f"[FLUJO-SHORT_NAME] short_name encontrado después de {attempt + 1} intentos con nueva conexión: '{customer_name_from_db.short_name}'")
-                    return customer_name_from_db.short_name
-            
-            attempt += 1
-            if attempt < max_attempts:
-                logger.info(f"[FLUJO-SHORT_NAME] Intento {attempt}/{max_attempts}: short_name aún vacío en tabla CustomerNames (nueva conexión), esperando {delay}s...")
-                time.sleep(delay)
-                delay *= 1.5  # Backoff exponencial
-        
-        logger.warning(f"[FLUJO-SHORT_NAME] Timeout: short_name no fue actualizado en tabla CustomerNames después de {max_attempts} intentos para customer_id {customer_id}")
-        return None
-
     def update_invoice_request_with_customer(self, invoice_request_id, customer: dict):
         now = pendulum.now(TZ)
         customer_record = self.session.exec(
@@ -83,45 +54,19 @@ class InvoiceRequestRepository:
         ).first()
 
         if not customer_record:
-            raise ValueError(f" No se encontró un registro en InvoiceRequestCustomer con invoice_request_id={invoice_request_id}")
+            return ValueError(f" No se encontró un registro en InvoiceRequestCustomer con invoice_request_id={invoice_request_id}")
 
         def get_field(key, default=""):
             val = customer.get(key, default)
             return val if val not in [None, ""] else default
         
-        # Validación especial para short_name: solo actualizar si viene con valor válido
-        # o si ya existe en el registro (preservar existente)
-        short_name_from_customer = get_field("short_name")
-        logger.info(f"[FLUJO-SHORT_NAME] short_name del customer: '{short_name_from_customer}', short_name existente: '{customer_record.short_name}'")
-        
-        if short_name_from_customer:
-            # Si viene short_name del customer, usarlo
-            short_name_value = short_name_from_customer
-            logger.info(f"[FLUJO-SHORT_NAME] Usando short_name del customer: '{short_name_value}'")
-        elif customer_record.short_name and customer_record.short_name.strip():
-            # Si ya existe en el registro, mantener el existente
-            short_name_value = customer_record.short_name
-            logger.info(f"[FLUJO-SHORT_NAME] Preservando short_name existente: '{short_name_value}'")
-        else:
-            # Si no hay short_name, intentar esperar a que otro worker lo actualice
-            logger.info(f"[FLUJO-SHORT_NAME] short_name vacío, esperando a que otro worker lo actualice...")
-            waited_short_name = self.wait_for_short_name(customer_record)
-            
-            if waited_short_name:
-                short_name_value = waited_short_name
-                logger.info(f"[FLUJO-SHORT_NAME] short_name obtenido después de esperar: '{short_name_value}'")
-            else:
-                # Si después de esperar sigue sin short_name, mantener vacío
-                short_name_value = ""
-                logger.info(f"[FLUJO-SHORT_NAME] No se pudo obtener short_name, manteniendo vacío")
-
         self.session.exec(
             update(InvoiceRequestCustomer)
             .where(InvoiceRequestCustomer.invoice_request_id == invoice_request_id)
             .values(
                 usocfdi_sat=get_field("usocfdi_sat"),
                 regimen_fiscal_value=get_field("regimen_fiscal"),
-                short_name=short_name_value,
+                short_name=get_field("short_name"),
                 cie_sap=get_field("cie_sap", ""),
                 street=get_field("street", ""),
                 borough=get_field("neighborhood"),
@@ -150,6 +95,7 @@ class InvoiceRequestRepository:
                 updated_at=now
             )
         )
+        self.session.flush()
 
     #Funcion que se encarga de extraer los datos de la BD 
     def get_full_invoice_request_data(self, invoice_request_id: str):
@@ -189,9 +135,9 @@ class InvoiceRequestRepository:
             request_id=context.get("request_id"),
             subsidiary=request.get("subsidiary"),
             date_request=request.get("date_request"),
-            process_type=request.get("process_type", "00"),
+            process_type=request.get("process_type", "01"),
             iva_tax_number=invoice.get("iva_tax_number", "0.16"),
-            cost_center=invoice.get("cost_center"),
+            cost_center = (invoice.get("cost_center") or "").strip(),
             currency=invoice.get("currency"),
             formapago=invoice.get("formapago"),
             ri=invoice.get("ri"),
@@ -295,7 +241,6 @@ class InvoiceRequestRepository:
             created_at=now,
             updated_at=now,
         ))
-
         return invoice_request_id
 
     def get_address_from_zip(
@@ -386,14 +331,14 @@ class InvoiceRequestRepository:
             )
         ).first()
         if not payment_inv:
-            raise ValueError(f"No se encontró {payment_invoice} relacionado en el catalogo")
+            return Err(f"No se encontró {payment_invoice} relacionado en el catalogo")
         invoice_type_obj = self.session.exec(
             select(CatInvoicingTypes).where(
                 CatInvoicingTypes.short_name == invoice_type,
             )
         ).first()
         if not invoice_type_obj:
-            raise ValueError(f"No se encontró {invoice_type} relacionado en el catalogo")
+            return Err(f"No se encontró {invoice_type} relacionado en el catalogo")
         invoice_subcat_obj = self.session.exec(
             select(CatInvoiceSubTypes).where(
                 and_(
@@ -403,7 +348,7 @@ class InvoiceRequestRepository:
             )
         ).first()
         if not invoice_subcat_obj:
-            raise ValueError(f"No se encontró {invoice_subcat} relacionado con {invoice_type}")
+            return Err(f"No se encontró {invoice_subcat} relacionado con {invoice_type}")
         if operation_class:
             operation_class_obj = self.session.exec(
                 select(CatInvoiceOperationClass).where(
@@ -414,13 +359,14 @@ class InvoiceRequestRepository:
                 )
             ).first()
             if not operation_class_obj:
-                raise ValueError(f"No se encontró {operation_class} relacionado con {invoice_subcat}")
+                return Err(f"No se encontró {operation_class} relacionado con {invoice_subcat}")
 
         return {
             "cat_payment_invoice_id": payment_inv.cat_payment_invoice_id,
             "cat_invoice_type_id": invoice_type_obj.cat_invoice_type_id,
             "cat_invoice_subcategory_id": invoice_subcat_obj.cat_invoice_subcategory_id,
-            "cat_invoice_operation_class_id": operation_class_obj.cat_invoice_operation_class_id if operation_class else None
+            "cat_invoice_operation_class_id": operation_class_obj.cat_invoice_operation_class_id if operation_class else None,
+            "is_correct": True
         }
     
     def get_tax_identification(self, rfc: str):
