@@ -109,35 +109,6 @@ class  ClassificationRepository(BaseRepository):
         CustomerState = aliased(CatStatus)
         InvoiceState = aliased(CatStatus)
 
-        credit_notes_cte = (
-            select(
-                CreditNoteInvoice.invoice_id,
-                func.coalesce(func.sum(CreditNoteInvoice.subtotal_related), 0).label("credit_note_related")
-            )
-            .group_by(CreditNoteInvoice.invoice_id)
-            .cte("credit_notes_cte")
-        )
-
-        payments_cte = (
-            select(
-                PaymentInvoice.invoice_id,
-                func.round(
-                    func.sum(
-                        case(
-                            (cat_conversion_type.operation == '*', 
-                                (PaymentInvoice.amount_related + PaymentInvoice.financial_expense) * PaymentInvoice.exchange_rate),
-                            (cat_conversion_type.operation == '/',
-                                (PaymentInvoice.amount_related + PaymentInvoice.financial_expense) / PaymentInvoice.exchange_rate),
-                            else_=(PaymentInvoice.amount_related + PaymentInvoice.financial_expense)
-                        )
-                    ), 2
-                ).label("adjusted_payment")
-            )
-            .join(cat_conversion_type, cat_conversion_type.cat_conversion_type_id == PaymentInvoice.cat_conversion_type_id, isouter=True)
-            .group_by(PaymentInvoice.invoice_id)
-            .cte("payments_cte")
-        )
-
         query = (
             select(
                 Subsidiaries.name.label("subsidiary"),
@@ -157,9 +128,7 @@ class  ClassificationRepository(BaseRepository):
                 CustomerNames.name,
                 ReceivableClasses.receivable_class_id,
                 ReceivableClasses.name.label("receivable_class"),
-                func.round(
-                    Invoices.subtotal - (func.coalesce(payments_cte.c.adjusted_payment, 0) + func.coalesce(credit_notes_cte.c.credit_note_related, 0)), 2
-                ).label("balance")
+                Invoices.balance
             )
             .select_from(SharedCustomers)
             .join(
@@ -203,8 +172,6 @@ class  ClassificationRepository(BaseRepository):
                 CustomerNames.customer_name_id == InvoiceFixData.customer_name_id,
                 isouter=True
             )
-            .outerjoin(payments_cte, payments_cte.c.invoice_id == Invoices.invoice_id)
-            .outerjoin(credit_notes_cte, credit_notes_cte.c.invoice_id == Invoices.invoice_id)
             .distinct() 
         )
 
@@ -220,19 +187,13 @@ class  ClassificationRepository(BaseRepository):
                 initial = filters.amount_init if filters.amount_init else 0
                 query = query.where(
                     func.round(
-                        Invoices.subtotal - (
-                            func.coalesce(payments_cte.c.adjusted_payment, 0) + 
-                            func.coalesce(credit_notes_cte.c.credit_note_related, 0)
-                        ), 2
+                        Invoices.balance, 2
                     ).between(initial, filters.amount_end)
                 )
             else:
                 query = query.where(
                     func.round(
-                        Invoices.subtotal - (
-                            func.coalesce(payments_cte.c.adjusted_payment, 0) + 
-                            func.coalesce(credit_notes_cte.c.credit_note_related, 0)
-                        ), 2
+                        Invoices.balance, 2
                     ) > 0
                 )
         if filters.subsidiary_id:
@@ -330,13 +291,13 @@ class  ClassificationRepository(BaseRepository):
             "all_records": pagination.total_records,
         }
     
-    def update_invoice_field(self, updateData: GeneralDocument, field: str = "object_status_id"): 
+    def update_invoice_field(self, updateData: GeneralDocument, field: str = "object_status_id", email=""): 
         now = pendulum.now("America/Mexico_City")
 
         query = (
             update(Invoices)
             .where(Invoices.invoice_id.in_(updateData.document_ids))
-            .values({field: updateData.object_status_id, "updated_at": now})
+            .values({field: updateData.object_status_id, "updated_at": now, "updated_by": email})
         )
 
         result = self.session_manager.session.execute(query)

@@ -4,10 +4,13 @@ import logging
 from result import Err, Ok
 from sqlalchemy.exc import IntegrityError
 from uuid_extensions import uuid7
-
+import pendulum
+from domain.utils.constants import TZ
+from decimal import Decimal, ROUND_DOWN
 from application.actions.credit.credit_notes import create_credit_note
 from application.actions.custom_action import register_action
 from domain.entities.catalogs.cat_documents_type import GeneralDocument
+from domain.entities.catalogs.cat_taxes import CatTaxes
 from domain.entities.companies.subsidiary import Subsidiaries
 from domain.entities.filter import FilterBilling
 from domain.entities.invoice.invoice_details import InvoiceDetails
@@ -83,7 +86,7 @@ def invoices_update_status(data, context):
                     updateData = GeneralDocument(**data)
 
                     count = repository.update_invoice_field(
-                        updateData, field="receivable_class_id"
+                        updateData, field="receivable_class_id", email=context.get("email")
                     )
                     result["count"] = count
                     return Ok(result)
@@ -102,16 +105,22 @@ def invoices_update_status(data, context):
         return Err(ErrorCode.ERROR_INTEGRITY.value)
 
 
-def build_by_invoice(context, invoice_id, comment, session_manager):
-    balance, total = InvoiceBalanceRepository(
-        session_manager.session
-    ).calc_invoice_balance(invoice_id)
+def build_by_invoice(invoice_id, data, session_manager):
+    comment = data.get("comment", "")
+    receivable = data.get("receivable_class_id", "")
+    # balance, total = InvoiceBalanceRepository(
+    #     session_manager.session
+    # ).calc_invoice_balance(invoice_id)
 
     credit_note = init_json_credit_note()
-    credit_note = get_invoice_data(context, invoice_id, credit_note, comment, balance, session_manager)
+    credit_note = get_invoice_data(invoice_id, credit_note, comment, session_manager, receivable)
     credit_note = get_customer_data(credit_note, session_manager)
     credit_note = get_usocfdi(credit_note, invoice_id, session_manager)
-    credit_note = get_invoice_details(context, credit_note, invoice_id, balance, session_manager)
+    credit_note = get_invoice_details(credit_note, invoice_id, session_manager)
+    credit_note["error"] = (
+        f"{credit_note.get('error', '')}{validateCreditData(credit_note)}"
+    )
+    credit_note["receivable_class_id"] = receivable
     return credit_note
 
 
@@ -122,10 +131,10 @@ def build_by_payment(context, document_id, comment, session_manager):
     
     balance = (total or 0) - (amount_related or 0)
     credit_note = init_json_credit_note()
-    credit_note = get_invoice_data(context, document_id, credit_note, comment, balance, session_manager)
+    credit_note = get_invoice_data(document_id, credit_note, comment, balance, session_manager)
     credit_note = get_customer_data(credit_note, session_manager)
     # credit_note = get_usocfdi(credit_note, document_id)
-    credit_note = get_invoice_details(context, credit_note, document_id, balance, session_manager)
+    credit_note = get_invoice_details(credit_note, document_id, balance, session_manager)
     return credit_note
 
 
@@ -138,14 +147,12 @@ def create_cancellation_document(
     for document_id in data.get("document_ids", []):
         if typeDocument == DocumentTypes.FACTURA.value:
             credit_note = build_by_invoice(
-                context,
                 document_id,
-                data.get("comment", ""),
+                data,
                 session_manager
             )
         elif typeDocument == DocumentTypes.PAGO.value:
             credit_note = build_by_payment(
-                context,
                 document_id,
                 data.get("comment", ""),
                 session_manager
@@ -218,6 +225,8 @@ def init_json_credit_note():
     )
     new_json["object_status_id"] = NotasDeCredito.RELACIONADA.value
     new_json["subject_id"] = Subjects.CANCELACION_DE_DOCUMENTOS.value
+    new_json["date_maturity"] = pendulum.now(TZ)
+    new_json["is_electronic"] = False
     new_json["cat_tiporelacion_sat_id"] = (
         CatTipoRelacionSat.NC_DE_DOC_RELACIONADOS_01.value
     )
@@ -225,41 +234,45 @@ def init_json_credit_note():
     return new_json
 
 
-def get_invoice_data(context, invoice_id, credit_note, comment, balance=0, session_manager=None):
+def get_invoice_data(invoice_id, credit_note, comment, session_manager=None, receivable=""):
     try:
         repository = BaseRepository(model=None, session=session_manager.session)
         invoice_data = repository.get_data_by_id(Invoices, invoice_id)
         if invoice_data:
+            balance = invoice_data.balance or 0
+            iva_cat_tax_id = getattr(invoice_data, "iva_cat_taxes_id", None)
+            iva_number = 0.0
+            if iva_cat_tax_id:
+                tax_data = repository.get_data_by_id(CatTaxes, iva_cat_tax_id)
+                iva_number = Decimal(str(getattr(tax_data, "tax_number", 0.0))).quantize(
+                    Decimal("0.00"), rounding=ROUND_DOWN
+                )
+            iva_amount = balance * iva_number
             credit_note["customer_id"] = invoice_data.customer_id or ""
-            credit_note["folio"] = invoice_data.folio or ""
+            credit_note["folio"] = int(invoice_data.folio) if invoice_data.folio not in (None, "") else ""
             credit_note["comments"] = (
-                f"{comment if comment else 'FACTURA ENVIADA A RESERVA'} CON FOLIO: {credit_note.get('folio')}"
+                f"{comment if comment else 'CANCELACION DE LA FACTURA'} {credit_note.get('folio')}"
             )
             credit_note["company_id"] = invoice_data.company_id or ""
             credit_note["subsidiary_id"] = invoice_data.subsidiary_id or ""
-            credit_note["cost_center"] = invoice_data.cost_center or ""
-            credit_note["subtotal"] = balance
-            credit_note["amount_retained"] = invoice_data.amount_retained or 0
-            credit_note["type_retained"] = invoice_data.type_retained or ""
-            credit_note["iva_amount"] = 0
-            credit_note["ieps_amount"] = invoice_data.ieps_amount or 0
-            credit_note["iva_amount_withheld"] = (
-                invoice_data.iva_amount_withheld or 0
-            )
-            credit_note["iva_cat_taxes_id"] = Taxes.SIN_IVA.value
+            credit_note["cost_center"] = ""
+            credit_note["subtotal"] = balance - iva_amount
+            credit_note["amount_retained"] = 0
+            credit_note["type_retained"] = ""
+            credit_note["iva_amount"] = iva_amount
+            credit_note["ieps_amount"] = 0
+            credit_note["iva_amount_withheld"] = 0
+            credit_note["iva_cat_taxes_id"] = iva_cat_tax_id
             credit_note["total"] = balance
-            credit_note["exchange_rate"] = invoice_data.exchange_rate or ""
+            credit_note["exchange_rate"] = "1"
             credit_note["moneda_sat_id"] = invoice_data.cat_moneda_sat_id or ""
             credit_note["cat_document_type_id"] = DocumentTypes.DOC_CANCEL.value
             credit_note["cat_serie_id"] = invoice_data.cat_serie_id or ""
-            credit_note["cat_formapago_sat_id"] = (
-                invoice_data.cat_formapago_sat_id or None
-            )
+            credit_note["cat_formapago_sat_id"] = None
             credit_note["cat_metodopago_sat_id"] = (
                 invoice_data.cat_metodopago_sat_id or None
             )
-
-            credit_note = set_credit_note_invoices(credit_note, invoice_id)
+            credit_note = set_credit_note_invoices(credit_note, invoice_id, receivable)
         else:
             credit_note["error"] = (
                 f"{credit_note['error']}No hay datos de factura, "
@@ -338,9 +351,6 @@ def get_customer_data(credit_note, session_manager):
             credit_note["credit_note_fixed_data"] = popEmpty(
                 credit_note.get("credit_note_fixed_data", {})
             )
-            credit_note["error"] = (
-                f"{credit_note.get('error', '')}{validateFixedData(credit_note.get('credit_note_fixed_data', {}))}"
-            )
         else:
             credit_note["error"] = (
                 f"{credit_note['error']}No hay datos de cliente, "
@@ -379,14 +389,20 @@ def get_usocfdi(credit_note, invoice_id, session_manager):
 
     return credit_note
         
-def set_credit_note_invoices(credit_note, invoice_id):
+def set_credit_note_invoices(credit_note, invoice_id, receivable=""):
     new_cdi = {}
     new_cdi["credit_note_invoice_id"] = uuid7()
     new_cdi["invoice_id"] = invoice_id
+    new_cdi["document_id"] = invoice_id
     new_cdi["credit_note_id"] = credit_note.get("credit_note_id", "")
     new_cdi["subtotal_related"] = credit_note.get("subtotal", "")
-    new_cdi["tax_related"] = 0
-    new_cdi["total_related"] = credit_note.get("subtotal", "")
+    new_cdi["tax_related"] = credit_note.get("iva_amount", "")
+    new_cdi["total_related"] = credit_note.get("total", "")
+    new_cdi["cat_document_type_id"] = DocumentTypes.FACTURA.value
+    new_cdi["press_bell_amount_gt"] = 0
+    new_cdi["application_date"] = pendulum.now(TZ)
+    new_cdi["receivable_class_id"] = receivable
+    new_cdi["exchange_rate"] = 1
     new_cdi = popEmpty(new_cdi)
     credit_note["credit_note_invoices"] = []
     credit_note["credit_note_invoices"].append(new_cdi)
@@ -394,7 +410,7 @@ def set_credit_note_invoices(credit_note, invoice_id):
     return credit_note
 
 
-def get_invoice_details(context, credit_note, invoice_id, balance=0, session_manager=None):
+def get_invoice_details(credit_note, invoice_id, session_manager=None):
     try:
         invoice_repository = InvoiceRepository(Invoices, session_manager)
         detail_data = invoice_repository.get_data_by_invoice_id(
@@ -407,16 +423,16 @@ def get_invoice_details(context, credit_note, invoice_id, balance=0, session_man
                 new_detail["credit_note_detail_id"] = uuid7()
                 new_detail["credit_note_id"] = credit_note.get("credit_note_id")
                 new_detail["quantity"] = "1"
-                new_detail["unit_price"] = balance
-                new_detail["subtotal"] = balance
+                new_detail["unit_price"] = credit_note.get("subtotal")
+                new_detail["subtotal"] = credit_note.get("subtotal")
                 new_detail["discount"] = 0
-                new_detail["iva_amount"] = "0"
+                new_detail["iva_amount"] = credit_note.get("iva_amount")
                 new_detail["ieps_amount"] = 0
                 new_detail["iva_amount_withheld"] = 0
                 new_detail["ieps_cat_taxes_id"] = None
                 new_detail["withheld_iva_cat_taxes_id"] = None
-                new_detail["total"] = balance
-                new_detail["description"] = detail.description or ""
+                new_detail["total"] = credit_note.get("total")
+                new_detail["description"] = ""
                 new_detail["cat_claveunidad_sat_id"] = (
                     detail.cat_claveunidad_sat_id or ""
                 )
@@ -458,11 +474,10 @@ def is_valid_variable(value):
     return True
 
 
-def validateFixedData(row):
+def validateCreditData(row):
     columns = {
-        "cat_regimenfiscal_sat_id": "Regimen fiscal",
-        "rfc": "RFC",
-        "zip_code": "Codigo postal",
+        "subsidiary_id": "Sucursal",
+        "company_id": "Compañia"
     }
 
     return searchColumsInJson(row, columns)
@@ -470,10 +485,7 @@ def validateFixedData(row):
 
 def validateDetail(row):
     columns = {
-        "unit_price": "Precio unitario",
         "quantity": "Cantidad",
-        "subtotal": "Subtotal",
-        "iva_amount": "Monto de IVA",
         "total": "Total",
     }
 

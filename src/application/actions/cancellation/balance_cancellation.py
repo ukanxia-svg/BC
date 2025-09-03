@@ -11,7 +11,7 @@ from domain.entities.catalogs.cat_documents_type import GeneralDocument
 from domain.entities.filter import FilterBilling
 from domain.entities.invoice.invoices import Invoices
 from domain.repositories.credit.credit import CreditNoteRepository
-from domain.repositories.invoice.invoice_repository import InvoiceRepository
+from domain.repositories.invoice.classification_repository import ClassificationRepository
 from domain.repositories.payments.payments import PaymentRepository
 from domain.utils.constants import ErrorCode
 from domain.utils.status_enums import (DocumentTypes, Facturas, NotasDeCredito,
@@ -37,7 +37,7 @@ def document_list(data, context):
                     **data,
                     object_status_ids=object_status_ids,
                 )
-                repository = InvoiceRepository(Invoices, session_manager)
+                repository = ClassificationRepository(Invoices, session_manager)
                 result = repository.get_invoices_for_classification(filter)
             elif data.get("cat_document_type_id") in (
                 DocumentTypes.NOTA_CREDITO.value,
@@ -89,16 +89,16 @@ def document_list(data, context):
 @register_action("billing-collect.cancel_balance_to_documents.update.in")
 def cancel_blance_document(data, context):
     try:
+        email=context.get("email", "")
         with SessionManager() as session_manager:
             if data.get("cat_document_type_id") == DocumentTypes.FACTURA.value:
-                repository = InvoiceRepository(Invoices, session_manager)
+                repository = ClassificationRepository(Invoices, session_manager)
                 data["object_status_id"] = Facturas.PAGADA.value
-                data["comment"] = "SALDO CANCELADO DE FACTURA"
-                data, result = create_cancellation_document(data, context)
+                data, result = create_cancellation_document(data, context, session_manager)
                 data.pop("comment", None)
                 updateData = GeneralDocument(**data)
 
-                count = repository.update_invoice_field(updateData)
+                count = repository.update_invoice_field(updateData, email=email)
                 result["count"] = count
             elif data.get("cat_document_type_id") in (
                 DocumentTypes.NOTA_CREDITO.value,
@@ -109,7 +109,7 @@ def cancel_blance_document(data, context):
                 estado_pagado = NotasDeCredito.PAGADO_TOTALMENTE.value
                 data["object_status_id"] = estado_pagado
                 data["comment"] = "SALDO CANCELADO DE NOTA DE CREDITO"
-                # data, result = create_cancellation_document(data, context)
+                # data, result = create_cancellation_document(data, context, session_manager)
                 result = {"count": 0, "response": "Sin doc cancel"}
                 data.pop("comment", None)
                 updateData = GeneralDocument(**data)
@@ -120,7 +120,7 @@ def cancel_blance_document(data, context):
                 repository = PaymentRepository(session_manager.session)
                 data["object_status_id"] = PagosCopan.TOTALMENTE_APLICADO.value
                 data["comment"] = "SALDO CANCELADO DE PAGO"
-                # data, result = create_cancellation_document(data, context)
+                # data, result = create_cancellation_document(data, context, session_manager)
                 result = {"count": 1, "response": "Sin doc cancel"}
                 data.pop("comment", None)
                 updateData = GeneralDocument(**data)
