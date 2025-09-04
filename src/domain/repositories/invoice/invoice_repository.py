@@ -1547,8 +1547,28 @@ class  InvoiceRepository(BaseRepository):
         
         return query
 
+    def _apply_range_filters(self, query, filters):
+        """Aplica filtros de rango."""
+        range_filters = [
+            (filters.folio_interface_init and filters.folio_interface_end,
+            lambda q: q.where(ElectronicPostmark.tracking_folio.between(
+                filters.folio_interface_init, filters.folio_interface_end))),
+            
+            (filters.folio_invoice_init and filters.folio_invoice_end,
+            lambda q: q.where(Invoices.folio.between(
+                filters.folio_invoice_init, filters.folio_invoice_end))),
+            
+            (filters.amount_init and filters.amount_end,
+            lambda q: q.where(Invoices.total.between(filters.amount_init, filters.amount_end))),
+        ]
+        
+        for condition, filter_func in range_filters:
+            if condition:
+                query = filter_func(query)
+        
+        return query
 
-        return results
+        # ver de donde sale return results
     
     
     def get_invoice_types(self, invoice_id: str):
