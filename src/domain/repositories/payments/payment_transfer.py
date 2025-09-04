@@ -644,7 +644,7 @@ class PaymentTransferRepository:
                 if str(new_bank_deposit.get("subsidiary_id")) == SubsidiariesConstants.NACIONAL.value:
                     eventOut = Events.TRANSFER_NATIONAL_CREATED.value
                 else:
-                    eventOut = Events.TRASFER_LOCAL_CREATED.value
+                    eventOut = Events.TRANSFER_LOCAL_CREATED.value
                 new_bank_deposits.append(new_bank_deposit)
 
             elif original_origin_payment is not None:
@@ -791,7 +791,7 @@ class PaymentTransferRepository:
         if new_bank_deposit.get("subsidiary_id") == SubsidiariesConstants.NACIONAL.value:
             eventOut = Events.TRANSFER_NATIONAL_CREATED.value
         else:
-            eventOut = Events.TRASFER_LOCAL_CREATED.value
+            eventOut = Events.TRANSFER_LOCAL_CREATED.value
         
         return new_bank_deposit, eventOut
     

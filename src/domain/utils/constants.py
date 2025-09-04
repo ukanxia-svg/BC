@@ -299,7 +299,7 @@ class Events(Enum):
 
     """Event OUT"""
     TRANSFER_NATIONAL_CREATED = "billing-collect.new-transfer-national.created"
-    TRASFER_LOCAL_CREATED = "billing-collect.new-transfer-local.created"
+    TRANSFER_LOCAL_CREATED = "billing-collect.new-transfer-local.created"
     TRANSFER_UPDATED = "billing-collect.transfer.updated"
     TRANSFER_DELETED = "billing-collect.transfer.deleted"
     TRANSFER_ASSOCIATE_CUSTOMER = "billing-collect.associate-customer-transfer.updated"
