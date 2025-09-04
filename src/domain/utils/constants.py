@@ -293,3 +293,14 @@ EVENT_INVOICE_BATCH = "billing-collect.invoices-batch.create.in"
 
 class FormatStrings(Enum):
     PAYMENT_SUPPLEMENT_DATE_FILTER_SYNTAX = "%Y-%m-%dT%H:%M:%S.%fZ"
+
+class Events(Enum):
+    """Event IN"""
+
+    """Event OUT"""
+    TRANSFER_NATIONAL_CREATED = "billing-collect.new-transfer-national.created"
+    TRANSFER_LOCAL_CREATED = "billing-collect.new-transfer-local.created"
+    TRANSFER_UPDATED = "billing-collect.transfer.updated"
+    TRANSFER_DELETED = "billing-collect.transfer.deleted"
+    TRANSFER_ASSOCIATE_CUSTOMER = "billing-collect.associate-customer-transfer.updated"
+    TRANSFER_DESASSOCIATE_CUSTOMER = "billing-collect.desassociate-customer-transfer.updated"
