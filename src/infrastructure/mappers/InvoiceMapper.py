@@ -3,7 +3,7 @@ from domain.entities.Other_Income.other_income_invoices import OtherIncomeInvoic
 from domain.entities.addendas.addendas import RegistersAddendasDetails, RegistersAddendasHeaders
 from domain.entities.credit.credit import CfdisRelationship
 from domain.entities.invoice.electronic_postmark import ElectronicPostmark
-from domain.entities.invoice.flat_fee_invoices import FlatFeeInvoices
+from domain.entities.invoice.flat_fee import FlatFeeInvoices
 from domain.entities.invoice.flight_plan import FlightPlan
 from domain.entities.invoice.general_public import GeneralPublic
 from domain.entities.invoice.invoice_classification import InvoiceClassification

@@ -28,6 +28,7 @@ class InvoicePersister:
             self._persist_cuenta_terceros(aggregate)
             self._persist_general_public(aggregate)
             self._persist_flight_plan(aggregate)
+            self._persist_flat_fee_invoices(aggregate)
             
         except Exception as e:
             logger.error(f"Error persisting invoice: {aggregate.invoice.invoice_id}; {e}")
@@ -37,7 +38,7 @@ class InvoicePersister:
         """Persiste las entidades principales de la factura."""
         invoice_model = InvoiceMapper.to_invoice_model(aggregate.invoice)
         fixed_data_model = InvoiceMapper.to_invoice_fix_data_model(aggregate.fixed_data)
-        # electronic_postmark = InvoiceMapper.to_invoice_electronic_postmark_model(aggregate.electronic_postmark)
+        electronic_postmark = InvoiceMapper.to_invoice_electronic_postmark_model(aggregate.electronic_postmark)
         invoice_classification = InvoiceMapper.to_invoice_classification_model(aggregate.classification)
         
         self.repositories.get("Invoice").create(invoice_model)
@@ -45,8 +46,8 @@ class InvoicePersister:
         
         self.repositories.get("Invoice").create(fixed_data_model)
         self.repositories.get("Invoice").create(invoice_classification)
-        # self.repositories.get("Invoice").create(electronic_postmark)
-        
+        self.repositories.get("Invoice").create(electronic_postmark)
+
         return invoice_model
 
     def _persist_contract(self, aggregate: InvoiceAggregate):
@@ -125,19 +126,15 @@ class InvoicePersister:
         flight_plan_model = InvoiceMapper.to_flightPlan_model(aggregate.flight_plan)
         self.repositories.get("Invoice").create(flight_plan_model)
         
-    def _persist_flat_fee_invoices(self, aggregate: InvoiceAggregate, invoice_model):
+    def _persist_flat_fee_invoices(self, aggregate: InvoiceAggregate):
         """Persiste las facturas de tarifa plana si existen."""
         if not aggregate.flat_flees:
             return
+        repository = self.repositories.get("Invoice")
+        repository.setModel(FlatFees)
+        existing_flat_fee = repository.get_by(flat_fee_id=aggregate.flat_flees.flat_fee_id)
+        if existing_flat_fee:
+            existing_flat_fee.object_status_id = FlatFeeStatus.FACTURADO.value
         
-        flat_fee_model = InvoiceMapper.to_flat_fee_invoice_model(aggregate.flat_flees)
-        self.repositories.get("Invoice").create(flat_fee_model)
+        self.repositories.get("Invoice").create(InvoiceMapper.to_flat_fee_invoice_model(aggregate.flat_flees))
 
-
-#if aggregate.flat_flees:
-#                repository = self.repositories.get("Invoice")
-#                repository.setModel(FlatFees)
-#                existing_flat_fee = repository.get_by(flat_fee_id=aggregate.flat_flees.flat_fee_id)
-#                if existing_flat_fee:
-#                    existing_flat_fee.object_status_id = FlatFeeStatus.FACTURADO.value
-#                self.repositories.get("Invoice").create(InvoiceMapper.to_flat_fee_invoice_model(aggregate.flat_flees))

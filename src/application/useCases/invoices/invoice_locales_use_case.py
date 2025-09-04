@@ -2,8 +2,7 @@
 
 
 import logging
-from domain.entities.invoice.flat_fee import FlatFees
-from domain.entities.invoice.flat_fee_invoices import FlatFeeInvoices
+from domain.entities.invoice.flat_fee import FlatFeeInvoices, FlatFees
 from domain.utils.status_enums import FlatFeeStatus, Generico
 from infrastructure.repositories.Invoices.flat_fee_repository import FlatFeeRepository
 logger = logging.getLogger(__name__)
