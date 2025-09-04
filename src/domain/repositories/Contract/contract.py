@@ -251,7 +251,6 @@ class ContractRepository:
                 cat_invoice_type_id=data.cat_invoice_type_id,
                 cat_tax_id=data.cat_tax_id,
                 cat_investment_contract_type_id=data.cat_investment_contract_type_id,
-                cat_invoice_group_id=data.cat_invoice_group_id,
                 cat_moneda_sat_id=data.cat_moneda_sat_id,
                 begin_date=data.begin_date,
                 end_date=data.end_date,
