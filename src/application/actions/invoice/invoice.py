@@ -7,6 +7,7 @@ from decimal import Decimal
 from uuid_extensions import uuid7
 from application.useCases.create_invoice_use_case import CreateInvoiceUseCase
 from application.useCases.features.feature_use_case import FeatureUseCase
+from application.useCases.invoices.invoice_locales_use_case import InvoiceLocalesUseCase
 from domain.entities.addendas.addendas import (
     RegistersAddendasDetails,
     RegistersAddendasHeaders,
@@ -39,7 +40,7 @@ from domain.entities.invoice.invoice_classification import InvoiceClassification
 from domain.utils.data_sanitization_utils import deep_type_to_string
 from domain.utils.replace_to_str import replace_to_str
 from domain.utils.response_message import ErrorMessage
-from domain.utils.status_enums import DocumentTypes, Facturas, FlatFee, NotasDeCredito
+from domain.utils.status_enums import DocumentTypes, Facturas, FlatFeeStatus, NotasDeCredito
 from domain.utils.validate_json import validate_json
 from domain.utils.validation_data import (
     validation_data,
@@ -136,7 +137,7 @@ def invoice_create(data, context):
             repository_director = RepositoryDirector(session=session_manager.session)
             context["session"] = session_manager.session
             # TODO: Mejorar el uso de multiples repositorios
-            use_case = CreateInvoiceUseCase(repository_director.get_many(["Invoice", "Contract", "ElectronicPostmark", "CatInvoicesOuterId", "Subsidiary"]))
+            use_case = CreateInvoiceUseCase(repository_director.get_many(["Invoice", "OtherIncome", "Contract", "ElectronicPostmark", "CatInvoicesOuterId", "Subsidiary"]))
             return use_case.execute(data, context)
     except Exception as e: 
         return Err(str(e))
@@ -474,7 +475,7 @@ def local_billing(session_manager, invoice):
     if invoice.get("flat_fees"):
         flat_fees_repository = FlatFeeRepository(FlatFees, session_manager)
         flat_fee = FlatFees(**invoice.get("flat_fees"))
-        flat_fee.object_status_id = FlatFee.FACTURADO.value
+        flat_fee.object_status_id = FlatFeeStatus.FACTURADO.value
         flat_fees_repository.create_flat_fee(flat_fee)
 
     if invoice.get("not_air_sales_invoice"):
@@ -1259,6 +1260,16 @@ def force_cancel_document(data, context):
                     balance_invoice = invoice_repository2.get_by_id(data.get("general_cancellation_data").get("document_uuid"), "invoice_id").total
                     logger.debug(f"force cancel invoice: balance_invoice: {balance_invoice}")
                     invoice_repository.update_balance_column(data.get("general_cancellation_data").get("document_uuid"), balance_invoice)
+                    
+                    # NUEVA LÓGICA: Liberar relación con iguala
+                    invoice_locales_use_case = InvoiceLocalesUseCase({
+                        'session_manager': session_manager.session
+                    })
+                    invoice_locales_use_case.release_flat_fee_relation(
+                        data.get("general_cancellation_data").get("document_uuid"),
+                        context["email"]
+                    )
+                    
                 except Exception as e:
                     logger.error(f"Update Balance Contract: {e}", exc_info=True, stack_info=True)
                     return Err(f"{ErrorMessage.UNEXPECTED_ERROR.value}: {e}")
@@ -1363,7 +1374,8 @@ def _initialize_repositories(session_manager):
         'cfdi': CFDIRepository(session_manager),
         'electronic_postmark': ElectronicPostmarkRepository(session_manager),
         'invoice_fixed_data': InvoiceFixDataRepository(InvoiceFixData, session_manager),
-        'credit_note_fixed_data': CreditNoteFixedDataRepository(session_manager)
+        'credit_note_fixed_data': CreditNoteFixedDataRepository(session_manager),
+        'invoice_locales_use_case': InvoiceLocalesUseCase({'session_manager': session_manager})
     }
 
 
@@ -1394,10 +1406,15 @@ def _process_invoice_cancellation(data, context, repositories):
     status = _get_invoice_cancellation_status(cancellation_type)
     
     result = cfdi_repo.cancel_document(data, context, Invoices, status)
+    
+    # NUEVA LÓGICA: Liberar relación con iguala
+    repositories['invoice_locales_use_case'].release_flat_fee_relation(
+        data.get("general_cancellation_data").get("document_uuid"),
+        context["email"]
+    )
     repositories['invoice_fixed_data'].update_date_sent_cancel(data)
     
     return result
-
 
 def _get_invoice_cancellation_status(cancellation_type):
     """Determina el estatus de cancelación según el tipo."""

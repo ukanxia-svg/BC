@@ -1548,7 +1548,112 @@ class  InvoiceRepository(BaseRepository):
         return query
 
 
-        return results
+    def _apply_range_filters(self, query, filters):
+        """Aplica filtros de rango."""
+        range_filters = [
+            (filters.folio_interface_init and filters.folio_interface_end,
+            lambda q: q.where(ElectronicPostmark.tracking_folio.between(
+                filters.folio_interface_init, filters.folio_interface_end))),
+            
+            (filters.folio_invoice_init and filters.folio_invoice_end,
+            lambda q: q.where(Invoices.folio.between(
+                filters.folio_invoice_init, filters.folio_invoice_end))),
+            
+            (filters.amount_init and filters.amount_end,
+            lambda q: q.where(Invoices.total.between(filters.amount_init, filters.amount_end))),
+        ]
+        
+        for condition, filter_func in range_filters:
+            if condition:
+                query = filter_func(query)
+        
+        return query
+    
+    
+    def _apply_process_type_filter(self, query, filters):
+        """Aplica filtro de tipo de proceso."""
+        process_data = self.get_all_invoice_services(filters.process_type)
+        invoice_ids = list(process_data)
+        
+        if invoice_ids:
+            query = query.where(Invoices.invoice_id.in_(invoice_ids))
+        
+        return query
+    
+    
+    def _parse_date(self, date_string):
+        """Convierte string de fecha a objeto date."""
+        try:
+            return datetime.strptime(date_string, "%d/%m/%Y").date()
+        except (ValueError, TypeError):
+            return None
+        
+        
+    def _execute_paginated_query(self, query, filters):
+        """Ejecuta la consulta con paginación y procesa resultados."""
+        # Manejar caso especial de process_type sin resultados
+        if filters.process_type:
+            process_data = self.get_all_invoice_services(filters.process_type)
+            invoice_ids = list(process_data)
+            if not invoice_ids:
+                return self._build_empty_response(filters)
+        
+        pagination = PaginationTest(
+            session=self.session.session,
+            query=query,
+            page=int(filters.page),
+            per_page=int(filters.max_rows),
+        )
+        
+        # Procesar resultados
+        invoices_with_cancellation_status = self._process_pagination_results(pagination)
+
+        return self._build_paginated_response(pagination, invoices_with_cancellation_status)
+    
+    
+    def _process_pagination_results(self, pagination):
+        """Procesa los resultados de la paginación."""
+        invoices_with_cancellation_status = []
+        
+        for invoice in pagination.items:
+            cancellation_status = self.check_invoice_status(invoice)
+            invoice_data = invoice._asdict()
+            invoice_data.update(cancellation_status.unwrap())
+            invoices_with_cancellation_status.append(invoice_data)
+        
+        return invoices_with_cancellation_status
+    
+    
+    def _build_empty_response(self, filters):
+        """Construye respuesta vacía para casos sin resultados."""
+        return {
+            "total_records": 0,
+            "page": int(filters.page),
+            "per_page": int(filters.max_rows),
+            "total_pages": 0,
+            "next_page": None,
+            "prev_page": None,
+            "has_next": False,
+            "has_prev": False,
+            "data": [],
+        }
+        
+        
+    def _build_paginated_response(self, pagination, data):
+        """Construye la respuesta paginada final."""
+        return {
+            "total_records": pagination.total_records,
+            "page": pagination.page,
+            "per_page": pagination.per_page,
+            "total_pages": pagination.total_pages,
+            "next_page": pagination.next_page,
+            "prev_page": pagination.prev_page,
+            "has_next": pagination.has_next,
+            "has_prev": pagination.has_prev,
+            "data": data,
+        }
+
+        # ver de donde sale return results
     
     
     def get_invoice_types(self, invoice_id: str):
