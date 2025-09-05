@@ -22,7 +22,7 @@ class InvoiceLocalesUseCase:
         """
         try:
             # 1. Obtener la relación de la factura con la iguala
-            flat_fee_invoice_repository = FlatFeeRepository(self.session_manager)
+            flat_fee_invoice_repository = FlatFeeRepository(self.session_manager.session)
             flat_fee_invoice_repository.setModel(FlatFeeInvoices)
             flat_fee_invoice = flat_fee_invoice_repository.get_by_invoice_id(invoice_uuid)
             
