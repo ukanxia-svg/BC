@@ -73,6 +73,7 @@ class ContractRepository:
                 Contract.object_status_id,
                 Contract.overbill_authorization,
                 Contract.overbill_amount,
+                Contract.cat_invoice_type_id,
                 BalancesContracts.contract_amount,
                 BalancesContracts.invoiced_amount,
                 BalancesContracts.payment_amount,
@@ -115,6 +116,7 @@ class ContractRepository:
                 "overbill_authorization": bool(contract.overbill_authorization),
                 "overbill_amount": contract.overbill_amount,
                 "tax_number": contract.tax_number,
+                "cat_invoice_type_id": contract.cat_invoice_type_id,
                 "amount_available_to_be_billed": (
                 (contract.contract_amount or 0) +
                 (contract.overbill_amount or 0) -
@@ -174,10 +176,10 @@ class ContractRepository:
         results = self.session_manager.session.exec(query).all()
         formatted_results = [
             {
-                "contract_amount": balance.contract_amount,
-                "invoiced_amount": balance.invoiced_amount,
+                "contract_amount": balance.contract_amount or 0,
+                "invoiced_amount": balance.invoiced_amount or 0,
                 "overbill_authorization": bool(balance.overbill_authorization),
-                "overbill_amount": balance.overbill_amount,
+                "overbill_amount": balance.overbill_amount or 0,
                 "contract_name": balance.short_name,
             }
             for balance in results

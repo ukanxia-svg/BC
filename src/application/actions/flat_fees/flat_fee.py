@@ -13,8 +13,7 @@ def get_flat_fees(data, context):
         flat_fee_repository = FlatFeeRepository(Invoices, session_manager)
 
         if(not(
-            data.get("date_init") and 
-            data.get("date_end") and
+            (data.get("date_init") or data.get("date_end")) and
             data.get("customer_id") and
             data.get("company_id")
         )):
