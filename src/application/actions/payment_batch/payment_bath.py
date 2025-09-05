@@ -208,14 +208,6 @@ def payment_batch_validate(data, context):
                         invoice_errs
                     )]))
 
-                # invoices = [
-                #         result for item in data.get("payment_invoice", [])
-                #         if (item_invoice.get("formatted_folio"), 
-                #             customer_info[0].get("customer_id"), 
-                #             context.get("subsidiary"),
-                #             session_manager
-                #         )]
-
                 error_invoice = validate_invoice(invoices,exist_company.society,customer_info[0].get("customer_id"))
                 if error_invoice:
                     return Err(str([build_error_group(
@@ -1091,7 +1083,7 @@ def validate_invoice(invoices, company_society, customer_id):
     
     except Exception as e:
         logger.error(f"# Error en validate_invoice: {e}")
-        return str(e)
+        return {"error": str(e)}
 
 def validate_company(rfc, session_manager):
     try:
@@ -1110,7 +1102,11 @@ def validate_company(rfc, session_manager):
 
     except Exception as e:
         logger.info(f"# Error validate_company: {e}")
-        return e
+        return build_error_group(
+                ErrorMessage.COMPANY_NOT_EXIST.value,
+                "validate_company",
+                [e]
+            )
 
 def fill_data_relationship(session_manager, data_fill):
     try:
