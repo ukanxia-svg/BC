@@ -19,6 +19,7 @@ from domain.entities.catalogs.object_status import ObjectStatus
 from domain.entities.catalogs.subsidiary_companies import SubsidiaryCompanies
 from domain.entities.companies.company import Company
 from domain.entities.companies.subsidiary import Subsidiaries
+from domain.entities.customers.customers import Customers
 from domain.entities.models import PaymentInvoice
 from domain.entities.payments.bank_deposit import BankDeposit
 from domain.entities.payments.payments import Payment
@@ -151,6 +152,8 @@ class PaymentTransferRepository:
                 payment_status_subq.c.all_payment_statuses.label(
                     "payment_status"
                 ),
+                Customers.short_name.label("customer_short_name"),
+                Customers.name.label("customer_name")
             )
             .join(Company, BankDeposit.company_id == Company.company_id)
             .join(
@@ -173,6 +176,11 @@ class PaymentTransferRepository:
             .join(
                 CatStatus, 
                 ObjectStatus.cat_status_id == CatStatus.cat_status_id
+            )
+            .join(
+                Customers, 
+                BankDeposit.customer_id == Customers.customer_id, 
+                isouter=True
             )
         )
 
@@ -500,6 +508,7 @@ class PaymentTransferRepository:
                     }
 
                 DEPURADO_object_status_id = PagosCopan.DEPURADO.value
+                CANCELADO_object_status_id = PagosCopan.CANCELADO.value
 
                 found_bank_deposit.object_status_id = DEPURADO_object_status_id
                 found_bank_deposit.updated_by = kwargs.get("email", "")
@@ -514,7 +523,7 @@ class PaymentTransferRepository:
                 )
                 payment_id = None
                 if found_payment:
-                    found_payment.object_status_id = DEPURADO_object_status_id
+                    found_payment.object_status_id = CANCELADO_object_status_id
                     found_payment.updated_by = kwargs.get("email", "")
                     found_payment.updated_at = pendulum.now(TZ)
                     payment_id = found_payment.payment_id
@@ -523,7 +532,6 @@ class PaymentTransferRepository:
 
                 bankDepositOut.append(
                     {
-                        "payment_id": payment_id,
                         "bank_deposit_id": bank_deposit_id,
                         "object_status_id": DEPURADO_object_status_id,
                     }
