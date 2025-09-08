@@ -395,7 +395,7 @@ def payment_batch_application(data, context, tools):
             '''
             reference_bankfeed = data["payment"]["reference"].zfill(10)
             _payment_data =  BaseRepository(Payment, session_manager.session).find_by( 
-                                    payment_date=datetime.strptime(data["payment"]["payment_date"], '%d/%m/%Y').date(), 
+                                    payment_date=datetime.strptime(data["payment"]["payment_date"], '%d/%m/%Y').date(), # cambiar consulta para validar por año ver de agregar un nuevo métodoen baserepository para agregar query o ver si ya existe un método que valide la creacón, revisar repositorio de payment
                                     reference_bankfeed=reference_bankfeed,
                                     company_id=company.company_id)
 
@@ -425,7 +425,7 @@ def payment_batch_application(data, context, tools):
                 new_payment["bank_link"] = data["payment"]["bank_link"]
                 new_payment["serial_number"] = data["payment"]["serial_number"]
                 new_payment["total_amount"] = data["payment"]["amount"]
-                new_payment["reference_bankfeed"] = data["payment"]["reference"]
+                new_payment["reference_bankfeed"] = reference_bankfeed  
                 new_payment["financial_expense"] = data["payment"].get("financial_expense", "0")
                 new_payment["subsidiary_id"] = invoices[0][0].subsidiary_id
                 new_payment["cat_tax_id"] = invoices[0][0].iva_cat_taxes_id
