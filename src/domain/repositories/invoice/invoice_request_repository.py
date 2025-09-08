@@ -282,10 +282,6 @@ class InvoiceRequestRepository:
         session_manager.session.add(invoice_request)
 
         for detail in invoice.get("invoicedetail", []):
-            unit_price=str(detail.get("unit_price")),
-            discount=str(detail.get("discount", "0")),
-            print(f"unit_price: {unit_price}")
-            print(f"discount: {discount}"),
             session_manager.session.add(InvoiceRequestDetail(
                 invoice_request_detail_id=str(uuid7()),
                 invoice_request_id=invoice_request_id,
