@@ -47,13 +47,22 @@ class InvoiceRequestRepository:
             select(InvoiceRequest).where(InvoiceRequest.invoice_id == cfdi_id)
         ).first()
         if invoice_query:
-            request_id = str(invoice_query.request_id)
-            return request_id
+def get_folio_request_next(self):
+    try:
+        sequence_name = f'{SCHEMA_BILLING}."SEQ_INVOICE_REQUEST"'
+        # Validate sequence name format
+        if not re.match(r'^[a-zA-Z0-9_"\.]+$', sequence_name):
+            raise ValueError("Invalid sequence name format")
+        result = self.session.exec(
+            text(f"SELECT nextval(:sequence_name);"),
+            {"sequence_name": sequence_name}
+        )
+        next_val = result.fetchone()[0]
+        logger.info(f"Numero de sequencia de invoice_request: {next_val}")
+        return next_val
+    except Exception as e:
+        logger.error(f"Unexpected error: {str(e)}")
         return None
-    
-    def get_folio_request_next(self):
-        
-        try:
             result = self.session.exec(
                 text(f'SELECT nextval(\'{SCHEMA_BILLING}."SEQ_INVOICE_REQUEST"\');')
             )
