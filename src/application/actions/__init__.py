@@ -57,7 +57,7 @@ def call(information):
     # Encontrar función del evento
     func = _find_event_function(event)
     if not func:
-        return Err(ErrorCode.UNSUPPORTED_EVENT.value)
+        return Err(f"{ErrorCode.UNSUPPORTED_EVENT.value} - Event: {event}")
     
     # Construir contexto
     context = _build_context(information, data)
@@ -83,6 +83,7 @@ def _find_event_function(event):
     logger.debug(f"Adapted operation name: {adapted_operation_name}")
 
     if isinstance(adapted_operation_name, Err):
+        logger.error(f"Invalid operation name: {adapted_operation_name}")
         return None
     
     return ACTION_MAP.get(adapted_operation_name)
