@@ -11,7 +11,7 @@ BUILD_FLOW_CONFIG = {
         "with_contracts",
         "with_cfdi_relationship",
         "with_addendas",
-        "with_electronic_postmark",
+        #"with_electronic_postmark",
 		"with_xml",
     ],
 	"DEFAULT": [
@@ -23,7 +23,7 @@ BUILD_FLOW_CONFIG = {
         "with_contracts",
         "with_cfdi_relationship",
         "with_addendas",
-        "with_electronic_postmark",
+        #"with_electronic_postmark",
 		"with_xml",
         "with_flat_fee",
         "with_other_income"

@@ -24,6 +24,16 @@ class Order(Enum):
     ASC = 1
     DESC = 0
 
+class FormatService(Enum):
+    PARKING = ("01", "PARKING")
+    EXCHANGE = ("02", "EXCHANGE")
+
+    def __new__(cls, id, descripcion):
+        obj = object.__new__(cls)
+        obj._value_ = id
+        obj.descripcion = descripcion
+        return obj
+
 class CatDocumentTypes(Enum):
     FACTURA = "019051c3-b390-7e3a-bf88-1eb4b8bd424d"
     NOTA_DE_CREDITO = "019051c3-b390-7c16-b831-b7bd3c09d360"

@@ -3,6 +3,8 @@ from ..base_entity import ModelBase
 from domain.utils.constants import SCHEMA_BILLING
 from sqlmodel import Field, Relationship
 import uuid
+from datetime import date, datetime
+from pydantic import BaseModel, field_serializer
 class InvoiceRequestDetail(ModelBase, table=True):
     __tablename__ = "invoice_request_detail"
     __table_args__ = {"schema": SCHEMA_BILLING, "extend_existing": True}
@@ -42,8 +44,8 @@ class InvoiceRequest(ModelBase, table=True):
     invoice_id: uuid.UUID = Field(default=None, alias="invoice_id")
     subsidiary: uuid.UUID = Field(default=None, alias="subsidiary")
     request_id: uuid.UUID = Field(default=None, alias="request_id")
-    date_request: str = Field(default=None, alias="date_request")
-    process_type: Optional[int] = Field(default=None, alias="process_type")
+    date_request: date = Field(default=None, alias="date_request")
+    process_type: Optional[str] = Field(default=None, alias="process_type")
     iva_tax_number: Optional[str] = Field(default=None, alias="iva_tax_number")
     cost_center: str = Field(default=None, alias="cost_center")
     currency: str = Field(default=None, alias="currency")
@@ -67,10 +69,14 @@ class InvoiceRequest(ModelBase, table=True):
     gp_meses_sat: Optional[str] = Field(default=None, alias="gp_meses_sat")
     business_area: str = Field(default=None)
     serie: Optional[str] = Field(default=None, alias="serie")
+    ticket_number: Optional[str] = Field(default=None, alias="ticket_number")
+    object_status_id: Optional[uuid.UUID] = Field(default=None, alias="object_status_id")
+    folio_request: Optional[str] = Field(default=None, alias="folio_request")
+    company: Optional[str] = Field(default=None, alias="company")
     created_by: str = Field(default=None, alias="created_by")
     updated_by: str = Field(default=None, alias="updated_by")
-    created_at: str = Field(default=None, alias="created_at")
-    updated_at: str = Field(default=None, alias="updated_at")
+    created_at: datetime = Field(default=None, alias="created_at")
+    updated_at: datetime = Field(default=None, alias="updated_at")
 
     invoice_request_detail: List["InvoiceRequestDetail"] = Relationship(back_populates="invoice_request")
     invoice_request_relation: List["InvoiceRequestRelation"] =  Relationship(back_populates="invoice_request")
