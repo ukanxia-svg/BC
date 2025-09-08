@@ -22,8 +22,6 @@ def business_logic(data, context, tools) -> dict:
     try:
         features = Information(data=data_entity, context=context, domain_events=DOMAIN_EVENTS, tools=tools)
         action_response = call(features)
-        if action_response == None:
-            return
         logger.debug(f"invoke action: {action_response}")
     except Exception as e:
         logger.error(f"Error executing action {event}: {e}", exc_info=True)

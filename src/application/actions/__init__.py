@@ -45,7 +45,7 @@ def adapt_operation_name(operation_name):
             return action_suffix
     error_result = Err(ErrorCode.UNSUPPORTED_EVENT.value)
     operation_name_cache[operation_name] = error_result
-    logger.error(error_result)
+    return error_result
 
 def call(information):
     event = information.context.event
@@ -57,8 +57,7 @@ def call(information):
     # Encontrar función del evento
     func = _find_event_function(event)
     if not func:
-        logger.error(ErrorCode.UNSUPPORTED_EVENT.value)
-        return
+        return Err(ErrorCode.UNSUPPORTED_EVENT.value)
     
     # Construir contexto
     context = _build_context(information, data)
@@ -83,8 +82,8 @@ def _find_event_function(event):
     adapted_operation_name = adapt_operation_name(event)
     logger.debug(f"Adapted operation name: {adapted_operation_name}")
 
-    if adapt_operation_name == None:
-        return 
+    if isinstance(adapted_operation_name, Err):
+        return None
     
     return ACTION_MAP.get(adapted_operation_name)
 
