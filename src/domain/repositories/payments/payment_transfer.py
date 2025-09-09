@@ -937,7 +937,7 @@ class PaymentTransferRepository:
         
             return result_data
         return {
-            "error": f"Paymment with {bank_deposit_origin_id} not found"
+            "error": f"Payment with {bank_deposit_origin_id} not found"
         }
              
     def payment_transfer(self, payments_to_update, kwargs):
