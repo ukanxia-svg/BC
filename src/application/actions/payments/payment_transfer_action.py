@@ -295,7 +295,8 @@ def payment_transfer(data, context):
             processing_error = _process_payment_results(context, result, isLocal)
             if processing_error:
                 response = processing_error
-            response = Ok("Pagos creados correctamente")
+            else:
+                response = Ok("Pagos creados correctamente")
         else:
             return {"error": "payments not provided"}
         
