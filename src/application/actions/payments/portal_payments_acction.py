@@ -663,7 +663,7 @@ def build_payment_data(context, bank_deposit):
         msjError = "Error al crear el pago: " + " Error: " + str(e)
         logger.error(msjError)
         return Err(msjError)
-           
+
     result_data = {
         "payment": payments,
         "bank_deposit": bank_deposit_out,
