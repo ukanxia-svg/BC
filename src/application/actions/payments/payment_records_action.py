@@ -12,7 +12,7 @@ import json
 from application.actions.custom_action import register_action
 from application.events_manager import DOMAIN_EVENTS
 from application.actions.payments.payment_record_notifications import generate_payment_record_notification
-from application.actions.notifications.notificactions import get_struct_config_notification
+from application.actions.notifications.notificactions import get_struct_config_notification, new_get_struct_config_notification
 from domain.entities.catalogs.cat_formapago_sat import CatFormaPagoSat
 from domain.entities.catalogs.cat_moneda_sat import CatMonedaSat
 from domain.entities.catalogs.cat_taxes import CatTaxes
@@ -48,12 +48,11 @@ def create_payment_record_action(data, context):
             payment_repository.create(payload)
 
             serializable_payload = make_payload_serializable(payload)
-            DOMAIN_EVENTS[context["event"]] = [] 
             domain_events = DOMAIN_EVENTS[context["event"]][0]["data"] = serializable_payload
 
             try:
                 logger.info("Entrando a bloque de notificación para payment record...")
-                notifications = get_struct_config_notification(context["event"], session_manager.session)
+                notifications = new_get_struct_config_notification(context["event"], session_manager.session)
                 if not notifications:
                     logger.warning("No hay notificaciones configuradas para payment record.")
                 else:
@@ -84,8 +83,7 @@ def create_payment_record_action(data, context):
 @register_action("billing-collect.payment-record.update.in")
 def update_payment_record_action(data, context):
     logger.info("Updating payment record %s", context["request_id"])
-    payload = _build_payload(data, parse_date=True)
-    
+    payload = _build_payload_update(data)
     try:
         with SessionManager() as session_manager:
             payment_repository = PaymentRecordRepository(session_manager)
@@ -102,14 +100,15 @@ def update_payment_record_action(data, context):
     
     try:
         payload["event"] = "billing-collect.payment-record.update.in"
-        date_payment_prefix = data["date_payment_record"].split("T")[0]    
-        data["date_paymentid"] = f"{date_payment_prefix}-{data['payment_record_id']}"
-        payment_record_ext_repository = PaymentRecordExternalRepository()
-        key = {
-            "customer_id": data["customer_id"],
-            "date_paymentid": data["date_paymentid"],
-        }
-        payment_record_ext_repository.update(key, payload)
+        if "date_payment_record" in data:
+            date_payment_prefix = data["date_payment_record"].split("T")[0]    
+            data["date_paymentid"] = f"{date_payment_prefix}-{data['payment_record_id']}"
+            payment_record_ext_repository = PaymentRecordExternalRepository()
+            key = {
+                "customer_id": data["customer_id"],
+                "date_paymentid": data["date_paymentid"],
+            }
+            payment_record_ext_repository.update(key, payload)
     
     except Exception as e:
         logger.error(f"Error updating payment_record in external db: {e}")
@@ -118,6 +117,16 @@ def update_payment_record_action(data, context):
     return Ok({
         "message": "Payment updated successfully"
     })
+
+
+def _build_payload_update(data):
+    return {
+        "payment_record_id": data["payment_record_id"],
+        "invoice_status": data["invoice_status"],
+        "customer_id": data["customer_id"],
+        "company_id": data["company_id"],
+    }
+
 
 def _build_payload(data: dict, parse_date: bool = False) -> dict:
     payload = {}
