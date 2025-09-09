@@ -1,11 +1,14 @@
-from sqlmodel import Session, and_, select
+from sqlmodel import Session, and_, select, func
 from datetime import datetime
 from uuid_extensions import uuid7
-from sqlmodel import update
+from sqlmodel import update, text
+from sqlalchemy.orm import selectinload
 import pendulum
 import re
+from decimal import Decimal
 from result import Err
-from domain.utils.constants import TZ, FormatDate
+from domain.utils.status_enums import StatusInvoiceRequest
+from domain.utils.constants import TZ, FormatDate, FormatService, SCHEMA_BILLING
 from domain.entities.invoice.invoice_request import InvoiceRequestCustomer, InvoiceRequest, InvoiceRequestDetail, InvoiceRequestRelation
 from domain.entities.catalogs.cat_countries import CatCountries
 from domain.entities.catalogs.cat_states import CatStates
@@ -18,6 +21,7 @@ from domain.entities.catalogs.cat_payment_invoice import CatPaymentInvoice
 from domain.entities.catalogs.cat_invoice_subcategories import CatInvoiceSubTypes
 from domain.entities.catalogs.cat_invoice_operation_class import CatInvoiceOperationClass
 from domain.entities.catalogs.cat_tax_identification import CatTaxIdentification
+from domain.entities.filter import FilterInvoiceRequest, FilterInvoiceSolicitude
 import logging
 
 logger = logging.getLogger(__name__)
@@ -43,9 +47,117 @@ class InvoiceRequestRepository:
             select(InvoiceRequest).where(InvoiceRequest.invoice_id == cfdi_id)
         ).first()
         if invoice_query:
-            request_id = str(invoice_query.request_id)
-            return request_id
+def get_folio_request_next(self):
+    try:
+        sequence_name = f'{SCHEMA_BILLING}."SEQ_INVOICE_REQUEST"'
+        # Validate sequence name format
+        if not re.match(r'^[a-zA-Z0-9_"\.]+$', sequence_name):
+            raise ValueError("Invalid sequence name format")
+        result = self.session.exec(
+            text(f"SELECT nextval(:sequence_name);"),
+            {"sequence_name": sequence_name}
+        )
+        next_val = result.fetchone()[0]
+        logger.info(f"Numero de sequencia de invoice_request: {next_val}")
+        return next_val
+    except Exception as e:
+        logger.error(f"Unexpected error: {str(e)}")
         return None
+            result = self.session.exec(
+                text(f'SELECT nextval(\'{SCHEMA_BILLING}."SEQ_INVOICE_REQUEST"\');')
+            )
+            next_val = result.fetchone()[0]
+            print(f"Secuencia: {next_val}")
+            logger.info(f"Numero de sequencia de invoice_request: {next_val}")
+            return next_val
+        except Exception as e:
+            logger.error(f"Unexpected error: {str(e)}")
+        return None
+
+    def get_invoice_request_pending(self, filters: FilterInvoiceRequest):
+        query = (
+            select(InvoiceRequest)
+            .options(selectinload(InvoiceRequest.invoice_request_customer))
+            .where(InvoiceRequest.process_type == FormatService.EXCHANGE.value,
+                   InvoiceRequest.object_status_id == StatusInvoiceRequest.SOLICITADA.value)
+        )
+
+        #if filters.date_init and filters.date_end:
+        #    query = query.where(
+        #        InvoiceRequest.created_at.between(filters.date_init, filters.date_end)
+        #    )
+
+        #if filters.folio_request:
+        #    query = query.where(InvoiceRequest.folio_request == filters.folio_request)
+#
+        #if filters.customer_ids:
+        #    query = query.where(
+        #        InvoiceRequest.invoice_request_customer.any(
+        #            InvoiceRequestCustomer.customer_id.in_(filters.customer_ids)
+        #        )
+        #    )
+
+        total = self.session.exec(
+            select(func.count()).select_from(query.subquery())
+        ).one()
+
+        if filters.page is not None and filters.max_rows is not None:
+            offset = (filters.page - 1) * filters.max_rows
+            query = query.offset(offset).limit(filters.max_rows)
+
+        rows = self.session.exec(query).all()
+
+
+        # Construir JSON manualmente con la relación incluida
+        items = []
+        for row in rows:
+            print(f"resultado_row:{row}")
+            row_dict = row.model_dump(mode="json")
+            row_dict["invoice_request_customer"] = [
+                customer.model_dump(mode="json")
+                for customer in getattr(row, "invoice_request_customer", [])
+            ]
+            items.append(row_dict)
+
+        return {
+            "total": total,
+            "items": items
+        }
+    
+    def get_invoice_request(self, invoice_request_id):
+        invoice_query = self.session.exec(
+            select(InvoiceRequest).where(InvoiceRequest.invoice_request_id == invoice_request_id)
+        ).first()
+        customer_query = self.session.exec(
+            select(InvoiceRequestCustomer).where(InvoiceRequestCustomer.invoice_request_id == invoice_query.invoice_request_id)
+        ).first()
+        if not invoice_query:
+            return None
+        return {
+            "invoice_request": invoice_query.dict(),
+            "invoice_customer": customer_query.dict() if customer_query else None
+        }   
+     
+    def update_invoice_request_status(self, invoice_request_id: str, object_status_id: str):
+        """
+        Actualiza el campo object_status_id de InvoiceRequest.
+        """
+        invoice_request = self.session.exec(
+            select(InvoiceRequest).where(InvoiceRequest.invoice_request_id == invoice_request_id)
+        ).first()
+
+        if not invoice_request:
+            raise ValueError(f"No se encontró solicitud relacionada con id={invoice_request_id}")
+
+        self.session.exec(
+            update(InvoiceRequest)
+            .where(InvoiceRequest.invoice_request_id == invoice_request_id)
+            .values(object_status_id=object_status_id)
+        )
+        self.session.flush()
+
+        return {"updated_fields": {"object_status_id": object_status_id}}
+
 
     def update_invoice_request_with_customer(self, invoice_request_id, customer: dict):
         now = pendulum.now(TZ)
@@ -124,10 +236,18 @@ class InvoiceRequestRepository:
         }
 
     #Funcion que se encarga de Guardar la data en BD
-    def save_invoice_request_to_db(self, request, invoice, exist_customer,session_manager, context):
+    def save_invoice_request_to_db(self, request, invoice, exist_customer,session_manager, context, company_name):
         now = pendulum.now(TZ)
         invoice_request_id = str(uuid7())
         invoice_id = str(uuid7())
+        
+        object_status_id = None
+        process_type = request.get("process_type")
+        if process_type == FormatService.EXCHANGE.value:
+            object_status_id = StatusInvoiceRequest.SOLICITADA.value
+            folio_request = self.get_folio_request_next()
+        else:
+            folio_request = None
 
         invoice_request = InvoiceRequest(
             invoice_request_id=invoice_request_id,
@@ -135,7 +255,7 @@ class InvoiceRequestRepository:
             request_id=context.get("request_id"),
             subsidiary=request.get("subsidiary"),
             date_request=request.get("date_request"),
-            process_type=request.get("process_type", "01"),
+            process_type=process_type,
             iva_tax_number=invoice.get("iva_tax_number", "0.16"),
             cost_center = (invoice.get("cost_center") or "").strip(),
             currency=invoice.get("currency"),
@@ -159,6 +279,10 @@ class InvoiceRequestRepository:
             subtotal=invoice.get("subtotal",""),
             total=invoice.get("total",""),
             discount=invoice.get("discount","0"),
+            ticket_number=invoice.get("ticket_number",""),
+            object_status_id=str(object_status_id) if object_status_id else None,
+            folio_request=folio_request,
+            company=company_name,
             created_by="system",
             updated_by="system",
             created_at=now,
@@ -171,9 +295,9 @@ class InvoiceRequestRepository:
                 invoice_request_detail_id=str(uuid7()),
                 invoice_request_id=invoice_request_id,
                 invoice_id=invoice_id,
-                quantity=detail.get("quantity"),
-                unit_price=detail.get("unit_price"),
-                discount=detail.get("discount", "0"),
+                quantity=str(detail.get("quantity")),
+                unit_price=str(detail.get("unit_price")).strip(),
+                discount=str(detail.get("discount", "0")).strip(),
                 producto=detail.get("producto"),
                 medida=detail.get("medida"),
                 concept=detail.get("concept"),
