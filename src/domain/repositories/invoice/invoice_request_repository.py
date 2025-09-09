@@ -47,27 +47,16 @@ class InvoiceRequestRepository:
             select(InvoiceRequest).where(InvoiceRequest.invoice_id == cfdi_id)
         ).first()
         if invoice_query:
-def get_folio_request_next(self):
-    try:
-        sequence_name = f'{SCHEMA_BILLING}."SEQ_INVOICE_REQUEST"'
-        # Validate sequence name format
-        if not re.match(r'^[a-zA-Z0-9_"\.]+$', sequence_name):
-            raise ValueError("Invalid sequence name format")
-        result = self.session.exec(
-            text(f"SELECT nextval(:sequence_name);"),
-            {"sequence_name": sequence_name}
-        )
-        next_val = result.fetchone()[0]
-        logger.info(f"Numero de sequencia de invoice_request: {next_val}")
-        return next_val
-    except Exception as e:
-        logger.error(f"Unexpected error: {str(e)}")
+            request_id = str(invoice_query.request_id)
+            return request_id
         return None
+    
+    def get_folio_request_next(self):
+        try:
             result = self.session.exec(
                 text(f'SELECT nextval(\'{SCHEMA_BILLING}."SEQ_INVOICE_REQUEST"\');')
             )
             next_val = result.fetchone()[0]
-            print(f"Secuencia: {next_val}")
             logger.info(f"Numero de sequencia de invoice_request: {next_val}")
             return next_val
         except Exception as e:
@@ -81,44 +70,23 @@ def get_folio_request_next(self):
             .where(InvoiceRequest.process_type == FormatService.EXCHANGE.value,
                    InvoiceRequest.object_status_id == StatusInvoiceRequest.SOLICITADA.value)
         )
-
-        #if filters.date_init and filters.date_end:
-        #    query = query.where(
-        #        InvoiceRequest.created_at.between(filters.date_init, filters.date_end)
-        #    )
-
-        #if filters.folio_request:
-        #    query = query.where(InvoiceRequest.folio_request == filters.folio_request)
-#
-        #if filters.customer_ids:
-        #    query = query.where(
-        #        InvoiceRequest.invoice_request_customer.any(
-        #            InvoiceRequestCustomer.customer_id.in_(filters.customer_ids)
-        #        )
-        #    )
-
         total = self.session.exec(
             select(func.count()).select_from(query.subquery())
         ).one()
-
         if filters.page is not None and filters.max_rows is not None:
             offset = (filters.page - 1) * filters.max_rows
             query = query.offset(offset).limit(filters.max_rows)
 
         rows = self.session.exec(query).all()
 
-
-        # Construir JSON manualmente con la relación incluida
         items = []
         for row in rows:
-            print(f"resultado_row:{row}")
             row_dict = row.model_dump(mode="json")
             row_dict["invoice_request_customer"] = [
                 customer.model_dump(mode="json")
                 for customer in getattr(row, "invoice_request_customer", [])
             ]
             items.append(row_dict)
-
         return {
             "total": total,
             "items": items
@@ -155,9 +123,7 @@ def get_folio_request_next(self):
             .values(object_status_id=object_status_id)
         )
         self.session.flush()
-
         return {"updated_fields": {"object_status_id": object_status_id}}
-
 
     def update_invoice_request_with_customer(self, invoice_request_id, customer: dict):
         now = pendulum.now(TZ)
