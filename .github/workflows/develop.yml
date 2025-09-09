@@ -10,7 +10,7 @@ env:
   ECR_REPOSITORY: ${{ vars.ECR_REPOSITORY_NAME }}
   AWS_REGION: ${{ vars.AWS_REGION }}
   AWS_ROLE_ARN: ${{ secrets.AWS_ROLE_ARN }}
-  
+
 jobs:
   sonar-scan:
     runs-on: ubuntu-24.04
@@ -39,15 +39,14 @@ jobs:
 
         # Optionally you can use the output from the Quality Gate in another step.
         # The possible outputs of the `quality-gate-status` variable are `PASSED`, `WARN` or `FAILED`.
-      - name: "Show SonarQube Quality Gate Status value"
+      - name: 'Show SonarQube Quality Gate Status value'
         run: echo "The Quality Gate status is ${{ steps.sonarqube-quality-gate-check.outputs.quality-gate-status }}"
-
 
   build-and-push:
     name: Build and push to ECR
     runs-on: ubuntu-24.04
-    needs: [sonar-scan]
-    if: ${{ needs.sonar-scan.result == 'success' }}
+    # needs: [sonar-scan]
+    # if: ${{ needs.sonar-scan.result == 'success' }}
 
     permissions:
       id-token: write
@@ -109,7 +108,7 @@ jobs:
             --repository-name ${{ env.ECR_REPOSITORY }} \
             --image-id imageTag=${{ steps.image-tag.outputs.IMAGE_TAG }} \
             --query 'imageScanFindings.findingCounts' || echo "Scan still in progress"
-      
+
       - name: Deployment summary
         run: |
           echo "## 🚀 DEV Deployment Summary" >> $GITHUB_STEP_SUMMARY

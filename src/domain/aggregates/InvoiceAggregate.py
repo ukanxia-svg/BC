@@ -7,6 +7,7 @@ from domain.entities2.Invoices.AddendasEntity import RegistersAddendasHeaders, R
 from domain.entities2.Invoices.CFDIRelationshipEntity import CfdisRelationship
 from domain.entities2.Invoices.ContractInvoiceEntity import ContractInvoice
 from domain.entities2.Invoices.ElectronicPostmarkEntity import ElectronicPostmark
+from domain.entities2.Invoices.FlatFeeInvoicesEntity import FlatFeeInvoicesEntity
 from domain.entities2.Invoices.FlightPlanEntity import FlightPlan
 from domain.entities2.Invoices.GeneralPublicEntity import GeneralPublic
 from domain.entities2.Invoices.InvoiceClassificationEntity import InvoiceClassification
@@ -14,6 +15,7 @@ from domain.entities2.Invoices.InvoiceCuentaTercerosEntity import InvoiceCuentaT
 from domain.entities2.Invoices.InvoiceDetailsEntity import InvoiceDetails
 from domain.entities2.Invoices.InvoiceEntity import Invoices
 from domain.entities2.Invoices.InvoiceFixedDataEntity import InvoiceFixData
+from domain.entities2.Invoices.OtherIncomesEntity import OtherIncomeInvoice
 from domain.entities2.Invoices.XmlEntity import XmlEntity
 
 @dataclass
@@ -29,8 +31,10 @@ class InvoiceAggregate:
     flight_plan: FlightPlan = field(default_factory=dict)
     contracts: ContractInvoice = field(default_factory=dict)
     invoice_cuenta_terceros: list[InvoiceCuentaTerceros] = field(default_factory=list)
+    other_incomes: List[OtherIncomeInvoice] = field(default_factory=list)
     general_public: Optional[GeneralPublic] = None
     xml: Optional[XmlEntity] = None
+    flat_flees: Optional[FlatFeeInvoicesEntity] = None
     data: Optional[dict] = None
     
     def calculate_invoice_total(self):
