@@ -921,7 +921,8 @@ class PaymentTransferRepository:
                     payment_status,
                 )
             self.session_manager.session.add(foundBankDeposit)
-            if foundPayment: self.session_manager.session.add(foundPayment)
+            if foundPayment:
+                self.session_manager.session.add(foundPayment)
             self.session_manager.session.commit()
             logger.info("Bank_deposit updated correctly and set array payment")
 
