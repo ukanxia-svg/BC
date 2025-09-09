@@ -394,13 +394,25 @@ def payment_batch_application(data, context, tools):
             Existe la Forma de Pago
             '''
             reference_bankfeed = data["payment"]["reference"].zfill(10)
-            _payment_data =  BaseRepository(Payment, session_manager.session).find_by( 
-                                    payment_date=datetime.strptime(data["payment"]["payment_date"], '%d/%m/%Y').date(), # cambiar consulta para validar por año ver de agregar un nuevo métodoen baserepository para agregar query o ver si ya existe un método que valide la creacón, revisar repositorio de payment
-                                    reference_bankfeed=reference_bankfeed,
-                                    company_id=company.company_id)
 
-            excluded_ids = [PagosCopan.CANCELADO.value, PagosCopan.DEPURADO.value, PagosCopan.CANCELADO_POR_OTRO_DOCUMENTO.value]
-            payment_data = [item for item in _payment_data if str( item.object_status_id) not in excluded_ids]
+            payment_year = datetime.strptime(data["payment"]["payment_date"], "%d/%m/%Y").year
+            repo = BaseRepository(Payment, session_manager.session)
+
+            _payment_data = repo.find_by_year(
+                "payment_date",
+                payment_year,
+                reference_bankfeed=reference_bankfeed,
+                company_id=company.company_id,
+            )
+
+            excluded_ids = [
+                PagosCopan.CANCELADO.value,
+                PagosCopan.DEPURADO.value,
+                PagosCopan.CANCELADO_POR_OTRO_DOCUMENTO.value,
+            ]
+            payment_data = [item for item in _payment_data if str(item.object_status_id) not in excluded_ids]
+
+
             if payment_data:
                 logger.error(f"# El pago con Referencia: {data['payment']['reference']} ya existe")
                 return Err(str([build_error_group(
@@ -1466,7 +1478,6 @@ def validate_exchange_rate(session_manager, filters):
             'error': True,
             'data': str(e)
         }
-
 
 def build_error_group(error_key: str, field: str, values: list[str]):
     return {
