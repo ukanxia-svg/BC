@@ -51,13 +51,11 @@ def call(information):
     event = information.context.event
     data = information.data
     logger.debug(f"call event: {event}, data: {data}")
-    if data.get("model_class") == None:
-        return
     
     # Encontrar función del evento
     func = _find_event_function(event)
     if not func:
-        return Err(f"{ErrorCode.UNSUPPORTED_EVENT.value} - Event: {event}")
+        return Err(ErrorCode.UNSUPPORTED_EVENT.value)
     
     # Construir contexto
     context = _build_context(information, data)
@@ -81,9 +79,8 @@ def _find_event_function(event):
     logger.debug(f"Event {event} not found in ACTION_MAP")
     adapted_operation_name = adapt_operation_name(event)
     logger.debug(f"Adapted operation name: {adapted_operation_name}")
-
+    
     if isinstance(adapted_operation_name, Err):
-        logger.error(f"Invalid operation name: {adapted_operation_name}")
         return None
     
     return ACTION_MAP.get(adapted_operation_name)
