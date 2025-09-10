@@ -74,7 +74,6 @@ class InvoiceRequestRepository:
         total = self.session.exec(
             select(func.count()).select_from(query.subquery())
         ).one()
-
         if filters.page is not None and filters.max_rows is not None:
             offset = (filters.page - 1) * filters.max_rows
             query = query.offset(offset).limit(filters.max_rows)
@@ -89,7 +88,6 @@ class InvoiceRequestRepository:
                 for customer in getattr(row, "invoice_request_customer", [])
             ]
             items.append(row_dict)
-
         return {
             "total": total,
             "items": items
@@ -126,9 +124,7 @@ class InvoiceRequestRepository:
             .values(object_status_id=object_status_id)
         )
         self.session.flush()
-
         return {"updated_fields": {"object_status_id": object_status_id}}
-
 
     def update_invoice_request_with_customer(self, invoice_request_id, customer: dict):
         now = pendulum.now(TZ)

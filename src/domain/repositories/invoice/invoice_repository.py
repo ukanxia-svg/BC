@@ -731,9 +731,13 @@ class  InvoiceRepository(BaseRepository):
         
         # Manejar filtros especiales
         query = self._handle_special_filters(query, filters)
+
+        paginated_data = self._execute_paginated_query(query, filters)
+
+        paginated_data["totals"] = getattr(self, "_last_totals", {})
         
         # Ejecutar paginación
-        return self._execute_paginated_query(query, filters)
+        return paginated_data
    
     def get_invoices_for_credit_notes(self, filter: FilterBillingCreditNotes):
         CatTaxesIva = aliased(CatTaxes, name="cat_taxes_iva")
@@ -826,6 +830,8 @@ class  InvoiceRepository(BaseRepository):
             query = query.where(InvoiceFixData.customer_integration_id == filter.customer_integration_id)
         if filter.subsidiary_id is not None:
             query = query.where(Invoices.subsidiary_id == filter.subsidiary_id)
+
+        
         
         per_page = int(filter.page_size) if filter.page_size > 0 else 40
         page = int(filter.page) if filter.page > 0 else 1
@@ -1521,12 +1527,19 @@ class  InvoiceRepository(BaseRepository):
 
     def _handle_special_filters(self, query, filters):
         """Maneja filtros especiales que requieren lógica adicional."""
+    
         # Filtros de fechas
         query = self._apply_date_filters(query, filters)
         
         # Filtros de rangos
         query = self._apply_range_filters(query, filters)
-        
+
+        # calculamos los totales antes de process_type
+        totals = self._apply_counts_filters(query)
+
+        # Guardamos los totales para poder usarlos después en la respuesta final
+        self._last_totals = totals
+
         # Filtro de tipo de proceso
         if filters.process_type:
             query = self._apply_process_type_filter(query, filters)
@@ -1580,6 +1593,34 @@ class  InvoiceRepository(BaseRepository):
         
         return query
     
+    def _apply_counts_filters(self, query):
+        service_parking = self.get_all_invoice_services(FormatService.PARKING.value)
+        invoice_ids_parking = list(service_parking)
+        service_exchange = self.get_all_invoice_services(FormatService.EXCHANGE.value)
+        invoice_ids_exchange = list(service_exchange)
+
+        total_parking = (
+            self.session.session.query(func.count())
+            .select_from(query.where(Invoices.invoice_id.in_(invoice_ids_parking)).subquery())
+            .scalar()
+        )
+
+        total_exchange = (
+            self.session.session.query(func.count())
+            .select_from(query.where(Invoices.invoice_id.in_(invoice_ids_exchange)).subquery())
+            .scalar()
+        )
+
+        total_filtered = (
+            self.session.session.query(func.count())
+            .select_from(query.subquery())
+            .scalar()
+        )
+        return {
+            "total_parking": total_parking,
+            "total_exchange": total_exchange,
+            "total_records": total_filtered,
+        }
     
     def _parse_date(self, date_string):
         """Convierte string de fecha a objeto date."""
