@@ -394,13 +394,25 @@ def payment_batch_application(data, context, tools):
             Existe la Forma de Pago
             '''
             reference_bankfeed = data["payment"]["reference"].zfill(10)
-            _payment_data =  BaseRepository(Payment, session_manager.session).find_by( 
-                                    payment_date=datetime.strptime(data["payment"]["payment_date"], '%d/%m/%Y').date(), 
-                                    reference_bankfeed=reference_bankfeed,
-                                    company_id=company.company_id)
 
-            excluded_ids = [PagosCopan.CANCELADO.value, PagosCopan.DEPURADO.value, PagosCopan.CANCELADO_POR_OTRO_DOCUMENTO.value]
-            payment_data = [item for item in _payment_data if str( item.object_status_id) not in excluded_ids]
+            payment_year = datetime.strptime(data["payment"]["payment_date"], "%d/%m/%Y").year
+            repo = BaseRepository(Payment, session_manager.session)
+
+            _payment_data = repo.find_by_year(
+                "payment_date",
+                payment_year,
+                reference_bankfeed=reference_bankfeed,
+                company_id=company.company_id,
+            )
+
+            excluded_ids = [
+                PagosCopan.CANCELADO.value,
+                PagosCopan.DEPURADO.value,
+                PagosCopan.CANCELADO_POR_OTRO_DOCUMENTO.value,
+            ]
+            payment_data = [item for item in _payment_data if str(item.object_status_id) not in excluded_ids]
+
+
             if payment_data:
                 logger.error(f"# El pago con Referencia: {data['payment']['reference']} ya existe")
                 return Err(str([build_error_group(
@@ -425,7 +437,7 @@ def payment_batch_application(data, context, tools):
                 new_payment["bank_link"] = data["payment"]["bank_link"]
                 new_payment["serial_number"] = data["payment"]["serial_number"]
                 new_payment["total_amount"] = data["payment"]["amount"]
-                new_payment["reference_bankfeed"] = data["payment"]["reference"]
+                new_payment["reference_bankfeed"] = reference_bankfeed  
                 new_payment["financial_expense"] = data["payment"].get("financial_expense", "0")
                 new_payment["subsidiary_id"] = invoices[0][0].subsidiary_id
                 new_payment["cat_tax_id"] = invoices[0][0].iva_cat_taxes_id
@@ -1466,7 +1478,6 @@ def validate_exchange_rate(session_manager, filters):
             'error': True,
             'data': str(e)
         }
-
 
 def build_error_group(error_key: str, field: str, values: list[str]):
     return {

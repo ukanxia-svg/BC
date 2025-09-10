@@ -70,7 +70,6 @@ class InvoiceRequestRepository:
             .where(InvoiceRequest.process_type == FormatService.EXCHANGE.value,
                    InvoiceRequest.object_status_id == StatusInvoiceRequest.SOLICITADA.value)
         )
-
         total = self.session.exec(
             select(func.count()).select_from(query.subquery())
         ).one()

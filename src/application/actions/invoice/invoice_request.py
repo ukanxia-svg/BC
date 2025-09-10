@@ -328,7 +328,6 @@ def build_regrouped_data_from_db(
         }
 
         invoice_detail = []
-        subtotal_calc = Decimal('0')
 
         for detail in details:              
             filter_tax = FilterInvoicesBatch(subsidiary_id=str(customer.subsidiary_id),cat_type_tax_id=Taxes.IEPS.value,tax_number=detail.ieps_tax_number)
