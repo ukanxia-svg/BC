@@ -5,14 +5,15 @@ from domain.utils.invoice_request_utils import is_positive_numeric, is_alpha_str
 from infrastructure.session_manager import SessionManager
 from uuid_extensions import uuid7
 import pendulum
+from decimal import Decimal, ROUND_HALF_UP
 from domain.repositories.electronic_postmark.electronic_postmark import (
     ElectronicPostmarkRepository,
 )
 from domain.utils.constants import SCHEMA_BILLING_MONGO
 from application.events_manager import DOMAIN_EVENTS
 from infrastructure.no_sql_session import NoSQLSessionManager
-from domain.utils.status_enums import Generico, StatusContracts, StatusCustomerNames, Taxes, StatusClient
-from domain.utils.constants import CatDocumentTypes, ErrorCode, Subsidiaries, TZ, Features
+from domain.utils.status_enums import Generico, StatusContracts, StatusCustomerNames, Taxes, StatusClient, StatusInvoiceRequest
+from domain.utils.constants import CatDocumentTypes, ErrorCode, Subsidiaries, TZ, Features, FormatService
 from domain.entities.catalogs.cat_regimenfiscal_sat import CatRegimenfiscalSat
 from domain.repositories.customer.customers import CustomerRepository
 from domain.repositories.catalogs.catalogs_repository import CatalogsRepository
@@ -23,11 +24,12 @@ from domain.repositories.catalogs.cat_tax_repository import CatTaxesRepository
 from domain.entities.catalogs.cat_moneda_sat import CatMonedaSat
 from domain.repositories.base_repository import BaseRepository
 from domain.repositories.companies.company import CompanyRepository
-from domain.entities.filter import FilterContract, FilterInvoicesBatch
+from domain.entities.filter import FilterContract, FilterInvoicesBatch, FilterInvoiceSolicitude
 from domain.entities.catalogs.cat_payment_invoice import CatPaymentInvoice
+from domain.repositories.electronic_postmark.electronic_postmark import ElectronicPostmarkRepository
 from domain.utils.batch_billing.build_invoice.normalize_builder_invoice import normalize_invoice_request_input
 from domain.utils.flags import handle_variables
-from result import Err, Ok
+from result import Err, Ok 
 import logging
 logger = logging.getLogger(__name__)
 
@@ -37,15 +39,13 @@ def invoice_request_create(data, context, tools):
         customer_repo = CustomerRepository(session_manager=session_manager)
         invoice_repo = InvoiceRequestRepository(session=session_manager.session)
         repository = BaseRepository(model=None, session=session_manager.session)
+        company_repository = CompanyRepository(model=None, session=session_manager)
         
         for request in data.get("invoice_request", []):
             for invoice in request.get("invoice", []):
                 customer_info = invoice.get("customer", [{}])[0]
                 detail_info = invoice.get("invoicedetail", [])
 
-                if request.get("process_type" ,"") == "02":
-                    return Err(f"Servicio no diponible")
-                
                 validate = validate_request_input_data(request, invoice, customer_info, detail_info, invoice_repo, context)
                 if validate is not True:
                     return validate
@@ -59,7 +59,13 @@ def invoice_request_create(data, context, tools):
                 neighborhood = customer_info.get("neigborhood", "").upper()
                 regimen_fiscal = customer_info.get("regimen_fiscal", "").upper()
                 variables_customer = handle_variables(Features.FEATURE_VARIABLE_CUSTOMER.value)
-                
+                filter_company = FilterInvoicesBatch(
+                    short_name=invoice.get("business_area"), 
+                    cat_series=invoice.get("serie") ,
+                    ri=invoice.get("ri")
+                )
+                company_data = company_repository.get_company_by_invoice_batch(filter_company)
+                company_name = company_data["company_name"]
                 #Comprueba que exsista el cliente conforme a los criterios y trae todos sus datos
                 if rfc == "XAXX010101000":
                     customer = variables_customer["general_public"]["customer"].get("short_name")
@@ -99,7 +105,7 @@ def invoice_request_create(data, context, tools):
                     customer_data = client_new[0]
                     logger.info(f"Se va a crear este cliente nuevo: {customer_data}")
                     customer_build = build_data_customer(customer_data, customer_info)
-                    invoice_data_id = invoice_repo.save_invoice_request_to_db(request, invoice, customer_build, session_manager, context)     
+                    invoice_data_id = invoice_repo.save_invoice_request_to_db(request, invoice, customer_build, session_manager, context, company_name)     
                     result_data = deep_type_to_string(client_new[0])
                     # Asegurar que los generadores se conviertan en listas
                     if hasattr(result_data, '__iter__') and not isinstance(result_data, (str, dict)):
@@ -121,7 +127,11 @@ def invoice_request_create(data, context, tools):
                     return Ok("Registrando Cliente")
                 else:
                     #guarda los datos del cliente existente
-                    invoice_data_id = invoice_repo.save_invoice_request_to_db(request, invoice, existing_customer, session_manager, context)   
+                    invoice_data_id = invoice_repo.save_invoice_request_to_db(request, invoice, existing_customer, session_manager, context, company_name)
+
+                    if request.get("process_type" ,"") == FormatService.EXCHANGE.value:
+                        return Ok("Solicitud pendiente de aprobacion")
+                    
                     invoice_complete = invoice_repo.get_full_invoice_request_data(invoice_data_id)
                     if not invoice_complete:
                         return Err("No se encontraron datos de factura")
@@ -174,6 +184,54 @@ def invoice_request_update(data, context):
             logger.error(f"[FLUJO] Error al procesar la solicitud de factura: {str(e)}")
             return Err(f"{str(e)}")
     return result
+
+@register_action("billing-collect.invoice-requets.in")
+def application_process(data, context):
+    with SessionManager() as session_manager:
+        invoice_repo = InvoiceRequestRepository(session=session_manager.session)
+
+        invoice_request_id = data.get("invoice_request_id")
+        invoice_request = invoice_repo.get_invoice_request(invoice_request_id)
+        if not invoice_request:
+            return Err(f"No se encontro la Solicitud relacionada con: {invoice_request_id}")
+        zip_code = invoice_request["invoice_customer"]["zip"]
+        invoice_complete = invoice_repo.get_full_invoice_request_data(invoice_request_id)
+        if not invoice_complete:
+            return Err("No se encontraron datos de Solicitud")
+        
+        if data.get("action_state") == "DECLINE":
+            invoice_repo.update_invoice_request_status(
+                invoice_request_id,
+                object_status_id=StatusInvoiceRequest.RECHAZADO.value
+            )
+            folio_request =str(invoice_request["invoice_request"]["folio_request"])
+            return Ok(folio_request)
+        try:
+            logger.info(f"[FLUJO] Procesando solicitud de factura con ID {invoice_request_id}")
+            result = process_invoice_request(
+                invoice_request_id,
+                zip_code,
+                context,
+                invoice_complete,
+            )
+            if isinstance(result, Err):
+                return Err(f"Error al procesar la solicitud de factura: {result.value}")
+            else:
+                invoice_repo.update_invoice_request_status(
+                    invoice_request_id, 
+                    object_status_id=StatusInvoiceRequest.PROCESADA.value
+                ) 
+                data = result.unwrap()
+                folio_request =str(invoice_request["invoice_request"]["folio_request"])  
+                traking_folio = str(data.get("folio"))
+                
+        except Exception as e:
+            logger.error(f"[FLUJO] Error al procesar la solicitud de factura: {str(e)}")
+            return Err(f"{str(e)}")
+    return Ok({
+            "folio_request": folio_request,
+            "tracking_folio": traking_folio
+        })
     
 def process_invoice_request(invoice_data_id, zip_code, context, invoice_complete):
     try:
@@ -196,7 +254,7 @@ def process_invoice_request(invoice_data_id, zip_code, context, invoice_complete
     except Exception as e:
         logger.error(f"[FLUJO] Error al procesar la solicitud de factura: {str(e)}")
         return Err(f"{str(e)}")
-    return Ok("Factura procesada correctamente")
+    return Ok(enriched_invoice)
 
 #Funcion que se encarga de reagrupar los datos de la BD para que lo pueda interpretar la build
 def build_regrouped_data_from_db(
@@ -268,7 +326,11 @@ def build_regrouped_data_from_db(
             "object_status_id": to_uuid(customer.object_status_id),
             "subsidiary_id": to_uuid(customer.subsidiary_id)
         }
+
         invoice_detail = []
+        subtotal_calc = Decimal('0')
+        discount_calc = Decimal('0')
+
         for detail in details:              
             filter_tax = FilterInvoicesBatch(subsidiary_id=str(customer.subsidiary_id),cat_type_tax_id=Taxes.IEPS.value,tax_number=detail.ieps_tax_number)
             ieps_result = cat_tax_repository.get_tax_by_subsidiary(filter_tax)
@@ -276,21 +338,29 @@ def build_regrouped_data_from_db(
             filter_tax = FilterInvoicesBatch(subsidiary_id=str(customer.subsidiary_id),cat_type_tax_id=Taxes.IEPS.value,tax_number="0")
             withheld_result = cat_tax_repository.get_tax_by_subsidiary(filter_tax)
             withheld_data = transform_result(withheld_result)
+
+            unit_price = Decimal(detail.unit_price or '0')
+            quantity = int(detail.quantity or '0')
+            discount = Decimal(detail.discount or '0')
+
+            importe = (quantity * unit_price) - discount
+            subtotal_calc += importe
     
             invoice_detail_data = {
-                    "quantity": detail.quantity,
-                    "unit_price": str(detail.unit_price) if detail.unit_price else "0",
-                    "discount": str(detail.discount) if detail.discount else "0",
+                    "quantity": str(detail.quantity),
+                    "unit_price": str(unit_price) if detail.unit_price else "0",
+                    "discount": str(discount) if detail.discount else "0",
                     "producto": detail.producto,
                     "medida":detail.medida,
                     "concept": detail.concept,
                     "cost_center": detail.cost_center if detail.cost_center else "",
                     "ieps_amount": detail.ieps_tax_number if detail.ieps_tax_number else "0",
-                    "ieps_cat_taxes_id": ieps_data["cat_tax_id"] if ieps_data else "",
+                    "ieps_cat_taxes_id": ieps_data["cat_tax_id"] if ieps_data else None,
                     "iva_amount_withheld": "0",
-                    "withheld_iva_cat_taxes_id": withheld_data["cat_tax_id"] if withheld_data else "",
+                    "withheld_iva_cat_taxes_id": withheld_data["cat_tax_id"] if withheld_data else None,
                     "cuenta_predial_numero": detail.cuenta_predial_numero if detail.cuenta_predial_numero else "",
                 }
+
             if detail.ct_rfc and detail.ct_name and detail.ct_regimenfiscal and detail.ct_cp:
                 regimenfiscal_id = repository.get_data_by_regimenfiscal(CatRegimenfiscalSat, details.ct_regimenfiscal)
                 if not regimenfiscal_id:
@@ -303,6 +373,8 @@ def build_regrouped_data_from_db(
                     "cat_regimenfiscal_sat_id": regimenfiscal_id.cat_regimenfiscal_sat_id,
                 }
                 invoice_detail_data["invoice_cuenta_terceros"] = data_cuenta_terceros
+            else:
+                invoice_detail_data["invoice_cuenta_terceros"] = None
             if not invoice_detail_data:
                 return Err(f"Detalle de factura incompleto")
             invoice_detail.append(invoice_detail_data)
@@ -367,6 +439,8 @@ def build_regrouped_data_from_db(
             invoice_data["general_public"] = general_public
             if not general_public:
                 return Err(f"Error faltan datos de publico en general o datos invalidos")
+        else:
+            invoice_data["general_public"] = None
         if related_cfdis:
             for relation in related_cfdis:
                 related_data = postmark_repository.get_customer_from_electronic_postmark(relation.related_invoice, CatDocumentTypes.FACTURA.value)

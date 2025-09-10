@@ -24,6 +24,16 @@ class Order(Enum):
     ASC = 1
     DESC = 0
 
+class FormatService(Enum):
+    PARKING = ("01", "PARKING")
+    EXCHANGE = ("02", "EXCHANGE")
+
+    def __new__(cls, id, descripcion):
+        obj = object.__new__(cls)
+        obj._value_ = id
+        obj.descripcion = descripcion
+        return obj
+
 class CatDocumentTypes(Enum):
     FACTURA = "019051c3-b390-7e3a-bf88-1eb4b8bd424d"
     NOTA_DE_CREDITO = "019051c3-b390-7c16-b831-b7bd3c09d360"
@@ -293,3 +303,14 @@ EVENT_INVOICE_BATCH = "billing-collect.invoices-batch.create.in"
 
 class FormatStrings(Enum):
     PAYMENT_SUPPLEMENT_DATE_FILTER_SYNTAX = "%Y-%m-%dT%H:%M:%S.%fZ"
+
+class Events(Enum):
+    """Event IN"""
+
+    """Event OUT"""
+    TRANSFER_NATIONAL_CREATED = "billing-collect.new-transfer-national.created"
+    TRANSFER_LOCAL_CREATED = "billing-collect.new-transfer-local.created"
+    TRANSFER_UPDATED = "billing-collect.transfer.updated"
+    TRANSFER_DELETED = "billing-collect.transfer.deleted"
+    TRANSFER_ASSOCIATE_CUSTOMER = "billing-collect.associate-customer-transfer.updated"
+    TRANSFER_DESASSOCIATE_CUSTOMER = "billing-collect.desassociate-customer-transfer.updated"

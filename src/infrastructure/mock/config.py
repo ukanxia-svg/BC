@@ -16,19 +16,18 @@ BUILD_FLOW_CONFIG = {
     ],
 	"DEFAULT": [
 		"with_fixed_data",
-		"with_details",
-		"with_totals"
+        "with_details",
+        "with_amount_retained",
+        "with_general_public",
+        "with_classification",
+        "with_contracts",
+        "with_cfdi_relationship",
+        "with_addendas",
+        "with_electronic_postmark",
+		"with_xml",
+        "with_flat_fee",
+        "with_other_income"
 	],
-    "GUATEMALA": [
-        "with_fixed_data",
-        "with_details",
-        "with_totals"
-    ],
-    "HONDURAS": [
-        "with_fixed_data",
-        "with_details",
-        "with_addendas"
-    ]
 }
 
 DEFAULT_FEATURES = [

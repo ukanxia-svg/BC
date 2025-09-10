@@ -110,19 +110,15 @@ DOMAIN_EVENTS = {
     "billing-collect.create-payment-supplement.create.in": [
         {"event": DomainEvents.PAYMENT_SUPPLEMENT_CREATED_OUT, "data": []}
     ],
-    "billing-collect.split-payment.create.in": [
-        {"event": DomainEvents.PAYMENT_CREATED_OUT, "data": []}
-    ],
     "billing-collect.bank-deposit.update.in": [
         {"event": "billing-collect.new-transfer-national.created", "data": None},
         {"event": "billing-collect.new-transfer-local.created", "data": None}
     ],
     "billing-collect.debug-payment.update.in": [
-        {"event": DomainEvents.BANK_DEPOSIT_UPDATE_OUT, "data": []}
+        {"event": "billing-collect.debug-payment-transfer.updated", "data": []}
     ],
     "billing-collect.edit-payment.update.in": [
-        {"event": DomainEvents.PAYMENT_CREATED_OUT, "data": []},
-        {"event": DomainEvents.BANK_DEPOSIT_UPDATE_OUT, "data": []},
+        {"event": None, "data": []},{}
     ],
     "billing-collect.payment-batch.validate.in": [
         {"event": DomainEvents.PAYMENT_SUPPLEMENT_CREATED_OUT, "data": []}
@@ -133,6 +129,13 @@ DOMAIN_EVENTS = {
     ],
     "negotiation.integration-request.response.out": [
         {"event": DomainEvents.INVOICE_CREATED_OUT, "data": ""}
+    ],
+    "billing-collect.invoice-requets.in":[
+        {"event": "billing-collect.invoice.created.out", "data": ""},
+        {"event": "billing-collect.invoice.created", "data": ""}
+    ],
+    "billing-collect.customer-associate-payment.update.in": [
+        {"event": None, "data": []}
     ]
 
 }

@@ -18,7 +18,6 @@ from domain.entities.catalogs.cat_payment_invoice import CatPaymentInvoice
 from domain.entities.catalogs.cat_status import CatStatus
 from domain.entities.catalogs.object_status import ObjectStatus
 from domain.entities.invoice.invoice_fix_data import InvoiceFixData
-# from domain.entities.invoice.invoice_fix_data import InvoiceFixData
 
 from domain.entities.filter import (
     FilterContractsByCompanyClientYear

@@ -364,7 +364,7 @@ class CustomerRepository:
                 CatRegimenfiscalSat.regimenfiscal_sat, CustomerAccounts.account_sap.label("account_sap"), CustomerAccounts.associated_account, 
                 CustomerAccounts.account_sap_final.label("cie_sap"))
             .join(SharedCustomers, Customers.customer_id == SharedCustomers.customer_id)
-           .join(CustomerNames, (Customers.customer_id == CustomerNames.customer_id) & (CustomerNames.object_status_id == StatusCustomerNames.ACTIVO.value), isouter=True)
+            .join(CustomerNames, (Customers.customer_id == CustomerNames.customer_id) & (CustomerNames.object_status_id == StatusCustomerNames.ACTIVO.value), isouter=True)
             .join(CustomerNamesPreferences, (CustomerNames.customer_name_id == CustomerNamesPreferences.customer_name_id) & (CustomerNamesPreferences.subsidiary_id == SharedCustomers.subsidiary_id), isouter=True)
             .join(CustomerAddress, (CustomerNames.customer_name_id == CustomerAddress.customer_name_id),isouter=True)
             .join(CustomerAddressPreference, (CustomerAddress.customer_address_id == CustomerAddressPreference.customer_address_id) & (CustomerAddressPreference.subsidiary_id == SharedCustomers.subsidiary_id), isouter=True)

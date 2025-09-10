@@ -23,4 +23,11 @@ def build_pipeline(subsidiary_id: str) -> TaxPipeline:
         pipeline.add_strategy(IVAStrategy())
         pipeline.add_strategy(IEPSStrategy())
         pipeline.add_strategy(WithheldVATStrategy())
+    else:
+        pipeline.add_strategy(TaxableBaseStrategy())
+        pipeline.add_strategy(IEPSStrategy())
+        pipeline.add_strategy(IVAStrategy())
+        pipeline.add_strategy(WithheldVATStrategy())
+        pipeline.add_strategy(LocalWithheldTaxStrategy())
+        pipeline.add_strategy(TotalAmountStrategy())
     return pipeline

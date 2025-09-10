@@ -12,7 +12,6 @@ from domain.repositories.electronic_postmark.electronic_postmark import Electron
 from domain.repositories.flat_fees.flat_fee import FlatFeeRepository
 from domain.utils.constants import CatDocumentTypes, ErrorCode, OperationType
 from domain.utils.data_sanitization_utils import deep_type_to_string
-from domain.utils.status_enums import FlatFee, Generico
 from infrastructure.session_manager import SessionManager
 from domain.entities.invoice.electronic_postmark import ElectronicPostmark
 from domain.repositories.invoice.invoice_request_repository import InvoiceRequestRepository

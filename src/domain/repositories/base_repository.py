@@ -27,7 +27,7 @@ def criteria_with_operators(model, criteria):
     return filters
 
 
-class   BaseRepository:
+class BaseRepository:
     def __init__(self, model, session):
         self.session = session
         self.model = model
@@ -173,3 +173,24 @@ class   BaseRepository:
             
         query.delete(synchronize_session=False)
         self.session.commit()
+
+    def find_by_year(self, date_field: str, year: int, **equals):
+        query = self.session.query(self.model)
+
+        date_attr = getattr(self.model, date_field, None)
+        if date_attr is None:
+            raise ValueError(
+                f"Atributo '{date_field}' no encontrado en el modelo '{self.model.__name__}'."
+            )
+
+        query = query.filter(func.extract("year", date_attr) == year)
+
+        for attr, value in equals.items():
+            column = getattr(self.model, attr, None)
+            if column is None:
+                raise ValueError(
+                    f"Atributo '{attr}' no encontrado en el modelo '{self.model.__name__}'."
+                )
+            query = query.filter(column == value)
+
+        return query.all()

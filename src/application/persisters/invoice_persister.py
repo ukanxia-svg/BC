@@ -1,5 +1,7 @@
 import logging
 from sqlmodel import Session
+from domain.entities.invoice.flat_fee import FlatFees
+from domain.utils.status_enums import FlatFeeStatus
 from infrastructure.mappers.InvoiceMapper import InvoiceMapper
 from domain.aggregates.InvoiceAggregate import InvoiceAggregate
 
@@ -26,6 +28,7 @@ class InvoicePersister:
             self._persist_cuenta_terceros(aggregate)
             self._persist_general_public(aggregate)
             self._persist_flight_plan(aggregate)
+            self._persist_flat_fee_invoices(aggregate)
             
         except Exception as e:
             logger.error(f"Error persisting invoice: {aggregate.invoice.invoice_id}; {e}")
@@ -44,7 +47,7 @@ class InvoicePersister:
         self.repositories.get("Invoice").create(fixed_data_model)
         self.repositories.get("Invoice").create(invoice_classification)
         # self.repositories.get("Invoice").create(electronic_postmark)
-        
+
         return invoice_model
 
     def _persist_contract(self, aggregate: InvoiceAggregate):
@@ -122,3 +125,16 @@ class InvoicePersister:
             
         flight_plan_model = InvoiceMapper.to_flightPlan_model(aggregate.flight_plan)
         self.repositories.get("Invoice").create(flight_plan_model)
+        
+    def _persist_flat_fee_invoices(self, aggregate: InvoiceAggregate):
+        """Persiste las facturas de tarifa plana si existen."""
+        if not aggregate.flat_flees:
+            return
+        repository = self.repositories.get("Invoice")
+        repository.setModel(FlatFees)
+        existing_flat_fee = repository.get_by(flat_fee_id=aggregate.flat_flees.flat_fee_id)
+        if existing_flat_fee:
+            existing_flat_fee.object_status_id = FlatFeeStatus.FACTURADO.value
+        
+        self.repositories.get("Invoice").create(InvoiceMapper.to_flat_fee_invoice_model(aggregate.flat_flees))
+

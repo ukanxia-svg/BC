@@ -3,7 +3,7 @@ from application.actions.invoice.invoice_builder import build_invoice_json
 from application.actions.invoice.invoice import process_invoice_data, invoice_created
 from domain.utils.replace_to_str import to_uuid
 from result import Err
-from domain.utils.constants import ErrorCode
+from domain.utils.constants import ErrorCode, OkCode
 import logging
 logger = logging.getLogger(__name__)
 
@@ -31,12 +31,25 @@ def normalize_invoice_request_input(data: dict, context, type_process) -> dict:
             logger.debug(f"despues de invocar  invoice_created billing-collect.invoice-request.create.in  {str(response)} ") 
         except Exception as e:
             return Err(f"Error al crear la factura: {response}")   
-        
+    
         if isinstance( response, Err):
             return Err(f"No se pudo procesar la solicitud de factura: {response}")
         else:
-            #Retorna el Json formado para guardar en mongo DB solo si se timbro correctamente la factura
-            return json_result_des
+            message = response.unwrap()
+            if isinstance(message, list):
+                message = message[0]
+
+            if isinstance(message, str):
+                if ":" in message:
+                    folio = message.split(":")[1].strip()
+                else:
+                    folio = message.strip()
+            else:
+                return Err(f"Formato inesperado en la respuesta: {message}")
+            return {
+                "data": json_result_des.get("data", []),
+                "folio": folio
+            }
 
     #--------------------------------PROCESO BATCH------------------------------------------
     if type_process == "01" and "invoice" in data:
