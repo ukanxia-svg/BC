@@ -32,7 +32,7 @@ from domain.entities.filter import FilterBilling, FilterBillingCreditNotes
 from domain.entities.models import PaymentInvoice
 from domain.entities.credit.credit import CreditNote
 from domain.entities.companies.company import Company
-from domain.utils.constants import TZ, CatTipoRelacionSat
+from domain.utils.constants import TZ, CatTipoRelacionSat, FormatService
 from domain.entities.invoice.invoices import Invoices
 from domain.utils.response_message import ErrorMessage
 from domain.entities.catalogs.cat_taxes import CatTaxes

@@ -130,6 +130,10 @@ DOMAIN_EVENTS = {
     "negotiation.integration-request.response.out": [
         {"event": DomainEvents.INVOICE_CREATED_OUT, "data": ""}
     ],
+    "billing-collect.invoice-requets.in":[
+        {"event": "billing-collect.invoice.created.out", "data": ""},
+        {"event": "billing-collect.invoice.created", "data": ""}
+    ],
     "billing-collect.customer-associate-payment.update.in": [
         {"event": None, "data": []}
     ]

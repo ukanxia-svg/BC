@@ -64,7 +64,8 @@ from domain.entities.filter import (
     FilterInvoiceForCFDIRelationship,
     FilterPolicyByClassification,
     FilterStatusByObject,
-    FilterInvoicesByCompanyClientYear
+    FilterInvoicesByCompanyClientYear,
+    FilterInvoiceRequest
 )
 from domain.utils.status_enums import Generico, Taxes
 from domain.entities.contracts.contracts_invoice import ContractsInvoice
@@ -99,6 +100,7 @@ from domain.utils.rounder import round_up, to_fixed, round_up_total_sat
 import uuid
 from application.actions.invoice.invoice_mongo import insert_xml_into_mongo
 from domain.utils.flags import handle_flag
+from domain.repositories.invoice.invoice_request_repository import InvoiceRequestRepository
 
 USER_ACTIONS = "MJTH"
 IS_PYTEST = "PYTEST_CURRENT_TEST" in os.environ
@@ -979,13 +981,23 @@ def invoices_list(data, context):
             filter = FilterBilling(**data)
             if filter.action_type == "credit_notes_filtered":
                 return Ok(repository.get_invoices_for_credit_notes(filter))
-
         return Ok(repository.get_invoices_by_filters(filter))
-
     except IntegrityError as e:
         logger.error(
             f"Error de integridad de datos: {e}", stack_info=True, exc_info=True
         )
+        return Err(ErrorCode.ERROR_INTEGRITY.value)
+    
+@register_action("billing-collect.invoice-request.list.in")
+def application_list(data, context):
+    try:
+        with SessionManager() as session_manager:
+            invoice_repo = InvoiceRequestRepository(session=session_manager.session)
+            filters = FilterInvoiceRequest(**data) if data else FilterInvoiceRequest()
+            results = invoice_repo.get_invoice_request_pending(filters)
+            return Ok(results)
+    except IntegrityError as e:
+        logger.error(f"Error de integridad de datos: {e}")
         return Err(ErrorCode.ERROR_INTEGRITY.value)
 
 

@@ -295,3 +295,17 @@ class FilterInvoiceBuilder(ModelBase):
     cat_series: Optional[str] = Field(default=None)
     rfc: Optional[str] = Field(default=None)
     cp: Optional[str] = Field(default=None)
+
+class FilterInvoiceRequest(ModelBase):
+    date_init: Optional[str] = Field(default=None)
+    date_end: Optional[str] = Field(default=None)
+    process_type: Optional[str] = Field(default=None)
+    folio_request: Optional[str] = Field(default=None)
+    company_ids: Optional[list] = Field(default=None)
+    customer_ids: Optional[list] = Field(default=None)
+    page: Optional[int] = Field(default=None)
+    max_rows: Optional[int] = Field(default=None)
+
+class FilterInvoiceSolicitude(ModelBase):
+    invoice_request_id: Optional[uuid.UUID] = Field(default=None)
+    object_status_id: Optional[uuid.UUID] = Field(default=None)

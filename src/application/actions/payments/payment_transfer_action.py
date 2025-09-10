@@ -23,7 +23,7 @@ from domain.repositories.payments.payments import (
     CatTaxesRepository,
     PaymentRepository,
 )
-from domain.utils.constants import TZ, Subsidiaries
+from domain.utils.constants import TZ, Subsidiaries, Events
 from domain.utils.data_sanitization_utils import deep_type_to_string
 from domain.utils.response_message import ErrorMessage
 from domain.utils.status_enums import Pagos, PagosCopan
@@ -262,25 +262,45 @@ def _log_successful_edit_result(results, result, context, event):
 @register_action("billing-collect.bank-deposit.update.in")
 def payment_transfer(data, context):
     try:
+        update_origin = data.get("edit_payment_body", [])
         payments_to_update = data.get("modified_payment", [])
-        if not payments_to_update:
-            return {"error": "payments_to_update not provided"}
+
+        response = None
+        if update_origin:
+            result = execute_action(
+                "payment_transfer", "update_status_origin", update_origin, context
+            )
+
+            if isinstance(result, Ok):
+                DOMAIN_EVENTS[context["event"]][0]["event"] = Events.TRANSFER_UPDATED.value
+                DOMAIN_EVENTS[context["event"]][0]["data"] = (
+                    deep_type_to_string(result.value)
+                )
+            else:
+                response = result.value
+
+            response = Ok("Pagos creados correctamente")
+
+        elif payments_to_update:
+            validation_error = _validate_and_process_payment_updates(payments_to_update)
+            if validation_error:
+                response = validation_error
+
+            isLocal = _determine_local_status(payments_to_update)
+
+            result = execute_action(
+                "payment_transfer", "payment_transfer", payments_to_update, context
+            )
+
+            processing_error = _process_payment_results(context, result, isLocal)
+            if processing_error:
+                response = processing_error
+            else:
+                response = Ok("Pagos creados correctamente")
+        else:
+            return {"error": "payments not provided"}
         
-        validation_error = _validate_and_process_payment_updates(payments_to_update)
-        if validation_error:
-            return validation_error
-        
-        isLocal = _determine_local_status(payments_to_update)
-        
-        payments = execute_action(
-            "payment_transfer", "payment_transfer", payments_to_update, context
-        )
-        
-        processing_error = _process_payment_results(context, payments, isLocal)
-        if processing_error:
-            return processing_error
-        
-        return Ok("Pagos creados correctamente")
+        return response
         
     except Exception as e:
         logger.error(
@@ -388,15 +408,12 @@ def _handle_payment_error(payments):
 
 
 def _handle_successful_payment_events(context, result, isLocal):
-    if isLocal:
-        DOMAIN_EVENTS[context["event"]][0]["data"] = None
-        DOMAIN_EVENTS[context["event"]][1]["data"] = result.value
-    else:
-        DOMAIN_EVENTS[context["event"]][0]["data"] = (
-            deep_type_to_string(result.value)
-        )
-        DOMAIN_EVENTS[context["event"]][1]["data"] = None
+    event = Events.TRANSFER_LOCAL_CREATED.value if isLocal else Events.TRANSFER_NATIONAL_CREATED.value
 
+    DOMAIN_EVENTS[context["event"]][0]["event"] = event
+    DOMAIN_EVENTS[context["event"]][0]["data"] = (
+        deep_type_to_string(result.value)
+    )
 
 def _log_payment_transfer_success(dataPayment):
     logger.info(
