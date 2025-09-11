@@ -185,7 +185,7 @@ def invoice_request_update(data, context):
             return Err(f"{str(e)}")
     return result
 
-@register_action("billing-collect.invoice-requets.in")
+@register_action("billing-collect.invoice-request-exchange.create.in")
 def application_process(data, context):
     with SessionManager() as session_manager:
         invoice_repo = InvoiceRequestRepository(session=session_manager.session)
@@ -338,12 +338,8 @@ def build_regrouped_data_from_db(
             withheld_data = transform_result(withheld_result)
 
             unit_price = Decimal(detail.unit_price or '0')
-            quantity = int(detail.quantity or '0')
             discount = Decimal(detail.discount or '0')
 
-            importe = (quantity * unit_price) - discount
-            subtotal_calc += importe
-    
             invoice_detail_data = {
                     "quantity": str(detail.quantity),
                     "unit_price": str(unit_price) if detail.unit_price else "0",

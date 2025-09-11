@@ -8,7 +8,7 @@ import re
 from decimal import Decimal
 from result import Err
 from domain.utils.status_enums import StatusInvoiceRequest
-from domain.utils.constants import TZ, FormatDate, FormatService, SCHEMA_BILLING
+from domain.utils.constants import TZ, FormatDate, FormatService, SCHEMA_BILLING, SEQ_INVOICE_REQUEST
 from domain.entities.invoice.invoice_request import InvoiceRequestCustomer, InvoiceRequest, InvoiceRequestDetail, InvoiceRequestRelation
 from domain.entities.catalogs.cat_countries import CatCountries
 from domain.entities.catalogs.cat_states import CatStates
@@ -22,6 +22,7 @@ from domain.entities.catalogs.cat_invoice_subcategories import CatInvoiceSubType
 from domain.entities.catalogs.cat_invoice_operation_class import CatInvoiceOperationClass
 from domain.entities.catalogs.cat_tax_identification import CatTaxIdentification
 from domain.entities.filter import FilterInvoiceRequest, FilterInvoiceSolicitude
+from infrastructure.repositories.sequences.secuence_repository import SequenceRepository
 import logging
 
 logger = logging.getLogger(__name__)
@@ -49,18 +50,6 @@ class InvoiceRequestRepository:
         if invoice_query:
             request_id = str(invoice_query.request_id)
             return request_id
-        return None
-    
-    def get_folio_request_next(self):
-        try:
-            result = self.session.exec(
-                text(f'SELECT nextval(\'{SCHEMA_BILLING}."SEQ_INVOICE_REQUEST"\');')
-            )
-            next_val = result.fetchone()[0]
-            logger.info(f"Numero de sequencia de invoice_request: {next_val}")
-            return next_val
-        except Exception as e:
-            logger.error(f"Unexpected error: {str(e)}")
         return None
 
     def get_invoice_request_pending(self, filters: FilterInvoiceRequest):
@@ -211,7 +200,8 @@ class InvoiceRequestRepository:
         process_type = request.get("process_type")
         if process_type == FormatService.EXCHANGE.value:
             object_status_id = StatusInvoiceRequest.SOLICITADA.value
-            folio_request = self.get_folio_request_next()
+            seq_repo = SequenceRepository()
+            folio_request = seq_repo.get_nextval(SEQ_INVOICE_REQUEST)
         else:
             folio_request = None
 
