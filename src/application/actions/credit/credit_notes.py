@@ -72,6 +72,8 @@ from domain.repositories.credit.credit import (
 )
 from domain.repositories.cfdis.cfdis import CFDIRepository
 from domain.repositories.base_repository import BaseRepository
+from typing import Optional
+from uuid import UUID
 
 
 logger = logging.getLogger(__name__)
@@ -301,7 +303,7 @@ def _save_credit_note_related_entities(data, credit_note, email, session_manager
     session_manager.session.add(credit_note)
 
 
-def _process_credit_note_invoices(invoices, session_manager, email, subsidiary_id):
+def _process_credit_note_invoices(invoices, session_manager, email,  subsidiary_id: Optional[UUID] = None):
     def _handle_flat_fee(flat_fee_invoice_relation, flat_fee_data):
         if flat_fee_invoice_relation and flat_fee_data:
             flat_fee_invoice_relation.object_status_id = Generico.INACTIVO.value
@@ -319,19 +321,24 @@ def _process_credit_note_invoices(invoices, session_manager, email, subsidiary_i
     def _update_invoice_status(selected_invoice, balance, subtotal_related, total_related, 
                                credit_notes_invoice, type_invoice, 
                                flat_fee_invoice_relation, flat_fee_data, 
-                               other_income_invoice_relation, other_incomes_details_data, subsidiary_id):
+                               other_income_invoice_relation, other_incomes_details_data,  subsidiary_id: Optional[UUID] = None):
+    
+        sid: Optional[UUID] = subsidiary_id or None
+
         
         if balance <= 0 or balance == subtotal_related:
             selected_invoice.object_status_id = Facturas.PAGADA.value
             if (
-                selected_invoice.subtotal == credit_notes_invoice
-                and subsidiary_id != Subsidiaries.NACIONAL.value
+                sid is not None
+                and selected_invoice.subtotal == credit_notes_invoice
+                and sid != Subsidiaries.NACIONAL.value
             ):
                 _handle_flat_fee(flat_fee_invoice_relation, flat_fee_data)
 
             if (
-                type_invoice == CatInvoiceTypes.OTROS_INGRESOS.value
-                and subsidiary_id != Subsidiaries.NACIONAL.value
+                sid is not None
+                and type_invoice == CatInvoiceTypes.OTROS_INGRESOS.value
+                and sid != Subsidiaries.NACIONAL.value
             ):
                 _handle_other_income(other_income_invoice_relation, other_incomes_details_data)
         elif balance == total_related:
@@ -384,7 +391,8 @@ def _process_credit_note_invoices(invoices, session_manager, email, subsidiary_i
                 selected_invoice, balance, subtotal_related, total_related,
                 credit_notes_invoice, type_invoice,
                 flat_fee_invoice_relation, flat_fee_data,
-                other_income_invoice_relation, other_incomes_details_data
+                other_income_invoice_relation, other_incomes_details_data,
+                subsidiary_id
             )
                 
             session_manager.session.add(selected_invoice)
