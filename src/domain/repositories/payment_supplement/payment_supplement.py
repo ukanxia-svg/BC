@@ -39,7 +39,7 @@ from domain.entities.payments.payment_supplement_taxes import PaymentSupplementT
 from domain.entities.payments.payment_supplement_total_taxes import PaymentSupplementTotalTaxes
 from domain.entities.payments.payment_supplement_complement import PaymentSupplementComplement
 from domain.utils.status_enums import PaymentSupplementStatus
-from domain.utils.constants import CatDocumentTypes, SCHEMA_BILLING
+from domain.utils.constants import CatDocumentTypes, SCHEMA_BILLING, PAYMENT_SUPPLEMENT_COMPLEMENT_COUNTER, PAYMENT_SUPPLEMENT_GROUP_COUNTER, SEQ_ELECTRONIC_POSTMARK
 from domain.entities.credit.credit import CfdisRelationship
 from domain.entities.catalogs.cat_series import CatSeries
 from domain.entities.companies.company import CompanyNames
@@ -61,6 +61,7 @@ from domain.entities.customers.customers import CustomerAccounts
 from domain.entities.catalogs.cat_zips import CatZips
 from domain.utils.constants import OkCode, FormatStrings
 from domain.repositories.payment_supplement.utils import PaymentSupplementError, ensure_instance_or_exception, apply_filter
+from infrastructure.repositories.sequences.secuence_repository import SequenceRepository
 import re
 
 def precise_round(value, *args, **kwargs):
@@ -92,35 +93,12 @@ class PaymentComplementRepository:
         else:
             return str(data)
 
-    def get_next_payment_supplement_complement_pay_id(self):
-        try:
-            result = self.session_manager.session.execute(
-                text(f'SELECT nextval(\'{SCHEMA_BILLING}."PAYMENT_SUPPLEMENT_COMPLEMENT_COUNTER"\');')
-            )
-            next_val = result.fetchone()[0]
-            return next_val
-        except Exception as e:
-            self.logger.error(f"Unexpected error at get_next_payment_supplement_complement_pay_id: {str(e)}")
-            return None
-
-    def get_next_payment_supplement_group_number(self):
-        try:
-            result = self.session_manager.session.execute(
-                text(f'SELECT nextval(\'{SCHEMA_BILLING}."PAYMENT_SUPPLEMENT_GROUP_COUNTER"\');')
-            )
-            next_val = result.fetchone()[0]
-            return next_val
-        except Exception as e:
-            self.logger.error(f"Unexpected error at get_next_payment_supplement_group_number: {str(e)}")
-            return None
-
     def get_next_tracking_folio_electronic_postmark(self):
         try:
-            from infrastructure.repositories.Electronic_Postmark.electronic_postmark import ElectronicPostmarkRepository
-            electronic_postmark_repository = ElectronicPostmarkRepository(self.session_manager.session)
-            return electronic_postmark_repository.get_tracking_folio_next(document_type="COMPLEMENTO_DE_PAGO")
+            seq_repo = SequenceRepository()
+            return seq_repo.get_nextval(SEQ_ELECTRONIC_POSTMARK)
         except Exception as e:
-            self.logger.error(f"Unexpected error at get_next_tracking_folio_electronic_postmark: {str(e)}")
+            self.logger.error(f"Unexpected error at get.nexval: {str(e)}")
             return None
 
     def create_payment_supplement_internal(self, payments, customer_id, subsidiary_id, company_id, context, dont_create_supplement_group=False):
@@ -658,6 +636,8 @@ class PaymentComplementRepository:
                     paymentSupplementComplement.payment_supplement_tax_id == PaymentSupplementTaxes.payment_supplement_tax_id
                 ).one_or_none()
 
+                seq_repo = SequenceRepository()
+
                 if foundComplementTaxes is None:
                     return {"error": f"Payment Supplement Taxes not found in Payment Supplement Complement with id {paymentSupplementComplement.payment_supplement_complement_id}"}
                 
@@ -686,7 +666,7 @@ class PaymentComplementRepository:
                     payment_pago_monto=paymentSupplementComplement.payment_pago_monto or None,
                     payment_operation_number=paymentSupplementComplement.payment_operation_number or None,
                     payment_objeto_imp_dr=paymentSupplementComplement.payment_objeto_imp_dr or None,
-                    pay_id=self.get_next_payment_supplement_complement_pay_id(),
+                    pay_id=seq_repo.get_nextval(PAYMENT_SUPPLEMENT_COMPLEMENT_COUNTER),
                     created_by=paymentSupplementComplement.created_by or None,
                     created_at=pendulum.now(TZ)
                 )
@@ -1168,6 +1148,8 @@ class PaymentComplementRepository:
                                           subsidiary_id, company_id, customer_id, created_by_email, pago_rfc_emisor_cta_ben,
                                           dont_create_supplement_group):
         """Create payment supplement entities."""
+        seq_repo = SequenceRepository()
+
         new_payment_supplement_data_banking = PaymentSupplementDataBanking(
             payment_supplement_data_banking_id=uuid7(),
             cat_banking_institution_id=foundLastPayment.cat_banking_institution_id or None,
@@ -1242,7 +1224,7 @@ class PaymentComplementRepository:
             new_payment_supplement_group = PaymentSupplementGroup(
                 payment_supplement_group_id=uuid7(),
                 payment_supplement_id=new_payment_supplement_id,
-                group_number=self.get_next_payment_supplement_group_number(),
+                group_number=seq_repo.get_nextval(PAYMENT_SUPPLEMENT_GROUP_COUNTER),
                 payment_id=foundLastPayment.payment_id or None,
                 created_at=pendulum.now(TZ),
                 created_by=created_by_email,
@@ -1389,11 +1371,12 @@ class PaymentComplementRepository:
         ).filter(
             PaymentSupplementComplement.payment_id == payment_id
         ).all()
+        seq_repo = SequenceRepository()
 
         if existing_complements:
             return existing_complements[0].pay_id
 
-        return self.get_next_payment_supplement_complement_pay_id()
+        return seq_repo.get_nextval(PAYMENT_SUPPLEMENT_COMPLEMENT_COUNTER)
 
     def _create_complement_entities(self, foundPayment, new_payment_supplement_id, new_payment_supplement_data_banking, 
                                   foundLastInvoice, foundPaymentInvoiceComplement, foundSubsidiary, created_by_email):
@@ -2004,11 +1987,12 @@ class PaymentComplementRepository:
             foundPaymentSupplement.object_status_id = PaymentSupplementStatus.PENDIENTE_DE_TIMBRAR.value
             foundPaymentSupplement.updated_at = pendulum.now(TZ)
             foundPaymentSupplement.updated_by = email
+            seq_repo = SequenceRepository()
             
             new_payment_supplement_group = PaymentSupplementGroup(
                 payment_supplement_group_id=uuid7(),
                 payment_supplement_id=foundPaymentSupplement.payment_supplement_id,
-                group_number=self.get_next_payment_supplement_group_number(),
+                group_number=seq_repo.get_nextval(PAYMENT_SUPPLEMENT_GROUP_COUNTER),
                 payment_id=lastPaymentId,
                 created_at=pendulum.now(TZ),
                 created_by=email,
