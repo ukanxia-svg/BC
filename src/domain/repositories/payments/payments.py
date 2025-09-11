@@ -105,7 +105,7 @@ class BankDepositRepository:
         query = select(BankDeposit).where(BankDeposit.bank_deposit_id == id)
         return self.session_manager.session.exec(query).one_or_none()
 
-    def validate_bank_deposit_exist(self, bank_deposit):
+    def validate_bank_deposit_exist(self, bank_deposit, isTransfer=False):
         query = (
             select(
                 BankDeposit.bank_deposit_id,
@@ -135,6 +135,9 @@ class BankDepositRepository:
                 )
             )
         )
+
+        if isTransfer:
+            query = query.where(BankDeposit.bank_deposit_id_origin.isnot(None))
 
         result = self.session_manager.session.exec(query).all()
 
