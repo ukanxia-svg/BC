@@ -301,7 +301,7 @@ def _save_credit_note_related_entities(data, credit_note, email, session_manager
     session_manager.session.add(credit_note)
 
 
-def _process_credit_note_invoices(invoices, session_manager, email, subsidiary_id):
+def _process_credit_note_invoices(invoices, session_manager, email, subsidiary_id=None):
     def _handle_flat_fee(flat_fee_invoice_relation, flat_fee_data):
         if flat_fee_invoice_relation and flat_fee_data:
             flat_fee_invoice_relation.object_status_id = Generico.INACTIVO.value
@@ -319,7 +319,7 @@ def _process_credit_note_invoices(invoices, session_manager, email, subsidiary_i
     def _update_invoice_status(selected_invoice, balance, subtotal_related, total_related, 
                                credit_notes_invoice, type_invoice, 
                                flat_fee_invoice_relation, flat_fee_data, 
-                               other_income_invoice_relation, other_incomes_details_data, subsidiary_id):
+                               other_income_invoice_relation, other_incomes_details_data, subsidiary_id=None):
         
         if balance <= 0 or balance == subtotal_related:
             selected_invoice.object_status_id = Facturas.PAGADA.value
