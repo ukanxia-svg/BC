@@ -500,7 +500,7 @@ def build_payment_data(context, bank_deposit):
 
                 exist_bank_deposit = (
                     bank_deposit_repository.validate_bank_deposit_exist(
-                        data_bank_deposit
+                        data_bank_deposit, True
                     )
                 )
 
