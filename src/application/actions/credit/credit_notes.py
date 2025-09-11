@@ -351,7 +351,7 @@ def _process_credit_note_invoices(invoices, session_manager, email,  subsidiary_
         credit_note_invoice = CreditNoteInvoice(**invoice_data)
         credit_note_invoice.created_by = email
         credit_note_invoice.updated_by = email
-        credit_note_invoice_repository.add_credit_note_invoince(credit_note_invoice)
+        credit_note_invoice_repository.add_credit_note_invoice(credit_note_invoice)
         invoice_id = invoice_data.get("invoice_id")
         credit_notes_invoice = credit_note_invoice_repository.invoice_be_paid_only_with_credit_notes(invoice_id)
 
