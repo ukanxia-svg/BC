@@ -451,13 +451,10 @@ def validate_balance_contract(contract_id, amount_to_bill, pSession_manager, rel
         contract_data = data_balance[0]
         contract_name = contract_data.get("contract_name", None)
         contract_amount = Decimal(contract_data.get("contract_amount", 0))
-logger.info("validate_balance_contract details", extra={
-    "contract_name": contract_name,
-    "contract_amount": str(contract_amount),
-    "invoiced_amount": str(invoiced_amount),
-    "overbill_authorization": overbill_authorization,
-    "overbill_amount": str(overbill_amount)
-})
+        invoiced_amount = Decimal(contract_data.get("invoiced_amount", 0))
+        overbill_authorization = contract_data.get("overbill_authorization", False)
+        overbill_amount = Decimal(contract_data.get("overbill_amount") or 0)
+        logger.info(f"validate_balance_contract: - contract_name = {contract_name}")
         logger.info(f"contract_amount = {contract_amount}")
         logger.info(f"invoiced_amount = {invoiced_amount}")
         logger.info(f"overbill_authorization = {overbill_authorization}")
