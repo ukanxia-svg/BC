@@ -457,8 +457,8 @@ def validate_balance_contract(contract_id, amount_to_bill, pSession_manager, rel
         logger.info(f"validate_balance_contract: - contract_name = {contract_name}")
         logger.info(f"contract_amount = {contract_amount}")
         logger.info(f"invoiced_amount = {invoiced_amount}")
-        logger.info(f"overbill_authorization = {invoiced_amount}")
-        logger.info(f"overbill_amount = {invoiced_amount}")
+        logger.info(f"overbill_authorization = {overbill_authorization}")
+        logger.info(f"overbill_amount = {overbill_amount}")
 
         saldo_disponible = contract_amount - invoiced_amount
         logger.info(f"saldo_disponible = {saldo_disponible}")
@@ -472,7 +472,7 @@ def validate_balance_contract(contract_id, amount_to_bill, pSession_manager, rel
 
         if saldo_disponible <= 0:
             total_permitido = Decimal(releasable_amount)
-            logger.info(f"Con saldo_disponible <= 0: TOTAL = {total_permitido}")
+            logger.info(f"Con saldo disponible <= 0: TOTAL = {total_permitido}")
 
         has_balance = Decimal(amount_to_bill) <= total_permitido
 
