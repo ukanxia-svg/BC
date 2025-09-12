@@ -129,9 +129,12 @@ DOMAIN_EVENTS = {
     ],
     "billing-collect.payment-record.notify.in": [],
     "billing-collect.send-payment-supplement-from-pue-invoice.create.in": [
-        {"event": DomainEvents.PAYMENT_SUPPLEMENT_CREATED_OUT, "data": []}
+        {"event": "billing-collect.send-payment-supplement-from-pue-invoice.create.out", "data": []}
     ],
     "negotiation.integration-request.response.out": [
         {"event": DomainEvents.INVOICE_CREATED_OUT, "data": ""}
+    ],
+    "billing-collect.group-payment-supplement-by-payment.create.in": [
+        {"event": "billing-collect.group-payment-supplement-by-payment.created.out", "data": []}
     ]
 }
