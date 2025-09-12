@@ -148,7 +148,18 @@ class Generico(Enum):
         obj.descripcion = descripcion
         return obj
 
+@unique
+class StatusInvoiceRequest(Enum):
+    PROCESADA = ("01905186-4fed-73b6-b336-fea44d4f4ae8", "PROCESADA")
+    SOLICITADA = ("01905186-a60a-79a6-8161-4789e15fe120", "SOLICITADA")
+    RECHAZADO = ("01905186-4ff0-71d6-aa80-b8dd0504bd8d", "RECHAZADO")
+    CANCELADO = ("01905186-4fed-7614-afde-31a421bf4fa9", "CANCELADO")
 
+    def __new__(cls, id, descripcion):
+        obj = object.__new__(cls)
+        obj._value_ = id
+        obj.descripcion = descripcion
+        return obj
 @unique
 class DocumentTypes(Enum):
     FACTURA = ("019051c3-b390-7e3a-bf88-1eb4b8bd424d",)
@@ -164,7 +175,7 @@ class DocumentTypes(Enum):
 
 
 @unique
-class FlatFee(Enum):
+class FlatFeeStatus(Enum):
     ACTIVO = "01905186-4ff0-7187-813a-03e7eaa3e482"
     FACTURADO = "01905186-4fef-7459-be01-a3de30307799"
 

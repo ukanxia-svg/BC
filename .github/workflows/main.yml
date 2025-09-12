@@ -14,11 +14,11 @@ env:
 jobs:
   promote-to-production:
     runs-on: ubuntu-24.04
-    
+
     permissions:
       id-token: write
       contents: write
-    
+
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -29,58 +29,54 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: '3.13'
-      
+
       - name: Get release version
         id: release-version
         run: |
           # Get the most recent RC tag to promote to production
           RC_TAG=$(git tag -l "v*-rc.*" --sort=-version:refname | head -1)
-          
+
           if [ -z "$RC_TAG" ]; then
             echo "No release candidate found for promotion"
             exit 1
           fi
-          
-          # Convert RC tag to production version (remove -rc.X)
-          PROD_VERSION=$(echo $RC_TAG | sed 's/-.*//')
-             
+
+          # Convert RC tag to production version
+          PROD_VERSION=$(echo $RC_TAG | sed 's/-rc./-/')
           echo "RC_TAG=${RC_TAG}" >> $GITHUB_OUTPUT
           echo "PROD_VERSION=${PROD_VERSION}" >> $GITHUB_OUTPUT
           echo "Promoting ${RC_TAG} → ${PROD_VERSION}"
-      
+
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v4
         with:
-          role-to-assume:  ${{ env.AWS_ROLE_ARN }}
+          role-to-assume: ${{ env.AWS_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
           role-session-name: GitHub-Actions-Prod-Deploy
-      
+
       - name: Login to Amazon ECR
         uses: aws-actions/amazon-ecr-login@v2
-      
+
       - name: Pull and re-tag image for production
         run: |
           # Pull the RC image
           docker pull ${{ env.ECR_REGISTRY }}/${{ env.ECR_REPOSITORY }}:${{ steps.release-version.outputs.RC_TAG }}
-          
+
           # Tag for production
           docker tag ${{ env.ECR_REGISTRY }}/${{ env.ECR_REPOSITORY }}:${{ steps.release-version.outputs.RC_TAG }} \
-                     ${{ env.ECR_REGISTRY }}/${{ env.ECR_REPOSITORY }}:${{ steps.release-version.outputs.PROD_VERSION }}
-          
+                    ${{ env.ECR_REGISTRY }}/${{ env.ECR_REPOSITORY }}:${{ steps.release-version.outputs.PROD_VERSION }}
+
           docker tag ${{ env.ECR_REGISTRY }}/${{ env.ECR_REPOSITORY }}:${{ steps.release-version.outputs.RC_TAG }} \
-                     ${{ env.ECR_REGISTRY }}/${{ env.ECR_REPOSITORY }}:latest
-          
+                    ${{ env.ECR_REGISTRY }}/${{ env.ECR_REPOSITORY }}:latest
+
           # Push production tags
           docker push ${{ env.ECR_REGISTRY }}/${{ env.ECR_REPOSITORY }}:${{ steps.release-version.outputs.PROD_VERSION }}
           docker push ${{ env.ECR_REGISTRY }}/${{ env.ECR_REPOSITORY }}:latest
-      
       - name: Create production Git tag
         run: |
           git tag ${{ steps.release-version.outputs.PROD_VERSION }}
           git push origin ${{ steps.release-version.outputs.PROD_VERSION }}
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      
+
       - name: Create GitHub Release
         uses: actions/create-release@v1
         env:
@@ -90,30 +86,30 @@ jobs:
           release_name: Sprint Release ${{ steps.release-version.outputs.PROD_VERSION }}
           body: |
             ## 🚀 Sprint Release ${{ steps.release-version.outputs.PROD_VERSION }}
-            
+
             **Promoted from**: ${{ steps.release-version.outputs.RC_TAG }}
             **Deploy Date**: $(date -u +"%Y-%m-%d %H:%M:%S UTC")
-            
+
             ### ✅ Features Included:
             - **User Authentication**: Complete login/logout system with JWT tokens
             - **Dashboard Performance**: 60% faster loading times with optimized metrics
             - **Multi-Environment Config**: Runtime configuration for seamless deployments
-            
+
             ### 🎯 Sprint Goals Achieved:
             - ✅ Selective feature deployment with cherry-picking
             - ✅ Zero-rebuild promotion between environments  
             - ✅ Automated semantic versioning
             - ✅ Container security and performance optimization
-            
+
             ### 📊 Deployment Metrics:
             - **Build Time**: Promoted (no rebuild required)
             - **Image Size**: Optimized multi-stage Docker build
             - **Security**: Vulnerability scanning passed
-            
+
             ### 🔄 Image Tags:
             - Production: `${{ env.ECR_REGISTRY }}/${{ env.ECR_REPOSITORY }}:${{ steps.release-version.outputs.PROD_VERSION }}`
             - Latest: `${{ env.ECR_REGISTRY }}/${{ env.ECR_REPOSITORY }}:latest`
-            
+
             ### 📋 Deployment Command:
             ```bash
             kubectl set image deployment/${{ env.ECR_REPOSITORY }} \
@@ -122,7 +118,7 @@ jobs:
             ```
           draft: false
           prerelease: false
-      
+
       - name: Production deployment summary
         run: |
           echo "## 🎉 Production Deployment Summary" >> $GITHUB_STEP_SUMMARY

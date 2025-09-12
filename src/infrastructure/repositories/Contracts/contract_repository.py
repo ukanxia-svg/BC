@@ -62,10 +62,10 @@ class ContractRepository(GeneralRepository):
 
         balance = self.session.exec(query).first()
         return {
-                "contract_amount": balance.contract_amount,
-                "invoiced_amount": balance.invoiced_amount,
+                "contract_amount": balance.contract_amount or 0,
+                "invoiced_amount": balance.invoiced_amount or 0,
                 "overbill_authorization": bool(balance.overbill_authorization),
-                "overbill_amount": balance.overbill_amount,
+                "overbill_amount": balance.overbill_amount or 0,
                 "contract_name": balance.short_name,
             }
             

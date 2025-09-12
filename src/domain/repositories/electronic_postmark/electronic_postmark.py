@@ -254,7 +254,7 @@ class ElectronicPostmarkRepository:
             raise Exception(f"{ErrorCode.ERROR_MESSAGE_POSTMARK_STAMPED.value}")
         
         # Guardar cfdi_id para uso posterior
-        electronic_postmark_instance._cfdi_id = result_dict["cfdi_id"]
+        electronic_postmark_instance.cfdi_id = result_dict["cfdi_id"]
         
         return electronic_postmark_instance
 
@@ -309,7 +309,7 @@ class ElectronicPostmarkRepository:
     def _process_document_by_type(self, electronic_postmark_instance, folio, user, data, status_container):
         """Procesa el documento según su tipo."""
         document_type = replace_to_str(electronic_postmark_instance.cat_document_type_id)
-        cfdi_id = electronic_postmark_instance._cfdi_id
+        cfdi_id = electronic_postmark_instance.cfdi_id
         
         document_processors = {
             DocumentTypes.FACTURA.value: self._process_invoice,

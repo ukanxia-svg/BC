@@ -44,3 +44,4 @@ class BankDeposit(SQLModel, table=True):
     company_id_origin: Optional[uuid.UUID] =Field(default=None)
     subsidiary_id_origin: Optional[uuid.UUID] =Field(default=None)
     bank_deposit_id_origin: Optional[uuid.UUID] =Field(default=None)
+    external_id: Optional[str] = Field(default=None)
