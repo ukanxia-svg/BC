@@ -384,7 +384,6 @@ def _process_credit_note_invoices(invoices, session_manager, email,  subsidiary_
 
         selected_invoice = session_manager.session.get(Invoices, invoice_id)
         if selected_invoice:
-            # invoice_balance = InvoiceBalanceRepository(SessionManager().session).calc_invoice_balance(invoice_id)
             invoice_balance = InvoiceBalanceRepository(session_manager.session).calc_invoice_balance(invoice_id)
 
             if invoice_balance is None:
@@ -483,23 +482,12 @@ def create_data_set_send(
 
         xml_set = XmlSetCreditNote(**final_result)
         payload = deep_type_to_string(xml_set.model_dump())
-        print("------------------------")
-        print(payload)
-        logger.info(payload)
-        print("------------------------")
+        logger.debug("NC xml_set payload: %s", payload) 
 
         try:
             DOMAIN_EVENTS[DomainEvents.CREDIT_NOTE_CREATE_IN][0]["data"] = payload
         except Exception:
             logger.warning("No se pudo actualizar DOMAIN_EVENTS[credit-note.create.in] con el payload", exc_info=True)
-
-        # DOMAIN_EVENTS["billing-collect.credit-note.create.in"][0]["data"] = (
-        #     deep_type_to_string(xml_set.model_dump())
-        # )
-        # domain_events.append({
-        #     "event": "billing-collect.credit-note.created.out",
-        #     "data": deep_type_to_string(xml_set.model_dump())
-        # })
 
         return electronic_next_val
     except Exception as e:
