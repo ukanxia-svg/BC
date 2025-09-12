@@ -1,7 +1,7 @@
 from application.actions.custom_action import register_action
 from domain.utils.replace_to_str import to_uuid, transform_result, check_required_fields, validar_rfc_y_regimen
 from domain.utils.data_sanitization_utils import deep_type_to_string
-from domain.utils.invoice_request_utils import is_positive_numeric, is_alpha_string, is_numeric_string, is_valid_process_type, is_valid_postal_code
+from domain.utils.invoice_request_utils import is_positive_numeric, is_alpha_string, is_numeric_string, has_no_whitespace, is_valid_postal_code
 from infrastructure.session_manager import SessionManager
 from uuid_extensions import uuid7
 import pendulum
@@ -194,6 +194,7 @@ def application_process(data, context):
         invoice_request = invoice_repo.get_invoice_request(invoice_request_id)
         if not invoice_request:
             return Err(f"No se encontro la Solicitud relacionada con: {invoice_request_id}")
+        folio_request =str(invoice_request["invoice_request"]["folio_request"])  
         zip_code = invoice_request["invoice_customer"]["zip"]
         invoice_complete = invoice_repo.get_full_invoice_request_data(invoice_request_id)
         if not invoice_complete:
@@ -215,19 +216,18 @@ def application_process(data, context):
                 invoice_complete,
             )
             if isinstance(result, Err):
-                return Err(f"Error al procesar la solicitud de factura: {result.value}")
+                return Ok({"error": folio_request})
             else:
                 invoice_repo.update_invoice_request_status(
                     invoice_request_id, 
                     object_status_id=StatusInvoiceRequest.PROCESADA.value
                 ) 
                 data = result.unwrap()
-                folio_request =str(invoice_request["invoice_request"]["folio_request"])  
                 traking_folio = str(data.get("folio"))
                 
         except Exception as e:
             logger.error(f"[FLUJO] Error al procesar la solicitud de factura: {str(e)}")
-            return Err(f"{str(e)}")
+            return Ok({"error": folio_request})
     return Ok({
             "folio_request": folio_request,
             "tracking_folio": traking_folio
@@ -701,6 +701,10 @@ def validate_request_input_data(request, invoice, customer_info, detail_info, in
         result = check_required_fields(invoice, required_cost_center)
         if result is not True:
             return result
+        
+        cost_center_value = invoice.get("cost_center")
+        if not has_no_whitespace(cost_center_value):
+            return Err("El campo 'cost_center' no debe contener espacios en blanco")
 
     required_customer_fields = ["rfc", "zip", "customer_name", "regimen_fiscal"]
     result = check_required_fields(customer_info, required_customer_fields)
