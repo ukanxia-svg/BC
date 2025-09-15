@@ -454,17 +454,29 @@ def validate_balance_contract(contract_id, amount_to_bill, pSession_manager, rel
         invoiced_amount = Decimal(contract_data.get("invoiced_amount", 0))
         overbill_authorization = contract_data.get("overbill_authorization", False)
         overbill_amount = Decimal(contract_data.get("overbill_amount") or 0)
+        logger.info(f"validate_balance_contract: - contract_name = {contract_name}")
+        logger.info(f"contract_amount = {contract_amount}")
+        logger.info(f"invoiced_amount = {invoiced_amount}")
+        logger.info(f"overbill_authorization = {overbill_authorization}")
+        logger.info(f"overbill_amount = {overbill_amount}")
 
         saldo_disponible = contract_amount - invoiced_amount
+        logger.info(f"saldo_disponible = {saldo_disponible}")
+        logger.info(f"releasable_amount = {releasable_amount}")
         total_permitido = saldo_disponible + Decimal(releasable_amount)
+        logger.info(f"total_permitido = {total_permitido}")
 
         if overbill_authorization:
             total_permitido += overbill_amount
+            logger.info(f"Con overbill authorization: TOTAL = {total_permitido}")
 
-        if saldo_disponible < 0 and not overbill_authorization:
+        if saldo_disponible <= 0:
             total_permitido = Decimal(releasable_amount)
+            logger.info(f"Con saldo disponible <= 0: TOTAL = {total_permitido}")
 
         has_balance = Decimal(amount_to_bill) <= total_permitido
+
+        logger.info(f"has_balance = {has_balance}")
 
     return has_balance, contract_name
 

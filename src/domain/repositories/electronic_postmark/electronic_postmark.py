@@ -9,7 +9,7 @@ from uuid_extensions import uuid7
 from domain.utils.status_enums import Generico, StatusClient
 from domain.entities.invoice.electronic_postmark import ElectronicPostmark
 from domain.entities.credit.credit import CreditNote, CreditNoteFixedData
-from domain.utils.constants import TZ, ErrorCode, OperationType, SCHEMA_BILLING
+from domain.utils.constants import TZ, ErrorCode, OperationType, SCHEMA_BILLING, SEQ_ELECTRONIC_POSTMARK
 from domain.utils.data_sanitization_utils import deep_type_to_string
 from domain.utils.query_builder import QueryBuilder, apply_strategies
 from domain.entities.invoice.invoices import Invoices
@@ -32,6 +32,7 @@ from domain.utils.constants import Subsidiaries
 from domain.repositories.payment_supplement.payment_supplement import PaymentComplementRepository
 from domain.entities.invoice.invoice_request import InvoiceRequest
 from domain.entities.payments.payment_supplement_fixed_data import PaymentSupplementFixedData
+from infrastructure.repositories.sequences.secuence_repository import SequenceRepository
 
 logger = logging.getLogger(__name__)
 class ElectronicPostmarkRepository:
@@ -110,18 +111,6 @@ class ElectronicPostmarkRepository:
                                 return payment_supplement_formatted_folio, error
         except Exception as e:
             logger.error(f"Failed to get the postmarked document track: {str(e)}") 
-                
-    def get_tracking_folio_next(self):
-        try:
-            result = self.session_manager.session.execute(
-                text(f'SELECT nextval(\'{SCHEMA_BILLING}."SEQ_ELECTRONIC_POSTMARK"\');')
-            )
-            next_val = result.fetchone()[0]
-            logger.info(f"SEQ: Retrieving next tracking folio value for document type NOTA_DE_CREDITO - NextVal: {next_val}")
-            return next_val
-        except Exception as e:
-            logger.error(f"Unexpected error: {str(e)}")
-        return None
 
     def generate_electronic_postmark_data(self, cfdi_id, document_type_id, operation_type = "ALTA"):
         # 1. Validación de tipo de operación
@@ -135,7 +124,8 @@ class ElectronicPostmarkRepository:
 
         # 3. En alta y baja, generar folio y objeto base
         if operation_type in {OperationType.ALTA.value, OperationType.BAJA.value}:
-            next_val = self.get_tracking_folio_next()
+            seq_repo = SequenceRepository()
+            next_val = seq_repo.get_nextval(SEQ_ELECTRONIC_POSTMARK)
             if not next_val:
                 raise ValueError("Failed to get the next tracking folio value")
 

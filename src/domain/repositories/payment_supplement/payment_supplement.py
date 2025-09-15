@@ -39,7 +39,7 @@ from domain.entities.payments.payment_supplement_taxes import PaymentSupplementT
 from domain.entities.payments.payment_supplement_total_taxes import PaymentSupplementTotalTaxes
 from domain.entities.payments.payment_supplement_complement import PaymentSupplementComplement
 from domain.utils.status_enums import PaymentSupplementStatus
-from domain.utils.constants import CatDocumentTypes, SCHEMA_BILLING
+from domain.utils.constants import CatDocumentTypes, SCHEMA_BILLING, PAYMENT_SUPPLEMENT_COMPLEMENT_COUNTER, PAYMENT_SUPPLEMENT_GROUP_COUNTER, SEQ_ELECTRONIC_POSTMARK
 from domain.entities.credit.credit import CfdisRelationship
 from domain.entities.catalogs.cat_series import CatSeries
 from domain.entities.companies.company import CompanyNames
@@ -61,6 +61,7 @@ from domain.entities.customers.customers import CustomerAccounts
 from domain.entities.catalogs.cat_zips import CatZips
 from domain.utils.constants import OkCode, FormatStrings
 from domain.repositories.payment_supplement.utils import PaymentSupplementError, ensure_instance_or_exception, apply_filter
+from infrastructure.repositories.sequences.secuence_repository import SequenceRepository
 import re
 
 def precise_round(value, *args, **kwargs):
@@ -92,35 +93,12 @@ class PaymentComplementRepository:
         else:
             return str(data)
 
-    def get_next_payment_supplement_complement_pay_id(self):
-        try:
-            result = self.session_manager.session.execute(
-                text(f'SELECT nextval(\'{SCHEMA_BILLING}."PAYMENT_SUPPLEMENT_COMPLEMENT_COUNTER"\');')
-            )
-            next_val = result.fetchone()[0]
-            return next_val
-        except Exception as e:
-            self.logger.error(f"Unexpected error at get_next_payment_supplement_complement_pay_id: {str(e)}")
-            return None
-
-    def get_next_payment_supplement_group_number(self):
-        try:
-            result = self.session_manager.session.execute(
-                text(f'SELECT nextval(\'{SCHEMA_BILLING}."PAYMENT_SUPPLEMENT_GROUP_COUNTER"\');')
-            )
-            next_val = result.fetchone()[0]
-            return next_val
-        except Exception as e:
-            self.logger.error(f"Unexpected error at get_next_payment_supplement_group_number: {str(e)}")
-            return None
-
     def get_next_tracking_folio_electronic_postmark(self):
         try:
-            from infrastructure.repositories.Electronic_Postmark.electronic_postmark import ElectronicPostmarkRepository
-            electronic_postmark_repository = ElectronicPostmarkRepository(self.session_manager.session)
-            return electronic_postmark_repository.get_tracking_folio_next(document_type="COMPLEMENTO_DE_PAGO")
+            seq_repo = SequenceRepository()
+            return seq_repo.get_nextval(SEQ_ELECTRONIC_POSTMARK)
         except Exception as e:
-            self.logger.error(f"Unexpected error at get_next_tracking_folio_electronic_postmark: {str(e)}")
+            self.logger.error(f"Unexpected error at get.nexval: {str(e)}")
             return None
 
     def create_payment_supplement_internal(self, payments, customer_id, subsidiary_id, company_id, context, dont_create_supplement_group=False):
@@ -322,6 +300,8 @@ class PaymentComplementRepository:
                     formatted_folio_subquery, formatted_folio_subquery.c.payment_supplement_id == PaymentSupplement.payment_supplement_id, isouter=True
                 ).join(
                     pay_id_subquery, pay_id_subquery.c.payment_supplement_id == PaymentSupplement.payment_supplement_id, isouter=True
+                ).join(
+                    PaymentSupplementGroup, PaymentSupplementGroup.payment_supplement_id == PaymentSupplement.payment_supplement_id, isouter=status == "creadoComplements"
                 ).distinct(
                     PaymentSupplement.payment_supplement_id
                 ).order_by(
@@ -342,7 +322,64 @@ class PaymentComplementRepository:
                 query = apply_filter(query, start_date, PaymentSupplementFixedData.pago_fecha_pago, "greater")
 
             filteredPaymentSupplements = self.session_manager.session.exec(query).all()
-            return filteredPaymentSupplements
+            
+            count_query = (
+                select(
+                    CatStatus.name.label("status_name"),
+                    func.count(PaymentSupplement.payment_supplement_id.distinct()).label("status_count")
+                )
+                .join(Subsidiaries, Subsidiaries.subsidiary_id == PaymentSupplement.subsidiary_id, isouter=True)
+                .join(PaymentSupplementFixedData, PaymentSupplementFixedData.payment_supplement_id == PaymentSupplement.payment_supplement_id, isouter=True)
+                .join(Company, PaymentSupplementFixedData.company_id == Company.company_id, isouter=True)
+                .join(Customers, PaymentSupplementFixedData.customer_id == Customers.customer_id, isouter=True)
+                .join(ObjectStatus, ObjectStatus.object_status_id == PaymentSupplement.object_status_id, isouter=True)
+                .join(CatStatus, CatStatus.cat_status_id == ObjectStatus.cat_status_id, isouter=True)
+                .join(PaymentSupplementDoctoRel, PaymentSupplementDoctoRel.payment_supplement_id == PaymentSupplement.payment_supplement_id, isouter=True)
+                .join(Invoice, PaymentSupplementDoctoRel.invoice_id == Invoice.invoice_id, isouter=True)
+                .join(InvoiceFixData, Invoice.invoice_id == InvoiceFixData.invoice_id, isouter=True)
+                .join(ElectronicPostmark, ElectronicPostmark.cfdi_id == PaymentSupplement.payment_supplement_id, isouter=True)
+                .join(ElectronicPostmarkInvoice, ElectronicPostmarkInvoice.cfdi_id == Invoice.invoice_id, isouter=True)
+                .join(CfdisRelationship, CfdisRelationship.related_document_id == PaymentSupplement.payment_supplement_id, isouter=True)
+                .join(RelatedPaymentSupplement, RelatedPaymentSupplement.payment_supplement_id == CfdisRelationship.document_id, isouter=True)
+                .join(RelatedPaymentSupplementFixedData, RelatedPaymentSupplementFixedData.payment_supplement_id == RelatedPaymentSupplement.payment_supplement_id, isouter=True)
+                .join(Payment, Payment.payment_id == PaymentSupplement.payment_id, isouter=True)
+                .group_by(CatStatus.name)
+            )
+
+            count_query = apply_filter(count_query, companies, PaymentSupplementFixedData.company_id, "in")
+            count_query = apply_filter(count_query, customers, PaymentSupplementFixedData.customer_id, "in")
+            count_query = apply_filter(count_query, (start_date, end_date) if start_date and end_date else None, PaymentSupplementFixedData.pago_fecha_pago, "between", end_date)
+            count_query = apply_filter(count_query, (start_bill_folio, end_bill_folio) if start_bill_folio and end_bill_folio else None, PaymentSupplement.folio, "between", end_bill_folio)
+            count_query = apply_filter(count_query, (start_complement_if_folio, end_complement_if_folio) if start_complement_if_folio and end_complement_if_folio else None, ElectronicPostmark.tracking_folio, "between", end_complement_if_folio)
+            count_query = apply_filter(count_query, currencies, PaymentSupplement.payment_currency, "in")
+            count_query = apply_filter(count_query, bill_id, ElectronicPostmarkInvoice.uuid_postmark, "equal")
+            count_query = apply_filter(count_query, complement_id, ElectronicPostmark.uuid_postmark, "equal")
+            if start_date and not end_date:
+                count_query = apply_filter(count_query, start_date, PaymentSupplementFixedData.pago_fecha_pago, "greater")
+
+            count_results = self.session_manager.session.exec(count_query).all()
+            counts = {
+                "total": 0,
+                "pendiente": 0,
+                "creado": 0,
+                "timbrado": 0,
+                "cancelado": 0,
+                "error": 0,
+                "env_cancelacion": 0,
+            }
+
+            for status_name, count in count_results:
+                status_lower = status_name.lower()
+                if status_lower in counts:
+                    counts[status_lower] = count
+                counts["total"] += count
+
+            final_output = {
+                "counts": counts,
+                "filteredSupplements": filteredPaymentSupplements
+            }
+
+            return final_output
         except Exception as e:
             self.logger.error(f"\nError at get_payments_complement: {str(e)}\n")
             return {"error": str(e)}
@@ -658,6 +695,8 @@ class PaymentComplementRepository:
                     paymentSupplementComplement.payment_supplement_tax_id == PaymentSupplementTaxes.payment_supplement_tax_id
                 ).one_or_none()
 
+                seq_repo = SequenceRepository()
+
                 if foundComplementTaxes is None:
                     return {"error": f"Payment Supplement Taxes not found in Payment Supplement Complement with id {paymentSupplementComplement.payment_supplement_complement_id}"}
                 
@@ -686,7 +725,7 @@ class PaymentComplementRepository:
                     payment_pago_monto=paymentSupplementComplement.payment_pago_monto or None,
                     payment_operation_number=paymentSupplementComplement.payment_operation_number or None,
                     payment_objeto_imp_dr=paymentSupplementComplement.payment_objeto_imp_dr or None,
-                    pay_id=self.get_next_payment_supplement_complement_pay_id(),
+                    pay_id=seq_repo.get_nextval(PAYMENT_SUPPLEMENT_COMPLEMENT_COUNTER),
                     created_by=paymentSupplementComplement.created_by or None,
                     created_at=pendulum.now(TZ)
                 )
@@ -1168,6 +1207,8 @@ class PaymentComplementRepository:
                                           subsidiary_id, company_id, customer_id, created_by_email, pago_rfc_emisor_cta_ben,
                                           dont_create_supplement_group):
         """Create payment supplement entities."""
+        seq_repo = SequenceRepository()
+
         new_payment_supplement_data_banking = PaymentSupplementDataBanking(
             payment_supplement_data_banking_id=uuid7(),
             cat_banking_institution_id=foundLastPayment.cat_banking_institution_id or None,
@@ -1242,7 +1283,7 @@ class PaymentComplementRepository:
             new_payment_supplement_group = PaymentSupplementGroup(
                 payment_supplement_group_id=uuid7(),
                 payment_supplement_id=new_payment_supplement_id,
-                group_number=self.get_next_payment_supplement_group_number(),
+                group_number=seq_repo.get_nextval(PAYMENT_SUPPLEMENT_GROUP_COUNTER),
                 payment_id=foundLastPayment.payment_id or None,
                 created_at=pendulum.now(TZ),
                 created_by=created_by_email,
@@ -1389,11 +1430,12 @@ class PaymentComplementRepository:
         ).filter(
             PaymentSupplementComplement.payment_id == payment_id
         ).all()
+        seq_repo = SequenceRepository()
 
         if existing_complements:
             return existing_complements[0].pay_id
 
-        return self.get_next_payment_supplement_complement_pay_id()
+        return seq_repo.get_nextval(PAYMENT_SUPPLEMENT_COMPLEMENT_COUNTER)
 
     def _create_complement_entities(self, foundPayment, new_payment_supplement_id, new_payment_supplement_data_banking, 
                                   foundLastInvoice, foundPaymentInvoiceComplement, foundSubsidiary, created_by_email):
@@ -2004,11 +2046,12 @@ class PaymentComplementRepository:
             foundPaymentSupplement.object_status_id = PaymentSupplementStatus.PENDIENTE_DE_TIMBRAR.value
             foundPaymentSupplement.updated_at = pendulum.now(TZ)
             foundPaymentSupplement.updated_by = email
+            seq_repo = SequenceRepository()
             
             new_payment_supplement_group = PaymentSupplementGroup(
                 payment_supplement_group_id=uuid7(),
                 payment_supplement_id=foundPaymentSupplement.payment_supplement_id,
-                group_number=self.get_next_payment_supplement_group_number(),
+                group_number=seq_repo.get_nextval(PAYMENT_SUPPLEMENT_GROUP_COUNTER),
                 payment_id=lastPaymentId,
                 created_at=pendulum.now(TZ),
                 created_by=email,
@@ -2053,3 +2096,233 @@ class PaymentComplementRepository:
             return allBankingInstitutions
         except Exception as e:
             self.logger.error(f"\nError at get_banking_institutions_for_supplement_group: {str(e)}\n")
+            return {"error": str(e)}
+
+    def create_payment_supplement_group_with_data_banking(self, data, context):
+        try:
+            json_data = {"data": []}
+
+            lastGroupData = data[len(data) - 1]
+            lastGrouPayments = lastGroupData.get("payments", None)
+            ensure_instance_or_exception(lastGrouPayments, "Payments not found in last group of data")
+            lastGroupLastPaymentGroup = lastGrouPayments[len(lastGrouPayments) - 1]
+            lastGroupLastPaymentGroupPaymentSupplementIds = lastGroupLastPaymentGroup.get("payment_supplement_ids", None)
+            ensure_instance_or_exception(lastGroupLastPaymentGroupPaymentSupplementIds, "Payment supplement ids not found in last payment of last group of data")
+            lastPaymentSupplementId = lastGroupLastPaymentGroupPaymentSupplementIds[len(lastGroupLastPaymentGroupPaymentSupplementIds) - 1]
+            ensure_instance_or_exception(lastPaymentSupplementId, "Last payment supplement id not found in last payment of last group of data")
+
+            foundLastPaymentSupplementInstances = self.session_manager.session.query(
+                PaymentSupplement,
+                PaymentSupplementFixedData,
+            ).join(
+                PaymentSupplementFixedData, PaymentSupplementFixedData.payment_supplement_id == PaymentSupplement.payment_supplement_id, isouter=True
+            ).where(
+                PaymentSupplement.payment_supplement_id == lastPaymentSupplementId
+            ).one_or_none()
+            ensure_instance_or_exception(foundLastPaymentSupplementInstances, f"Payment Supplement instances not found with payment supplement id {lastPaymentSupplementId}")
+
+            query_next_group_val = self.session_manager.session.execute(
+                text(f'SELECT last_value FROM {SCHEMA_BILLING}."PAYMENT_SUPPLEMENT_COMPLEMENT_COUNTER";')
+            )
+            next_val = query_next_group_val.fetchone()[0]
+
+            email = context.get("email", None)
+            ensure_instance_or_exception(email, "Email not found in context")
+
+            for group in data:
+                groupCustomerShortName = group.get("customer_short_name", None)
+                ensure_instance_or_exception(groupCustomerShortName, "Customer short name not found in group of data")
+                groupPayments = group.get("payments", None)
+                ensure_instance_or_exception(groupPayments, f"Payments not found in group with customer short name {groupCustomerShortName}")
+
+                json_data_unit = {
+                    "payment_supplement_complements": [],
+                    "payment_supplement_total_taxes": None,
+                    "payment_supplement_fixed_data": None,
+                    "payment_supplement_data_banking": None,
+                    "payment_supplement": None,
+                    "payment_supplement_group": None,
+                    "electronic_postmark": None,
+                }
+
+                new_payment_supplement_total_taxes = PaymentSupplementTotalTaxes(
+                    payment_supplement_total_taxes_id=uuid7(),
+                    payment_supplement_id=uuid7(),
+                    total_base_iva_exento=0,
+                    total_impuesto_iva_cero=0,
+                    total_base_iva_cero=0,
+                    total_impuesto_iva_8=0,
+                    total_base_iva_8=0,
+                    total_impuesto_iva_16=0,
+                    total_base_iva_16=0,
+                    total_retenciones_ieps=0,
+                    total_retenciones_isr=0,
+                    total_retenciones_iva=0,
+                    created_by="GROUP",
+                    created_at=pendulum.now(TZ),
+                    updated_by="GROUP",
+                    updated_at=pendulum.now(TZ)
+                )
+
+                for payment in groupPayments:
+                    data_banking = payment.get("data_banking", None)
+                    ensure_instance_or_exception(data_banking, "Data banking not found in payment of group of data")
+                    payment_supplement_ids = payment.get("payment_supplement_ids", None)
+                    ensure_instance_or_exception(payment_supplement_ids, "Payment supplement ids not found in payment of group of data")
+
+                    cadena_pago = data_banking.get("cadena_pago", False)
+                    banco = data_banking.get("banco", None)
+                    cuenta = data_banking.get("cuenta", None)
+                    sello = data_banking.get("sello", None)
+                    certificado = data_banking.get("certificado", None)
+                    cadena = data_banking.get("cadena", None)
+                    delete_data_banking = data_banking.get("delete_data_banking", False)
+
+                    for payment_supplement_id in payment_supplement_ids:
+
+                        foundPaymentSupplementInstances = self.session_manager.session.query(
+                            PaymentSupplement,
+                            PaymentSupplementDataBanking,
+                            PaymentSupplementFixedData,
+                        ).join(
+                            PaymentSupplementDataBanking, PaymentSupplementDataBanking.payment_supplement_data_banking_id == PaymentSupplement.payment_supplement_data_banking_id, isouter=True
+                        ).join(
+                            PaymentSupplementFixedData, PaymentSupplementFixedData.payment_supplement_id == PaymentSupplement.payment_supplement_id, isouter=True
+                        ).filter(PaymentSupplement.payment_supplement_id == payment_supplement_id).one_or_none()
+                        ensure_instance_or_exception(foundPaymentSupplementInstances, f"Payment Supplement Instances not found with id {payment_supplement_id}")
+
+                        [foundPaymentSupplement, foundPaymentSupplementDataBanking, foundPaymentSupplementFixedData] = foundPaymentSupplementInstances
+                        ensure_instance_or_exception(foundPaymentSupplement, f"Payment Supplement with id {payment_supplement_id} not found")
+                        ensure_instance_or_exception(foundPaymentSupplementDataBanking, f"Payment Supplement Data Banking with payment supplement id {payment_supplement_id} not found")
+                        ensure_instance_or_exception(foundPaymentSupplementFixedData, f"Payment Supplement Fixed Data with payment supplement id {payment_supplement_id} not found")
+
+                        if cadena_pago:
+                            ensure_instance_or_exception(banco, "Banco not found in data banking and cadena_pago is SPEI")
+                            ensure_instance_or_exception(cuenta, "Cuenta not found in data banking and cadena_pago is SPEI")
+                            ensure_instance_or_exception(sello, "Sello not found in data banking and cadena_pago is SPEI")
+                            ensure_instance_or_exception(certificado, "Certificado not found in data banking and cadena_pago is SPEI")
+                            ensure_instance_or_exception(cadena, "Cadena not found in data banking and cadena_pago is SPEI")
+
+                            foundCatBankingInstitution = self.session_manager.session.query(
+                                CatBankingInstitution.short_name,
+                                CatBankingInstitution.name,
+                                CatBankingInstitution.bank_account,
+                                CatBankingInstitution.bank_reference,
+                                CatBankingInstitution.object_status_id,
+                                CatBankingInstitution.rfc,
+                                CatBankingInstitution.sap_bank,
+                                CatBankingInstitution.external_id,
+                            ).where(
+                                CatBankingInstitution.cat_banking_institution_id == banco,
+                            ).one_or_none()
+                            ensure_instance_or_exception(foundCatBankingInstitution, f"Cat Banking Institution not found with id {banco}")
+
+                            foundPaymentSupplementDataBanking.pago_cad_pago = cadena
+                            foundPaymentSupplementDataBanking.pago_cert_pago = certificado
+                            foundPaymentSupplementDataBanking.pago_sello_pago = sello
+                            foundPaymentSupplementDataBanking.pago_cta_ordenante = cuenta
+                            foundPaymentSupplementDataBanking.pago_tipo_cad_pago = "01" # PENDIENTE
+                            foundPaymentSupplementDataBanking.pago_nom_banco_ord_ext = foundCatBankingInstitution.short_name
+                            foundPaymentSupplementDataBanking.pago_rfc_emisor_cta_ord = foundCatBankingInstitution.rfc
+                            foundPaymentSupplementDataBanking.updated_by = email
+                            foundPaymentSupplementDataBanking.updated_at = pendulum.now(TZ)
+
+                            self.session_manager.session.add(foundPaymentSupplementDataBanking)
+                            self.session_manager.session.flush()
+
+                        foundPaymentSupplement.object_status_id = PaymentSupplementStatus.PENDIENTE_DE_TIMBRAR.value
+                        foundPaymentSupplement.updated_by = email
+                        foundPaymentSupplement.updated_at = pendulum.now(TZ)
+
+                        new_payment_supplement_group = PaymentSupplementGroup(
+                            payment_supplement_group_id=uuid7(),
+                            payment_supplement_id=foundPaymentSupplement.payment_supplement_id,
+                            group_number=next_val,
+                            payment_id=foundPaymentSupplement.payment_id,
+                            created_at=pendulum.now(TZ),
+                            created_by=email,
+                        )
+
+                        dict_payment_supplement = foundPaymentSupplement.model_dump(mode="json")
+                        dict_payment_supplement["delete_data_banking"] = delete_data_banking
+                        dict_payment_supplement_fixed_data = foundPaymentSupplementFixedData.model_dump(mode="json")
+                        dict_payment_supplement_data_banking = foundPaymentSupplementDataBanking.model_dump(mode="json")
+                        dict_payment_supplement_group = new_payment_supplement_group.model_dump(mode="json")
+                        json_data_unit["payment_supplement"] = dict_payment_supplement
+                        json_data_unit["payment_supplement_fixed_data"] = dict_payment_supplement_fixed_data
+                        json_data_unit["payment_supplement_data_banking"] = dict_payment_supplement_data_banking
+                        json_data_unit["payment_supplement_group"] = dict_payment_supplement_group
+
+                        self.session_manager.session.add(foundPaymentSupplement)
+                        self.session_manager.session.add(new_payment_supplement_group)
+                        self.session_manager.session.flush()
+
+                        allPaymentSupplementComplements = self.session_manager.session.query(
+                            PaymentSupplementComplement
+                        ).filter(
+                            PaymentSupplementComplement.payment_supplement_id == payment_supplement_id
+                        ).all()
+                        if not allPaymentSupplementComplements:
+                            raise PaymentSupplementError(f"Payment Supplement Complements with payment supplement id {payment_supplement_id} not found")
+
+                        for payment_supplement_complement in allPaymentSupplementComplements:
+                            foundPaymentSupplementComplemmentTaxes = self.session_manager.session.query(
+                                PaymentSupplementTaxes
+                            ).filter(
+                                PaymentSupplementTaxes.payment_supplement_tax_id == payment_supplement_complement.payment_supplement_tax_id
+                            ).one_or_none()
+                            ensure_instance_or_exception(foundPaymentSupplementComplemmentTaxes, f"Payment Supplement Complement Taxes with payment supplement tax id {payment_supplement_complement.payment_supplement_tax_id} not found")
+
+                            allPaymentSupplementComplementDoctoRels = self.session_manager.session.query(
+                                PaymentSupplementDoctoRel
+                            ).filter(
+                                PaymentSupplementDoctoRel.payment_supplement_complement_id == payment_supplement_complement.payment_supplement_complement_id
+                            ).all()
+                            if not allPaymentSupplementComplementDoctoRels:
+                                raise PaymentSupplementError(f"Payment Supplement Docto Rels with payment supplement complement id {payment_supplement_complement.payment_supplement_complement_id} not found")
+
+                            dict_payment_supplement_complement = payment_supplement_complement.model_dump(mode="json")
+                            dict_payment_supplement_complement["payment_supplement_complement_taxes"] = foundPaymentSupplementComplemmentTaxes.model_dump(mode="json")
+                            dict_payment_supplement_complement["payment_supplement_docto_rels"] = []
+
+                            for payment_supplement_docto_rel in allPaymentSupplementComplementDoctoRels:
+                                foundPaymentSupplementDoctoRelTaxes = self.session_manager.session.query(
+                                    PaymentSupplementTaxes.payment_supplement_tax_id,
+                                    PaymentSupplementTaxes.payment_supplement_id,
+                                    PaymentSupplementTaxes.cat_tax_id,
+                                    PaymentSupplementTaxes.base,
+                                    PaymentSupplementTaxes.importe,
+                                    PaymentSupplementTaxes.codigo_multiple,
+                                    PaymentSupplementTaxes.created_by,
+                                    PaymentSupplementTaxes.created_at,
+                                    PaymentSupplementTaxes.updated_by,
+                                    PaymentSupplementTaxes.updated_at,
+                                ).filter(
+                                    PaymentSupplementTaxes.payment_supplement_tax_id == payment_supplement_docto_rel.payment_supplement_tax_id
+                                ).one_or_none()
+                                ensure_instance_or_exception(foundPaymentSupplementDoctoRelTaxes, f"Payment Supplement Docto Rel Taxes with payment supplement tax id {payment_supplement_docto_rel.payment_supplement_tax_id} not found")
+
+                                self._add_to_total_taxes(new_payment_supplement_total_taxes, foundPaymentSupplementDoctoRelTaxes.cat_tax_id, foundPaymentSupplementDoctoRelTaxes.base, foundPaymentSupplementDoctoRelTaxes.importe)
+
+                                dict_payment_supplement_docto_rel = payment_supplement_docto_rel.model_dump(mode="json")
+                                dict_payment_supplement_docto_rel["payment_supplement_docto_rel_taxes"] = foundPaymentSupplementDoctoRelTaxes._asdict()
+                                dict_payment_supplement_complement["payment_supplement_docto_rels"].append(dict_payment_supplement_docto_rel)
+                            dict_payment_supplement_complement["payment_supplement_data_banking"] = dict_payment_supplement_data_banking
+                            json_data_unit["payment_supplement_complements"].append(dict_payment_supplement_complement)
+                json_data_unit["payment_supplement_total_taxes"] = new_payment_supplement_total_taxes.model_dump(mode="json")
+                new_electronic_postmark = ElectronicPostmark(
+                    electronic_postmark_id=uuid7(),
+                    cfdi_id=json_data_unit.get("payment_supplement_group", {}).get("payment_supplement_group_id", ""),
+                    tracking_folio=self.get_next_tracking_folio_electronic_postmark(),
+                    cat_document_type_id=CatDocumentTypes.COMPLEMENTO_DE_PAGO.value,
+                    operation_type="ALTA"
+                )
+                json_data_unit["electronic_postmark"] = new_electronic_postmark.model_dump(mode="json")
+                json_data["data"].append(json_data_unit)
+
+            formatted_json_data = deep_type_to_string(json_data)
+            json_data_final = self.stringify_dict_items(formatted_json_data)
+            return json_data_final
+        except Exception as e:
+            self.logger.error(f"\nError at create_payment_supplement_group_with_data_banking: {str(e)}\n")
+            return {"error": str(e)}

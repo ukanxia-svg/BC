@@ -253,11 +253,14 @@ def send_payment_supplement_from_pue_invoice(data, context):
             payment_supplement_ids = data.get("payment_supplement_ids", [])
             if not payment_supplement_ids:
                 raise Exception("No payment supplement IDs provided")
+            payment_supplements = []
             for payment_supplement_id in payment_supplement_ids:
                 result = repository.send_payment_supplement_from_pue_invoice(payment_supplement_id, context)
                 if result.get("error") is not None:
+                    logger.error(f"Error sending payment supplement {payment_supplement_id}: {result['error']}")
                     continue
-                DOMAIN_EVENTS[context["event"]][0]["data"] = result
+                payment_supplements.append(result)
+            DOMAIN_EVENTS[context["event"]][0]["data"] = {"payment_supplements": payment_supplements}
             return Ok("Payment supplements sent successfully")
     except Exception as e:
         logger.error(
@@ -275,5 +278,24 @@ def get_banking_institutions_for_supplement_group(data, context):
     except Exception as e:
         logger.error(
             f"\nError at get_banking_institutions_for_supplement_group action: {str(e)}, data: {data}\n"
+        )
+        return {"error": str(e)}
+
+@register_action("billing-collect.group-payment-supplement-by-payment.create.in")
+def create_payment_supplement_group_with_data_banking(data, context):
+    try:
+        with SessionManager() as session_manager:
+            data_set = data.get("data", None)
+            if data_set is None:
+                return {"error": "Data not provided"}
+            repository = PaymentComplementRepository(session_manager)
+            result = repository.create_payment_supplement_group_with_data_banking(data_set, context)
+            if result.get("error") is not None:
+                return Ok(result)
+            DOMAIN_EVENTS[context["event"]][0]["data"] = result
+            return Ok(result)
+    except Exception as e:
+        logger.error(
+            f"\nError at create_payment_supplement_group_with_data_banking action: {str(e)}, data: {data}\n"
         )
         return {"error": str(e)}

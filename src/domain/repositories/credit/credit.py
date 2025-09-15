@@ -49,10 +49,10 @@ from infrastructure.session_manager import SessionManager
 DATE_FORMAT = "%d/%m/%Y"
 
 class CreditNoteRepository: 
-    def __init__(self, session_manager) -> None:
+    def __init__(self, session_manager) -> None: 
         self.session_manager = session_manager
 
-    def create_credit_note(self, credit_note: CreditNote) -> CreditNote:
+    def create_credit_note(self, credit_note: CreditNote) -> CreditNote: 
         credit_note.created_at = pendulum.now(tz=TZ)
         credit_note.credit_note_date = pendulum.now(TZ).start_of('day')
         credit_note.object_status_id = NotasDeCredito.PENDIENTE_DE_RELACIONAR.value
@@ -60,11 +60,11 @@ class CreditNoteRepository:
 
     def credit_note_add(self, creditNote: CreditNote):
         creditNote.created_at = pendulum.now(tz=TZ)
-        creditNote.credit_note_date =  pendulum.now(TZ).start_of('day')
+        creditNote.credit_note_date = pendulum.now(TZ).start_of('day')
         creditNote.object_status_id = NotasDeCredito.PENDIENTE_DE_RELACIONAR.value
         self.session_manager.session.add(creditNote)
     
-    def get_credit_note_status(self, credit_note_id):
+    def get_credit_note_status(self, credit_note_id): 
         query = select(CreditNote.object_status_id).where(
             CreditNote.credit_note_id == credit_note_id
         )
@@ -76,7 +76,7 @@ class CreditNoteRepository:
             return results
     
 
-    def credit_note_search(self, filter: FilterCreditNotes, page: int, page_size: int):
+    def credit_note_search(self, filter: FilterCreditNotes, page: int, page_size: int): 
         CatTaxesIva = aliased(CatTaxes, name="cat_taxes_iva")
         CatTaxesIeps = aliased(CatTaxes, name="cat_taxes_ieps")
         CatTaxesWithheldIva = aliased(CatTaxes, name="cat_taxes_withheld_iva")
@@ -203,7 +203,7 @@ class CreditNoteRepository:
 
         query = self._apply_credit_note_filters(query, filter) 
         
-        pagination = PaginationTest(
+        pagination = PaginationTest( 
             session=self.session_manager.session,
             query=query,
             page=page,
@@ -297,7 +297,7 @@ class CreditNoteRepository:
 
         return query
     
-    def get_search_credit_notes_invoices(self, filter: FilterCreditNotes):
+    def get_search_credit_notes_invoices(self, filter: FilterCreditNotes): 
         CatTaxesIva = aliased(CatTaxes, name="cat_taxes_iva")
         CatTaxesIeps = aliased(CatTaxes, name="cat_taxes_ieps")
         CatTaxesWithheldIva = aliased(CatTaxes, name="cat_taxes_withheld_iva")
@@ -726,7 +726,7 @@ class CreditNoteDetailRepository:
         self.session_manager.session.add(creditNoteDetail)
 
 
-class CreditNoteFixedDataRepository:
+class CreditNoteFixedDataRepository: 
     def __init__(self, session_manager) -> None:
         self.session_manager = session_manager
 
@@ -759,7 +759,7 @@ class CreditNoteInvoiceRepository:
     def __init__(self, session_manager) -> None:
         self.session_manager = session_manager
 
-    def add_credit_note_invoince(self, creditNoteInvoice: CreditNoteInvoice):
+    def add_credit_note_invoice(self, creditNoteInvoice: CreditNoteInvoice):
         creditNoteInvoice.created_at = pendulum.now(tz=TZ)
 
         self.session_manager.session.add(creditNoteInvoice)
