@@ -61,6 +61,11 @@ from domain.repositories.catalogs.cat_sansa_airplanes_repository import (
 from domain.repositories.catalogs.cat_sansa_rates_repository import (
     CatSansaRatesRepository,
 )
+
+from domain.entities.invoice.invoices import Invoices
+from domain.entities.invoice.invoice_details import InvoiceDetails
+from domain.entities.contracts.contracts_invoice import ContractsInvoice
+
 from domain.repositories.catalogs.cat_tax_repository import CatTaxesRepository
 from domain.repositories.catalogs.cat_series_repository import CatSeriesRepository
 from domain.repositories.catalogs.cat_weeks_repository import CatWeeksRepository
@@ -74,6 +79,7 @@ from infrastructure.repositories.Invoices.invoice_repository import InvoiceRepos
 from infrastructure.repositories.Electronic_Postmark.electronic_postmark import ElectronicPostmarkRepository
 from infrastructure.repositories.Other_income.other_income_repository import OtherIncomeRepository
 from infrastructure.repositories.Subsidiaries.subsidiary_repository import SubsidiaryRepository
+
 
 MODEL_MAP = {
     "CatInvoicingTypes": CatInvoicingTypes,
@@ -110,6 +116,9 @@ MODEL_MAP = {
     "CatWeeks": CatWeeks,
     "SubsidiaryTaxes": SubsidiaryTaxes,
     "CatClaveunidadSubsidiary": CatClaveunidadSubsidiary,
+    "invoices":Invoices,
+    "invoice_details":InvoiceDetails,
+    "contracts_invoice":ContractsInvoice
 }
 
 REPOSITORY_MAP = {
