@@ -37,6 +37,7 @@ class InvoiceDetails(ModelBase, table=True):
     local_tax_fee: str = Field(default=None)
     local_tax_withheld: str = Field(default=None)
     local_tax_transferred: str = Field(default=None)
+    external_id : str = Field(default=None)
 
     invoice_data_detail: "Invoices" = Relationship(back_populates="link_invoices_detail")
     productos_servicios: "CatProductosServiciosSat" = Relationship(back_populates="link_productos_servicios")

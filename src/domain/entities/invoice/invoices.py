@@ -145,3 +145,4 @@ class Invoices(ModelBase, table=True):
     cat_tax: "CatTaxes" = Relationship(
         back_populates="invoices"
     )
+    external_id : str = Field(default=None)
