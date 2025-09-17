@@ -33,3 +33,4 @@ class ContractsInvoice(ModelBase, table=True):
     link_invoice: "Invoices" = Relationship(
         back_populates="link_contract_invoice"
     )
+    external_id : str = Field(default=None)

@@ -21,7 +21,7 @@ def is_numeric_string(value: str) -> bool:
     return bool(re.fullmatch(r"\d+", value))
 
 def is_alpha_string(value: str) -> bool:
-    return bool(re.fullmatch(r"[A-Za-zÁÉÍÓÚáéíóúÑñ\s]+", value))
+    return bool(re.fullmatch(r"[0-9A-Za-zÁÉÍÓÚáéíóúÑñ\s\.,\-\(\)\$%\"\'\/&]+", value))
 
 def has_no_whitespace(value: str) -> bool:
     """

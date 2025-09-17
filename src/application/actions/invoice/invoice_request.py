@@ -58,6 +58,7 @@ def invoice_request_create(data, context, tools):
                 indoor_number = customer_info.get("indoor_number", "").upper()
                 neighborhood = customer_info.get("neigborhood", "").upper()
                 regimen_fiscal = customer_info.get("regimen_fiscal", "").upper()
+                process_type = request.get("process_type", "")
                 variables_customer = handle_variables(Features.FEATURE_VARIABLE_CUSTOMER.value)
                 filter_company = FilterInvoicesBatch(
                     short_name=invoice.get("business_area"), 
@@ -80,6 +81,8 @@ def invoice_request_create(data, context, tools):
                     )
                 invoice_data_id = None
                 if not existing_customer:
+                    if process_type == FormatService.EXCHANGE.value:
+                        return Err(f"No es posible crear cliente nuevo para este servicio")
                     #Si no existe el cliente, manda a crear un nuevo cliente
                     format_rfc = invoice_repo.get_tax_identification(rfc)
                     if format_rfc is not True:
