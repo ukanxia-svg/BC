@@ -10,6 +10,7 @@ from domain.entities.notification.notification_configurations import Notificatio
 from domain.entities.notification.notification_config_account import NotificationConfigAccount
 from domain.entities.notification.notification_event import NotificationEvent
 from domain.entities.notification.template_contents import TemplateContent
+from domain.entities.notification.accounts import Account, CatService
 from domain.repositories.base_repository import BaseRepository
 from domain.utils.constants import DOMAIN_BILLING_UUID, TZ
 from domain.utils.response_message import ErrorMessage, OkMessage
@@ -181,3 +182,91 @@ def send_notification(structure_notification, event):
     
 
 
+def new_get_struct_config_notification(event, session):
+    try:
+        struct_notification = []
+
+        if isinstance(session, SessionManager):
+            session = session.session
+
+        notification_event_results = BaseRepository(NotificationEvent, session).find_by(event=event)
+        if not notification_event_results:
+            return struct_notification
+
+        for item_notification_event in notification_event_results:
+            notification_config = BaseRepository(NotificationConfig, session).get_by_id(
+                item_notification_event.config_id, "config_id"
+            )
+            if not notification_config:
+                continue
+
+            config_accounts = BaseRepository(NotificationConfigAccount, session).find_by(
+                config_id=item_notification_event.config_id
+            )
+            if not config_accounts:
+                continue
+
+            for account_relation in config_accounts:
+                account_id = account_relation.account_id
+                template_id = account_relation.template_id
+
+                account = BaseRepository(Account, session).get_by_id(account_id, "account_id")
+                if not account:
+                    continue
+                service = BaseRepository(CatService, session).get_by_id(account.service_id, "service_id")
+                if not service or service.name not in ("email", "in-app"):
+                    continue
+
+                template_contents = BaseRepository(TemplateContent, session).find_by(
+                    template_id=template_id,
+                    object_type_id=TemplateContentType.DINAMICO.value
+                )
+                if not template_contents:
+                    continue
+
+                if service.name == "email":
+                    content_list = []
+                    for item in template_contents:
+                        content_list.append({
+                            'notification_content_id': uuid7(),
+                            'template_content_id': item.template_content_id,
+                            'key': item.key,
+                            'value': item.value
+                        })
+                    struct_notification.append({
+                        "data": {
+                            "notification_data": {
+                                "notification_id": str(uuid7()),
+                                "domain_id": str(notification_config.cat_domain_id),
+                                "account_id": str(account_id),
+                                "distribution_list_id": str(notification_config.distribution_list_id),
+                                "template_id": str(template_id),
+                                "sent_message": "",
+                                "content": content_list
+                            }
+                        }
+                    })
+                elif service.name == "in-app":
+                    # Enviar directamente la notificación in-app desde aquí
+                    content_list = []
+                    for item in template_contents:
+                        content_list.append({
+                            'notification_content_id': uuid7(),
+                            'template_content_id': item.template_content_id,
+                            'value': item.value
+                        })
+                    in_app_payload = {
+                        "notification_id": str(uuid7()),
+                        "domain_id": str(notification_config.cat_domain_id),
+                        "distribution_list_id": str(notification_config.distribution_list_id),
+                        "account_id": str(account_id),
+                        "configuration_id": str(notification_config.config_id),
+                        "content": content_list
+                    }
+                    send_notification({"notification_data": in_app_payload}, event)
+
+        return struct_notification
+
+    except Exception as e:
+        logger.error(f"get_struct_config_notification: {e}")
+        return Err(f"get_struct_config_notification: {e}")
