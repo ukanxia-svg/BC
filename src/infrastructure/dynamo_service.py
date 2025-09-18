@@ -3,7 +3,7 @@ import botocore
 
 from domain.exceptions.invalid_parameter import InvalidParameterException
 from infrastructure.utils.dynamo import DynamoItem, DynamoKeyConditionExpressionBuilder, DynamoScanExpression, DynamoUpdateExpression
-
+from utils.constants import ERROR_MESSAGE, KEY_REQUIRED_ERROR, CREATE_ITEM_ERROR, DELETE_ITEM_ERROR
 class DynamoService():
     
     def __init__(self):
@@ -23,19 +23,19 @@ class DynamoService():
         return DynamoItem.to_dict(item) if item else None
     
     def create(self, table_name, item):        
-        try:
-            response = self.client.put_item(
-                TableName=table_name,
-                Item=DynamoItem.from_dict(item),
-            )
+            try:
+                response = self.client.put_item(
+                    TableName=table_name,
+                    Item=DynamoItem.from_dict(item),
+                )
 
-            if response['ResponseMetadata']['HTTPStatusCode'] != 200:
-                raise Exception('Error creating item in DynamoDB')
+                if response['ResponseMetadata']['HTTPStatusCode'] != 200:
+                    raise RuntimeError(CREATE_ITEM_ERROR)
+                
+                return item
             
-            return item
-        
-        except Exception as e:
-            raise e
+            except Exception:
+                raise
         
     def create_many(self, table_name, payload: list[dict]):
         errors = []
@@ -157,19 +157,19 @@ class DynamoService():
 
         return response
     
-    def delete_item(self, table_name: str, key: dict) -> None:
-        if not key:
-            raise ValueError('Key is required')
-        
-        response = self.client.delete_item(
-            TableName=table_name,
-            Key=DynamoItem.from_dict(key)
-        )
-        
-        if response['ResponseMetadata']['HTTPStatusCode'] != 200:
-            raise Exception('Error deleting item in DynamoDB')
-        
-        return True
+    def delete_item(self, table_name: str, key: dict) -> bool:
+            if not key:
+                raise ValueError(KEY_REQUIRED_ERROR)
+            
+            response = self.client.delete_item(
+                TableName=table_name,
+                Key=DynamoItem.from_dict(key)
+            )
+            
+            if response['ResponseMetadata']['HTTPStatusCode'] != 200:
+                raise RuntimeError(DELETE_ITEM_ERROR)
+            
+            return True
     
     def batch_create(self, table_name: str, items: list[dict]) -> dict:
         if not items:
