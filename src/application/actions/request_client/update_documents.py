@@ -17,7 +17,7 @@ def update_documents(data, context):
     event = data.pop("event")
     EVENT_VALUES = {v for _, v in GLOBAL_INTEGRATION_EVENTS}
     if (event not in EVENT_VALUES):
-        return Ok("Event not need processed")
+        return Ok("Event does not need to be processed")
     
     with SessionManager() as session:
         repository = BaseRepository(None, session.session)
