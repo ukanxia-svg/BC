@@ -132,11 +132,11 @@ def _process_credit_note_details(data, credit_note, repository, email, session_m
                                  electronic_postmark_repository, subsidiary_repository,
                                  invoice_outer_repository, credit_note_repository, domain_events):
     
-    data["iva_amount"] = Decimal(data.get("iva_amount", 0) or 0)
-    data["ieps_amount"] = Decimal(data.get("ieps_amount", 0) or 0)
-    data["iva_amount_withheld"] = Decimal(data.get("iva_amount_withheld", 0) or 0)
-    data["subtotal"] = Decimal(data.get("subtotal", 0) or 0)
-    data["total"] = Decimal(data.get("total", 0) or 0)
+    data["iva_amount"] = Decimal("0.00")
+    data["ieps_amount"] = Decimal("0.00")
+    data["iva_amount_withheld"] = Decimal("0.00")
+    data["subtotal"] = Decimal("0.00")
+    data["total"] = Decimal("0.00")
 
     for detail in data["credit_note_details"]:
         if not _validate_detail_fields(detail):
