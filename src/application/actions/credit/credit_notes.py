@@ -74,7 +74,6 @@ from domain.repositories.cfdis.cfdis import CFDIRepository
 from domain.repositories.base_repository import BaseRepository
 from typing import Optional
 from uuid import UUID
-from pydantic import ValidationError
 
 
 logger = logging.getLogger(__name__)
@@ -884,6 +883,7 @@ def search_credit_note(data, context):
                 case ActionTypes.CREDIT_NOTES_SEARCH.value:
                     filter = FilterCreditNotes(**data["filter_credit_notes"])
                     return Ok(credit_note_repository.credit_note_search(filter, page, page_size))
+                
                 case ActionTypes.CFDI_RELATIONSHIP_SEARCH.value:
                     filter = FilterBillingCreditNotes(**data["filter_billing"])
                     is_filtered_search = True
