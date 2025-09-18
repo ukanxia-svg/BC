@@ -22,13 +22,16 @@ def update_documents(data, context):
         repository = BaseRepository(None, session.session)
 
         if "data" in data and isinstance(data["data"], list):
-            error = ""
+            errors = []
             for document in data["data"]:
                 response = process_insert_external_id(document, repository)
                 if response.is_err():
-                    error = response
-            if error:
-                response = Err("Some documents failed to update", details=error)
+                    errors.append(response.value)
+
+            if errors:
+                response = Err(
+                    f"Some documents failed to update ({len(errors)} errors): {errors}"
+                )
         else:
             response = process_insert_external_id(data, repository)
         
@@ -52,7 +55,7 @@ def process_insert_external_id(data, repository):
 
         return Ok("Update Complete")
     except Exception as e:
-        return Err(f"update external_id failed: {e}")
+        return Err(f"{e}")
 
 def grouping_nodes_for_type(d:dict):
     lists = []
@@ -76,7 +79,10 @@ def update_tables(repository:BaseRepository, data:dict, name_table):
     uuid = data.pop("uuid")
     table = MODEL_MAP[name_table]
     data_to_update = repository.get_data_by_id(table, uuid)
-    data_to_update.updated_at = pendulum.now(TZ)
-    list(repository.UPDATE_DATA(data, data_to_update))
+    if data_to_update:
+        data_to_update.updated_at = pendulum.now(TZ)
+        list(repository.UPDATE_DATA(data, data_to_update))
+    else:
+        raise Exception(f"Document of {name_table} with uuid {uuid} not found")
     
    
