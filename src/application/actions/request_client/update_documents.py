@@ -14,17 +14,21 @@ def update_documents(data, context):
     if not data:
         return Err("Empty data received")
     data = loads(data["data"])
-    event = data.pop("event")
-    EVENT_VALUES = {v for _, v in GLOBAL_INTEGRATION_EVENTS}
-    if (event not in EVENT_VALUES):
+    event = data.pop("event", None)
+    if event not in GLOBAL_INTEGRATION_EVENTS:
         return Ok("Event does not need to be processed")
     
     with SessionManager() as session:
         repository = BaseRepository(None, session.session)
 
         if "data" in data and isinstance(data["data"], list):
+            error = ""
             for document in data["data"]:
                 response = process_insert_external_id(document, repository)
+                if response.is_err():
+                    error = response
+            if error:
+                response = Err("Some documents failed to update", details=error)
         else:
             response = process_insert_external_id(data, repository)
         

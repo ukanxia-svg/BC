@@ -151,9 +151,9 @@ REPOSITORY_MAP = {
 }
 
 GLOBAL_INTEGRATION_EVENTS = [
-    ("NATIONAL_PAYMENT_CREATED", "PaymentAsync.register-national-payment"),
-    ("LOCAL_PAYMENT_CREATED", "PaymentAsync.register-local-payment"),
-    ("UPDATE_DOCUMENT_INVOICE", "billing-collect.update.document-invoice"),
-    ("UPDATE_DOCUMENT_CREDIT_NOTE", "billing-collect.update.document-credit-note"),
+    "PaymentAsync.register-national-payment",
+    "PaymentAsync.register-local-payment",
+    "billing-collect.update.document-invoice",
+    "billing-collect.update.document-credit-note",
 ]
 
