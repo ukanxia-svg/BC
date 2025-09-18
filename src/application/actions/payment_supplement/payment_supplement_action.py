@@ -290,10 +290,12 @@ def create_payment_supplement_group_with_data_banking(data, context):
                 return {"error": "Data not provided"}
             repository = PaymentComplementRepository(session_manager)
             result = repository.create_payment_supplement_group_with_data_banking(data_set, context)
-            if result.get("error") is not None:
-                return Ok(result)
-            DOMAIN_EVENTS[context["event"]][0]["data"] = result
-            return Ok(result)
+            folios_interfactura = result.get("folios_interfactura", [])
+            domain_event_payload_out = result.get("data", {})
+            if domain_event_payload_out.get("error") is not None:
+                return Ok(domain_event_payload_out)
+            DOMAIN_EVENTS[context["event"]][0]["data"] = domain_event_payload_out
+            return Ok({"folios": folios_interfactura})
     except Exception as e:
         logger.error(
             f"\nError at create_payment_supplement_group_with_data_banking action: {str(e)}, data: {data}\n"

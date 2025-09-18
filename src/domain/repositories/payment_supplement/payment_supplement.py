@@ -79,6 +79,14 @@ def sanitize_alphanumeric(value):
         return None
     return re.sub(r'[^a-zA-Z0-9]', '', str(value))
 
+def if_not_none_return_number(strNum):
+    if strNum is None:
+        return None
+    try:
+        return float(strNum)
+    except ValueError:
+        return None
+
 class PaymentComplementRepository:
 
     def __init__(self, session_manager) -> None:
@@ -186,14 +194,14 @@ class PaymentComplementRepository:
             start_date = filters.get("start_date", None)
             end_date = filters.get("end_date", None)
 
-            start_bill_folio = filters.get("start_bill_folio", None)
-            end_bill_folio = filters.get("end_bill_folio", None)
+            start_bill_folio = if_not_none_return_number(filters.get("start_bill_folio", None))
+            end_bill_folio = if_not_none_return_number(filters.get("end_bill_folio", None))
 
-            start_rep_folio = filters.get("start_complement_folio", None)
-            end_rep_folio = filters.get("end_complement_folio", None)
+            start_rep_folio = if_not_none_return_number(filters.get("start_complement_folio", None))
+            end_rep_folio = if_not_none_return_number(filters.get("end_complement_folio", None))
 
-            start_complement_if_folio = filters.get("start_complement_if_folio", None)
-            end_complement_if_folio = filters.get("end_complement_if_folio", None)
+            start_complement_if_folio = if_not_none_return_number(filters.get("start_complement_if_folio", None))
+            end_complement_if_folio = if_not_none_return_number(filters.get("end_complement_if_folio", None))
 
             currencies = filters.get("currencies", None)
 
@@ -301,7 +309,7 @@ class PaymentComplementRepository:
                 ).join(
                     pay_id_subquery, pay_id_subquery.c.payment_supplement_id == PaymentSupplement.payment_supplement_id, isouter=True
                 ).join(
-                    PaymentSupplementGroup, PaymentSupplementGroup.payment_supplement_id == PaymentSupplement.payment_supplement_id, isouter=status == "creadoComplements"
+                    PaymentSupplementGroup, PaymentSupplementGroup.payment_supplement_id == PaymentSupplement.payment_supplement_id, isouter=status == "creadoComplements" or status == "allComplements"
                 ).distinct(
                     PaymentSupplement.payment_supplement_id
                 ).order_by(
@@ -312,9 +320,9 @@ class PaymentComplementRepository:
 
             query = apply_filter(query, companies, PaymentSupplementFixedData.company_id, "in")
             query = apply_filter(query, customers, PaymentSupplementFixedData.customer_id, "in")
-            query = apply_filter(query, (start_date, end_date) if start_date and end_date else None, PaymentSupplementFixedData.pago_fecha_pago, "between", end_date)
-            query = apply_filter(query, (start_bill_folio, end_bill_folio) if start_bill_folio and end_bill_folio else None, PaymentSupplement.folio, "between", end_bill_folio)
-            query = apply_filter(query, (start_complement_if_folio, end_complement_if_folio) if start_complement_if_folio and end_complement_if_folio else None, ElectronicPostmark.tracking_folio, "between", end_complement_if_folio)
+            query = apply_filter(query, start_date if start_date and end_date else None, PaymentSupplementFixedData.pago_fecha_pago, "between", end_date)
+            query = apply_filter(query, start_bill_folio if start_bill_folio and end_bill_folio else None, PaymentSupplement.folio, "between", end_bill_folio)
+            query = apply_filter(query, start_complement_if_folio if start_complement_if_folio and end_complement_if_folio else None, ElectronicPostmark.tracking_folio, "between", end_complement_if_folio)
             query = apply_filter(query, currencies, PaymentSupplement.payment_currency, "in")
             query = apply_filter(query, bill_id, ElectronicPostmarkInvoice.uuid_postmark, "equal")
             query = apply_filter(query, complement_id, ElectronicPostmark.uuid_postmark, "equal")
@@ -348,9 +356,9 @@ class PaymentComplementRepository:
 
             count_query = apply_filter(count_query, companies, PaymentSupplementFixedData.company_id, "in")
             count_query = apply_filter(count_query, customers, PaymentSupplementFixedData.customer_id, "in")
-            count_query = apply_filter(count_query, (start_date, end_date) if start_date and end_date else None, PaymentSupplementFixedData.pago_fecha_pago, "between", end_date)
-            count_query = apply_filter(count_query, (start_bill_folio, end_bill_folio) if start_bill_folio and end_bill_folio else None, PaymentSupplement.folio, "between", end_bill_folio)
-            count_query = apply_filter(count_query, (start_complement_if_folio, end_complement_if_folio) if start_complement_if_folio and end_complement_if_folio else None, ElectronicPostmark.tracking_folio, "between", end_complement_if_folio)
+            count_query = apply_filter(count_query, start_date if start_date and end_date else None, PaymentSupplementFixedData.pago_fecha_pago, "between", end_date)
+            count_query = apply_filter(count_query, start_bill_folio if start_bill_folio and end_bill_folio else None, PaymentSupplement.folio, "between", end_bill_folio)
+            count_query = apply_filter(count_query, start_complement_if_folio if start_complement_if_folio and end_complement_if_folio else None, ElectronicPostmark.tracking_folio, "between", end_complement_if_folio)
             count_query = apply_filter(count_query, currencies, PaymentSupplement.payment_currency, "in")
             count_query = apply_filter(count_query, bill_id, ElectronicPostmarkInvoice.uuid_postmark, "equal")
             count_query = apply_filter(count_query, complement_id, ElectronicPostmark.uuid_postmark, "equal")
@@ -365,7 +373,7 @@ class PaymentComplementRepository:
                 "timbrado": 0,
                 "cancelado": 0,
                 "error": 0,
-                "env_cancelacion": 0,
+                "env cancelacion": 0,
             }
 
             for status_name, count in count_results:
@@ -2102,6 +2110,8 @@ class PaymentComplementRepository:
         try:
             json_data = {"data": []}
 
+            folios_interfactura = []
+
             lastGroupData = data[len(data) - 1]
             lastGrouPayments = lastGroupData.get("payments", None)
             ensure_instance_or_exception(lastGrouPayments, "Payments not found in last group of data")
@@ -2319,10 +2329,15 @@ class PaymentComplementRepository:
                 )
                 json_data_unit["electronic_postmark"] = new_electronic_postmark.model_dump(mode="json")
                 json_data["data"].append(json_data_unit)
+                folios_interfactura.append(new_electronic_postmark.tracking_folio)
 
             formatted_json_data = deep_type_to_string(json_data)
             json_data_final = self.stringify_dict_items(formatted_json_data)
-            return json_data_final
+            result_obj = {
+                "data": json_data_final,
+                "folios_interfactura": folios_interfactura,
+            }
+            return result_obj
         except Exception as e:
             self.logger.error(f"\nError at create_payment_supplement_group_with_data_banking: {str(e)}\n")
             return {"error": str(e)}
