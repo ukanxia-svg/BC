@@ -25,8 +25,9 @@ class SequenceRepository:
             result = session.exec(
                 text(f'SELECT nextval(\'{SCHEMA_BILLING}."{sequence_name}"\');')
             )
-            logger.info(f"Creacion de sequencia: {sequence_name} resultado: {result.scalar()}")
-            return result.scalar()
+            value = result.scalar()
+            logger.info(f"Creacion de sequencia: {sequence_name} resultado: {value}")
+            return value
 
     def get_currval(self, sequence_name: str) -> int:
         """
@@ -37,4 +38,6 @@ class SequenceRepository:
             result = session.exec(
                 text(f'SELECT currval(\'{SCHEMA_BILLING}."{sequence_name}"\');')
             )
-            return result.scalar()
+            value = result.scalar()
+            logger.info(f"Creacion de sequencia: {sequence_name} resultado: {value}")
+            return value

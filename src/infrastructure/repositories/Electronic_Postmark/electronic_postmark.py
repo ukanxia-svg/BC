@@ -7,7 +7,7 @@ from domain.repositories.payment_supplement.payment_supplement import PaymentCom
 from domain.utils.status_enums import Generico, StatusClient
 from domain.entities.invoice.electronic_postmark import ElectronicPostmark
 from domain.entities.credit.credit import CreditNote, CreditNoteFixedData
-from domain.utils.constants import TZ, ErrorCode, SCHEMA_BILLING, SEQ_ELECTRONIC_POSTMARK
+from domain.utils.constants import TZ, ErrorCode, SCHEMA_BILLING
 from domain.utils.data_sanitization_utils import deep_type_to_string
 from domain.utils.query_builder import QueryBuilder, apply_strategies
 from domain.entities.invoice.invoices import Invoices
@@ -26,7 +26,6 @@ from domain.repositories.invoice.invoice_repository import (
 )
 from domain.entities.customers.shared_customers import SharedCustomers
 from domain.utils.constants import Subsidiaries
-from infrastructure.repositories.sequences.secuence_repository import SequenceRepository
 
 logger = logging.getLogger(__name__)
 class ElectronicPostmarkRepository:
@@ -89,10 +88,24 @@ class ElectronicPostmarkRepository:
                                 return credit_note_formatted_folio, error
         except Exception as e:
             logger.error(f"Failed to get the postmarked document track: {str(e)}") 
-            
+                
+    def get_tracking_folio_next(self, document_type=None):
+        try:
+            result = self.session.exec(
+                text(f'SELECT nextval(\'{SCHEMA_BILLING}."SEQ_ELECTRONIC_POSTMARK"\');')
+            )
+            next_val = result.fetchone()[0]
+            if document_type:
+                logger.info(f"SEQ: Retrieving next tracking folio value for document type {document_type} - NextVal: {next_val}")
+            else:
+                logger.info(f"SEQ: Retreving next tracking folio value for unknown document type - NextVal: {next_val}")
+            return next_val
+        except Exception as e:
+            logger.error(f"Unexpected error: {str(e)}")
+        return None
+
     def generate_electronic_postmark_data(self, id, document_type_id, operation_type = "ALTA"):
-        seq_repo = SequenceRepository()
-        electronic_next_val = seq_repo.get_nextval(SEQ_ELECTRONIC_POSTMARK)
+        electronic_next_val = self.get_tracking_folio_next()
         if electronic_next_val is None:
             raise ValueError("Failed to get the next tracking folio value")
 

@@ -21,4 +21,13 @@ def is_numeric_string(value: str) -> bool:
     return bool(re.fullmatch(r"\d+", value))
 
 def is_alpha_string(value: str) -> bool:
-    return bool(re.fullmatch(r"[A-Za-zÁÉÍÓÚáéíóúÑñ\s]+", value))
+    return bool(re.fullmatch(r"[0-9A-Za-zÁÉÍÓÚáéíóúÑñ\s\.,\-\(\)\$%\"\'\/&]+", value))
+
+def has_no_whitespace(value: str) -> bool:
+    """
+    Verifica que el valor no contenga espacios en blanco.
+    Retorna True si NO tiene espacios, False en caso contrario.
+    """
+    if not isinstance(value, str):
+        return False
+    return bool(re.fullmatch(r"\S+", value))
