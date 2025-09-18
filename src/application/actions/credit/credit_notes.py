@@ -874,64 +874,27 @@ def create_order(
 
 @register_action("billing-collect.credit-note.search.in")
 def search_credit_note(data, context):
-    action_type = data.get("action_type")
-    page = int(data.get("page", 1) or 1)
-    page_size = int(data.get("page_size", 40) or 40)
-    if page < 1: page = 1
-    if page_size < 1 or page_size > 200: page_size = min(max(page_size,1),200)
-
-    logger.debug({
-        "msg": "search_credit_note: input",
-        "action_type": repr(action_type),
-        "page": page,
-        "page_size": page_size,
-        "has_filter_credit_notes": "filter_credit_notes" in data,
-        "has_filter_billing": "filter_billing" in data,
-    })
-
     try:
+        page = data.get("page", 1)
+        page_size = data.get("page_size", 40)
+
         with SessionManager() as session_manager:
-            repo = CreditNoteRepository(session_manager)
-
-            match action_type:
+            credit_note_repository = CreditNoteRepository(session_manager)
+            match (data.get("action_type")):
                 case ActionTypes.CREDIT_NOTES_SEARCH.value:
-                    payload = data.get("filter_credit_notes") or {}
-                    try:
-                        filters = FilterCreditNotes(**payload)
-                    except ValidationError as ve:
-                        logger.warning("FilterCreditNotes validation error", exc_info=True)
-                        return Err(ErrorCode.BAD_REQUEST.value)
-
-                    logger.debug({"msg":"running credit_note_search","non_empty_filters":{k:v for k,v in payload.items() if v not in (None,"",[],{})}})
-                    res = repo.credit_note_search(filters, page, page_size)
-                    logger.debug({"msg":"credit_note_search done","count": getattr(res, "total", None) or (len(res) if hasattr(res, "__len__") else None)})
-                    return Ok(res)
-
+                    filter = FilterCreditNotes(**data["filter_credit_notes"])
+                    return Ok(credit_note_repository.credit_note_search(filter, page, page_size))
                 case ActionTypes.CFDI_RELATIONSHIP_SEARCH.value:
-                    payload = data.get("filter_billing") or {}
-                    try:
-                        filters = FilterBillingCreditNotes(**payload)
-                    except ValidationError as ve:
-                        logger.warning("FilterBillingCreditNotes validation error", exc_info=True)
-                        return Err(ErrorCode.BAD_REQUEST.value)
-
-                    # Solo marca filtrado si realmente hay valores
-                    is_filtered_search = any(v not in (None,"",[],{}) for v in payload.values())
-                    logger.debug({"msg":"running credit_note_cfdi_search","is_filtered_search":is_filtered_search})
-                    res = repo.credit_note_cfdi_search(filters, is_filtered_search, page, page_size)
-                    logger.debug({"msg":"credit_note_cfdi_search done","count": getattr(res, "total", None) or (len(res) if hasattr(res, "__len__") else None)})
-                    return Ok(res)
-
+                    filter = FilterBillingCreditNotes(**data["filter_billing"])
+                    is_filtered_search = True
+                    return Ok(credit_note_repository.credit_note_cfdi_search(
+                        filter, is_filtered_search, page, page_size
+                    ))
                 case _:
-                    logger.info("Invalid action_type in search_credit_note", extra={"action_type": repr(action_type)})
                     return Err(ErrorCode.CASE_NOT_VALID.value)
-
     except Exception as e:
-        logger.error("Error executing action in search_credit_note", exc_info=True, extra={
-            "action_type": repr(action_type), "page": page, "page_size": page_size
-        })
+        logger.error(f"Error executing action: {e}", exc_info=True)
         return Err(ErrorCode.UNEXPECTED_ERROR.value)
-
 
 
 @register_action("billing-collect.credit-note-invoices.search.in")
