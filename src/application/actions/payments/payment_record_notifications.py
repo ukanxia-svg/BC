@@ -6,9 +6,9 @@ from uuid_extensions import uuid7
 from sqlmodel import select
 import traceback
 import json
-
-
-from application.actions.notifications.notificactions import send_notification
+from infrastructure.utils.notification import (
+    send_notification
+)
 from domain.entities.notification.notification_event import NotificationEvent
 from domain.entities.notification.template_contents import TemplateContent
 from domain.entities.notification.notification_configurations import NotificationConfig
