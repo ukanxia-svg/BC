@@ -12,7 +12,9 @@ import json
 from application.actions.custom_action import register_action
 from application.events_manager import DOMAIN_EVENTS
 from application.actions.payments.payment_record_notifications import generate_payment_record_notification
-from application.actions.notifications.notificactions import get_struct_config_notification, new_get_struct_config_notification
+from infrastructure.utils.notification import (
+    new_get_struct_config_notification
+)
 from domain.entities.catalogs.cat_formapago_sat import CatFormaPagoSat
 from domain.entities.catalogs.cat_moneda_sat import CatMonedaSat
 from domain.entities.catalogs.cat_taxes import CatTaxes

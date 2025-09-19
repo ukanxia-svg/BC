@@ -5,7 +5,9 @@ from copy import deepcopy
 from result import Err, Ok
 from uuid_extensions import uuid7
 from application.actions.custom_action import register_action
-from application.actions.notifications.notificactions import get_struct_config_notification, send_notification
+from infrastructure.utils.notification import (
+    get_struct_config_notification,
+)
 from application.events_manager import DOMAIN_EVENTS
 from domain.entities.filter import FilterPromissoryNote
 from domain.entities.promissory_note.invoice_promissory_note import (
