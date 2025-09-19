@@ -5,7 +5,7 @@ from uuid import UUID
 from sqlmodel import select, update
 from sqlmodel import Session
 from domain.entities.Orders.Order import Order
-from domain.entities.Orders.Order_detail import OrderDetail
+from domain.entities.Other_Income.other_incomes import OtherIncome
 from domain.entities.Other_Income.other_incomes_details import OtherIncomeDetail
 from domain.entities.base_entity import mexico_current_time
 from domain.entities.catalogs.Cat_other_incomes_type import CatOtherIncomesType
@@ -43,24 +43,24 @@ class OtherIncomeRepository(GeneralRepository):
         query = select(
             OtherIncomeDetail.other_income_detail_id,
             Customers.name.label("customer"),
-            OtherIncomeDetail.description_detail.label("description"),
-            OtherIncomeDetail.other_income_detail_amount.label("amount"),
-            OtherIncomeDetail.other_income_detail_date.label("date"),
+            OtherIncomeDetail.description.label("description"),
+            OtherIncomeDetail.income_amount.label("amount"),
+            OtherIncomeDetail.income_date.label("date"),
             CatOtherIncomesType.name.label("income_type"),
             Contract.short_name.label("contract"),
             CatMonedaSat.name.label("currency")
             ).join(
-                OrderDetail, OtherIncomeDetail.order_detail_id == OrderDetail.order_detail_id
+                OtherIncome, OtherIncomeDetail.other_income_id == OtherIncome.other_income_id
             ).join(
-                Order, OrderDetail.order_id == Order.order_id   
+                Order, OtherIncome.order_id == Order.order_id   
             ).join(
-                CatOtherIncomesType, OrderDetail.cat_other_incomes_type_id == CatOtherIncomesType.cat_other_incomes_type_id,
+                CatOtherIncomesType, OtherIncome.cat_other_incomes_type_id == CatOtherIncomesType.cat_other_incomes_type_id,
             ).join(
                 Customers, Order.customer_id == Customers.customer_id
             ).join(
-                CatMonedaSat, OrderDetail.cat_moneda_sat_id == CatMonedaSat.cat_moneda_sat_id
+                CatMonedaSat, Order.cat_moneda_sat_id == CatMonedaSat.cat_moneda_sat_id
             ).join(
-                Contract, OrderDetail.contract_integration_id == Contract.contract_id, isouter=True
+                Contract, Order.contract_integration_id == Contract.contract_id, isouter=True
             ).where(
                 OtherIncomeDetail.object_status_id == filter.object_status_id
             ).where(
@@ -70,17 +70,17 @@ class OtherIncomeRepository(GeneralRepository):
             ).where(
                 CatOtherIncomesType.is_billable.is_(True)
             ).where(
-             OtherIncomeDetail.is_invoiced.is_not(True)
+             OtherIncome.is_invoice.is_not(True)
             ).where(
-                OtherIncomeDetail.other_income_detail_amount > 0
+                OtherIncomeDetail.income_amount > 0
             )
         
         if date_init and date_end:
-            query = query.where(OtherIncomeDetail.begin_date.between(date_init, date_end))
+            query = query.where(OtherIncomeDetail.income_date.between(date_init, date_end))
         elif date_init:
-            query = query.where(OrderDetail.begin_date >= date_init)
+            query = query.where(OtherIncomeDetail.income_date >= date_init)
         elif date_end:
-            query = query.where(OtherIncomeDetail.begin_date <= date_end)
+            query = query.where(OtherIncomeDetail.income_date <= date_end)
 
 
         results = self.session.exec(query).all()
