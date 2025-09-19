@@ -6,21 +6,25 @@ from result import Ok, Err
 from domain.utils.constants import TZ
 from infrastructure.session_manager import SessionManager
 from application.actions.custom_action import register_action
-from domain.entity_config import MODEL_MAP, GLOBAL_INTEGRATION_EVENTS
 from domain.repositories.base_repository import BaseRepository
+from domain.entity_config import MODEL_MAP, GLOBAL_INTEGRATION_EVENTS
 
+get_first_valid = lambda d: next(
+    ((k, v) for k, v in d.items() if k not in ("result", "description"))
+    )
 
 @register_action("billing-collect.integration-request.response.in")
 def update_documents(data, context):
-    if not data:
+    if not "data" in data:
         return Err("Empty data received")
+    
     data = loads(data["data"])
     event = data.pop("event", None)
     
     if event not in GLOBAL_INTEGRATION_EVENTS:
         return Ok("Event does not need to be processed")
     
-    main_table, documents = next(iter(data.items()))
+    main_table, documents = get_first_valid(data)
     
     with SessionManager() as session:
         repository = BaseRepository(None, session.session)
