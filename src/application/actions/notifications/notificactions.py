@@ -178,8 +178,114 @@ def send_notification(structure_notification, event):
     except Exception as e:
         logger.error(f"send_notification: {e}")
         return Err(f"{ErrorMessage.UNEXPECTED_ERROR}: {e}")
+
+
+# Proceso para inapps en el futuro
+
+def _is_valid_service(service):
+    return service and service.name in ("email", "in-app")
+
+
+def _create_email_content_list(template_contents):
+    content_list = []
+    for item in template_contents:
+        content_list.append({
+            'notification_content_id': uuid7(),
+            'template_content_id': item.template_content_id,
+            'key': item.key,
+            'value': item.value
+        })
+    return content_list
+
+
+def _create_inapp_content_list(template_contents):
+    content_list = []
+    for item in template_contents:
+        content_list.append({
+            'notification_content_id': uuid7(),
+            'template_content_id': item.template_content_id,
+            'value': item.value
+        })
+    return content_list
+
+
+def _process_email_notification(notification_config, account_id, template_id, template_contents):
+    content_list = _create_email_content_list(template_contents)
+    return {
+        "data": {
+            "notification_data": {
+                "notification_id": str(uuid7()),
+                "domain_id": str(notification_config.cat_domain_id),
+                "account_id": str(account_id),
+                "distribution_list_id": str(notification_config.distribution_list_id),
+                "template_id": str(template_id),
+                "sent_message": "",
+                "content": content_list
+            }
+        }
+    }
+
+
+def _process_inapp_notification(notification_config, account_id, template_contents, event):
+    content_list = _create_inapp_content_list(template_contents)
+    in_app_payload = {
+        "notification_id": str(uuid7()),
+        "domain_id": str(notification_config.cat_domain_id),
+        "distribution_list_id": str(notification_config.distribution_list_id),
+        "account_id": str(account_id),
+        "configuration_id": str(notification_config.config_id),
+        "content": content_list
+    }
+    send_notification({"notification_data": in_app_payload}, event)
+
+
+def _process_account_relation(session, account_relation, notification_config, event, struct_notification):
+    account_id = account_relation.account_id
+    template_id = account_relation.template_id
+
+    account = BaseRepository(Account, session).get_by_id(account_id, "account_id")
+    if not account:
+        return
     
-    
+    service = BaseRepository(CatService, session).get_by_id(account.service_id, "service_id")
+    if not _is_valid_service(service):
+        return
+
+    template_contents = BaseRepository(TemplateContent, session).find_by(
+        template_id=template_id,
+        object_type_id=TemplateContentType.DINAMICO.value
+    )
+    if not template_contents:
+        return
+
+    if service.name == "email":
+        email_notification = _process_email_notification(
+            notification_config, account_id, template_id, template_contents
+        )
+        struct_notification.append(email_notification)
+    elif service.name == "in-app":
+        _process_inapp_notification(
+            notification_config, account_id, template_contents, event
+        )
+
+
+def _process_notification_event(session, item_notification_event, event, struct_notification):
+    notification_config = BaseRepository(NotificationConfig, session).get_by_id(
+        item_notification_event.config_id, "config_id"
+    )
+    if not notification_config:
+        return
+
+    config_accounts = BaseRepository(NotificationConfigAccount, session).find_by(
+        config_id=item_notification_event.config_id
+    )
+    if not config_accounts:
+        return
+
+    for account_relation in config_accounts:
+        _process_account_relation(
+            session, account_relation, notification_config, event, struct_notification
+        )
 
 
 def new_get_struct_config_notification(event, session):
@@ -194,76 +300,7 @@ def new_get_struct_config_notification(event, session):
             return struct_notification
 
         for item_notification_event in notification_event_results:
-            notification_config = BaseRepository(NotificationConfig, session).get_by_id(
-                item_notification_event.config_id, "config_id"
-            )
-            if not notification_config:
-                continue
-
-            config_accounts = BaseRepository(NotificationConfigAccount, session).find_by(
-                config_id=item_notification_event.config_id
-            )
-            if not config_accounts:
-                continue
-
-            for account_relation in config_accounts:
-                account_id = account_relation.account_id
-                template_id = account_relation.template_id
-
-                account = BaseRepository(Account, session).get_by_id(account_id, "account_id")
-                if not account:
-                    continue
-                service = BaseRepository(CatService, session).get_by_id(account.service_id, "service_id")
-                if not service or service.name not in ("email", "in-app"):
-                    continue
-
-                template_contents = BaseRepository(TemplateContent, session).find_by(
-                    template_id=template_id,
-                    object_type_id=TemplateContentType.DINAMICO.value
-                )
-                if not template_contents:
-                    continue
-
-                if service.name == "email":
-                    content_list = []
-                    for item in template_contents:
-                        content_list.append({
-                            'notification_content_id': uuid7(),
-                            'template_content_id': item.template_content_id,
-                            'key': item.key,
-                            'value': item.value
-                        })
-                    struct_notification.append({
-                        "data": {
-                            "notification_data": {
-                                "notification_id": str(uuid7()),
-                                "domain_id": str(notification_config.cat_domain_id),
-                                "account_id": str(account_id),
-                                "distribution_list_id": str(notification_config.distribution_list_id),
-                                "template_id": str(template_id),
-                                "sent_message": "",
-                                "content": content_list
-                            }
-                        }
-                    })
-                elif service.name == "in-app":
-                    # Enviar directamente la notificación in-app desde aquí
-                    content_list = []
-                    for item in template_contents:
-                        content_list.append({
-                            'notification_content_id': uuid7(),
-                            'template_content_id': item.template_content_id,
-                            'value': item.value
-                        })
-                    in_app_payload = {
-                        "notification_id": str(uuid7()),
-                        "domain_id": str(notification_config.cat_domain_id),
-                        "distribution_list_id": str(notification_config.distribution_list_id),
-                        "account_id": str(account_id),
-                        "configuration_id": str(notification_config.config_id),
-                        "content": content_list
-                    }
-                    send_notification({"notification_data": in_app_payload}, event)
+            _process_notification_event(session, item_notification_event, event, struct_notification)
 
         return struct_notification
 

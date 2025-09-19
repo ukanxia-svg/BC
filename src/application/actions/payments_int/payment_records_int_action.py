@@ -12,6 +12,9 @@ from domain.repositories.payments.payment_record_external_repository import Paym
 logger = logging.getLogger(__name__)
 
 
+CUSTOMER_ID_REQUIRED_ERROR = "customer_id is required"
+
+
 def decimal_default(obj):
     if isinstance(obj, Decimal):
         return float(obj)
@@ -39,7 +42,7 @@ def get_payment_records_event(data, context):
     try:
         customer_id = data.get("customer_id")
         if not customer_id:
-            return Err("customer_id is required")
+            return Err(CUSTOMER_ID_REQUIRED_ERROR)
 
         payment_repository = PaymentRecordsRepositoryPortalInternal()
         payment_records = payment_repository.list_payment_records_by_customer_id(customer_id)
@@ -57,7 +60,7 @@ def get_payment_records_paginated_event(data, context):
     try:
         customer_id = data.get("customer_id")
         if not customer_id:
-            return Err("customer_id is required")
+            return Err(CUSTOMER_ID_REQUIRED_ERROR)
         
         page = data.get("page", 1)
         max_rows = data.get("max_rows", 25)
@@ -92,7 +95,7 @@ def get_payment_records_stats_event(data, context):
     try:
         customer_id = data.get("customer_id")
         if not customer_id:
-            return Err("customer_id is required")
+            return Err(CUSTOMER_ID_REQUIRED_ERROR)
 
         payment_repository = PaymentRecordsRepositoryPortalInternal()
         payment_records = payment_repository.list_payment_records_by_customer_id(customer_id)
