@@ -5,7 +5,7 @@ from sqlmodel import update, text
 from sqlalchemy.orm import selectinload
 import pendulum
 import re
-from decimal import Decimal
+from decimal import Decimal, ROUND_HALF_UP
 from result import Err
 from domain.utils.status_enums import StatusInvoiceRequest
 from domain.utils.constants import TZ, FormatDate, FormatService, SCHEMA_BILLING, SEQ_INVOICE_REQUEST
@@ -205,6 +205,38 @@ class InvoiceRequestRepository:
         else:
             folio_request = None
 
+        subtotal = Decimal("0.00")
+        total_discount = Decimal("0.00")
+
+        for detail in invoice.get("invoicedetail", []):
+            quantity = Decimal(str(detail.get("quantity") or "0"))
+            unit_price = Decimal(str(detail.get("unit_price") or "0"))
+            discount = Decimal(str(detail.get("discount") or "0"))
+
+            line_subtotal = (quantity * unit_price) - discount
+            line_subtotal = line_subtotal.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP) 
+
+            subtotal += line_subtotal
+            total_discount += discount
+
+        subtotal = subtotal.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+        total_discount = total_discount.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+
+        iva_rate = Decimal(str(invoice.get("iva_tax_number", "0")))
+        if iva_rate > 1:
+            iva_rate = iva_rate / Decimal("100")
+        iva_amount = (subtotal - total_discount) * iva_rate
+        iva_amount = iva_amount.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+
+        ieps_rate = Decimal(str(invoice.get("ieps_tax_number", "0")))
+        if ieps_rate > 1:
+            ieps_rate = ieps_rate / Decimal("100")
+        ieps_amount = (subtotal - total_discount) * ieps_rate
+        ieps_amount = ieps_amount.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+
+        total = (subtotal - total_discount) + iva_amount + ieps_amount
+        total = total.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+
         invoice_request = InvoiceRequest(
             invoice_request_id=invoice_request_id,
             invoice_id=invoice_id,
@@ -232,8 +264,8 @@ class InvoiceRequestRepository:
             business_area=invoice.get("business_area"),
             serie=invoice.get("serie"),
             serial_number=invoice.get("serial_number"),
-            subtotal=invoice.get("subtotal",""),
-            total=invoice.get("total",""),
+            subtotal=str(subtotal),
+            total=str(total),
             discount=invoice.get("discount","0"),
             ticket_number=invoice.get("ticket_number",""),
             object_status_id=str(object_status_id) if object_status_id else None,
