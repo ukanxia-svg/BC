@@ -10,11 +10,11 @@ class Order(ModelBase, table=True):
     __table_args__ = {"schema": SCHEMA_BILLING, "extend_existing": True}
     
     order_id: UUID = Field(primary_key=True)
-    customer_id: UUID = Field(default=None, foreign_key=f"{SCHEMA_BILLING}.customers.customer_id")
-    business_area_id: UUID = Field(default=None, foreign_key=f"{SCHEMA_BILLING}.business_areas.business_area_id")
-    subsidiary_id: UUID = Field(default=None, foreign_key=f"{SCHEMA_BILLING}.subsidiaries.subsidiary_id")
-    product_id: UUID = Field(default=None, foreign_key=f"{SCHEMA_BILLING}.products.product_id")
+    customer_id: UUID = Field(foreign_key=f"{SCHEMA_BILLING}.customers.customer_id")
+    business_area_id: UUID = Field(foreign_key=f"{SCHEMA_BILLING}.business_areas.business_area_id")
+    subsidiary_id: UUID = Field(foreign_key=f"{SCHEMA_BILLING}.subsidiaries.subsidiary_id")
     object_status_id: UUID = Field(foreign_key=f"{SCHEMA_BILLING}.object_status.object_status_id")
+    product_id: UUID = Field(foreign_key=f"{SCHEMA_BILLING}.products.product_id")
     cat_moneda_sat_id: Optional[UUID] = Field(default=None, foreign_key=f"{SCHEMA_BILLING}.cat_moneda_sat.cat_moneda_sat_id")
     cat_tax_id: Optional[UUID] = Field(default=None, foreign_key=f"{SCHEMA_BILLING}.cat_taxes.cat_tax_id")
     contract_integration_id: Optional[UUID] = Field(default=None, foreign_key=f"{SCHEMA_BILLING}.contracts.contract_id")
