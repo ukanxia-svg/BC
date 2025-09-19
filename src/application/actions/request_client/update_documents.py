@@ -1,13 +1,14 @@
+import pendulum
 from json import loads
 from copy import deepcopy
 from result import Ok, Err
-import pendulum
 
-from domain.entity_config import MODEL_MAP, GLOBAL_INTEGRATION_EVENTS
+from domain.utils.constants import TZ
 from infrastructure.session_manager import SessionManager
 from application.actions.custom_action import register_action
+from domain.entity_config import MODEL_MAP, GLOBAL_INTEGRATION_EVENTS
 from domain.repositories.base_repository import BaseRepository
-from domain.utils.constants import TZ
+
 
 @register_action("billing-collect.integration-request.response.in")
 def update_documents(data, context):
@@ -15,16 +16,19 @@ def update_documents(data, context):
         return Err("Empty data received")
     data = loads(data["data"])
     event = data.pop("event", None)
+    
     if event not in GLOBAL_INTEGRATION_EVENTS:
         return Ok("Event does not need to be processed")
+    
+    main_table, documents = next(iter(data.items()))
     
     with SessionManager() as session:
         repository = BaseRepository(None, session.session)
 
-        if "data" in data and isinstance(data["data"], list):
+        if isinstance(documents, list):
             errors = []
-            for document in data["data"]:
-                response = process_insert_external_id(document, repository)
+            for document in documents:
+                response = process_insert_external_id(document, repository, main_table)
                 if response.is_err():
                     errors.append(response.value)
 
@@ -33,16 +37,16 @@ def update_documents(data, context):
                     f"Some documents failed to update ({len(errors)} errors): {errors}"
                 )
         else:
-            response = process_insert_external_id(data, repository)
+            response = process_insert_external_id(documents, repository)
         
     return response
          
-def process_insert_external_id(data, repository):
+def process_insert_external_id(data, repository, main_table):
     try:
-        name_table, content = next(iter(data.items()))
-        lists, list_of_dictionary = grouping_nodes_for_type(content)
+        
+        lists, list_of_dictionary = grouping_nodes_for_type(data)
 
-        update_tables(repository, content, name_table)
+        update_tables(repository, data, main_table)
         def process_collection(collection):
             for item in collection:
                 table_name, table_content = next(iter(item.items()))
