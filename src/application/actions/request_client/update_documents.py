@@ -41,7 +41,7 @@ def update_documents(data, context):
                     f"Some documents failed to update ({len(errors)} errors): {errors}"
                 )
         else:
-            response = process_insert_external_id(documents, repository)
+            response = process_insert_external_id(documents, repository, main_table)
         
     return response
          
