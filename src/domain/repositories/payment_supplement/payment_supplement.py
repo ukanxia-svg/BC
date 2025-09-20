@@ -1266,15 +1266,9 @@ class PaymentComplementRepository:
             return [company.regimenfiscal_sat, company.zip_code]
         return [customer.regimenfiscal_sat, customer.zip_code]
 
-    def _create_payment_supplement_entities(self, new_payment_supplement_id, foundLastPayment, foundLastPaymentInvoice, 
-                                          foundCompany, foundLastInvoice, foundSubsidiariesCompanies, foundCatInvoiceOuterId,
-                                          foundCustomer, regimen_fiscal_receptor, domicilio_fiscal_receptor,
-                                          subsidiary_id, company_id, customer_id, created_by_email, pago_rfc_emisor_cta_ben,
-                                          dont_create_supplement_group):
-        """Create payment supplement entities."""
-        seq_repo = SequenceRepository()
-
-        new_payment_supplement_data_banking = PaymentSupplementDataBanking(
+    def _create_payment_supplement_data_banking(self, foundLastPayment, pago_rfc_emisor_cta_ben, created_by_email):
+        """Create PaymentSupplementDataBanking entity."""
+        return PaymentSupplementDataBanking(
             payment_supplement_data_banking_id=uuid7(),
             cat_banking_institution_id=foundLastPayment.cat_banking_institution_id or None,
             pago_cta_ordenante=sanitize_alphanumeric(foundLastPayment.bank_link or None),
@@ -1283,9 +1277,12 @@ class PaymentComplementRepository:
             created_at=pendulum.now(TZ)
         )
 
-        new_payment_supplement = PaymentSupplement(
+    def _create_payment_supplement(self, new_payment_supplement_id, data_banking, foundLastPayment, 
+                                 foundLastPaymentInvoice, subsidiary_id, created_by_email):
+        """Create PaymentSupplement entity."""
+        return PaymentSupplement(
             payment_supplement_id=new_payment_supplement_id,
-            payment_supplement_data_banking_id=new_payment_supplement_data_banking.payment_supplement_data_banking_id,
+            payment_supplement_data_banking_id=data_banking.payment_supplement_data_banking_id,
             folio=None,
             subsidiary_id=subsidiary_id,
             payment_id=foundLastPayment.payment_id or None, 
@@ -1302,7 +1299,12 @@ class PaymentComplementRepository:
             created_at=pendulum.now(TZ)
         )
 
-        new_payment_supplement_fixed_data = PaymentSupplementFixedData(
+    def _create_payment_supplement_fixed_data(self, new_payment_supplement_id, foundCompany, foundLastPayment,
+                                            foundLastInvoice, foundSubsidiariesCompanies, foundCatInvoiceOuterId,
+                                            foundCustomer, regimen_fiscal_receptor, domicilio_fiscal_receptor,
+                                            company_id, customer_id, created_by_email):
+        """Create PaymentSupplementFixedData entity."""
+        return PaymentSupplementFixedData(
             payment_supplement_fixed_data_id=uuid7(),
             payment_supplement_id=new_payment_supplement_id,
             formatted_folio=None,
@@ -1326,7 +1328,9 @@ class PaymentComplementRepository:
             created_at=pendulum.now(TZ)
         )
 
-        new_payment_supplement_total_taxes = PaymentSupplementTotalTaxes(
+    def _create_payment_supplement_total_taxes(self, new_payment_supplement_id, created_by_email):
+        """Create PaymentSupplementTotalTaxes entity."""
+        return PaymentSupplementTotalTaxes(
             payment_supplement_total_taxes_id=uuid7(),
             payment_supplement_id=new_payment_supplement_id,
             created_by=created_by_email,
@@ -1343,15 +1347,47 @@ class PaymentComplementRepository:
             total_retenciones_iva=0,
         )
 
+    def _create_payment_supplement_group(self, new_payment_supplement_id, foundLastPayment, created_by_email):
+        """Create PaymentSupplementGroup entity if needed."""
+        seq_repo = SequenceRepository()
+        return PaymentSupplementGroup(
+            payment_supplement_group_id=uuid7(),
+            payment_supplement_id=new_payment_supplement_id,
+            group_number=seq_repo.get_nextval(PAYMENT_SUPPLEMENT_GROUP_COUNTER),
+            payment_id=foundLastPayment.payment_id or None,
+            created_at=pendulum.now(TZ),
+            created_by=created_by_email,
+        )
+
+    def _create_payment_supplement_entities(self, new_payment_supplement_id, foundLastPayment, foundLastPaymentInvoice, 
+                                          foundCompany, foundLastInvoice, foundSubsidiariesCompanies, foundCatInvoiceOuterId,
+                                          foundCustomer, regimen_fiscal_receptor, domicilio_fiscal_receptor,
+                                          subsidiary_id, company_id, customer_id, created_by_email, pago_rfc_emisor_cta_ben,
+                                          dont_create_supplement_group):
+        """Create payment supplement entities."""
+        new_payment_supplement_data_banking = self._create_payment_supplement_data_banking(
+            foundLastPayment, pago_rfc_emisor_cta_ben, created_by_email
+        )
+
+        new_payment_supplement = self._create_payment_supplement(
+            new_payment_supplement_id, new_payment_supplement_data_banking, foundLastPayment, 
+            foundLastPaymentInvoice, subsidiary_id, created_by_email
+        )
+
+        new_payment_supplement_fixed_data = self._create_payment_supplement_fixed_data(
+            new_payment_supplement_id, foundCompany, foundLastPayment, foundLastInvoice, 
+            foundSubsidiariesCompanies, foundCatInvoiceOuterId, foundCustomer, 
+            regimen_fiscal_receptor, domicilio_fiscal_receptor, company_id, customer_id, created_by_email
+        )
+
+        new_payment_supplement_total_taxes = self._create_payment_supplement_total_taxes(
+            new_payment_supplement_id, created_by_email
+        )
+
         new_payment_supplement_group = None
         if not dont_create_supplement_group:
-            new_payment_supplement_group = PaymentSupplementGroup(
-                payment_supplement_group_id=uuid7(),
-                payment_supplement_id=new_payment_supplement_id,
-                group_number=seq_repo.get_nextval(PAYMENT_SUPPLEMENT_GROUP_COUNTER),
-                payment_id=foundLastPayment.payment_id or None,
-                created_at=pendulum.now(TZ),
-                created_by=created_by_email,
+            new_payment_supplement_group = self._create_payment_supplement_group(
+                new_payment_supplement_id, foundLastPayment, created_by_email
             )
 
         return (new_payment_supplement_data_banking, new_payment_supplement, new_payment_supplement_fixed_data,

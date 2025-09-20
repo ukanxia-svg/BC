@@ -65,6 +65,9 @@ from domain.repositories.catalogs.cat_sansa_rates_repository import (
 from domain.entities.invoice.invoices import Invoices
 from domain.entities.invoice.invoice_details import InvoiceDetails
 from domain.entities.contracts.contracts_invoice import ContractsInvoice
+from domain.entities.payments.bank_deposit import BankDeposit
+from domain.entities.payments.payments import Payment
+from domain.entities.credit.credit import (CreditNote, CreditNoteDetail, CreditNoteInvoice)
 
 from domain.repositories.catalogs.cat_tax_repository import CatTaxesRepository
 from domain.repositories.catalogs.cat_series_repository import CatSeriesRepository
@@ -118,7 +121,12 @@ MODEL_MAP = {
     "CatClaveunidadSubsidiary": CatClaveunidadSubsidiary,
     "invoices":Invoices,
     "invoice_details":InvoiceDetails,
-    "contracts_invoice":ContractsInvoice
+    "contracts_invoice":ContractsInvoice,
+    "bank_deposit": BankDeposit,
+    "payment": Payment,
+    "credit_note":CreditNote,
+    "credit_note_details":CreditNoteDetail,
+    "credit_note_invoice":CreditNoteInvoice
 }
 
 REPOSITORY_MAP = {
@@ -145,3 +153,10 @@ REPOSITORY_MAP = {
     "FlatFee": FlatFeeRepository,
     "OtherIncome": OtherIncomeRepository
 }
+
+GLOBAL_INTEGRATION_EVENTS = [
+    "PaymentAsync.register-national-payment",
+    "PaymentAsync.register-local-payment",
+    "billing-collect.update.document.in",
+]
+

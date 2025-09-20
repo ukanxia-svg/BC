@@ -57,25 +57,19 @@ class FlatFeeRepository(BaseRepository):
             CatTaxes, Contract.cat_tax_id == CatTaxes.cat_tax_id, isouter=True
         )
         
-        # Filtros obligatorios
         query = query.where(
             FlatFees.object_status_id == filter.object_status_id
         ).where(
             Contract.customer_id == filter.customer_id
         )
         
-        # Aplicar filtros de fecha según disponibilidad
         if date_init and date_end:
-            # Ambas fechas disponibles - rango entre fechas
             query = query.where(FlatFees.date_payment.between(date_init, date_end))
         elif date_init:
-            # Solo fecha inicial - desde esa fecha en adelante
             query = query.where(FlatFees.date_payment >= date_init)
         elif date_end:
-            # Solo fecha final - hasta esa fecha
             query = query.where(FlatFees.date_payment <= date_end)
         
-        # Filtros opcionales
         if filter.contract_id:
             query = query.where(Contract.contract_id == filter.contract_id)
         

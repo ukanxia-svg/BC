@@ -13,7 +13,6 @@ class OrderDetail(ModelBase, table=True):
     order_detail_id: UUID = Field(primary_key=True)
     order_id: Optional[UUID] = Field(default=None, foreign_key=f"{SCHEMA_BILLING}.orders.order_id")
     concept: Optional[str] = None
-    contract_integration_id: Optional[UUID] = Field(default=None, foreign_key=f"{SCHEMA_BILLING}.contracts.contract_id")
     cat_moneda_sat_id: Optional[UUID] = Field(default=None, foreign_key=f"{SCHEMA_BILLING}.cat_moneda_sat.cat_moneda_sat_id")
     cat_tax_id: Optional[UUID] = Field(default=None, foreign_key=f"{SCHEMA_BILLING}.cat_taxes.cat_tax_id")
     product_id: Optional[UUID] = Field(default=None, foreign_key=f"{SCHEMA_BILLING}.products.product_id")
