@@ -196,14 +196,14 @@ def _process_credit_note_details(data, credit_note, repository, email, session_m
 
     
         
-    create_order(
-        credit_note,
-        data.get("credit_note_details"),
-        data.get("credit_note_fixed_data"),
-        data.get("credit_note_invoices")[0].get("invoice_id"),
-        contract_repository,
-        domain_events
-    )
+    # create_order(
+    #     credit_note,
+    #     data.get("credit_note_details"),
+    #     data.get("credit_note_fixed_data"),
+    #     data.get("credit_note_invoices")[0].get("invoice_id"),
+    #     contract_repository,
+    #     domain_events
+    # )
 
     # # Guardar entidades relacionadas
     if not isinstance(tracking, Err):   # criterio de éxito robusto
