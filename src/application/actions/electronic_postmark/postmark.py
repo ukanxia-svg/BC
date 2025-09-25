@@ -41,7 +41,7 @@ def update_electronic_postmark(data, context):
             if document_type_id == CatDocumentTypes.COMPLEMENTO_DE_PAGO.value:
                 logger.info("REP: Updating payment supplement with postmark data")
                 payment_supplement_repository = PaymentComplementRepository(session_manager)
-                payment_supplement_repository.update_payment_supplement_by_postmark(data, data.get())
+                payment_supplement_repository.update_payment_supplement_by_postmark(data)
             
             # Procesar contratos si no hay errores
             if _should_process_contracts(data):
