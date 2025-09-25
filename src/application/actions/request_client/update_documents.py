@@ -85,6 +85,8 @@ def update_tables(repository:BaseRepository, data:dict, name_table):
         return
     
     uuid = data.pop("uuid")
+    if not uuid:
+        return
     table = MODEL_MAP[name_table]
     data_to_update = repository.get_data_by_id(table, uuid)
     if data_to_update:
