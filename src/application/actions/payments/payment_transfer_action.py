@@ -16,6 +16,7 @@ from application.events_manager import DOMAIN_EVENTS
 from domain.entities.filter import FilterBilling
 from domain.entities.payments.bank_deposit import BankDeposit
 from domain.entities.payments.payments import Payment
+from domain.repositories.base_repository import BaseRepository
 from domain.repositories.payments.payment_transfer import \
     PaymentTransferRepository
 from domain.repositories.payments.payments import (
@@ -123,17 +124,20 @@ def associate_customer(data, context):
             "associate_customer", "associate_customer", data, context
         )
 
-        event, data_out = result.value 
+        event, data_out, external_id = result.value 
 
         logger.info("Associate customer data OUT: %s",
         json.dumps(result.value, indent=4, default=str))
 
-        DOMAIN_EVENTS[context["event"]][0]["event"] = event
-        DOMAIN_EVENTS[context["event"]][0]["data"] = deep_type_to_string(
-            data_out
-        )
+        if external_id or event == Events.TRANSFER_DESASSOCIATE_CUSTOMER.value:
+            DOMAIN_EVENTS[context["event"]][0]["event"] = event
+            DOMAIN_EVENTS[context["event"]][0]["data"] = deep_type_to_string(
+                data_out
+            )
 
-        return Ok("associate correctly")
+            return Ok("associate correctly")
+
+        return Err("Pago no tiene external_id")
     except Exception as e:
         logger.error(f"\nError at associate_customer: {str(e)}, data: {data}\n")
         return {"error": str(e)}
@@ -555,3 +559,29 @@ def build_payment_data(context, bank_deposit):
     )
 
     return Ok(result_data)
+
+@register_action("billing-collect.payment-manual-local.create.in")
+def create_payment_local(data, context):
+    try:
+        id = data.get("bank_deposit_id")
+        if not id:
+            return {"error": "bank_deposit not provided"}
+        result = execute_action(
+            "create_payment_local", "get_data_payment", id, context
+        )
+
+        payment_id = result.value.get("payment_id", None)
+        data_out = {"payment": [{"payment_id": payment_id}]}
+
+        if result.is_ok() and payment_id:
+            DOMAIN_EVENTS[context["event"]][0]["data"] = deep_type_to_string(
+                data_out
+            )
+            return Ok("Payment created correctly - " + datetime.now().isoformat())
+
+        return Err("No data found for the provided bank_deposit_id")
+    except Exception as e:
+        logger.error(
+            f"\nError at create_payment_local: {str(e)}, data: {data}\n"
+        )
+        return {"error": str(e)}

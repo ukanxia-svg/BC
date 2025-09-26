@@ -158,5 +158,6 @@ GLOBAL_INTEGRATION_EVENTS = [
     "PaymentAsync.register-national-payment",
     "PaymentAsync.register-local-payment",
     "billing-collect.update.document.in",
+    "PaymentAsync.manual-local-payment",
 ]
 
