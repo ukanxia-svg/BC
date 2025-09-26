@@ -7,6 +7,8 @@ from domain.entities.integration.payment_receipt import PaymentReceipt
 from domain.utils.constants import ErrorCode
 from uuid_extensions import uuid7
 from result import Ok, Err
+from domain.entities.invoice.invoices import Invoices
+from domain.entities.payments.payments import Payment
 
 logger = logging.getLogger(__name__)
 
@@ -16,7 +18,7 @@ def payment_receipt_apply(data, context):
     try:
 
         with SessionManager() as session_manager:
-            repository = PaymentReceiptRepository(PaymentReceipt, session_manager)  
+            repository = PaymentReceiptRepository(PaymentReceipt, session_manager)
             
             data_receipt = {
                 "payment_id": data['payment_complement_integration'].get('payment_id'),
@@ -24,6 +26,13 @@ def payment_receipt_apply(data, context):
                 "rel_id": data['payment_complement_integration'].get('rel_id'),
                 "is_available": data['payment_complement_integration'].get('is_available'),
             }
+
+            invoice = repository.get_data_by_id(Invoices,data_receipt.get("invoice_id"))
+            payment = repository.get_data_by_id(Payment,data_receipt.get("payment_id"))
+
+            if invoice is None or payment is None:
+                logger.error(f"Pago o factura no encontrada pago{data_receipt.get("payment_id")}  factura:{data_receipt.get("payment_id")}")
+                return Err(f"Pago o factura no encontrada pago{data_receipt.get("payment_id")}  factura:{data_receipt.get("payment_id")}")
             
             filter = FilterPaymentReceipt()
             filter.payment_id = data_receipt['payment_id']
