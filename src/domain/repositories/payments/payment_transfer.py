@@ -1074,6 +1074,6 @@ class PaymentTransferRepository:
             return data_dict
         except Exception as e:
             self.logger.error(
-                f"\nError at get_pyment_by_bank_deposit_id: {str(e)}\n"
+                f"\nError at get_payment_by_bank_deposit_id: {str(e)}\n"
             )
             return {"error": str(e)}
