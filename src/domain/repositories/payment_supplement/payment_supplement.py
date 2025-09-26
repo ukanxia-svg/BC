@@ -1989,6 +1989,9 @@ class PaymentComplementRepository:
                 raise PaymentSupplementError("Folio not found in data")
             error_postmark = data.get("error", None)
 
+            if error_postmark is None and formatted_folio is None:
+                raise PaymentSupplementError("Either error or formatted_folio must be provided in data")
+
             foundPaymentSupplementInstances = self.session_manager.session.query(
                 PaymentSupplement,
                 PaymentSupplementFixedData,
