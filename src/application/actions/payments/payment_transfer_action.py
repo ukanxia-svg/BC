@@ -582,6 +582,6 @@ def create_payment_local(data, context):
         return Err("No data found for the provided bank_deposit_id")
     except Exception as e:
         logger.error(
-            f"\nError at get_associated_payments: {str(e)}, data: {data}\n"
+            f"\nError at create_payment_local: {str(e)}, data: {data}\n"
         )
         return {"error": str(e)}
