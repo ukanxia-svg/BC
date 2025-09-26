@@ -31,8 +31,8 @@ def payment_receipt_apply(data, context):
             payment = repository.get_data_by_id(Payment,data_receipt.get("payment_id"))
 
             if invoice is None or payment is None:
-                logger.error(f"Pago o factura no encontrada pago{data_receipt.get("payment_id")}  factura:{data_receipt.get("payment_id")}")
-                return Err(f"Pago o factura no encontrada pago{data_receipt.get("payment_id")}  factura:{data_receipt.get("payment_id")}")
+                logger.error(f"Pago o factura no encontrada pago:{data_receipt.get('payment_id')}  factura:{data_receipt.get('invoice_id')}")
+                return Err(f"Pago o factura no encontrada pago:{data_receipt.get('payment_id')}  factura:{data_receipt.get('invoice_id')}")
             
             filter = FilterPaymentReceipt()
             filter.payment_id = data_receipt['payment_id']

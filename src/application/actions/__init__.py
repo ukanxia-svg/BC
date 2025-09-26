@@ -55,7 +55,7 @@ def call(information):
     # Encontrar función del evento
     func = _find_event_function(event)
     if not func:
-        logger.error(ErrorCode.UNSUPPORTED_EVENT.value)
+        logger.warning(ErrorCode.UNSUPPORTED_EVENT.value)
         return
     
     # Construir contexto
