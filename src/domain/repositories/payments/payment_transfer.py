@@ -739,6 +739,8 @@ class PaymentTransferRepository:
             if customer_id
             else created_state
         )
+
+        external_id = getattr(foundPayment, "external_id", None) if customer_id else None
         
         attrs_to_set = {
             "updated_at": pendulum.now(TZ),
@@ -752,6 +754,7 @@ class PaymentTransferRepository:
             "tax_amount": 0,
             "cat_formapago_sat_id": payment.get("cat_formapago_sat_id", None),
             "cat_concept_payment_id": payment.get("cat_concept_payment_id", None),
+            "external_id": external_id,
         }
         
         for attr, value in attrs_to_set.items():
@@ -1040,6 +1043,7 @@ class PaymentTransferRepository:
     def associate_customer(self, payment, kwargs):
         customer_id = payment.get("customer_id", None)
         bank_deposit_id = payment.get("bank_deposit_id", None)
+        external_id = self.get_payment_by_bank_deposit_id(bank_deposit_id).get("external_id", None)
         if customer_id:
             event = Events.TRANSFER_ASSOCIATE_CUSTOMER.value
         else:
@@ -1049,5 +1053,27 @@ class PaymentTransferRepository:
             {"payment": [{"customer_id": customer_id, "bank_deposit_id": bank_deposit_id}]}
         )
 
-        return event, data_out
+        return event, data_out, external_id
     
+    def get_data_payment(self, id, kwargs):
+        return self.get_payment_by_bank_deposit_id(id)
+        
+    def get_payment_by_bank_deposit_id(self, bank_deposit_id):
+        try:
+            payment = (
+                self.session_manager.session.query(Payment)
+                .filter(Payment.bank_deposit_id == bank_deposit_id)
+                .one_or_none()
+            )
+
+            if payment is None:
+                return []
+
+            data_dict = {c.name: getattr(payment, c.name) for c in payment.__table__.columns}
+
+            return data_dict
+        except Exception as e:
+            self.logger.error(
+                f"\nError at get_pyment_by_bank_deposit_id: {str(e)}\n"
+            )
+            return {"error": str(e)}
