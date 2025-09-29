@@ -108,6 +108,13 @@ class CreditNoteRepository:
             .where(ranked_postmarks_sub.c.rownum == 1) 
             .subquery()
         )
+    
+    def _pick_latest_postmark_col(self, cancel_status_id, last_alta_subq, last_any_subq, base_name: str, label_name: str):
+        return case(
+            (CreditNote.object_status_id == cancel_status_id, getattr(last_alta_subq.c, f"{base_name}_alta")),
+            else_=getattr(last_any_subq.c, f"{base_name}_any"),
+        ).label(label_name)
+
 
     def credit_note_search(self, filter: FilterCreditNotes, page: int, page_size: int): 
         CatTaxesIva = aliased(CatTaxes, name="cat_taxes_iva")
@@ -174,20 +181,19 @@ class CreditNoteRepository:
                 CatTaxesWithheldIva.tax_number.label("withheld_iva_number"),
                 CatTaxesWithheldIva.tax_percentage.label("withheld_iva_percentage"),
 
-                case(
-                    (CreditNote.object_status_id == ENV_CANCELACION_ID, last_active_alta_postmark_subquery.c.tracking_folio_alta),
-                    else_=last_postmark_event_subquery.c.tracking_folio_any
-                ).label("tracking_folio"),
+                self._pick_latest_postmark_col(
+                    ENV_CANCELACION_ID, last_active_alta_postmark_subquery, last_postmark_event_subquery,
+                    "tracking_folio", "tracking_folio"
+                ),
+                self._pick_latest_postmark_col(
+                    ENV_CANCELACION_ID, last_active_alta_postmark_subquery, last_postmark_event_subquery,
+                    "uuid", "uuid_postmark"
+                ),
+                self._pick_latest_postmark_col(
+                    ENV_CANCELACION_ID, last_active_alta_postmark_subquery, last_postmark_event_subquery,
+                    "document_name", "document_name"
+                ),
 
-                case(
-                    (CreditNote.object_status_id == ENV_CANCELACION_ID, last_active_alta_postmark_subquery.c.uuid_alta),
-                    else_=last_postmark_event_subquery.c.uuid_any
-                ).label("uuid_postmark"),
-
-                case(
-                    (CreditNote.object_status_id == ENV_CANCELACION_ID, last_active_alta_postmark_subquery.c.document_name_alta),
-                    else_=last_postmark_event_subquery.c.document_name_any
-                ).label("document_name"),
             )
             .select_from(CreditNote)
             .join(CreditNoteDetail, CreditNote.credit_note_id == CreditNoteDetail.credit_note_id)
@@ -252,13 +258,9 @@ class CreditNoteRepository:
                 last_postmark_event_subquery.c.tracking_folio_any,
                 last_postmark_event_subquery.c.uuid_any,
                 last_postmark_event_subquery.c.document_name_any,
-                last_postmark_event_subquery.c.postmark_date_any,
-                last_postmark_event_subquery.c.error_any,
                 last_active_alta_postmark_subquery.c.tracking_folio_alta,
                 last_active_alta_postmark_subquery.c.uuid_alta,
                 last_active_alta_postmark_subquery.c.document_name_alta,
-                last_active_alta_postmark_subquery.c.postmark_date_alta,
-                last_active_alta_postmark_subquery.c.error_alta,
             )
         )
 
