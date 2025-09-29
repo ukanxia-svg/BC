@@ -221,10 +221,10 @@ class CreditNoteRepository:
             .join(
                 ElectronicPostmark,
                 (CreditNote.credit_note_id == ElectronicPostmark.cfdi_id)
-                & (ElectronicPostmark.cat_document_type_id == document_type)
-                & (CreditNote.cat_document_type_id == document_type),
+                & (ElectronicPostmark.cat_document_type_id == document_type),
                 isouter=True,
-            )   
+            )
+   
 
             .join(last_postmark_event_subquery, last_postmark_event_subquery.c.cfdi_id == CreditNote.credit_note_id, isouter=True)
             .join(last_active_alta_postmark_subquery, last_active_alta_postmark_subquery.c.cfdi_id == CreditNote.credit_note_id, isouter=True)
@@ -491,8 +491,7 @@ class CreditNoteRepository:
             .join(
                 ElectronicPostmark,
                 (CreditNote.credit_note_id == ElectronicPostmark.cfdi_id)
-                & (ElectronicPostmark.cat_document_type_id == document_type)
-                & (CreditNote.cat_document_type_id == document_type),
+                & (ElectronicPostmark.cat_document_type_id == document_type),
                 isouter=True,
             )
             .join(CreditNoteFixedData, CreditNote.credit_note_id == CreditNoteFixedData.credit_note_id, isouter=True)
