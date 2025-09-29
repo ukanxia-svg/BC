@@ -7,6 +7,7 @@ from domain.repositories.catalogs.cat_tax_repository import CatTaxesRepository a
 from domain.utils.validatium.src.handle_flag import handle_flag
 from application.events_manager import DOMAIN_EVENTS
 from domain.utils.constants import Features
+from domain.repositories.integration.payment_receipt import PaymentReceiptRepository
 
 logger = logging.getLogger(__name__)
 
@@ -59,10 +60,12 @@ def internal_cancelation_payment_complement(data, context):
     try:
         with SessionManager() as session_manager:
             repository = PaymentComplementRepository(session_manager)
+            repository_receipt = PaymentReceiptRepository(None, session_manager)
             paymment_complement_id = data.get("payment_complement_id", None)
             if paymment_complement_id is None:
                 return Ok({"error": "payment_complement_id not provided"})
             result = repository.internal_cancelation_payment_complement(paymment_complement_id)
+            repository_receipt.update_payment_receipt(paymment_complement_id)
             return Ok(result)
     except Exception as e:
         logger.error(
@@ -91,6 +94,7 @@ def cancelation_request_payment_supplement(data, context):
     try:
         with SessionManager() as session_manager:
             repository = PaymentComplementRepository(session_manager)
+            repository_receipt = PaymentReceiptRepository(None, session_manager)
             paymment_supplement_id = data.get("payment_supplement_id", None)
             cancelation_reason = data.get("cancelation_reason", None)
             if paymment_supplement_id is None:
@@ -112,6 +116,7 @@ def cancelation_request_payment_supplement(data, context):
                 )
             else:
                 return Ok({"error": f"Invalid cancelation reason: {cancelation_reason}"})
+            repository_receipt.update_payment_receipt(paymment_supplement_id)
             return Ok(result)
     except Exception as e:
         logger.error(

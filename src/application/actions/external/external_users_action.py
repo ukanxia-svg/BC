@@ -1,11 +1,11 @@
 from result import Ok
-from distutils.util import strtobool
 
 from application.actions.custom_action import register_action
 from domain.constants.external_payments import ExternalUserTypes
 from domain.repositories.external.external_users_repository import ExternalUsersRepository
 from infrastructure.utils.dynamo import DynamoItem
 from utils.constants import CONTAINS_OPERATOR
+from utils.bool_utils import is_truthy
 
 
 @register_action("billing-collect.payments-ext-users.list.in")
@@ -32,7 +32,7 @@ def list_external_users(data, context):
     if raw_has_customers is not None and not (isinstance(raw_has_customers, str) and raw_has_customers.lower() == "null"):
         if isinstance(raw_has_customers, str):
             try:
-                has_customers = bool(strtobool(raw_has_customers))
+                has_customers = is_truthy(raw_has_customers)
             except ValueError:
                 has_customers = False
         else:
@@ -80,7 +80,7 @@ def _parse_has_customers(raw_has_customers):
         has_customers_option = raw_has_customers.strip().lower()
         if has_customers_option in ("true", "false"):
             try:
-                return bool(strtobool(has_customers_option))
+                return is_truthy(has_customers_option)
             except ValueError:
                 return False
     return None

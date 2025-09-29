@@ -63,6 +63,7 @@ from domain.utils.constants import OkCode, FormatStrings
 from domain.repositories.payment_supplement.utils import PaymentSupplementError, ensure_instance_or_exception, apply_filter
 from infrastructure.repositories.sequences.secuence_repository import SequenceRepository
 import re
+from domain.repositories.integration.payment_receipt import PaymentReceiptRepository
 
 def precise_round(value, *args, **kwargs):
     if value is None:
@@ -2031,14 +2032,16 @@ class PaymentComplementRepository:
 
     def update_payment_supplement_to_pending(self, payment_supplement_id):
         try:
+            payment_recept = PaymentReceiptRepository(None, self.session_manager)
             foundPaymentSupplement = self.session_manager.session.query(PaymentSupplement).filter(PaymentSupplement.payment_supplement_id == payment_supplement_id).one_or_none()
-
+             
             if foundPaymentSupplement is None:
                 return {"error": f"Payment Supplement with id {payment_supplement_id} not found"}
 
             foundPaymentSupplement.object_status_id = PaymentSupplementStatus.PENDIENTE_DE_TIMBRAR.value
             foundPaymentSupplement.updated_at = pendulum.now(TZ)
-
+            
+            payment_recept.create_payment_receipt_by_complement(payment_supplement_id)
             self.session_manager.session.add(foundPaymentSupplement)
             self.session_manager.session.commit()
         except Exception as e:
