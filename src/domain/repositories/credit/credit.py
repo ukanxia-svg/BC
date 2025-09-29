@@ -45,6 +45,8 @@ from domain.utils.rounder import to_decimal_with_two_places
 from domain.utils.status_enums import DocumentTypes, Facturas, Generico, NotasDeCredito
 from infrastructure.session_manager import SessionManager
 
+from sqlalchemy import literal_column
+
 
 DATE_FORMAT = "%d/%m/%Y"
 
@@ -82,6 +84,68 @@ class CreditNoteRepository:
         CatTaxesWithheldIva = aliased(CatTaxes, name="cat_taxes_withheld_iva")
         
         document_type = DocumentTypes.NOTA_CREDITO.value
+
+        last_event_rn = (
+            select(
+                ElectronicPostmark.cfdi_id.label("cfdi_id"),
+                ElectronicPostmark.tracking_folio.label("tracking_folio_any"),
+                func.upper(cast(ElectronicPostmark.uuid_postmark, String)).label("uuid_any"),
+                ElectronicPostmark.document_name.label("document_name_any"),
+                ElectronicPostmark.postmark_date.label("postmark_date_any"),
+                func.row_number()
+                    .over(
+                        partition_by=ElectronicPostmark.cfdi_id,
+                        order_by=ElectronicPostmark.postmark_date.desc(),
+                    )
+                    .label("rn"),
+            )
+        ).subquery()
+        
+        last_event_sub = (
+            select(
+                last_event_rn.c.cfdi_id,
+                last_event_rn.c.tracking_folio_any,
+                last_event_rn.c.uuid_any,
+                last_event_rn.c.document_name_any,
+                last_event_rn.c.postmark_date_any,
+            )
+            .where(last_event_rn.c.rn == 1)
+        ).subquery()
+
+
+        last_alta_rn = (
+            select(
+                ElectronicPostmark.cfdi_id.label("cfdi_id"),
+                ElectronicPostmark.tracking_folio.label("tracking_folio_alta"),
+                func.upper(cast(ElectronicPostmark.uuid_postmark, String)).label("uuid_alta"),
+                ElectronicPostmark.document_name.label("document_name_alta"),
+                ElectronicPostmark.postmark_date.label("postmark_date_alta"),
+                func.row_number()
+                    .over(
+                        partition_by=ElectronicPostmark.cfdi_id,
+                        order_by=ElectronicPostmark.postmark_date.desc(),
+                    )
+                    .label("rn"),
+            )
+            .where(
+                ElectronicPostmark.operation_type == "ALTA",
+                ElectronicPostmark.object_status_id == Generico.ACTIVO.value,
+            )
+        ).subquery()
+
+        last_alta_sub = (
+            select(
+                last_alta_rn.c.cfdi_id,
+                last_alta_rn.c.tracking_folio_alta,
+                last_alta_rn.c.uuid_alta,
+                last_alta_rn.c.document_name_alta,
+                last_alta_rn.c.postmark_date_alta,
+            )
+            .where(last_alta_rn.c.rn == 1)
+        ).subquery()
+
+
+        ENV_CANCELACION_ID = NotasDeCredito.ENV_CANCELACION.value
         
         related_credit_note_fixdata = (
             select(
@@ -134,6 +198,21 @@ class CreditNoteRepository:
                 CatTaxesIeps.tax_percentage.label("ieps_percentage"),
                 CatTaxesWithheldIva.tax_number.label("withheld_iva_number"),
                 CatTaxesWithheldIva.tax_percentage.label("withheld_iva_percentage"),
+
+                case(
+                    (CreditNote.object_status_id == ENV_CANCELACION_ID, last_alta_sub.c.tracking_folio_alta),
+                    else_=last_event_sub.c.tracking_folio_any
+                ).label("tracking_folio"),
+
+                case(
+                    (CreditNote.object_status_id == ENV_CANCELACION_ID, last_alta_sub.c.uuid_alta),
+                    else_=last_event_sub.c.uuid_any
+                ).label("uuid_postmark"),
+
+                case(
+                    (CreditNote.object_status_id == ENV_CANCELACION_ID, last_alta_sub.c.document_name_alta),
+                    else_=last_event_sub.c.document_name_any
+                ).label("document_name"),
             )
             .select_from(CreditNote)
             .join(CreditNoteDetail, CreditNote.credit_note_id == CreditNoteDetail.credit_note_id)
@@ -147,6 +226,8 @@ class CreditNoteRepository:
                 (CreditNote.cat_document_type_id == document_type),
                 isouter=True
             )
+            .join(last_event_sub, last_event_sub.c.cfdi_id == CreditNote.credit_note_id, isouter=True)
+            .join(last_alta_sub, last_alta_sub.c.cfdi_id == CreditNote.credit_note_id, isouter=True)
             .join(ObjectStatus, CreditNote.object_status_id == ObjectStatus.object_status_id)
             .join(CatStatus, ObjectStatus.cat_status_id == CatStatus.cat_status_id)
             .join(Company, CreditNote.company_id == Company.company_id)
@@ -177,6 +258,11 @@ class CreditNoteRepository:
                 Company.name,
                 Company.short_name,
                 Company.issuing_company_id,
+                ElectronicPostmark.tracking_folio,
+                ElectronicPostmark.uuid_postmark,
+                ElectronicPostmark.postmark_date,
+                ElectronicPostmark.document_name,
+                ElectronicPostmark.error,
                 Customers.name, 
                 CatMonedaSat.short_name,
                 CatMonedaSat.cat_moneda_sat_id,
@@ -197,7 +283,16 @@ class CreditNoteRepository:
                 CatTaxesIeps.tax_number,
                 CatTaxesIeps.tax_percentage,
                 CatTaxesWithheldIva.tax_number,
-                CatTaxesWithheldIva.tax_percentage
+                CatTaxesWithheldIva.tax_percentage,
+                last_event_sub.c.tracking_folio_any,
+                last_event_sub.c.uuid_any,
+                last_event_sub.c.document_name_any,
+                last_event_sub.c.postmark_date_any,
+
+                last_alta_sub.c.tracking_folio_alta,
+                last_alta_sub.c.uuid_alta,
+                last_alta_sub.c.document_name_alta,
+                last_alta_sub.c.postmark_date_alta,
             )
         )
 
