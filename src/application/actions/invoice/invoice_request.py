@@ -188,6 +188,30 @@ def invoice_request_update(data, context):
             return Err(f"{str(e)}")
     return result
 
+@register_action("billing-collect.invoice-request-decline.create.in")
+def invoice_request_decline(data, context):
+    with SessionManager() as session_manager:
+        invoice_repo = InvoiceRequestRepository(session=session_manager.session)
+
+        invoice_request_id = data.get("invoice_request_id")
+        invoice_request = invoice_repo.get_invoice_request(invoice_request_id)
+        if not invoice_request:
+            return Err(f"No se encontro la Solicitud relacionada con: {invoice_request_id}")
+        folio_request =str(invoice_request["invoice_request"]["folio_request"])  
+        invoice_complete = invoice_repo.get_full_invoice_request_data(invoice_request_id)
+        if not invoice_complete:
+            return Err("No se encontraron datos de Solicitud")
+        
+        if data.get("action_state") == "DECLINE":
+            invoice_repo.update_invoice_request_status(
+                invoice_request_id,
+                object_status_id=StatusInvoiceRequest.RECHAZADO.value
+            )
+            folio_request =str(invoice_request["invoice_request"]["folio_request"])
+        else:
+            return Err("No se pudo realizar bien la operacion")
+    return Ok({"folio_request": folio_request})
+
 @register_action("billing-collect.invoice-request-exchange.create.in")
 def application_process(data, context):
     with SessionManager() as session_manager:
