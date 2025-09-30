@@ -470,7 +470,7 @@ def validate_balance_contract(contract_id, amount_to_bill, pSession_manager, rel
             total_permitido += overbill_amount
             logger.info(f"Con overbill authorization: TOTAL = {total_permitido}")
 
-        if saldo_disponible <= 0:
+        if total_permitido <= 0:
             total_permitido = Decimal(releasable_amount)
             logger.info(f"Con saldo disponible <= 0: TOTAL = {total_permitido}")
 
