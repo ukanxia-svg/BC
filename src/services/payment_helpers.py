@@ -1,4 +1,5 @@
 from __future__ import annotations
+from decimal import ROUND_HALF_UP, Decimal
 
 from services.bank_deposit import filter_bank_deposit_fields
 
@@ -19,10 +20,23 @@ def _to_float(val) -> float:
     except (ValueError, TypeError):
         return 0.0
 
-def _calc_tax(amount: float, tax_percent: float) -> tuple[float, float]:
-    tax_amount = round(amount * (tax_percent / 100.0), 2)
-    subtotal = round(amount - tax_amount, 2)
-    return tax_amount, subtotal
+def _calc_tax(amount: float | str, tax_percent: float | str) -> tuple[float, float]:
+    if isinstance(amount, str):
+        amount = amount.replace(',', '')
+    if isinstance(tax_percent, str):
+        tax_percent = tax_percent.replace('%', '')
+
+    amt = Decimal(str(amount))
+    rate = Decimal(str(tax_percent)) / Decimal('100')
+
+    if rate == 0:
+        subtotal = amt
+        tax_amount = Decimal('0')
+    else:
+        subtotal = (amt / (Decimal('1') + rate)).quantize(Decimal('0.01'), ROUND_HALF_UP)
+        tax_amount = (amt - subtotal).quantize(Decimal('0.01'), ROUND_HALF_UP)
+
+    return float(tax_amount), float(subtotal)
 
 def _validate_and_enrich_item(
     raw: dict,
