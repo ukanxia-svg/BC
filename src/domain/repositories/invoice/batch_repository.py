@@ -969,7 +969,7 @@ class InvoiceBatchRepository:
 
     @staticmethod
     def _set_payment_form_for_ppd(row):
-        if row.get("metodo_pago_value") == "PPD":
+        if row.get("metodopago_short_name") == "PPD":
             row["formapago_sat"] = "99"
 
     @staticmethod
