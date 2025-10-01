@@ -571,9 +571,14 @@ def create_payment_local(data, context):
         )
 
         payment_id = result.value.get("payment_id", None)
-        data_out = {"payment": [{"payment_id": payment_id}]}
+        subsidiary_id = result.value.get("subsidiary_id", None)
+        data_out = {
+            "payment": [{"payment_id": payment_id, "bank_deposit_id": id}]
+        }
 
         if result.is_ok() and payment_id:
+            event = Events.PAYMENT_ASSOCIATE.value if str(subsidiary_id) == Subsidiaries.NACIONAL.value else Events.PAYMENT_MANUAL_LOCAL.value
+            DOMAIN_EVENTS[context["event"]][0]["event"] = event
             DOMAIN_EVENTS[context["event"]][0]["data"] = deep_type_to_string(
                 data_out
             )
