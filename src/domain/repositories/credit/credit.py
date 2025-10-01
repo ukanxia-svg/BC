@@ -74,7 +74,57 @@ class CreditNoteRepository:
             return None
         else:
             return results
+        
+    def _get_last_postmark_by_cfdi_subquery(self, *, where_clauses=(), prefix="any"):
+        ranked_postmarks_sub = (
+            select(
+                ElectronicPostmark.cfdi_id.label("cfdi_id"),
+                ElectronicPostmark.tracking_folio.label(f"tracking_folio_{prefix}"),
+                func.upper(cast(ElectronicPostmark.uuid_postmark, String)).label(f"uuid_{prefix}"),
+                ElectronicPostmark.document_name.label(f"document_name_{prefix}"),
+                ElectronicPostmark.postmark_date.label(f"postmark_date_{prefix}"),
+                ElectronicPostmark.error.label(f"error_{prefix}"),
+                func.row_number()
+                    .over(
+                        partition_by=ElectronicPostmark.cfdi_id,
+                        order_by=ElectronicPostmark.postmark_date.desc(),
+                    )
+                    .label("rownum"),
+            )
+        )
+        if where_clauses:
+            ranked_postmarks_sub = ranked_postmarks_sub.where(*where_clauses)
+        ranked_postmarks_sub = ranked_postmarks_sub.subquery()
+
+        return (
+            select(
+                ranked_postmarks_sub.c.cfdi_id,
+                getattr(ranked_postmarks_sub.c, f"tracking_folio_{prefix}"),
+                getattr(ranked_postmarks_sub.c, f"uuid_{prefix}"),
+                getattr(ranked_postmarks_sub.c, f"document_name_{prefix}"),
+                getattr(ranked_postmarks_sub.c, f"postmark_date_{prefix}"),
+                getattr(ranked_postmarks_sub.c, f"error_{prefix}"),
+            )
+            .where(ranked_postmarks_sub.c.rownum == 1) 
+            .subquery()
+        )
     
+    def _pick_latest_postmark_col(self, cancel_status_id, last_alta_subq, last_any_subq, base_name: str, label_name: str):
+        ep_col = {
+            "tracking_folio": ElectronicPostmark.tracking_folio,
+            "uuid": func.upper(cast(ElectronicPostmark.uuid_postmark, String)),
+            "document_name": ElectronicPostmark.document_name,
+        }[base_name]
+
+        return func.coalesce(
+            case(
+                (CreditNote.object_status_id == cancel_status_id, getattr(last_alta_subq.c, f"{base_name}_alta")),
+                else_=getattr(last_any_subq.c, f"{base_name}_any"),
+            ),
+            ep_col
+        ).label(label_name)
+
+
 
     def credit_note_search(self, filter: FilterCreditNotes, page: int, page_size: int): 
         CatTaxesIva = aliased(CatTaxes, name="cat_taxes_iva")
@@ -82,6 +132,23 @@ class CreditNoteRepository:
         CatTaxesWithheldIva = aliased(CatTaxes, name="cat_taxes_withheld_iva")
         
         document_type = DocumentTypes.NOTA_CREDITO.value
+
+        last_postmark_event_subquery = self._get_last_postmark_by_cfdi_subquery(
+            where_clauses=(ElectronicPostmark.cat_document_type_id == document_type,),
+            prefix="any",
+        )
+
+        last_active_alta_postmark_subquery = self._get_last_postmark_by_cfdi_subquery(
+            where_clauses=(
+                ElectronicPostmark.operation_type == "ALTA",
+                ElectronicPostmark.object_status_id == Generico.ACTIVO.value,
+                ElectronicPostmark.cat_document_type_id == document_type,
+            ),
+            prefix="alta",
+        )
+
+
+        ENV_CANCELACION_ID = NotasDeCredito.ENV_CANCELACION.value
         
         related_credit_note_fixdata = (
             select(
@@ -118,11 +185,6 @@ class CreditNoteRepository:
                 CatTaxes.name.label("iva_name"),
                 CreditNote.iva_amount_withheld,
                 CreditNoteDetail.ieps_amount,
-                ElectronicPostmark.tracking_folio,
-                func.upper(func.cast(ElectronicPostmark.uuid_postmark, String)).label("uuid_postmark"),
-                ElectronicPostmark.postmark_date,
-                ElectronicPostmark.document_name,
-                ElectronicPostmark.error,
                 CreditNote.iva_cat_taxes_id,
                 CreditNoteDetail.ieps_cat_taxes_id,
                 CreditNoteDetail.withheld_iva_cat_taxes_id,
@@ -134,6 +196,20 @@ class CreditNoteRepository:
                 CatTaxesIeps.tax_percentage.label("ieps_percentage"),
                 CatTaxesWithheldIva.tax_number.label("withheld_iva_number"),
                 CatTaxesWithheldIva.tax_percentage.label("withheld_iva_percentage"),
+
+                self._pick_latest_postmark_col(
+                    ENV_CANCELACION_ID, last_active_alta_postmark_subquery, last_postmark_event_subquery,
+                    "tracking_folio", "tracking_folio"
+                ),
+                self._pick_latest_postmark_col(
+                    ENV_CANCELACION_ID, last_active_alta_postmark_subquery, last_postmark_event_subquery,
+                    "uuid", "uuid_postmark"
+                ),
+                self._pick_latest_postmark_col(
+                    ENV_CANCELACION_ID, last_active_alta_postmark_subquery, last_postmark_event_subquery,
+                    "document_name", "document_name"
+                ),
+
             )
             .select_from(CreditNote)
             .join(CreditNoteDetail, CreditNote.credit_note_id == CreditNoteDetail.credit_note_id)
@@ -142,11 +218,16 @@ class CreditNoteRepository:
             .join(InvoiceFixData, CreditNoteInvoice.invoice_id == InvoiceFixData.invoice_id)
             .join(CfdisRelationship, CreditNote.credit_note_id == CfdisRelationship.document_id, isouter=True)
             .join(related_credit_note_fixdata, related_credit_note_fixdata.c.credit_note_id_2 == CreditNote.credit_note_id, isouter=True)
-            .join(ElectronicPostmark, 
-                (CreditNote.credit_note_id == ElectronicPostmark.cfdi_id) &
-                (CreditNote.cat_document_type_id == document_type),
-                isouter=True
+            .join(
+                ElectronicPostmark,
+                (CreditNote.credit_note_id == ElectronicPostmark.cfdi_id)
+                & (ElectronicPostmark.cat_document_type_id == document_type),
+                isouter=True,
             )
+   
+
+            .join(last_postmark_event_subquery, last_postmark_event_subquery.c.cfdi_id == CreditNote.credit_note_id, isouter=True)
+            .join(last_active_alta_postmark_subquery, last_active_alta_postmark_subquery.c.cfdi_id == CreditNote.credit_note_id, isouter=True)
             .join(ObjectStatus, CreditNote.object_status_id == ObjectStatus.object_status_id)
             .join(CatStatus, ObjectStatus.cat_status_id == CatStatus.cat_status_id)
             .join(Company, CreditNote.company_id == Company.company_id)
@@ -180,11 +261,6 @@ class CreditNoteRepository:
                 Customers.name, 
                 CatMonedaSat.short_name,
                 CatMonedaSat.cat_moneda_sat_id,
-                ElectronicPostmark.tracking_folio,
-                ElectronicPostmark.uuid_postmark,
-                ElectronicPostmark.postmark_date,
-                ElectronicPostmark.document_name,
-                ElectronicPostmark.error,
                 CatTaxes.name,
                 CreditNote.iva_amount_withheld,
                 CreditNoteDetail.ieps_amount,
@@ -197,7 +273,16 @@ class CreditNoteRepository:
                 CatTaxesIeps.tax_number,
                 CatTaxesIeps.tax_percentage,
                 CatTaxesWithheldIva.tax_number,
-                CatTaxesWithheldIva.tax_percentage
+                CatTaxesWithheldIva.tax_percentage,
+                ElectronicPostmark.tracking_folio,
+                ElectronicPostmark.uuid_postmark,
+                ElectronicPostmark.document_name,
+                last_postmark_event_subquery.c.tracking_folio_any,
+                last_postmark_event_subquery.c.uuid_any,
+                last_postmark_event_subquery.c.document_name_any,
+                last_active_alta_postmark_subquery.c.tracking_folio_alta,
+                last_active_alta_postmark_subquery.c.uuid_alta,
+                last_active_alta_postmark_subquery.c.document_name_alta,
             )
         )
 
@@ -403,10 +488,11 @@ class CreditNoteRepository:
             .join(Customers, CreditNote.customer_id == Customers.customer_id, isouter=True)
             .join(CreditNoteInvoice, CreditNote.credit_note_id == CreditNoteInvoice.credit_note_id)
             .join(Invoices, CreditNoteInvoice.invoice_id == Invoices.invoice_id)
-            .join(ElectronicPostmark, 
-                (CreditNote.credit_note_id == ElectronicPostmark.cfdi_id) &
-                (CreditNote.cat_document_type_id == document_type), 
-                isouter=True
+            .join(
+                ElectronicPostmark,
+                (CreditNote.credit_note_id == ElectronicPostmark.cfdi_id)
+                & (ElectronicPostmark.cat_document_type_id == document_type),
+                isouter=True,
             )
             .join(CreditNoteFixedData, CreditNote.credit_note_id == CreditNoteFixedData.credit_note_id, isouter=True)
             .join(CatRegimenfiscalSat, CreditNoteFixedData.cat_regimenfiscal_sat_id == CatRegimenfiscalSat.cat_regimenfiscal_sat_id, isouter=True)
