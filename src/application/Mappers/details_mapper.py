@@ -2,7 +2,7 @@ from datetime import datetime
 from decimal import Decimal
 from logging import getLogger
 from pendulum import from_format
-from domain.aggregates.InvoiceAggregate import InvoiceAggregate
+from domain.aggregates.invoice_aggregate import InvoiceAggregate
 from domain.entities2.Invoices.AddendasEntity import RegistersAddendasDetails
 from domain.entities2.Invoices.FlightPlanEntity import FlightPlan
 from domain.entities2.Invoices.InvoiceCuentaTercerosEntity import InvoiceCuentaTerceros
