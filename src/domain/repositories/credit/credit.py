@@ -47,6 +47,7 @@ from infrastructure.session_manager import SessionManager
 
 
 DATE_FORMAT = "%d/%m/%Y"
+ENV_CANCELACION_ID = NotasDeCredito.ENV_CANCELACION.value
 
 class CreditNoteRepository: 
     def __init__(self, session_manager) -> None: 
@@ -146,9 +147,6 @@ class CreditNoteRepository:
             ),
             prefix="alta",
         )
-
-
-        ENV_CANCELACION_ID = NotasDeCredito.ENV_CANCELACION.value
         
         related_credit_note_fixdata = (
             select(
@@ -210,33 +208,8 @@ class CreditNoteRepository:
                     "document_name", "document_name"
                 ),
 
-                case(
-                    (CreditNote.object_status_id == ENV_CANCELACION_ID, 'ALTA_ACTIVA'),
-                    else_='ULTIMO_EVENTO'
-                ).label("docs_source"),
-
-                case(
-                    (CreditNote.object_status_id == ENV_CANCELACION_ID, last_active_alta_postmark_subquery.c.tracking_folio_alta),
-                    else_=None
-                ).label("prev_tracking_folio"),
-
-                case(
-                    (CreditNote.object_status_id == ENV_CANCELACION_ID, last_active_alta_postmark_subquery.c.uuid_alta),
-                    else_=None
-                ).label("prev_uuid_postmark"),
-
-                case(
-                    (CreditNote.object_status_id == ENV_CANCELACION_ID, last_active_alta_postmark_subquery.c.document_name_alta),
-                    else_=None
-                ).label("prev_document_name"),
-
                 ElectronicPostmark.object_status_id.label("estatus_docs"),
-                last_postmark_event_subquery.c.tracking_folio_any.label("debug_tracking_folio_any"),
-                last_postmark_event_subquery.c.uuid_any.label("debug_uuid_any"),
-                last_postmark_event_subquery.c.document_name_any.label("debug_document_name_any"),
-                last_active_alta_postmark_subquery.c.tracking_folio_alta.label("debug_tracking_folio_alta"),
-                last_active_alta_postmark_subquery.c.uuid_alta.label("debug_uuid_alta"),
-                last_active_alta_postmark_subquery.c.document_name_alta.label("debug_document_name_alta"),
+                
             )
             .select_from(CreditNote)
             .join(CreditNoteDetail, CreditNote.credit_note_id == CreditNoteDetail.credit_note_id)
