@@ -1,4 +1,5 @@
 from __future__ import annotations
+from decimal import ROUND_HALF_UP, Decimal
 
 from services.bank_deposit import filter_bank_deposit_fields
 
@@ -19,10 +20,42 @@ def _to_float(val) -> float:
     except (ValueError, TypeError):
         return 0.0
 
-def _calc_tax(amount: float, tax_percent: float) -> tuple[float, float]:
-    tax_amount = round(amount * (tax_percent / 100.0), 2)
-    subtotal = round(amount - tax_amount, 2)
-    return tax_amount, subtotal
+from decimal import Decimal, ROUND_HALF_UP, InvalidOperation, localcontext
+
+def _calc_tax(amount: float | str, tax_percent: float | str) -> tuple[float, float]:
+    if isinstance(amount, str):
+        amt_str = amount.replace(',', '').strip()
+        if not amt_str:
+            raise ValueError("Amount cannot be empty after cleaning")
+    else:
+        amt_str = str(amount)
+
+    if isinstance(tax_percent, str):
+        tp_str = tax_percent.strip().rstrip('%').replace(',', '').strip()
+        if not tp_str:
+            raise ValueError("Tax percent cannot be empty after cleaning")
+    else:
+        tp_str = str(tax_percent)
+
+    try:
+        amt = Decimal(amt_str)
+        rate = Decimal(tp_str) / Decimal('100')
+    except (InvalidOperation, ValueError, TypeError) as e:
+        raise ValueError(
+            f"Invalid numeric values: amount='{amount}', tax_percent='{tax_percent}'"
+        ) from e
+
+    with localcontext() as ctx:
+        ctx.rounding = ROUND_HALF_UP
+
+        if rate <= Decimal('0'):
+            subtotal = amt
+            tax_amount = Decimal('0')
+        else:
+            subtotal = (amt / (Decimal('1') + rate)).quantize(Decimal('0.01'))
+            tax_amount = (amt - subtotal).quantize(Decimal('0.01'))
+
+    return float(tax_amount), float(subtotal)
 
 def _validate_and_enrich_item(
     raw: dict,
