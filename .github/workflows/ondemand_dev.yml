@@ -1,0 +1,28 @@
+name: Build DEV ECR
+
+on:
+  workflow_dispatch:
+
+env:
+  ECR_REGISTRY: ${{ secrets.ECR_REGISTRY }}
+  ECR_REPOSITORY: ${{ vars.ECR_REPOSITORY_NAME }}
+  AWS_REGION: ${{ vars.AWS_REGION }}
+  AWS_ROLE_ARN: ${{ secrets.AWS_ROLE_ARN }}
+
+permissions:
+      id-token: write
+      contents: read
+
+jobs:
+  build-ecr-dev:
+    name: BuildOnDemandBackDev
+    uses: copan-it/python_template_cid_cd/.github/workflows/ondemand_build_back.yml@main
+    with:
+        environment: 'dev'
+        ecr-repository: ${{ vars.ECR_REPOSITORY_NAME }}
+        aws-devops-account: ${{ vars.AWS_DEVOPS_ACCOUNT }}
+        aws-region: ${{ vars.AWS_REGION }}
+    secrets:
+        ECR_REGISTRY: ${{ secrets.ECR_REGISTRY }}
+        AWS_ROLE_ARN: ${{ secrets.AWS_ROLE_ARN }}
+    
