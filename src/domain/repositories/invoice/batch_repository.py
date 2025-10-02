@@ -2,7 +2,7 @@ import json
 import pendulum
 import copy
 from result import Err, Ok
-from domain.utils.constants import Subsidiaries, TZ, ErrorCode, OkCode, CatDocumentTypes, CatRegimenfiscalSat, EVENT_INVOICE_BATCH
+from domain.utils.constants import Subsidiaries, TZ, ErrorCode, OkCode, CatDocumentTypes, CatRegimenfiscalSat, EVENT_INVOICE_BATCH, CatMetodoPagoSatIds
 from domain.entities.invoice.invoices_batch import InvoicesBatch, InvoicesBatchDetail
 from domain.utils.status_enums import Generico, Taxes, rfc_public, PagosCopan, Usocfdi
 from uuid_extensions import uuid7
@@ -969,7 +969,7 @@ class InvoiceBatchRepository:
 
     @staticmethod
     def _set_payment_form_for_ppd(row):
-        if row.get("metodo_pago_value") == "PPD":
+        if row.get("metodopago_short_name") == CatMetodoPagoSatIds.PPD.name:
             row["formapago_sat"] = "99"
 
     @staticmethod

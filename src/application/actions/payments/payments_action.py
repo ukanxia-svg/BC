@@ -2137,9 +2137,9 @@ def calc_retention(data, session):
                 )
 
                 if retention_invoice >= DecimalsLimits.NUMBER_FOR_RETENTION.value:
-                    percentage_retention = Decimal(0.06)
+                    percentage_retention = round(Decimal(0.06),2)
                 elif retention_invoice < DecimalsLimits.NUMBER_FOR_RETENTION.value:
-                    percentage_retention = Decimal(0.03)
+                    percentage_retention = round(Decimal(0.03),2)
 
                 tax_retention = CatTaxesRepository(session).get_by_number(
                     percentage_retention
@@ -2161,7 +2161,7 @@ def calc_retention(data, session):
                 amonto_retention = subtotal_payment * percentage_retention
 
                 logger.info("# Calcular el monto IVA")
-                amount_tax = round((subtotal_payment * invoice_data.tax_number), 2)
+                amount_tax = round((subtotal_payment * Decimal(invoice_data.tax_number)), 2)
 
                 total_amount = round(
                     (subtotal_payment + amount_tax) - amonto_retention, 2
