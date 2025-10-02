@@ -1,4 +1,3 @@
-from datetime import datetime
 from decimal import Decimal
 from logging import getLogger
 from pendulum import from_format
@@ -53,6 +52,9 @@ def map_to_detail(detail: dict, aggregate: InvoiceAggregate):
            "created_by": aggregate.invoice.created_by,
            "fee_ieps": detail.get("ieps_amount", "0.00"),
            "fee_iva_withheld": detail.get("iva_amount_withheld", "0.00"),
+           "local_tax_factor": detail.get("local_tax_factor", ""),
+           "local_tax_fee": detail.get("local_tax_fee", "0"),
+           "local_tax_type": detail.get("local_tax_type", ""),
       })
       
       return InvoiceDetails.from_dict(detail)
