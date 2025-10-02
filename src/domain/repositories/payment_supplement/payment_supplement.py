@@ -964,12 +964,12 @@ class PaymentComplementRepository:
 
     def get_supplements_for_cancelation_with_substitution(self, selectedSupplement, dates):
         try:
-            supplementCompanyId = selectedSupplement.get("company_id", None)
+            supplementCompanyIds = selectedSupplement.get("company_id", [])
             supplementCustomerId = selectedSupplement.get("customer_id", None)
-            supplementSubsidiaryId = selectedSupplement.get("subsidiary_id", None)
+            supplementSubsidiaryIds = selectedSupplement.get("subsidiary_id", [])
 
-            if supplementCompanyId is None or supplementCustomerId is None or supplementSubsidiaryId is None:
-                return {"error": f"Company, Customer or Subsidiary not found in selected supplement"}
+            if not supplementCompanyIds or not supplementCustomerId or not supplementSubsidiaryIds:
+                raise PaymentSupplementError("Company, Customer or Subsidiary not found in selected supplement")
 
             start_date = dates.get("start_date", None)
             end_date = dates.get("end_date", None)
@@ -1029,9 +1029,9 @@ class PaymentComplementRepository:
                     PaymentSupplement.created_at.asc()
                 )
             ).filter(
-                PaymentSupplementFixedData.company_id == supplementCompanyId,
+                PaymentSupplementFixedData.company_id.in_(supplementCompanyIds),
                 PaymentSupplementFixedData.customer_id == supplementCustomerId,
-                PaymentSupplement.subsidiary_id == supplementSubsidiaryId,
+                PaymentSupplement.subsidiary_id.in_(supplementSubsidiaryIds),
                 PaymentSupplement.object_status_id == PaymentSupplementStatus.TIMBRADO.value,
             )
 
