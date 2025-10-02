@@ -4,9 +4,9 @@ from datetime import datetime
 from uuid import UUID
 from sqlmodel import select, update
 from sqlmodel import Session
-from domain.entities.Orders.Order import Order
-from domain.entities.Other_Income.other_incomes import OtherIncome
-from domain.entities.Other_Income.other_incomes_details import OtherIncomeDetail
+from domain.entities.orders.order import Order
+from domain.entities.other_income.other_incomes import OtherIncome
+from domain.entities.other_income.other_incomes_details import OtherIncomeDetail
 from domain.entities.base_entity import mexico_current_time
 from domain.entities.catalogs.Cat_other_incomes_type import CatOtherIncomesType
 from domain.entities.catalogs.cat_moneda_sat import CatMonedaSat

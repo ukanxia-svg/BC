@@ -3,8 +3,6 @@ import logging
 import pendulum
 from sqlmodel import Session, and_, func, select
 from sqlalchemy.exc import SQLAlchemyError
-from application.Mappers.xml.InvoiceMapper import InvoiceMapper
-from domain.aggregates.InvoiceAggregate import InvoiceAggregate
 from domain.entities.contracts.balances_contracts import BalancesContracts
 from domain.entities.contracts.contracts import Contract
 from domain.entities.credit.credit import CreditNote, CreditNoteInvoice
