@@ -1,8 +1,6 @@
 from decimal import Decimal
-from domain.entities2.Invoices.XmlEntity import AddendaValue, Header, ImpuestoRetencionLocal, RelatedCFDI, Traslado
-
 from domain.aggregates.invoice_aggregate import InvoiceAggregate
-from domain.entities2.Invoices.XmlEntity import AddendaValue, Header, GeneralPublicData, RelatedCFDI, Traslado
+from domain.entities2.Invoices.XmlEntity import AddendaValue, Header, ImpuestoRetencionLocal, RelatedCFDI, Traslado
 from domain.entities2.strategies.taxes.ImporteTrasladadoStrategy import ImporteTrasladadoStrategy
 from domain.utils.replace_to_str import replace_none
 from domain.utils.status_enums import Taxes
