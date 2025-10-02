@@ -99,20 +99,21 @@ def _create_ieps_traslado_header(aggregate: InvoiceAggregate) -> list[Traslado]:
     """Crea los traslados de IEPS para el header."""
     ieps_traslados = []
     
-    ieps_fees = set()
-    total_ieps_amount = Decimal("0")
+    ieps_by_fee = {}
     
     for detail in aggregate.details:
-        if Decimal(detail.ieps_amount) > 0:
-            ieps_fees.add(str(detail.fee_ieps))
-            total_ieps_amount += Decimal(detail.ieps_amount)
+        if Decimal(detail.ieps_amount or "0") > 0:
+            fee_key = str(detail.fee_ieps)
+            if fee_key not in ieps_by_fee:
+                ieps_by_fee[fee_key] = Decimal("0")
+            ieps_by_fee[fee_key] += Decimal(detail.ieps_amount)
     
-    if ieps_fees and total_ieps_amount > 0:
-        for fee_ieps in ieps_fees:
+    if ieps_by_fee:
+        for fee_ieps, fee_amount in ieps_by_fee.items():
             ieps_traslado = Traslado(
                 tasa_cuota=fee_ieps,
                 base=str(aggregate.invoice.subtotal),
-                importe=str(total_ieps_amount),
+                importe=str(fee_amount.quantize(Decimal("0.01"))),
                 factor="Tasa",
                 impuesto="003",
                 codigo_multiple="cfdiImpuestos",

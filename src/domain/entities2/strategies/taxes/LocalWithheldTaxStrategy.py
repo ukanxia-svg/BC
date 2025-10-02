@@ -11,7 +11,7 @@ class LocalWithheldTaxStrategy(ITaxStrategy):
     2. Formato legacy: solo con local_tax_factor (asume que es retenido)
     """
 
-    def calculate_tax(self, context: InvoiceDetails) -> Decimal:
+    def calculate_tax(self, context: InvoiceDetails):
         if not context.local_tax_factor:
             return
         
