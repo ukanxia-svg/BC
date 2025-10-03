@@ -110,7 +110,7 @@ def debug_bank_deposit(data, context):
                 result.value
             )
 
-        return Ok(f"Debug correcto - {datetime.now().isoformat()}")
+        return Ok(f"Update correcto - {datetime.now().isoformat()}")
     except Exception as e:
         logger.error(f"\nError at debug_payment: {str(e)}, data: {data}\n")
         return {"error": str(e)}
