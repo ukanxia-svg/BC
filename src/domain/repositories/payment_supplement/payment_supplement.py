@@ -25,7 +25,7 @@ from domain.entities.payments.bank_deposit import BankDeposit
 from domain.entities.catalogs.cat_metodopago_sat import CatMetodoPagoSat
 from datetime import datetime
 import logging
-from domain.utils.constants import TZ
+from domain.utils.constants import TZ, CatTipoRelacionSat
 from domain.utils.status_enums import Facturas, Generico
 from uuid_extensions import uuid7
 import pendulum
@@ -2370,7 +2370,7 @@ class PaymentComplementRepository:
                     updated_by=email,
                     updated_at=pendulum.now(TZ)
                 )
-
+                cfdi_relationship = self.add_cfdi_to_payment_complement(group.get("cfdi"),new_payment_supplement.payment_supplement_id, email)
                 folios_interfactura.append(new_electronic_postmark.tracking_folio)
 
                 json_data_unit["payment_supplement_data_banking"] = foundLastPaymentSupplementDataBankingInGroup.model_dump(mode="json")
@@ -2507,6 +2507,7 @@ class PaymentComplementRepository:
                             new_payment_supplement_complements.append(dict_payment_supplement_complement)
                 json_data_unit["payment_supplement_complements"] = new_payment_supplement_complements
                 json_data_unit["payment_supplement_total_taxes"] = format_total_taxes(new_payment_supplement_total_taxes)
+                json_data_unit["related_cfdi"] = cfdi_relationship
                 json_data["data"].append(json_data_unit)
             formatted_json_data = deep_type_to_string(json_data)
             json_data_final = self.stringify_dict_items(formatted_json_data)
@@ -2668,6 +2669,7 @@ class PaymentComplementRepository:
                     updated_at=pendulum.now(TZ)
                 )
 
+                cfdi_relationship = self.add_cfdi_to_payment_complement(group.get("cfdi"),new_payment_supplement.payment_supplement_id, email)
                 folios_interfactura.append(new_electronic_postmark.tracking_folio)
 
                 json_data_unit["payment_supplement_data_banking"] = foundLastPaymentSupplementDataBankingInGroup.model_dump(mode="json")
@@ -2799,6 +2801,7 @@ class PaymentComplementRepository:
                             dict_payment_supplement_complement["payment_supplement_docto_rels"].append(dict_payment_supplement_docto_rel)
                         new_payment_supplement_complements.append(dict_payment_supplement_complement)
                 json_data_unit["payment_supplement_complements"] = new_payment_supplement_complements
+                json_data_unit["related_cfdi"] = cfdi_relationship
                 json_data_unit["payment_supplement_total_taxes"] = format_total_taxes(new_payment_supplement_total_taxes)
                 json_data["data"].append(json_data_unit)
             formatted_json_data = deep_type_to_string(json_data)
@@ -2811,3 +2814,28 @@ class PaymentComplementRepository:
         except Exception as e:
             self.logger.error(f"\nError at create_payment_supplement_group_by_payment: {str(e)}\n")
             return {"error": str(e)}
+    
+    def add_cfdi_to_payment_complement(self, cfdi_ids, payment_supplement_id, email):
+        if not cfdi_ids:
+            return
+        
+        for entity_id in cfdi_ids:
+            cfdi = CfdisRelationship(
+                cfdi_relationship_id=uuid7(),
+                document_id=payment_supplement_id,
+                related_document_id=entity_id,
+                cat_document_type_id=CatDocumentTypes.COMPLEMENTO_DE_PAGO.value,
+                date=pendulum.now(tz=TZ),
+                cat_tiporelacion_sat_id=CatTipoRelacionSat.REPLACE_CFDI_04.value,
+                object_status_id= Generico.ACTIVO.value,
+                created_by=email
+            )
+            self.session_manager.session.add(cfdi)
+        
+        query = select(ElectronicPostmark.uuid_postmark)\
+            .where(ElectronicPostmark.cfdi_id.in_(cfdi_ids), 
+                ElectronicPostmark.operation_type=="ALTA")
+        
+        uuids_postmark = self.session_manager.session.exec(query).all()
+        
+        return [str(item) for item in uuids_postmark]

@@ -47,6 +47,7 @@ from infrastructure.session_manager import SessionManager
 
 
 DATE_FORMAT = "%d/%m/%Y"
+ENV_CANCELACION_ID = NotasDeCredito.ENV_CANCELACION.value
 
 class CreditNoteRepository: 
     def __init__(self, session_manager) -> None: 
@@ -146,9 +147,6 @@ class CreditNoteRepository:
             ),
             prefix="alta",
         )
-
-
-        ENV_CANCELACION_ID = NotasDeCredito.ENV_CANCELACION.value
         
         related_credit_note_fixdata = (
             select(
@@ -210,6 +208,8 @@ class CreditNoteRepository:
                     "document_name", "document_name"
                 ),
 
+                ElectronicPostmark.object_status_id.label("estatus_docs"),
+                
             )
             .select_from(CreditNote)
             .join(CreditNoteDetail, CreditNote.credit_note_id == CreditNoteDetail.credit_note_id)
@@ -274,6 +274,7 @@ class CreditNoteRepository:
                 CatTaxesIeps.tax_percentage,
                 CatTaxesWithheldIva.tax_number,
                 CatTaxesWithheldIva.tax_percentage,
+                ElectronicPostmark.object_status_id,
                 ElectronicPostmark.tracking_folio,
                 ElectronicPostmark.uuid_postmark,
                 ElectronicPostmark.document_name,

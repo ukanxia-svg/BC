@@ -29,6 +29,7 @@ from domain.utils.response_message import ErrorMessage, OkMessage
 from domain.utils.status_enums import PagosCopan
 from infrastructure.session_manager import SessionManager
 from uuid_extensions import uuid7
+from utils.refresh_domain_events import refresh_domain_events
 
 
 logger = logging.getLogger(__name__)
@@ -295,6 +296,7 @@ def payment_batch_application(data, context, tools):
     try:
         logger.info(f"# Aplicación de Pagos batch, archivo: {data['batch_file_name']}")
         logger.info(f"#1. Inicia Aplicación Pagos batch: {data}")
+        refresh_domain_events(context['event'])
         _bank_deposit = ''
         date_applied = ''
         _error = basic_validation(data)

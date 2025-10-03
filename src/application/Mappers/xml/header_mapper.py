@@ -1,8 +1,6 @@
-from dataclasses import asdict
 from decimal import Decimal
-
-from domain.aggregates.InvoiceAggregate import InvoiceAggregate
-from domain.entities2.Invoices.XmlEntity import AddendaValue, Header, GeneralPublicData, RelatedCFDI, Traslado
+from domain.aggregates.invoice_aggregate import InvoiceAggregate
+from domain.entities2.Invoices.XmlEntity import AddendaValue, Header, ImpuestoRetencionLocal, RelatedCFDI, Traslado
 from domain.entities2.strategies.taxes.ImporteTrasladadoStrategy import ImporteTrasladadoStrategy
 from domain.utils.replace_to_str import replace_none
 from domain.utils.status_enums import Taxes
@@ -12,15 +10,6 @@ def map_to_header_xml(aggregate: InvoiceAggregate) -> Header:
     is_exento = aggregate.invoice.iva_cat_taxes_id == Taxes.EXENTO.value
     strategy_importe_trasladado = ImporteTrasladadoStrategy()
     importe_trasladado = strategy_importe_trasladado.calculate(aggregate.invoice)
-    
-    traslado_header_set = Traslado(
-            tasa_cuota=str(aggregate.data.get('tax_number')),
-            base=str(importe_trasladado),
-            importe=aggregate.invoice.iva_amount,
-            factor= "Exento" if is_exento else "Tasa",
-            impuesto="002",
-            codigo_multiple="TrasladoConcepto",
-        )
             
     header = Header(
         iva= "" if is_exento else aggregate.invoice.iva_amount,
@@ -54,8 +43,11 @@ def map_to_header_xml(aggregate: InvoiceAggregate) -> Header:
         format_stamp=aggregate.data.get("format_stamp", False) if aggregate.data.get("format_stamp") else False,
         request_input_id=aggregate.data.get("request_input_id", "") if aggregate.data.get("request_input_id") else "",
     )
-    header.traslado.append(traslado_header_set)
-    
+    # Trasladados
+    traslados_header = _build_traslado_header(aggregate, is_exento, importe_trasladado)
+    header.traslado.extend(traslados_header)
+    create_impuesto_retencion_local(aggregate, header)
+
     # Map addenda header
     if len(aggregate.addendas_headers) > 0:
         for addenda_head in aggregate.addendas_headers:
@@ -87,3 +79,75 @@ def map_to_header_xml(aggregate: InvoiceAggregate) -> Header:
         header.retencion.append(retencion_header_set)
     
     return header
+
+def _build_traslado_header(aggregate: InvoiceAggregate, is_exento: bool, importe_trasladado: str) -> list[Traslado]:
+    """Construye la lista de traslados para el header."""
+    traslados = []
+    
+    # Agregar IEPS si aplica
+    ieps_traslados = _create_ieps_traslado_header(aggregate)
+    traslados.extend(ieps_traslados)
+
+    # Agregar IVA
+    iva_traslado = _create_iva_traslado_header(aggregate, is_exento, importe_trasladado)
+    traslados.append(iva_traslado)
+    
+    return traslados
+
+
+def _create_ieps_traslado_header(aggregate: InvoiceAggregate) -> list[Traslado]:
+    """Crea los traslados de IEPS para el header."""
+    ieps_traslados = []
+    
+    ieps_by_fee = {}
+    
+    for detail in aggregate.details:
+        if Decimal(detail.ieps_amount or "0") > 0:
+            fee_key = str(detail.fee_ieps)
+            if fee_key not in ieps_by_fee:
+                ieps_by_fee[fee_key] = Decimal("0")
+            ieps_by_fee[fee_key] += Decimal(detail.ieps_amount)
+    
+    if ieps_by_fee:
+        for fee_ieps, fee_amount in ieps_by_fee.items():
+            ieps_traslado = Traslado(
+                tasa_cuota=fee_ieps,
+                base=str(aggregate.invoice.subtotal),
+                importe=str(fee_amount.quantize(Decimal("0.01"))),
+                factor="Tasa",
+                impuesto="003",
+                codigo_multiple="cfdiImpuestos",
+            )
+            ieps_traslados.append(ieps_traslado)
+    
+    return ieps_traslados
+
+
+def _create_iva_traslado_header(aggregate: InvoiceAggregate, is_exento: bool, importe_trasladado: str) -> Traslado:
+    """Crea el traslado de IVA para el header."""
+    return Traslado(
+        tasa_cuota=str(aggregate.data.get('tax_number')),
+        base=str(importe_trasladado),
+        importe=aggregate.invoice.iva_amount,
+        factor="Exento" if is_exento else "Tasa",
+        impuesto="002",
+        codigo_multiple="cfdiImpuestos",
+    )
+
+def create_impuesto_retencion_local(aggregate: InvoiceAggregate, header: Header) -> None:
+    if Decimal(aggregate.invoice.amount_retained or "0") > 0:
+        retained_fee = Decimal(aggregate.invoice.retained_fee or "0")
+        
+        if aggregate.invoice.type_retained and aggregate.invoice.type_retained.upper() == "MILLAR":
+            imp_loc_retenido = f"RETENCIÓN DEL {retained_fee} AL MILLAR"
+            tasa_retencion = str((retained_fee / Decimal("10")).quantize(Decimal("0.1")))
+        else:
+            imp_loc_retenido = f"Derecho de {retained_fee:.1f}%"
+            tasa_retencion = str((retained_fee / Decimal("10")).quantize(Decimal("0.1")))
+        
+        header.retencion_local = ImpuestoRetencionLocal(
+            codigo_multiple="RetencionesLocales",
+            importe=str(aggregate.invoice.amount_retained),
+            imp_loc_retenido=imp_loc_retenido,
+            tasa_retencion=tasa_retencion,
+        )

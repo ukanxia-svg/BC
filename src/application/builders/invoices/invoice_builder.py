@@ -1,14 +1,14 @@
 import copy
 from uuid_extensions import uuid7
 from decimal import Decimal
-from application.Mappers.DetailsMapper import map_to_detail
-from application.Mappers.xml.BodyMapper import map_to_body_xml
-from application.Mappers.xml.ElectronicPostmarkMapper import map_to_electronic_postmark_xml
-from application.Mappers.xml.FixedDataMapper import map_to_fixed_data_xml
-from application.Mappers.xml.GeneralPublicMapper import map_to_general_public_xml
-from application.Mappers.xml.HeaderMapper import map_to_header_xml
-from application.factories.TaxPipelineFactory import build_pipeline
-from domain.aggregates.InvoiceAggregate import InvoiceAggregate
+from application.Mappers.details_mapper import map_to_detail
+from application.Mappers.xml.body_mapper import map_to_body_xml
+from application.Mappers.xml.electronic_postmark_mapper import map_to_electronic_postmark_xml
+from application.Mappers.xml.fixed_data_mapper import map_to_fixed_data_xml
+from application.Mappers.xml.general_public_mapper import map_to_general_public_xml
+from application.Mappers.xml.header_mapper import map_to_header_xml
+from application.factories.tax_pipeline_factory import build_pipeline
+from domain.aggregates.invoice_aggregate import InvoiceAggregate
 from domain.entities2.Invoices.AddendasEntity import RegistersAddendasHeaders
 from domain.entities2.Invoices.CFDIRelationshipEntity import CfdisRelationship
 from domain.entities2.Invoices.ContractInvoiceEntity import ContractInvoice
@@ -134,10 +134,27 @@ class InvoiceBuilder:
         return self
 
     def with_amount_retained(self):
-        if self.aggregate.data.get("import_retained"):
+        amount_retained_from_details = Decimal(self.aggregate.invoice.amount_retained or "0.00")
+        
+        if amount_retained_from_details > 0:
+            total_retained_fee = Decimal("0")
+            for detail in self.aggregate.details:
+                if detail.local_tax_factor:
+                    total_retained_fee += Decimal(detail.local_tax_fee or "0")
+            
+            self.aggregate.invoice.retained_fee = total_retained_fee
+        elif self.aggregate.data.get("import_retained"):
             self.aggregate.invoice.retained_fee = Decimal(self.aggregate.data.get("import_retained",{}).get("amount_retained", "0.00"))
             self.aggregate.invoice.type_retained = self.aggregate.data.get("import_retained",{}).get("type_retained", "")
-            self.aggregate.invoice.amount_retained = self.aggregate.calculate_amount_retained()
+            
+            amount_retained_global = self.aggregate.calculate_amount_retained()
+            self.aggregate.invoice.amount_retained = str(amount_retained_global.quantize(Decimal("0.01")))
+            
+            current_total = Decimal(self.aggregate.invoice.total or "0")
+            new_total = current_total - amount_retained_global
+            self.aggregate.invoice.total = str(new_total.quantize(Decimal("0.01")))
+            self.aggregate.invoice.balance = str(new_total.quantize(Decimal("0.01")))
+        
         return self
 
     def with_electronic_postmark(self):
