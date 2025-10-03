@@ -381,6 +381,9 @@ class CreditNoteRepository:
         if filter.uuid_postmark is not None:
             query = query.where(ElectronicPostmark.uuid_postmark == filter.uuid_postmark)
 
+        if filter.subsidiary_id is not None:
+            query = query.where(Company.issuing_company_id == str(filter.subsidiary_id))
+
         return query
     
     def get_search_credit_notes_invoices(self, filter: FilterCreditNotes): 
