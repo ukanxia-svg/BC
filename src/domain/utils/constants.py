@@ -319,3 +319,5 @@ class Events(Enum):
     TRANSFER_DELETED = "billing-collect.transfer.deleted"
     TRANSFER_ASSOCIATE_CUSTOMER = "billing-collect.associate-customer-transfer.updated"
     TRANSFER_DESASSOCIATE_CUSTOMER = "billing-collect.desassociate-customer-transfer.updated"
+    PAYMENT_MANUAL_LOCAL = "billing-collect.payment-manual-local.created"
+    PAYMENT_ASSOCIATE = "billing-collect.partial-payment.created.out"

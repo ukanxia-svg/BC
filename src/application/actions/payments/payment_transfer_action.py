@@ -110,7 +110,7 @@ def debug_bank_deposit(data, context):
                 result.value
             )
 
-        return Ok(f"Debug correcto - {datetime.now().isoformat()}")
+        return Ok(f"Update correcto - {datetime.now().isoformat()}")
     except Exception as e:
         logger.error(f"\nError at debug_payment: {str(e)}, data: {data}\n")
         return {"error": str(e)}
@@ -563,17 +563,22 @@ def build_payment_data(context, bank_deposit):
 @register_action("billing-collect.payment-manual-local.create.in")
 def create_payment_local(data, context):
     try:
-        id = data.get("bank_deposit_id")
-        if not id:
+        bank_deposit_id = data.get("bank_deposit_id")
+        if not bank_deposit_id:
             return {"error": "bank_deposit not provided"}
         result = execute_action(
-            "create_payment_local", "get_data_payment", id, context
+            "create_payment_local", "get_data_payment", bank_deposit_id, context
         )
 
         payment_id = result.value.get("payment_id", None)
-        data_out = {"payment": [{"payment_id": payment_id}]}
+        subsidiary_id = result.value.get("subsidiary_id", None)
+        data_out = {
+            "payment": [{"payment_id": payment_id, "bank_deposit_id": bank_deposit_id}]
+        }
 
         if result.is_ok() and payment_id:
+            event = Events.PAYMENT_ASSOCIATE.value if str(subsidiary_id) == Subsidiaries.NACIONAL.value else Events.PAYMENT_MANUAL_LOCAL.value
+            DOMAIN_EVENTS[context["event"]][0]["event"] = event
             DOMAIN_EVENTS[context["event"]][0]["data"] = deep_type_to_string(
                 data_out
             )

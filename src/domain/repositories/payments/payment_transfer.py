@@ -58,7 +58,9 @@ class PaymentTransferRepository:
                 select(
                     Subsidiaries.name.label("subsidiary_name"),
                     Subsidiaries.subsidiary_id,
+                    SubsidiaryCompanies.company_id,
                 )
+                .join(Subsidiaries, SubsidiaryCompanies.subsidiary_id == Subsidiaries.subsidiary_id)
                 .where(Subsidiaries.object_status_id == Generico.ACTIVO.value)
                 .order_by(Subsidiaries.name.asc())
             )
@@ -505,8 +507,14 @@ class PaymentTransferRepository:
 
                 DEPURADO_object_status_id = PagosCopan.DEPURADO.value
                 CANCELADO_object_status_id = PagosCopan.CANCELADO.value
+                CREADO_object_status_id = PagosCopan.CREADO.value
 
-                found_bank_deposit.object_status_id = DEPURADO_object_status_id
+                found_bank_deposit.object_status_id = (
+                    DEPURADO_object_status_id
+                    if str(found_bank_deposit.object_status_id) != DEPURADO_object_status_id
+                    else CREADO_object_status_id
+                )
+                bank_deposit_status = found_bank_deposit.object_status_id
                 found_bank_deposit.updated_by = kwargs.get("email", "")
                 found_bank_deposit.updated_at = pendulum.now(TZ)
 
@@ -518,7 +526,11 @@ class PaymentTransferRepository:
                     .first()
                 )
                 if found_payment:
-                    found_payment.object_status_id = CANCELADO_object_status_id
+                    found_payment.object_status_id = (
+                        CREADO_object_status_id
+                        if bank_deposit_status == CREADO_object_status_id
+                        else CANCELADO_object_status_id
+                    )
                     found_payment.updated_by = kwargs.get("email", "")
                     found_payment.updated_at = pendulum.now(TZ)
 
@@ -526,8 +538,7 @@ class PaymentTransferRepository:
 
                 bankDepositOut = {
                     "bank_deposit_id": bank_deposit_id,
-                    "total_amount": str(found_bank_deposit.total_amount),
-                    "object_status_id": DEPURADO_object_status_id,
+                    "object_status_id": bank_deposit_status,
                     "subsidiary_id": found_bank_deposit.subsidiary_id
                 }
             return {"bank_deposit": bankDepositOut}
