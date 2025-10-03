@@ -5,6 +5,8 @@ from sqlalchemy.dialects.postgresql import TSVECTOR
 from sqlalchemy import String, Text
 from sqlalchemy.inspection import inspect
 
+from infrastructure.session_manager import SessionManager
+
 
 def get_text_columns(model):
     return [
@@ -52,6 +54,9 @@ class BaseRepository:
         return entity
 
     def get_data_by_id(self, model, entity_id):
+        if isinstance(self.session, SessionManager):
+            self.session = self.session.session
+            
         return self.session.get(model, entity_id)
 
     def get_data_by_cfdi_id(self, model, cfdi_id):
