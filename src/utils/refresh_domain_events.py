@@ -21,3 +21,5 @@ def refresh_domain_events(event: str):
         logger.warning(f'# El evento "{event}" no existe en DOMAIN_EVENTS. Se creará automáticamente.')
     
     DOMAIN_EVENTS[event] = []
+    logger.info(f'# DOMAIN_EVENT actualizado para "{event}": {DOMAIN_EVENTS[event]}')
+
