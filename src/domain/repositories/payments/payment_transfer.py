@@ -514,7 +514,7 @@ class PaymentTransferRepository:
                     if str(found_bank_deposit.object_status_id) != DEPURADO_object_status_id
                     else CREADO_object_status_id
                 )
-                bank_deposit_status = str(found_bank_deposit.object_status_id)
+                bank_deposit_status = found_bank_deposit.object_status_id
                 found_bank_deposit.updated_by = kwargs.get("email", "")
                 found_bank_deposit.updated_at = pendulum.now(TZ)
 
@@ -538,7 +538,6 @@ class PaymentTransferRepository:
 
                 bankDepositOut = {
                     "bank_deposit_id": bank_deposit_id,
-                    "total_amount": "",
                     "object_status_id": bank_deposit_status,
                     "subsidiary_id": found_bank_deposit.subsidiary_id
                 }
