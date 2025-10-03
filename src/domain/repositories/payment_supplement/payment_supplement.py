@@ -66,14 +66,31 @@ import re
 from domain.repositories.integration.payment_receipt import PaymentReceiptRepository
 
 def precise_round(value, *args, **kwargs):
-    if value is None:
-        raise ValueError("Value is None at precise_round")
+    if not value and value != 0:
+        return value
     decimal_value = Decimal(str(value))
     third_decimal_digit = int((decimal_value * 1000) % 10)
     if third_decimal_digit >= 5:
         return Decimal(decimal_value.quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)) # 45.456 -> 45.46
     else:
         return Decimal(decimal_value.quantize(Decimal('0.01'), rounding=ROUND_DOWN)) # 45.454 -> 45.454
+
+def format_decimal(value):
+    if value is None:
+        return None
+    try:
+        if not isinstance(value, (str)):
+            value = str(value)
+        if '.' in value:
+            integer_part, decimal_part = value.split('.')
+            if int(decimal_part) > 0:
+                return value
+            else:
+                return integer_part
+        return value
+    except Exception as e:
+        logger.error(f"Error formatting decimal: {str(e)}")
+        return value
 
 def sanitize_alphanumeric(value):
     if value is None:
@@ -121,6 +138,22 @@ def format_data_banking(formValues, oldPaymentSupplementDataBanking, newCatBanki
         created_by=email,
         created_at=pendulum.now(TZ),
     )
+
+def format_total_taxes(PaymentSupplementTotalTaxesInstance):
+    if not PaymentSupplementTotalTaxesInstance:
+        return PaymentSupplementTotalTaxesInstance
+    dict_instance = PaymentSupplementTotalTaxesInstance.model_dump(mode="json")
+    dict_instance["total_base_iva_exento"]=precise_round(PaymentSupplementTotalTaxesInstance.total_base_iva_exento)
+    dict_instance["total_impuesto_iva_cero"]=precise_round(PaymentSupplementTotalTaxesInstance.total_impuesto_iva_cero)
+    dict_instance["total_base_iva_cero"]=precise_round(PaymentSupplementTotalTaxesInstance.total_base_iva_cero)
+    dict_instance["total_impuesto_iva_8"]=precise_round(PaymentSupplementTotalTaxesInstance.total_impuesto_iva_8)
+    dict_instance["total_base_iva_8"]=precise_round(PaymentSupplementTotalTaxesInstance.total_base_iva_8)
+    dict_instance["total_impuesto_iva_16"]=precise_round(PaymentSupplementTotalTaxesInstance.total_impuesto_iva_16)
+    dict_instance["total_base_iva_16"]=precise_round(PaymentSupplementTotalTaxesInstance.total_base_iva_16)
+    dict_instance["total_retenciones_ieps"]=precise_round(PaymentSupplementTotalTaxesInstance.total_retenciones_ieps)
+    dict_instance["total_retenciones_isr"]=precise_round(PaymentSupplementTotalTaxesInstance.total_retenciones_isr)
+    dict_instance["total_retenciones_iva"]=precise_round(PaymentSupplementTotalTaxesInstance.total_retenciones_iva)
+    return dict_instance
 
 class PaymentComplementRepository:
 
@@ -2342,7 +2375,9 @@ class PaymentComplementRepository:
 
                 json_data_unit["payment_supplement_data_banking"] = foundLastPaymentSupplementDataBankingInGroup.model_dump(mode="json")
                 json_data_unit["payment_supplement_fixed_data"] = new_payment_supplement_fixed_data.model_dump(mode="json")
-                json_data_unit["payment_supplement"] = new_payment_supplement.model_dump(mode="json")
+                dict_payment_supplement = new_payment_supplement.model_dump(mode="json")
+                dict_payment_supplement["payment_exchange_rate"] = format_decimal(new_payment_supplement.payment_exchange_rate)
+                json_data_unit["payment_supplement"] = dict_payment_supplement
                 json_data_unit["payment_supplement_group"] = new_payment_supplement_group.model_dump(mode="json")
                 json_data_unit["electronic_postmark"] = new_electronic_postmark.model_dump(mode="json")
 
@@ -2435,6 +2470,7 @@ class PaymentComplementRepository:
                             payment_supplement_complement.updated_at = pendulum.now(TZ)
 
                             dict_payment_supplement_complement = payment_supplement_complement.model_dump(mode="json")
+                            dict_payment_supplement_complement["payment_exchange_rate"] = format_decimal(payment_supplement_complement.payment_exchange_rate)
                             dict_payment_supplement_complement["payment_supplement_complement_taxes"] = foundPaymentSupplementComplementTaxes.model_dump(mode="json")
                             dict_payment_supplement_complement["payment_supplement_data_banking"] = new_payment_supplement_complement_data_banking.model_dump(mode="json")
                             dict_payment_supplement_complement["payment_supplement_docto_rels"] = []
@@ -2470,7 +2506,7 @@ class PaymentComplementRepository:
                                 dict_payment_supplement_complement["payment_supplement_docto_rels"].append(dict_payment_supplement_docto_rel)
                             new_payment_supplement_complements.append(dict_payment_supplement_complement)
                 json_data_unit["payment_supplement_complements"] = new_payment_supplement_complements
-                json_data_unit["payment_supplement_total_taxes"] = new_payment_supplement_total_taxes.model_dump(mode="json")
+                json_data_unit["payment_supplement_total_taxes"] = format_total_taxes(new_payment_supplement_total_taxes)
                 json_data["data"].append(json_data_unit)
             formatted_json_data = deep_type_to_string(json_data)
             json_data_final = self.stringify_dict_items(formatted_json_data)
@@ -2636,7 +2672,9 @@ class PaymentComplementRepository:
 
                 json_data_unit["payment_supplement_data_banking"] = foundLastPaymentSupplementDataBankingInGroup.model_dump(mode="json")
                 json_data_unit["payment_supplement_fixed_data"] = new_payment_supplement_fixed_data.model_dump(mode="json")
-                json_data_unit["payment_supplement"] = new_payment_supplement.model_dump(mode="json")
+                dict_payment_supplement = new_payment_supplement.model_dump(mode="json")
+                dict_payment_supplement["payment_exchange_rate"] = format_decimal(new_payment_supplement.payment_exchange_rate)
+                json_data_unit["payment_supplement"] = dict_payment_supplement
                 json_data_unit["payment_supplement_group"] = new_payment_supplement_group.model_dump(mode="json")
                 json_data_unit["electronic_postmark"] = new_electronic_postmark.model_dump(mode="json")
 
@@ -2725,6 +2763,7 @@ class PaymentComplementRepository:
                         payment_supplement_complement.updated_at = pendulum.now(TZ)
 
                         dict_payment_supplement_complement = payment_supplement_complement.model_dump(mode="json")
+                        dict_payment_supplement_complement["payment_exchange_rate"] = format_decimal(foundPaymentSupplement.payment_exchange_rate)
                         dict_payment_supplement_complement["payment_supplement_complement_taxes"] = foundPaymentSupplementComplementTaxes.model_dump(mode="json")
                         dict_payment_supplement_complement["payment_supplement_data_banking"] = new_payment_supplement_complement_data_banking.model_dump(mode="json")
                         dict_payment_supplement_complement["payment_supplement_docto_rels"] = []
@@ -2760,7 +2799,7 @@ class PaymentComplementRepository:
                             dict_payment_supplement_complement["payment_supplement_docto_rels"].append(dict_payment_supplement_docto_rel)
                         new_payment_supplement_complements.append(dict_payment_supplement_complement)
                 json_data_unit["payment_supplement_complements"] = new_payment_supplement_complements
-                json_data_unit["payment_supplement_total_taxes"] = new_payment_supplement_total_taxes.model_dump(mode="json")
+                json_data_unit["payment_supplement_total_taxes"] = format_total_taxes(new_payment_supplement_total_taxes)
                 json_data["data"].append(json_data_unit)
             formatted_json_data = deep_type_to_string(json_data)
             json_data_final = self.stringify_dict_items(formatted_json_data)
