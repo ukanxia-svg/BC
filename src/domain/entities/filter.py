@@ -114,7 +114,7 @@ class FilterCreditNotes(BaseModel):
     cancellation_request_status: Optional[str] = Field(default=None)
     cancellation_request_date: Optional[datetime.datetime] = Field(default=None)
     uuid_postmark: Optional[uuid.UUID] = Field(default=None)
-    subsidiary_id: Optional[uuid.UUID] = Field(default=None)
+    subsidiary_id: uuid.UUID
     page: Optional[int] = Field(default=0)
     page_size: Optional[int] = Field(default=0)
     customer_integration_ids: Optional[str] = Field(default=None)
