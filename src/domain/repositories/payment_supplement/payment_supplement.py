@@ -2777,7 +2777,7 @@ class PaymentComplementRepository:
             return {"error": str(e)}
     
     def add_cfdi_to_payment_complement(self, cfdi_ids, payment_supplement_id, email):
-        if not cfdi_ids and len(cfdi_ids) == 0:
+        if not cfdi_ids:
             return
         
         for entity_id in cfdi_ids:
