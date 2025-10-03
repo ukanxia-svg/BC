@@ -382,7 +382,7 @@ class CreditNoteRepository:
             query = query.where(ElectronicPostmark.uuid_postmark == filter.uuid_postmark)
 
         if filter.subsidiary_id is not None:
-            query = query.where(Company.issuing_company_id == str(filter.subsidiary_id))
+            query = query.where(CreditNote.subsidiary_id == filter.subsidiary_id)
 
         return query
     
