@@ -1,7 +1,7 @@
 from decimal import Decimal
 from typing import List
 
-from domain.aggregates.InvoiceAggregate import InvoiceAggregate
+from domain.aggregates.invoice_aggregate import InvoiceAggregate
 from domain.entities2.Invoices.XmlEntity import AddendaValue, Body, CuentaTerceros, Traslado
 from domain.utils.status_enums import Taxes
 

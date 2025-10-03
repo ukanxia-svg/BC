@@ -286,15 +286,15 @@ def get_banking_institutions_for_supplement_group(data, context):
         )
         return {"error": str(e)}
 
-@register_action("billing-collect.group-payment-supplement-by-payment.create.in")
-def create_payment_supplement_group_with_data_banking(data, context):
+@register_action("billing-collect.group-payment-supplement-by-customer.create.in")
+def create_payment_supplement_group_by_customer(data, context):
     try:
         with SessionManager() as session_manager:
             data_set = data.get("data", None)
             if data_set is None:
                 return {"error": "Data not provided"}
             repository = PaymentComplementRepository(session_manager)
-            result = repository.create_payment_supplement_group_with_data_banking(data_set, context)
+            result = repository.create_payment_supplement_group_by_customer(data_set, context)
             folios_interfactura = result.get("folios_interfactura", [])
             domain_event_payload_out = result.get("data", {})
             if domain_event_payload_out.get("error") is not None:
@@ -303,6 +303,27 @@ def create_payment_supplement_group_with_data_banking(data, context):
             return Ok({"folios": folios_interfactura})
     except Exception as e:
         logger.error(
-            f"\nError at create_payment_supplement_group_with_data_banking action: {str(e)}, data: {data}\n"
+            f"\nError at create_payment_supplement_group_by_customer action: {str(e)}, data: {data}\n"
+        )
+        return {"error": str(e)}
+
+@register_action("billing-collect.group-payment-supplement-by-payment.create.in")
+def create_payment_supplement_group_by_payment(data, context):
+    try:
+        with SessionManager() as session_manager:
+            data_set = data.get("data", None)
+            if data_set is None:
+                return {"error": "Data not provided"}
+            repository = PaymentComplementRepository(session_manager)
+            result = repository.create_payment_supplement_group_by_payment(data_set, context)
+            folios_interfactura = result.get("folios_interfactura", [])
+            domain_event_payload_out = result.get("data", {})
+            if domain_event_payload_out.get("error") is not None:
+                return Ok(domain_event_payload_out)
+            DOMAIN_EVENTS[context["event"]][0]["data"] = domain_event_payload_out
+            return Ok({"folios": folios_interfactura})
+    except Exception as e:
+        logger.error(
+            f"\nError at create_payment_supplement_group_by_payment action: {str(e)}, data: {data}\n"
         )
         return {"error": str(e)}

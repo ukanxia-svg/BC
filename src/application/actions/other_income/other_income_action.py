@@ -4,7 +4,7 @@ from result import Ok
 
 from application.actions.custom_action import register_action
 from domain.entities.filter import FilterBilling
-from infrastructure.repositories.Other_income.other_income_repository import OtherIncomeRepository
+from infrastructure.repositories.other_income.other_income_repository import OtherIncomeRepository
 from infrastructure.session_manager import SessionManager
 
 

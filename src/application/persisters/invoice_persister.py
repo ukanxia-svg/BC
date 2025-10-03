@@ -2,8 +2,8 @@ import logging
 from sqlmodel import Session
 from domain.entities.invoice.flat_fee import FlatFees
 from domain.utils.status_enums import FlatFeeStatus
-from infrastructure.mappers.InvoiceMapper import InvoiceMapper
-from domain.aggregates.InvoiceAggregate import InvoiceAggregate
+from infrastructure.mappers.invoice_mapper import InvoiceMapper
+from domain.aggregates.invoice_aggregate import InvoiceAggregate
 
 logger = logging.getLogger(__name__)
 class InvoicePersister:

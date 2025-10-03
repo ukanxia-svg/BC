@@ -1,5 +1,5 @@
 from dataclasses import asdict
-from domain.entities.Other_Income.other_income_invoices import OtherIncomeInvoice
+from domain.entities.other_income.other_income_invoices import OtherIncomeInvoice
 from domain.entities.addendas.addendas import RegistersAddendasDetails, RegistersAddendasHeaders
 from domain.entities.credit.credit import CfdisRelationship
 from domain.entities.invoice.electronic_postmark import ElectronicPostmark
