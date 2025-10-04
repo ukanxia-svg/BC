@@ -69,11 +69,11 @@ def precise_round(value, *args, **kwargs):
     if not value and value != 0:
         return value
     decimal_value = Decimal(str(value))
-    third_decimal_digit = int((decimal_value * 1000) % 10)
-    if third_decimal_digit >= 5:
-        return Decimal(decimal_value.quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)) # 45.456 -> 45.46
+    fourth_decimal_digit = int((decimal_value * 10000) % 10)
+    if fourth_decimal_digit >= 5:
+        return Decimal(decimal_value.quantize(Decimal('0.001'), rounding=ROUND_HALF_UP)) # 45.4565 -> 45.457
     else:
-        return Decimal(decimal_value.quantize(Decimal('0.01'), rounding=ROUND_DOWN)) # 45.454 -> 45.454
+        return Decimal(decimal_value.quantize(Decimal('0.001'), rounding=ROUND_DOWN)) # 45.4564 -> 45.456
 
 def format_decimal(value):
     if value is None:
