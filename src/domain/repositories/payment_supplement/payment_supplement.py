@@ -79,17 +79,16 @@ def format_decimal(value):
     if value is None:
         return None
     try:
-        if not isinstance(value, (str)):
-            value = str(value)
-        if '.' in value:
-            integer_part, decimal_part = value.split('.')
-            if int(decimal_part) > 0:
-                return value
-            else:
+        str_value = str(value)
+        if '.' in str_value:
+            integer_part, decimal_part = str_value.split('.', 1)
+            if decimal_part.lstrip('0') == '':
                 return integer_part
-        return value
+            else:
+                return str_value
+        return str_value
     except Exception as e:
-        logger.error(f"Error formatting decimal: {str(e)}")
+        logger.error(f"Error format_decimal: {str(e)}")
         return value
 
 def sanitize_alphanumeric(value):
@@ -2765,7 +2764,7 @@ class PaymentComplementRepository:
                         payment_supplement_complement.updated_at = pendulum.now(TZ)
 
                         dict_payment_supplement_complement = payment_supplement_complement.model_dump(mode="json")
-                        dict_payment_supplement_complement["payment_exchange_rate"] = format_decimal(foundPaymentSupplement.payment_exchange_rate)
+                        dict_payment_supplement_complement["payment_exchange_rate"] = format_decimal(payment_supplement_complement.payment_exchange_rate)
                         dict_payment_supplement_complement["payment_supplement_complement_taxes"] = foundPaymentSupplementComplementTaxes.model_dump(mode="json")
                         dict_payment_supplement_complement["payment_supplement_data_banking"] = new_payment_supplement_complement_data_banking.model_dump(mode="json")
                         dict_payment_supplement_complement["payment_supplement_docto_rels"] = []
