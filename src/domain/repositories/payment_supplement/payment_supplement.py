@@ -66,7 +66,7 @@ import re
 from domain.repositories.integration.payment_receipt import PaymentReceiptRepository
 
 def precise_round(value, *args, **kwargs):
-    if not value and value != 0:
+    if not value:
         return value
     decimal_value = Decimal(str(value))
     fourth_decimal_digit = int((decimal_value * 10000) % 10)
