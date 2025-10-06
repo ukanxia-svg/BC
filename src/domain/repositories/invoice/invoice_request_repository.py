@@ -228,7 +228,7 @@ class InvoiceRequestRepository:
         iva_amount = (subtotal - total_discount) * iva_rate
         iva_amount = iva_amount.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
 
-        ieps_rate = Decimal(str(invoice.get("ieps_tax_number", "0")))
+        ieps_rate = Decimal(str(detail.get("ieps_tax_number", "0")))
         if ieps_rate > 1:
             ieps_rate = ieps_rate / Decimal("100")
         ieps_amount = (subtotal - total_discount) * ieps_rate
@@ -237,6 +237,10 @@ class InvoiceRequestRepository:
         total = (subtotal - total_discount) + iva_amount + ieps_amount
         total = total.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
 
+        # Debug logging can be added here if needed for troubleshooting
+        # logger.debug(f"Tax calculations - IVA rate: {iva_rate}, IEPS rate: {ieps_rate}")
+        # logger.debug(f"Financial totals - Subtotal: {subtotal}, Total: {total}")
+
         invoice_request = InvoiceRequest(
             invoice_request_id=invoice_request_id,
             invoice_id=invoice_id,
@@ -244,7 +248,7 @@ class InvoiceRequestRepository:
             subsidiary=request.get("subsidiary"),
             date_request=request.get("date_request"),
             process_type=process_type,
-            iva_tax_number=invoice.get("iva_tax_number", "0.16"),
+            iva_tax_number=iva_rate,
             cost_center = (invoice.get("cost_center") or "").strip(),
             currency=invoice.get("currency"),
             formapago=invoice.get("formapago"),
@@ -290,7 +294,7 @@ class InvoiceRequestRepository:
                 medida=detail.get("medida"),
                 concept=detail.get("concept"),
                 cost_center_id=detail.get("cost_center"),
-                ieps_tax_number=detail.get("ieps_tax_number","0"),
+                ieps_tax_number=ieps_rate,
                 cuenta_predial_numero=detail.get("cuenta_predial_numero",""),
                 ct_rfc=detail.get("ct_rfc",""),
                 ct_name=detail.get("ct_name", ""),
