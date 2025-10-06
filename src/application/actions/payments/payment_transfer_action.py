@@ -131,7 +131,7 @@ def associate_customer(data, context):
 
         if external_id or event == Events.TRANSFER_DESASSOCIATE_CUSTOMER.value:
             DOMAIN_EVENTS[context["event"]] = [
-                {"event": event, "data": deep_type_to_string( data_out )}
+                {"event": event, "data": deep_type_to_string(data_out)}
             ]
 
             return Ok("associate correctly")
