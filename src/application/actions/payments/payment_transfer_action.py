@@ -416,7 +416,8 @@ def _handle_successful_payment_events(context, result, isLocal):
     event = Events.TRANSFER_LOCAL_CREATED.value if isLocal else Events.TRANSFER_NATIONAL_CREATED.value
 
     DOMAIN_EVENTS[context["event"]] = [
-        {"event": event, "data": deep_type_to_string( result.value )}
+        {"event": event, "data": deep_type_to_string(result.value)}
+    ]
     ]
 
 def _log_payment_transfer_success(dataPayment):
