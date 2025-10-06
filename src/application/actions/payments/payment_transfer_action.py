@@ -278,7 +278,8 @@ def payment_transfer(data, context):
 
             if isinstance(result, Ok):
                 DOMAIN_EVENTS[context["event"]] = [
-                    {"event": Events.TRANSFER_UPDATED.value, "data": deep_type_to_string( result.value )}
+                    {"event": Events.TRANSFER_UPDATED.value, "data": deep_type_to_string(result.value)}
+                ]
                 ]
             else:
                 response = result.value
