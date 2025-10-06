@@ -581,7 +581,8 @@ def create_payment_local(data, context):
             event = Events.PAYMENT_ASSOCIATE.value if str(subsidiary_id) == Subsidiaries.NACIONAL.value else Events.PAYMENT_MANUAL_LOCAL.value
 
             DOMAIN_EVENTS[context["event"]] = [
-                {"event": event, "data": deep_type_to_string( data_out )}
+                {"event": event, "data": deep_type_to_string(data_out)}
+            ]
             ]
             return Ok("Payment created correctly - " + datetime.now().isoformat())
 
