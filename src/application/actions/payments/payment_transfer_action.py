@@ -260,7 +260,8 @@ def _log_successful_edit_result(results, result, context, event):
         )
 
         DOMAIN_EVENTS[context["event"]] = [
-            {"event": event, "data": deep_type_to_string( result )}
+            {"event": event, "data": deep_type_to_string(result)}
+        ]
         ]
 
 @register_action("billing-collect.bank-deposit.update.in")
