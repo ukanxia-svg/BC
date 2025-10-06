@@ -130,10 +130,9 @@ def associate_customer(data, context):
         json.dumps(result.value, indent=4, default=str))
 
         if external_id or event == Events.TRANSFER_DESASSOCIATE_CUSTOMER.value:
-            DOMAIN_EVENTS[context["event"]][0]["event"] = event
-            DOMAIN_EVENTS[context["event"]][0]["data"] = deep_type_to_string(
-                data_out
-            )
+            DOMAIN_EVENTS[context["event"]] = [
+                {"event": event, "data": deep_type_to_string(data_out)}
+            ]
 
             return Ok("associate correctly")
 
@@ -260,8 +259,9 @@ def _log_successful_edit_result(results, result, context, event):
             json.dumps(result, indent=4, default=str),
         )
 
-        DOMAIN_EVENTS[context["event"]][0]["event"] = event
-        DOMAIN_EVENTS[context["event"]][0]["data"] = deep_type_to_string(result)
+        DOMAIN_EVENTS[context["event"]] = [
+            {"event": event, "data": deep_type_to_string(result)}
+        ]
 
 @register_action("billing-collect.bank-deposit.update.in")
 def payment_transfer(data, context):
@@ -276,10 +276,9 @@ def payment_transfer(data, context):
             )
 
             if isinstance(result, Ok):
-                DOMAIN_EVENTS[context["event"]][0]["event"] = Events.TRANSFER_UPDATED.value
-                DOMAIN_EVENTS[context["event"]][0]["data"] = (
-                    deep_type_to_string(result.value)
-                )
+                DOMAIN_EVENTS[context["event"]] = [
+                    {"event": Events.TRANSFER_UPDATED.value, "data": deep_type_to_string(result.value)}
+                ]
             else:
                 response = result.value
 
@@ -414,10 +413,9 @@ def _handle_payment_error(payments):
 def _handle_successful_payment_events(context, result, isLocal):
     event = Events.TRANSFER_LOCAL_CREATED.value if isLocal else Events.TRANSFER_NATIONAL_CREATED.value
 
-    DOMAIN_EVENTS[context["event"]][0]["event"] = event
-    DOMAIN_EVENTS[context["event"]][0]["data"] = (
-        deep_type_to_string(result.value)
-    )
+    DOMAIN_EVENTS[context["event"]] = [
+        {"event": event, "data": deep_type_to_string(result.value)}
+    ]
 
 def _log_payment_transfer_success(dataPayment):
     logger.info(
@@ -578,10 +576,10 @@ def create_payment_local(data, context):
 
         if result.is_ok() and payment_id:
             event = Events.PAYMENT_ASSOCIATE.value if str(subsidiary_id) == Subsidiaries.NACIONAL.value else Events.PAYMENT_MANUAL_LOCAL.value
-            DOMAIN_EVENTS[context["event"]][0]["event"] = event
-            DOMAIN_EVENTS[context["event"]][0]["data"] = deep_type_to_string(
-                data_out
-            )
+
+            DOMAIN_EVENTS[context["event"]] = [
+                {"event": event, "data": deep_type_to_string(data_out)}
+            ]
             return Ok("Payment created correctly - " + datetime.now().isoformat())
 
         return Err("No data found for the provided bank_deposit_id")
