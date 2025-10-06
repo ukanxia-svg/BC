@@ -888,15 +888,7 @@ def search_credit_note(data, context):
                         filter = FilterCreditNotes(**data["filter_credit_notes"])
                     except ValidationError as e:
                         logger.error(f"Filter validation failed: {e}", exc_info=True)
-                        return Err("El campo 'subsidiary_id' es obligatorio y no fue proporcionado o es inválido")
-
-                    exists = session_manager.session.exec(
-                        select(SubsidiariesModel.subsidiary_id).where(
-                                SubsidiariesModel.subsidiary_id == filter.subsidiary_id
-                            )
-                        ).first()
-                    if not exists:
-                        return Err("El 'subsidiary_id' proporcionado no existe en el catálogo.")
+                        return Err(ErrorCode.SUBSIDIARY_NOT_FOUND.value)
 
                     return Ok(credit_note_repository.credit_note_search(filter, page, page_size))
 
@@ -906,7 +898,7 @@ def search_credit_note(data, context):
                     return Ok(credit_note_repository.credit_note_cfdi_search(
                         filter, is_filtered_search, page, page_size
                     ))
-                case _:
+                case _: 
                     return Err(ErrorCode.CASE_NOT_VALID.value)
     except Exception as e:
         logger.error(f"Error executing action: {e}", exc_info=True)
