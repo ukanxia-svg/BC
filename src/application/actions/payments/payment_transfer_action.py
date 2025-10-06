@@ -262,7 +262,6 @@ def _log_successful_edit_result(results, result, context, event):
         DOMAIN_EVENTS[context["event"]] = [
             {"event": event, "data": deep_type_to_string(result)}
         ]
-        ]
 
 @register_action("billing-collect.bank-deposit.update.in")
 def payment_transfer(data, context):
@@ -279,7 +278,6 @@ def payment_transfer(data, context):
             if isinstance(result, Ok):
                 DOMAIN_EVENTS[context["event"]] = [
                     {"event": Events.TRANSFER_UPDATED.value, "data": deep_type_to_string(result.value)}
-                ]
                 ]
             else:
                 response = result.value
@@ -417,7 +415,6 @@ def _handle_successful_payment_events(context, result, isLocal):
 
     DOMAIN_EVENTS[context["event"]] = [
         {"event": event, "data": deep_type_to_string(result.value)}
-    ]
     ]
 
 def _log_payment_transfer_success(dataPayment):
@@ -582,7 +579,6 @@ def create_payment_local(data, context):
 
             DOMAIN_EVENTS[context["event"]] = [
                 {"event": event, "data": deep_type_to_string(data_out)}
-            ]
             ]
             return Ok("Payment created correctly - " + datetime.now().isoformat())
 
