@@ -237,11 +237,9 @@ class InvoiceRequestRepository:
         total = (subtotal - total_discount) + iva_amount + ieps_amount
         total = total.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
 
-        print(f"iva_rate: {iva_rate}")
-        print(f"ieps_rate: {ieps_rate}")
-
-        print(f"subtotal: { subtotal}")
-        print(f"total: {total}")
+        # Debug logging can be added here if needed for troubleshooting
+        # logger.debug(f"Tax calculations - IVA rate: {iva_rate}, IEPS rate: {ieps_rate}")
+        # logger.debug(f"Financial totals - Subtotal: {subtotal}, Total: {total}")
 
         invoice_request = InvoiceRequest(
             invoice_request_id=invoice_request_id,
