@@ -994,9 +994,9 @@ class PaymentTransferRepository:
                     ),
                     "cat_tax_id": payment.get("cat_tax_id"),
                     "cat_concept_payment_id": payment.get(
-                        "cat_concept_payment_id"
+                        "cat_concept_payment_id", None
                     ),
-                    "company_id": payment.get("company_id"),
+                    "company_id": payment.get("company_id", None),
                     "customer_id": payment.get("customer_id", None),
                     "concept": payment.get("concept", None),
                     "customers_reference_key": payment.get(
