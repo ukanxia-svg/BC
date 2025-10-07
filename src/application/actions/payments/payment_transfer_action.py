@@ -477,10 +477,14 @@ def build_payment_data(context, bank_deposit):
                 data_bank_deposit = BankDeposit(**filtered_data)
 
                 data_bank_deposit.bank_deposit_date = data.get("payment_date")
-                data_bank_deposit.bank_deposit_date = datetime.strptime(
-                    (payment_date), "%Y-%m-%dT%H:%M:%S.%f%z"
-                )
-                data["payment_date"] = data_bank_deposit.bank_deposit_date
+                try:
+                    data_bank_deposit.bank_deposit_date = datetime.strptime(
+                        (payment_date), "%Y-%m-%dT%H:%M:%S.%f%z"
+                    )
+                    data["payment_date"] = data_bank_deposit.bank_deposit_date
+                except (ValueError, TypeError) as e:
+                    logger.error(f"Invalid payment_date format: {payment_date}, error: {e}")
+                    raise ValueError(f"Invalid payment_date format: {payment_date}")
                 data_bank_deposit.object_status_id = (
                     Pagos.ASOCIADO_COPAN.value
                     if data.get("customer_id") is not None
