@@ -1455,7 +1455,6 @@ def _get_invoice_cancellation_status(cancellation_type):
 
 def deactivate_linked_other_income_sale_on_credit_note_cancellation(
     credit_note_uuid: str,
-    subsidiary_id: str,
     repositories: dict,
     user_email: str
 ):
@@ -1493,7 +1492,6 @@ def deactivate_linked_other_income_sale_on_credit_note_cancellation(
             if hasattr(order_row, "updated_at"): order_row.updated_at = timestamp_now
             db_session.add(order_row)
 
-    db_session.commit()
 
 
 def _process_credit_note_cancellation(data, context, repositories):
@@ -1503,20 +1501,20 @@ def _process_credit_note_cancellation(data, context, repositories):
     repositories['credit_note_fixed_data'].update_date_sent_cancel(data)
 
     try:
-        credit_note_id = data.get("general_cancellation", {}).get("document_uuid")
+        credit_note_id = data.get("general_cancellation_data", {}).get("document_uuid")
         if credit_note_id:
             credit_note_fixed_data = repositories['credit_note_fixed_data_repository'].get_by_document_id(credit_note_id)
             credit_note_subsidiary_id = getattr(credit_note_fixed_data, "subsidiary_id", None)
             if credit_note_subsidiary_id and credit_note_subsidiary_id != Subsidiaries.NACIONAL.value:
                 deactivate_linked_other_income_sale_on_credit_note_cancellation(
                     credit_note_id=credit_note_id,
-                    credit_note_subsidiary_id=credit_note_subsidiary_id,
                     repositories=repositories,
                     user_email=context.get("email", "system")
                 )
     except Exception as e:
-        logger.error(f"Rule8 simple falló: {e}", exc_info=True, stack_info=True)
-
+        repositories['session_manager'].session.rollback()
+        logger.error(f"Error de cancelación: {e}", exc_info=True, stack_info=True)
+        return Err(f"{ErrorMessage.CREDIT_NOTE_CANCELATION_ERROR.value}: {e}")
     return result
 
 

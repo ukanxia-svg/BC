@@ -1,7 +1,7 @@
 import logging
 from result import Ok, Err
 from uuid_extensions import uuid7
-from domain.entities.other_income.other_incomes_details import OtherIncomeDetail 
+from domain.entities.other_income.other_incomes_details import OtherIncomeDetail
 from domain.entities.other_income.other_income_invoices import OtherIncomeInvoice
 from domain.repositories.Contract.contract import ContractRepository
 from sqlmodel import select
@@ -198,10 +198,7 @@ def _process_credit_note_details(data, credit_note, repository, email, session_m
     )
     data["tracking"] = tracking
     
-    if (
-        credit_note.subject_id == AFECTACION_INGRESOS_SUBJECT_ID
-        and credit_note.subsidiary_id != Subsidiaries.NACIONAL.value
-    ):
+    if _should_create_order_for_credit_note(credit_note):
         create_order(
             credit_note,
             data.get("credit_note_details"),
@@ -221,6 +218,14 @@ def _process_credit_note_details(data, credit_note, repository, email, session_m
         raise Exception(f"{ErrorCode.UNEXPECTED_ERROR.value}: {str(tracking)}")
 
     return data
+
+def _should_create_order_for_credit_note(credit_note):
+    """Revisa si se debe crear una orden para la nota de crédito."""
+    return (
+        credit_note.subject_id == AFECTACION_INGRESOS_SUBJECT_ID
+        and credit_note.subsidiary_id != Subsidiaries.NACIONAL.value
+    )
+
 
 
 def _validate_detail_fields(detail):
