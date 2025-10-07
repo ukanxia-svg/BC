@@ -39,7 +39,7 @@ def get_subsidiary_parameters(data, context):
             result = {
                 "subsidiary_parameter_id": str(parameters.subsidiary_parameter_id),
                 "subsidiary_id": str(parameters.subsidiary_id),
-                "is_modify_IVA": parameters.is_modify_iva
+                "is_modify_iva": parameters.is_modify_iva
             }
             
             logger.info(f"Parámetros obtenidos para sucursal {subsidiary_id}")
@@ -47,36 +47,5 @@ def get_subsidiary_parameters(data, context):
             
     except Exception as e:
         logger.error(f"Error al obtener parámetros de sucursal: {str(e)}")
-        return Err(f"{ErrorCode.INTERNAL_ERROR.value}: {str(e)}")
-
-
-@register_action("billing-collect.subsidiary-parameters.list.in")
-def list_subsidiary_parameters(data, context):
-    """
-    Lista todos los parámetros de configuración de sucursales.
-    
-    Returns:
-        Ok con la lista de parámetros o Err si hay error
-    """
-    try:
-        with SessionManager() as session_manager:
-            repository = SubsidiaryParametersRepository(session_manager.session)
-            all_parameters = repository.get_all()
-            
-            # Convertir a lista de diccionarios
-            results = [
-                {
-                    "subsidiary_parameter_id": str(param.subsidiary_parameter_id),
-                    "subsidiary_id": str(param.subsidiary_id),
-                    "is_modify_IVA": param.is_modify_iva
-                }
-                for param in all_parameters
-            ]
-            
-            logger.info(f"Se obtuvieron {len(results)} parámetros de sucursales")
-            return Ok(results)
-            
-    except Exception as e:
-        logger.error(f"Error al listar parámetros de sucursales: {str(e)}")
         return Err(f"{ErrorCode.INTERNAL_ERROR.value}: {str(e)}")
 
