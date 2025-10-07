@@ -5,6 +5,7 @@ import pendulum
 from datetime import datetime, timedelta
 from decimal import Decimal
 from uuid_extensions import uuid7
+from sqlmodel import select
 from application.useCases.create_invoice_use_case import CreateInvoiceUseCase
 from application.useCases.features.feature_use_case import FeatureUseCase
 from application.useCases.invoices.invoice_locales_use_case import InvoiceLocalesUseCase
@@ -14,6 +15,9 @@ from domain.entities.addendas.addendas import (
 )
 from domain.entities.catalogs.cat_taxes import CatTaxes
 from domain.entities.catalogs.object_status import ObjectStatus
+from domain.entities.orders.order import Order
+from domain.entities.orders.order_detail import OrderDetail
+from domain.entities.other_income.other_incomes_details import OtherIncomeDetail
 from domain.entities.credit.credit import CfdisRelationship
 from domain.entities.invoice.flat_fee import FlatFees
 from domain.entities.invoice.not_air_sales import NotAirSaleInvoices
@@ -1449,12 +1453,70 @@ def _get_invoice_cancellation_status(cancellation_type):
     else:
         return Facturas.CANCELADA_POR_SUSTITUCION.value
 
+def deactivate_linked_other_income_sale_on_credit_note_cancellation(
+    credit_note_uuid: str,
+    subsidiary_id: str,
+    repositories: dict,
+    user_email: str
+):
+
+    session_manager = repositories['session_manager']
+    db_session = session_manager.session
+    inactive_status_id = Generico.INACTIVO.value
+    timestamp_now = pendulum.now(tz=TZ)
+
+    linked_other_income_details = db_session.exec(
+        select(OtherIncomeDetail).where(OtherIncomeDetail.credit_note_id == credit_note_uuid)
+    ).all()
+
+    linked_order_details = db_session.exec(
+        select(OrderDetail).where(OrderDetail.credit_note_id == credit_note_uuid)
+    ).all()
+
+    if not linked_other_income_details and not linked_order_details:
+        return  
+    
+    parent_order_ids = set()
+    for order_detail_row in linked_order_details:
+        order_detail_row.object_status_id = inactive_status_id
+        if hasattr(order_detail_row, "updated_by"): order_detail_row.updated_by = user_email
+        if hasattr(order_detail_row, "updated_at"): order_detail_row.updated_at = timestamp_now
+        db_session.add(order_detail_row)
+        if hasattr(order_detail_row, "order_id") and order_detail_row.order_id:
+            parent_order_ids.add(order_detail_row.order_id)
+
+    if parent_order_ids:
+        orders = db_session.exec(select(Order).where(Order.order_id.in_(list(parent_order_ids)))).all()
+        for order_row in orders:
+            order_row.object_status_id = inactive_status_id
+            if hasattr(order_row, "updated_by"): order_row.updated_by = user_email
+            if hasattr(order_row, "updated_at"): order_row.updated_at = timestamp_now
+            db_session.add(order_row)
+
+    db_session.commit()
+
 
 def _process_credit_note_cancellation(data, context, repositories):
     """Procesa la cancelación de una nota de crédito."""
     cfdi_repo = repositories['cfdi']
     result = cfdi_repo.cancel_document(data, context, CreditNote, NotasDeCredito.ENV_CANCELACION.value)
     repositories['credit_note_fixed_data'].update_date_sent_cancel(data)
+
+    try:
+        credit_note_id = data.get("general_cancellation", {}).get("document_uuid")
+        if credit_note_id:
+            credit_note_fixed_data = repositories['credit_note_fixed_data_repository'].get_by_document_id(credit_note_id)
+            credit_note_subsidiary_id = getattr(credit_note_fixed_data, "subsidiary_id", None)
+            if credit_note_subsidiary_id and credit_note_subsidiary_id != Subsidiaries.NACIONAL.value:
+                deactivate_linked_other_income_sale_on_credit_note_cancellation(
+                    credit_note_id=credit_note_id,
+                    credit_note_subsidiary_id=credit_note_subsidiary_id,
+                    repositories=repositories,
+                    user_email=context.get("email", "system")
+                )
+    except Exception as e:
+        logger.error(f"Rule8 simple falló: {e}", exc_info=True, stack_info=True)
+
     return result
 
 
