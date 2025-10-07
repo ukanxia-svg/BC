@@ -307,8 +307,8 @@ class PaymentRepository:
             select(
                 Payment.payment_id,
                 Payment.customer_id,
-                func.coalesce(Customers.name).label("customer_name"),
-                func.coalesce(Customers.short_name).label("short_name"),
+                func.coalesce(Customers.name, "").label("customer_name"),
+                func.coalesce(Customers.short_name, "").label("short_name"),
                 Payment.subsidiary_id,
                 Subsidiaries.name.label("subsidiary_name"),
                 Payment.company_id,
@@ -338,16 +338,16 @@ class PaymentRepository:
                 Payment.cat_concept_payment_id,
                 ConceptPayment.description.label("concept_payment_description"),
             )
-            .join(Company, Payment.company_id == Company.company_id)
-            .join(Customers, Payment.customer_id == Customers.customer_id)
+            .join(Company, Payment.company_id == Company.company_id, isouter=True)
+            .join(Customers, Payment.customer_id == Customers.customer_id, isouter=True)
             .join(CatFormaPagoSat, Payment.cat_formapago_sat_id == CatFormaPagoSat.cat_formapago_sat_id, isouter=True)
             .join(ConceptPayment, Payment.cat_concept_payment_id == ConceptPayment.cat_concept_payment_id, isouter=True)
             .join(CatMonedaSat, Payment.cat_moneda_sat_id == CatMonedaSat.cat_moneda_sat_id, isouter=True)
             .join(CatBankingInstitution, Payment.cat_banking_institution_id == CatBankingInstitution.cat_banking_institution_id, isouter=True)
             .join(CatTaxes, CatTaxes.cat_tax_id == Payment.cat_tax_id, isouter=True)
-            .join(Subsidiaries, Payment.subsidiary_id == Subsidiaries.subsidiary_id)
-            .join(ObjectStatus, Payment.object_status_id == ObjectStatus.object_status_id)
-            .join(CatStatus, ObjectStatus.cat_status_id == CatStatus.cat_status_id)
+            .join(Subsidiaries, Payment.subsidiary_id == Subsidiaries.subsidiary_id, isouter=True)
+            .join(ObjectStatus, Payment.object_status_id == ObjectStatus.object_status_id, isouter=True)
+            .join(CatStatus, ObjectStatus.cat_status_id == CatStatus.cat_status_id, isouter=True)
             .where(*base_conditions)
             .order_by(Payment.payment_id)
             .limit(filters.max_rows)
