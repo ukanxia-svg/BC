@@ -480,6 +480,7 @@ def build_payment_data(context, bank_deposit):
                 data_bank_deposit.bank_deposit_date = datetime.strptime(
                     (payment_date), "%Y-%m-%dT%H:%M:%S.%f%z"
                 )
+                data["payment_date"] = data_bank_deposit.bank_deposit_date
                 data_bank_deposit.object_status_id = (
                     Pagos.ASOCIADO_COPAN.value
                     if data.get("customer_id") is not None
