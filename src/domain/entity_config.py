@@ -77,11 +77,13 @@ from domain.repositories.invoice.invoice_repository import FilteredInvoiceReposi
 from domain.repositories.Contract.filtered_contract_repository import FilteredContractRepository
 from infrastructure.repositories.Cat_Invoices_outer_id.cat_invoice_outer_id import CatInvoicesOuterIdRepository
 from infrastructure.repositories.Contracts.contract_repository import ContractRepository
+from infrastructure.repositories.Customers.customer_repository import CustomerRepository
 from infrastructure.repositories.Invoices.flat_fee_repository import FlatFeeRepository
 from infrastructure.repositories.Invoices.invoice_repository import InvoiceRepository
 from infrastructure.repositories.Electronic_Postmark.electronic_postmark import ElectronicPostmarkRepository
 from infrastructure.repositories.other_income.other_income_repository import OtherIncomeRepository
 from infrastructure.repositories.Subsidiaries.subsidiary_repository import SubsidiaryRepository
+from infrastructure.repositories.Subsidiaries.subsidiary_parameters_repository import SubsidiaryParametersRepository
 
 
 MODEL_MAP = {
@@ -151,7 +153,9 @@ REPOSITORY_MAP = {
     "CatMotivocancelacionSat": CatMotivoCancelacionRepository,
     "CatInvoicingTypes": CatInvoiceTypeRepository,
     "FlatFee": FlatFeeRepository,
-    "OtherIncome": OtherIncomeRepository
+    "OtherIncome": OtherIncomeRepository,
+    "Customer": CustomerRepository,
+    "SubsidiaryParameters": SubsidiaryParametersRepository
 }
 
 GLOBAL_INTEGRATION_EVENTS = [
