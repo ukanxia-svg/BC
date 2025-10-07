@@ -2802,6 +2802,7 @@ class PaymentComplementRepository:
                 json_data_unit["payment_supplement_complements"] = new_payment_supplement_complements
                 json_data_unit["payment_supplement_total_taxes"] = format_total_taxes(new_payment_supplement_total_taxes)
                 json_data_unit["related_cfdi"] = cfdi_relationship
+                json_data_unit["payment_supplement_total_taxes"] = format_total_taxes(new_payment_supplement_total_taxes)
                 json_data["data"].append(json_data_unit)
             formatted_json_data = deep_type_to_string(json_data)
             json_data_final = self.stringify_dict_items(formatted_json_data)
