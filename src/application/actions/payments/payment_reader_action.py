@@ -18,24 +18,37 @@ from infrastructure.session_transaction import session_transaction
 logger = logging.getLogger(__name__)
 
 @register_action("billing-collect.payment.list.in")
-@session_transaction
-def get_payment_list(filters, context):
+def get_payment_list(data, context):
     try:
-        session = context.get("session")
+        logger.info("Inicio de ejecución de get_payment_list")
 
-        filters["company_ids"] = [c_id for c_id in filters.get("company_ids", [])]
-        filters["customers_ids"] = [c_id for c_id in filters.get("customers_ids", [])]
-        filters["customer_integration_ids"] = [
-            c_id for c_id in filters.get("customer_integration_ids", [])
-        ]
+        session = SessionManager().session
+        with session.begin():
+            filters = FilterBilling(**data)
+            logger.debug(f"Filtros construidos: {filters}")
 
-        filters_billing = FilterBilling(**filters)
+            payments = PaymentRepository(session)
+            results = payments.get_payment_list(filters)
 
-        payments = PaymentRepository(session).get_payment_list(filters_billing)
-
-        if not payments:
-            return Ok([])
-        return Ok(payments)
+            if not results:
+                logger.warning("No se encontraron pagos.")
+                return Ok(
+                    {
+                        "total_results": 0,
+                        "page": filters.page,
+                        "max_rows": filters.max_rows,
+                        "data": [],
+                    }
+                )
+            return Ok(
+                {
+                    "total_results": results["total_records"],
+                    "page": filters.page,
+                    "max_rows": filters.max_rows,
+                    "data": results["records"],
+                }
+            )
+        
     except Exception as e:
         return Err(f"Unexpected error: {str(e)}")
 

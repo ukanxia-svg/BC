@@ -269,156 +269,97 @@ class PaymentRepository:
 
         self.session.commit()
 
-    def get_payment_list(self, filter_billing, cursor_id=None, limit=100):
-        payment_table = Payment
-
-        customers_table = self.create_table("customers")
-        cat_banking_institution_table = self.create_table("cat_banking_institutions")
-        subsidiaries_table = self.create_table("subsidiaries")
-        companies_table = self.create_table("companies")
-
-        strategies = [
-            CombinedStatusJoinStrategy(),
-            CatTaxesStrategy(),
-            CatMonedaSATStrategy(),
-            CatFormaPagoSATStrategy(),
-        ]
-
-        query_builder = configure_query(None, strategies, payment_table)
-
-        query_builder.add_join(
-            customers_table,
-            payment_table.customer_id == customers_table.c.customer_id,
-            is_outer=True,
-        )
-
-        query_builder.add_join(
-            cat_banking_institution_table,
-            payment_table.cat_banking_institution_id
-            == cat_banking_institution_table.c.cat_banking_institution_id,
-            is_outer=True,
-        )
-        query_builder.add_join(
-            subsidiaries_table,
-            payment_table.subsidiary_id == subsidiaries_table.c.subsidiary_id,
-            is_outer=True,
-        )
-        query_builder.add_join(
-            companies_table,
-            payment_table.company_id == companies_table.c.company_id,
-            is_outer=True,
-        )
-
-        query_builder.add_join(
-            ConceptPayment,
-            payment_table.cat_concept_payment_id
-            == ConceptPayment.cat_concept_payment_id,
-            is_outer=True,
-        )
-
-        # query_builder.add_join(
-        #     CustomersIntegration,
-        #     payment_table.customer_integration_id
-        #     == CustomersIntegration.customer_integration_id,
-        #     is_outer=True,
-        # )
-
-        if filter_billing.date_init or filter_billing.date_end:
-            query_builder.add_date_range_condition(
-                payment_table.payment_date,
-                filter_billing.date_init,
-                filter_billing.date_end,
-            )
-
-        if filter_billing.reference_bankfeed != None:
-            query_builder.add_condition(
-                payment_table.reference_bankfeed.like(
-                    f"%{filter_billing.reference_bankfeed}%"
-                )
-            )
-
-        query_builder.add_select_columns(
-            Payment.payment_id,
-            Payment.customer_id,
-            func.coalesce(
-                # CustomersIntegration.name, 
-                customers_table.c.name).label(
-                "customer_name"
-            ),
-            func.coalesce(
-                # CustomersIntegration.short_name, 
-                customers_table.c.short_name
-            ).label("short_name"),
-            Payment.subsidiary_id,
-            subsidiaries_table.c.name.label("subsidiary_name"),
-            Payment.company_id,
-            companies_table.c.name.label("company_name"),
-            Payment.payment_date,
-            Payment.total_amount,
-            Payment.subtotal_amount,
-            Payment.cat_tax_id,
-            CatTaxes.name.label("cat_tax_name"),
-            Payment.tax_amount,
-            Payment.financial_expense,
-            Payment.serial_number,
-            Payment.description,
-            Payment.bank_account,
-            Payment.bank_link,
-            Payment.bank_deposit_id,
-            Payment.cat_formapago_sat_id,
-            CatFormaPagoSat.long_name.label("cat_formapago_sat_name"),
-            Payment.cat_banking_institution_id,
-            cat_banking_institution_table.c.name.label("cat_banking_institution_name"),
-            Payment.cat_moneda_sat_id,
-            CatMonedaSat.c_moneda.label("cat_moneda_sat_name"),
-            Payment.customers_reference_key,
-            Payment.reference_bankfeed,
-            Payment.object_status_id,
-            CatStatus.name.label("object_status_name"),
-            Payment.cat_concept_payment_id,
-            ConceptPayment.description.label("concept_payment_description"),
-        )
-
-        if filter_billing.customer_integration_ids != []:
-            query_builder.add_condition(
-                Payment.customer_integration_id.in_(
-                    filter_billing.customer_integration_ids
-                )
-            )
-        elif filter_billing.customers_ids != []:
-            query_builder.add_condition(
-                and_(
-                    Payment.customer_id.in_(filter_billing.customers_ids),
-                    Payment.customer_integration_id.is_(None),
-                )
-            )
-
-        if filter_billing.company_ids != []:
-            query_builder.add_condition(
-                Payment.company_id.in_(filter_billing.company_ids)
-            )
-
+    def get_payment_list(self, filters):
+        
+        customers_ids = filters.customers_ids or []
+        company_ids = filters.company_ids or []
+        date_init = filters.date_init
+        date_end = filters.date_end
+        subsidiary_id = filters.subsidiary_id
+        reference_bankfeed = filters.reference_bankfeed
+        
         ObjectsValidate = [
             Pagos.CREADO_COPAN.value,
             Pagos.SIN_APLICAR_COPAN.value,
             Pagos.TOTALMENTE_APLICADO_COPAN.value,
             Pagos.PARCIALMENTE_APLICADO_COPAN.value,
         ]
+        
+        base_conditions = [Payment.subsidiary_id == subsidiary_id, Payment.object_status_id.in_(ObjectsValidate)]
 
-        if filter_billing.status:
-            ObjectsValidate = [
-                Pagos.TOTALMENTE_APLICADO_COPAN.value,
-                Pagos.PARCIALMENTE_APLICADO_COPAN.value,
-            ]
+        if company_ids:
+            base_conditions.append(Payment.company_id.in_(company_ids))
+        if customers_ids:
+            base_conditions.append(Payment.customer_id.in_(customers_ids))
+        if date_init:
+            base_conditions.append(Payment.payment_date >= date_init)
+        if date_end:
+            base_conditions.append(Payment.payment_date <= date_end)
+        if reference_bankfeed:
+            base_conditions.append(
+                Payment.reference_bankfeed.ilike(f"%{reference_bankfeed}%"))
 
-        query_builder = query_builder.add_condition(
-            Payment.object_status_id.in_(ObjectsValidate)
+        count_query = select(func.count()).select_from(
+            Payment).where(*base_conditions)
+        total_records = self.session.execute(count_query).scalar()
+
+        payments_query = (
+            select(
+                Payment.payment_id,
+                Payment.customer_id,
+                func.coalesce(Customers.name).label("customer_name"),
+                func.coalesce(Customers.short_name).label("short_name"),
+                Payment.subsidiary_id,
+                Subsidiaries.name.label("subsidiary_name"),
+                Payment.company_id,
+                Company.name.label("company_name"),
+                Payment.payment_date,
+                Payment.total_amount,
+                Payment.subtotal_amount,
+                Payment.cat_tax_id,
+                CatTaxes.name.label("cat_tax_name"),
+                Payment.tax_amount,
+                Payment.financial_expense,
+                Payment.serial_number,
+                Payment.description,
+                Payment.bank_account,
+                Payment.bank_link,
+                Payment.bank_deposit_id,
+                Payment.cat_formapago_sat_id,
+                CatFormaPagoSat.long_name.label("cat_formapago_sat_name"),
+                Payment.cat_banking_institution_id,
+                CatBankingInstitution.name.label("cat_banking_institution_name"),
+                Payment.cat_moneda_sat_id,
+                CatMonedaSat.c_moneda.label("cat_moneda_sat_name"),
+                Payment.customers_reference_key,
+                Payment.reference_bankfeed,
+                Payment.object_status_id,
+                CatStatus.name.label("object_status_name"),
+                Payment.cat_concept_payment_id,
+                ConceptPayment.description.label("concept_payment_description"),
+            )
+            .join(Company, Payment.company_id == Company.company_id)
+            .join(Customers, Payment.customer_id == Customers.customer_id)
+            .join(CatFormaPagoSat, Payment.cat_formapago_sat_id == CatFormaPagoSat.cat_formapago_sat_id, isouter=True)
+            .join(ConceptPayment, Payment.cat_concept_payment_id == ConceptPayment.cat_concept_payment_id, isouter=True)
+            .join(CatMonedaSat, Payment.cat_moneda_sat_id == CatMonedaSat.cat_moneda_sat_id, isouter=True)
+            .join(CatBankingInstitution, Payment.cat_banking_institution_id == CatBankingInstitution.cat_banking_institution_id, isouter=True)
+            .join(CatTaxes, CatTaxes.cat_tax_id == Payment.cat_tax_id, isouter=True)
+            .join(Subsidiaries, Payment.subsidiary_id == Subsidiaries.subsidiary_id)
+            .join(ObjectStatus, Payment.object_status_id == ObjectStatus.object_status_id)
+            .join(CatStatus, ObjectStatus.cat_status_id == CatStatus.cat_status_id)
+            .where(*base_conditions)
+            .order_by(Payment.payment_id)
+            .limit(filters.max_rows)
+            .offset(filters.page * filters.max_rows)
         )
 
-        pagination_info = paginate(
-            query_builder, self.session, payment_table, cursor_id, limit
-        )
-        return pagination_info
+        rows = self.session.execute(payments_query).mappings().all()
+
+        return {
+            "records": rows,
+            "total_records": total_records,
+        }
 
     def get_payment_id(self, id: str):
         query = select(Payment).where(Payment.payment_id == id)
