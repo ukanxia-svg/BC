@@ -8,9 +8,10 @@ from domain.entities.catalogs.cat_taxes import CatTaxes
 from domain.repositories.customer.customers import CustomerRepository
 from domain.entities.payments.bank_deposit import BankDeposit
 from domain.entities.payments.payments import Payment
-from domain.repositories.payments.payments import BankDepositRepository, IdentifiedPaymentsRepository
+from domain.repositories.payments.payments import BankDepositRepository, IdentifiedPaymentsRepository, PaymentRepository
 from domain.repositories.payments.payment_bank_deposit import PaymentBankDepositRepository
 from domain.repositories.catalogs.cat_tax_repository import CatTaxesRepository
+from domain.utils.status_enums import PagosCopan
 from infrastructure.session_manager import SessionManager
 from services.bank_deposit import filter_bank_deposit_fields
 
@@ -45,7 +46,9 @@ def create_bank_deposit_payment(data, context):
 
             identified_payment_repo = IdentifiedPaymentsRepository(session_manager.session)
             customer_repo = CustomerRepository(session_manager)
-            cat_tax_repository = CatTaxesRepository(CatTaxes, session_manager.session)
+            cat_tax_repository = CatTaxesRepository(CatTaxes, session_manager)
+            payment_repo = PaymentRepository(session_manager.session)
+            bank_deposit_repo = BankDepositRepository(session_manager.session)
 
             existing_payments = identified_payment_repo.exist_payment_in_identified_payments(
                 session_manager.session, payment
@@ -70,6 +73,12 @@ def create_bank_deposit_payment(data, context):
                     )
 
             if customer_id:
+                bank_deposit.customer_id = customer_id
+                bank_deposit.updated_by = context.get("email")
+                bank_deposit.updated_at = datetime.datetime.now()
+                bank_deposit.cat_formapago_sat_id = cat_formapago_sat_id
+                bank_deposit.object_status_id = PagosCopan.ASOCIADO.value
+
                 payment.customer_id = customer_id
                 payment.cat_tax_id = cat_tax_id
 
@@ -90,6 +99,34 @@ def create_bank_deposit_payment(data, context):
                     payment.cat_concept_payment_id = cat_concept_payment_id
                 payment.updated_at = datetime.datetime.now()
                 payment.updated_by = context.get("email")
+                payment.object_status_id = PagosCopan.SIN_APLICAR.value
+
+                sess = session_manager.session
+
+                db_deposit = sess.get(BankDeposit, bank_deposit.bank_deposit_id)
+                if db_deposit is None:
+                    bank_deposit_repo.deposit_add(bank_deposit)
+                else:
+                    db_deposit.customer_id = bank_deposit.customer_id
+                    db_deposit.updated_by = bank_deposit.updated_by
+                    db_deposit.updated_at = bank_deposit.updated_at
+                    db_deposit.cat_formapago_sat_id = bank_deposit.cat_formapago_sat_id
+                    db_deposit.object_status_id = bank_deposit.object_status_id
+
+                db_payment = sess.get(Payment, payment.payment_id)
+                if db_payment is None:
+                    payment_repo.payment_add(payment)
+                else:
+                    db_payment.customer_id = payment.customer_id
+                    db_payment.cat_tax_id = payment.cat_tax_id
+                    db_payment.subtotal_amount = payment.subtotal_amount
+                    db_payment.tax_amount = payment.tax_amount
+                    db_payment.balance = payment.balance
+                    db_payment.cat_formapago_sat_id = payment.cat_formapago_sat_id if cat_formapago_sat_id else None
+                    db_payment.cat_concept_payment_id = payment.cat_concept_payment_id if cat_concept_payment_id else None
+                    db_payment.updated_at = payment.updated_at
+                    db_payment.updated_by = payment.updated_by
+                    db_payment.object_status_id = payment.object_status_id
 
             if not payment.balance or Decimal(str(payment.balance).strip() or "0") == 0:
                 payment.balance = round(Decimal(payment.total_amount), 2)
