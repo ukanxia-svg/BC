@@ -322,3 +322,6 @@ class Events(Enum):
     TRANSFER_DESASSOCIATE_CUSTOMER = "billing-collect.desassociate-customer-transfer.updated"
     PAYMENT_MANUAL_LOCAL = "billing-collect.payment-manual-local.created"
     PAYMENT_ASSOCIATE = "billing-collect.partial-payment.created.out"
+    
+DEFAULT_CREDIT_DAYS = 60
+DEFAULT_BLOCK_DAYS = 61

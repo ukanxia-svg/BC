@@ -291,10 +291,19 @@ class PaymentRepository:
             base_conditions.append(Payment.company_id.in_(company_ids))
         if customers_ids:
             base_conditions.append(Payment.customer_id.in_(customers_ids))
-        if date_init:
-            base_conditions.append(Payment.payment_date >= date_init)
-        if date_end:
-            base_conditions.append(Payment.payment_date <= date_end)
+        if date_init and date_end:
+            init, end = formattedStartEndDate(date_init, date_end)
+            condition = Payment.payment_date.between(init, end)
+            base_conditions.append(condition)
+        elif date_init:
+            init, _ = formattedStartEndDate(date_init, None)
+            condition = Payment.payment_date >= init
+            base_conditions.append(condition)
+        elif date_end:
+            _, end = formattedStartEndDate(None, date_end)
+            condition = Payment.payment_date <= end
+            base_conditions.append(condition)
+
         if reference_bankfeed:
             base_conditions.append(
                 Payment.reference_bankfeed.ilike(f"%{reference_bankfeed}%"))
@@ -345,9 +354,9 @@ class PaymentRepository:
             .join(CatMonedaSat, Payment.cat_moneda_sat_id == CatMonedaSat.cat_moneda_sat_id, isouter=True)
             .join(CatBankingInstitution, Payment.cat_banking_institution_id == CatBankingInstitution.cat_banking_institution_id, isouter=True)
             .join(CatTaxes, CatTaxes.cat_tax_id == Payment.cat_tax_id, isouter=True)
-            .join(Subsidiaries, Payment.subsidiary_id == Subsidiaries.subsidiary_id, isouter=True)
-            .join(ObjectStatus, Payment.object_status_id == ObjectStatus.object_status_id, isouter=True)
-            .join(CatStatus, ObjectStatus.cat_status_id == CatStatus.cat_status_id, isouter=True)
+            .join(Subsidiaries, Payment.subsidiary_id == Subsidiaries.subsidiary_id)
+            .join(ObjectStatus, Payment.object_status_id == ObjectStatus.object_status_id)
+            .join(CatStatus, ObjectStatus.cat_status_id == CatStatus.cat_status_id)
             .where(*base_conditions)
             .order_by(Payment.payment_id)
             .limit(filters.max_rows)

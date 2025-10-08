@@ -1,11 +1,13 @@
 from decimal import Decimal
 import logging
 import pendulum
+
+from uuid import UUID
 from result import Err, Ok
 from datetime import datetime
 from sqlalchemy import update
 from sqlmodel import and_, select, func, String, literal, extract, case, MetaData
-from sqlalchemy.orm import aliased, selectinload
+from sqlalchemy.orm import aliased, selectinload, load_only
 from domain.entities.customers.customer_address import CustomerAddress
 from domain.entities.customers.shared_customers import SharedCustomers
 from domain.entities.catalogs.business_areas import BusinessAreas
@@ -1314,8 +1316,20 @@ class  InvoiceRepository(BaseRepository):
 
         return results
     
+    def get_invoices_for_sync_by_invoice_ids(self, invoice_ids: list) -> list:
+        """Get invoices by invoice IDs for sync purposes."""
+        invoices = self._fetch_invoices_by_invoice_ids(invoice_ids)
+        
+        results = []
+        for invoice in invoices:
+            data = self._build_invoice_sync_data(invoice)
+            results.append(data)
+
+        return results
+    
     def _fetch_invoices_by_customer_ids(self, customer_ids: list, date_from):
         """Fetch invoices for given customers from a specific date."""
+        
         return self.session_manager.session.exec(
             select(Invoices)
             .where(
@@ -1326,6 +1340,45 @@ class  InvoiceRepository(BaseRepository):
                     Facturas.PENDIENTE_DE_PAGO.value
                 ])
             )
+            .options(
+                selectinload(Invoices.link_invoices_detail),
+                selectinload(Invoices.link_invoices_fix_data)
+                    .selectinload(InvoiceFixData.customer_names),
+                selectinload(Invoices.link_invoices_fix_data)
+                    .selectinload(InvoiceFixData.customer_address)
+                    .load_only(
+                        CustomerAddress.customer_address_id,
+                        CustomerAddress.cat_customer_address_type_id,
+                        CustomerAddress.customer_name_id,
+                        CustomerAddress.cat_region_id,
+                        CustomerAddress.cat_country_id,
+                        CustomerAddress.cat_state_id,
+                        CustomerAddress.cat_city_id,
+                        CustomerAddress.cat_municipality_id,
+                        CustomerAddress.cat_zip_id,
+                        CustomerAddress.cat_neighborhood_id,
+                        CustomerAddress.object_status_id,
+                        CustomerAddress.subsidiary_id
+                    )
+                    .selectinload(CustomerAddress.link_region),
+                selectinload(Invoices.link_invoices_fix_data)
+                    .selectinload(InvoiceFixData.customer_address)
+                    .selectinload(CustomerAddress.link_country),
+                selectinload(Invoices.customer).selectinload(Customers.link_customer_name),
+                selectinload(Invoices.company),
+                selectinload(Invoices.status).selectinload(ObjectStatus.cat_status),
+                selectinload(Invoices.cat_moneda_sat),
+                selectinload(Invoices.subsidiary),
+                selectinload(Invoices.cat_tax),
+            )
+        ).all()
+
+    def _fetch_invoices_by_invoice_ids(self, invoice_ids: list):
+        uuid_ids = [UUID(iid) if isinstance(iid, str) else iid for iid in invoice_ids]
+        
+        return self.session_manager.session.exec(
+            select(Invoices)
+            .where(Invoices.invoice_id.in_(uuid_ids))
             .options(
                 selectinload(Invoices.link_invoices_detail),
                 selectinload(Invoices.link_invoices_fix_data)
@@ -1505,7 +1558,7 @@ class  InvoiceRepository(BaseRepository):
         ]
 
 
-    def _apply_invoice_filters(self, query, filters):
+    def _apply_invoice_filters(self, query, filters: FilterBilling):
         """Aplica los filtros básicos a la consulta."""
         filter_conditions = [
             (filters.company_ids, lambda q: q.where(Invoices.company_id.in_(filters.company_ids))),
@@ -1516,6 +1569,7 @@ class  InvoiceRepository(BaseRepository):
             (filters.cat_invoices_types_ids, lambda q: q.where(InvoiceClassification.cat_invoice_type_id.in_(filters.cat_invoices_types_ids))),
             (filters.contract_invoice_short, lambda q: q.where(func.upper(Contract.short_name).like(f"%{filters.contract_invoice_short.upper()}%"))),
             (filters.uuid_postmark, lambda q: q.where(ElectronicPostmark.uuid_postmark == filters.uuid_postmark)),
+            (filters.subsidiary_id, lambda q: q.where(Invoices.subsidiary_id == filters.subsidiary_id)),
         ]
         
         for condition, filter_func in filter_conditions:
