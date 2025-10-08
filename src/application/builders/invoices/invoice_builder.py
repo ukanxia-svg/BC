@@ -1,4 +1,5 @@
 import copy
+import logging
 from datetime import datetime, timedelta
 from uuid_extensions import uuid7
 from decimal import Decimal
@@ -29,6 +30,7 @@ from domain.utils.status_enums import DocumentTypes, Generico
 from domain.validators.contract_validator import ContractValidator
 from domain.validators.xml_validator import XMLValidator
 
+logger = logging.getLogger(__name__)
 class InvoiceBuilder:
     def __init__(self, data: dict, repositories: dict):
         self.email = data.get("email", "")
@@ -58,6 +60,7 @@ class InvoiceBuilder:
         subsidiary_id = self.aggregate.data.get("subsidiary_id")
         
         if not customer_id or not subsidiary_id:
+            logger.warning(f"Missing customer_id ({customer_id}) or subsidiary_id ({subsidiary_id}), using default credit/block days")
             self.aggregate.invoice.date_maturity = base_date + timedelta(days=DEFAULT_CREDIT_DAYS)
             self.aggregate.invoice.date_block_customer = base_date + timedelta(days=DEFAULT_BLOCK_DAYS)
             return

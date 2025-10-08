@@ -122,7 +122,6 @@ class CustomerRegister(Base):
 class SubsidiaryCustomerCreditDays(ModelBase, table=True):
     __tablename__ = "subsidiary_customer_class_credit_days"
     __table_args__ = {"schema": SCHEMA_BILLING, "extend_existing": True }
-    __primary_key__ = "subsidiary_customer_class_credit_day_id"
     subsidiary_customer_class_credit_day_id: uuid.UUID = Field(default=None, primary_key=True)
     subsidiary_id: uuid.UUID = Field(
         default=None,
@@ -137,7 +136,6 @@ class SubsidiaryCustomerCreditDays(ModelBase, table=True):
 class SubsidiaryCustomerClassBlockDays(ModelBase, table=True):
     __tablename__ = "subsidiary_customer_class_block_days"
     __table_args__ = {"schema": SCHEMA_BILLING, "extend_existing": True }
-    __primary_key__ = "subsidiary_customer_class_block_day_id"
     subsidiary_customer_class_block_day_id: uuid.UUID = Field(default=None, primary_key=True)
     subsidiary_id: uuid.UUID = Field(
         default=None,
