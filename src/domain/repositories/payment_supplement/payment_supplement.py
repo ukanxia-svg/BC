@@ -290,7 +290,8 @@ class PaymentComplementRepository:
             formatted_folio_subquery = (
                 select(
                     PaymentSupplementDoctoRel.payment_supplement_id,
-                    func.array_agg(InvoiceFixData.formatted_folio.distinct()).label("related_invoice_formatted_folios")
+                    func.array_agg(InvoiceFixData.formatted_folio.distinct()).label("related_invoice_formatted_folios"),
+                    func.array_agg(Invoice.exchange_rate.distinct()).label("exchange_rate_invoice")
                 )
                 .join(Invoice, PaymentSupplementDoctoRel.invoice_id == Invoice.invoice_id)
                 .join(InvoiceFixData, Invoice.invoice_id == InvoiceFixData.invoice_id)
@@ -339,7 +340,9 @@ class PaymentComplementRepository:
                     InvoiceFixData.formatted_folio.label("bill_if_folio"),
                     RelatedPaymentSupplementFixedData.formatted_folio.label("related_payment_supplement_formated_folio"),
                     Payment.reference_bankfeed.label("sap_reference"),
+                    BankDeposit.exchange_type.label("exchange_rate_bank_deposit"),
                     formatted_folio_subquery.c.related_invoice_formatted_folios,
+                    formatted_folio_subquery.c.exchange_rate_invoice,
                     pay_id_subquery.c.related_pay_ids
                 ).join(
                     Subsidiaries, Subsidiaries.subsidiary_id == PaymentSupplement.subsidiary_id, isouter=True
@@ -371,6 +374,8 @@ class PaymentComplementRepository:
                     RelatedPaymentSupplementFixedData, RelatedPaymentSupplementFixedData.payment_supplement_id == RelatedPaymentSupplement.payment_supplement_id, isouter=True
                 ).join(
                     Payment, Payment.payment_id == PaymentSupplement.payment_id, isouter=True
+                ).join(
+                    BankDeposit, BankDeposit.bank_deposit_id == Payment.bank_deposit_id, isouter=True
                 ).join(
                     formatted_folio_subquery, formatted_folio_subquery.c.payment_supplement_id == PaymentSupplement.payment_supplement_id, isouter=True
                 ).join(
@@ -1022,6 +1027,8 @@ class PaymentComplementRepository:
                     PaymentSupplement.created_at,
                     PaymentSupplementFixedData.pago_fecha_pago,
                     PaymentSupplementFixedData.formatted_folio.label("folio_rep"),
+                    PaymentSupplementFixedData.customer_id,
+                    PaymentSupplementFixedData.company_id,
                     Company.name.label("company"),
                     Customers.long_name.label("customer"),
                     Customers.short_name.label("customer_short_name"),
@@ -1032,6 +1039,7 @@ class PaymentComplementRepository:
                     ElectronicPostmark.uuid_postmark.label("complement_uuid_sat"),
                     ElectronicPostmarkInvoice.uuid_postmark.label("bill_uuid_sat"),
                     InvoiceFixData.formatted_folio.label("bill_if_folio"),
+                    Payment.reference_bankfeed.label("sap_reference"),
                 ).join(
                     Subsidiaries, Subsidiaries.subsidiary_id == PaymentSupplement.subsidiary_id, isouter=True
                 ).join(
@@ -1054,6 +1062,8 @@ class PaymentComplementRepository:
                     ElectronicPostmark, ElectronicPostmark.cfdi_id == PaymentSupplement.payment_supplement_id, isouter=True
                 ).join(
                     ElectronicPostmarkInvoice, ElectronicPostmarkInvoice.cfdi_id == Invoice.invoice_id, isouter=True
+                ).join(
+                    Payment, Payment.payment_id == PaymentSupplement.payment_id, isouter=True
                 ).distinct(
                     PaymentSupplement.payment_supplement_id
                 ).order_by(
@@ -1580,7 +1590,8 @@ class PaymentComplementRepository:
             pago_fecha_pago=foundPayment.bank_deposit_date or foundPayment.payment_date,
             payment_currency=foundPayment.bank_deposit_currency_short_name if foundSubsidiary.name == "NACIONAL" else foundPayment.currency_short_name,
             payment_exchange_rate=foundPayment.exchange_type or foundPaymentInvoiceComplement.exchange_rate,
-            payment_pago_monto=foundPayment.total_amount,
+            # payment_pago_monto=foundPayment.total_amount,
+            payment_pago_monto=foundPaymentInvoiceComplement.amount_total,
             payment_operation_number=foundPayment.operation_number or None,
             payment_objeto_imp_dr=foundLastInvoice.objeto_impuesto or None,
             pay_id=self._check_existing_payment_supplement_complements_for_pay_id(foundPayment.payment_id),
