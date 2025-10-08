@@ -2,7 +2,6 @@ from infrastructure.dynamo_service import DynamoService
 import logging
 from typing import List, Optional, Dict, Any, Tuple
 from decimal import Decimal
-from domain.entities.payments.payment_record import PaymentRecord
 
 logger = logging.getLogger(__name__)
 
@@ -115,7 +114,6 @@ class PaymentRecordExternalRepository:
         
         except Exception as e:
             raise RuntimeError(f"Failed to update payment record: {str(e)}")
-
 
 class PaymentRecordsRepositoryPortalInternal:
 
