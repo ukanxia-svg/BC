@@ -291,7 +291,7 @@ class PaymentComplementRepository:
                 select(
                     PaymentSupplementDoctoRel.payment_supplement_id,
                     func.array_agg(InvoiceFixData.formatted_folio.distinct()).label("related_invoice_formatted_folios"),
-                    func.array_agg(Invoice.exchange_rate.distinct()).label("exchange_rate_invoice")
+                    func.array_agg(Invoice.exchange_rate).label("exchange_rate_invoice")
                 )
                 .join(Invoice, PaymentSupplementDoctoRel.invoice_id == Invoice.invoice_id)
                 .join(InvoiceFixData, Invoice.invoice_id == InvoiceFixData.invoice_id)
