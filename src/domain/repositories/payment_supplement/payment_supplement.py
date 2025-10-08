@@ -1590,7 +1590,6 @@ class PaymentComplementRepository:
             pago_fecha_pago=foundPayment.bank_deposit_date or foundPayment.payment_date,
             payment_currency=foundPayment.bank_deposit_currency_short_name if foundSubsidiary.name == "NACIONAL" else foundPayment.currency_short_name,
             payment_exchange_rate=foundPayment.exchange_type or foundPaymentInvoiceComplement.exchange_rate,
-            # payment_pago_monto=foundPayment.total_amount,
             payment_pago_monto=foundPaymentInvoiceComplement.amount_total,
             payment_operation_number=foundPayment.operation_number or None,
             payment_objeto_imp_dr=foundLastInvoice.objeto_impuesto or None,
