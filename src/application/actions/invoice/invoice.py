@@ -5,7 +5,7 @@ import pendulum
 from datetime import datetime, timedelta
 from decimal import Decimal
 from uuid_extensions import uuid7
-from sqlmodel import select
+from domain.entities.base_entity import mexico_current_time
 from application.useCases.create_invoice_use_case import CreateInvoiceUseCase
 from application.useCases.features.feature_use_case import FeatureUseCase
 from application.useCases.invoices.invoice_locales_use_case import InvoiceLocalesUseCase
@@ -54,6 +54,7 @@ from domain.utils.validation_data import (
 from domain.utils.get_zip_code import get_zipcode
 from infrastructure.repositories.MongoFeatures.mongo_feature_repository import FeatureFlagRepository
 from infrastructure.repositories.repository_registry import RepositoryDirector
+from infrastructure.repositories.other_income.other_income_repository import OtherIncomeRepository
 from infrastructure.session_manager import SessionManager
 from domain.entities.invoice.invoices import Invoices
 from domain.entities.invoice.invoice_details import InvoiceDetails
@@ -1403,7 +1404,9 @@ def _initialize_repositories(session_manager):
         'electronic_postmark': ElectronicPostmarkRepository(session_manager),
         'invoice_fixed_data': InvoiceFixDataRepository(InvoiceFixData, session_manager),
         'credit_note_fixed_data': CreditNoteFixedDataRepository(session_manager),
-        'invoice_locales_use_case': InvoiceLocalesUseCase({'session_manager': session_manager})
+        'invoice_locales_use_case': InvoiceLocalesUseCase({'session_manager': session_manager}),
+        'other_income_repo': OtherIncomeRepository(session_manager.session)
+        
     }
 
 
@@ -1458,40 +1461,41 @@ def deactivate_linked_other_income_sale_on_credit_note_cancellation(
     repositories: dict,
     user_email: str
 ):
+    
+    other_income_repo = repositories['other_income_repo']
+
+    linked_other_income_details = other_income_repo.fetch_other_income_details_linked_to_credit_note(credit_note_uuid)
+    linked_order_details = other_income_repo.fetch_order_details_linked_to_credit_note(credit_note_uuid)
+
+    if not linked_other_income_details and not linked_order_details:
+        return
 
     session_manager = repositories['session_manager']
     db_session = session_manager.session
     inactive_status_id = Generico.INACTIVO.value
-    timestamp_now = pendulum.now(tz=TZ)
+    timestamp_now = mexico_current_time()
 
-    linked_other_income_details = db_session.exec(
-        select(OtherIncomeDetail).where(OtherIncomeDetail.credit_note_id == credit_note_uuid)
-    ).all()
-
-    linked_order_details = db_session.exec(
-        select(OrderDetail).where(OrderDetail.credit_note_id == credit_note_uuid)
-    ).all()
-
-    if not linked_other_income_details and not linked_order_details:
-        return  
-    
     parent_order_ids = set()
     for order_detail_row in linked_order_details:
         order_detail_row.object_status_id = inactive_status_id
-        if hasattr(order_detail_row, "updated_by"): order_detail_row.updated_by = user_email
-        if hasattr(order_detail_row, "updated_at"): order_detail_row.updated_at = timestamp_now
+        if hasattr(order_detail_row, "updated_by"):
+            order_detail_row.updated_by = user_email
+        if hasattr(order_detail_row, "updated_at"):
+            order_detail_row.updated_at = timestamp_now
         db_session.add(order_detail_row)
+
         if hasattr(order_detail_row, "order_id") and order_detail_row.order_id:
             parent_order_ids.add(order_detail_row.order_id)
 
     if parent_order_ids:
-        orders = db_session.exec(select(Order).where(Order.order_id.in_(list(parent_order_ids)))).all()
-        for order_row in orders:
+        parent_orders = other_income_repo.fetch_orders_by_ids(parent_order_ids)
+        for order_row in parent_orders:
             order_row.object_status_id = inactive_status_id
-            if hasattr(order_row, "updated_by"): order_row.updated_by = user_email
-            if hasattr(order_row, "updated_at"): order_row.updated_at = timestamp_now
+            if hasattr(order_row, "updated_by"):
+                order_row.updated_by = user_email
+            if hasattr(order_row, "updated_at"):
+                order_row.updated_at = timestamp_now
             db_session.add(order_row)
-
 
 
 def _process_credit_note_cancellation(data, context, repositories):

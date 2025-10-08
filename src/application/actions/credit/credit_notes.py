@@ -57,7 +57,7 @@ from infrastructure.repositories.Contracts import contract_repository
 from infrastructure.session_manager import SessionManager
 from application.actions.custom_action import register_action
 from domain.entities.filter import FilterBillingCreditNotes, FilterCreditNotes
-from domain.utils.constants import ActionTypes, ErrorCode, Subsidiaries
+from domain.utils.constants import ActionTypes, ErrorCode, Subsidiaries, AFECTACION_INGRESOS_SUBJECT_ID
 from pydantic import ValidationError
 
 from domain.entities.credit.credit import (
@@ -80,8 +80,6 @@ from uuid import UUID
 
 
 logger = logging.getLogger(__name__)
-AFECTACION_INGRESOS_SUBJECT_ID = UUID("019083fa-7f82-760d-bc10-082e16060d6d")
-
 
 def validate_not_null_values(values):
     for value in values:
@@ -225,7 +223,6 @@ def _should_create_order_for_credit_note(credit_note):
         credit_note.subject_id == AFECTACION_INGRESOS_SUBJECT_ID
         and credit_note.subsidiary_id != Subsidiaries.NACIONAL.value
     )
-
 
 
 def _validate_detail_fields(detail):
