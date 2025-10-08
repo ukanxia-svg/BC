@@ -20,6 +20,7 @@ from domain.entities.catalogs.cat_regimenfiscal_sat import CatRegimenfiscalSat
 from domain.entities.catalogs.cat_taxes import CatTaxes
 from domain.entities.catalogs.cat_tiporelacion_sat import CatTiporelacionSat
 from domain.entities.companies.company import Company
+from domain.entities.companies.subsidiary import Subsidiaries as SubsidiariesModel
 from domain.entities.invoice.electronic_postmark import ElectronicPostmark
 from domain.entities.invoice.flat_fee import FlatFeeInvoices, FlatFees
 from domain.entities.invoice.general_public import GeneralPublic
@@ -56,6 +57,7 @@ from infrastructure.session_manager import SessionManager
 from application.actions.custom_action import register_action
 from domain.entities.filter import FilterBillingCreditNotes, FilterCreditNotes
 from domain.utils.constants import ActionTypes, ErrorCode, Subsidiaries
+from pydantic import ValidationError
 
 from domain.entities.credit.credit import (
     CfdisRelationship,
@@ -879,18 +881,24 @@ def search_credit_note(data, context):
 
         with SessionManager() as session_manager:
             credit_note_repository = CreditNoteRepository(session_manager)
+
             match (data.get("action_type")):
                 case ActionTypes.CREDIT_NOTES_SEARCH.value:
-                    filter = FilterCreditNotes(**data["filter_credit_notes"])
+                    try:
+                        filter = FilterCreditNotes(**data["filter_credit_notes"])
+                    except ValidationError as e:
+                        logger.error(f"Filter validation failed: {e}", exc_info=True)
+                        return Err(ErrorCode.SUBSIDIARY_NOT_FOUND.value)
+
                     return Ok(credit_note_repository.credit_note_search(filter, page, page_size))
-                
+
                 case ActionTypes.CFDI_RELATIONSHIP_SEARCH.value:
                     filter = FilterBillingCreditNotes(**data["filter_billing"])
                     is_filtered_search = True
                     return Ok(credit_note_repository.credit_note_cfdi_search(
                         filter, is_filtered_search, page, page_size
                     ))
-                case _:
+                case _: 
                     return Err(ErrorCode.CASE_NOT_VALID.value)
     except Exception as e:
         logger.error(f"Error executing action: {e}", exc_info=True)

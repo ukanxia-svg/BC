@@ -970,23 +970,6 @@ class PaymentTransferRepository:
                 if self.is_valid_bank_deposit(payment) != True:
                     return self.is_valid_bank_deposit(payment)
 
-                new_payment_company_id = (
-                    self.session_manager.session.query(
-                        SubsidiaryCompanies.company_id
-                    )
-                    .filter(
-                        SubsidiaryCompanies.subsidiary_id
-                        == payment["sucursal_destino"]
-                    )
-                    .first()
-                )
-                if new_payment_company_id is None:
-                    return {
-                        "error": f"Company ID for subsidiary "
-                            f"{payment['sucursal_destino']} not found"
-                    }
-                new_payment_company_id = new_payment_company_id[0]
-
                 new_payment = {
                     "bank_deposit_id": uuid7(),
                     "bank_account": payment.get("bank_account", None),
@@ -1011,9 +994,9 @@ class PaymentTransferRepository:
                     ),
                     "cat_tax_id": payment.get("cat_tax_id"),
                     "cat_concept_payment_id": payment.get(
-                        "cat_concept_payment_id"
+                        "cat_concept_payment_id", None
                     ),
-                    "company_id": new_payment_company_id,
+                    "company_id": payment.get("company_id", None),
                     "customer_id": payment.get("customer_id", None),
                     "concept": payment.get("concept", None),
                     "customers_reference_key": payment.get(

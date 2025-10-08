@@ -110,15 +110,11 @@ DOMAIN_EVENTS = {
     "billing-collect.create-payment-supplement.create.in": [
         {"event": DomainEvents.PAYMENT_SUPPLEMENT_CREATED_OUT, "data": []}
     ],
-    "billing-collect.bank-deposit.update.in": [
-        {"event": None, "data": []}
-    ],
+    "billing-collect.bank-deposit.update.in": [],
     "billing-collect.debug-payment.update.in": [
         {"event": "billing-collect.debug-payment-transfer.updated", "data": []}
     ],
-    "billing-collect.edit-payment.update.in": [
-        {"event": None, "data": []}
-    ],
+    "billing-collect.edit-payment.update.in": [],
     "billing-collect.payment-batch.validate.in": [
         {"event": DomainEvents.PAYMENT_SUPPLEMENT_CREATED_OUT, "data": []}
     ],
@@ -133,15 +129,11 @@ DOMAIN_EVENTS = {
         {"event": DomainEvents.INVOICE_CREATED_OUT, "data": ""},
         {"event": DomainEvents.INVOICE_CREATED, "data": ""}
     ],
-    "billing-collect.customer-associate-payment.update.in": [
-        {"event": None, "data": []}
-    ],
+    "billing-collect.customer-associate-payment.update.in": [],
     "billing-collect.group-payment-supplement-by-payment.create.in": [
         {"event": "billing-collect.group-payment-supplement-by-payment.created.out", "data": []}
     ],
-    "billing-collect.payment-manual-local.create.in": [
-        {"event": None, "data": []}
-    ],
+    "billing-collect.payment-manual-local.create.in": [],
     "billing-collect.group-payment-supplement-by-customer.create.in": [
         {"event": "billing-collect.group-payment-supplement-by-payment.created.out", "data": []}
     ],

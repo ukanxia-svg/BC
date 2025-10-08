@@ -122,7 +122,6 @@ class CustomerRegister(Base):
 class SubsidiaryCustomerCreditDays(ModelBase, table=True):
     __tablename__ = "subsidiary_customer_class_credit_days"
     __table_args__ = {"schema": SCHEMA_BILLING, "extend_existing": True }
-    __primary_key__ = "subsidiary_customer_class_credit_day_id"
     subsidiary_customer_class_credit_day_id: uuid.UUID = Field(default=None, primary_key=True)
     subsidiary_id: uuid.UUID = Field(
         default=None,
@@ -137,7 +136,6 @@ class SubsidiaryCustomerCreditDays(ModelBase, table=True):
 class SubsidiaryCustomerClassBlockDays(ModelBase, table=True):
     __tablename__ = "subsidiary_customer_class_block_days"
     __table_args__ = {"schema": SCHEMA_BILLING, "extend_existing": True }
-    __primary_key__ = "subsidiary_customer_class_credit_day_id"
     subsidiary_customer_class_block_day_id: uuid.UUID = Field(default=None, primary_key=True)
     subsidiary_id: uuid.UUID = Field(
         default=None,
@@ -149,3 +147,18 @@ class SubsidiaryCustomerClassBlockDays(ModelBase, table=True):
     )
     block_days: Optional[int] = Field(default=0)
     customer_diamond_days: Optional[int] = Field(default=0)
+class CustomerClassification(ModelBase, table=True):
+    __tablename__ = "cat_customer_classification"
+    __table_args__ = {"schema": SCHEMA_BILLING, "extend_existing": True}    
+    cat_customer_classification_id: Optional[uuid.UUID] = Field(
+        default=None,
+        primary_key=True
+    )    
+    name: str = Field(max_length=255, index=True)
+    short_name: str = Field(max_length=100)
+    long_name: str = Field(max_length=500)
+    object_status_id: Optional[uuid.UUID] = Field(
+        default=None,
+        foreign_key=f"{SCHEMA_BILLING}.object_status.object_status_id",
+        index=True
+    )

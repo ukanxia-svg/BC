@@ -1505,7 +1505,7 @@ class  InvoiceRepository(BaseRepository):
         ]
 
 
-    def _apply_invoice_filters(self, query, filters):
+    def _apply_invoice_filters(self, query, filters: FilterBilling):
         """Aplica los filtros básicos a la consulta."""
         filter_conditions = [
             (filters.company_ids, lambda q: q.where(Invoices.company_id.in_(filters.company_ids))),
@@ -1516,6 +1516,7 @@ class  InvoiceRepository(BaseRepository):
             (filters.cat_invoices_types_ids, lambda q: q.where(InvoiceClassification.cat_invoice_type_id.in_(filters.cat_invoices_types_ids))),
             (filters.contract_invoice_short, lambda q: q.where(func.upper(Contract.short_name).like(f"%{filters.contract_invoice_short.upper()}%"))),
             (filters.uuid_postmark, lambda q: q.where(ElectronicPostmark.uuid_postmark == filters.uuid_postmark)),
+            (filters.subsidiary_id, lambda q: q.where(Invoices.subsidiary_id == filters.subsidiary_id)),
         ]
         
         for condition, filter_func in filter_conditions:

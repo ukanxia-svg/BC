@@ -215,10 +215,39 @@ class InvoiceRequestRepository:
 
             line_subtotal = (quantity * unit_price) - discount
             line_subtotal = line_subtotal.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP) 
+            
+            ieps_rate = Decimal(str(detail.get("ieps_tax_number", "0")))
+            if ieps_rate > 1:
+                ieps_rate = ieps_rate / Decimal("100")
+            ieps_amount = (subtotal - total_discount) * ieps_rate
+            ieps_amount = ieps_amount.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
 
             subtotal += line_subtotal
             total_discount += discount
 
+            session_manager.session.add(InvoiceRequestDetail(
+                invoice_request_detail_id=str(uuid7()),
+                invoice_request_id=invoice_request_id,
+                invoice_id=invoice_id,
+                quantity=str(detail.get("quantity")),
+                unit_price=str(detail.get("unit_price")).strip(),
+                discount=str(detail.get("discount", "0")).strip(),
+                producto=detail.get("producto"),
+                medida=detail.get("medida"),
+                concept=detail.get("concept"),
+                cost_center_id=detail.get("cost_center"),
+                ieps_tax_number=str(ieps_rate),
+                cuenta_predial_numero=detail.get("cuenta_predial_numero",""),
+                ct_rfc=detail.get("ct_rfc",""),
+                ct_name=detail.get("ct_name", ""),
+                ct_regimenfiscal=detail.get("ct_regimenfiscal", ""),
+                ct_cp=detail.get("ct_cp", ""),
+                created_by="system",
+                updated_by="system",
+                created_at=now,
+                updated_at=now,
+            ))
+            
         subtotal = subtotal.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
         total_discount = total_discount.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
 
@@ -228,11 +257,6 @@ class InvoiceRequestRepository:
         iva_amount = (subtotal - total_discount) * iva_rate
         iva_amount = iva_amount.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
 
-        ieps_rate = Decimal(str(invoice.get("ieps_tax_number", "0")))
-        if ieps_rate > 1:
-            ieps_rate = ieps_rate / Decimal("100")
-        ieps_amount = (subtotal - total_discount) * ieps_rate
-        ieps_amount = ieps_amount.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
 
         total = (subtotal - total_discount) + iva_amount + ieps_amount
         total = total.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
@@ -244,7 +268,7 @@ class InvoiceRequestRepository:
             subsidiary=request.get("subsidiary"),
             date_request=request.get("date_request"),
             process_type=process_type,
-            iva_tax_number=invoice.get("iva_tax_number", "0.16"),
+            iva_tax_number=str(iva_rate),
             cost_center = (invoice.get("cost_center") or "").strip(),
             currency=invoice.get("currency"),
             formapago=invoice.get("formapago"),
@@ -278,30 +302,7 @@ class InvoiceRequestRepository:
         )
         session_manager.session.add(invoice_request)
 
-        for detail in invoice.get("invoicedetail", []):
-            session_manager.session.add(InvoiceRequestDetail(
-                invoice_request_detail_id=str(uuid7()),
-                invoice_request_id=invoice_request_id,
-                invoice_id=invoice_id,
-                quantity=str(detail.get("quantity")),
-                unit_price=str(detail.get("unit_price")).strip(),
-                discount=str(detail.get("discount", "0")).strip(),
-                producto=detail.get("producto"),
-                medida=detail.get("medida"),
-                concept=detail.get("concept"),
-                cost_center_id=detail.get("cost_center"),
-                ieps_tax_number=detail.get("ieps_tax_number","0"),
-                cuenta_predial_numero=detail.get("cuenta_predial_numero",""),
-                ct_rfc=detail.get("ct_rfc",""),
-                ct_name=detail.get("ct_name", ""),
-                ct_regimenfiscal=detail.get("ct_regimenfiscal", ""),
-                ct_cp=detail.get("ct_cp", ""),
-                created_by="system",
-                updated_by="system",
-                created_at=now,
-                updated_at=now,
-            ))
-
+        
         for relation in invoice.get("related_cfdis", []):
             session_manager.session.add(InvoiceRequestRelation(
                 invoice_request_relation_id=str(uuid7()),

@@ -2811,6 +2811,7 @@ class PaymentComplementRepository:
                             dict_payment_supplement_complement["payment_supplement_docto_rels"].append(dict_payment_supplement_docto_rel)
                         new_payment_supplement_complements.append(dict_payment_supplement_complement)
                 json_data_unit["payment_supplement_complements"] = new_payment_supplement_complements
+                json_data_unit["payment_supplement_total_taxes"] = format_total_taxes(new_payment_supplement_total_taxes)
                 json_data_unit["related_cfdi"] = cfdi_relationship
                 json_data_unit["payment_supplement_total_taxes"] = format_total_taxes(new_payment_supplement_total_taxes)
                 json_data["data"].append(json_data_unit)

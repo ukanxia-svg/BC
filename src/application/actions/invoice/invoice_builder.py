@@ -258,7 +258,9 @@ def build_invoice_details(detail_data_list, catalog_repo):
             "description": detail_data.get("description", "") if detail_data.get("description") else "",
             "cuenta_predial_numero": detail_data.get("cuenta_predial_numero", ""),
             "objeto_impuesto": detail_data.get("objeto_impuesto", "02"),
-            "description": detail_data.get("concept", "")
+            "description": detail_data.get("concept", ""),
+            "ieps_amount": detail_data.get("ieps_amount", "0"),
+            "iva_amount_withheld": detail_data.get("iva_amount_withheld", "0")
         }
         if cuenta_terceros:
             invoice_cuanta_terceros = build_invoice_cuenta_terceros(cuenta_terceros)

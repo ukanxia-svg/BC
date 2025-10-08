@@ -77,6 +77,7 @@ class ErrorCode(Enum):
     CFDI_ALREADY_CANCELLED = "CFDI already cancelled"
     INVALID_RELATION = "El Tipo de relación de factura no existe"
     DIFFERENT_CLIENT = "Cliente de factura a relacionar no es el mismo cliente a facturar"
+    SUBSIDIARY_NOT_FOUND = "El campo 'subsidiary_id' es obligatorio y no fue proporcionado o es inválido"
 
 class ActionTypes(Enum):
     CREDIT_NOTES_SEARCH = "credit_notes_search"
@@ -321,3 +322,6 @@ class Events(Enum):
     TRANSFER_DESASSOCIATE_CUSTOMER = "billing-collect.desassociate-customer-transfer.updated"
     PAYMENT_MANUAL_LOCAL = "billing-collect.payment-manual-local.created"
     PAYMENT_ASSOCIATE = "billing-collect.partial-payment.created.out"
+    
+DEFAULT_CREDIT_DAYS = 60
+DEFAULT_BLOCK_DAYS = 61
