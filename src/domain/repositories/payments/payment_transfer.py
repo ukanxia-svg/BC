@@ -203,17 +203,10 @@ class PaymentTransferRepository:
         if not filters.date_init:
             return query
         
-        tz_expr = func.timezone(
-            "UTC",
-            BankDeposit.bank_deposit_date.op("AT TIME ZONE")(
-                "America/Mexico_City"
-            ),
-        )
-        
         if filters.date_end:
-            return query.where(tz_expr.between(filters.date_init, filters.date_end))
+            return query.where(BankDeposit.bank_deposit_date.between(filters.date_init, filters.date_end))
         else:
-            return query.where(tz_expr >= filters.date_init)
+            return query.where(BankDeposit.bank_deposit_date >= filters.date_init)
     
     def _apply_amount_filter(self, query, filters):
         if not (filters.amount_init or filters.amount_init == "0" or filters.amount_end):
