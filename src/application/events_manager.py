@@ -137,4 +137,7 @@ DOMAIN_EVENTS = {
     "billing-collect.group-payment-supplement-by-customer.create.in": [
         {"event": "billing-collect.group-payment-supplement-by-payment.created.out", "data": []}
     ],
+    "billing-collect.payment-supplement.updated-xml.in": [
+        {"event": "billing-collect.payment-supplement.updated-supplement-for-resend.in", "data": []}
+    ]
 }

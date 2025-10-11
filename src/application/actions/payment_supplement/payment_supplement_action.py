@@ -327,3 +327,25 @@ def create_payment_supplement_group_by_payment(data, context):
             f"\nError at create_payment_supplement_group_by_payment action: {str(e)}, data: {data}\n"
         )
         return {"error": str(e)}
+
+@register_action("billing-collect.payment-supplement.updated-xml.in")
+def update_payment_supplement_for_resend(data, context):
+    try:
+        with SessionManager() as session_manager:
+            repository = PaymentComplementRepository(session_manager)
+            payment_supplement_id = data.get("payment_supplement_id", None)
+            xml = data.get("xml", None)
+            if payment_supplement_id is None:
+                return {"error": "payment_supplement_id not provided"}
+            if xml is None:
+                return {"error": "xml not provided"}
+            result = repository.update_payment_supplement_to_pending(payment_supplement_id, update_only=True)
+            if result.get("error") is not None:
+                return result
+            DOMAIN_EVENTS[context["event"]][0]["data"] = {"xml": xml, "payment_supplement_id": payment_supplement_id}
+            return Ok(result)
+    except Exception as e:
+        logger.error(
+            f"\nError at update_payment_supplement_for_resend action: {str(e)}, data: {data}\n"
+        )
+        return {"error": str(e)}

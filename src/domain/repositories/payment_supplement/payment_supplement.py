@@ -341,6 +341,7 @@ class PaymentComplementRepository:
                     RelatedPaymentSupplementFixedData.formatted_folio.label("related_payment_supplement_formated_folio"),
                     Payment.reference_bankfeed.label("sap_reference"),
                     BankDeposit.exchange_type.label("exchange_rate_bank_deposit"),
+                    BankDeposit.bank_link,
                     formatted_folio_subquery.c.related_invoice_formatted_folios,
                     formatted_folio_subquery.c.exchange_rate_invoice,
                     pay_id_subquery.c.related_pay_ids
@@ -2072,7 +2073,7 @@ class PaymentComplementRepository:
             self.logger.error(f"\nError at update_payment_supplement_by_postmark: {str(e)}\n")
             return {"error": str(e)}
 
-    def update_payment_supplement_to_pending(self, payment_supplement_id):
+    def update_payment_supplement_to_pending(self, payment_supplement_id, update_only=False):
         try:
             payment_recept = PaymentReceiptRepository(None, self.session_manager)
             foundPaymentSupplement = self.session_manager.session.query(PaymentSupplement).filter(PaymentSupplement.payment_supplement_id == payment_supplement_id).one_or_none()
@@ -2083,7 +2084,9 @@ class PaymentComplementRepository:
             foundPaymentSupplement.object_status_id = PaymentSupplementStatus.PENDIENTE_DE_TIMBRAR.value
             foundPaymentSupplement.updated_at = pendulum.now(TZ)
             
-            payment_recept.create_payment_receipt_by_complement(payment_supplement_id)
+            if not update_only:
+                payment_recept.create_payment_receipt_by_complement(payment_supplement_id)
+
             self.session_manager.session.add(foundPaymentSupplement)
             self.session_manager.session.commit()
         except Exception as e:
