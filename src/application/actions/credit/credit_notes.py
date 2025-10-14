@@ -51,12 +51,12 @@ from domain.utils.get_zip_code import get_zipcode
 from domain.utils.replace_to_str import replace_none, replace_to_str, replace_to_str_json
 from domain.utils.response_message import OkMessage
 from domain.utils.rounder import round_up, round_up_totals, safe_decimal, to_decimal_with_two_places
-from domain.utils.status_enums import CatInvoiceTypes, DocumentTypes, Facturas, FlatFeeStatus, Generico, NotasDeCredito, Subjects, Taxes
+from domain.utils.status_enums import CatInvoiceTypes, DocumentTypes, Facturas, FlatFeeStatus, Generico, NotasDeCredito, Subjects, Taxes, ProfitabilityDestination, CampaignDetail
 from infrastructure.repositories.Contracts import contract_repository
 from infrastructure.session_manager import SessionManager
 from application.actions.custom_action import register_action
 from domain.entities.filter import FilterBillingCreditNotes, FilterCreditNotes
-from domain.utils.constants import ActionTypes, ErrorCode, Subsidiaries
+from domain.utils.constants import ActionTypes, ErrorCode, Subsidiaries, AJUSTE_DE_INGRESOS
 from pydantic import ValidationError
 
 from domain.entities.credit.credit import (
@@ -807,63 +807,89 @@ def create_order(
         contracts = contract_repository.get_contracts_and_invoice(invoice_id)
         
         if contracts and len(contracts) > 0:
-            contract_id, business_area_id = contracts[0] 
+            contract_id, business_area_id = contracts[0]
         else:
             contract_id, business_area_id = None, None
 
-        other_incomes_details= { 
-            "other_income_detail_id": uuid7(),
-            "other_income_detail_date": credit_note.credit_note_date,
-            "program_id": "",
-            "cat_program_section_id": "",
-            "cat_coverage_type_id": "",
-            "other_income_detail_amount": f"-{Decimal(credit_note_details[0].get('subtotal', 0)):.2f}",
-            "channel_id": "", 
-            "channel_group_id": "", 
-            "cat_network_id": "", 
-            "cat_country_id": "", 
-            "cat_state_id": "",
-            "description_detail": "AJUSTE DE INGRESOS", 
-            "is_invoiced": False,
-            "object_status_id": Generico.INACTIVO.value,
-            "accounting_date": "", 
-            "cat_transmitter_id": "", 
-            "center_cost": "", 
-            "sap_account_id": "",
-            "profit_amount": "0", 
-            "accounting_document_number": "", 
-            "external_id": "" 
-        }
+        other_incomes_details_list = []
+        for detail in (credit_note_details or []):
+            subtotal = Decimal(detail.get("subtotal", 0))
+            if subtotal == 0:
+                continue
 
-        data_json = { 
-            "customer_id": credit_note.customer_id ,
-            "begin_date": credit_note. credit_note_date,
-            "contract_id": contract_id,
-            "cat_moneda_sat_id": credit_note.moneda_sat_id,
-            "order_description": "AJUSTE DE INGRESOS", 
+            other_incomes_details_list.append({
+                "other_income_detail_id": uuid7(),
+                "other_income_detail_date": credit_note.credit_note_date,
+                "other_income_detail_amount": f"-{subtotal:.2f}",
+
+                "program_id": None,
+                "cat_program_section_id": None,
+                "cat_coverage_type_id": None,
+                "channel_id": None,
+                "cat_network_id": None,
+                "cat_country_id": None,
+                "cat_state_id": None,
+                "description": AJUSTE_DE_INGRESOS,
+                "object_status_id": Generico.ACTIVO.value,
+                "accounting_date": None,
+                "cat_transmitter_id": None,
+                "center_cost": None,
+                "sap_account_id": None,
+                "profit_amount": None,
+                "accounting_document_number": None
+            })
+
+        if not other_incomes_details_list:
+            other_incomes_details_list = [{
+                "other_income_detail_id": uuid7(),
+                "other_income_detail_date": credit_note.credit_note_date,
+                "other_income_detail_amount": f"-{Decimal(credit_note.total):.2f}",
+                "program_id": None,
+                "cat_program_section_id": None,
+                "cat_coverage_type_id": None,
+                "channel_id": None,
+                "cat_network_id": None,
+                "cat_country_id": None,
+                "cat_state_id": None,
+                "description": AJUSTE_DE_INGRESOS,
+                "object_status_id": Generico.ACTIVO.value,
+                "accounting_date": None,
+                "cat_transmitter_id": None,
+                "center_cost": None,
+                "sap_account_id": None,
+                "profit_amount": None,
+                "accounting_document_number": None
+            }]
+
+        data_json =  {
+            "customer_id": credit_note.customer_id,
+            "begin_date": credit_note.credit_note_date,
+            "end_date": credit_note.credit_note_date,
             "order_id": uuid7(),
-            "total_amount": f"-{Decimal(credit_note.total):.2f}",
+            "other_income_id": uuid7(),
+            "campaign_detail_id": CampaignDetail.DEFAULT.value,
             "subsidiary_id": credit_note.subsidiary_id,
-            "business_area_id": business_area_id, 
-            "is_monterrey": False,
-            "end_date": credit_note. credit_note_date,
-            "object_status_id": "01905186-4ff0-7041-93a3-404eff394ff9", 
-            "order_detail_id": uuid7(),
-            "external_id": "", 
+            "business_area_id": business_area_id,
+            "cat_other_incomes_type_id": CatInvoiceTypes.OTROS_INGRESOS.value,
+            "total_amount": f"-{Decimal(credit_note.total):.2f}",
+            "description": AJUSTE_DE_INGRESOS,
+            "external_id": None,
+            "contract_integration_id": contract_id,
+            "cat_moneda_sat_id": credit_note.moneda_sat_id,
             "cat_tax_id": credit_note.iva_cat_taxes_id,
-            "cat_other_incomes_type_id": str(CatInvoiceTypes.OTROS_INGRESOS.value),
-            "is_timbre_prensa": False, 
-            "cat_profitability_destination_id": "0196d618-776a-77cd-a434-779249aa214a",
-            "credit_note_folio": credit_note_fixed_data.get("formatted_folio", ""),
-            "credit_note_id": credit_note. credit_note_id, 
-            "status_sap": "",  
-            "special_event_id": "", 
-            "other_incomes_details": [other_incomes_details]            
+            "object_status_id": Generico.ACTIVO.value,
+            "cat_profitability_destination_id": ProfitabilityDestination.LOCALES.value,
+            "is_timbre_prensa": None,
+            "special_event_id": None,
+            "credit_note_id": credit_note.credit_note_id,
+            "credit_note_folio": credit_note_fixed_data.get("formatted_folio", None),
+            "channel_group_id": None,
+            "is_invoice": None,
+            "other_incomes_details": other_incomes_details_list
         }
-        print(f"------------------------ {str(domain_events)}")
-        print(data_json)
+      
+        logger.info(f"domain_events contenido: {str(domain_events)}")
         logger.info(f"{data_json}")
-        print("------------------------")
 
         domain_events.append({
             "event": "sales.other_incomes.create.in",
