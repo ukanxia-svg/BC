@@ -100,7 +100,7 @@ def create_credit_note(data, context):
             
             # Validar datos fijos
             if not _validate_fixed_data(data.get("credit_note_fixed_data")):
-                return Err(f"{ErrorCode.UNEXPECTED_ERROR.value}:  {e}", exc_info=True)
+                return Err(f"{ErrorCode.UNEXPECTED_ERROR.value}:  credit_note_fixed_data", exc_info=True)
 
             # Procesar detalles de la nota de crédito
             if data.get("credit_note_details"):

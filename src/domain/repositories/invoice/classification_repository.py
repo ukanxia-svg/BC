@@ -1,93 +1,33 @@
-from decimal import Decimal
 import logging
 import pendulum
-from result import Err, Ok
-from datetime import datetime
-from sqlmodel import and_, select, func, String, literal, extract, case, MetaData
-from sqlalchemy.orm import aliased, selectinload
-from domain.entities.customers.customer_address import CustomerAddress
-from sqlalchemy import Table, MetaData, case, cast, String, extract, literal, update
-from domain.entities.addendas.addendas import RegistersAddendasDetails, RegistersAddendasHeaders
-from domain.entities.customers.shared_customers import SharedCustomers
-from domain.entities.catalogs.business_areas import BusinessAreas
-from domain.entities.catalogs.cat_formapago_sat import CatFormaPagoSat
-from domain.entities.catalogs.cat_invoice_operation_class import (
-    CatInvoiceOperationClass,
-)
-from domain.entities.catalogs.cat_invoice_subcategories import CatInvoiceSubTypes
-from domain.entities.catalogs.cat_invoicing_types import CatInvoicingTypes
-from domain.entities.catalogs.cat_metodopago_sat import CatMetodoPagoSat
-from domain.entities.catalogs.cat_sansa_airplanes import CatSansaAirplanes
-from domain.entities.catalogs.cat_sansa_destinities import CatSansaDestinities
-from domain.entities.catalogs.cat_sansa_passengers import CatSansaPassengers
-from domain.entities.catalogs.cat_sansa_rates import CatSansaRates
-from domain.entities.catalogs.cat_sansa_tripulations import CatSansaTripulations
-from domain.entities.customers.customer_names import CustomerNames
-from domain.entities.invoice.flight_plan import FlightPlan
-from domain.utils.responses import PaginationTest
-from domain.utils.rounder import to_decimal_with_two_places
-from infrastructure.session_manager import SessionManager
-
 from ..base_repository import BaseRepository
-from domain.entities.filter import FilterBilling, FilterBillingCreditNotes
-from domain.entities.models import PaymentInvoice
-from domain.entities.credit.credit import CreditNote
-from domain.entities.companies.company import Company
-from domain.utils.constants import TZ, CatTipoRelacionSat
+from datetime import datetime
+from sqlmodel import and_, select, func, String,MetaData
+from sqlalchemy.orm import aliased
+from sqlalchemy import MetaData, cast, String, update, delete
+from domain.entities.customers.shared_customers import SharedCustomers
+from domain.entities.customers.customer_names import CustomerNames
+from domain.entities.filter import FilterBilling
 from domain.entities.invoice.invoices import Invoices
-from domain.utils.response_message import ErrorMessage
-from domain.entities.catalogs.cat_taxes import CatTaxes
+from domain.entities.credit.credit import (
+    CfdisRelationship,
+    CreditNote,
+    CreditNoteFixedData,
+    CreditNoteDetail,
+    CreditNoteInvoice,
+)
 from domain.entities.companies.subsidiary import Subsidiaries
-from domain.entities.contracts.contracts import Contract
-from domain.entities.catalogs.cat_series import CatSeries
 from domain.entities.customers.customers import Customers
-from domain.entities.invoice.invoice_classification import InvoiceClassification
 from domain.entities.catalogs.cat_status import CatStatus
-from domain.strategies.invoice_strategy import InvoiceStrategy
-from domain.repositories.credit.credit import CreditNoteInvoice
-from domain.repositories.invoice.invoice_repository import InvoiceBalanceRepository
 from domain.entities.catalogs.object_status import ObjectStatus
 from domain.entities.catalogs.cat_moneda_sat import CatMonedaSat
-from domain.entities.invoice.invoice_details import InvoiceDetails
 from domain.entities.invoice.invoice_fix_data import InvoiceFixData
-from domain.entities.invoice.billing_policy_setup import PolicySetup
-from domain.utils.query_builder import QueryBuilder, apply_strategies
-from domain.entities.contracts.contracts_invoice import ContractsInvoice
-from domain.utils.status_enums import Facturas, Generico, NotasDeCredito, StatusClient
-from domain.entities.invoice.electronic_postmark import ElectronicPostmark
-from domain.entities.catalogs.cat_conversion_type import cat_conversion_type
-from domain.entities.catalogs.cat_claveunidad_sat import CatClaveunidadSat
-from domain.entities.catalogs.cat_productos_servicios_sat import (
-    CatProductosServiciosSat,
-)
-from domain.entities.invoice.invoice_classification import InvoiceClassification
-from domain.entities.catalogs.cat_payment_invoice import CatPaymentInvoice
-from domain.entities.catalogs.cat_usocfdi_sat import CatUsocfdiSat
-from domain.entities.catalogs.cat_regimenfiscal_sat import CatRegimenfiscalSat
-from domain.entities.catalogs.cat_taxes import CatTaxes
-from domain.entities.catalogs.cat_regimenfiscal_sat import CatRegimenfiscalSat
-from domain.entities.invoice.invoice_cuenta_terceros import InvoiceCuentaTerceros
-from domain.entities.catalogs.cat_metodopago_sat import CatMetodoPagoSat
-from domain.entities.promissory_note.invoice_promissory_note import (
-    InvoicePromissoryNote,
-)
-from domain.entities.credit.credit import CfdisRelationship, CreditNoteFixedData
-from domain.entities.filter import (
-    FilterInvoiceForCFDIRelationship,
-    FilterPolicyByClassification,
-)
-from domain.entities.filter import FilterInvoicesByCompanyClientYear
-from typing import List
-
-from domain.entities.catalogs.cat_invoicing_types import CatInvoicingTypes
-from domain.entities.catalogs.cat_invoice_subcategories import CatInvoiceSubTypes
-from domain.entities.catalogs.cat_invoice_operation_class import CatInvoiceOperationClass
-from domain.entities.catalogs.cat_payment_invoice import CatPaymentInvoice
 from domain.entities.invoice.invoices import Invoices
-from domain.entities.invoice.invoice_request import InvoiceRequest
 from domain.entities.customers.shared_customers import SharedCustomers
 from domain.entities.invoice.receivable_classes import ReceivableClasses
 from domain.entities.catalogs.cat_documents_type import GeneralDocument
+from domain.utils.responses import PaginationTest
+from domain.utils.status_enums import Facturas, StatusClient, receivableReserva
 
 logger = logging.getLogger(__name__)
 
@@ -304,3 +244,32 @@ class  ClassificationRepository(BaseRepository):
         self.session_manager.session.commit()
 
         return result.rowcount if result.rowcount > 0 else 0
+    
+    def delete_doc_cancellation(self, document_id):
+        session = self.session_manager.session
+        reserva = (
+            receivableReserva.AUDITORIA_RESERVA.value,
+            receivableReserva.INCOBRABLE_RESERVA.value,
+            receivableReserva.JURIDICO_RESERVA.value,
+            receivableReserva.PCJ_RESERVA.value
+        )
+
+        stmt = select(CreditNoteInvoice.credit_note_id).where(
+            and_(
+                CreditNoteInvoice.document_id == document_id,
+                CreditNoteInvoice.receivable_class_id.in_(reserva)
+            )
+        )
+        credit_note_id = session.scalars(stmt).first()
+        
+        if not credit_note_id:
+            return 
+    
+        session.execute(delete(CreditNoteInvoice).where(CreditNoteInvoice.credit_note_id == credit_note_id))
+        session.execute(delete(CreditNoteDetail).where(CreditNoteDetail.credit_note_id == credit_note_id))
+        session.execute(delete(CreditNoteFixedData).where(CreditNoteFixedData.credit_note_id == credit_note_id))
+        
+        parent = session.get(CreditNote, credit_note_id)
+        if parent:
+            session.delete(parent)
+            session.commit()

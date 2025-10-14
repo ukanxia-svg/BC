@@ -9,6 +9,7 @@ from domain.utils.constants import TZ
 from decimal import Decimal, ROUND_DOWN
 from application.actions.credit.credit_notes import create_credit_note
 from application.actions.custom_action import register_action
+from application.events_manager import DOMAIN_EVENTS
 from domain.entities.catalogs.cat_documents_type import GeneralDocument
 from domain.entities.catalogs.cat_taxes import CatTaxes
 from domain.entities.companies.subsidiary import Subsidiaries
@@ -19,15 +20,14 @@ from domain.entities.invoice.invoices import Invoices
 from domain.repositories.base_repository import BaseRepository
 from domain.repositories.companies.subsidiary import SubsidiariesRepository
 from domain.repositories.customer.customers import CustomerRepository
-from domain.repositories.invoice.invoice_repository import (
-    InvoiceBalanceRepository, InvoiceRepository)
+from domain.repositories.invoice.invoice_repository import InvoiceRepository
 from domain.repositories.invoice.classification_repository import ClassificationRepository
 from domain.repositories.payments.payments import RelationshipPaymentInvoiceRepository
-from domain.utils.constants import CatTipoRelacionSat, ErrorCode, Subjects
+from domain.utils.constants import CatTipoRelacionSat, ErrorCode, Subjects, Events
 from domain.utils.response_message import OkMessage
 from domain.utils.status_enums import (Facturas, DocumentTypes, NotasDeCredito,
-                                       StatusClient, Taxes, receivableReserva,
-                                       Generico)
+                                       StatusClient, receivableReserva,
+                                       debtBackReserva)
 from infrastructure.session_manager import SessionManager
 
 logger = logging.getLogger(__name__)
@@ -79,22 +79,20 @@ def invoices_update_status(data, context):
     try:
         with SessionManager() as session_manager:
             repository = ClassificationRepository(Invoices, session_manager)
+            status = data.get("object_status_id")
 
             for reserva in receivableReserva:
-                if data.get("object_status_id") == reserva.value:
+                if status == reserva.value:
                     data, result = create_cancellation_document(data, context, session_manager)
-                    updateData = GeneralDocument(**data)
+                    
+                    count = 0 
+                    if data.get("document_ids"):
+                        count = change_recievable_class(context, repository, data, status, session_manager, Events.DEBT_RESERVE.value)
 
-                    count = repository.update_invoice_field(
-                        updateData, field="receivable_class_id", email=context.get("email")
-                    )
                     result["count"] = count
                     return Ok(result)
-
-            updateData = GeneralDocument(**data)
-            result = repository.update_invoice_field(
-                updateData, field="receivable_class_id", email=context.get("email")
-            )
+            
+            result = change_recievable_class(context, repository, data, status, session_manager)
 
         return Ok(result)
 
@@ -106,10 +104,45 @@ def invoices_update_status(data, context):
         )
         return Err(ErrorCode.ERROR_INTEGRITY.value)
 
+def change_recievable_class(context, repository, data, status, session_manager, event=""):
+    document_id = data.get("document_ids")[0]
+
+    old_receivable = get_old_receivable_class(session_manager, document_id)
+    old_receivable = str(old_receivable)
+
+    updateData = GeneralDocument(**data)
+    result = repository.update_invoice_field(
+        updateData, field="receivable_class_id", email=context.get("email")
+    )
+
+    event = event or set_event_out(old_receivable)
+
+    if event == Events.DEBT_BACK.value:
+        repository.delete_doc_cancellation(document_id)
+
+    data_out = {
+        "invoice": [{"invoice_id": document_id, "object_status_id": old_receivable}]
+    }
+
+    DOMAIN_EVENTS[context["event"]] = [{"event": event, "data": data_out}]
+
+    return result
+
+def get_old_receivable_class(session_manager, invoice_id):
+    repository = BaseRepository(model=None, session=session_manager.session)
+    invoice_data = repository.get_data_by_id(Invoices, invoice_id)
+    return getattr(invoice_data, "receivable_class_id", None) if invoice_data else None
+
+def set_event_out(status):
+    return (
+        Events.DEBT_INVOICE.value
+        if status in (debtBackReserva.COBRABLE.value)
+        else Events.DEBT_BACK.value
+    )
 
 def build_by_invoice(invoice_id, data, session_manager):
     comment = data.get("comment", "")
-    receivable = data.get("receivable_class_id", "")
+    receivable = data.get("object_status_id", "")
     # balance, total = InvoiceBalanceRepository(
     #     session_manager.session
     # ).calc_invoice_balance(invoice_id)
@@ -146,70 +179,78 @@ def create_cancellation_document(
     count = 0
     respuesta = ""
     documents = []
-    for document_id in data.get("document_ids", []):
-        if typeDocument == DocumentTypes.FACTURA.value:
-            credit_note = build_by_invoice(
-                document_id,
-                data,
-                session_manager
-            )
-        elif typeDocument == DocumentTypes.PAGO.value:
-            credit_note = build_by_payment(
-                document_id,
-                data.get("comment", ""),
-                session_manager
-            )
 
-        error = credit_note.get("error", "")
-        folio = credit_note.get("folio", "")
-        credit_note.pop("error", None)
-        credit_note.pop("folio", None)
-        logger.info(
-            "request_id: %s - response:credit_note: %s",
-            context.get("request_id"),
-            json.dumps(credit_note, indent=4, default=str),
+    document_id = next(iter(data.get("document_ids", [])), None)
+
+    if typeDocument == DocumentTypes.FACTURA.value:
+        credit_note = build_by_invoice(
+            document_id,
+            data,
+            session_manager
+        )
+    elif typeDocument == DocumentTypes.PAGO.value:
+        credit_note = build_by_payment(
+            document_id,
+            data.get("comment", ""),
+            session_manager
         )
 
-        if error == "":
-            try:
-                response = create_credit_note(credit_note, context)
-            except Exception as e:
-                logger.info(
-                    f"request_id: {context.get('request_id')} - "
-                    "Error en evento create_credit_note"
-                )
-                logger.error(e, exc_info=True, stack_info=True)
-                return Err(ErrorCode.ERROR_IN_DOCUMENT.value)
-        else:
-            error = error[:-2]
-            respuesta = f"{respuesta}Folio {folio}: {error} \n"
-            response = Err(error)
+    error = credit_note.get("error", "")
+    folio = credit_note.get("folio", "")
+    credit_note.pop("error", None)
+    credit_note.pop("folio", None)
+    logger.info(
+        "request_id: %s - response:credit_note: %s",
+        context.get("request_id"),
+        json.dumps(credit_note, indent=4, default=str),
+    )
+
+    if error == "":
+        try:
+            response = create_credit_note(credit_note, context)
+        except Exception as e:
             logger.info(
-                f" request_id: {context.get('request_id')} - "
-                f"No se creo nota de credito: {error}"
+                f"request_id: {context.get('request_id')} - "
+                "Error en evento create_credit_note"
             )
-
-        if isinstance(response, Ok):
-            folios = [
-                msg.split(": ")[1]
-                for msg in response
-                if ": " in msg
-                and msg.split(": ")[0] == OkMessage.CREDIT_NOTE_SUCCESS.value
-            ]
-
-            if len(folios):
-                count += len(folios)
-                documents.append(document_id)
-            else:
-                respuesta = f"{respuesta}Folio {folio}: "
-                "Problema al crear documento de cancelación \n"
+            logger.error(e, exc_info=True, stack_info=True)
+            return Err(ErrorCode.ERROR_IN_DOCUMENT.value)
+    else:
+        error = error[:-2]
+        respuesta = f"{respuesta}Folio {folio}: {error} \n"
+        response = Err(error)
         logger.info(
-            f" request_id: {context.get('request_id')} - response: {response}"  # noqa
+            f" request_id: {context.get('request_id')} - "
+            f"No se creo nota de credito: {error}"
         )
+    if isinstance(response, Err):
+        return credit_note_not_created(folio, data, respuesta)
+
+    folios = [
+        msg.split(": ")[1]
+        for msg in response
+        if ": " in msg
+        and msg.split(": ")[0] == OkMessage.CREDIT_NOTE_SUCCESS.value
+    ]
+
+    if len(folios) < 1:
+        return credit_note_not_created(folio, data, respuesta)
+
+    count += len(folios)
+    documents.append(document_id)
+
+    logger.info(
+        f" request_id: {context.get('request_id')} - response: {response}"  # noqa
+    )
 
     data["document_ids"] = documents
     return data, {"count": count, "response": respuesta}
 
+def credit_note_not_created(folio, data, respuesta):
+    respuesta = f"{respuesta}"
+    "Problema al crear documento de cancelación \n"
+    data["document_ids"] = []
+    return data, {"count": 0, "response": respuesta}
 
 def init_json_credit_note():
     new_json = {}

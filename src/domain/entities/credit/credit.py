@@ -35,7 +35,11 @@ class CreditNoteInvoice(ModelBase, table=True):
     subtotal_related: float = Field(default=None)
     tax_related: float = Field(default=None)
     total_related: float = Field(default=None)
-
+    cat_document_type_id: uuid.UUID = Field(default=None)
+    document_id: uuid.UUID = Field(default=None)
+    receivable_class_id: uuid.UUID = Field(default=None)
+    application_date: Optional[date] = Field(default=None)
+    exchange_rate: Optional[str] = Field(default=None)
 
 class CreditNoteFixedData(ModelBase, table=True):
     __tablename__ = "credit_note_fixed_data"
@@ -161,6 +165,9 @@ class CreditNote(ModelBase, table=True):
     )
     reason_cancellation_forced: Optional[str] = Field(default=None)
     balance: str = Field(default='0')
+    receivable_class_id: Optional[uuid.UUID] = Field(default=None)
+    date_maturity: Optional[date] = Field(default=None)
+
 
 class CatGenerationReason(ModelBase, table=True):
     __tablename__ = "cat_generation_reason"

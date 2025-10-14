@@ -318,6 +318,17 @@ class receivableReserva(Enum):
         obj._value_ = id
         obj.descripcion = descripcion
         return obj
+    
+@unique
+class debtBackReserva(Enum):
+    COBRABLE = ("24d17603-5c45-7de5-7063-951b400a0688", "COBRABLE")
+    AUDITORIA_LITIGIO = ("24d17603-5c47-7de5-7063-951b400a0688", "AUDITORIA_LITIGIO")
+
+    def __new__(cls, id, descripcion):
+        obj = object.__new__(cls)
+        obj._value_ = id
+        obj.descripcion = descripcion
+        return obj
 
 @unique
 class PaymentSupplementStatus(Enum):
