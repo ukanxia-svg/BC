@@ -80,6 +80,8 @@ from uuid import UUID
 
 logger = logging.getLogger(__name__)
 
+AJUSTE_DE_INGRESOS = "AJUSTE DE INGRESOS"
+
 
 def validate_not_null_values(values):
     for value in values:
@@ -829,7 +831,7 @@ def create_order(
                 "cat_network_id": None,
                 "cat_country_id": None,
                 "cat_state_id": None,
-                "description": "AJUSTE DE INGRESOS",
+                "description": AJUSTE_DE_INGRESOS,
                 "object_status_id": Generico.ACTIVO.value,
                 "accounting_date": None,
                 "cat_transmitter_id": None,
@@ -851,7 +853,7 @@ def create_order(
                 "cat_network_id": None,
                 "cat_country_id": None,
                 "cat_state_id": None,
-                "description": "AJUSTE DE INGRESOS",
+                "description": AJUSTE_DE_INGRESOS,
                 "object_status_id": Generico.ACTIVO.value,
                 "accounting_date": None,
                 "cat_transmitter_id": None,
@@ -872,7 +874,7 @@ def create_order(
             "business_area_id": business_area_id,
             "cat_other_incomes_type_id": CatInvoiceTypes.OTROS_INGRESOS.value,
             "total_amount": f"-{Decimal(credit_note.total):.2f}",
-            "description": "AJUSTE DE INGRESOS",
+            "description": AJUSTE_DE_INGRESOS,
             "external_id": None,
             "contract_integration_id": contract_id,
             "cat_moneda_sat_id": credit_note.moneda_sat_id,
@@ -888,10 +890,8 @@ def create_order(
             "other_incomes_details": other_incomes_details_list
         }
       
-        print(f"------------------------ {str(domain_events)}")
-        print(data_json)
+        logger.info(f"domain_events contenido: {str(domain_events)}")
         logger.info(f"{data_json}")
-        print("------------------------")
 
         domain_events.append({
             "event": "sales.other_incomes.create.in",
