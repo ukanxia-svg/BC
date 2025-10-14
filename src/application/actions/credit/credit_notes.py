@@ -56,7 +56,7 @@ from infrastructure.repositories.Contracts import contract_repository
 from infrastructure.session_manager import SessionManager
 from application.actions.custom_action import register_action
 from domain.entities.filter import FilterBillingCreditNotes, FilterCreditNotes
-from domain.utils.constants import ActionTypes, ErrorCode, Subsidiaries
+from domain.utils.constants import ActionTypes, ErrorCode, Subsidiaries, AJUSTE_DE_INGRESOS
 from pydantic import ValidationError
 
 from domain.entities.credit.credit import (
@@ -79,8 +79,6 @@ from uuid import UUID
 
 
 logger = logging.getLogger(__name__)
-
-AJUSTE_DE_INGRESOS = "AJUSTE DE INGRESOS"
 
 
 def validate_not_null_values(values):
