@@ -196,7 +196,6 @@ def _process_single_payment(payment):
         return total_amount_error
     
     _process_operation_number(payment)
-    _process_exchange_type(payment)
     
     return None
 
@@ -226,15 +225,6 @@ def _process_operation_number(payment):
         payment["operation_number"] = (
             int(payment["operation_number"])
             if is_valid_int(payment["operation_number"])
-            else 0
-        )
-
-
-def _process_exchange_type(payment):
-    if _has_exchange_type(payment):
-        payment["exchange_type"] = (
-            Decimal(payment["exchange_type"])
-            if is_valid_int(payment["exchange_type"])
             else 0
         )
 
@@ -325,7 +315,6 @@ def _process_single_payment_update(payment):
         return total_amount_error
     
     _process_payment_operation_number(payment)
-    _process_payment_exchange_type(payment)
     
     return None
 
@@ -352,18 +341,6 @@ def _process_payment_operation_number(payment):
             if is_valid_int(payment["operation_number"])
             else "0"
         )
-
-
-def _process_payment_exchange_type(payment):
-    if _has_exchange_type(payment):
-        payment["exchange_type"] = (
-            payment["exchange_type"]
-            if is_valid_int(payment["exchange_type"])
-            else "0"
-        )
-
-
-
 
 def _determine_local_status(payments_to_update):
     for payment in payments_to_update:
@@ -462,7 +439,6 @@ def build_payment_data(context, bank_deposit):
                 data["tax_amount"] = tax_amount
                 data["balance"] = round(total, 2)
                 data["payment_date"] = payment_date
-                data["exchange_type"] = "1"
                 data["description"] = data.get("concept", "")
                 data["created_by"] = context.get("email", "")
                 data["created_at"] = pendulum.now(TZ)
