@@ -51,7 +51,7 @@ from domain.utils.get_zip_code import get_zipcode
 from domain.utils.replace_to_str import replace_none, replace_to_str, replace_to_str_json
 from domain.utils.response_message import OkMessage
 from domain.utils.rounder import round_up, round_up_totals, safe_decimal, to_decimal_with_two_places
-from domain.utils.status_enums import CatInvoiceTypes, DocumentTypes, Facturas, FlatFeeStatus, Generico, NotasDeCredito, Subjects, Taxes, ProfitabilityDestination, CampaingDetail
+from domain.utils.status_enums import CatInvoiceTypes, DocumentTypes, Facturas, FlatFeeStatus, Generico, NotasDeCredito, Subjects, Taxes, ProfitabilityDestination, CampaignDetail
 from infrastructure.repositories.Contracts import contract_repository
 from infrastructure.session_manager import SessionManager
 from application.actions.custom_action import register_action
@@ -867,7 +867,7 @@ def create_order(
             "end_date": credit_note.credit_note_date,
             "order_id": uuid7(),
             "other_income_id": uuid7(),
-            "campaign_detail_id": CampaingDetail.DEFAULT.value,
+            "campaign_detail_id": CampaignDetail.DEFAULT.value,
             "subsidiary_id": credit_note.subsidiary_id,
             "business_area_id": business_area_id,
             "cat_other_incomes_type_id": CatInvoiceTypes.OTROS_INGRESOS.value,

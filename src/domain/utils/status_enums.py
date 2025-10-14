@@ -359,7 +359,7 @@ class ProfitabilityDestination(Enum):
         return obj
     
 @unique
-class CampaingDetail(Enum):
+class CampaignDetail(Enum):
     DEFAULT = "0187b3f0-3a9a-7e60-8000-000000000001"
 
     def __new__(cls, id):
